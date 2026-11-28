@@ -15,6 +15,7 @@ disable-model-invocation: true
 3. 정본 picture lock과 sample offsets/gain/channel routing을 결속한다. SoundCraft의 필요한 picture fps와 실제 source/track/clip IDs를 관측한다.
 4. WAV/cue native session/bounce 후 전체 독립 waveform·sync·length·gain·silence를 계획과 대조한다. Mono-center 실제 -3dB 경로와 미검증 resample/AAF를 구별한다.
 5. 발화·호흡/잔향·접합·clipping/phase·수치 목표와 실제 청취를 구분한다. 새 voice/music/clone/separation/model은 별도 권한과 검증을 요청한다.
+   - 비언어·감정 피크 구간은 공간층(룸톤·호흡·사물 마찰음)과 침묵을 보존하고 음악이 비언어 연기를 덮지 않게 믹스한다(`DES-14`). AV 동기는 소리 앞섬 `+45ms` 금지, 지연 `−125ms` 이내를 유지한다.
 
 ## 반환
 현재 real stem inventory/sample map, native session·sidecar·mix/output hash, 독립 측정과 청취 verified/unverified, master 변경 영향. native meter/exit0은 청취 PASS가 아니다.

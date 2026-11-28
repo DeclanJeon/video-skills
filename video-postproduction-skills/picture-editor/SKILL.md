@@ -15,6 +15,7 @@ disable-model-invocation: true
 3. `EditProposal`의 순서/trim/overlap/branch를 승인 범위와 전체 요구 분모로 검사한다. 지원되지 않는 retime/VFR/conform은 명시된 verified route를 요청한다.
 4. FilmCraft의 실제 item/clip IDs와 source→master ticks를 투영하고 saved native readback/export/full decode를 대조한다. field 지원을 추측하거나 다른 도구를 native 편집 성공으로 바꾸지 않는다.
 5. 변경된 구간·접합·공개 순서·가시성에 필요한 전구간 QA를 반환한다. historical succeeded는 현재 마스터 채택이 아니다.
+   - 비언어·무성 구간을 재단할 때는 쿨레쇼프 병치(상황→절제된 반응→결과), 움직임 시작 프레임 컷, 컷 전환 간 아이 트레이스(Eye-trace) 연속성, 침묵 홀드가 훼손되지 않도록 트림 경계를 잡는다.
 
 ## 반환
 현재 branch/edit map·원본/목표 구간, 승인 대조, 실제 native IDs/파일·decode 증거, 누락·가림·의미 변경 위험과 QA 요청.

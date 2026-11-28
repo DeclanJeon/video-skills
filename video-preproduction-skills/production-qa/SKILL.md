@@ -23,6 +23,8 @@ disable-model-invocation: true
 
 액션 구간이 있으면 QA2에서 `action_lint.py` 결과를 확인하고, QA3에서 실제 패널을 열어 위협 노출·일렬 타블로·인서트·공간 존 일치를 판정한다. lint 종료 0을 박진감 합격으로 기록하지 않는다([액션 연출 계약](../docs/design/12-action-direction-contract.md)).
 
+QA3(패널)·QA5(테이크)·QA-F(최종본)에서는 [비언어·무성 시각 서사 계약](../docs/design/14-nonverbal-visual-storytelling-contract.md) §4에 따라 **무음 검수(소리·자막 끄고 1회 확인)** 로 공간·욕구/행동·지위 변화를 판정한다. 2개 이상 판독 불가이면 대사·자막 보강 대신 블로킹·스테이징·병치 수정을 지시한다.
+
 ## 산출물
 
 양식: [QAR](assets/QAR-template.md).

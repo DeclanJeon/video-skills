@@ -13,6 +13,7 @@ disable-model-invocation: true
 1. 시스템·동일 프로그램/필수 dependency를 먼저 점검해 적합한 설치를 재사용한다. 새 설정·폰트·프로그램은 정확한 계획을 실제 사용자에게 질문하고 명시 동의 후 설치한다. 동의 전 download/installer를 실행하지 않는다.
 2. 정본/물리 source·앱·native 결과와 검수 파일 hash/범위를 고정한다. preview 검수를 재인코딩된 최종 파일에 승계하지 않는다.
 3. 실제 전구간 재생과 필요한 청취로 사건/화자/반응·공개 순서/페이싱·자막/룩/음향/가림을 대조한다. 능력이 없거나 정지 이미지만 있으면 unverified다.
+   - 비언어·무성 서사 구간은 **소리·자막을 끈 무음 재생 1회**로 공간·욕구/행동·지위 변화를 먼저 확인한 뒤, 소리를 켜서 음악·효과가 서사를 보강하는지(과잉으로 덮지 않는지) 대조한다.
 4. 각 required occurrence를 모두 검사하고 원 분모를 유지한다. conditional은 실제 적용 artifact/before-after/부작용의 현재 ResolutionRecord로만 닫는다. scheduled/applied 메모는 해소가 아니다.
 5. QualitySubmission으로 scope/evidence/status를 반환하고 local PG-E/PG0–PG6 계산/CAS를 받는다. reported는 보고 일치 검사이지 인간/권리 발급자 진위 인증이 아니다. fixture는 formal master가 아니다.
 

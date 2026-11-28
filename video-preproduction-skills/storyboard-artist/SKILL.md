@@ -21,6 +21,8 @@ disable-model-invocation: true
 
 액션 구간에서 인물 3명 이상과 대형 위협이 함께 움직이면 [액션 연출 계약](../docs/design/12-action-direction-contract.md) §6에 따라 패널 이미지 전에 프리비즈를 실제로 렌더하고, 그 스틸을 패널 생성의 구도 참조로 넘긴다.
 
+비언어·무성 핵심 컷은 [비언어·무성 시각 서사 계약](../docs/design/14-nonverbal-visual-storytelling-contract.md)에 따라 전/중/배경 깊이 평면, 가림(occlusion), 인물 간 거리·지위 변화가 패널 이미지 자체에서 읽히는지 확인하고 인덱스 비고에 남긴다.
+
 [아티팩트 계약](../docs/design/03-artifact-index.md)에 따라 컷당 시작/정점/끝 중 필요한 패널을 고른다. 컷별 인덱스에 대사 원문과 정본 핀을 담는다. 음향 헤더 `SND`는 컷의 `voice`(`VOC`)나 `ambience`(`AMB`)를 대체하지 않는다. 각각 실제 등록 핀을 쓰고, 미제공 핀은 납품의 `missing_inputs`에 남긴다. 정본 파일이 있으면 `index_lint --stage board`로 값의 형식·접두사·대상까지 검사한다. CSV 열 개수 일치만으로 통과 처리하지 않는다. 이미지가 제공되면 패널 ID와 실제 파일을 대조한 뒤 `python3 scripts/assemble_sheet.py --index INDEX --images DIR --out SHEET.png`로 조립한다. 출력과 셀 매핑 파일을 열어 확인한다. 미생성·결함 패널은 사유를 남긴다.
 
 ## 산출물

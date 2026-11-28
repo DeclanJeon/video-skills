@@ -27,7 +27,7 @@ REF 없이 패널을 만들지 않는다(정체성 드리프트의 주원인). �
 
 | # | 블록 | 출처 ID | 작성 규칙 |
 |---|---|---|---|
-| 1 | 매체·스타일 잠금 | `LOOK`, `WLD#palette` | 전 패널 동일 문장. "realistic cinematic still, 35mm film grain, muted brown/grey-brown/desaturated green" 등 |
+| 1 | 매체·스타일 잠금 | `LOOK`, `WLD#palette` | 전 패널 동일 문장. `Render·Form·Colour & Lighting·Texture·Avoid` 5요소(영상은 `Motion` 포함 6요소) 고정 블록 재사용 |
 | 2 | 화면비·프레이밍 | `BRF`, `CAM-nn` | 영상과 같은 화면비(예: 20:9 → 모델 지원 비율로 근사 시 기록) |
 | 3 | 샷 | `CAM-nn` | 사이즈·앵글·렌즈 감각·심도. "85mm portrait, chest-up close shot, very shallow depth of field" |
 | 4 | 인물 | `CHR-nn#anchor`, `WRD-nnx` | **바이블 앵커 문장을 그대로** 붙여 넣는다. 의역 금지. 화면에 보이는 인물만 |

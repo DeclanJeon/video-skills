@@ -9,11 +9,15 @@ import test from 'node:test';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
 const entry = read('SKILL.md');
+const phase = read('references/phase-contract.md');
 const slot = read('references/postproduction-slot.md');
+const postEntry = read('video-postproduction-skills/SKILL.md');
+const stillContract = read('video-postproduction-skills/references/still-only-assembly.md');
 
 test('public entry advertises post-only requests', () => {
   assert.match(entry, /description:.*postproduction/);
   assert.match(entry, /\| 포스트프로덕션만[^\n]*video-postproduction-skills\/SKILL.md/);
+  assert.doesNotMatch(entry, /disable-model-invocation:\s*true/);
 });
 
 test('final route links actual post entry and retains explicit endpoints', () => {
@@ -21,6 +25,41 @@ test('final route links actual post entry and retains explicit endpoints', () =>
   assert.ok(finalRow?.includes('video-postproduction-skills/SKILL.md'));
   assert.match(entry, /명시 종료점/);
   assert.match(entry, /G0/);
+});
+
+test('phase contract restores optional external equipment links without turning them into departments', () => {
+  for (const equipment of ['camera-motion-reference-analysis', 'searching-social-media']) {
+    assert.ok(phase.includes(equipment), equipment);
+  }
+  assert.match(phase, /부서가 아닌 선택적 외부 장비/);
+  assert.match(phase, /camera-motion-reference-analysis[\s\S]*카메라 움직임/);
+  assert.match(phase, /searching-social-media[\s\S]*Flucto/);
+});
+
+test('still-only route and optional webtoon-shorts boundary connect root, phase, slot and postproduction', () => {
+  const stillRow = entry.split('\n').find(line => line.startsWith('| 스틸 전용 영상'));
+  assert.ok(stillRow?.includes('video-postproduction-skills/SKILL.md'));
+  assert.ok(stillRow?.includes('video-postproduction-skills/references/still-only-assembly.md'));
+  assert.ok(stillRow?.includes('video-production'));
+
+  for (const doc of [phase, slot, postEntry, stillContract]) {
+    assert.match(doc, /still-only/);
+  }
+  assert.ok(phase.includes('storytelling-with-still-images'));
+  assert.ok(stillContract.includes('storytelling-with-still-images'));
+  assert.ok(slot.includes('still-only-assembly.md'));
+  assert.ok(postEntry.includes('references/still-only-assembly.md'));
+  assert.match(stillContract, /영상 생성 모델/);
+  assert.match(stillContract, /proposed—not inspected/);
+  assert.match(stillContract, /UNVERIFIED/);
+
+  for (const doc of [entry, phase, slot, stillContract]) {
+    assert.match(doc, /webtoon-shorts/);
+  }
+  assert.ok(phase.includes('community-shorts-stills-pipeline'));
+  assert.ok(stillContract.includes('community-shorts-stills-pipeline'));
+  assert.match(stillContract, /업로드[\s\S]*금지|금지[\s\S]*업로드/);
+  assert.match(stillContract, /승인 없는 외부 생성 금지/);
 });
 
 test('post connection references actual intake, execution and delivery contracts', () => {
@@ -38,7 +77,13 @@ test('active routing no longer declares existing post entry unavailable', () => 
 });
 
 test('every local markdown reference in active entry and connection resolves', () => {
-  for (const path of ['SKILL.md', 'references/phase-contract.md', 'references/postproduction-slot.md']) {
+  for (const path of [
+    'SKILL.md',
+    'references/phase-contract.md',
+    'references/postproduction-slot.md',
+    'video-postproduction-skills/SKILL.md',
+    'video-postproduction-skills/references/still-only-assembly.md',
+  ]) {
     for (const match of read(path).matchAll(/\]\(([^)]+)\)/g)) {
       const target = match[1].split('#')[0];
       if (!target || /^[a-z]+:\/\//i.test(target)) continue;

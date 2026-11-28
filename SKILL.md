@@ -1,6 +1,6 @@
 ---
 name: video-skills
-description: "Use when video preproduction, production, postproduction, combined or nonstop final-video work is requested, including 영상 제작, 기획, 각본, 콘티, 영상 프롬프트, 생성, 편집, 후반작업, 자막·음향·색보정, 제작 재개, or 최종 영상까지. Also use for video-related equipment requests; not standalone images, websites, or social publishing."
+description: "Use when video preproduction, production, postproduction, still-only assembly, combined or nonstop final-video work is requested, including 영상 제작, 기획, 각본, 콘티, 영상 프롬프트, 생성, 스틸 영상, 편집, 후반작업, 자막·음향·색보정, 제작 재개, or 최종 영상까지. Also use for video-related equipment requests; not standalone images, websites, or social publishing."
 ---
 # Video skills — 영상 제작 오케스트레이터
 
@@ -16,11 +16,14 @@ description: "Use when video preproduction, production, postproduction, combined
 | 이미지 포함 프리프로덕션 | 감독의 실제 기준 이미지·패널·PNG 시트·QA 계약까지. 프롬프트만으로 완료 처리하지 않음 |
 | 프로덕션만 | [총괄](video-production-skills/production-supervisor/SKILL.md), 실제 승인 입력 검증부터. 누락은 G0 차단으로 보고 |
 | 포스트프로덕션만 / 편집·후반 수정 | [포스트 진입점](video-postproduction-skills/SKILL.md) → 후반 총괄. 실제 production Handoff와 IntakeRequest 입력 검증부터, 누락은 정확한 수령 차단으로 보고 |
+| 스틸 전용 영상 (영상 생성 모델 없음) | [인계 계약](references/phase-contract.md) → [포스트 연결 계약](references/postproduction-slot.md) → [포스트 진입점](video-postproduction-skills/SKILL.md) ([스틸 조립 계약](video-postproduction-skills/references/still-only-assembly.md)). `video-production` 생성 단계 건너뜀, 승인 스틸+오디오로 로컬 MP4 조립·QA까지 |
 | 프리+프로덕션 | 감독 → [인계 계약](references/phase-contract.md) → 총괄, 요청 범위 내 연속 실행 |
 | 최종 영상까지/논스톱 | 프리 → 프로 → [포스트 진입점](video-postproduction-skills/SKILL.md), [포스트 연결 계약](references/postproduction-slot.md)에 따라 현재 QA·로컬 납품까지 |
 | 기존 작업 재개/수정 | 실제 원장의 마지막 유효 판정부터, 영향받는 단계만 재검수. 승인된 현재 입력·산출물은 재사용 |
 
 종합 영상 제작이고 종료점이 따로 없으면 최종 영상 납품을 목표로 해석한다. “논스톱”만으로 텍스트 전용/프리만 같은 명시 종료점을 확장하지 않는다. 포스트만 요청한 경우 프리/프로를 처음부터 다시 수행하지 않는다. 현재 포스트가 요구하는 입력이 없으면 임의 Handoff나 승인 상태를 만들지 않고 누락 항목과 준비할 단계를 보고한다.
+
+스틸 전용 영상(`still-only`) 경로는 `video-production` 영상 생성 모델을 건너뛰고 승인된 스틸+오디오만으로 로컬 MP4를 조립한다(외부 참조: `storytelling-with-still-images`). 9:16 정지 일러스트 사연 쇼츠 요청에는 선택형 `webtoon-shorts` 프로필 경계(`community-shorts-stills-pipeline`)를 적용하며, 승인 없는 외부 생성(TTS·이미지·LLM)과 자동 업로드·게시·외부 미러링은 금지한다.
 
 ## 단계 경계 — 배정할 때 함께 전달
 

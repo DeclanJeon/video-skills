@@ -1,0 +1,53 @@
+=== node --test qa/routing-contract.test.mjs ===
+✔ public entry advertises post-only requests (1.18381ms)
+✔ final route links actual post entry and retains explicit endpoints (0.296616ms)
+✔ phase contract restores optional external equipment links without turning them into departments (0.354514ms)
+✔ still-only route and optional webtoon-shorts boundary connect root, phase, slot and postproduction (0.305206ms)
+✔ post connection references actual intake, execution and delivery contracts (0.223771ms)
+✔ active routing no longer declares existing post entry unavailable (0.527721ms)
+✔ every local markdown reference in active entry and connection resolves (2.826198ms)
+✔ phase entries keep disabled automatic invocation and completion safety (0.408013ms)
+✖ installed registrations expose canonical skill bytes, not stale copies (11.942026ms)
+✔ shared workflow defers phase availability to canonical contracts (0.471219ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 101.67596
+
+✖ failing tests:
+
+test at qa/routing-contract.test.mjs:111:1
+✖ installed registrations expose canonical skill bytes, not stale copies (11.942026ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '/home/declan/Documents/Projects/Products/04_Skills/Skills-and-Automation/video-skills'
+  - '/home/declan/orca/workspaces/video-skills/t11-tech'
+  
+      at TestContext.<anonymous> (file:///home/declan/orca/workspaces/video-skills/t11-tech/qa/routing-contract.test.mjs:126:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '/home/declan/Documents/Projects/Products/04_Skills/Skills-and-Automation/video-skills',
+    expected: '/home/declan/orca/workspaces/video-skills/t11-tech',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+EXIT=1
+
+=== python3 qa/boundary-check.py ===
+EXIT=0
+
+=== python3 -m pytest qa/boundary-check.py -q ===
+...                                                                      [100%]
+3 passed in 0.34s
+EXIT=0

@@ -1,5 +1,20 @@
 # 변경 기록
 
+## 2026-11-28 — contents-production-skills 1~3차 순증 이식 및 통합
+
+- **1차 통합 (스토리보드 문서/분할 · 한국어 발화 후편집 · 외부 장비 연결):**
+  - `storyboard-artist`에 `render_storyboard_document.py`, `storyboard_document.py`, `storyboard_document_inputs.py`, `storyboard_pdf.py`, `split_storyboard.py`와 [문서화·분할 도구 규약](storyboard-artist/references/storyboard-document-tools.md)을 공식 도구로 승격·연결했다(`STB.md`/`SHT-nn.png` → 검색 가능 A4 PDF·HTML, 144 dpi 래스터 공유 PDF, 패널·씬 분할 및 `split-manifest.json`; 파생 산출물 전용).
+  - `story-writer`에 선택 게이트로 한국어 발화 후편집(`korean_script_postediting.py`, `korean_script_packet.py`, `story-writer/references/korean-script-postediting.md`, `korean-script-postediting-patterns.md`)을 통합했다(`Dnnn` ID·전달 메타 보존, diff 출력, 승인본 임의 덮어쓰기 금지).
+  - 루트 [단계·인계 계약](../references/phase-contract.md)에 선택적 외부 장비(`camera-motion-reference-analysis`, `searching-social-media`) 연결을 복원했다(부서 아님).
+- **2차 통합 (애니매틱·리듬 · 무성 서사 · 2D 평면 투영 · 축 검사·인물 렌즈):**
+  - `film-editor`에 `film-editor/references/animatic-direction.md`, `cut-rhythm-measurement.md`와 `validate_sequence.py`, `validate_project.py`, `sequence_contract.py`, `sequence_media.py`, `render_sequence.py`, `measure_cut_rhythm.py`를 통합했다(생성 모델 없는 로컬 프리뷰 `quality: unverified`, 계획 대 실측 자기 대조 `aesthetics: not_judged`).
+  - `story-writer`와 `performance-director`에 무대사(`no_dialogue`) 조건부 참조 `references/silent-visual-storytelling.md` 및 명시적 opt-in `notice → land` 비트 패턴을 추가했다.
+  - `cinematographer`에 선택적 2D 평면·핀홀 투영 검증(`cinematographer/references/spatial-projection.md`, `spatial_spec.py`, `render_projection.py`)을 연결했다.
+  - `concept-benchmark`에 P0 브리프 축 충돌 검사(`concept-benchmark/references/brief-axis-check.md`, `concept_check.py`)를, `character-designer`에 조건부 행동 렌즈(`character-designer/references/mbti-lens.md`, `enneagram-lens.md`)를 추가했다.
+- **3차 통합 (스틸 전용 분기 · 웹툰 쇼츠 프로필 경계):**
+  - 루트 [SKILL.md](../SKILL.md), [phase-contract.md](../references/phase-contract.md), [postproduction-slot.md](../references/postproduction-slot.md), [video-postproduction-skills/SKILL.md](../video-postproduction-skills/SKILL.md) 및 [still-only-assembly.md](../video-postproduction-skills/references/still-only-assembly.md)에 영상 생성 모델 없이 승인 스틸+오디오로 로컬 MP4를 조립하는 `still-only` 분기와 선택형 `webtoon-shorts` 프로필 경계를 연결했다.
+- **검증·경계:** 이식된 13개 프리 신규 테스트 파일 228개 통과(+ 23 subtests), 포스트 `test_still_only_contract.py` 3개 통과, `check_skills.py` 20개 스킬 findings 0. 전체 검증 기록·제한 사항은 [t11-integration-summary.md](../qa/t11-integration-summary.md)에 기록했다.
+
 ## 2026-11-28 — Declan 자료의 조건부 편집·룩 비교 지침
 
 - film-editor에 의미 전달 모션의 시작/변화/지속/종료를 기존 승인 설계와 한 번만 통합하고, 여러 정보 모션의 중심·보조 시선 위계와 도식의 연결 대상/방향/색·공개 순서를 보강했다. 일반 대화·단일 강조의 추가 양식은 요구하지 않으며 승인된 동시 강조·결과 선공개를 보존한다.

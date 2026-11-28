@@ -43,3 +43,11 @@
 `technical_fixture`는 synthetic 기술·보고된 의미 계약 시험이며 실제 작품의 인간 시청/청취가 아니다. `reported_not_authenticated`도 보고서의 scope/hash 대조이지 발급자 진위 인증이 아니다. metadata/contact sheet·옛 QA를 현재 최종본의 전구간 검수로 바꾸지 않는다.
 
 필수 납품물·현재 QA·로컬 bundle까지 충족될 때만 오케스트레이터가 master_delivered로 판정한다. 누락되면 요청 목표=final master를 유지하고 실제 sources_ready/G5/intake/PG/delivery 중 막힌 위치를 보고한다. 임의 FFmpeg/legacy P7로 포스트 계약을 우회하지 않는다.
+
+## 5. 스틸 전용 영상(`still-only`) 및 선택형 웹툰 쇼츠 연결 경계
+
+“영상 생성 모델 없이 승인 스틸+오디오로 로컬 MP4 조립” 경로에서는 `video-production`의 영상 생성·테이크 단계와 G5 take handoff를 건너뛰고 [스틸 조립 계약](../video-postproduction-skills/references/still-only-assembly.md)에 따라 [video-postproduction-skills/SKILL.md](../video-postproduction-skills/SKILL.md)로 연결한다.
+
+- **입력·비위조 경계:** 가짜 production `Handoff`나 가짜 source video `SourceCaps`를 만들어 `IntakeRequest`를 속이지 않는다. 대신 승인 스틸 목록(순서·파일·해시; 미관찰 스틸은 `proposed—not inspected`로 제외), 승인 오디오(내레이션/대사/BGM/SFX 실측 길이·권리), 큐 표, 전달 프로필, 실제 `receiver`를 수령한다. 기획·읽기 전용 요청이면 큐 표까지만 반환한다.
+- **조립·QA·납품:** 기존 설치 점검·명시 동의 후 신규 설치·no-clobber 로컬 출력·외부 업로드/게시 금지 경계는 [실행 계약](../video-postproduction-skills/references/execution-contract.md)을 그대로 따른다. 기존 FFmpeg 또는 지원되는 로컬 Craft(FilmCraft/EffectCraft/SoundCraft)로 로컬 MP4를 조립한 뒤 실제 디코드·전구간 시청/청취·스틸 순서·크롭 가독성·사실 경계 QA를 수행한다(인코드/probe 성공 ≠ 내용·가독성 QA 통과).
+- **선택형 웹툰 쇼츠 프로필(`webtoon-shorts`):** 이미 그려진 9:16 정지 웹툰·커뮤니티 사연 쇼츠에만 선택적으로 적용하며, 자동 업로드·재생목록·Drive/Sheets 미러링(게시 금지) 및 승인 없는 외부 생성(고정 WAV 재합성·미승인 TTS/이미지/LLM 호출 금지)을 허용하지 않는다.

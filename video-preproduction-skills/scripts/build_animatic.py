@@ -22,9 +22,12 @@ def make_motion_filter(camera: str, transition_out: str, frames: int, ink_contra
         fade_start = max(0, frames - 24)
         fade = f",fade=t=out:st={fade_start/24:.3f}:d=1.0"
 
+    fit_4k = "scale=3840:2160:force_original_aspect_ratio=increase:flags=lanczos,crop=3840:2160,setsar=1"
+    fit_2k = "scale=2304:1296:force_original_aspect_ratio=increase:flags=lanczos,crop=2304:1296,setsar=1"
+
     if "crash zoom" in cam or "shake" in cam:
         return (
-            f"scale=3840:2160,"
+            f"{fit_4k},"
             f"zoompan=z='1.0+0.35*on/{frames}':"
             f"x='iw/2-(iw/zoom/2)+20*sin(on*2.8)*exp(-on/6)':"
             f"y='ih/2-(ih/zoom/2)+16*cos(on*3.4)*exp(-on/6)':"
@@ -32,33 +35,33 @@ def make_motion_filter(camera: str, transition_out: str, frames: int, ink_contra
         )
     if "snap" in cam or "blackout" in cam:
         return (
-            f"scale=3840:2160,"
+            f"{fit_4k},"
             f"zoompan=z='if(lt(on,4),1.0+0.08*on/4,1.08)':"
             f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
             f"d={frames}:s=1920x1080:fps=24{grade}{fade}"
         )
     if "tilt-up" in cam or "low angle" in cam:
         return (
-            f"scale=2304:1296,"
+            f"{fit_2k},"
             f"zoompan=z='1.16':x='iw/2-(iw/zoom/2)':"
             f"y='(ih-ih/zoom)*(1-on/{frames})':"
             f"d={frames}:s=1920x1080:fps=24{grade}{fade}"
         )
     if "pan right" in cam:
         return (
-            f"scale=2304:1296,"
+            f"{fit_2k},"
             f"zoompan=z='1.15':x='(iw-iw/zoom)*on/{frames}':"
             f"y='ih/2-(ih/zoom/2)':d={frames}:s=1920x1080:fps=24{grade}{fade}"
         )
     if "pan left" in cam:
         return (
-            f"scale=2304:1296,"
+            f"{fit_2k},"
             f"zoompan=z='1.12':x='(iw-iw/zoom)*(1-on/{frames})':"
             f"y='ih/2-(ih/zoom/2)':d={frames}:s=1920x1080:fps=24{grade}{fade}"
         )
     if "pull-back" in cam or "pull back" in cam:
         return (
-            f"scale=3840:2160,"
+            f"{fit_4k},"
             f"zoompan=z='1.12-0.12*on/{frames}':"
             f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
             f"d={frames}:s=1920x1080:fps=24{grade}{fade}"
@@ -66,12 +69,12 @@ def make_motion_filter(camera: str, transition_out: str, frames: int, ink_contra
     if "zoom" in cam or "push" in cam or "tight close-up" in cam:
         delta = 0.18 if "tight" in cam or "crash" in cam else 0.12
         return (
-            f"scale=3840:2160,"
+            f"{fit_4k},"
             f"zoompan=z='1.0+{delta}*on/{frames}':"
             f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
             f"d={frames}:s=1920x1080:fps=24{grade}{fade}"
         )
-    return f"scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080{grade}{fade}"
+    return f"scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080,setsar=1{grade}{fade}"
 
 
 def make_audio_filter(sfx: str, ambience: str, dur: float) -> str:

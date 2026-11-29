@@ -17,6 +17,7 @@ disable-model-invocation: true
 - 사운드가 필요한 요청은 [사운드 통합 계약](../docs/design/11-sound-sourcing-integration.md)의 단계표대로 오디오 3원칙(`native` 우선+`REF-CHR-*-voice`/`speech-video`/`REF-NAR-voice` 참조 결속 → 미지원/실패 시 `separate`/`hybrid` fallback → BGM/OST `MUS` 전 경로 영상 생성 금지·포스트 전담)을 적용한다. P2 설계·탐색(`AMB`/`SFX`/`VOC` 중심 확보 및 `MUS` `post_only` 설계/후보), P3 큐 사용/시간표, QA2 설계와 상태, QA4 실제 `generation_input` 및 `post_deferred_cues` 인계를 배정한다. `post_only` 음원 미확보를 무관한 이미지 작업의 차단으로 확대하지 않으며, `suno-music`은 프리·프로에서 호출하지 않는다.
 - 이미지가 있는 프리프로덕션 요청은 P4 텍스트 콘티/프롬프트에서 종료하지 않는다. P5의 기준 이미지·개별 패널·실제 PNG 시트와 셀 매핑을 만들고 QA3 증거까지 반환한다. 모델은 기본 `codex-imagen`; [이미지 실행 계약](../docs/design/06-image-prompt-spec.md#11-기본-이미지-실행자와-완료-경계)를 적용한다. 사용자가 텍스트/프롬프트만 요청했으면 실제 생성은 하지 않는다.
 - **무성 애니매틱(`DES-15`) 요청**은 P1–P5에서 [무성 애니매틱 계약](../docs/design/15-silent-animatic-contract.md)에 따라 패널 이미지·`AMB`/`SFX` 큐·시간화(이완/압축/홀드)와 QA3 무음 검수(`DES-14 §4`)를 완료한 뒤, P6 AI 영상 생성을 생략하고 포스트프로덕션(팬/줌/홀드 렌더)으로 인계할 수 있다.
+- **Tier M 하이브리드(`hybrid_still_i2v`) 요청**은 [DES-16](../docs/design/16-hybrid-still-i2v-contract.md)에 따라 `index-header.json`의 `production_tier: "hybrid_still_i2v"`와 컷별 `render_mode`(`i2v` | `still_motion`)를 잠그고, `still_motion` 컷은 `scripts/build_hybrid_clips.py`로 로컬 렌더한 뒤 `i2v` 테이크와 함께 포스트로 인계한다.
 
 ## 콜시트
 

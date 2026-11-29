@@ -41,74 +41,161 @@ def check_batch(board: list[dict], packets: list[dict], runtime: str, *, project
         findings.append(dict(code=code, message=message, severity='error'))
 
     duration = seconds(runtime)
-    if not packets or not board or not duration:
-        add('PBG01', 'nonempty board, packet list and positive runtime are required')
-        return findings
-    cursor = seconds(0)
-    seen = set()
-    actual = []
-    has_split = False
-    global_line_packets: dict[str, set[str]] = defaultdict(set)
-    split_parts: dict[str, list[tuple[Decimal, Decimal, list[dict]]]] = defaultdict(list)
+    has_still = any((row.get('render_mode') or '').strip() == 'still_motion' for row in board)
+    if not has_still:
+        if not packets or not board or not duration:
+            add('PBG01', 'nonempty board, packet list and positive runtime are required')
+            return findings
+        cursor = seconds(0)
+        seen = set()
+        actual = []
+        has_split = False
+        global_line_packets: dict[str, set[str]] = defaultdict(set)
+        split_parts: dict[str, list[tuple[Decimal, Decimal, list[dict]]]] = defaultdict(list)
 
-    for packet in packets:
-        gen = packet['gen']
-        offset = seconds(packet['global_offset_s'])
-        span = seconds(packet['duration_s'])
-        if not re.fullmatch(r'GEN-(?!00)[0-9]{2}', gen) or gen in seen or offset != cursor or not span:
-            add('PBG01', f'{gen}: invalid/duplicate ID or expected global start {cursor} with positive duration')
-        seen.add(gen)
-        local = seconds(0)
-        for shot in packet['shots']:
-            left, right = map(seconds, shot['t'])
-            if left != local or not left < right <= span:
-                add('PBG02', f'{gen}/{shot["cut"]}: invalid local cut range')
-            local = right
-            base_cut = shot.get('split_from') or shot['cut']
-            if shot.get('split_from'):
-                has_split = True
-                split_parts[base_cut].append((offset, right + offset, shot.get('segments', [])))
-            dialogue = Counter(line for seg in shot['segments'] for line in seg.get('dialogue', []))
-            for line in dialogue:
-                global_line_packets[line].add(gen)
-            actual.append((base_cut, left + offset, right + offset, dialogue))
-        if local != span:
-            add('PBG02', f'{gen}: cuts do not reach GEN end')
-        cursor = offset + span
-    if cursor != duration:
-        add('PBG01', f'batch ends at {cursor}, required {duration}')
+        for packet in packets:
+            gen = packet['gen']
+            offset = seconds(packet['global_offset_s'])
+            span = seconds(packet['duration_s'])
+            if not re.fullmatch(r'GEN-(?!00)[0-9]{2}', gen) or gen in seen or offset != cursor or not span:
+                add('PBG01', f'{gen}: invalid/duplicate ID or expected global start {cursor} with positive duration')
+            seen.add(gen)
+            local = seconds(0)
+            for shot in packet['shots']:
+                left, right = map(seconds, shot['t'])
+                if left != local or not left < right <= span:
+                    add('PBG02', f'{gen}/{shot["cut"]}: invalid local cut range')
+                local = right
+                base_cut = shot.get('split_from') or shot['cut']
+                if shot.get('split_from'):
+                    has_split = True
+                    split_parts[base_cut].append((offset, right + offset, shot.get('segments', [])))
+                dialogue = Counter(line for seg in shot['segments'] for line in seg.get('dialogue', []))
+                for line in dialogue:
+                    global_line_packets[line].add(gen)
+                actual.append((base_cut, left + offset, right + offset, dialogue))
+            if local != span:
+                add('PBG02', f'{gen}: cuts do not reach GEN end')
+            cursor = offset + span
+        if cursor != duration:
+            add('PBG01', f'batch ends at {cursor}, required {duration}')
 
-    wanted = [(row['cut'], seconds(row['t_start']), seconds(row['t_end'])) for row in board]
-    allocations = {row['cut']: Counter(DIALOGUE.findall(row.get('dialogue', ''))) for row in board}
+        wanted = [(row['cut'], seconds(row['t_start']), seconds(row['t_end'])) for row in board]
+        allocations = {row['cut']: Counter(DIALOGUE.findall(row.get('dialogue', ''))) for row in board}
 
-    if not has_split:
-        if [item[:3] for item in actual] != wanted or len({item[0] for item in wanted}) != len(wanted):
-            add('PBG02', 'global cut IDs, order or intervals differ from board')
-        for cut, _, _, dialogue in actual:
-            if dialogue != allocations.get(cut):
-                add('PBG03', f'{cut}: dialogue allocation differs from board or contains duplicates')
-    else:
-        grouped_intervals: dict[str, list[tuple[Decimal, Decimal]]] = defaultdict(list)
-        grouped_dialogue: dict[str, Counter] = defaultdict(Counter)
-        ordered_cuts: list[str] = []
-        for base_cut, g_start, g_end, dialogue in actual:
-            if not ordered_cuts or ordered_cuts[-1] != base_cut:
-                ordered_cuts.append(base_cut)
-            grouped_intervals[base_cut].append((g_start, g_end))
-            grouped_dialogue[base_cut].update(dialogue)
-        wanted_cuts = [item[0] for item in wanted]
-        if ordered_cuts != wanted_cuts or len(set(wanted_cuts)) != len(wanted_cuts):
-            add('PBG02', 'global cut IDs, order or intervals differ from board')
+        if not has_split:
+            if [item[:3] for item in actual] != wanted or len({item[0] for item in wanted}) != len(wanted):
+                add('PBG02', 'global cut IDs, order or intervals differ from board')
+            for cut, _, _, dialogue in actual:
+                if dialogue != allocations.get(cut):
+                    add('PBG03', f'{cut}: dialogue allocation differs from board or contains duplicates')
         else:
-            for cut, w_start, w_end in wanted:
-                parts = grouped_intervals[cut]
-                contiguous = bool(parts) and parts[0][0] == w_start and parts[-1][1] == w_end and all(
-                    a[1] == b[0] for a, b in zip(parts, parts[1:])
-                )
-                if not contiguous:
-                    add('PBG02', f'{cut}: split intervals do not form a disjoint partition of board interval')
-                if grouped_dialogue[cut] != allocations.get(cut):
-                    add('PBG03', f'{cut}: split dialogue union differs from board or contains duplicates')
+            grouped_intervals: dict[str, list[tuple[Decimal, Decimal]]] = defaultdict(list)
+            grouped_dialogue: dict[str, Counter] = defaultdict(Counter)
+            ordered_cuts: list[str] = []
+            for base_cut, g_start, g_end, dialogue in actual:
+                if not ordered_cuts or ordered_cuts[-1] != base_cut:
+                    ordered_cuts.append(base_cut)
+                grouped_intervals[base_cut].append((g_start, g_end))
+                grouped_dialogue[base_cut].update(dialogue)
+            wanted_cuts = [item[0] for item in wanted]
+            if ordered_cuts != wanted_cuts or len(set(wanted_cuts)) != len(wanted_cuts):
+                add('PBG02', 'global cut IDs, order or intervals differ from board')
+            else:
+                for cut, w_start, w_end in wanted:
+                    parts = grouped_intervals[cut]
+                    contiguous = bool(parts) and parts[0][0] == w_start and parts[-1][1] == w_end and all(
+                        a[1] == b[0] for a, b in zip(parts, parts[1:])
+                    )
+                    if not contiguous:
+                        add('PBG02', f'{cut}: split intervals do not form a disjoint partition of board interval')
+                    if grouped_dialogue[cut] != allocations.get(cut):
+                        add('PBG03', f'{cut}: split dialogue union differs from board or contains duplicates')
+    else:
+        i2v_rows = [row for row in board if (row.get('render_mode') or 'i2v').strip() != 'still_motion']
+        still_rows = [row for row in board if (row.get('render_mode') or '').strip() == 'still_motion']
+        if not board or not duration or (i2v_rows and not packets):
+            add('PBG01', 'nonempty board, positive runtime, and packets for i2v cuts are required')
+            return findings
+        cursor = seconds(0)
+        seen = set()
+        actual = []
+        has_split = False
+        global_line_packets = defaultdict(set)
+        split_parts = defaultdict(list)
+        still_cuts = {row['cut'] for row in still_rows}
+
+        for packet in packets:
+            gen = packet['gen']
+            offset = seconds(packet['global_offset_s'])
+            span = seconds(packet['duration_s'])
+            if not re.fullmatch(r'GEN-(?!00)[0-9]{2}', gen) or gen in seen or offset < cursor or offset + span > duration or not span:
+                add('PBG01', f'{gen}: invalid/duplicate ID or overlapping/out-of-bounds global window')
+            seen.add(gen)
+            local = seconds(0)
+            for shot in packet['shots']:
+                left, right = map(seconds, shot['t'])
+                if left != local or not left < right <= span:
+                    add('PBG02', f'{gen}/{shot["cut"]}: invalid local cut range')
+                local = right
+                base_cut = shot.get('split_from') or shot['cut']
+                if base_cut in still_cuts:
+                    add('PBG02', f'{gen}/{base_cut}: still_motion cut must not appear in GEN packet')
+                if shot.get('split_from'):
+                    has_split = True
+                    split_parts[base_cut].append((offset, right + offset, shot.get('segments', [])))
+                dialogue = Counter(line for seg in shot['segments'] for line in seg.get('dialogue', []))
+                for line in dialogue:
+                    global_line_packets[line].add(gen)
+                actual.append((base_cut, left + offset, right + offset, dialogue))
+            if local != span:
+                add('PBG02', f'{gen}: cuts do not reach GEN end')
+            cursor = offset + span
+
+        wanted_i2v = [(row['cut'], seconds(row['t_start']), seconds(row['t_end'])) for row in i2v_rows]
+        allocations = {row['cut']: Counter(DIALOGUE.findall(row.get('dialogue', ''))) for row in i2v_rows}
+        if not has_split:
+            if [item[:3] for item in actual] != wanted_i2v or len({item[0] for item in wanted_i2v}) != len(wanted_i2v):
+                add('PBG02', 'global i2v cut IDs, order or intervals differ from board')
+            for cut, _, _, dialogue in actual:
+                if dialogue != allocations.get(cut):
+                    add('PBG03', f'{cut}: dialogue allocation differs from board or contains duplicates')
+        else:
+            grouped_intervals = defaultdict(list)
+            grouped_dialogue = defaultdict(Counter)
+            ordered_cuts = []
+            for base_cut, g_start, g_end, dialogue in actual:
+                if not ordered_cuts or ordered_cuts[-1] != base_cut:
+                    ordered_cuts.append(base_cut)
+                grouped_intervals[base_cut].append((g_start, g_end))
+                grouped_dialogue[base_cut].update(dialogue)
+            wanted_cuts = [item[0] for item in wanted_i2v]
+            if ordered_cuts != wanted_cuts or len(set(wanted_cuts)) != len(wanted_cuts):
+                add('PBG02', 'global i2v cut IDs, order or intervals differ from board')
+            else:
+                for cut, w_start, w_end in wanted_i2v:
+                    parts = grouped_intervals[cut]
+                    contiguous = bool(parts) and parts[0][0] == w_start and parts[-1][1] == w_end and all(
+                        a[1] == b[0] for a, b in zip(parts, parts[1:])
+                    )
+                    if not contiguous:
+                        add('PBG02', f'{cut}: split intervals do not form a disjoint partition of board interval')
+                    if grouped_dialogue[cut] != allocations.get(cut):
+                        add('PBG03', f'{cut}: split dialogue union differs from board or contains duplicates')
+
+        all_intervals = sorted(
+            [(s, e) for (_, s, e, _) in actual]
+            + [(seconds(row['t_start']), seconds(row['t_end'])) for row in still_rows]
+        )
+        pos = seconds(0)
+        for s, e in all_intervals:
+            if s != pos or e <= s:
+                add('PBG01', f'hybrid timeline gap or overlap at {pos}..{s}..{e}')
+                break
+            pos = e
+        else:
+            if pos != duration:
+                add('PBG01', f'hybrid timeline ends at {pos}, required {duration}')
 
     for line, gens in global_line_packets.items():
         if len(gens) > 1:

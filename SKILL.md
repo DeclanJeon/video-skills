@@ -21,6 +21,7 @@ YouTube 납품용 썸네일(쇼츠 `9:16` / 롱폼 `16:9`) 설계·해상도·�
 | 포스트프로덕션만 / 편집·후반 수정 | [포스트 진입점](video-postproduction-skills/SKILL.md) → 후반 총괄. 실제 production Handoff와 IntakeRequest 입력 검증부터, 누락은 정확한 수령 차단으로 보고 |
 | **소재 없는 유튜브 짜집기 쇼츠** ("핫한 주제로 쇼츠 만들어줘" 등) | [유튜브 짜집기 쇼츠 절차](references/remix-shorts-flucto.md) → `flucto` CLI 수집(기본 30초·사용자 타임라인 우선, 화면 내 출처 미표기) → 자막 크롭 → [자막·템플릿 3축 합성](video-postproduction-skills/caption-direction/SKILL.md) → 시각 QA |
 | **무성 애니매틱 / 스틸 애니매틱** ("무성 애니매틱", "곤 스타일 애니매틱" 등) | [감독](video-preproduction-skills/production-director/SKILL.md)(P1–P5 패널 이미지·`DES-15` 타이밍/AMB·SFX·QA3) → P6 AI 영상 생성 생략 → [포스트 진입점](video-postproduction-skills/SKILL.md)(Pan/Zoom/Hold·음향 합성·QA·로컬 납품) |
+| **하이브리드 AI 스토리·드라마 (Tier M)** (핵심 컷 I2V + 서사 컷 스틸 모션) | [DES-16](video-preproduction-skills/docs/design/16-hybrid-still-i2v-contract.md) (`production_tier: "hybrid_still_i2v"`) → 핵심 컷 I2V(총괄) + 서사 컷 `build_hybrid_clips.py` → [포스트 진입점](video-postproduction-skills/SKILL.md) 통합 |
 | **성경·신앙 스토리 숏폼의 기획·패키징**(시장 결정, 비트시트, 제목·썸네일·설명) | 이 저장소 범위가 아니다. 정본은 `~/Documents/Projects/Products/04_Skills/Skills-and-Automation/SNS/faith-story-shorts-playbook/SKILL.md`다. 승인된 비트시트·썸네일 시안만 받아 아래 프리프로덕션 감독으로 실행한다 |
 | 프리+프로덕션 | 감독 → [인계 계약](references/phase-contract.md) → 총괄, 요청 범위 내 연속 실행 |
 | 최종 영상까지/논스톱 | 프리 → 프로 → [포스트 진입점](video-postproduction-skills/SKILL.md), [포스트 연결 계약](references/postproduction-slot.md)에 따라 현재 QA·로컬 납품까지 |

@@ -16,6 +16,8 @@ from timeline_check import DIALOGUE, LCUT
 STAGES = ('bible', 'board', 'sheet', 'prompt')
 AUDIO_PATHS = ('native', 'separate', 'hybrid')
 HYBRID_STRATEGIES = ('sfx_native', 'cut_level')
+PRODUCTION_TIERS = ('studio_full', 'hybrid_still_i2v', 'silent_animatic')
+RENDER_MODES = ('i2v', 'still_motion')
 HEADER_SINGLE = 'BRF BOR SYN PLT SCR DNT WLD SND'.split()
 REF_FIELDS = dict(beats='PLT', scene='SCR', speakers_onscreen='CHR', speakers_offscreen='CHR',
                   characters_visible='CHR', wardrobe='WRD', location='LOC SET ENV', props='PRP',
@@ -147,6 +149,11 @@ def lint_project(project: Path, stage: str) -> list[dict]:
     elif audio_path != 'hybrid' and hybrid_strategy:
         add('IX08', 'hybrid_strategy', 'hybrid_strategy is only allowed when audio_path is hybrid')
 
+    production_tier = header.get('production_tier')
+    if production_tier is not None and production_tier not in PRODUCTION_TIERS:
+        add('IX12', 'production_tier', f'invalid production_tier: {production_tier}')
+    effective_tier = production_tier if production_tier in PRODUCTION_TIERS else 'studio_full'
+
     model_facts = None
     if isinstance(header.get('model_facts'), dict):
         model_facts = header['model_facts']
@@ -205,6 +212,8 @@ def lint_project(project: Path, stage: str) -> list[dict]:
             add('IX05', line, 'dialogue ID repeated in screenplay')
         source[line] = text
     seen, allocations, links = set(), defaultdict(list), set()
+    i2v_count = 0
+    still_count = 0
     for row in rows:
         cut = row.get('cut') or ''
         try:
@@ -213,13 +222,26 @@ def lint_project(project: Path, stage: str) -> list[dict]:
             seen.add(cut)
         except RefError:
             add('IX02', cut, 'expected a unique cut ID')
+        raw_rm = (row.get('render_mode') or '').strip()
+        if raw_rm and raw_rm not in RENDER_MODES:
+            add('IX12', f'{cut}.render_mode', f'invalid render_mode: {raw_rm}')
+        cut_mode = raw_rm or ('still_motion' if effective_tier == 'silent_animatic' else 'i2v')
+        if raw_rm == 'still_motion' and effective_tier not in ('hybrid_still_i2v', 'silent_animatic'):
+            add('IX12', f'{cut}.render_mode', 'still_motion requires production_tier=hybrid_still_i2v or silent_animatic')
+        if cut_mode == 'still_motion':
+            still_count += 1
+        else:
+            i2v_count += 1
         required = REQUIRED | ({'sheet'} if stage in {'sheet', 'prompt'} else set())
         if stage == 'prompt':
             need_apr = (
                 audio_path == 'separate'
                 or (audio_path == 'hybrid' and (hybrid_strategy == 'sfx_native' or row.get('cut_audio_path') == 'separate'))
             )
-            required |= {'gen'} | ({'audio_prompt'} if need_apr else set())
+            if cut_mode != 'still_motion':
+                required |= {'gen'}
+            if need_apr:
+                required |= {'audio_prompt'}
         for field in sorted(required):
             if not (row.get(field) or '').strip() or row[field].strip() == 'TBD':
                 add('IX01', f'{cut}.{field}', 'required value missing')
@@ -271,6 +293,8 @@ def lint_project(project: Path, stage: str) -> list[dict]:
     for artifact in sorted(book.artifacts.keys() - used):
         if parse_ref(artifact).prefix in {'CHR', 'LOC', 'PRP', 'WRD', 'VOC'} and book.status(artifact) == 'current':
             add('IX04', artifact, 'active bible artifact is not used by the board')
+    if effective_tier == 'hybrid_still_i2v' and (i2v_count == 0 or still_count == 0):
+        add('IX12', 'production_tier', 'hybrid_still_i2v requires at least one i2v cut and one still_motion cut')
     return result
 
 

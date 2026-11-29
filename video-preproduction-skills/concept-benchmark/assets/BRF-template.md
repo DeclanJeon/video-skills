@@ -13,3 +13,7 @@
 ## 미정
 
 unknown 항목 및 확인 조건
+
+## 제작 티어 (선택)
+
+- `production_tier`: `studio_full` (기본) | `hybrid_still_i2v` | `silent_animatic`

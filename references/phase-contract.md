@@ -58,3 +58,7 @@ standalone image/web provider는 이번 영상 라우팅의 대상이 아니다.
 ## 프로 → 포스트
 
 video-production-skills/docs/operations.md와 video-production-skills/production/handoff.py의 G5를 그대로 적용한다. 수령자·권리 근거·현재 selection/구간·접합·전체 흐름 재생과 `audio_path`/`clip_audio_paths`/`post_deferred_cues` 인계가 없으면 sources_ready일 수 있어도 handoff 완료는 아니다. 실제 승인된 편집 수령자의 근거로 G5를 진행하고, 포스트 총괄은 별도 IntakeRequest로 현재 입력을 수령·검증한다. 슬롯 이름이나 오케스트레이터 자신을 가짜 post receiver로 입력하지 않는다. 요청 범위에 후반/최종 영상이 있으면 [포스트 연결 계약](postproduction-slot.md)에 따라 실제 entry → intake/validate → 편집·현재 QA·로컬 납품으로 진행한다. 필수 입력·승인·지원·검수가 부족하면 정확한 단계 차단과 재개점을 남기고 final 목표를 유지한다.
+
+### Tier M 하이브리드(`hybrid_still_i2v`) 경계
+
+옵트인 경로인 Tier M 하이브리드(`production_tier: "hybrid_still_i2v"`)의 단계·게이트 계약은 [DES-16](../video-preproduction-skills/docs/design/16-hybrid-still-i2v-contract.md)을 따른다. 기존 `studio_full` 기본 경로와 원장 격리·오디오 3원칙은 변경되지 않는다.

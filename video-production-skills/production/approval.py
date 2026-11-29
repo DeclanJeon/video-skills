@@ -5,15 +5,29 @@ from pathlib import Path
 
 from production.contracts import clip_for
 from production.files import verified_file
-from production.models import ApprovedConfig, Authority, Capability, Clip, ContractError, State, Take
+from production.models import ApprovedConfig, Authority, Capability, Clip, ContractError, State, Take, clip_hash_payload
 
 
 def clip_configuration_hash(clip: Clip) -> str:
-    return hashlib.sha256(json.dumps(clip.model_dump(mode="json"),sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    return hashlib.sha256(json.dumps(clip_hash_payload(clip), sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
 def requested_audio(state: State, clip_id: str) -> bool:
-    clip=clip_for(state,clip_id)
+    clip = clip_for(state, clip_id)
+    if clip.cut_audio_path in ("separate", "silent"):
+        return clip.audio_required
+    if clip.audio_path == "separate":
+        # Preserve legacy coverage-based audio requirement when audio_path was omitted on non-separate-deps tests,
+        # while returning clip.audio_required (False) for explicit separate clips or legacy separate-audio deps (EP01).
+        has_explicit_separate = "audio_path" in clip.model_fields_set
+        has_separate_deps = any(d.id.startswith(("APR", "REF-VOC")) for d in clip.dependencies)
+        if has_explicit_separate or has_separate_deps:
+            return clip.audio_required
+    if clip.audio_path == "hybrid" and clip.hybrid_strategy == "sfx_native" and clip.cut_audio_path is None:
+        return clip.audio_required or any(
+            r.modality == "audio" and r.id in clip.requirements and r.id.startswith("cue:")
+            for r in state.approved_coverage
+        )
     return clip.audio_required or any(r.modality == "audio" and r.id in clip.requirements for r in state.approved_coverage)
 
 

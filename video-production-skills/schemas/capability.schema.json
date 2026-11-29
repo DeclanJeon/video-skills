@@ -1,5 +1,78 @@
 {
   "$defs": {
+    "ModeReferenceCap": {
+      "additionalProperties": false,
+      "properties": {
+        "images": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Images",
+          "type": "integer"
+        },
+        "videos": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Videos",
+          "type": "integer"
+        },
+        "audio": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Audio",
+          "type": "integer"
+        },
+        "entities": {
+          "default": false,
+          "title": "Entities",
+          "type": "boolean"
+        }
+      },
+      "title": "ModeReferenceCap",
+      "type": "object"
+    },
+    "ModeReferenceCaps": {
+      "additionalProperties": false,
+      "properties": {
+        "i2v": {
+          "$ref": "#/$defs/ModeReferenceCap",
+          "default": {
+            "images": 0,
+            "videos": 0,
+            "audio": 0,
+            "entities": false
+          }
+        },
+        "r2v": {
+          "$ref": "#/$defs/ModeReferenceCap",
+          "default": {
+            "images": 0,
+            "videos": 0,
+            "audio": 0,
+            "entities": false
+          }
+        },
+        "video_edit": {
+          "$ref": "#/$defs/ModeReferenceCap",
+          "default": {
+            "images": 0,
+            "videos": 0,
+            "audio": 0,
+            "entities": false
+          }
+        },
+        "video_extend": {
+          "$ref": "#/$defs/ModeReferenceCap",
+          "default": {
+            "images": 0,
+            "videos": 0,
+            "audio": 0,
+            "entities": false
+          }
+        }
+      },
+      "title": "ModeReferenceCaps",
+      "type": "object"
+    },
     "Pin": {
       "additionalProperties": false,
       "properties": {
@@ -108,6 +181,36 @@
       "minLength": 1,
       "title": "Observed Mode",
       "type": "string"
+    },
+    "voice_reference": {
+      "default": false,
+      "title": "Voice Reference",
+      "type": "boolean"
+    },
+    "speech_video_reference": {
+      "default": false,
+      "title": "Speech Video Reference",
+      "type": "boolean"
+    },
+    "dialogue_languages": {
+      "default": [],
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Dialogue Languages",
+      "type": "array"
+    },
+    "mode_reference_caps": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ModeReferenceCaps"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [

@@ -118,3 +118,72 @@ def test_native_fixture_when_existing_auditor_compares_exact_call(seed,capabilit
     verdict=json.loads(result.stdout)
     assert verdict["submission_state"] == "unknown"
     assert verdict["resubmit_allowed"] is False
+
+
+def test_derive_coverage_excludes_post_deferred_bgm_and_legacy_mus_from_audio_requirement(tmp_path):
+    project = {
+        "shots": [{"id": "SH1", "audio_cue_ids": ["AMB-01", "MUS-01", "BGM-CUSTOM"], "speech": [{"id": "D1"}]}],
+        "storyboard": {"panels": [{"id": "P1", "shot_id": "SH1", "beat_ids": ["B1"]}]},
+        "audio_cues": [
+            {"id": "AMB-01", "cue_kind": "ambience", "use_stage": "generation_input"},
+            {"id": "MUS-01"},  # legacy MUS-* without cue_kind/use_stage
+            {"id": "BGM-CUSTOM", "cue_kind": "bgm", "use_stage": "post_only", "post_deferred": True},
+        ],
+    }
+    path = tmp_path / "proj.json"
+    path.write_text(json.dumps(project))
+    reqs = {r.id for r in require("upstream", "derive_coverage")(path)}
+    assert "cue:SH1:AMB-01" in reqs
+    assert "speech:D1" in reqs
+    assert "cue:SH1:MUS-01" not in reqs
+    assert "cue:SH1:BGM-CUSTOM" not in reqs
+    env = require("upstream", "export_coverage")(path)
+    assert {c.id for c in env.deferred_post_cues} == {"MUS-01", "BGM-CUSTOM"}
+
+
+def test_derive_asset_uses_binds_character_voice_and_speech_video_refs(tmp_path):
+    vref = pin(tmp_path, "REF-CHR-01-voice.wav", "wav")
+    svref = pin(tmp_path, "REF-CHR-01-sv.mp4", "mp4")
+    ident = pin(tmp_path, "CHR-01-id.png", "png")
+    project = {
+        "shots": [{"id": "SH1", "character_ids": ["CHR-01"], "audio_path": "native", "speech": [{"id": "D1"}]}],
+        "storyboard": {"panels": [{"id": "P1", "shot_id": "SH1", "beat_ids": ["B1"]}]},
+        "characters": [{
+            "id": "CHR-01",
+            "identity_sheet_asset_id": ident.id,
+            "voice_reference_asset_id": vref.id,
+            "speech_video_reference_asset_id": svref.id,
+        }],
+        "asset_registry": [
+            {"id": ident.id, "version": "1", "path": ident.path, "sha256": ident.sha256, "status": "verified"},
+            {"id": vref.id, "version": "1", "path": vref.path, "sha256": vref.sha256, "status": "verified"},
+            {"id": svref.id, "version": "1", "path": svref.path, "sha256": svref.sha256, "status": "verified"},
+        ],
+    }
+    path = tmp_path / "proj-voice.json"
+    path.write_text(json.dumps(project))
+    uses = require("upstream", "derive_asset_uses")(path)
+    assert {u.pin.id for u in uses} == {ident.id, vref.id, svref.id}
+
+
+def test_ep01_readonly_compatibility_if_present():
+    ep01 = Path("/home/declan/Documents/Media_Studio/완전체의_멸종_EP01/production")
+    if not (ep01 / "state-v1.json").is_file():
+        pytest.skip("EP01 production artifacts not present")
+    from production.models import State
+    state = State.model_validate_json((ep01 / "state-v1.json").read_bytes())
+    assert len(state.batch.clips) == 21
+    req_audio = require("approval", "requested_audio")
+    assert all(req_audio(state, c.id) is False for c in state.batch.clips)
+
+    ledger_path = ep01.parent / "production-ledger.json"
+    if ledger_path.is_file():
+        unwrapped = require("models", "unwrap_state")(ledger_path.read_bytes())
+        assert len(unwrapped.batch.clips) == 21
+
+    inp = ep01 / "production-input-v1.json"
+    if inp.is_file():
+        reqs = require("upstream", "derive_coverage")(inp)
+        assert not any(":MUS-" in r.id for r in reqs)
+        env = require("upstream", "export_coverage")(inp)
+        assert len([c for c in env.deferred_post_cues if c.id.startswith("MUS-")]) >= 6

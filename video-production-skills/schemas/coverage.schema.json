@@ -18,6 +18,66 @@
       "title": "AssetUse",
       "type": "object"
     },
+    "DeferredCue": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "cue_kind": {
+          "default": "bgm",
+          "enum": [
+            "bgm",
+            "ost",
+            "sfx",
+            "ambience",
+            "diegetic"
+          ],
+          "title": "Cue Kind",
+          "type": "string"
+        },
+        "use_stage": {
+          "default": "post_only",
+          "enum": [
+            "post_only",
+            "design_only",
+            "generation_input"
+          ],
+          "title": "Use Stage",
+          "type": "string"
+        },
+        "pin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pin"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "shot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shot Id"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "DeferredCue",
+      "type": "object"
+    },
     "Pin": {
       "additionalProperties": false,
       "properties": {
@@ -125,6 +185,14 @@
         }
       ],
       "default": null
+    },
+    "deferred_post_cues": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/DeferredCue"
+      },
+      "title": "Deferred Post Cues",
+      "type": "array"
     }
   },
   "required": [

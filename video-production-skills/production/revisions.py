@@ -1,6 +1,47 @@
 """Invalidate consumed revisions without rewriting historical remote facts."""
-from production.models import ContractError, Selection, State
+from production.models import AudioPath, AudioPolicyTransition, Clip, ClipId, ContractError, Pin, Selection, State
 from production.contracts import clip_for, selection_for
+
+
+def transition_audio_path(
+    state: State,
+    clip_id: ClipId | None,
+    new_path: AudioPath,
+    reason: str,
+    rule_pin: str | None = None,
+    evidence: Pin | None = None,
+) -> State:
+    """Record an explicit audio_path fallback/rollback without wiping unrelated join_reviews."""
+    if not reason:
+        raise ContractError("evidence", "audio_path transition requires an explicit reason")
+    transitions: list[AudioPolicyTransition] = []
+    new_clips: list[Clip] = []
+    affected: set[str] = set()
+    for clip in state.batch.clips:
+        if clip_id is None or clip.id == clip_id:
+            if clip.audio_path != new_path:
+                transitions.append(AudioPolicyTransition(
+                    clip_id=clip.id, old_path=clip.audio_path, new_path=new_path,
+                    reason=reason, rule_pin=rule_pin, evidence=evidence,
+                ))
+                affected.add(clip.id)
+                new_clips.append(clip.model_copy(update={"audio_path": new_path}))
+            else:
+                new_clips.append(clip)
+        else:
+            new_clips.append(clip)
+    if not transitions:
+        return state
+    kept_selections = tuple(
+        s.model_copy(update={"valid": False}) if s.take.clip_id in affected else s
+        for s in state.selections
+    )
+    return state.model_copy(update={
+        "batch": state.batch.model_copy(update={"clips": tuple(new_clips)}),
+        "selections": kept_selections,
+        "audio_history": (*state.audio_history, *transitions),
+        "change_evidence": (*state.change_evidence, reason),
+    })
 
 
 def invalidate_selection(state: State, clip_id: str, evidence: str) -> State:

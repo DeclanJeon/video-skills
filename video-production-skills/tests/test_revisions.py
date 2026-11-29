@@ -74,3 +74,18 @@ def test_fingerprint_when_conditional_acceptance_changes(seed,tmp_path):
     new=require("contracts","fingerprint")(state.model_copy(update={"selections":(changed,)}),"C3")
     # Then: the old downstream acceptance binding is invalidated.
     assert new != old
+
+
+def test_clip_hash_and_fingerprint_preserve_authority_example_when_defaults_used(tmp_path):
+    import json
+    from pathlib import Path
+    from production.models import Authority, State
+    ex = Path(__file__).resolve().parents[1] / "examples"
+    state = State.model_validate_json((ex / "state.json").read_bytes())
+    auth = Authority.model_validate_json((ex / "authority.json").read_bytes())
+    clip_hash = require("approval", "clip_configuration_hash")(state.batch.clips[0])
+    assert clip_hash == auth.configurations[0].clip_hash
+    fp_default = require("contracts", "fingerprint")(state, "C01")
+    explicit_sep = state.batch.clips[0].model_copy(update={"audio_path": "separate"})
+    state2 = state.model_copy(update={"batch": state.batch.model_copy(update={"clips": (explicit_sep,)})})
+    assert require("contracts", "fingerprint")(state2, "C01") == fp_default

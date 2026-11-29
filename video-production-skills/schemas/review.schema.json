@@ -29,6 +29,11 @@
           "default": false,
           "title": "Audio Listened",
           "type": "boolean"
+        },
+        "silent_narrative_watched": {
+          "default": false,
+          "title": "Silent Narrative Watched",
+          "type": "boolean"
         }
       },
       "required": [

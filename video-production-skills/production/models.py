@@ -5,13 +5,16 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Annotated, ClassVar, Literal, NewType, override
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
 ClipId = NewType("ClipId", str)
 AttemptId = NewType("AttemptId", str)
 Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 Nonempty = Annotated[str, Field(min_length=1)]
 Positive = Annotated[int, Field(gt=0)]
+AudioPath = Literal["native", "separate", "hybrid"]
+HybridStrategy = Literal["sfx_native", "cut_level"]
+CutAudioPath = Literal["native", "separate", "silent"]
 
 
 @dataclass
@@ -65,6 +68,43 @@ class Reference(Frozen):
     omission_evidence: str | None = None
 
 
+class VoiceRefBinding(Frozen):
+    character_id: Nonempty
+    kind: Literal["voice_sample", "speech_video"]
+    pin: Pin
+
+
+class DeferredCue(Frozen):
+    id: Nonempty
+    cue_kind: Literal["bgm", "ost", "sfx", "ambience", "diegetic"] = "bgm"
+    use_stage: Literal["post_only", "design_only", "generation_input"] = "post_only"
+    pin: Pin | None = None
+    shot_id: str | None = None
+
+
+class ModeReferenceCap(Frozen):
+    images: Annotated[int, Field(ge=0)] = 0
+    videos: Annotated[int, Field(ge=0)] = 0
+    audio: Annotated[int, Field(ge=0)] = 0
+    entities: bool = False
+
+
+class ModeReferenceCaps(Frozen):
+    i2v: ModeReferenceCap = ModeReferenceCap()
+    r2v: ModeReferenceCap = ModeReferenceCap()
+    video_edit: ModeReferenceCap = ModeReferenceCap()
+    video_extend: ModeReferenceCap = ModeReferenceCap()
+
+
+class AudioPolicyTransition(Frozen):
+    clip_id: ClipId | None = None
+    old_path: AudioPath
+    new_path: AudioPath
+    reason: Nonempty
+    rule_pin: str | None = None
+    evidence: Pin | None = None
+
+
 class Clip(Frozen):
     id: ClipId
     shots: tuple[str, ...]
@@ -75,6 +115,29 @@ class Clip(Frozen):
     dependencies: tuple[Pin, ...] = ()
     references: tuple[Reference, ...] = ()
     audio_required: bool = False
+    audio_path: AudioPath = "separate"
+    hybrid_strategy: HybridStrategy | None = None
+    cut_audio_path: CutAudioPath | None = None
+    has_speech: bool = False
+    character_voice_refs: tuple[VoiceRefBinding, ...] = ()
+    post_deferred_cues: tuple[DeferredCue, ...] = ()
+
+
+def clip_hash_payload(clip: Clip) -> dict[str, object]:
+    """Serialize Clip while omitting default-valued new fields so existing authority/fingerprint hashes stay stable."""
+    defaults: dict[str, object] = {
+        "audio_path": "separate",
+        "hybrid_strategy": None,
+        "cut_audio_path": None,
+        "has_speech": False,
+        "character_voice_refs": [],
+        "post_deferred_cues": [],
+    }
+    data: dict[str, object] = clip.model_dump(mode="json")
+    for key, default in defaults.items():
+        if key in data and data[key] == default:
+            del data[key]
+    return data
 
 
 class JoinPlan(Frozen):
@@ -104,6 +167,7 @@ class Playback(Frozen):
     evidence: Nonempty
     video_watched: bool
     audio_listened: bool = False
+    silent_narrative_watched: bool = False
 
 
 class Take(Frozen):
@@ -123,6 +187,8 @@ class Take(Frozen):
     source_range: SourceRange
     range_revision: Positive = 1
     fingerprint: Digest
+    audio_path: AudioPath = "separate"
+    external_audio_stems: tuple[Pin, ...] = ()
 
     @model_validator(mode="after")
     def within_source(self) -> Take:
@@ -187,6 +253,10 @@ class Capability(Frozen):
     audio: bool
     evidence: Pin
     observed_mode: Nonempty
+    voice_reference: bool = False
+    speech_video_reference: bool = False
+    dialogue_languages: tuple[Nonempty, ...] = ()
+    mode_reference_caps: ModeReferenceCaps | None = None
 
 
 class ApprovedConfig(Frozen):
@@ -198,6 +268,7 @@ class ApprovedConfig(Frozen):
     width: Positive
     height: Positive
     audio_requested: bool
+    audio_path: AudioPath = "separate"
     reuse_source: Pin | None = None
     reuse_range: SourceRange | None = None
 
@@ -243,6 +314,7 @@ class Prepared(Frozen):
     prompt: Pin
     prompt_text: Nonempty
     audio_requested: bool
+    audio_path: AudioPath = "separate"
     duration_s: Annotated[float, Field(gt=0)]
     request_hash: Digest
 
@@ -316,6 +388,7 @@ class State(Frozen):
     join_reviews: tuple[JoinReview, ...] = ()
     change_evidence: tuple[str, ...] = ()
     scope_history: tuple[ScopeChangeRecord, ...] = ()
+    audio_history: tuple[AudioPolicyTransition, ...] = ()
     observed_input_issues: tuple[str, ...] = ()
 
 
@@ -330,3 +403,14 @@ class Handoff(Frozen):
     rights_evidence: Nonempty
     handles: tuple[tuple[str, int, int], ...]
     handle_policy: str = "No reviewed exterior handles supplied; zero certified. Raw margins remain available for separate post review."
+    audio_path: AudioPath = "separate"
+    post_deferred_cues: tuple[DeferredCue, ...] = ()
+
+
+class StateSnapshot(Frozen):
+    production: State
+
+
+def unwrap_state(raw: bytes | str) -> State:
+    parsed = TypeAdapter(State | StateSnapshot).validate_json(raw)
+    return parsed.production if isinstance(parsed, StateSnapshot) else parsed

@@ -1,12 +1,40 @@
 """Bind reported QA to real decoded sources and current explicit approvals."""
 from pathlib import Path
+import re
+import subprocess
 from typing import assert_never
 
 from production.approval import validate_approval, validate_reuse
 from production.contracts import clip_for, fingerprint, selection_for, usable
 from production.files import verified_file
-from production.models import Authority, Binding, ContractError, Phase, Review, Selection, State, Take, Verdict
+from production.models import AudioPolicyTransition, Authority, Binding, ContractError, Phase, Pin, Review, Selection, State, Take, Verdict
 from production.revisions import replace_selection
+
+_MAX_VOL_RE = re.compile(r"max_volume:\s*(-?[0-9]+(?:\.[0-9]+)?)\s*dB")
+
+
+def measure_audio_peak_db(root: Path, pin: Pin) -> float | None:
+    """Measure peak audio volume in dBFS using ffmpeg volumedetect; returns None if unavailable."""
+    path = verified_file(root, pin)
+    try:
+        res = subprocess.run(
+            ["ffmpeg", "-v", "info", "-i", str(path), "-af", "volumedetect", "-f", "null", "-"],
+            capture_output=True, text=True, check=True, timeout=60,
+        )
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, FileNotFoundError):
+        return None
+    m = _MAX_VOL_RE.search(res.stderr)
+    return float(m.group(1)) if m else None
+
+
+def should_auto_fallback_bgm(state: State, clip_id: str, defects: tuple[str, ...]) -> bool:
+    """Return True when unwanted_bgm occurs consecutively for the 2nd+ time on a clip."""
+    if "unwanted_bgm" not in defects:
+        return False
+    prior = [s for s in (*state.history, *state.selections) if s.take.clip_id == clip_id]
+    if not prior:
+        return False
+    return "unwanted_bgm" in prior[-1].review.defects
 
 
 def _sources_current(state: State, clip_id: str, root: Path, consumed: tuple[Binding, ...] = ()) -> None:
@@ -65,8 +93,16 @@ def _apply_review(state: State, take: Take, review: Review, expected_fingerprint
     if not playback.video_watched or playback.asset_hash != take.asset.sha256 or playback.source_range != take.source_range:
         raise ContractError("playback","full selected source was not reviewed")
     from production.approval import requested_audio
-    if (requested_audio(state,clip.id) and not take.has_audio) or (take.has_audio and not playback.audio_listened):
-        raise ContractError("audio","required audio/listening evidence missing")
+    req_audio = requested_audio(state, clip.id)
+    if req_audio:
+        if not take.has_audio or not playback.audio_listened:
+            raise ContractError("audio", "required audio/listening evidence missing")
+    elif take.has_audio and not playback.audio_listened:
+        peak_db = measure_audio_peak_db(root, take.asset)
+        if peak_db is None or peak_db >= -60.0:
+            raise ContractError("audio", "non-silent audio stream requires listening review")
+    if clip.cut_audio_path == "silent" and not playback.silent_narrative_watched:
+        raise ContractError("playback", "silent cut requires silent_narrative_watched review (DES-14)")
     match review.verdict:
         case Verdict.ACCEPTED:
             if review.defects:
@@ -75,7 +111,7 @@ def _apply_review(state: State, take: Take, review: Review, expected_fingerprint
                 raise ContractError("coverage","mandatory events/speech not fulfilled")
         case Verdict.CONDITIONAL:
             if (not review.post_fix or not review.post_receiver or not review.conditional_policy
-                or set(review.defects) & {"identity","contact","dialogue","required_action"}
+                or set(review.defects) & {"identity","contact","dialogue","required_action","voice_drift","unwanted_bgm"}
                 or set(review.fulfilled) != set(clip.requirements)):
                 raise ContractError("conditional","mandatory defect or missing post acceptance")
         case Verdict.REJECTED:
@@ -83,10 +119,22 @@ def _apply_review(state: State, take: Take, review: Review, expected_fingerprint
                 raise ContractError("defect","rejection needs a concrete finding")
         case unreachable:
             assert_never(unreachable)
+    auto_fallback = review.verdict == Verdict.REJECTED and should_auto_fallback_bgm(state, clip.id, review.defects)
     previous=selection_for(state,take.clip_id)
     selection=Selection(take=take,review=review,reviewed_fingerprint=current,approval=approval,
         acceptance_revision=previous.acceptance_revision+1 if previous else 1)
     updated=replace_selection(state,selection)
+    if auto_fallback and clip.audio_path != "separate":
+        transition = AudioPolicyTransition(
+            clip_id=clip.id,
+            old_path=clip.audio_path,
+            new_path="separate",
+            reason="auto_fallback: consecutive unwanted_bgm (>=2)",
+        )
+        updated = updated.model_copy(update={
+            "audio_history": (*updated.audio_history, transition),
+            "change_evidence": (*updated.change_evidence, transition.reason),
+        })
     return updated.model_copy(update={"attempts":tuple(a.model_copy(update={"phase":Phase.DOWNLOADED}) if a.id == take.attempt_id else a for a in updated.attempts)})
 
 

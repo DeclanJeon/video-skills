@@ -148,6 +148,24 @@
       "pattern": "^[0-9a-f]{64}$",
       "title": "Fingerprint",
       "type": "string"
+    },
+    "audio_path": {
+      "default": "separate",
+      "enum": [
+        "native",
+        "separate",
+        "hybrid"
+      ],
+      "title": "Audio Path",
+      "type": "string"
+    },
+    "external_audio_stems": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Pin"
+      },
+      "title": "External Audio Stems",
+      "type": "array"
     }
   },
   "required": [

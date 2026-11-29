@@ -53,3 +53,28 @@ def test_render_when_actual_selected_sources_are_available(seed,tmp_path):
     result=require("media","probe_media")(tmp_path,proof.artifact)
     assert result.frame_count == 144
     require("render","verify_render")(state,tmp_path,proof)
+
+
+def test_render_review_conforms_mixed_has_audio_and_silent_clips_with_filter_complex_concat(seed, tmp_path):
+    from test_handoff import all_selected, joins_for
+    import json
+    from production.render import RenderManifest
+    state = all_selected(seed, tmp_path)
+    items = []
+    for i, s in enumerate(state.selections):
+        has_aud = (i == 0)
+        asset = make_video(tmp_path, f"mixed-{i}.mp4", audio=has_aud, color=("blue", "green", "red")[i])
+        items.append(s.model_copy(update={
+            "take": s.take.model_copy(update={"asset": asset, "has_audio": has_aud}),
+            "review": s.review.model_copy(update={"playback": s.review.playback.model_copy(update={"asset_hash": asset.sha256, "audio_listened": has_aud})}),
+        }))
+    state = state.model_copy(update={"selections": tuple(items)})
+    state = state.model_copy(update={"join_reviews": joins_for(state)})
+    proof = require("render", "render_review")(state, tmp_path, "review/mixed.mp4")
+    result = require("media", "probe_media")(tmp_path, proof.artifact)
+    assert result.frame_count == 144
+    assert result.has_audio is True
+    manifest = RenderManifest.model_validate_json((tmp_path / "review/mixed.mp4.sources.json").read_bytes())
+    assert manifest.audio_conform_applied is True
+    assert manifest.silent_padded_clips == ("C2", "C3")
+    require("render", "verify_render")(state, tmp_path, proof)

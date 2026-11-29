@@ -241,3 +241,64 @@ def test_reported_identity_drift_when_remote_take_succeeded(seed,capability,auth
     # When / Then: a previously successful model call does not authorize drift propagation.
     with pytest.raises(ContractError,match="defect"):
         require("quality","accept_take")(state,take,review,take.fingerprint,tmp_path)
+
+
+def test_quality_rejects_unwanted_bgm_triggers_auto_fallback_after_two_strikes(seed, capability, authority, tmp_path):
+    from conftest import configurations
+    from production.models import AudioPolicyTransition
+    clip0 = seed.batch.clips[0].model_copy(update={"audio_path": "native", "audio_required": True})
+    seed = seed.model_copy(update={"batch": seed.batch.model_copy(update={"clips": (clip0, *seed.batch.clips[1:])})})
+    state, take, review = candidate(seed, capability, authority, tmp_path)
+    review_cond = review.model_copy(update={
+        "verdict": Verdict.CONDITIONAL,
+        "defects": ("unwanted_bgm",),
+        "post_fix": "strip",
+        "post_receiver": "post",
+        "conditional_policy": "policy",
+        "playback": review.playback.model_copy(update={"audio_listened": True}),
+    })
+    with pytest.raises(ContractError, match="conditional"):
+        require("quality", "accept_take")(state, take, review_cond, take.fingerprint, tmp_path)
+
+    # First rejection with unwanted_bgm
+    review_rej = review.model_copy(update={
+        "verdict": Verdict.REJECTED,
+        "defects": ("unwanted_bgm",),
+        "playback": review.playback.model_copy(update={"audio_listened": True}),
+    })
+    state1 = require("quality", "accept_take")(state, take, review_rej, take.fingerprint, tmp_path)
+    assert not any(isinstance(t, AudioPolicyTransition) and t.new_path == "separate" for t in state1.audio_history)
+    # Second consecutive unwanted_bgm triggers automatic fallback record
+    from test_execution import reserved
+    from production.models import AttemptId
+    auth2 = authority.model_copy(update={"configurations": configurations(state1, capability), "max_attempts": 3})
+    # Reserve second attempt via helper on fresh state with history
+    state_with_hist = state1.model_copy(update={"attempts": ()})
+    state2_prep, packet2 = reserved(state_with_hist, capability, auth2, tmp_path)
+    observe = require("execution", "observe")
+    state2_prep = observe(state2_prep, "ATT-1", Receipt(phase=Phase.SUBMITTED, job_id="job2", evidence="r", request_hash=packet2.request_hash))
+    state2_prep = observe(state2_prep, "ATT-1", Receipt(phase=Phase.SUCCEEDED, job_id="job2", evidence="r", request_hash=packet2.request_hash))
+    take2 = take.model_copy(update={"id": "TAKE-2", "attempt_id": AttemptId("ATT-1"), "fingerprint": packet2.fingerprint})
+    state2 = require("quality", "accept_take")(state2_prep, take2, review_rej, take2.fingerprint, tmp_path)
+    assert any(t.new_path == "separate" and "unwanted_bgm" in t.reason for t in state2.audio_history)
+
+
+def test_quality_treats_dummy_silent_aac_as_silent_on_separate_cut(seed, capability, authority, tmp_path):
+    import hashlib, subprocess
+    from conftest import configurations
+    from production.models import Pin
+    clip0 = seed.batch.clips[0].model_copy(update={"audio_path": "separate", "audio_required": False})
+    seed = seed.model_copy(update={"batch": seed.batch.model_copy(update={"clips": (clip0, *seed.batch.clips[1:])})})
+    state, take, review = candidate(seed, capability, authority, tmp_path)
+    dummy_mp4 = tmp_path / "dummy-silent-aac.mp4"
+    res = subprocess.run([
+        "ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=c=blue:s=1280x720:r=24:d=2",
+        "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
+        "-t", "2", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", str(dummy_mp4),
+    ], capture_output=True, text=True, timeout=30)
+    assert res.returncode == 0, res.stderr
+    pin_mp4 = Pin(id="dummy-silent-aac.mp4", version="1", sha256=hashlib.sha256(dummy_mp4.read_bytes()).hexdigest(), path="dummy-silent-aac.mp4")
+    take_dummy = take.model_copy(update={"asset": pin_mp4, "has_audio": True})
+    rev_dummy = review.model_copy(update={"playback": review.playback.model_copy(update={"asset_hash": pin_mp4.sha256, "audio_listened": False})})
+    updated = require("quality", "accept_take")(state, take_dummy, rev_dummy, take_dummy.fingerprint, tmp_path)
+    assert updated.selections[0].take.has_audio is True

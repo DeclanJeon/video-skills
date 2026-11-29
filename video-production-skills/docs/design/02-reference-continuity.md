@@ -17,9 +17,9 @@
 1. 실제 채택 원본과 사용 구간을 전구간 재생하고 필요한 음향은 청취한다.
 2. 미채택 꼬리를 제외한 구간을 쓴다. 파생 참조에는 원본 ID/version/hash, source in/out/FPS 또는 PTS, 변환 버전·출력 해시를 남긴다.
 3. 각 참조가 가져올 상태와 제외할 행동/카메라/대사 반복을 적는다. 단순한 “이 영상처럼”은 불충분하다.
-4. 현재 모델의 실제 역할·모달리티·개수·길이·오디오 한도를 확인한다. 외부 전송 권한과 정확한 바이트를 대조한다.
-5. native asset/reference ID, role, ready 상태를 확인하고 최종 선택 목록·프롬프트와 결속한다. 업로드됨 ≠ 현재 요청에서 선택됨.
-6. 필요한 video/audio 역할이 없으면 blocked. 이미지나 텍스트로 조용히 바꾸지 않는다. 지원되는 대안과 차이를 제시하고 필수 계약/권한 변경 승인을 받는다.
+4. 현재 모델의 실제 역할·모달리티·개수·길이·오디오 한도(`voice_reference`, `speech_video_reference`, `dialogue_languages`, `mode_reference_caps`)를 확인한다. 외부 전송 권한과 정확한 바이트를 대조한다.
+5. native asset/reference ID, role, ready 상태를 확인하고 최종 선택 목록·프롬프트와 결속한다. 업로드됨 ≠ 현재 요청에서 선택됨. **Flow 슬롯 배분 우선순위(`len(bindings) > mode_cap`)**: ① `CHR`/`WRD`/`LOC` 시각 정체성 이미지 앵커 슬롯 최우선 → ② 잔여 슬롯과 `videos` 캡 내에서 주화자 1인 `speech_video_reference` 배정 → ③ 다중 발화·초과분은 화자별 단일 화자 컷 분할, 부화자 오프스크린 처리, 또는 `hybrid`(`hybrid_strategy="cut_level"`, `cut_audio_path="separate"`) fallback(`ContractError("slot_cap", ...)`, `ContractError("voice_ref", ...)`).
+6. 동일 `character_id`를 참조하는 모든 클립의 `character_voice_refs`(`voice_sample`/`speech_video`) 핀과 `sha256`은 전 클립 동일해야 하며(`ContractError("reference", ...)`), 미승인 음성 클론과 무단 정지화면+오디오 MP4 래핑 우회는 금지한다. 필요한 video/audio 역할이 없으면 blocked이며 이미지나 텍스트로 조용히 바꾸지 않는다. 지원되는 대안과 차이를 제시하고 필수 계약/권한 변경 승인을 받는다.
 
 이전 프레임을 현재 first_frame으로 무조건 쓰지 않는다. 새 앵글의 구도는 현재 보드, 선행 영상은 관련 상태를 전달한다. first/last frame 입력도 중간 운동이나 정확한 3D 궤적을 보장하지 않는다.
 
@@ -36,4 +36,4 @@ continuous_action / angle_change / reaction / spatial_move / time_elision / cros
 - 전체 연결본·인계물: 포함한 take/range가 바뀌면 다시 제작/검수 필요.
 - 무관한 독립 노드는 유지한다.
 
-재검수는 결과 유지/조건부/재생성 필요를 판정한다. 유지 가능하면 현재 입력 및 영향을 검토한 근거와 새 acceptance/range revision을 기록하고, 관련 fingerprint와 QA를 새 결속으로 갱신한다. 과거 요청에 쓰인 핀은 수정하지 않는다. stale는 자동 삭제·자동 재생성이 아니다. 과거 결과·실패 기록은 불변으로 보존하고 새 revision에서 유효 판정을 기록한다.
+재검수는 결과 유지/조건부/재생성 필요를 판정한다. 유지 가능하면 현재 입력 및 영향을 검토한 근거와 새 acceptance/range revision을 기록하고, 관련 fingerprint와 QA를 새 결속으로 갱신한다. 과거 요청에 쓰인 핀은 수정하지 않는다. `audio_path`가 T3/T4/연속 2회 `unwanted_bgm` fallback으로 `separate`/`hybrid` 전이되면 기존 온스크린 발화 `native` 테이크는 폐기 후 무음 재생성한다(오프스크린/입 비노출 컷만 `-an` 재사용; `coverage_source` 변경이 없는 한 `ScopeGrant` 대신 `Authority` 개정으로 추적). stale는 자동 삭제·자동 재생성이 아니다. 과거 결과·실패 기록은 불변으로 보존하고 새 revision에서 유효 판정을 기록한다.

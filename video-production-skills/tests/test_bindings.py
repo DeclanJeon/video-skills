@@ -150,3 +150,61 @@ def test_required_binding_when_namespaced_keys_would_collide(seed,capability,aut
     # When / Then: first reference cannot count as the second missing required binding.
     with pytest.raises(ContractError,match="binding"):
         require("bindings","prepare_request")(state,"C3",cap,auth,(native(state),only_first),tmp_path)
+
+
+def test_bindings_enforces_slot_cap_priority_and_consistent_voice_ref(seed, capability, authority, tmp_path):
+    from conftest import configurations, pin
+    from production.models import ModeReferenceCap, ModeReferenceCaps, VoiceRefBinding
+    vpin = pin(tmp_path, "REF-CHR-01-voice.wav", "wav")
+    svpin = pin(tmp_path, "REF-CHR-01-sv.mp4", "mp4")
+    vref = VoiceRefBinding(character_id="CHR-01", kind="voice_sample", pin=vpin)
+    clip0 = seed.batch.clips[0].model_copy(update={
+        "audio_path": "native",
+        "assets": (*seed.batch.clips[0].assets, vpin),
+        "character_voice_refs": (vref,),
+    })
+    state = seed.model_copy(update={"batch": seed.batch.model_copy(update={"clips": (clip0, *seed.batch.clips[1:])})})
+    cap_no_vr = capability.model_copy(update={"voice_reference": False})
+    auth = authority.model_copy(update={
+        "configurations": configurations(state, cap_no_vr),
+        "allowed_hashes": (*authority.allowed_hashes, vpin.sha256, svpin.sha256),
+    })
+    vbind = Binding(pin=vpin, role="voice_sample", modality="audio", imports=("voice",),
+                    native_asset_id="na-v", native_reference_id="nr-v", ready=True)
+    with pytest.raises(ContractError, match="voice_ref"):
+        require("bindings", "prepare_request")(state, "C1", cap_no_vr, auth, (native(state), vbind), tmp_path)
+
+    cap_ok = capability.model_copy(update={
+        "voice_reference": True,
+        "speech_video_reference": True,
+        "mode": "video_edit",
+        "observed_mode": "video_edit",
+        "mode_reference_caps": ModeReferenceCaps(video_edit=ModeReferenceCap(images=5, videos=1, audio=0)),
+    })
+    auth_ok = auth.model_copy(update={"mode": "video_edit", "configurations": configurations(state, cap_ok)})
+    # Reject wrapping voice_sample into MP4 video modality
+    bad_wrap = Binding(pin=svpin.model_copy(update={"id": vpin.id}), role="voice_sample", modality="video",
+                       imports=("voice",), native_asset_id="na-w", native_reference_id="nr-w", ready=True)
+    clip_wrap = clip0.model_copy(update={"assets": (*seed.batch.clips[0].assets, bad_wrap.pin)})
+    state_wrap = state.model_copy(update={"batch": state.batch.model_copy(update={"clips": (clip_wrap, *seed.batch.clips[1:])})})
+    auth_wrap = auth_ok.model_copy(update={"configurations": configurations(state_wrap, cap_ok)})
+    with pytest.raises(ContractError, match="voice_ref"):
+        require("bindings", "prepare_request")(state_wrap, "C1", cap_ok, auth_wrap, (native(state_wrap), bad_wrap), tmp_path)
+
+
+def test_bindings_allows_separate_when_capability_audio_false(seed, capability, authority, tmp_path):
+    from conftest import configurations
+    import json
+    from conftest import pin
+    coverage = (seed.batch.coverage[0].model_copy(update={"modality": "audio"}), *seed.batch.coverage[1:])
+    source = pin(tmp_path, "sep-cov.json", json.dumps({"format": "production-coverage/1", "requirements": [r.model_dump() for r in coverage]}))
+    clip0 = seed.batch.clips[0].model_copy(update={"audio_path": "separate"})
+    state = seed.model_copy(update={
+        "approved_coverage": coverage,
+        "coverage_source": source,
+        "batch": seed.batch.model_copy(update={"coverage": coverage, "clips": (clip0, *seed.batch.clips[1:])}),
+    })
+    cap_silent = capability.model_copy(update={"audio": False})
+    auth = authority.model_copy(update={"configurations": configurations(state, cap_silent)})
+    packet = require("bindings", "prepare_request")(state, "C1", cap_silent, auth, (native(state),), tmp_path)
+    assert packet.audio_requested is False

@@ -18,6 +18,8 @@ class Stream(BaseModel):
     height: int = 0
     avg_frame_rate: str = "0/0"
     nb_read_frames: str | None = None
+    sample_rate: str | None = None
+    channels: int = 0
 
 
 class Frame(BaseModel):
@@ -40,6 +42,8 @@ class MediaProbe:
     fps: float
     has_audio: bool
     cfr: bool
+    audio_sample_rate: int | None = None
+    audio_channels: int | None = None
 
 
 def probe_media(root: Path, pin: Pin) -> MediaProbe:
@@ -65,4 +69,13 @@ def probe_media(root: Path, pin: Pin) -> MediaProbe:
     if len(times) != frames:
         raise ContractError("decode", "frame PTS observation incomplete")
     cfr = all(abs((b-a) - 1/fps) <= 0.00002 for a,b in zip(times,times[1:]))
-    return MediaProbe(video.width, video.height, frames, fps, any(s.codec_type == "audio" for s in doc.streams), cfr)
+    audio_streams = [s for s in doc.streams if s.codec_type == "audio"]
+    aud_sr: int | None = None
+    aud_ch: int | None = None
+    if audio_streams:
+        aud = audio_streams[0]
+        if aud.sample_rate and aud.sample_rate.isdigit():
+            aud_sr = int(aud.sample_rate)
+        if aud.channels > 0:
+            aud_ch = aud.channels
+    return MediaProbe(video.width, video.height, frames, fps, bool(audio_streams), cfr, aud_sr, aud_ch)

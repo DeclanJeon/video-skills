@@ -17,15 +17,16 @@ G3는 필요한 선행 테이크와 현재 테이크가 준비되면 부분 실�
 - 캐릭터: 성인/신원·고유 표지·헤어·의상·손/발·시선. 보이지 않는 표지는 판정 제외 사유를 적는다.
 - 에셋: 소유 손·소품 상태·장면별 버전·지리·광원·생물 수/형태.
 - 운동: 시작/정점/끝뿐 아니라 전구간 속도·접촉·가림·관통·카메라와 피사체 운동.
-- 음향: 실제 stream 유무·화자/목소리·발화/행동 동기·거리·환경 연속성. 권한 없는 voice clone 대체 금지.
-- 기술: 실제 파일 해상도/화면비/FPS/길이/디코드·프레임 중복·음향 clipping 및 요구된 문자/로고/워터마크 부재.
+- 음향: 실제 stream 유무·화자/목소리·발화/행동 동기·거리·환경 연속성·음색 일관성(`voice_drift` 부재)·BGM 비유입(`unwanted_bgm` 부재). `native` 발화/SFX 컷은 `take.has_audio == True` & `playback.audio_listened == True` 필수. `separate`/`silent` 컷에 더미 AAC(`take.has_audio == True`)가 부착된 경우 `ffmpeg volumedetect` 실질 무음(`max_volume < -60 dBFS`)은 통과/무음화하고 환각 발화/BGM(`unwanted_audio`/`unwanted_bgm`)은 반려한다. 권한 없는 voice clone 대체 금지.
+- 비언어·무성: 핵심 무성 컷은 무음 상태 1회 재생(`silent_narrative_watched == True`, `DES-14`)을 확인한다.
+- 기술: 실제 파일 해상도/화면비/FPS/길이/샘플레이트·채널(`MediaProbe.audio_sample_rate`, `audio_channels`)/디코드·프레임 중복·음향 clipping 및 요구된 문자/로고/워터마크 부재.
 
 이미지 접촉 시트는 검사 보조다. 재생 없이 motion PASS, 청취 없이 audio PASS를 기록하지 않는다. 실제 지각 가능한 도구가 없으면 UNVERIFIED로 차단한다. 정지 캡처 개수나 모델 설명문은 전구간 검수의 대체가 아니다. 보편적인 임의 수치 점수 대신 프로젝트별 요구·허용치와 관측 근거를 사용한다.
 
 ## 3. 판정
 검사별 pass/fail/unverified/not_applicable와 이유를 기록한다.
 - accepted: 해당 역할의 모든 필수 요구에 통과. 실제 생성 품질의 무오류 보장이 아니라 명시된 검수 범위의 채택.
-- conditional: 필수 서사/참조 속성은 충족하되 특정 후반 처리로 해소 가능한 결함. 구간·수정 방법·가능 근거·후반 담당/수락을 명시. 얼굴 변형·접촉 부재·필수 대사 누락을 막연한 편집 가능성으로 넘기지 않는다.
+- conditional: 필수 서사/참조 속성은 충족하되 특정 후반 처리로 해소 가능한 결함. 구간·수정 방법·가능 근거·후반 담당/수락을 명시. 얼굴 변형·접촉 부재·필수 대사 누락·**`voice_drift`·`unwanted_bgm`**은 막연한 편집 가능성(conditional)으로 넘기지 않는다. `unwanted_bgm` 연속 2회 발생 시 `separate`로 자동 fallback한다.
 - rejected: 필수 요구 위반. 정확한 타임코드/프레임·문제·영향·재작업 소유자를 반환.
 - unverified: 필수 검사 능력/증거 부족. 조건부 채택으로 숨기지 않는다.
 
@@ -34,10 +35,10 @@ conditional 결과가 후속 생성에 쓰일 때는 해당 참조 imports에 �
 ## 4. 러프 연결본의 권한과 한계
 채택/검토 가능한 정확한 구간을 원래 편집 순서대로 연결한다. 후보를 포함한 검토본은 후보 상태를 기록하고 최종 납품과 구분한다. 누락 클립을 검은 화면으로 채워 전체 완료라고 하지 않는다.
 
-검수용 렌더 권한을 확인하고, 원본을 덮어쓰지 않는다. FPS/해상도/음향 정규화가 필요하면 원본 계보와 변환 설정을 기록하며 그 변환으로 원본 품질이 좋아졌다고 주장하지 않는다. 컷 간 차이를 감추기 위한 크롭·배속·전환·음악·합성을 임의 삽입하지 않는다.
+검수용 렌더 권한을 확인하고, 원본을 덮어쓰지 않는다. 배치 내 `width`/`height`/`fps`/`cfr`가 일치하나 `has_audio`가 혼재(유음 `native` + 무음 `separate`/`silent`)하면 유음 클립 ≥1일 때 무음 클립에 `anullsrc` 패딩 및 `aresample`/`aformat` 통일을 적용한 단일 패스 `-filter_complex "...concat=n=N:v=1:a=1..."` 재인코드 conform으로 `RenderManifest`(`audio_conform_applied`, `silent_padded_clips`, `audio_sample_rate`, `audio_channels`)를 기록한다. FPS/해상도 정규화가 필요하면 원본 계보와 변환 설정을 기록하며 그 변환으로 원본 품질이 좋아졌다고 주장하지 않는다. 컷 간 차이를 감추기 위한 크롭·배속·전환·음악·합성을 임의 삽입하지 않는다.
 
 ## 5. 인계
-필수 파일은 원본/채택 take, source hash와 source range, 계획 shot/panel 대응, 실제 handle, source audio 상태·사용 가능 트랙, reference lineage, G2–G4 결과, 조건부 후반 작업·권리 제한이다. 없는 개별 stem을 실제 트랙처럼 인계하지 않는다.
+필수 파일은 원본/채택 take, source hash와 source range, 계획 shot/panel 대응, 실제 handle, `Handoff.audio_path`·클립별 `cut_audio_path`/`has_speech`·source audio 상태·사용 가능 트랙·`Take.external_audio_stems`·`Handoff.post_deferred_cues`(`MUS-*`/`post_only` 큐 메타데이터 요약), reference lineage, G2–G4 결과, 조건부 후반 작업·권리 제한이다. 없는 개별 stem을 실제 트랙처럼 인계하지 않으며, BGM/OST 최종 선곡·소싱·`suno-music`·`CueSheet`·믹싱은 포스트 전담 범위로 넘긴다.
 
 포스트가 제안된 구간·접합을 변경하면 변경 부분의 검수를 다시 수행해야 한다. 프로덕션 인계 통과는 포스트 최종 마스터 QA를 대신하지 않는다.
 

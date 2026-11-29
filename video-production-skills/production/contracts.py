@@ -3,7 +3,7 @@ import hashlib
 import json
 from typing import Final
 
-from production.models import Batch, Clip, ClipId, ContractError, Phase, Selection, State, Verdict
+from production.models import Batch, Clip, ClipId, ContractError, Phase, Selection, State, Verdict, clip_hash_payload
 
 ACTIVE: Final = frozenset({Phase.SUBMITTING, Phase.UNKNOWN, Phase.SUBMITTED, Phase.RUNNING})
 
@@ -22,6 +22,7 @@ def validate_batch(batch: Batch) -> None:
     reqs = {r.id: r for r in batch.coverage}
     mapped: set[str] = set()
     graph: dict[str, set[str]] = {}
+    voice_refs_by_char: dict[str, tuple[str, str, str]] = {}
     for clip in batch.clips:
         pins: dict[str, str] = {}
         for pin in (*clip.assets,*clip.dependencies):
@@ -29,11 +30,19 @@ def validate_batch(batch: Batch) -> None:
             if pin.id in pins and pins[pin.id] != signature:
                 raise ContractError("asset", f"conflicting pins for {pin.id}")
             pins[pin.id] = signature
+        for vref in clip.character_voice_refs:
+            sig = (vref.kind, vref.pin.id, vref.pin.sha256)
+            prev = voice_refs_by_char.get(vref.character_id)
+            if prev is not None and prev != sig:
+                raise ContractError("reference", f"inconsistent voice reference across clips for {vref.character_id}")
+            voice_refs_by_char[vref.character_id] = sig
         if not clip.shots or not clip.requirements:
             raise ContractError("coverage", f"empty allocation for {clip.id}")
         for rid in clip.requirements:
             if rid not in reqs or reqs[rid].shot not in clip.shots:
                 raise ContractError("coverage", f"invalid mapping {clip.id}/{rid}")
+            if rid.startswith("speech:") and rid in mapped:
+                raise ContractError("coverage", f"speech requirement split/duplicated across clips: {rid}")
             mapped.add(rid)
         if set(clip.shots) != {reqs[rid].shot for rid in clip.requirements}:
             raise ContractError("coverage", f"unmapped shot inside {clip.id}")
@@ -89,7 +98,7 @@ def fingerprint(state: State, clip_id: str) -> str:
     payload = {
         "scope": state.batch.scope_revision,
         "coverage_source": state.coverage_source.model_dump(mode="json"),
-        "clip": clip.model_dump(mode="json"),
+        "clip": clip_hash_payload(clip),
         "coverage": [r.model_dump(mode="json") for r in state.batch.coverage if r.id in clip.requirements],
         "sources": [source.model_dump(mode="json") if (source := selection_for(state, ref.source_clip)) is not None else None for ref in clip.references],
     }

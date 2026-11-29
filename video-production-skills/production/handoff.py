@@ -7,7 +7,7 @@ import json
 
 from production.contracts import fingerprint, selection_for, usable, validate_state
 from production.models import (
-    ContractError, FlowReview, Handoff, JoinReview, Selection, State, Verdict,
+    AudioPath, ContractError, DeferredCue, FlowReview, Handoff, JoinReview, Selection, State, Verdict,
 )
 
 
@@ -98,7 +98,17 @@ def build_handoff(state: State, flow: FlowReview, receiver: str, rights_evidence
     if not receiver or not rights_evidence:
         raise ContractError("handoff", "post recipient and rights record required")
     ordered = tuple(next(s for s in selections if s.take.clip_id == cid) for cid in state.batch.edit_order)
+    paths: set[AudioPath] = {c.audio_path for c in state.batch.clips}
+    h_audio_path: AudioPath = next(iter(paths)) if len(paths) == 1 else "hybrid"
+    seen_cues: set[str] = set()
+    deferred_list: list[DeferredCue] = []
+    for clip in state.batch.clips:
+        for cue in clip.post_deferred_cues:
+            if cue.id not in seen_cues:
+                seen_cues.add(cue.id)
+                deferred_list.append(cue)
     return Handoff(batch_id=state.batch.id, scope_revision=state.batch.scope_revision,
         selection_hash=selection_hash(state), selections=ordered, joins=state.join_reviews, flow=flow,
         receiver=receiver, rights_evidence=rights_evidence,
-        handles=tuple((s.take.clip_id, 0, 0) for s in ordered))
+        handles=tuple((s.take.clip_id, 0, 0) for s in ordered),
+        audio_path=h_audio_path, post_deferred_cues=tuple(deferred_list))

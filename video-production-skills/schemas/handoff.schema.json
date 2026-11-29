@@ -41,6 +41,16 @@
           "title": "Audio Requested",
           "type": "boolean"
         },
+        "audio_path": {
+          "default": "separate",
+          "enum": [
+            "native",
+            "separate",
+            "hybrid"
+          ],
+          "title": "Audio Path",
+          "type": "string"
+        },
         "reuse_source": {
           "anyOf": [
             {
@@ -169,6 +179,66 @@
         "evidence"
       ],
       "title": "Authority",
+      "type": "object"
+    },
+    "DeferredCue": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "cue_kind": {
+          "default": "bgm",
+          "enum": [
+            "bgm",
+            "ost",
+            "sfx",
+            "ambience",
+            "diegetic"
+          ],
+          "title": "Cue Kind",
+          "type": "string"
+        },
+        "use_stage": {
+          "default": "post_only",
+          "enum": [
+            "post_only",
+            "design_only",
+            "generation_input"
+          ],
+          "title": "Use Stage",
+          "type": "string"
+        },
+        "pin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pin"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "shot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shot Id"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "DeferredCue",
       "type": "object"
     },
     "FlowReview": {
@@ -363,6 +433,11 @@
         "audio_listened": {
           "default": false,
           "title": "Audio Listened",
+          "type": "boolean"
+        },
+        "silent_narrative_watched": {
+          "default": false,
+          "title": "Silent Narrative Watched",
           "type": "boolean"
         }
       },
@@ -621,6 +696,24 @@
           "pattern": "^[0-9a-f]{64}$",
           "title": "Fingerprint",
           "type": "string"
+        },
+        "audio_path": {
+          "default": "separate",
+          "enum": [
+            "native",
+            "separate",
+            "hybrid"
+          ],
+          "title": "Audio Path",
+          "type": "string"
+        },
+        "external_audio_stems": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Pin"
+          },
+          "title": "External Audio Stems",
+          "type": "array"
         }
       },
       "required": [
@@ -718,6 +811,24 @@
       "default": "No reviewed exterior handles supplied; zero certified. Raw margins remain available for separate post review.",
       "title": "Handle Policy",
       "type": "string"
+    },
+    "audio_path": {
+      "default": "separate",
+      "enum": [
+        "native",
+        "separate",
+        "hybrid"
+      ],
+      "title": "Audio Path",
+      "type": "string"
+    },
+    "post_deferred_cues": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/DeferredCue"
+      },
+      "title": "Post Deferred Cues",
+      "type": "array"
     }
   },
   "required": [

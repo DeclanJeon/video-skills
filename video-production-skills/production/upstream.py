@@ -7,7 +7,7 @@ from typing import ClassVar, Literal, assert_never
 from pydantic import BaseModel, ConfigDict, TypeAdapter
 
 from production.files import verified_file
-from production.models import ContractError, Frozen, Pin, Requirement, State
+from production.models import AudioPath, ContractError, DeferredCue, Frozen, Pin, Requirement, State
 
 
 class Upstream(BaseModel):
@@ -32,6 +32,8 @@ class Shot(Upstream):
     spatial: Spatial = Spatial()
     start_s: float | None = None
     end_s: float | None = None
+    audio_path: AudioPath | None = None
+    has_speech: bool | None = None
 
 
 class Panel(Upstream):
@@ -66,6 +68,8 @@ class Character(Upstream):
     id: str
     identity_sheet_asset_id: str | None = None
     ssot_artifact_id: str | None = None
+    voice_reference_asset_id: str | None = None
+    speech_video_reference_asset_id: str | None = None
 
 
 class Artifact(Upstream):
@@ -83,6 +87,9 @@ class Cue(Upstream):
     shot_id: str | None = None
     start_s: float | None = None
     end_s: float | None = None
+    cue_kind: Literal["sfx", "ambience", "bgm", "ost", "diegetic"] = "sfx"
+    use_stage: Literal["generation_input", "post_only", "design_only"] = "generation_input"
+    post_deferred: bool = False
 
 
 class Project(Upstream):
@@ -106,6 +113,41 @@ class CoverageEnvelope(Frozen):
     requirements: tuple[Requirement, ...]
     asset_uses: tuple[AssetUse, ...] = ()
     origin: Pin | None = None
+    deferred_post_cues: tuple[DeferredCue, ...] = ()
+
+
+def _is_post_deferred_cue(cue_id: str, cue: Cue | None = None) -> bool:
+    if cue is not None:
+        if cue.cue_kind in ("bgm", "ost") or cue.use_stage == "post_only" or cue.post_deferred:
+            return True
+    return cue_id.startswith("MUS-")
+
+
+def derive_deferred_cues(path: Path) -> tuple[DeferredCue, ...]:
+    source = TypeAdapter(CoverageEnvelope | Project).validate_json(path.read_bytes())
+    match source:
+        case CoverageEnvelope(deferred_post_cues=deferred):
+            return deferred
+        case Project() as project:
+            assets = {a.id: a for a in project.asset_registry}
+            cues_by_id = {c.id: c for c in project.audio_cues}
+            seen: dict[str, DeferredCue] = {}
+            for cue in project.audio_cues:
+                if _is_post_deferred_cue(cue.id, cue):
+                    pin = None
+                    if cue.asset_id and (asset := assets.get(cue.asset_id)) is not None:
+                        pin = Pin(id=asset.id, version=str(asset.version), sha256=asset.sha256, path=asset.path)
+                    kind: Literal["bgm", "ost", "sfx", "ambience", "diegetic"] = (
+                        "bgm" if cue.id.startswith("MUS-") and cue.cue_kind == "sfx" else cue.cue_kind
+                    )
+                    seen[cue.id] = DeferredCue(id=cue.id, cue_kind=kind, use_stage="post_only", pin=pin, shot_id=cue.shot_id)
+            for shot in project.shots:
+                for cid in shot.audio_cue_ids:
+                    if cid not in seen and _is_post_deferred_cue(cid, cues_by_id.get(cid)):
+                        seen[cid] = DeferredCue(id=cid, cue_kind="bgm", use_stage="post_only", shot_id=shot.id)
+            return tuple(seen.values())
+        case unreachable:
+            assert_never(unreachable)
 
 
 def derive_coverage(path: Path) -> tuple[Requirement, ...]:
@@ -113,8 +155,9 @@ def derive_coverage(path: Path) -> tuple[Requirement, ...]:
     match source:
         case CoverageEnvelope(requirements=requirements):
             return requirements
-        case Project(shots=shots, storyboard=board):
+        case Project(shots=shots, storyboard=board, audio_cues=cues):
             result: list[Requirement] = []
+            cue_map = {c.id: c for c in cues}
             ids = [s.id for s in shots]
             if len(set(ids)) != len(ids) or not ids:
                 raise ContractError("coverage", "upstream shot IDs invalid")
@@ -123,7 +166,11 @@ def derive_coverage(path: Path) -> tuple[Requirement, ...]:
                 if not panels:
                     raise ContractError("coverage", "shot has no approved panels")
                 result.append(Requirement(id=f"shot:{shot.id}",shot=shot.id,panels=panels,locator=f"shots/{shot.id}"))
-                result.extend(Requirement(id=f"cue:{shot.id}:{cue}",shot=shot.id,panels=panels,modality="audio",locator=f"shots/{shot.id}/audio_cue_ids/{cue}") for cue in shot.audio_cue_ids)
+                result.extend(
+                    Requirement(id=f"cue:{shot.id}:{cue}",shot=shot.id,panels=panels,modality="audio",locator=f"shots/{shot.id}/audio_cue_ids/{cue}")
+                    for cue in shot.audio_cue_ids
+                    if not _is_post_deferred_cue(cue, cue_map.get(cue))
+                )
                 result.extend(Requirement(id=f"speech:{sp.id}",shot=shot.id,panels=panels,modality="audio",locator=f"shots/{shot.id}/speech/{sp.id}") for sp in shot.speech)
             for panel in board.panels:
                 if panel.shot_id not in ids:
@@ -182,6 +229,11 @@ def derive_asset_uses(path: Path) -> tuple[AssetUse, ...]:
                     pending_assets.append(char.identity_sheet_asset_id)
                     if char.ssot_artifact_id:
                         pending_artifacts.append(char.ssot_artifact_id)
+                    if shot.audio_path != "separate":
+                        if char.voice_reference_asset_id:
+                            pending_assets.append(char.voice_reference_asset_id)
+                        if char.speech_video_reference_asset_id:
+                            pending_assets.append(char.speech_video_reference_asset_id)
                 pins: Mapping[str,str | int]={}
                 for panel in project.storyboard.panels:
                     if panel.shot_id == shot.id:
@@ -189,6 +241,8 @@ def derive_asset_uses(path: Path) -> tuple[AssetUse, ...]:
                         pins=_merge_versions(pins,panel.asset_version_refs)
                 pending_assets.extend(pins)
                 for cue in (*project.audio_cues,*project.captions):
+                    if _is_post_deferred_cue(cue.id, cue):
+                        continue
                     if cue.id in shot.audio_cue_ids or _overlaps(cue,shot):
                         if cue.asset_id:
                             pending_assets.append(cue.asset_id)
@@ -236,7 +290,7 @@ def derive_asset_uses(path: Path) -> tuple[AssetUse, ...]:
 
 def export_coverage(path: Path) -> CoverageEnvelope:
     digest=hashlib.sha256(path.read_bytes()).hexdigest()
-    return CoverageEnvelope(requirements=derive_coverage(path),asset_uses=derive_asset_uses(path),origin=Pin(id="UPSTREAM-SNAPSHOT",version=digest,sha256=digest,path=path.name))
+    return CoverageEnvelope(requirements=derive_coverage(path),asset_uses=derive_asset_uses(path),origin=Pin(id="UPSTREAM-SNAPSHOT",version=digest,sha256=digest,path=path.name),deferred_post_cues=derive_deferred_cues(path))
 
 
 def verify_scope(state: State, root: Path) -> None:

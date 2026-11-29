@@ -13,7 +13,13 @@ from typing import ClassVar, Literal, assert_never
 from pydantic import BaseModel, ConfigDict, JsonValue
 
 from production.files import verified_file
-from production.models import ContractError, Pin, Prepared
+from production.models import (
+    ContractError,
+    Pin,
+    Prepared,
+    StateSnapshot as StateSnapshot,
+    unwrap_state as unwrap_state,
+)
 
 
 class Upstream(BaseModel):
@@ -96,7 +102,8 @@ def pointer(document: JsonValue, path: str) -> JsonValue:
 
 def audit_native(packet: Prepared, native: JsonValue, tool: str,
                  model_pointer: str, prompt_pointer: str,
-                 references_pointer: str, duration_pointer: str) -> NativeAudit:
+                 references_pointer: str, duration_pointer: str,
+                 audio_pointer: str | None = None) -> NativeAudit:
     from production.files import packet_hash
     call = NativeCall.model_validate(native)
     digest = hashlib.sha256(json.dumps({"tool": call.tool, "arguments": call.arguments}, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
@@ -106,6 +113,8 @@ def audit_native(packet: Prepared, native: JsonValue, tool: str,
         raise ContractError("model", "native tool/model differs from checked contract")
     if pointer(call.arguments, prompt_pointer) != packet.prompt_text or pointer(call.arguments, duration_pointer) != packet.duration_s:
         raise ContractError("request", "native prompt/duration differs")
+    if audio_pointer is not None and pointer(call.arguments, audio_pointer) != packet.audio_requested:
+        raise ContractError("audio", "native audio flag differs from prepared contract")
     refs = tuple(b.native_reference_id for b in packet.bindings)
     if pointer(call.arguments, references_pointer) != list(refs):
         raise ContractError("selection", "actual selected references differ from bound receipts")

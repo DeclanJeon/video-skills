@@ -22,11 +22,44 @@ def prepare_request(state: State, clip_id: str, capability: Capability, authorit
             raise ContractError("authority", f"{name} mismatch")
     if capability.observed_mode != capability.mode:
         raise ContractError("mode", "observed submit mode does not match approval")
-    needs_audio = clip.audio_required or any(r.modality == "audio" and r.id in clip.requirements for r in state.approved_coverage)
+    from production.approval import requested_audio
+    needs_audio = requested_audio(state, clip.id)
     if clip.duration_s not in capability.durations or (needs_audio and not capability.audio):
         raise ContractError("capability", "duration/audio unsupported")
     if len(bindings) > capability.max_references:
         raise ContractError("limit", "required refs exceed live contract")
+    if clip.audio_path in ("native", "hybrid") and clip.cut_audio_path not in ("separate", "silent"):
+        for vref in clip.character_voice_refs:
+            if vref.kind == "voice_sample" and not capability.voice_reference:
+                raise ContractError("voice_ref", "capability lacks voice_reference support")
+            if vref.kind == "speech_video" and not capability.speech_video_reference:
+                raise ContractError("voice_ref", "capability lacks speech_video_reference support")
+    vref_kinds = {v.pin.id: v.kind for v in clip.character_voice_refs}
+    for binding in bindings:
+        if binding.role in ("voice_sample", "speech_video"):
+            declared_kind = vref_kinds.get(binding.pin.id)
+            if (binding.role == "voice_sample" or declared_kind == "voice_sample") and binding.modality == "video":
+                raise ContractError("voice_ref", "still-image MP4 audio wrapping forbidden without explicit speech_video approval")
+    if capability.mode_reference_caps is not None:
+        cap_attr = capability.mode_reference_caps
+        mode_map = {
+            "i2v": cap_attr.i2v,
+            "r2v": cap_attr.r2v,
+            "video_edit": cap_attr.video_edit,
+            "video_extend": cap_attr.video_extend,
+        }
+        mode_cap = mode_map.get(capability.mode)
+        if mode_cap is not None:
+            if capability.mode == "i2v" and bindings and not mode_cap.entities and mode_cap.images == 0:
+                raise ContractError("slot_cap", "i2v mode rejects entity/reference bindings")
+            img_cnt = sum(1 for b in bindings if b.modality == "image")
+            vid_cnt = sum(1 for b in bindings if b.modality == "video")
+            aud_cnt = sum(1 for b in bindings if b.modality == "audio")
+            if img_cnt > mode_cap.images or vid_cnt > mode_cap.videos or aud_cnt > mode_cap.audio:
+                raise ContractError("slot_cap", "bindings exceed mode_reference_caps priority budget")
+            speech_vid_cnt = sum(1 for b in bindings if b.role == "speech_video")
+            if mode_cap.videos <= 1 and speech_vid_cnt > 1:
+                raise ContractError("slot_cap", "multiple speech_video refs exceed single video slot; use cut_level fallback")
     _ = verified_file(root, capability.evidence)
     _ = verified_file(root, authority.evidence)
     prompt = verified_file(root, clip.prompt).read_text()
@@ -72,5 +105,5 @@ def prepare_request(state: State, clip_id: str, capability: Capability, authorit
             raise ContractError("binding", "missing required predecessor role")
     packet = Prepared(clip_id=clip.id, fingerprint=fingerprint(state, clip.id),
         capability=capability, authority=authority, bindings=bindings, prompt=clip.prompt,
-        prompt_text=prompt, audio_requested=needs_audio, duration_s=clip.duration_s, request_hash="0" * 64)
+        prompt_text=prompt, audio_requested=needs_audio, audio_path=clip.audio_path, duration_s=clip.duration_s, request_hash="0" * 64)
     return packet.model_copy(update={"request_hash": packet_hash(packet)})

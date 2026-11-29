@@ -4,7 +4,7 @@
 
 ## 목표와 경계
 
-검수된 프리프로덕션을 받아 실제 영상·음향 소스를 생성하고, 테이크·연속성 검수를 통과한 소스와 사용 구간을 포스트프로덕션에 넘긴다. 최종 편집·합성·믹싱·출판은 별도 범위다. 흐름 검증용 러프 연결본은 검수 산출물이지 최종 마스터가 아니다.
+검수된 프리프로덕션을 받아 `audio_path` 3원칙(`native` 우선+음성참조 결속 → 미지원/실패 시 `separate`/`hybrid` fallback → BGM/OST 전 경로 영상 생성 금지 및 포스트 전담)에 따라 실제 영상·원생/별도 음향 소스를 생성하고, 테이크·연속성 검수를 통과한 소스와 사용 구간 및 `post_deferred_cues`를 포스트프로덕션에 넘긴다. 최종 편집·합성·BGM/OST 선곡/`suno-music`·`CueSheet`·믹싱·출판은 포스트프로덕션 전담 범위다. 흐름 검증용 러프 연결본(`render-review` 단일 패스 `-filter_complex concat` conform 포함)은 검수 산출물이지 최종 마스터가 아니다.
 
 ## 사용자 확정 요구
 
@@ -15,7 +15,7 @@
 
 ## 구조 제안
 
-총괄 `production-supervisor`가 큐·승인·상태를 단일 기록한다. `generation-operator`는 기존 공급자 장비를 사용하고, `take-reviewer`는 개별 결과, `continuity-reviewer`는 참조·접합·전체 흐름을 검수한다. `production-handoff`는 채택 소스·사용구간·음향 상태·후반 작업 사항을 묶는다. 독립 검수가 실제로 수행되지 않으면 자체 검수라고 표시한다.
+총괄 `production-supervisor`가 큐·승인·상태(`audio_path`, `hybrid_strategy`, `cut_audio_path`, `has_speech`, `post_deferred_cues`)를 단일 기록한다. `generation-operator`는 기존 공급자 장비를 사용하고 Flow 슬롯 우선순위(시각 정체성 > 주화자 1인 발화영상 > 초과분 `cut_level` `separate` fallback)를 준수한다. `take-reviewer`는 개별 결과(`unwanted_bgm`·`voice_drift` 금지, `volumedetect` 더미 AAC 판별, `silent_narrative_watched`)를, `continuity-reviewer`는 참조(`character_voice_refs` 전 클립 일관성)·접합·전체 흐름을 검수한다. `production-handoff`는 채택 소스·사용구간·음향 상태·`post_deferred_cues`·후반 작업 사항을 묶는다. 독립 검수가 실제로 수행되지 않으면 자체 검수라고 표시한다.
 
 ## 배치와 참조 그래프
 

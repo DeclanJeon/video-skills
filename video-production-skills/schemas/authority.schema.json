@@ -41,6 +41,16 @@
           "title": "Audio Requested",
           "type": "boolean"
         },
+        "audio_path": {
+          "default": "separate",
+          "enum": [
+            "native",
+            "separate",
+            "hybrid"
+          ],
+          "title": "Audio Path",
+          "type": "string"
+        },
         "reuse_source": {
           "anyOf": [
             {

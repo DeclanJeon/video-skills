@@ -9,6 +9,8 @@
 
 ## 2. 실행 절차
 
+0. **사전 환경 점검**: [필수 소프트웨어 사전 점검](prerequisites.md)에 따라 `ffmpeg`/`ffprobe`, `Pillow`, 한글 폰트, `flucto`(외부 수집 시), `openai-whisper`(TTS/발화 싱크 시) 설치 여부를 먼저 확인하고, 없으면 공식 링크를 안내해 설치를 권유한다.
+
 1. **소재 탐색·수집 (`flucto` CLI)**
    - `flucto discover` 또는 `flucto search "<시점·핫이슈 키워드>" --platform youtube --limit 8 --json`으로 조회수·최신성이 높은 주제를 선정한다.
    - 같은 주제의 상호 보완 클립 2–4개를 `flucto download <url> --format mp4`로 내려받고, `flucto md <url> --language ko`로 자막/사실 근거를 확보한다.

@@ -8,6 +8,8 @@ description: "Use when video preproduction, production, postproduction, combined
 
 ## 접수와 라우팅
 
+새 환경이나 첫 실행 시에는 먼저 [필수 소프트웨어 사전 점검](references/prerequisites.md)으로 `python3`, `ffmpeg`/`ffprobe`, `Pillow`, 한글 폰트 및 경로별 필수 도구(`flucto`, `openai-whisper`) 유무를 확인한다. 누락된 도구가 있으면 공식 링크·설치 안내를 제시해 설치를 권유한 뒤 진행한다.
+
 기존 프로젝트·원장·입력과 사용자 종료점·승인 범위를 먼저 확인한다. 이미 답이 있는 질문과 단계별 “계속할까요?”는 반복하지 않는다. 단일 산출물은 필요한 부서만 읽고 요청하지 않은 프로젝트를 만들지 않는다.
 
 | 요청 | 경로와 종료점 |
@@ -17,6 +19,7 @@ description: "Use when video preproduction, production, postproduction, combined
 | 프로덕션만 | [총괄](video-production-skills/production-supervisor/SKILL.md), 실제 승인 입력 검증부터. 누락은 G0 차단으로 보고 |
 | 포스트프로덕션만 / 편집·후반 수정 | [포스트 진입점](video-postproduction-skills/SKILL.md) → 후반 총괄. 실제 production Handoff와 IntakeRequest 입력 검증부터, 누락은 정확한 수령 차단으로 보고 |
 | **소재 없는 유튜브 짜집기 쇼츠** ("핫한 주제로 쇼츠 만들어줘" 등) | [유튜브 짜집기 쇼츠 절차](references/remix-shorts-flucto.md) → `flucto` CLI 수집(기본 30초·사용자 타임라인 우선, 화면 내 출처 미표기) → 자막 크롭 → [자막·템플릿 3축 합성](video-postproduction-skills/caption-direction/SKILL.md) → 시각 QA |
+| **무성 애니매틱 / 스틸 애니매틱** ("무성 애니매틱", "곤 스타일 애니매틱" 등) | [감독](video-preproduction-skills/production-director/SKILL.md)(P1–P5 패널 이미지·`DES-15` 타이밍/AMB·SFX·QA3) → P6 AI 영상 생성 생략 → [포스트 진입점](video-postproduction-skills/SKILL.md)(Pan/Zoom/Hold·음향 합성·QA·로컬 납품) |
 | 프리+프로덕션 | 감독 → [인계 계약](references/phase-contract.md) → 총괄, 요청 범위 내 연속 실행 |
 | 최종 영상까지/논스톱 | 프리 → 프로 → [포스트 진입점](video-postproduction-skills/SKILL.md), [포스트 연결 계약](references/postproduction-slot.md)에 따라 현재 QA·로컬 납품까지 |
 | 기존 작업 재개/수정 | 실제 원장의 마지막 유효 판정부터, 영향받는 단계만 재검수. 승인된 현재 입력·산출물은 재사용 |
@@ -26,15 +29,15 @@ description: "Use when video preproduction, production, postproduction, combined
 ## 단계 경계 — 배정할 때 함께 전달
 
 실행 전 [단계·인계 계약](references/phase-contract.md)을 읽는다. 이 오케스트레이터의 배정 범위가 기존 부서의 넓은 라우팅 설명보다 우선한다.
-- 감독: 프리프로덕션 설계·에셋·보드·프롬프트·QA4까지.
+- 감독: 프리프로덕션 설계·에셋·보드·프롬프트·QA4까지. 오디오는 **`native` 우선(캐릭터·내레이터 음성/발화영상 참조 결속)** → 미지원·실패 시 **`separate` 또는 `hybrid`(`sfx_native`/`cut_level`) fallback**, **BGM/OST(`MUS`)는 전 경로 영상·이미지 생성 금지 및 포스트프로덕션 전담** 3원칙을 따른다.
 - 프로 총괄: 실제 영상 생성·테이크/연속성 검수·프로덕션 상태·G5 인계.
 - 후반 총괄: 실제 포스트 수령·편집/모션/컬러/음향/자막·피니싱·현재 QA·로컬 납품.
 
 기존 entry의 자동 호출 금지 플래그는 보존한다. 상위 요청에 배정된 파일을 부서 지침으로 명시적으로 읽고, 상대 경로는 **그 파일의 디렉터리**에서 해석한다. 파일을 읽는 것은 별도 에이전트 실행 권한이 아니다. 위임은 현재 하네스와 사용자 권한이 허용할 때만 하며, inline 검수를 독립 검수라 부르지 않는다.
 
-별도 오디오 경로의 QA4 전 필수 음성 생성은 인계 계약의 선행 오디오 작업으로 배정하고 실측 결과를 프리에 반환한다. 감독 문서의 자체 영상 생성/P7 경로를 자동으로 이어 쓰지 않는다. 각 단계의 안전·권리·승인·QA 규칙은 그대로 적용한다.
+`separate` 또는 `hybrid` fallback 경로로 전이된 경우의 QA4 전 필수 음성 생성은 인계 계약의 선행 오디오 작업으로 배정하고 실측 결과를 프리에 반환한다. 감독 문서의 자체 영상 생성/P7 경로를 자동으로 이어 쓰지 않는다. 각 단계의 안전·권리·승인·QA 규칙은 그대로 적용한다.
 
-기존 공급자 장비는 현재 콜시트의 범위·핀·승인으로 수행하고 결과를 해당 단계 총괄에게 반환한다. 장비 내부의 `creative-production` 재호출 문구는 이 배정에서 사용하지 않는다. 실제 모델/schema 확인과 전송·비용·권리 게이트를 유지한다.
+기존 공급자 장비는 현재 콜시트의 범위·핀·승인으로 수행하고 결과를 해당 단계 총괄에게 반환한다. 장비 내부의 `creative-production` 재호출 문구는 이 배정에서 사용하지 않는다. `suno-music` 등 음악 생성 장비 호출은 **포스트프로덕션 단계에서 명시적 사용자 승인 후에만** 배정하며 프리·프로 단계에서는 호출하지 않는다. 실제 모델/schema 확인과 전송·비용·권리 게이트를 유지한다.
 
 ## 연속 진행·재개
 

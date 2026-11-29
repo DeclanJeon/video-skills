@@ -25,9 +25,10 @@ def encode(steps: list[dict[str,JsonValue]]) -> bytes:
 
 def imports(plan: FinishingPlan, root: Path) -> bytes:
     profile = plan.inputs.profile
+    audio_tracks = 0 if plan.inputs.mix_mode == "silent_master" else 1
     return encode([{"id":"file.newProject","params":{"name":"Owned native finishing"}},
         {"id":"file.newSequence","params":{"name":"Finished","width":profile.width,"height":profile.height,
-        "fps":profile.fps.num/profile.fps.den,"sampleRate":profile.sample_rate,"video":1+len(plan.inputs.plates),"audio":1}},
+        "fps":profile.fps.num/profile.fps.den,"sampleRate":profile.sample_rate,"video":1+len(plan.inputs.plates),"audio":audio_tracks}},
         {"id":"file.import","params":{"paths":[str(root/p.path) for p in plan.inputs.pins]}}])
 
 
@@ -53,16 +54,20 @@ def expected_placements(plan: FinishingPlan) -> tuple[NativePlacement, ...]:
         for index,pin in enumerate(plate.manifest.frames):
             rows.append(NativePlacement(source=pin,track=f"V{track}",start_tick=(plate.start_frame+index)*frame_tick,
                 duration_ticks=frame_tick,source_range=SourceRange(start=0,end=1),source_unit="still"))
-    samples = map_frame(inputs.total_frames,profile.fps,ClockRate(num=profile.sample_rate,den=1),rounding="exact")
-    rows.append(NativePlacement(source=inputs.mix.pin,track="A1",start_tick=0,duration_ticks=total_ticks,
-        source_range=SourceRange(start=0,end=samples),source_unit="samples"))
+    if inputs.mix_mode == "soundcraft_mix":
+        if inputs.mix is None:
+            raise ContractError("finishing", "soundcraft_mix requires an explicit SoundCraft mix pin")
+        samples = map_frame(inputs.total_frames,profile.fps,ClockRate(num=profile.sample_rate,den=1),rounding="exact")
+        rows.append(NativePlacement(source=inputs.mix.pin,track="A1",start_tick=0,duration_ticks=total_ticks,
+            source_range=SourceRange(start=0,end=samples),source_unit="samples"))
     return tuple(rows)
 
 
 def placements(plan: FinishingPlan, root: Path) -> bytes:
     ids = ids_for(plan,root)
     return encode([{"id":"timeline.place","params":{"item":ids[row.source.path],"track":row.track,"time":row.start_tick,"sourceIn":0,
-        "duration":row.duration_ticks,"insert":False,"video":row.track.startswith("V"),"audio":row.track.startswith("A")}}
+        "duration":row.duration_ticks,"insert":False,"video":row.track.startswith("V"),
+        "audio":(row.track == "V1" and plan.inputs.mix_mode == "native_picture_audio") or row.track.startswith("A")}}
         for row in expected_placements(plan)])
 
 

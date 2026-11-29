@@ -41,6 +41,16 @@
           "title": "Audio Requested",
           "type": "boolean"
         },
+        "audio_path": {
+          "default": "separate",
+          "enum": [
+            "native",
+            "separate",
+            "hybrid"
+          ],
+          "title": "Audio Path",
+          "type": "string"
+        },
         "reuse_source": {
           "anyOf": [
             {
@@ -121,6 +131,135 @@
         "phase"
       ],
       "title": "Attempt",
+      "type": "object"
+    },
+    "AudioPath": {
+      "enum": [
+        "native",
+        "separate",
+        "hybrid"
+      ],
+      "type": "string"
+    },
+    "AudioPolicyTransition": {
+      "additionalProperties": false,
+      "properties": {
+        "clip_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clip Id"
+        },
+        "old_path": {
+          "enum": [
+            "native",
+            "separate",
+            "hybrid"
+          ],
+          "title": "Old Path",
+          "type": "string"
+        },
+        "new_path": {
+          "enum": [
+            "native",
+            "separate",
+            "hybrid"
+          ],
+          "title": "New Path",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "rule_pin": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rule Pin"
+        },
+        "evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/production__models__Pin"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "old_path",
+        "new_path",
+        "reason"
+      ],
+      "title": "AudioPolicyTransition",
+      "type": "object"
+    },
+    "AudioRightsGrant": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Nonempty"
+        },
+        "stem_id": {
+          "$ref": "#/$defs/Nonempty"
+        },
+        "role": {
+          "default": "MX",
+          "enum": [
+            "DX",
+            "VO",
+            "MX",
+            "FX",
+            "AMBIENCE",
+            "MIX"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "asset": {
+          "$ref": "#/$defs/postproduction__common__Pin"
+        },
+        "license_evidence": {
+          "$ref": "#/$defs/postproduction__common__Pin"
+        },
+        "content_id_status": {
+          "default": "clear",
+          "enum": [
+            "clear",
+            "claim_cleared",
+            "allowlisted",
+            "disputed",
+            "blocked",
+            "unknown"
+          ],
+          "title": "Content Id Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "stem_id",
+        "asset",
+        "license_evidence"
+      ],
+      "title": "AudioRightsGrant",
       "type": "object"
     },
     "Authority": {
@@ -456,6 +595,36 @@
           "minLength": 1,
           "title": "Observed Mode",
           "type": "string"
+        },
+        "voice_reference": {
+          "default": false,
+          "title": "Voice Reference",
+          "type": "boolean"
+        },
+        "speech_video_reference": {
+          "default": false,
+          "title": "Speech Video Reference",
+          "type": "boolean"
+        },
+        "dialogue_languages": {
+          "default": [],
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Dialogue Languages",
+          "type": "array"
+        },
+        "mode_reference_caps": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModeReferenceCaps"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -549,6 +718,70 @@
           "default": false,
           "title": "Audio Required",
           "type": "boolean"
+        },
+        "audio_path": {
+          "default": "separate",
+          "enum": [
+            "native",
+            "separate",
+            "hybrid"
+          ],
+          "title": "Audio Path",
+          "type": "string"
+        },
+        "hybrid_strategy": {
+          "anyOf": [
+            {
+              "enum": [
+                "sfx_native",
+                "cut_level"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hybrid Strategy"
+        },
+        "cut_audio_path": {
+          "anyOf": [
+            {
+              "enum": [
+                "native",
+                "separate",
+                "silent"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cut Audio Path"
+        },
+        "has_speech": {
+          "default": false,
+          "title": "Has Speech",
+          "type": "boolean"
+        },
+        "character_voice_refs": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/VoiceRefBinding"
+          },
+          "title": "Character Voice Refs",
+          "type": "array"
+        },
+        "post_deferred_cues": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/production__models__DeferredCue"
+          },
+          "title": "Post Deferred Cues",
+          "type": "array"
         }
       },
       "required": [
@@ -559,6 +792,23 @@
         "prompt"
       ],
       "title": "Clip",
+      "type": "object"
+    },
+    "ClipAudioPathEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "clip_id": {
+          "$ref": "#/$defs/Nonempty"
+        },
+        "audio_path": {
+          "$ref": "#/$defs/CutAudioPath"
+        }
+      },
+      "required": [
+        "clip_id",
+        "audio_path"
+      ],
+      "title": "ClipAudioPathEntry",
       "type": "object"
     },
     "ClockRate": {
@@ -578,6 +828,14 @@
       ],
       "title": "ClockRate",
       "type": "object"
+    },
+    "CutAudioPath": {
+      "enum": [
+        "native",
+        "separate",
+        "silent"
+      ],
+      "type": "string"
     },
     "DeliveryProfile": {
       "additionalProperties": false,
@@ -685,6 +943,14 @@
           "title": "Assets",
           "type": "array"
         },
+        "audio_grants": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/AudioRightsGrant"
+          },
+          "title": "Audio Grants",
+          "type": "array"
+        },
         "evidence": {
           "$ref": "#/$defs/postproduction__common__Pin"
         }
@@ -726,6 +992,33 @@
           },
           "title": "Required Stems",
           "type": "array"
+        },
+        "bgm_policy": {
+          "default": "none",
+          "enum": [
+            "none",
+            "post_mix_required",
+            "licensed_library",
+            "custom_stem"
+          ],
+          "title": "Bgm Policy",
+          "type": "string"
+        },
+        "cue_sheet": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/postproduction__common__Pin"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "beat_locked_edit": {
+          "default": false,
+          "title": "Beat Locked Edit",
+          "type": "boolean"
         }
       },
       "required": [
@@ -770,6 +1063,14 @@
           "default": false,
           "title": "Audio Observed",
           "type": "boolean"
+        },
+        "protected_speech_ranges": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/postproduction__common__SourceRange"
+          },
+          "title": "Protected Speech Ranges",
+          "type": "array"
         }
       },
       "required": [
@@ -982,6 +1283,24 @@
           "default": "No reviewed exterior handles supplied; zero certified. Raw margins remain available for separate post review.",
           "title": "Handle Policy",
           "type": "string"
+        },
+        "audio_path": {
+          "default": "separate",
+          "enum": [
+            "native",
+            "separate",
+            "hybrid"
+          ],
+          "title": "Audio Path",
+          "type": "string"
+        },
+        "post_deferred_cues": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/production__models__DeferredCue"
+          },
+          "title": "Post Deferred Cues",
+          "type": "array"
         }
       },
       "required": [
@@ -1044,6 +1363,34 @@
             "$ref": "#/$defs/StemAsset"
           },
           "title": "Stems",
+          "type": "array"
+        },
+        "audio_path": {
+          "$ref": "#/$defs/AudioPath",
+          "default": "separate"
+        },
+        "clip_audio_paths": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ClipAudioPathEntry"
+          },
+          "title": "Clip Audio Paths",
+          "type": "array"
+        },
+        "post_deferred_cues": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/postproduction__intake_models__DeferredCue"
+          },
+          "title": "Post Deferred Cues",
+          "type": "array"
+        },
+        "protected_speech_ranges": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ProtectedSpeechRange"
+          },
+          "title": "Protected Speech Ranges",
           "type": "array"
         }
       },
@@ -1225,6 +1572,79 @@
       "title": "LoudnessPolicy",
       "type": "object"
     },
+    "ModeReferenceCap": {
+      "additionalProperties": false,
+      "properties": {
+        "images": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Images",
+          "type": "integer"
+        },
+        "videos": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Videos",
+          "type": "integer"
+        },
+        "audio": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Audio",
+          "type": "integer"
+        },
+        "entities": {
+          "default": false,
+          "title": "Entities",
+          "type": "boolean"
+        }
+      },
+      "title": "ModeReferenceCap",
+      "type": "object"
+    },
+    "ModeReferenceCaps": {
+      "additionalProperties": false,
+      "properties": {
+        "i2v": {
+          "$ref": "#/$defs/ModeReferenceCap",
+          "default": {
+            "images": 0,
+            "videos": 0,
+            "audio": 0,
+            "entities": false
+          }
+        },
+        "r2v": {
+          "$ref": "#/$defs/ModeReferenceCap",
+          "default": {
+            "images": 0,
+            "videos": 0,
+            "audio": 0,
+            "entities": false
+          }
+        },
+        "video_edit": {
+          "$ref": "#/$defs/ModeReferenceCap",
+          "default": {
+            "images": 0,
+            "videos": 0,
+            "audio": 0,
+            "entities": false
+          }
+        },
+        "video_extend": {
+          "$ref": "#/$defs/ModeReferenceCap",
+          "default": {
+            "images": 0,
+            "videos": 0,
+            "audio": 0,
+            "entities": false
+          }
+        }
+      },
+      "title": "ModeReferenceCaps",
+      "type": "object"
+    },
     "Nonempty": {
       "minLength": 1,
       "type": "string"
@@ -1272,6 +1692,11 @@
         "audio_listened": {
           "default": false,
           "title": "Audio Listened",
+          "type": "boolean"
+        },
+        "silent_narrative_watched": {
+          "default": false,
+          "title": "Silent Narrative Watched",
           "type": "boolean"
         }
       },
@@ -1483,6 +1908,16 @@
           "title": "Audio Requested",
           "type": "boolean"
         },
+        "audio_path": {
+          "default": "separate",
+          "enum": [
+            "native",
+            "separate",
+            "hybrid"
+          ],
+          "title": "Audio Path",
+          "type": "string"
+        },
         "duration_s": {
           "exclusiveMinimum": 0,
           "title": "Duration S",
@@ -1507,6 +1942,27 @@
         "request_hash"
       ],
       "title": "Prepared",
+      "type": "object"
+    },
+    "ProtectedSpeechRange": {
+      "additionalProperties": false,
+      "properties": {
+        "dialogue_id": {
+          "$ref": "#/$defs/Nonempty"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceRef"
+        },
+        "source_range": {
+          "$ref": "#/$defs/postproduction__common__SourceRange"
+        }
+      },
+      "required": [
+        "dialogue_id",
+        "source",
+        "source_range"
+      ],
+      "title": "ProtectedSpeechRange",
       "type": "object"
     },
     "Reference": {
@@ -1973,6 +2429,14 @@
           "title": "Scope History",
           "type": "array"
         },
+        "audio_history": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/AudioPolicyTransition"
+          },
+          "title": "Audio History",
+          "type": "array"
+        },
         "observed_input_issues": {
           "default": [],
           "items": {
@@ -2003,7 +2467,8 @@
             "MX",
             "FX",
             "AMBIENCE",
-            "MIX"
+            "MIX",
+            "DX_FX"
           ],
           "title": "Role",
           "type": "string"
@@ -2024,13 +2489,37 @@
           "enum": [
             "provided_separate",
             "derived_from_mixed",
-            "mux_mix"
+            "mux_mix",
+            "extracted_from_native",
+            "derived_from_cue"
           ],
           "title": "Origin",
           "type": "string"
         },
         "independence_evidence": {
           "$ref": "#/$defs/postproduction__common__Pin"
+        },
+        "source_video": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/postproduction__common__Pin"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source_stem_pin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/postproduction__common__Pin"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -2140,6 +2629,24 @@
           "pattern": "^[0-9a-f]{64}$",
           "title": "Fingerprint",
           "type": "string"
+        },
+        "audio_path": {
+          "default": "separate",
+          "enum": [
+            "native",
+            "separate",
+            "hybrid"
+          ],
+          "title": "Audio Path",
+          "type": "string"
+        },
+        "external_audio_stems": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/production__models__Pin"
+          },
+          "title": "External Audio Stems",
+          "type": "array"
         }
       },
       "required": [
@@ -2199,6 +2706,34 @@
       "title": "Verdict",
       "type": "string"
     },
+    "VoiceRefBinding": {
+      "additionalProperties": false,
+      "properties": {
+        "character_id": {
+          "minLength": 1,
+          "title": "Character Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "voice_sample",
+            "speech_video"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "pin": {
+          "$ref": "#/$defs/production__models__Pin"
+        }
+      },
+      "required": [
+        "character_id",
+        "kind",
+        "pin"
+      ],
+      "title": "VoiceRefBinding",
+      "type": "object"
+    },
     "postproduction__common__Pin": {
       "additionalProperties": false,
       "description": "Versioned exact bytes at a safe project-relative POSIX path.",
@@ -2243,6 +2778,124 @@
         "end"
       ],
       "title": "SourceRange",
+      "type": "object"
+    },
+    "postproduction__intake_models__DeferredCue": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Nonempty"
+        },
+        "cue_kind": {
+          "default": "bgm",
+          "enum": [
+            "bgm",
+            "ost",
+            "sfx",
+            "ambience",
+            "diegetic"
+          ],
+          "title": "Cue Kind",
+          "type": "string"
+        },
+        "use_stage": {
+          "default": "post_only",
+          "enum": [
+            "post_only",
+            "design_only",
+            "generation_input"
+          ],
+          "title": "Use Stage",
+          "type": "string"
+        },
+        "pin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/postproduction__common__Pin"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "shot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shot Id"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "DeferredCue",
+      "type": "object"
+    },
+    "production__models__DeferredCue": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "cue_kind": {
+          "default": "bgm",
+          "enum": [
+            "bgm",
+            "ost",
+            "sfx",
+            "ambience",
+            "diegetic"
+          ],
+          "title": "Cue Kind",
+          "type": "string"
+        },
+        "use_stage": {
+          "default": "post_only",
+          "enum": [
+            "post_only",
+            "design_only",
+            "generation_input"
+          ],
+          "title": "Use Stage",
+          "type": "string"
+        },
+        "pin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/production__models__Pin"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "shot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shot Id"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "DeferredCue",
       "type": "object"
     },
     "production__models__Pin": {

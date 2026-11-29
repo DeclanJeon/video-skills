@@ -1,10 +1,29 @@
 """Typed immutable production→post boundary, retaining original production identities."""
+from typing import Literal
+
 from pydantic import Field
 from production.models import Handoff, State
 
 from postproduction.audio_models import StemAsset
 from postproduction.common import ClockRate, Digest, Frame, Frozen, Nonempty, Pin, Positive, SourceRange
 from postproduction.edit_models import DeliveryProfile, EditAuthority, EditBrief
+
+
+type AudioPath = Literal["native", "separate", "hybrid"]
+type CutAudioPath = Literal["native", "separate", "silent"]
+
+
+class ClipAudioPathEntry(Frozen):
+    clip_id: Nonempty
+    audio_path: CutAudioPath
+
+
+class DeferredCue(Frozen):
+    id: Nonempty
+    cue_kind: Literal["bgm", "ost", "sfx", "ambience", "diegetic"] = "bgm"
+    use_stage: Literal["post_only", "design_only", "generation_input"] = "post_only"
+    pin: Pin | None = None
+    shot_id: str | None = None
 
 
 class SourceRef(Frozen):
@@ -31,6 +50,12 @@ class SourceCaps(Frozen):
     exterior_after: Frame = 0
 
 
+class ProtectedSpeechRange(Frozen):
+    dialogue_id: Nonempty
+    source: SourceRef
+    source_range: SourceRange
+
+
 class EventAnchor(Frozen):
     requirement_id: Nonempty
     source: SourceRef
@@ -42,6 +67,7 @@ class EventAnchor(Frozen):
     evidence: Pin
     video_observed: bool
     audio_observed: bool = False
+    protected_speech_ranges: tuple[SourceRange, ...] = ()
 
 
 class IntakeRequest(Frozen):
@@ -55,6 +81,10 @@ class IntakeRequest(Frozen):
     upstream: tuple[Pin, ...] = ()
     anchors: tuple[EventAnchor, ...] = ()
     stems: tuple[StemAsset, ...] = ()
+    audio_path: AudioPath = "separate"
+    clip_audio_paths: tuple[ClipAudioPathEntry, ...] = ()
+    post_deferred_cues: tuple[DeferredCue, ...] = ()
+    protected_speech_ranges: tuple[ProtectedSpeechRange, ...] = ()
 
 
 class PostIntake(Frozen):

@@ -8,7 +8,7 @@ import production.models as production_models
 from production.handoff import build_handoff
 from production.models import ContractError as ProductionError, Handoff, State
 
-from postproduction.admission import admit_source
+from postproduction.admission import admit_source, local_deferred_cue
 from postproduction.audio import verify_stem
 from postproduction.authority import authorize
 from postproduction.edit_models import DeliveryProfile, EditAuthority, EditBrief
@@ -69,6 +69,20 @@ def adopt_request(root: Path, request: IntakeRequest, ledger: Path | None = None
         for stem in request.stems:
             if any(other.role != stem.role and other.asset.sha256 == stem.asset.sha256 for other in request.stems):
                 raise ContractError("stem", "one identical mixed source cannot be relabeled as different component stems")
+        source_clip_ids = {s.source.clip_id for s in sources}
+        clip_audio_ids = [entry.clip_id for entry in request.clip_audio_paths]
+        if len(set(clip_audio_ids)) != len(clip_audio_ids) or set(clip_audio_ids) - source_clip_ids:
+            raise ContractError("audio_path", "clip_audio_paths must be unique and reference admitted sources")
+        cue_ids = [cue.id for cue in request.post_deferred_cues]
+        if len(set(cue_ids)) != len(cue_ids):
+            raise ContractError("cue", "post_deferred_cues must have unique cue ids")
+        upstream_cues = {c.id: local_deferred_cue(c) for c in handoff.post_deferred_cues}
+        for cue in request.post_deferred_cues:
+            expected_cue = upstream_cues.get(cue.id)
+            if expected_cue is not None and cue != expected_cue:
+                raise ContractError("cue", f"deferred cue {cue.id!r} diverges from upstream handoff")
+            if cue.pin is not None:
+                _ = verified_file(root, cue.pin)
         for selected in handoff.selections:
             if selected.review.post_receiver and selected.review.post_receiver != handoff.receiver:
                 raise ContractError("conditional", "repair receiver does not match current handoff")

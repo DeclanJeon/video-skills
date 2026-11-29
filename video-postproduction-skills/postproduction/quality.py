@@ -5,14 +5,17 @@ from pydantic import ValidationError
 
 from postproduction.artifact_graph import artifact_closure
 from postproduction.backends.base import CapabilitySnapshot, JobObservation
-from postproduction.backends.film_native import digest_file
+from postproduction.backends.film_models import FilmPlan
+from postproduction.backends.film_native import digest_file, plan_exports_audio
 from postproduction.clock import map_frame
 from postproduction.common import ClockRate
 from postproduction.conditions import resolutions_ready
 from postproduction.delivery_attribution import attribution_records
 from postproduction.currentness import validate_current, validate_structure
+from postproduction.environment.models import Tool
 from postproduction.errors import ContractError
 from postproduction.files import read_model
+from postproduction.finishing_models import FinishingPlan
 from postproduction.materialization import verify_artifact_current
 from postproduction.loudness import measure_loudness, verify_loudness
 from postproduction.loudness_models import LoudnessMeasurement
@@ -24,6 +27,7 @@ from postproduction.quality_models import GateId, QualityGate, QualityReport, Qu
 from postproduction.state_models import PostState
 from postproduction.timeline import timeline_digest
 from postproduction.timeline_map import FILM_CLOCK
+from postproduction.work_models import Domain
 
 
 class PlanCapability(Projection):
@@ -74,17 +78,22 @@ def evaluate_submission(state: PostState, report: QualitySubmission, project: Pa
     add("PG3",check_status(report,("composite","color","sound","captions"),root),"final combined field results reported, not metadata-only PASS")
     add("PG4",playback_status(report,(frames,samples),root),"whole exact final file reported playback/listening, not contact sheet or earlier preview")
     loudness: LoudnessMeasurement | None = None
+    audio_required = True
+    if (job.packet.order.backend, job.packet.order.domain) == (Tool.FILMCRAFT, Domain.FINISHING):
+        audio_required = FinishingPlan.model_validate_json(job.packet.payload).inputs.mix_mode != "silent_master"
+    elif (job.packet.order.backend, job.packet.order.domain) == (Tool.FILMCRAFT, Domain.PICTURE):
+        audio_required = plan_exports_audio(FilmPlan.model_validate_json(job.packet.payload))
     try:
         verify_artifact_current(state,artifact,project)
         if artifact.proof is None:
             raise ContractError("proof", "native master proof missing")
         native = read_model(root,artifact.proof,JobObservation)
-        verify_encoding(root,artifact.pin,profile)
+        verify_encoding(root,artifact.pin,profile,audio_required=audio_required)
         facts = probe_video(root,artifact.pin)
         if (facts.width,facts.height,facts.rate,facts.frame_count,facts.cfr,facts.has_audio,native.technical_verified)!=(
-            profile.width,profile.height,profile.fps,frames,True,True,True):
+            profile.width,profile.height,profile.fps,frames,True,audio_required,True):
             raise ContractError("master", "actual final master full decode differs from required profile")
-        if profile.loudness is not None:
+        if profile.loudness is not None and audio_required:
             loudness = measure_loudness(root,artifact.pin)
             verify_loudness(loudness,profile.loudness)
         add("PG5",QualityVerdict.PASS,"actual final decode/current lineage and explicitly requested loudness policy",True)

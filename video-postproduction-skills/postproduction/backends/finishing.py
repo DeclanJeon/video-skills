@@ -102,8 +102,11 @@ class FinishingBackend:
         if second.returncode or second.timed_out:
             return receipt
         _ = readback(plan,self.store.path.parent)
-        _,receipt = self.stage(job,plan,NativeStage(3,(binary,"--project",project,"export",str(plan.workspace/"master.mp4"),
-                                                       "--format","h264","--gpu-rendering","off")))
+        export_args = (binary,"--project",project,"export",str(plan.workspace/"master.mp4"),
+                       "--format","h264","--gpu-rendering","off")
+        if plan.inputs.mix_mode == "silent_master":
+            export_args += ("--no-audio",)
+        _,receipt = self.stage(job,plan,NativeStage(3,export_args))
         return receipt
 
     def observe(self, job: PostJob) -> JobObservation:
@@ -122,11 +125,12 @@ class FinishingBackend:
             raise ContractError("offline", "native finishing export does not match current actual full sequence")
         mappings = readback(plan,self.store.path.parent)
         pin = self.pin(output,job.id)
-        verify_encoding(self.store.path.parent,pin,plan.inputs.profile)
+        audio_required = plan.inputs.mix_mode != "silent_master"
+        verify_encoding(self.store.path.parent,pin,plan.inputs.profile,audio_required=audio_required)
         facts = probe_video(self.store.path.parent,pin)
         p = plan.inputs.profile
         if (facts.width,facts.height,facts.rate,facts.frame_count,facts.cfr,facts.has_audio)!=(
-            p.width,p.height,p.fps,plan.inputs.total_frames,True,True):
+            p.width,p.height,p.fps,plan.inputs.total_frames,True,audio_required):
             raise ContractError("metadata", "independent working master decode differs from actual finishing plan")
         verify_mix(plan,pin,self.store.path.parent)
         return JobObservation(receipt=job.observations[-1],artifact=pin,native_project=self.pin(project,f"{job.id}-project"),

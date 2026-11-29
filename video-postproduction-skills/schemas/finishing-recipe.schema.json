@@ -1,5 +1,13 @@
 {
   "$defs": {
+    "MixMode": {
+      "enum": [
+        "soundcraft_mix",
+        "native_picture_audio",
+        "silent_master"
+      ],
+      "type": "string"
+    },
     "Nonempty": {
       "minLength": 1,
       "type": "string"
@@ -29,7 +37,19 @@
       "type": "array"
     },
     "mix": {
-      "$ref": "#/$defs/Nonempty"
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Nonempty"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "mix_mode": {
+      "$ref": "#/$defs/MixMode",
+      "default": "soundcraft_mix"
     }
   },
   "required": [
@@ -37,8 +57,7 @@
     "id",
     "branch",
     "picture",
-    "plates",
-    "mix"
+    "plates"
   ],
   "title": "FinishingRecipe",
   "type": "object"

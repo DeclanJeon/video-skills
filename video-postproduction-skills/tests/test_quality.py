@@ -70,3 +70,67 @@ def test_quality_when_source_lost_retains_succeeded_history_but_no_current_adopt
         assert result.reviews[-1].scope_passed is False
         assert result.jobs[-1].phase=="succeeded"
     finally:source.write_bytes(data)
+
+
+def test_picture_trim_blocks_splitting_protected_speech_range(tmp_path):
+    import json
+    from support import fixture, modify_authority, pin
+
+    request, _prod, _handoff = fixture(tmp_path)
+    # Trim approved range [0..48] with Change.TRIM allowed, preserving anchor [12..36] while testing D001 [12..36] speech split guard.
+    anchor_ev = pin(tmp_path, "speech-anchor.txt", "D001 protected speech observation")
+    c1_source = {"clip_id": "C1", "take_id": "T1"}
+    modify_authority(
+        tmp_path,
+        request,
+        allowed_changes=["trim"],
+        assets=[anchor_ev.model_dump()],
+    )
+    snap_doc = json.loads((tmp_path / "snapshot.json").read_text())
+    c1_sel = next(s for s in snap_doc["selections"] if s["take"]["clip_id"] == "C1")
+    request["upstream"] = [anchor_ev.model_dump()]
+    request["anchors"] = [
+        {
+            "requirement_id": "R1",
+            "source": c1_source,
+            "source_range": {"start": 12, "end": 36},
+            "asset_hash": c1_sel["take"]["asset"]["sha256"],
+            "range_revision": c1_sel["take"]["range_revision"],
+            "acceptance_revision": c1_sel["acceptance_revision"],
+            "observer": "fixture-observer",
+            "evidence": anchor_ev.model_dump(),
+            "video_observed": True,
+            "audio_observed": False,
+            "protected_speech_ranges": [{"start": 12, "end": 36}],
+        }
+    ]
+    request["protected_speech_ranges"] = [
+        {"dialogue_id": "D001", "source": c1_source, "source_range": {"start": 12, "end": 36}}
+    ]
+    (tmp_path / "request.json").write_text(json.dumps(request))
+    intake = require("intake", "load_intake")(tmp_path, tmp_path / "request.json")
+
+    proposal_cls = require("timeline_models", "EditProposal")
+    # Valid trim [10..40] preserves [12..36] whole
+    whole_cuts = [
+        {
+            "id": f"S{i}",
+            "source": s.source.model_dump(),
+            "source_range": {"start": 10, "end": 40} if s.source.clip_id == "C1" else s.approved_range.model_dump(),
+        }
+        for i, s in enumerate(intake.sources, 1)
+    ]
+    tl = require("timeline", "build_timeline")(intake, proposal_cls.model_validate_json(json.dumps({"branch": "main", "cuts": whole_cuts})))
+    assert tl.segments[0].source_range.start == 10 and tl.segments[0].source_range.end == 40
+
+    # Invalid trim cuts mid-speech at frame 24 inside D001 [12..36]
+    split_cuts = [
+        {
+            "id": f"S{i}",
+            "source": s.source.model_dump(),
+            "source_range": {"start": 0, "end": 24} if s.source.clip_id == "C1" else s.approved_range.model_dump(),
+        }
+        for i, s in enumerate(intake.sources, 1)
+    ]
+    with pytest.raises(require("errors", "ContractError"), match="speech"):
+        require("timeline", "build_timeline")(intake, proposal_cls.model_validate_json(json.dumps({"branch": "main", "cuts": split_cuts})))

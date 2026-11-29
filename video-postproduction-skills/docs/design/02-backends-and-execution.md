@@ -6,10 +6,10 @@
 
 | 실행자 | 이번에 직접 확인 | 기본 작업 / 검증되지 않은 것 |
 |---|---|---|
-| FilmCraft | package 0.20.1-1, `filmcraft --version` 0.20.1, `filmcraft-cli --help`, commands JSON 718개 | NLE 편집·conform·색·최종 sequence/export 우선. 명령 개수는 정확성/품질 보증 아님. |
-| EffectCraft | package 0.25.1-1, `effectcraft-cli --help`, commands JSON 766개 | 합성·모션·타이틀. `effectcraft --help`는 unknown option/exit1이었고 **별도 CLI는 성공**. alpha/색/영상 export 미실행. |
-| SoundCraft | package 0.20.1-1, app version 0.20.1, `soundcraft-cli --help`, commands JSON 483개 | 사용 가능한 음향의 편집·믹스·bounce. stem/동기/음량 정확성 미실행. |
-| FFmpeg/ffprobe | 실행파일 경로 확인, 기존 production의 기술 검사 도구 | 독립 probe/decode/측정·명시한 변환/최종 mux 보조. Craft creative 작업의 몰래 대체 실행자가 아님. |
+| FilmCraft | package 0.20.1-1, `filmcraft --version` 0.20.1, `filmcraft-cli --help`, commands JSON 718개 | NLE 편집(`protected_speech_ranges` 가드)·conform·색·최종 sequence/export(`mix_mode`별 `soundcraft_mix`/`native_picture_audio`/`silent_master`, 유음+무음 혼재 일관화) 우선. 명령 개수는 정확성/품질 보증 아님. |
+| EffectCraft | package 0.25.1-1, `effectcraft-cli --help`, commands JSON 766개 | 합성·모션·타이틀(`has_speech` → `audio_mode` `"vo"`/`"silent"` 매핑). `effectcraft --help`는 unknown option/exit1이었고 **별도 CLI는 성공**. alpha/색/영상 export 미실행. |
+| SoundCraft | package 0.20.1-1, app version 0.20.1, `soundcraft-cli --help`, commands JSON 483개 | `SoundRecipe.allow_picture_audio=False` 기본 유지(`True` 시 유음 `picture.has_audio` 허용), `SoundCue` 트림·루프·페이드·`gain_envelope`, `PostState.post_stems`·`derived_from_cue` 기반 음향 편집·믹스·bounce(`edit.trim_clip`/`fades_create`/`clip.loop`/`automation.set_point` CLI 런타임 미지원 시 FFmpeg 사전 가공 병용). |
+| FFmpeg/ffprobe | 실행파일 경로 확인, 기존 production의 기술 검사 도구 | 독립 probe/decode/측정·`.ogg`/비표준 샘플레이트/`mjpeg` 커버 제거(`-map 0:a:0 -vn` → `48kHz stereo` WAV 사전 디코드)·`extracted_from_native`(`DX_FX`) 추출·`derived_from_cue` 사전 가공·최종 mux 보조. Craft creative 작업의 몰래 대체 실행자가 아님. |
 | Premiere / After Effects / Resolve | 사용자 허용 도구군, 현재 설치/실행 endpoint 미확인 | 검증된 작업·머신·버전만 선택 Adapter로 추가. 본 Linux 조사로 다른 컴퓨터의 설치 여부를 단정하지 않음. |
 
 설치 README는 FilmCraft alpha, EffectCraft alpha/고객 production 비권장, SoundCraft pre-alpha를 명시한다. 그 문서의 기능·성능/준비율 수치는 공급자 주장이다. 이번 설계는 CLI가 있다는 이유로 실제 납품에 무조건 적합하다고 선언하지 않고 실행자별 fixture/integration gate를 둔다.
@@ -42,7 +42,7 @@ Backend module의 제안 Interface는 `inspect`, `prepare`, `execute`, `observe`
 ## 3. 교환은 목적별로 검증
 
 - FilmCraft README는 FCP7 XML/FCPXML/OTIO/EDL/AAF/OMF 등을 설명하지만 `.prproj` native import는 미지원이라고 한다. 문서상 지원도 현재 실제 round-trip 검증과 별개다.
-- SoundCraft README는 AAF/OMF interchange를 아직 빠진 항목으로 명시한다. FilmCraft의 AAF export만 보고 SoundCraft까지 되는 것으로 설계하지 않는다. 초기 제안은 실제 WAV/존재하는 stems + sample offset/track cue sidecar + picture reference다.
+- SoundCraft README는 AAF/OMF interchange를 아직 빠진 항목으로 명시한다. FilmCraft의 AAF export만 보고 SoundCraft까지 되는 것으로 설계하지 않는다. 초기 제안은 실제 WAV/FLAC 및 `48kHz stereo` 사전 디코드 WAV(`extracted_from_native` `DX_FX`, `derived_from_cue`, `PostState.post_stems`) + sample offset/`SoundCue`(트림·루프·페이드·`gain_envelope`) sidecar + 선택 picture reference(`allow_picture_audio=False` 기본)다. `FinishingRecipe.mix`는 `mix_mode`(`soundcraft_mix`/`native_picture_audio`/`silent_master`)에 따라 옵셔널로 결속한다.
 - EffectCraft README는 독점 프로젝트와 AE SDK plug-in을 지원하지 않는다고 한다. 현재 템플릿은 `authorApp=ppro`의 `.prgraphic/.mogrt` 계열이다. Craft 직접 import를 약속하지 않고 독자 recipe/native 구성 또는 검증한 Adobe 경로를 구별한다.
 - 모션 결과는 alpha/색/프레임·길이 계약을 확인한 plate/이미지 시퀀스 등으로 교환할 수 있도록 설계하되 구체 포맷은 실행 검증 후 허용한다. JPEG/불투명 비디오를 alpha layer처럼 쓰지 않는다.
 - Premiere 공식 UXP와 AE 공식 script 문서 경로는 참고 조사에서 확인했다. Resolve 공식 경로 하나는 404였으며 API/Free·Studio/원격·headless 지원을 미확인으로 남긴다.

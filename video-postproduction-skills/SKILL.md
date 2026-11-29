@@ -7,12 +7,12 @@ disable-model-invocation: true
 # 로컬 후반작업
 
 ## 입력
-실제 production Handoff와 고정 요구 snapshot/schema/brief/profile/권한, 승인 source/take/range, receiver가 필요하다. source deliverable은 최종 영상 완료가 아니다.
+실제 production Handoff(`audio_path`, `clip_audio_paths`, `post_deferred_cues`)와 고정 요구 snapshot/schema/brief(`bgm_policy`, `cue_sheet`, `beat_locked_edit`)/profile/권한, 승인 source/take/range, receiver가 필요하다. source deliverable은 최종 영상 완료가 아니다.
 
 ## 절차
 1. [실행 계약](references/execution-contract.md)을 읽고 시스템·동일 프로그램을 점검한다. 새 설치가 필요하면 정확한 계획을 실제 사용자에게 질문하고 명시 동의 후에만 설치한다. 기존 적합한 설치를 먼저 재사용한다.
-2. [총괄](postproduction-supervisor/SKILL.md)이 현재 정본·단일 writer·작업 DAG를 소유한다. [picture](picture-editor/SKILL.md), [motion](motion-compositor/SKILL.md), [color](color-finisher/SKILL.md), [sound](sound-editor-mixer/SKILL.md), [caption](caption-editor/SKILL.md), [caption-direction](caption-direction/SKILL.md)은 승인 범위의 분야 변경안을 반환한다. 이 링크는 새 agent dispatch 권한이 아니다.
-3. [finishing](finishing-operator/SKILL.md)의 실제 결과를 [QA](postproduction-qa/SKILL.md)가 최종 파일 기준으로 검수한다. 불완전/unknown/stale/미청취/조건 미해소는 완료로 세지 않는다.
+2. [총괄](postproduction-supervisor/SKILL.md)이 현재 정본·단일 writer·작업 DAG를 소유한다. [picture](picture-editor/SKILL.md)(`protected_speech_ranges` 트림 가드·`beat_locked_edit`), [motion](motion-compositor/SKILL.md), [color](color-finisher/SKILL.md), [sound](sound-editor-mixer/SKILL.md)(`post_deferred` BGM 포스트 전담 소싱·`CueSheet`·`extracted_from_native` `DX_FX`·`.ogg`/`mjpeg` `48kHz stereo` 디코드·덕킹/루프/트림·LUFS 평준화), [caption](caption-editor/SKILL.md)(`has_speech` → `audio_mode` 매핑), [caption-direction](caption-direction/SKILL.md)은 승인 범위의 분야 변경안을 반환한다. 이 링크는 새 agent dispatch 권한이 아니다.
+3. [finishing](finishing-operator/SKILL.md)의 `mix_mode`(`soundcraft_mix` | `native_picture_audio` | `silent_master`)별 실제 결과를 [QA](postproduction-qa/SKILL.md)가 최종 파일(`PG5`), `CueSheet` 권리·Content ID·`timeline_digest`, `AttributionRecord` 확장(`caption_style`/`audio_music`/`audio_stem`) 기준으로 검수한다. 불완전/unknown/stale/미청취/조건 미해소는 완료로 세지 않는다.
 4. 현재 PG와 필수 deliverables가 닫힐 때 로컬 납품한다. master-only/editable, fixture/reported, 가로/세로 branch를 구별한다. global 등록·업로드·게시를 수행하지 않는다.
 
 ## 반환

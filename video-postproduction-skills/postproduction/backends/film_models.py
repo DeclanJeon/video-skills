@@ -7,7 +7,7 @@ from pydantic import Field, JsonValue
 from postproduction.backends.base import CapabilitySnapshot
 from postproduction.common import ClockRate, Digest, Frozen, Nonempty, Positive
 from postproduction.edit_models import DeliveryProfile
-from postproduction.intake_models import SourceCaps
+from postproduction.intake_models import ClipAudioPathEntry, SourceCaps
 from postproduction.probe_models import Projection
 from postproduction.timeline_models import PostTimeline
 
@@ -19,6 +19,7 @@ class FilmPlan(Frozen):
     timeline: PostTimeline
     sources: tuple[SourceCaps, ...]
     profile: DeliveryProfile
+    clip_audio_paths: tuple[ClipAudioPathEntry, ...] = ()
 
 
 class StageEvidence(Frozen):

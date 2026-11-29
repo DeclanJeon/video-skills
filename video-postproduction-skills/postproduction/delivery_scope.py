@@ -44,7 +44,7 @@ def preflight(state: PostState, contract: DeliveryContract, project: Path) -> tu
         raise ContractError("rights", "current receiver/source access permission is unknown/denied/wrong scope")
     _ = verified_file(project.parent,contract.rights.evidence)
     _ = collect_attribution(state,contract,project.parent)
-    stem_ids = {s.id for s in state.intake.request.stems}
+    stem_ids = {s.id for s in (*state.intake.request.stems, *state.post_stems)}
     if set(contract.required_stems)-stem_ids:
         raise ContractError("stem", "required real separate stem not supplied; never manufacture DX/MX/FX")
     if contract.kind=="editable":

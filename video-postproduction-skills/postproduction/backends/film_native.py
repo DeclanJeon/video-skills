@@ -11,9 +11,21 @@ from postproduction.backends.film_models import FilmPlan
 from postproduction.backends.film_readback import imported_items, read_project
 from postproduction.backends.process import IsolatedProcess, SandboxScope
 from postproduction.clock import map_frame
+from postproduction.intake_models import SourceCaps
 from postproduction.timeline_map import FILM_CLOCK
 
 REQUIRED: Final = ("file.newProject","file.newSequence","file.import","timeline.place","file.exportMedia")
+
+
+def segment_uses_audio(plan: FilmPlan, source: SourceCaps) -> bool:
+    """Only native/unexcluded source audio streams are placed onto the FilmCraft timeline."""
+    clip_mode = next((e.audio_path for e in plan.clip_audio_paths if e.clip_id == source.source.clip_id), None)
+    return source.has_audio and clip_mode not in ("silent", "separate")
+
+
+def plan_exports_audio(plan: FilmPlan) -> bool:
+    sources = {s.source: s for s in plan.sources}
+    return any(segment_uses_audio(plan, sources[segment.source]) for segment in plan.timeline.segments)
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,7 +69,7 @@ def place_script(plan: FilmPlan, root: Path) -> bytes:
         steps.append({"id":"timeline.place","params":{"item":items[segment.source].id,"track":"V1",
             "time":segment.timeline_range.start,"insert":False,
             "sourceIn":map_frame(segment.source_range.start,source.rate,FILM_CLOCK,rounding="exact"),
-            "duration":segment.timeline_range.length,"video":True,"audio":source.has_audio}})
+            "duration":segment.timeline_range.length,"video":True,"audio":segment_uses_audio(plan, source)}})
     return ("\n".join(json.dumps(s) for s in steps)+"\n").encode()
 
 

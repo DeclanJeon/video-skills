@@ -16,7 +16,7 @@ disable-model-invocation: true
 - 3축 라이브러리(프레임 9종 · 실측 스타일 11종 · 모션 8종): [`../caption-direction/references/템플릿_모션_라이브러리.md`](../caption-direction/references/템플릿_모션_라이브러리.md) · [`스타일_실측카탈로그.md`](../caption-direction/references/스타일_실측카탈로그.md)
 - 연동·검수 계약: [자막 연출 연동 계약](references/subtitle-direction.md)
 - 3축 통합 선택·합성: `../caption-direction/scripts/compose_kit.py` · `render_template.py`
-- 브리지 모듈: `caption_design.post_bridge` (`CaptionCue` → `DesignRequest` / `cues.json`)
+- 브리지 모듈: `caption_design.post_bridge` (`CaptionCue` → `DesignRequest` / `cues.json`; 파이프라인 `audio_path`와 무관하게 실제 발화 여부 `has_speech: bool`에 따라 `audio_mode`를 `True`→`"vo"`, `False`→`"silent"`로 매핑)
 - 빠른 컴파일: `../caption-direction/scripts/build_ass.py` (ASS 기본) · `../caption-direction/scripts/render_caption_pngs.py` (`libass` 미지원 빌드 폴백)
 
 ## 절차

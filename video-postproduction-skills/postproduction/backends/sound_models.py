@@ -12,11 +12,23 @@ from postproduction.intake_models import SourceCaps
 from postproduction.probe_models import Projection
 
 
+class GainKeyframe(Frozen):
+    at_sample: Frame
+    gain_db: Annotated[float, Field(ge=-144, le=12)]
+
+
 class SoundCue(Frozen):
     id: Nonempty
     stem_id: Nonempty
     at_sample: Frame
-    gain_db: Annotated[float,Field(ge=-144,le=12)]
+    gain_db: Annotated[float, Field(ge=-144, le=12)]
+    source_in_sample: Frame = 0
+    length_samples: Positive | None = None
+    bus: Literal["DX", "MX", "FX", "AMB"] = "DX"
+    fade_in_samples: Frame = 0
+    fade_out_samples: Frame = 0
+    gain_envelope: tuple[GainKeyframe, ...] = ()
+    loop: bool = False
 
 
 class SoundRecipe(Frozen):
@@ -28,12 +40,17 @@ class SoundRecipe(Frozen):
     picture_fps: ClockRate
     cues: tuple[SoundCue, ...]
     mono_center_db: float = -3.0
+    allow_picture_audio: bool = False
 
     @model_validator(mode="after")
     def nonempty_unique(self) -> Self:
         if not self.cues or len({c.id for c in self.cues}) != len(self.cues):
             raise ContractError("cue", "actual unique sample-offset cues required")
         return self
+
+
+def effective_cue_length(cue: SoundCue, stem: StemAsset) -> int:
+    return cue.length_samples if cue.length_samples is not None else (stem.sample_count - cue.source_in_sample)
 
 
 class SoundPlan(Frozen):
@@ -83,10 +100,17 @@ class NativeSoundClip(Projection):
     end: int
     offset: int
     length: int
+    fade_in: int = 0
+    fade_out: int = 0
     source: int | None = None
     video: int | None = None
     muted: bool
     gain_db: float
+
+
+class NativeTrackAutomation(Projection):
+    param: str
+    points: int
 
 
 class NativeSoundTrack(Projection):
@@ -99,6 +123,7 @@ class NativeSoundTrack(Projection):
     volume_db: float
     pan: tuple[float, ...]
     clips: tuple[NativeSoundClip, ...]
+    automation: tuple[NativeTrackAutomation, ...] = ()
 
 
 class Transport(Projection):

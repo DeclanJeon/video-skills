@@ -1,0 +1,163 @@
+{
+  "$defs": {
+    "ContentIdStatus": {
+      "enum": [
+        "clear",
+        "claim_cleared",
+        "allowlisted",
+        "disputed",
+        "blocked",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "Digest": {
+      "pattern": "^[a-f0-9]{64}$",
+      "type": "string"
+    },
+    "MusicCueEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "cue_id": {
+          "$ref": "#/$defs/Nonempty"
+        },
+        "stem_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Nonempty"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "title": {
+          "$ref": "#/$defs/Nonempty"
+        },
+        "credit_text": {
+          "$ref": "#/$defs/Nonempty"
+        },
+        "source": {
+          "$ref": "#/$defs/Pin"
+        },
+        "license_type": {
+          "$ref": "#/$defs/Nonempty"
+        },
+        "license_evidence": {
+          "$ref": "#/$defs/Pin"
+        },
+        "content_id_status": {
+          "$ref": "#/$defs/ContentIdStatus",
+          "default": "unknown"
+        },
+        "timeline_in_s": {
+          "minimum": 0.0,
+          "title": "Timeline In S",
+          "type": "number"
+        },
+        "timeline_out_s": {
+          "exclusiveMinimum": 0.0,
+          "title": "Timeline Out S",
+          "type": "number"
+        },
+        "source_in_s": {
+          "minimum": 0.0,
+          "title": "Source In S",
+          "type": "number"
+        },
+        "source_out_s": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Out S"
+        }
+      },
+      "required": [
+        "cue_id",
+        "title",
+        "credit_text",
+        "source",
+        "license_type",
+        "license_evidence",
+        "timeline_in_s",
+        "timeline_out_s",
+        "source_in_s"
+      ],
+      "title": "MusicCueEntry",
+      "type": "object"
+    },
+    "Nonempty": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "Pin": {
+      "additionalProperties": false,
+      "description": "Versioned exact bytes at a safe project-relative POSIX path.",
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "version": {
+          "$ref": "#/$defs/Nonempty"
+        },
+        "path": {
+          "$ref": "#/$defs/Nonempty"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Digest"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "path",
+        "sha256"
+      ],
+      "title": "Pin",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": "post-cuesheet/1",
+      "default": "post-cuesheet/1",
+      "title": "Format",
+      "type": "string"
+    },
+    "project_id": {
+      "$ref": "#/$defs/Nonempty"
+    },
+    "timeline_id": {
+      "$ref": "#/$defs/Nonempty"
+    },
+    "timeline_digest": {
+      "$ref": "#/$defs/Digest"
+    },
+    "cues": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/MusicCueEntry"
+      },
+      "title": "Cues",
+      "type": "array"
+    }
+  },
+  "required": [
+    "project_id",
+    "timeline_id",
+    "timeline_digest"
+  ],
+  "title": "CueSheet",
+  "type": "object"
+}

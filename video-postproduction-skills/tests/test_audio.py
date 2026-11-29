@@ -45,3 +45,105 @@ def test_intake_when_required_actual_separate_stem_is_supplied_can_be_adopted(tm
     result=require("intake","load_intake")(tmp_path,tmp_path/"request.json")
     assert result.request.stems[0].id=="toneA"
     assert result.request.stems[0].sample_count==24000
+
+
+def test_extract_native_audio_dx_fx_and_decode_ogg_mjpeg_to_48k_stereo(tmp_path):
+    import subprocess
+    from support import pin as raw_pin
+    local_pin = require("admission", "local_pin")
+    make_pin = lambda root, name, data=None: local_pin(raw_pin(root, name, data))
+
+    video_path = tmp_path / "native_clip.mp4"
+    subprocess.run(
+        [
+            "ffmpeg", "-v", "error", "-y",
+            "-f", "lavfi", "-i", "color=blue:s=160x90:r=24:d=1",
+            "-f", "lavfi", "-i", "sine=frequency=520:sample_rate=44100:duration=1",
+            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(video_path),
+        ],
+        check=True, capture_output=True, timeout=30,
+    )
+    video_pin = make_pin(tmp_path, "native_clip.mp4")
+    extracted_path = tmp_path / "dx_fx.wav"
+    extracted_facts = require("audio", "extract_native_audio")(video_path, extracted_path)
+    assert (extracted_facts.sample_rate, extracted_facts.channels) == (48000, 2)
+    dx_pin = make_pin(tmp_path, "dx_fx.wav")
+    ev_pin = make_pin(tmp_path, "dx_fx.txt", "extracted from native clip")
+    dx_stem = require("audio_models", "StemAsset")(
+        id="DX-FX-01",
+        role="DX_FX",
+        asset=dx_pin,
+        sample_rate=48000,
+        channels=2,
+        sample_count=extracted_facts.sample_count,
+        origin="extracted_from_native",
+        independence_evidence=ev_pin,
+        source_video=video_pin,
+    )
+    verified_dx = require("audio", "verify_stem")(tmp_path, dx_stem)
+    assert verified_dx.sample_count == extracted_facts.sample_count
+
+    bad_dx = dx_stem.model_copy(update={"source_video": None})
+    with pytest.raises(require("errors", "ContractError")):
+        require("audio", "verify_stem")(tmp_path, bad_dx)
+
+    # .ogg Vorbis 32kHz mono -> 48kHz stereo WAV
+    ogg_path = tmp_path / "amb_32k.ogg"
+    subprocess.run(
+        [
+            "ffmpeg", "-v", "error", "-y",
+            "-f", "lavfi", "-i", "sine=frequency=180:sample_rate=32000:duration=0.5",
+            "-ac", "1", "-c:a", "libvorbis", str(ogg_path),
+        ],
+        check=True, capture_output=True, timeout=30,
+    )
+    ogg_wav = tmp_path / "amb_48k.wav"
+    ogg_facts = require("audio", "decode_to_48k_wav")(ogg_path, ogg_wav)
+    assert (ogg_facts.sample_rate, ogg_facts.channels) == (48000, 2)
+    ogg_pin = make_pin(tmp_path, "amb_48k.wav")
+    assert require("audio", "probe_audio")(tmp_path, ogg_pin).channels == 2
+
+    # MP3 44.1kHz stereo + mjpeg cover stream -> 48kHz stereo WAV (no video/mjpeg stream)
+    cover_jpg = tmp_path / "cover.jpg"
+    subprocess.run(
+        [
+            "ffmpeg", "-v", "error", "-y",
+            "-f", "lavfi", "-i", "color=red:s=64x64:d=0.1", "-frames:v", "1", str(cover_jpg),
+        ],
+        check=True, capture_output=True, timeout=30,
+    )
+    mp3_path = tmp_path / "bgm_mjpeg.mp3"
+    subprocess.run(
+        [
+            "ffmpeg", "-v", "error", "-y",
+            "-f", "lavfi", "-i", "sine=frequency=330:sample_rate=44100:duration=0.5",
+            "-i", str(cover_jpg),
+            "-map", "0:a", "-map", "1:v",
+            "-c:a", "libmp3lame", "-c:v", "mjpeg", "-disposition:v:0", "attached_pic",
+            str(mp3_path),
+        ],
+        check=True, capture_output=True, timeout=30,
+    )
+    mp3_wav = tmp_path / "bgm_48k.wav"
+    mp3_facts = require("audio", "decode_to_48k_wav")(mp3_path, mp3_wav)
+    assert (mp3_facts.sample_rate, mp3_facts.channels) == (48000, 2)
+    mp3_pin = make_pin(tmp_path, "bgm_48k.wav")
+    assert require("audio", "probe_audio")(tmp_path, mp3_pin).sample_rate == 48000
+
+    # derived_from_cue stem provenance
+    derived_pin = make_pin(tmp_path, "derived_bgm.wav", mp3_wav.read_bytes())
+    derived_ev = make_pin(tmp_path, "derived_bgm.txt", "trimmed from cue")
+    derived_stem = require("audio_models", "StemAsset")(
+        id="BGM-CUE-01",
+        role="MX",
+        asset=derived_pin,
+        sample_rate=48000,
+        channels=2,
+        sample_count=mp3_facts.sample_count,
+        origin="derived_from_cue",
+        independence_evidence=derived_ev,
+        source_stem_pin=mp3_pin,
+    )
+    assert require("audio", "verify_stem")(tmp_path, derived_stem).sample_count == mp3_facts.sample_count
+    with pytest.raises(require("errors", "ContractError")):
+        require("audio", "verify_stem")(tmp_path, derived_stem.model_copy(update={"source_stem_pin": None}))

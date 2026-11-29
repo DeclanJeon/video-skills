@@ -35,11 +35,11 @@
 
 | 도구군 | 필요한 준비 동작 | 완료 기준/주의 |
 |---|---|---|
-| ArtCraft / FilmCraft·EffectCraft·SoundCraft | 현재 OS/arch에 맞는 공식 배포/개별 앱 또는 검증된 launcher 경로 선택. 필요한 앱과 별도 `*-cli`, codec/runtime·출력/설정 경로 확인 | launcher만 존재한다고 편집기/CLI가 준비됐다고 하지 않음. 현재 조사한 세 CLI 문법·알파 상태와 호환 버전을 적용. 전체 suite 무조건 설치 금지. |
+| ArtCraft / FilmCraft·EffectCraft·SoundCraft | 현재 OS/arch에 맞는 공식 배포/개별 앱 또는 검증된 launcher 경로 선택. 필요한 앱과 별도 `*-cli`, codec/runtime·출력/설정 경로 확인 (`SoundCraft` 트림/페이드/루프/자동화는 `/usr/bin/soundcraft-cli describe` 스키마 존재 여부와 별도로 런타임 화이트리스트 미검증 시 FFmpeg `derived_from_cue` 사전 가공 경로 병용) | launcher만 존재한다고 편집기/CLI가 준비됐다고 하지 않음. 현재 조사한 세 CLI 문법·알파 상태와 호환 버전을 적용. 전체 suite 무조건 설치 금지. |
 | AutoClip | 선택한 파생 숏폼 작업에 필요하면 지원 OS의 공식 Desktop 또는 격리 CLI 환경/컨테이너 중 검증된 최소 경로로 설치. Python/FFmpeg와 실제 선택한 ASR/LLM 경로만 준비 | 패키지 설치와 실제 미디어 처리 허용을 분리. 기본 diagnostics/media 전송 위험 때문에 최초 실행 전부터 network deny+dummy data, 설정/egress 검증. 기본 서버 스택·모든 모델을 무조건 설치하지 않음. |
 | DaVinci Resolve | 공식 배포/사용권 경로에서 OS·arch·GPU/driver·Free/Studio 판본·계정/등록 필요 여부·배포 조건을 확인하고 적합한 설치 경로 제공/실행 | 다운로드 페이지의 본인 입력/약관/라이선스 키는 필요하면 사용자에게 맡긴다. scripting·headless·원격·codec 기능은 정확한 판본/설치본 문서와 실제 시험으로 확인. Free를 Studio 기능과 동일시하지 않음. |
 | Adobe Premiere / After Effects | 지원 호스트의 공식 Creative Cloud/조직 배포와 정당한 구독·로그인을 확인해 설치/필요한 script/plugin 설정 | 유효 사용권/로그인 없으면 사람의 해당 조치만 요청. 비지원 OS에서 비공식 우회/크랙 설치를 하지 않음. 무인/CLI 설치·실행 지원은 recipe별로 확인. |
-| FFmpeg/ffprobe·runtime·fonts·plugins·models | 실제 작업이 요구하는 항목만 공식/신뢰 배포에서 확보, 버전/라이선스·호환성/환경변수·경로/캐시 구성 | global Python/Node/사용자 PATH·공유 폰트/플러그인을 무단 오염시키지 않음. 모델/폰트 권리와 다운로드·자원 범위를 별도로 결속. |
+| FFmpeg/ffprobe·runtime·fonts·plugins·models | 실제 작업이 요구하는 항목(네이티브 오디오 추출 `extracted_from_native`, `.ogg`/비표준 샘플레이트/`mjpeg` 커버 제거 `-map 0:a:0 -vn` → `48kHz stereo` WAV 사전 디코드, `derived_from_cue` 가공 포함)만 공식/신뢰 배포에서 확보, 버전/라이선스·호환성/환경변수·경로/캐시 구성 | global Python/Node/사용자 PATH·공유 폰트/플러그인을 무단 오염시키지 않음. 모델/폰트 권리와 다운로드·자원 범위를 별도로 결속. |
 
 각 설치 recipe는 구현 시 실제 공식 배포와 현재 버전에서 검증한다. 이 표는 아직 시험하지 않은 download URL·winget/brew/apt package ID·silent flag·Resolve API를 꾸며낸 실행 명령으로 바꾸지 않는다. 공식 경로가 확인되지 않은 경우 안전한 확보 단계부터 해결하고 추측 installer를 실행하지 않는다.
 

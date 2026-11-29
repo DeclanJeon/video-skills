@@ -31,11 +31,27 @@ class DeliveryProfile(Frozen):
     loudness: LoudnessPolicy | None = None
 
 
+class AudioRightsGrant(Frozen):
+    id: Nonempty
+    stem_id: Nonempty
+    role: Literal["DX", "VO", "MX", "FX", "AMBIENCE", "MIX"] = "MX"
+    asset: Pin
+    license_evidence: Pin
+    content_id_status: Literal["clear", "claim_cleared", "allowlisted", "disputed", "blocked", "unknown"] = "clear"
+
+
+type ContentIdStatus = Literal["clear", "claim_cleared", "allowlisted", "disputed", "blocked", "unknown"]
+ALLOWED_CONTENT_ID_STATUSES: tuple[ContentIdStatus, ...] = ("clear", "claim_cleared", "allowlisted")
+
+
 class EditBrief(Frozen):
     project_id: Nonempty
     intent: Nonempty
     required_assets: tuple[Nonempty, ...] = ()
     required_stems: tuple[Nonempty, ...] = ()
+    bgm_policy: Literal["none", "post_mix_required", "licensed_library", "custom_stem"] = "none"
+    cue_sheet: Pin | None = None
+    beat_locked_edit: bool = False
 
 
 class EditAuthority(Frozen):
@@ -48,4 +64,5 @@ class EditAuthority(Frozen):
     profile_digest: Digest
     allowed_changes: tuple[Change, ...] = ()
     assets: tuple[Pin, ...] = ()
+    audio_grants: tuple[AudioRightsGrant, ...] = ()
     evidence: Pin

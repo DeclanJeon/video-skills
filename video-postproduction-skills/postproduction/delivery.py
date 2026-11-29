@@ -9,6 +9,8 @@ from postproduction.artifact_graph import artifact_closure
 from postproduction.delivery_io import BundleWriter
 from postproduction.delivery_attribution import collect_attribution
 from postproduction.delivery_models import DeliveryBundle, DeliveryContract
+from postproduction.environment.models import Tool
+from postproduction.finishing_models import FinishingPlan
 from postproduction.job_models import ArtifactRef
 from postproduction.editable import copy_editable
 from postproduction.delivery_scope import preflight
@@ -16,6 +18,7 @@ from postproduction.errors import ContractError
 from postproduction.files import confined_path
 from postproduction.materialization import verify_artifact_current
 from postproduction.state_models import PostState
+from postproduction.work_models import Domain
 
 
 def lineage_record(state: PostState, id: str) -> bytes:
@@ -58,11 +61,19 @@ def build_delivery(state: PostState, contract: DeliveryContract, project: Path) 
         closure = artifact_closure(state,artifact.id)
         if contract.include_mix:
             mixes = tuple(a for a in closure if a.kind=="audio")
-            if len(mixes)!=1:
-                raise ContractError("mix", "one exact real native mix is required by this delivery contract")
-            files.append(writer.copy(mixes[0].pin,"audio/mix.wav"))
+            producer = next(j for j in state.jobs if j.id == artifact.job_id)
+            mix_mode = "soundcraft_mix"
+            if (producer.packet.order.backend, producer.packet.order.domain) == (Tool.FILMCRAFT, Domain.FINISHING):
+                mix_mode = FinishingPlan.model_validate_json(producer.packet.payload).inputs.mix_mode
+            if mix_mode == "soundcraft_mix":
+                if len(mixes) != 1:
+                    raise ContractError("mix", "one exact real native mix is required by this delivery contract")
+                files.append(writer.copy(mixes[0].pin,"audio/mix.wav"))
+            elif len(mixes) == 1:
+                files.append(writer.copy(mixes[0].pin,"audio/mix.wav"))
+        all_stems = (*state.intake.request.stems, *state.post_stems)
         for id in contract.required_stems:
-            stem = next(s for s in state.intake.request.stems if s.id==id)
+            stem = next(s for s in all_stems if s.id==id)
             files.append(writer.copy(stem.asset,f"audio/stem-{stem.asset.sha256[:16]}.wav"))
         files.append(writer.metadata("records/qa.json",review.model_dump_json(indent=2).encode()))
         files.append(writer.metadata("records/rights.json",contract.rights.model_dump_json(indent=2).encode()))

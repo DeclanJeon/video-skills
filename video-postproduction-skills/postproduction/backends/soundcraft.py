@@ -8,8 +8,10 @@ from postproduction.audio import probe_audio, verify_stem
 from postproduction.backends.base import CapabilitySnapshot, JobObservation
 from postproduction.backends.film_native import NativeStage, digest_file, metadata_id
 from postproduction.backends.process import IsolatedProcess, ProcessResult, SandboxScope
-from postproduction.backends.sound_models import SoundEvidence, SoundPlan, SoundRecipe
-from postproduction.backends.sound_native import REQUIRED, import_argv, imports, mix_argv, runner, summary
+from postproduction.backends.sound_models import SoundEvidence, SoundPlan, SoundRecipe, effective_cue_length
+from postproduction.backends.sound_native import (
+    REQUIRED, import_argv, imports, mix_argv, runner, summary, video_audio_track,
+)
 from postproduction.backends.sound_readback import check_session, compare_waveform
 from postproduction.clock import map_frame
 from postproduction.common import ClockRate, Pin, SourceId
@@ -66,21 +68,35 @@ class SoundCraftBackend:
             raise ContractError("pan-law", "actual verified Mono-center route is explicit -3dB, not inferred equal-power sqrt(.5)")
         picture = probe_video(self.store.path.parent,recipe.picture)
         expected = map_frame(picture.frame_count,picture.rate,ClockRate(num=recipe.sample_rate,den=1),rounding="exact")
-        if picture.has_audio or picture.rate != recipe.picture_fps or recipe.sample_count != expected:
+        if (not recipe.allow_picture_audio and picture.has_audio) or picture.rate != recipe.picture_fps or recipe.sample_count != expected:
             raise ContractError("picture", "initial picture reference must be silent and match exact approved sample duration")
         ids = {c.stem_id for c in recipe.cues}
-        stems = tuple(s for s in state.intake.request.stems if s.id in ids)
-        if len(stems) != len(ids):
-            raise ContractError("stem", "recipe cannot create missing component stems")
-        required = (recipe.picture,*(p for s in stems for p in (s.asset,s.independence_evidence)))
+        all_stems = (*state.intake.request.stems, *state.post_stems)
+        stems = tuple(s for s in all_stems if s.id in ids)
+        if len(stems) != len(ids) or len({s.id for s in stems}) != len(stems):
+            raise ContractError("stem", "recipe cannot create missing or ambiguous component stems")
+        required = (recipe.picture, *(p for s in stems for p in (s.asset, s.independence_evidence)))
         if any(p not in order.dependencies for p in required):
             raise ContractError("dependency", "all actual selected audio/picture/provenance pins must bind work inputs")
         for stem in stems:
-            _ = verify_stem(self.store.path.parent,stem)
-            if stem.sample_rate != recipe.sample_rate or stem.channels not in {1,2}:
+            _ = verify_stem(self.store.path.parent, stem)
+            if stem.sample_rate != recipe.sample_rate or stem.channels not in {1, 2}:
                 raise ContractError("conform", "unsupported channel/resample needs a verified explicit route")
-        if any(c.at_sample+next(s.sample_count for s in stems if s.id==c.stem_id) > recipe.sample_count for c in recipe.cues):
-            raise ContractError("range", "audio cue extends beyond the exact picture/mix range")
+        for cue in recipe.cues:
+            stem = next(s for s in stems if s.id == cue.stem_id)
+            if cue.source_in_sample >= stem.sample_count:
+                raise ContractError("range", "cue source_in_sample exceeds stem duration")
+            effective_len = effective_cue_length(cue, stem)
+            if effective_len <= 0 or (not cue.loop and cue.source_in_sample + effective_len > stem.sample_count):
+                raise ContractError("range", "cue trim exceeds source stem duration")
+            if cue.at_sample + effective_len > recipe.sample_count:
+                raise ContractError("range", "audio cue extends beyond the exact picture/mix range")
+            if cue.fade_in_samples + cue.fade_out_samples > effective_len:
+                raise ContractError("range", "fade durations exceed cue length")
+            if cue.gain_envelope:
+                positions = [kf.at_sample for kf in cue.gain_envelope]
+                if positions != sorted(positions) or positions[0] < 0 or positions[-1] > recipe.sample_count:
+                    raise ContractError("range", "gain_envelope keyframes must be ordered within mix range")
         owner = uuid4().hex
         plan = SoundPlan(workspace=(self.workspace/f"run-{owner}").absolute(),owner=owner,capability=capability,
                          recipe=recipe,recipe_pin=order.recipe,stems=stems,
@@ -96,7 +112,7 @@ class SoundCraftBackend:
             or plan.capability.binary_sha256 != digest_file(self.binary)
             or plan.capability.binary_path != str(self.binary) or plan.capability.tool != Tool.SOUNDCRAFT
             or plan.recipe != read_model(self.store.path.parent,plan.recipe_pin,SoundRecipe)
-            or plan.stems != tuple(s for s in state.intake.request.stems if s.id in used)
+            or plan.stems != tuple(s for s in (*state.intake.request.stems, *state.post_stems) if s.id in used)
             or not plan.workspace.is_relative_to(self.workspace.absolute())):
             raise ContractError("revision", "current sound packet/consumed inputs/actual binary changed")
         return plan
@@ -138,7 +154,8 @@ class SoundCraftBackend:
         if first.returncode or first.timed_out:
             return receipt
         imported = imports(first.stdout)
-        _,receipt = self.stage(job,plan,NativeStage(2,mix_argv(plan,imported)))
+        vid_audio_track = video_audio_track(first.stdout)
+        _, receipt = self.stage(job, plan, NativeStage(2, mix_argv(plan, imported, video_audio_track_id=vid_audio_track)))
         return receipt
 
     def observe(self, job: PostJob) -> JobObservation:

@@ -46,6 +46,17 @@ def verify_anchors(intake: PostIntake, root: Path) -> None:
         if requirement.modality == "audio" and not anchor.audio_observed:
             raise ContractError("anchor", "speech/audio anchor needs an actual listening report")
         _ = verified_file(root,anchor.evidence)
+        for speech in anchor.protected_speech_ranges:
+            if speech.start < source.approved_range.start or speech.end > source.approved_range.end:
+                raise ContractError("speech_trim", "protected_speech_range lies outside approved source range")
+    for speech_guard in intake.request.protected_speech_ranges:
+        source = next((s for s in intake.sources if s.source == speech_guard.source), None)
+        if (
+            source is None
+            or speech_guard.source_range.start < source.approved_range.start
+            or speech_guard.source_range.end > source.approved_range.end
+        ):
+            raise ContractError("speech_trim", "protected_speech_range must stay within an admitted source range")
 
 
 def snapshot_namespace_is_separate(state: State, root: Path, snapshot_path: Path, ledger: Path | None) -> None:

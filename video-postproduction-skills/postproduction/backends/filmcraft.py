@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from postproduction.backends.base import CapabilitySnapshot, JobObservation
 from postproduction.backends.film_models import FilmExport, FilmPlan, StageEvidence
-from postproduction.backends.film_native import REQUIRED, NativeStage, digest_file, initial_script, metadata_id, place_script, runner
+from postproduction.backends.film_native import REQUIRED, NativeStage, digest_file, initial_script, metadata_id, place_script, plan_exports_audio, runner
 from postproduction.backends.film_readback import check_timeline, read_project
 from postproduction.backends.process import IsolatedProcess, ProcessResult, SandboxScope
 from postproduction.clock import map_frame
@@ -78,7 +78,8 @@ class FilmCraftBackend:
             raise ContractError("existing", "requested output already exists; do not overwrite")
         owner = uuid4().hex
         plan = FilmPlan(workspace=(self.workspace/f"run-{owner}").absolute(),owner=owner,capability=capability,
-                        timeline=timeline,sources=state.intake.sources,profile=profile)
+                        timeline=timeline,sources=state.intake.sources,profile=profile,
+                        clip_audio_paths=state.intake.request.clip_audio_paths)
         return RequestPacket(order=order,input_fingerprint=work_fingerprint(state,order),payload=plan.model_dump_json())
 
     def plan_for(self, packet: RequestPacket) -> FilmPlan:
@@ -96,6 +97,7 @@ class FilmCraftBackend:
             or plan.capability.binary_path != str(self.binary)):
             raise ContractError("binary", "native binary changed since preparation")
         if (plan.sources != state.intake.sources or plan.profile != state.intake.profile
+            or plan.clip_audio_paths != state.intake.request.clip_audio_paths
             or plan.timeline != next((t for t in state.timelines if t.branch == packet.order.branch),None)
             or not plan.workspace.is_relative_to(self.workspace.absolute())):
             raise ContractError("packet", "native packet differs from canonical adopted inputs/owned paths")
@@ -145,7 +147,7 @@ class FilmCraftBackend:
         _ = check_timeline(read_project(Path(project)),plan,self.store.path.parent)
         output = str(plan.workspace/"result.mp4")
         args = (binary,"--project",project,"export",output,"--format","h264","--gpu-rendering","off")
-        if not any(s.has_audio for s in plan.sources):
+        if not plan_exports_audio(plan):
             args += ("--no-audio",)
         _,receipt = self.stage(job,plan,NativeStage(3,args))
         return receipt
@@ -170,11 +172,12 @@ class FilmCraftBackend:
                   sha256=evidence.output_sha256)
         native = Pin(id=SourceId(f"{job.id}-project"),version="1",path=project.relative_to(self.store.path.parent).as_posix(),
                      sha256=evidence.project_sha256)
-        verify_encoding(self.store.path.parent,pin,plan.profile,audio_required=any(s.has_audio for s in plan.sources))
+        audio_expected = plan_exports_audio(plan)
+        verify_encoding(self.store.path.parent,pin,plan.profile,audio_required=audio_expected)
         facts = probe_video(self.store.path.parent,pin)
         expected = map_frame(plan.timeline.segments[-1].timeline_range.end,FILM_CLOCK,plan.profile.fps,rounding="exact")
         if ((facts.width,facts.height,facts.frame_count,facts.rate,facts.cfr,facts.has_audio)
-            != (plan.profile.width,plan.profile.height,expected,plan.profile.fps,True,any(s.has_audio for s in plan.sources))
+            != (plan.profile.width,plan.profile.height,expected,plan.profile.fps,True,audio_expected)
             or report.result.frames != expected or report.result.bytes != output.stat().st_size):
             raise ContractError("metadata", "independent decoded native result differs from approved sequence")
         return JobObservation(receipt=job.observations[-1],artifact=pin,native_project=native,mapping=mapping,

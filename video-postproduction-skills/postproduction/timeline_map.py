@@ -30,6 +30,18 @@ def layout(intake: PostIntake, cuts: tuple[CutSpec, ...]) -> tuple[TimelineSegme
             raise ContractError("range", "no exterior reviewed handles are supplied")
         if sr != approved and Change.TRIM not in intake.authority.allowed_changes:
             raise ContractError("authority", "trim is not approved")
+        speech_spans: list[SourceRange] = [
+            p.source_range for p in intake.request.protected_speech_ranges if p.source == cut.source
+        ]
+        for anchor in intake.request.anchors:
+            if anchor.source == cut.source:
+                speech_spans.extend(anchor.protected_speech_ranges)
+        for speech in speech_spans:
+            if (sr.start > speech.start and sr.start < speech.end) or (sr.end > speech.start and sr.end < speech.end):
+                raise ContractError(
+                    "speech_trim",
+                    f"trim {sr.start}..{sr.end} splits protected speech range {speech.start}..{speech.end}",
+                )
         duration = map_frame(sr.length,rate,FILM_CLOCK,rounding="exact")
         overlap = map_frame(cut.overlap_frames,intake.profile.fps,FILM_CLOCK,rounding="exact")
         if overlap:

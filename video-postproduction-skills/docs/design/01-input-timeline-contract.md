@@ -13,11 +13,11 @@ Handoff 단독에는 원래 batch/coverage의 모든 요구 본문·LOOK·대사
 
 | 입력 | 필수 대조 |
 |---|---|
-| 원본 Handoff + schema/version pin | 엄격한 parse, 현재 selection/scope hash, source/approval/검수 파일의 실제 hash |
-| 승인 batch/state의 불변 snapshot + coverage envelope/origin | batch/scope/selection 연결, 전체 필수 요구/순서/접합과 조건부 정책. mutable 원장 자체를 불변 source hash로 삼지 않음. |
-| upstream script/board/index/LOOK/음향 cue·문자/로고 요구 | 실제 제공되는 계약과 핀만 사용. 없는 항목은 추정하지 말고 누락/정책으로 기록. |
-| 실제 source media·해당 승인/권리 evidence | 파일 존재/비symlink 경로 정책·hash, 실제 probe/full decode, range bounds, 채널/색/timebase |
-| edit brief + EditAuthority + delivery profile | 편집 목적, 허용 변경/길이·형식, 수령자, 외부 전송/예산·최종 채택 범위 |
+| 원본 Handoff + schema/version pin | 엄격한 parse, 현재 selection/scope hash, `audio_path`·`post_deferred_cues`, source/approval/검수 파일의 실제 hash |
+| 승인 batch/state의 불변 snapshot + coverage envelope/origin | batch/scope/selection 연결, 전체 필수 요구/순서/접합과 조건부 정책, `clip_audio_paths`(`ClipAudioPathEntry` `Frozen` tuple, `local_pin()` 어댑터 통일). mutable 원장 자체를 불변 source hash로 삼지 않음. |
+| upstream script/board/index/LOOK/음향 cue·문자/로고 요구 | 실제 제공되는 계약과 핀(`post_deferred_cues`, `protected_speech_ranges`)만 사용. 없는 항목은 추정하지 말고 누락/정책으로 기록. |
+| 실제 source media·해당 승인/권리 evidence | 파일 존재/비symlink 경로 정책·hash, 실제 probe/full decode, range bounds, 채널/색/timebase (`PostState.post_stems` 및 `AudioRightsGrant` 등록 경로 포함) |
+| edit brief + EditAuthority + delivery profile | 편집 목적(`bgm_policy`, `cue_sheet`, `beat_locked_edit`), 허용 변경/길이·형식, 수령자, 외부 전송/예산·최종 채택 범위 |
 
 누락 입력은 조사/초안 작업과 분리하고 정식 수령/현재 채택은 차단한다. Handoff/G4 검수용 montage를 원본이나 최종 마스터로 대신 쓰지 않는다. 라이브러리의 인계 검증과 CLI의 기술 montage 검증 차이도 확인하고 후반 수령에서 필요한 기술 검사를 직접 수행한다.
 
@@ -43,7 +43,8 @@ source 범위는 끝을 포함하지 않는 frame 범위다. 실제 ffprobe/nati
 - source→timeline edit map을 저장한다. 속도/정지/역재생/오디오 stretch/리샘플은 변환과 허용치가 승인된 경우만 수행한다.
 - mixed FPS/VFR/드롭프레임·시작 timecode는 식별한다. 구현 초기에는 검증된 conform/PTS map 없는 조합을 차단하고 지원을 가장하지 않는다.
 - 오디오 sample·picture frame의 반올림 정책을 저장하고 전체 길이/누적 A/V 오차를 측정한다. SRT 밀리초는 출력 표현이며 편집 정본 clock이 아니다.
-- 원래 source range의 일부만 남았다는 사실로 ‘필수 사건이 보존됐다’고 추론하지 않는다. production의 fulfilled 목록은 보통 세부 event anchor를 대신하지 못한다. anchor가 없으면 전구간 유지가 기본이고, 축약은 anchor 관측/승인 후 진행한다.
+- 원래 source range의 일부만 남았다는 사실로 ‘필수 사건이 보존됐다’고 추론하지 않는다. production의 fulfilled 목록은 보통 세부 event anchor를 대신하지 못한다. anchor가 없으면 전구간 유지가 기본이고, 축약은 anchor 관측/승인 후 진행한다. **`native` 유음 클립을 `Trim`/`SourceRange`로 재단할 때는 `protected_speech_ranges`로 대사(`Dnnn`) 발화 구간 중간 절단을 차단한다.**
+- **`beat_locked_edit` & `CueSheet.timeline_digest`:** 비트 동기 몽타주(`EditBrief.beat_locked_edit = True`)만 포스트 초입 `MUS` 선정·비트 마커 확정 후 컷 편집을 허용한다. 일반 경로는 P7 `picture lock` 뒤 BGM을 확정하며, 타임라인 변경 시 `CueSheet.timeline_digest`가 불일치해 큐시트·덕킹 엔벨로프가 자동 `stale` 판정된다. `caption-direction` 호출 시에는 파이프라인 `audio_path`와 무관하게 실제 `has_speech`로 `audio_mode` (`"vo"`/`"silent"`)를 매핑한다.
 - overlay가 중요한 소품/표정/접촉을 가리거나 음악이 대사를 묻으면 range가 남아 있어도 coverage 실패다.
 
 외측 handle=0이면 외부 프레임을 당겨 쓰는 transition을 생성하지 않는다. **인증된 구간 내부 overlap**은 별개다. 사건/대사 보존, 전체 길이 변경과 접합을 승인·재검수한 경우에만 허용한다. 불가능하면 hard cut이나 production 재요청을 제안한다. 임의 freeze/interpolation은 대체 수단이 아니다.

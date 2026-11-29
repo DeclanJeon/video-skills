@@ -38,14 +38,14 @@
 
 | 역할 ID | 책임/입력 | 산출물/금지 |
 |---|---|---|
-| `postproduction-supervisor` | 수령 계약, edit brief, 권한, 작업 DAG, 환경 준비 Module, 단일 writer | 필요한 프로그램의 설치·설정·실행 준비와 작업 재개, 승인된 work order/영향 범위/정확한 진행률. 유일한 정본 commit 소유자. |
-| `picture-editor` | source/select range/요구·사건·대사 anchors | assembly/rough/fine cut 결정, conform, 변경 영향. 의미를 삭제한 축약·가짜 handle 금지. |
+| `postproduction-supervisor` | 수령 계약(`audio_path`, `clip_audio_paths`, `post_deferred_cues`), edit brief(`bgm_policy`, `cue_sheet`, `beat_locked_edit`), 권한, 작업 DAG, 환경 준비 Module, 단일 writer | 필요한 프로그램의 설치·설정·실행 준비와 작업 재개, 승인된 work order/영향 범위/정확한 진행률, `PostState.post_stems`·`AudioRightsGrant`·`CueSheet` 관리. 유일한 정본 commit 소유자. |
+| `picture-editor` | source/select range/요구·사건·대사 anchors (`protected_speech_ranges`) | assembly/rough/fine cut 결정, conform, `protected_speech_ranges` 트림 가드, `beat_locked_edit` 역방향 흐름, `timeline_digest` 변경 시 `CueSheet` stale 통지. 의미를 삭제한 축약·가짜 handle 금지. |
 | `motion-compositor` | 승인된 FX/타이틀/마스크와 보호 영역 | EffectCraft 작업, alpha/plate·모션 결과와 recipe. 무승인 정체성 변경/외부 모델 금지. |
 | `color-finisher` | look SSOT, 실제 색 metadata, reference | shot match/grade/색 변환 기록. 미검출 metadata를 검출 사실로 기록하지 않음. |
-| `sound-editor-mixer` | 실제 음원/트랙, cue, 대사, 권리, 목표 음량 | dialogue/ambience/SFX/music 편집·믹스·측정. 존재하지 않는 stem·새 목소리 금지. |
-| `caption-editor` | 승인 원문/화자, 실제 발화·편집 시간, style | 원문/번역/강조를 구별한 cue·자막/그래픽. ASR를 승인 원문으로 자동 덮어쓰기 금지. |
-| `finishing-operator` | 현재 승인 timeline·분야별 결과·delivery profile | native save/export, 검수본/마스터/납품 파일·기술 증거. 자기 export를 의미 QA PASS로 선언하지 않음. |
-| `postproduction-qa` | 고정된 실제 검수 파일·범위와 기준 | 시간코드 기반 시청/청취/분야별/전체 판정. 정지 이미지나 모델 설명으로 동영상/청취 PASS를 가장하지 않음. |
+| `sound-editor-mixer` | 실제 음원/트랙(`extracted_from_native` `DX_FX`, `post_deferred_cues`), cue, 대사, 권리, 목표 음량 | `post_deferred` BGM + `picture lock` 기반 스톡 소싱(또는 사용자 승인 `suno-music`) → 청취 → 권리/Content ID → `CueSheet`, `.ogg`/비표준 샘플레이트/`mjpeg` `48kHz stereo` 디코드, 트림·루프·페이드·덕킹(`SoundCue`/`derived_from_cue`), `native` 클립 LUFS 평준화·`AMB` 룸톤 베드·5~15ms 페이드, `allow_picture_audio=False` 기본 유지. 존재하지 않는 stem·무승인 새 목소리/음악 금지. |
+| `caption-editor` | 승인 원문/화자, 실제 발화·편집 시간, style | 원문/번역/강조를 구별한 cue·자막/그래픽(`has_speech` → `caption-direction` `audio_mode` `"vo"`/`"silent"` 매핑). ASR를 승인 원문으로 자동 덮어쓰기 금지. |
+| `finishing-operator` | 현재 승인 timeline·분야별 결과·`FinishingRecipe`(`mix`, `mix_mode`)·delivery profile | `mix_mode`(`soundcraft_mix`/`native_picture_audio`/`silent_master`)별 native save/export, 검수본/마스터/납품 파일·`AttributionRecord`·기술 증거. 자기 export를 의미 QA PASS로 선언하지 않음. |
+| `postproduction-qa` | 고정된 실제 검수 파일·범위와 기준(`mix_mode`, `CueSheet`, `AttributionRecord`) | 시간코드 기반 무음/유음 시청·청취(`PG5` `mix_mode` 분기·`PG6` `CueSheet` 권리 차단)·분야별/전체 판정. 정지 이미지나 모델 설명으로 동영상/청취 PASS를 가장하지 않음. |
 
 역할은 반드시 별도 프로세스/에이전트일 필요가 없다. 이 설계가 실제 에이전트 추가 실행 권한을 부여하지 않는다. 분야별 실행자는 수정안을 반환하고 총괄이 같은 원장에 반영한다. QA 역할은 실행자와 판정 책임을 구분하되 실제 시청/청취 능력의 확보가 선행 조건이다.
 

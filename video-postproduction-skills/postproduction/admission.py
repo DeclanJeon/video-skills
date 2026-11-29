@@ -4,18 +4,29 @@ from typing import assert_never
 
 from production.approval import requested_audio, validate_approval, validate_reuse
 from production.contracts import clip_for, fingerprint, selection_for, usable
-from production.models import Binding, Phase, Pin as ProductionPin, Selection, State, Verdict
+from production.models import Binding, DeferredCue as ProductionDeferredCue, Phase, Pin as ProductionPin, Selection, State, Verdict
 
 from postproduction.common import Pin, SourceRange
 from postproduction.errors import ContractError
 from postproduction.files import verified_file
-from postproduction.intake_models import SourceCaps, SourceRef
+from postproduction.intake_models import DeferredCue, SourceCaps, SourceRef
 from postproduction.media import probe_video
 
 
 def local_pin(pin: ProductionPin) -> Pin:
     """Reparse the legacy boundary into the stricter portable local pin contract."""
     return Pin.model_validate_json(pin.model_dump_json())
+
+
+def local_deferred_cue(cue: ProductionDeferredCue) -> DeferredCue:
+    """Convert an upstream DeferredCue across the Pin boundary without leaking production models."""
+    return DeferredCue(
+        id=cue.id,
+        cue_kind=cue.cue_kind,
+        use_stage=cue.use_stage,
+        pin=None if cue.pin is None else local_pin(cue.pin),
+        shot_id=cue.shot_id,
+    )
 
 
 def dependencies(state: State, selected: Selection, consumed: tuple[Binding, ...], root: Path) -> None:

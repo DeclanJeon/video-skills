@@ -1,7 +1,9 @@
 """Canonical postproduction namespace; native files remain projections, not competing registries."""
 from typing import Literal
 
+from postproduction.audio_models import StemAsset
 from postproduction.common import Frame, Frozen, Nonempty
+from postproduction.edit_models import AudioRightsGrant
 from postproduction.environment.observation_models import EnvironmentObservation
 from postproduction.intake_models import PostIntake
 from postproduction.invalidation_models import Invalidation
@@ -28,3 +30,5 @@ class PostState(Frozen):
     deliveries: tuple[DeliveryRecord, ...] = ()
     notes: tuple[Nonempty, ...] = ()
     observed_input_issues: tuple[Nonempty, ...] = ()
+    post_stems: tuple[StemAsset, ...] = ()
+    audio_grants: tuple[AudioRightsGrant, ...] = ()

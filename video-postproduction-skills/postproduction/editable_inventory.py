@@ -18,7 +18,7 @@ from postproduction.state_models import PostState
 def editable_inventory(state: PostState, contract: DeliveryContract, root: Path) -> EditableInventory:
     closure = artifact_union(state,(contract.artifact_id,*contract.variants))
     known: list[Pin] = [s.asset for s in state.intake.sources]
-    known.extend(s.asset for s in state.intake.request.stems)
+    known.extend(s.asset for s in (*state.intake.request.stems, *state.post_stems))
     projects: list[NativeProjection] = []
     for artifact in closure:
         known.extend((artifact.pin,*artifact.related))

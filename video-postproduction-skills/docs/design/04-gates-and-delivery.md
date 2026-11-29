@@ -7,13 +7,13 @@
 | 게이트 | 통과 조건 / 결과 |
 |---|---|
 | PG-E 환경 준비 | 필요한 앱/실제 CLI·의존성·권리/환경 적합성 탐지. 없으면 설치·설정·격리 기능/보안 검증 후 재개. 미해결 조치가 있으면 구체적 상태로 보존. 실제 미디어 투입 전 통과. |
-| PG0 수령 | 원본 Handoff+요구/인덱스 보완 입력, source/approval/권리·범위/실제 stream/timebase/색, 조건부 ticket·수령 범위. 미제공 stem/handle을 생성하지 않음. |
-| PG1 편집 계획 | 승인 edit brief/변경 범위·정확한 clock/profile, 필수 사건/대사와 edit map, backend capability·권한·출력/비용. 새 서사/부족 범위·지원 불가를 사람에게 반환. |
-| PG2 picture | 실제 assembly/fine cut에서 사건/연기/화자/반응·공개 순서·페이싱/연속성·J/L cut/retime/재구도 검수. 미변경 범위의 재사용 근거와 변경 범위의 새 검수 구분. |
-| PG3 분야 | 합성·색·음향·자막의 실제 결과, 해시/recipe/폰트/clock, conditional fix 결과와 분야별 리뷰. 원본+각 patch/합친 결과의 부작용 대조. |
-| PG4 결합 검수본 | 고정 timeline/분야 결과를 결합한 파일의 전체 재생·해당 청취. 의미·정체성·표정/가시성·대사/자막/음향·접합·룩·전체 흐름을 다시 확인. |
-| PG5 최종 파일 | 승인 설정으로 실제 전체 렌더 종료, 파일/hash/전체 decode·길이·frame/sample/channel/색/audio·loudness 등 대조. PG4 후 재인코딩/수정됐으면 최종 파일에 필요한 새 검수. |
-| PG6 채택/납품 | 최종 파일 전구간 시청·해당 청취, 현재 요구 전부/해소 ticket·권리·attribution·수령자/납품물 completeness. 최종 채택 승인과 현재 CAS. |
+| PG0 수령 | 원본 Handoff(`audio_path`, `post_deferred_cues`)+요구/인덱스 보완 입력(`clip_audio_paths`, `EditBrief.bgm_policy`/`cue_sheet`/`beat_locked_edit`), source/approval/권리·범위/실제 stream/timebase/색, 조건부 ticket·수령 범위. 미제공 stem/handle을 생성하지 않음. |
+| PG1 편집 계획 | 승인 edit brief/변경 범위·정확한 clock/profile, 필수 사건/대사(`protected_speech_ranges`)와 edit map, backend capability·권한·출력/비용. 새 서사/부족 범위·지원 불가를 사람에게 반환. |
+| PG2 picture | 실제 assembly/fine cut에서 사건/연기/화자/반응·공개 순서·페이싱/연속성·J/L cut/retime/재구도·`protected_speech_ranges` 트림 가드·`beat_locked_edit` 검수. 미변경 범위의 재사용 근거와 변경 범위의 새 검수 구분. |
+| PG3 분야 | 합성·색·음향(`CueSheet`, `extracted_from_native` `DX_FX`, `derived_from_cue`, `.ogg`/`mjpeg` `48kHz stereo` 디코드, LUFS 평준화·룸톤 베드·5~15ms 페이드, `allow_picture_audio` 정책)·자막(`has_speech` → `audio_mode` 매핑)의 실제 결과, 해시/recipe/폰트/clock, conditional fix 결과와 분야별 리뷰. 원본+각 patch/합친 결과의 부작용 대조. |
+| PG4 결합 검수본 | 고정 timeline/분야 결과를 결합한 파일의 전체 재생(무음 1회 포함)·해당 청취. 의미·정체성·표정/가시성·대사/자막/음향/덕킹·접합·룩·전체 흐름을 다시 확인. |
+| PG5 최종 파일 | 승인 설정(`FinishingRecipe.mix_mode`: `soundcraft_mix` \| `native_picture_audio` \| `silent_master`)으로 실제 전체 렌더 종료, 파일/hash/전체 decode·길이·frame/sample/channel/색/`audio_required=(mix_mode != "silent_master")`·loudness 등 대조. PG4 후 재인코딩/수정됐으면 최종 파일에 필요한 새 검수. |
+| PG6 채택/납품 | 최종 파일 전구간 시청·해당 청취, 현재 요구 전부/해소 ticket·**`CueSheet` 권리/크레딧/Content ID(`unknown`/`blocked` 차단) 및 `timeline_digest` 일치**·`AttributionRecord`(`caption_style`/`audio_music`/`audio_stem`)·수령자/납품물 completeness. 최종 채택 승인과 현재 CAS. |
 
 기술 decode나 정지 contact sheet는 PG4/PG6의 시간 흐름·청취 검사를 대체하지 않는다. 실제 검사 능력이 없으면 unverified이고 preview는 만들 수 있어도 정식 master release는 닫힌다. 사람이 제공한 선언도 ‘보고된 evidence’로 식별하고 code가 동의·시청 진위를 인증했다고 쓰지 않는다.
 
@@ -46,9 +46,9 @@ profile은 프로젝트가 정한 수치/허용치를 가진다. 모르는 규�
 승인된 `DeliveryProfile`은 필수 납품물과 각각의 형식/길이/대상/수령 조건을 명시한다.
 
 - 최종 master 및 지정 variant(가로/세로·clean/burned caption·언어·해상도 등 실제 요구만).
-- 실제 존재하는 mix/stems와 cue/offset/측정 기록. 없는 stem은 제공하지 못한 것으로 표시.
-- 실제 편집 가능한 native 프로젝트/교환 프로젝트와 필요한 자산·폰트·플러그인 의존성, relink 지침·손실 목록. 재배포 불가 자산을 무단 bundle하지 않는다.
-- 선택 범위/전체 edit map, 원본→변환→출력 hash/버전, 요구 충족표, QA/수정/승인, 권리/표기/수령자·주의사항.
+- 실제 존재하는 mix(`mix_mode == "soundcraft_mix"` 시 필수; `native_picture_audio`/`silent_master` 시 선택)/stems(`PostState.post_stems`, `extracted_from_native`, `derived_from_cue`)와 `CueSheet`(`format: "post-cuesheet/1"`, `timeline_digest`, `content_id_status`)·cue/offset/측정 기록. 없는 stem은 제공하지 못한 것으로 표시.
+- 실제 편집 가능한 native 프로젝트/교환 프로젝트와 필요한 자산·폰트·플러그인 의존성, relink 지침·손실 목록. 재배포 불가 자산을 무단 bundle하지 않는다(`CueSheet.redistribute_with_editable` 준수).
+- 선택 범위/전체 edit map, 원본→변환→출력 hash/버전, 요구 충족표, QA/수정/승인, 권리/`AttributionRecord`(`records/attribution.json`: `caption_style`, `audio_music`, `audio_stem`)/표기/수령자·주의사항.
 - checksum manifest와 실제 파일 inventory. credentials·쿠키·signed URL·불필요한 개인 절대경로를 제거하고 수령자 접근/원본 제공 권한을 확인한다.
 
 master-only 계약과 editable-project 계약은 다르다. 편집 프로젝트에 필수 폰트/플러그인이 빠졌는데 영상만 재생된다고 전체 납품 PASS를 하지 않는다. 필수 납품물 변경은 새 승인이 필요하다. 이 패키지는 로컬 납품 패키지까지이며 외부 업로드·게시를 기본 제공/자동 실행하지 않는다.

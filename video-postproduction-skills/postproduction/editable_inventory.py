@@ -1,4 +1,5 @@
 """Gather only actual known native source paths; unknown/shared/private dependencies cannot be silently bundled."""
+import os
 from pathlib import Path
 
 from pydantic import JsonValue, TypeAdapter
@@ -39,10 +40,10 @@ def editable_inventory(state: PostState, contract: DeliveryContract, root: Path)
         value = TypeAdapter(JsonValue).validate_json(file.read_bytes())
         for text in referenced_paths(value):
             path = Path(text)
-            absolute = path.absolute() if path.is_absolute() else (file.parent/path).absolute()
+            absolute = Path(os.path.normpath(path if path.is_absolute() else file.parent/path))
             if absolute==file:
                 continue
-            pin = next((p for p in known if (root/p.path).absolute()==absolute),None)
+            pin = next((p for p in known if Path(os.path.normpath((root/p.path).absolute()))==absolute),None)
             if pin is None:
                 raise ContractError("editable", "native dependency not in exact known verified source inventory")
             if pin not in media:

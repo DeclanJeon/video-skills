@@ -1,4 +1,6 @@
 """Check actual native item/clip/range/timebase linkage rather than assuming predictable resource IDs."""
+import json
+import os
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -12,11 +14,28 @@ from postproduction.intake_models import SourceRef
 from postproduction.timeline_map import FILM_CLOCK
 
 
+def _absolutize_media_paths(data: object, base: Path) -> None:
+    """FilmCraft schema 19 stores media paths relative to the project file; resolve them for comparison."""
+    items = data.get("project", {}).get("items") if isinstance(data, dict) else None
+    if not isinstance(items, dict):
+        return
+    for item in items.values():
+        try:
+            file = item["kind"]["Media"]["media"]["File"]
+            raw = file["path"]
+        except (KeyError, TypeError):
+            continue
+        if isinstance(raw, str) and not os.path.isabs(raw):
+            file["path"] = os.path.normpath(base / raw)
+
+
 def read_project(path: Path) -> FilmProject:
     """Parse only the actual verified native schema, preserving the original file as evidence."""
     try:
-        return FilmProject.model_validate_json(path.read_bytes())
-    except (ValidationError,OSError) as exc:
+        data = json.loads(path.read_bytes())
+        _absolutize_media_paths(data, path.parent)
+        return FilmProject.model_validate(data)
+    except (ValidationError,OSError,ValueError) as exc:
         raise ContractError("readback", "native project is missing/unsupported/malformed") from exc
 
 

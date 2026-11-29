@@ -1,4 +1,4 @@
-"""Exact FilmCraft plan and read projections for the actually inspected schema17."""
+"""Exact FilmCraft plan and read projections for the actually inspected schema17 and schema19 (FilmCraft 0.21.0; media paths are project-relative)."""
 from pathlib import Path
 from typing import Literal
 
@@ -105,7 +105,7 @@ class ProjectData(Projection):
 
 class FilmProject(Projection):
     format: Literal["filmcraft.project"]
-    schema_version: Literal[17]
+    schema_version: Literal[17, 19]
     project: ProjectData
 
 

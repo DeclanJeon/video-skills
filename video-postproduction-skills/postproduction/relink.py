@@ -42,7 +42,7 @@ def relink_value(value: JsonValue, context: RelinkContext) -> JsonValue:
         case str():
             candidate = Path(value)
             resolved = candidate if candidate.is_absolute() else context.source_parent/candidate
-            destination = context.destinations.get(resolved.absolute())
+            destination = context.destinations.get(Path(os.path.normpath(resolved.absolute())))
             if destination is not None:
                 return os.path.relpath(destination,context.destination_parent)
             if candidate.is_absolute():

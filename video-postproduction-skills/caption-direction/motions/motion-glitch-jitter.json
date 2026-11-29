@@ -1,0 +1,29 @@
+{
+  "id": "motion-glitch-jitter",
+  "archetype": "글리치 진동 + RGB 색수차",
+  "primary_recipe": "shake",
+  "emphasis_recipe": "color_emphasis",
+  "graphics_recipes": [],
+  "supported_renderers": [
+    "ass",
+    "effectcraft"
+  ],
+  "entrance_ms": 120,
+  "max_scale": 1.02,
+  "max_bursts_per_video": 3,
+  "pace_fit": [
+    "fast"
+  ],
+  "supported_genres": [
+    "story",
+    "tech_review",
+    "variety",
+    "info"
+  ],
+  "forbidden_genres": [
+    "news",
+    "bilingual"
+  ],
+  "ass_entrance_override": "glitch_jitter",
+  "description": "미세 흔들림과 짧은 시안/레드 RGB 오프셋으로 긴장·반전을 주는 글리치 버스트(편당 최대 3회)."
+}

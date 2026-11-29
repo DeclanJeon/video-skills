@@ -1,0 +1,196 @@
+{
+  "$defs": {
+    "Artifact": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "format": "path",
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "title": "Artifact",
+      "type": "object"
+    },
+    "ArtifactInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "format": "path",
+          "title": "Path",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "image",
+            "video"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "source_frame": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Frame"
+        },
+        "frame_count": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Frame Count"
+        },
+        "duration_s": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration S"
+        },
+        "fps": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FPS"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "path",
+        "kind",
+        "sha256",
+        "width",
+        "height"
+      ],
+      "title": "ArtifactInfo",
+      "type": "object"
+    },
+    "FPS": {
+      "additionalProperties": false,
+      "properties": {
+        "num": {
+          "default": 30,
+          "exclusiveMinimum": 0,
+          "title": "Num",
+          "type": "integer"
+        },
+        "den": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "title": "Den",
+          "type": "integer"
+        }
+      },
+      "title": "FPS",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "source_sha256": {
+      "title": "Source Sha256",
+      "type": "string"
+    },
+    "plan_hash": {
+      "title": "Plan Hash",
+      "type": "string"
+    },
+    "video": {
+      "$ref": "#/$defs/Artifact"
+    },
+    "video_info": {
+      "$ref": "#/$defs/ArtifactInfo"
+    },
+    "has_audio": {
+      "title": "Has Audio",
+      "type": "boolean"
+    },
+    "source_audio_hash": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Source Audio Hash"
+    },
+    "output_audio_hash": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Output Audio Hash"
+    },
+    "strict_decode": {
+      "const": "PASS",
+      "default": "PASS",
+      "title": "Strict Decode",
+      "type": "string"
+    }
+  },
+  "required": [
+    "source_sha256",
+    "plan_hash",
+    "video",
+    "video_info",
+    "has_audio",
+    "source_audio_hash",
+    "output_audio_hash"
+  ],
+  "title": "ExportReceipt",
+  "type": "object"
+}

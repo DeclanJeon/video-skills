@@ -1,0 +1,43 @@
+{
+  "id": "longform-vox-chalkboard",
+  "format_kind": "longform",
+  "renderer_kind": "vox_chalkboard",
+  "archetype": "[US/Global] Vox 다크 차콜 인포그래픽 프레임",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "content_windows": [
+    {
+      "x": 140,
+      "y": 190,
+      "width": 1640,
+      "height": 670
+    }
+  ],
+  "caption_band_range": [
+    0.81,
+    0.91
+  ],
+  "recommended_profiles": [
+    "longform-en-vox-chalkboard",
+    "longform-ko-tech-scrim"
+  ],
+  "recommended_motions": [
+    "motion-typewriter-docu",
+    "motion-editorial-slide"
+  ],
+  "supported_genres": [
+    "docu",
+    "explainer",
+    "tech_review"
+  ],
+  "best_for_source_aspect": "16:9",
+  "bg_color": "#141615",
+  "accent_color": "#A8ACA9",
+  "text_color": "#F2F2F0",
+  "default_header_title": "데이터로 보는 핵심 변화",
+  "default_badge": "DATA ANALYSIS · SOURCE VERIFIED",
+  "secondary_labels": [],
+  "source": "Flucto 실측 g50_2 (Dark-Mode Chalkboard Infographic)"
+}

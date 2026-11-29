@@ -1,0 +1,30 @@
+{
+  "id": "motion-huazi-pop-sticker",
+  "archetype": "[CN 화자] 스티커 탄성 팝 + 바운스 (花字)",
+  "primary_recipe": "bounce",
+  "emphasis_recipe": "phrase_pop",
+  "graphics_recipes": [],
+  "supported_renderers": [
+    "ass",
+    "effectcraft"
+  ],
+  "entrance_ms": 130,
+  "max_scale": 1.14,
+  "max_bursts_per_video": 6,
+  "pace_fit": [
+    "fast",
+    "even"
+  ],
+  "supported_genres": [
+    "variety",
+    "huazi",
+    "vlog",
+    "food_review"
+  ],
+  "forbidden_genres": [
+    "news",
+    "cinema"
+  ],
+  "ass_entrance_override": "huazi_pop",
+  "description": "75%에서 114%로 탄성 있게 튀어나와 밈·리액션을 강조하는 중화권 화자(花字) 스타일."
+}

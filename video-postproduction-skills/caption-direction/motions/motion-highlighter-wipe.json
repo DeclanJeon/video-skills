@@ -1,0 +1,29 @@
+{
+  "id": "motion-highlighter-wipe",
+  "archetype": "[Vox/다큐] 형광펜 스윕 하이라이트 리빌",
+  "primary_recipe": "wipe_reveal",
+  "emphasis_recipe": "marker",
+  "graphics_recipes": [],
+  "supported_renderers": [
+    "ass",
+    "effectcraft"
+  ],
+  "entrance_ms": 220,
+  "max_scale": 1.0,
+  "max_bursts_per_video": 6,
+  "pace_fit": [
+    "slow",
+    "even"
+  ],
+  "supported_genres": [
+    "explainer",
+    "docu",
+    "news",
+    "info"
+  ],
+  "forbidden_genres": [
+    "variety"
+  ],
+  "ass_entrance_override": "highlighter_wipe",
+  "description": "문서 형광펜을 긋듯 왼쪽에서 오른쪽으로 매끄럽게 드러나는 Vox 다큐 스타일 리빌."
+}

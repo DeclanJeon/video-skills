@@ -1,0 +1,29 @@
+{
+  "id": "motion-whip-blur",
+  "archetype": "방향 휩-블러 고속 슬라이드",
+  "primary_recipe": "slide",
+  "emphasis_recipe": "color_emphasis",
+  "graphics_recipes": [],
+  "supported_renderers": [
+    "ass",
+    "effectcraft"
+  ],
+  "entrance_ms": 140,
+  "max_scale": 1.0,
+  "max_bursts_per_video": 8,
+  "pace_fit": [
+    "fast"
+  ],
+  "supported_genres": [
+    "rapid_tip",
+    "tech_review",
+    "info",
+    "variety"
+  ],
+  "forbidden_genres": [
+    "cinema",
+    "drama"
+  ],
+  "ass_entrance_override": "whip_blur",
+  "description": "수평 스트레치+블러에서 140ms 안에 날카롭게 정착하는 고속 휩 전환."
+}

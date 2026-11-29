@@ -1,0 +1,43 @@
+{
+  "id": "shorts-breaking-news",
+  "format_kind": "shorts",
+  "renderer_kind": "breaking_news",
+  "archetype": "속보·이슈 리포트 배너 (뉴스·트렌드 브리핑)",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "content_windows": [
+    {
+      "x": 0,
+      "y": 460,
+      "width": 1080,
+      "height": 608
+    }
+  ],
+  "caption_band_range": [
+    0.65,
+    0.75
+  ],
+  "recommended_profiles": [
+    "shorts-ko-impact-vo",
+    "shorts-ko-silent-story"
+  ],
+  "recommended_motions": [
+    "motion-news-cut",
+    "motion-editorial-slide"
+  ],
+  "supported_genres": [
+    "news",
+    "info",
+    "explainer"
+  ],
+  "best_for_source_aspect": "16:9",
+  "bg_color": "#0B101D",
+  "accent_color": "#E11D48",
+  "text_color": "#FFFFFF",
+  "default_header_title": "오늘의 핵심 이슈\n1분 요약",
+  "default_badge": "속보 · 핵심브리핑",
+  "secondary_labels": [],
+  "source": "오리지널 파라메트릭 뉴스 브리핑 프레임"
+}

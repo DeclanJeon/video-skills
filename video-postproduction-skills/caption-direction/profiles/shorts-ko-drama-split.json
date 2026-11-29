@@ -1,0 +1,52 @@
+{
+  "name": "shorts-ko-drama-split",
+  "format_kind": "shorts",
+  "archetype": "숏폼 드라마 내레이션·대사 색분리",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "band_center_y": 0.65,
+  "band_range": [
+    0.63,
+    0.67
+  ],
+  "font_px": 62,
+  "font_style_hint": "응축 산세리프 ExtraBold (700-800)",
+  "outline_px": 4,
+  "shadow_px": 2,
+  "backing_mode": "none",
+  "backing_color": "#000000",
+  "backing_opacity": 0.0,
+  "alignment": "center",
+  "max_chars_per_line": 14,
+  "max_chars_per_page": 14,
+  "max_lines": 1,
+  "cps_silent": [
+    4.0,
+    8.0
+  ],
+  "cps_vo": [
+    12.0,
+    22.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 1,
+  "fade_in_ms": 100,
+  "margin_side_px": 96,
+  "face_avoid_y": [
+    580,
+    820
+  ],
+  "punctuation_policy": "strip",
+  "palette": {
+    "base": "#FFFFFF",
+    "accent": "#FFE600",
+    "backing": "#000000",
+    "outline": "#000000",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": null,
+  "source": "Flucto 실측 vertical_01 (TikTok 7705446210395737365, 내레이션 #FFE600 / 대사 #FFFFFF)",
+  "verified": true
+}

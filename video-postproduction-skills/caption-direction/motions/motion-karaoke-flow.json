@@ -1,0 +1,30 @@
+{
+  "id": "motion-karaoke-flow",
+  "archetype": "단어·어절 순차 카라오케 하이라이트",
+  "primary_recipe": "karaoke_highlight",
+  "emphasis_recipe": "word_reveal",
+  "graphics_recipes": [],
+  "supported_renderers": [
+    "ass",
+    "effectcraft"
+  ],
+  "entrance_ms": 100,
+  "max_scale": 1.04,
+  "max_bursts_per_video": 8,
+  "pace_fit": [
+    "even",
+    "fast"
+  ],
+  "supported_genres": [
+    "info",
+    "rapid_tip",
+    "compare",
+    "variety"
+  ],
+  "forbidden_genres": [
+    "cinema",
+    "news"
+  ],
+  "ass_entrance_override": "",
+  "description": "실제 공급된 단어/어절 타임스탬프에 맞춰 활성 구간의 색을 전환."
+}

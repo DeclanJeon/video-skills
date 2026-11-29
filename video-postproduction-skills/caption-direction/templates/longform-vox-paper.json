@@ -1,0 +1,44 @@
+{
+  "id": "longform-vox-paper",
+  "format_kind": "longform",
+  "renderer_kind": "vox_paper",
+  "archetype": "[US/Global] Vox 종이 그리드 콜라주 다큐 프레임",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "content_windows": [
+    {
+      "x": 160,
+      "y": 180,
+      "width": 1600,
+      "height": 680
+    }
+  ],
+  "caption_band_range": [
+    0.81,
+    0.91
+  ],
+  "recommended_profiles": [
+    "longform-en-vox-paper",
+    "longform-ko-explainer-bar"
+  ],
+  "recommended_motions": [
+    "motion-highlighter-wipe",
+    "motion-typewriter-docu"
+  ],
+  "supported_genres": [
+    "docu",
+    "explainer",
+    "news",
+    "info"
+  ],
+  "best_for_source_aspect": "16:9",
+  "bg_color": "#F4F2EC",
+  "accent_color": "#FFE600",
+  "text_color": "#1A1A1A",
+  "default_header_title": "핵심 데이터와 맥락",
+  "default_badge": "DOCUMENTARY BRIEF",
+  "secondary_labels": [],
+  "source": "Flucto 실측 g50_1 (Vox-Style Paper Collage)"
+}

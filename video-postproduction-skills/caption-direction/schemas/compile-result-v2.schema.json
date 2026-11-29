@@ -1,0 +1,165 @@
+{
+  "$defs": {
+    "ExecutionBinding": {
+      "additionalProperties": false,
+      "properties": {
+        "adapter_version": {
+          "minLength": 1,
+          "title": "Adapter Version",
+          "type": "string"
+        },
+        "fingerprint": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Fingerprint",
+          "type": "string"
+        },
+        "runtime_signature": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Runtime Signature"
+        },
+        "motion_format_version": {
+          "anyOf": [
+            {
+              "const": "1",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Motion Format Version"
+        },
+        "capability_signature": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Capability Signature"
+        },
+        "recipes": {
+          "items": {
+            "$ref": "#/$defs/RecipeBinding"
+          },
+          "title": "Recipes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "adapter_version",
+        "fingerprint",
+        "recipes"
+      ],
+      "title": "ExecutionBinding",
+      "type": "object"
+    },
+    "RecipeBinding": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "enum": [
+                "auto",
+                "hold",
+                "phrase_pop",
+                "word_reveal",
+                "color_emphasis",
+                "marker",
+                "comparison_panel",
+                "connector_arrow",
+                "step_card",
+                "count_up",
+                "progress_bar"
+              ],
+              "type": "string"
+            },
+            {
+              "enum": [
+                "fade",
+                "slide",
+                "wipe_reveal",
+                "bounce",
+                "shake",
+                "karaoke_highlight",
+                "underline_sweep",
+                "blur_focus"
+              ],
+              "type": "string"
+            }
+          ],
+          "title": "Id"
+        },
+        "version": {
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
+      "title": "RecipeBinding",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "renderer": {
+      "enum": [
+        "ass",
+        "effectcraft"
+      ],
+      "title": "Renderer",
+      "type": "string"
+    },
+    "project": {
+      "format": "path",
+      "title": "Project",
+      "type": "string"
+    },
+    "manifest": {
+      "format": "path",
+      "title": "Manifest",
+      "type": "string"
+    },
+    "plan_hash": {
+      "title": "Plan Hash",
+      "type": "string"
+    },
+    "execution": {
+      "$ref": "#/$defs/ExecutionBinding"
+    },
+    "approximations": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Approximations",
+      "type": "array"
+    }
+  },
+  "required": [
+    "renderer",
+    "project",
+    "manifest",
+    "plan_hash",
+    "execution"
+  ],
+  "title": "CompileResult",
+  "type": "object"
+}

@@ -1,0 +1,59 @@
+{
+  "id": "longform-clean-16x9",
+  "format_kind": "longform",
+  "renderer_kind": "longform_clean",
+  "archetype": "16:9 롱폼 클린 (+ 선택형 좌상단 챕터 뱃지)",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "content_windows": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080
+    }
+  ],
+  "caption_band_range": [
+    0.81,
+    0.935
+  ],
+  "recommended_profiles": [
+    "longform-ko-tech-scrim",
+    "longform-ko-explainer-bar",
+    "longform-ko-cozy-vlog",
+    "longform-ko-news-ticker",
+    "longform-ko-rapid-impact"
+  ],
+  "recommended_motions": [
+    "motion-editorial-slide",
+    "motion-minimal-fade",
+    "motion-news-cut",
+    "motion-punch-pop",
+    "motion-data-explainer"
+  ],
+  "supported_genres": [
+    "info",
+    "explainer",
+    "tech_review",
+    "vlog",
+    "food_review",
+    "news",
+    "rapid_tip",
+    "story",
+    "drama",
+    "variety",
+    "bilingual",
+    "compare",
+    "cinema"
+  ],
+  "best_for_source_aspect": "16:9",
+  "bg_color": "#141820",
+  "accent_color": "#D4A843",
+  "text_color": "#FFFFFF",
+  "default_header_title": "",
+  "default_badge": "",
+  "secondary_labels": [],
+  "source": "오리지널 16:9 롱폼 클린 + 챕터 뱃지 오버레이"
+}

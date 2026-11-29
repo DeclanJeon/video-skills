@@ -1,0 +1,29 @@
+{
+  "id": "motion-gravity-drop",
+  "archetype": "중력 낙하 틸트 착지",
+  "primary_recipe": "bounce",
+  "emphasis_recipe": "color_emphasis",
+  "graphics_recipes": [],
+  "supported_renderers": [
+    "ass",
+    "effectcraft"
+  ],
+  "entrance_ms": 200,
+  "max_scale": 1.05,
+  "max_bursts_per_video": 4,
+  "pace_fit": [
+    "even",
+    "fast"
+  ],
+  "supported_genres": [
+    "variety",
+    "vlog",
+    "food_review"
+  ],
+  "forbidden_genres": [
+    "news",
+    "cinema"
+  ],
+  "ass_entrance_override": "gravity_drop",
+  "description": "살짝 기울어진 상태에서 아래로 툭 떨어지며 수평으로 착지하는 예능형 펀치."
+}

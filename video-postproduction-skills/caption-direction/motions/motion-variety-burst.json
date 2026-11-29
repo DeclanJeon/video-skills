@@ -1,0 +1,30 @@
+{
+  "id": "motion-variety-burst",
+  "archetype": "웹예능 바운스 + 정점 쉐이크 버스트 (편당 최대 3회)",
+  "primary_recipe": "bounce",
+  "emphasis_recipe": "shake",
+  "graphics_recipes": [],
+  "supported_renderers": [
+    "ass",
+    "effectcraft"
+  ],
+  "entrance_ms": 120,
+  "max_scale": 1.12,
+  "max_bursts_per_video": 3,
+  "pace_fit": [
+    "even",
+    "fast"
+  ],
+  "supported_genres": [
+    "variety",
+    "food_review",
+    "vlog"
+  ],
+  "forbidden_genres": [
+    "news",
+    "cinema",
+    "drama"
+  ],
+  "ass_entrance_override": "",
+  "description": "웃음·놀람 정점에만 제한적(최대 3회/편)으로 쓰는 예능형 탄성·흔들림 버스트."
+}

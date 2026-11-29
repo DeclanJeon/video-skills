@@ -1,0 +1,49 @@
+{
+  "name": "longform-ko-cozy-vlog",
+  "format_kind": "longform",
+  "archetype": "자취·요리·감성 일상 무박스 브이로그",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "band_center_y": 0.87,
+  "band_range": [
+    0.845,
+    0.895
+  ],
+  "font_px": 48,
+  "font_style_hint": "둥근 산세리프 Medium-Bold (500-700, NanumSquareRound 계열)",
+  "outline_px": 3,
+  "shadow_px": 2,
+  "backing_mode": "none",
+  "backing_color": "#2A221E",
+  "backing_opacity": 0.0,
+  "alignment": "center",
+  "max_chars_per_line": 24,
+  "max_chars_per_page": 34,
+  "max_lines": 2,
+  "cps_silent": [
+    5.0,
+    10.0
+  ],
+  "cps_vo": [
+    8.0,
+    15.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 0,
+  "fade_in_ms": 140,
+  "margin_side_px": 160,
+  "face_avoid_y": null,
+  "punctuation_policy": "expressive",
+  "palette": {
+    "base": "#FFFFFF",
+    "accent": "#FFFFFF",
+    "backing": "#2A221E",
+    "outline": "#2A221E",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": null,
+  "source": "Flucto 실측 longform_04 (YouTube 똘비 N9Y_FahFtvI, 1920x1080)",
+  "verified": true
+}

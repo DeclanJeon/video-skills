@@ -18,7 +18,7 @@ def check_package(root: Path) -> PackageCheck:
     except (OSError,ValidationError) as exc:
         return PackageCheck(ok=False,roles=0,issues=(f"manifest missing/invalid: {exc}",))
     if tuple(r.id for r in manifest.roles)!=ROLE_IDS:
-        issues.append("exact eight role identities/order required")
+        issues.append("exact nine role identities/order required")
     for role in manifest.roles:
         if role.id not in ROLE_IDS or role.path!=f"{role.id}/SKILL.md":
             issues.append(f"noncanonical/out-of-package role path: {role.id}")

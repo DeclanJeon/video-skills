@@ -1,0 +1,50 @@
+{
+  "name": "longform-eu-bbc-access",
+  "format_kind": "longform",
+  "region": "eu_broadcast",
+  "archetype": "[EU/UK 방송] BBC 접근성 · 공영방송 표준",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "band_center_y": 0.88,
+  "band_range": [
+    0.83,
+    0.93
+  ],
+  "font_px": 44,
+  "font_style_hint": "Reith Sans / Clean Humanist Sans (68%폭 제한)",
+  "outline_px": 0,
+  "shadow_px": 0,
+  "backing_mode": "tight_scrim",
+  "backing_color": "#0A0A0A",
+  "backing_opacity": 0.75,
+  "alignment": "center",
+  "max_chars_per_line": 38,
+  "max_chars_per_page": 72,
+  "max_lines": 2,
+  "cps_silent": [
+    11.0,
+    15.0
+  ],
+  "cps_vo": [
+    13.0,
+    17.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 1,
+  "fade_in_ms": 0,
+  "margin_side_px": 300,
+  "face_avoid_y": null,
+  "punctuation_policy": "keep",
+  "palette": {
+    "base": "#FFFFFF",
+    "accent": "#FFE600",
+    "backing": "#0A0A0A",
+    "outline": "#000000",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": "화자 구분 시 노랑(#FFE600)/시안/그린 할당, 160-180 WPM",
+  "source": "BBC Subtitle Guidelines (68%폭 · 160-180 WPM · 최소 1.2s)",
+  "verified": true
+}

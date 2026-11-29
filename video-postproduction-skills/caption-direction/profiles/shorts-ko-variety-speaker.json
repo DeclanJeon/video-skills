@@ -1,0 +1,52 @@
+{
+  "name": "shorts-ko-variety-speaker",
+  "format_kind": "shorts",
+  "archetype": "다중 화자 예능·부부/팀 브이로그",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "band_center_y": 0.63,
+  "band_range": [
+    0.58,
+    0.68
+  ],
+  "font_px": 80,
+  "font_style_hint": "굵은 고딕 Black (800-900) + 화자별 컬러/이모지 구분",
+  "outline_px": 5,
+  "shadow_px": 2,
+  "backing_mode": "tight_scrim",
+  "backing_color": "#000000",
+  "backing_opacity": 0.92,
+  "alignment": "center",
+  "max_chars_per_line": 12,
+  "max_chars_per_page": 20,
+  "max_lines": 2,
+  "cps_silent": [
+    5.0,
+    10.0
+  ],
+  "cps_vo": [
+    14.0,
+    26.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 2,
+  "fade_in_ms": 120,
+  "margin_side_px": 90,
+  "face_avoid_y": [
+    600,
+    800
+  ],
+  "punctuation_policy": "expressive",
+  "palette": {
+    "base": "#FFFFFF",
+    "accent": "#FFE600",
+    "backing": "#000000",
+    "outline": "#000000",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": "상단 Q&A/훅 배너 y 8-19%, 리액션 플로팅 y 16-28%",
+  "source": "Flucto 실측 vertical_03 (TikTok 7708745654692007176)",
+  "verified": true
+}

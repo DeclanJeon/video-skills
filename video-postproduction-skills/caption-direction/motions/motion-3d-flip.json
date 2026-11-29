@@ -1,0 +1,29 @@
+{
+  "id": "motion-3d-flip",
+  "archetype": "3D Y축 플립 원근 회전",
+  "primary_recipe": "slide",
+  "emphasis_recipe": "color_emphasis",
+  "graphics_recipes": [],
+  "supported_renderers": [
+    "ass",
+    "effectcraft"
+  ],
+  "entrance_ms": 180,
+  "max_scale": 1.0,
+  "max_bursts_per_video": 6,
+  "pace_fit": [
+    "even",
+    "fast"
+  ],
+  "supported_genres": [
+    "tech_review",
+    "explainer",
+    "compare",
+    "info"
+  ],
+  "forbidden_genres": [
+    "cinema"
+  ],
+  "ass_entrance_override": "flip_3d",
+  "description": "Y축 85도에서 0도로 뒤집히며 등장하는 테크·리스트형 전환."
+}

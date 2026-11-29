@@ -1,0 +1,47 @@
+{
+  "id": "shorts-top-hook-bar",
+  "format_kind": "shorts",
+  "renderer_kind": "top_hook_bar",
+  "archetype": "상단 훅 타이틀 바 (16:9·4:5 소스 리퍼포즈/정보형)",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "content_windows": [
+    {
+      "x": 0,
+      "y": 540,
+      "width": 1080,
+      "height": 608
+    }
+  ],
+  "caption_band_range": [
+    0.65,
+    0.76
+  ],
+  "recommended_profiles": [
+    "shorts-ko-impact-vo",
+    "shorts-ko-silent-story",
+    "shorts-ko-drama-split"
+  ],
+  "recommended_motions": [
+    "motion-punch-pop",
+    "motion-karaoke-flow",
+    "motion-editorial-slide"
+  ],
+  "supported_genres": [
+    "info",
+    "rapid_tip",
+    "explainer",
+    "variety",
+    "news"
+  ],
+  "best_for_source_aspect": "16:9",
+  "bg_color": "#0B0D12",
+  "accent_color": "#FFD400",
+  "text_color": "#FFFFFF",
+  "default_header_title": "핵심 결론을\n첫 3초에 고정",
+  "default_badge": "핵심 요약",
+  "secondary_labels": [],
+  "source": "오리지널 파라메트릭 (vertical_02 상단 훅 실측 + 38px 축소 안티패턴 해결)"
+}

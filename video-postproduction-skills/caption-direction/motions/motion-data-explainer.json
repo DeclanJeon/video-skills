@@ -1,0 +1,36 @@
+{
+  "id": "motion-data-explainer",
+  "archetype": "데이터 그래픽 팩 (비교패널·단계카드·카운트업·진행바·화살표)",
+  "primary_recipe": "slide",
+  "emphasis_recipe": "underline_sweep",
+  "graphics_recipes": [
+    "comparison_panel",
+    "connector_arrow",
+    "step_card",
+    "count_up",
+    "progress_bar"
+  ],
+  "supported_renderers": [
+    "effectcraft"
+  ],
+  "entrance_ms": 140,
+  "max_scale": 1.02,
+  "max_bursts_per_video": 5,
+  "pace_fit": [
+    "slow",
+    "even"
+  ],
+  "supported_genres": [
+    "explainer",
+    "compare",
+    "tech_review",
+    "info"
+  ],
+  "forbidden_genres": [
+    "cinema",
+    "drama",
+    "vlog"
+  ],
+  "ass_entrance_override": "",
+  "description": "근거 파일이 있는 수치·단계·비교를 EffectCraft 네이티브 Text/Shape 그래픽으로 동시 연출."
+}

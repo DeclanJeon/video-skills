@@ -1,0 +1,911 @@
+{
+  "version": "2",
+  "recipes": [
+    {
+      "id": "hold",
+      "version": "1",
+      "intent": "read",
+      "target_unit": "phrase",
+      "backend_evidence": [],
+      "prerequisites": [
+        "exact_font",
+        "accepted_current_hash"
+      ],
+      "renderers": [
+        "ass",
+        "effectcraft"
+      ],
+      "evidence_state": "render_verified",
+      "evidence_refs": [
+        "assets/tests/test_text_recipes.py::test_native_text_matrix"
+      ],
+      "phases": {
+        "entrance_ms": 0,
+        "emphasis_ms": 0,
+        "hold_min_ms": 200,
+        "exit_ms": 0
+      },
+      "easing": "hold",
+      "max_scale": 1.0,
+      "applicability": [
+        "read"
+      ],
+      "avoid": [
+        "semantic/UI overlap",
+        "insufficient readable interval"
+      ],
+      "compatibility": [
+        "single stable phrase"
+      ],
+      "exclusivity": [
+        "one recipe per event"
+      ],
+      "bounds_policy": "measured_phrase_peak",
+      "duration_policy": "readable_phrase"
+    },
+    {
+      "id": "phrase_pop",
+      "version": "1",
+      "intent": "attention",
+      "target_unit": "phrase",
+      "backend_evidence": [],
+      "prerequisites": [
+        "exact_font",
+        "accepted_current_hash"
+      ],
+      "renderers": [
+        "ass",
+        "effectcraft"
+      ],
+      "evidence_state": "render_verified",
+      "evidence_refs": [
+        "assets/tests/test_text_recipes.py::test_native_text_matrix"
+      ],
+      "phases": {
+        "entrance_ms": 130,
+        "emphasis_ms": 100,
+        "hold_min_ms": 200,
+        "exit_ms": 0
+      },
+      "easing": "linear",
+      "max_scale": 1.06,
+      "applicability": [
+        "attention"
+      ],
+      "avoid": [
+        "semantic/UI overlap",
+        "insufficient readable interval"
+      ],
+      "compatibility": [
+        "single stable phrase"
+      ],
+      "exclusivity": [
+        "one recipe per event"
+      ],
+      "bounds_policy": "measured_phrase_peak",
+      "duration_policy": "readable_phrase"
+    },
+    {
+      "id": "word_reveal",
+      "version": "1",
+      "intent": "follow speech",
+      "target_unit": "phrase",
+      "backend_evidence": [],
+      "prerequisites": [
+        "exact_font",
+        "accepted_current_hash",
+        "reveals"
+      ],
+      "renderers": [
+        "ass",
+        "effectcraft"
+      ],
+      "evidence_state": "render_verified",
+      "evidence_refs": [
+        "assets/tests/test_text_recipes.py::test_native_text_matrix"
+      ],
+      "phases": {
+        "entrance_ms": 0,
+        "emphasis_ms": 0,
+        "hold_min_ms": 200,
+        "exit_ms": 0
+      },
+      "easing": "linear",
+      "max_scale": 1.0,
+      "applicability": [
+        "follow speech"
+      ],
+      "avoid": [
+        "semantic/UI overlap",
+        "insufficient readable interval"
+      ],
+      "compatibility": [
+        "single stable phrase"
+      ],
+      "exclusivity": [
+        "one recipe per event"
+      ],
+      "bounds_policy": "measured_phrase_peak",
+      "duration_policy": "readable_phrase"
+    },
+    {
+      "id": "color_emphasis",
+      "version": "1",
+      "intent": "emphasis",
+      "target_unit": "phrase",
+      "backend_evidence": [],
+      "prerequisites": [
+        "exact_font",
+        "accepted_current_hash"
+      ],
+      "renderers": [
+        "ass",
+        "effectcraft"
+      ],
+      "evidence_state": "render_verified",
+      "evidence_refs": [
+        "assets/tests/test_text_recipes.py::test_native_text_matrix"
+      ],
+      "phases": {
+        "entrance_ms": 0,
+        "emphasis_ms": 0,
+        "hold_min_ms": 200,
+        "exit_ms": 0
+      },
+      "easing": "linear",
+      "max_scale": 1.0,
+      "applicability": [
+        "emphasis"
+      ],
+      "avoid": [
+        "semantic/UI overlap",
+        "insufficient readable interval"
+      ],
+      "compatibility": [
+        "single stable phrase"
+      ],
+      "exclusivity": [
+        "one recipe per event"
+      ],
+      "bounds_policy": "measured_phrase_peak",
+      "duration_policy": "readable_phrase"
+    },
+    {
+      "id": "marker",
+      "version": "1",
+      "intent": "emphasis",
+      "target_unit": "phrase",
+      "backend_evidence": [],
+      "prerequisites": [
+        "exact_font",
+        "accepted_current_hash"
+      ],
+      "renderers": [
+        "ass",
+        "effectcraft"
+      ],
+      "evidence_state": "render_verified",
+      "evidence_refs": [
+        "assets/tests/test_text_recipes.py::test_native_text_matrix"
+      ],
+      "phases": {
+        "entrance_ms": 0,
+        "emphasis_ms": 0,
+        "hold_min_ms": 200,
+        "exit_ms": 0
+      },
+      "easing": "linear",
+      "max_scale": 1.0,
+      "applicability": [
+        "emphasis"
+      ],
+      "avoid": [
+        "semantic/UI overlap",
+        "insufficient readable interval"
+      ],
+      "compatibility": [
+        "single stable phrase"
+      ],
+      "exclusivity": [
+        "one recipe per event"
+      ],
+      "bounds_policy": "measured_phrase_peak",
+      "duration_policy": "readable_phrase"
+    },
+    {
+      "id": "comparison_panel",
+      "version": "1",
+      "intent": "compare",
+      "target_unit": "graphic",
+      "backend_evidence": [],
+      "prerequisites": [
+        "exact_font",
+        "accepted_current_hash",
+        "data.left",
+        "data.right"
+      ],
+      "renderers": [
+        "effectcraft"
+      ],
+      "evidence_state": "render_verified",
+      "evidence_refs": [
+        "assets/tests/test_effectcraft_render.py::test_native_graphics_reopen_and_render"
+      ],
+      "phases": {
+        "entrance_ms": 0,
+        "emphasis_ms": 0,
+        "hold_min_ms": 0,
+        "exit_ms": 0
+      },
+      "easing": "linear",
+      "max_scale": 1.0,
+      "applicability": [
+        "compare"
+      ],
+      "avoid": [
+        "semantic/UI overlap",
+        "insufficient readable interval"
+      ],
+      "compatibility": [
+        "native Text/Shape layers"
+      ],
+      "exclusivity": [
+        "one recipe per event"
+      ],
+      "bounds_policy": "reserved_graphic_region",
+      "duration_policy": "supplied_graphic_interval"
+    },
+    {
+      "id": "connector_arrow",
+      "version": "1",
+      "intent": "connect",
+      "target_unit": "graphic",
+      "backend_evidence": [],
+      "prerequisites": [
+        "exact_font",
+        "accepted_current_hash",
+        "data.start",
+        "data.end"
+      ],
+      "renderers": [
+        "effectcraft"
+      ],
+      "evidence_state": "render_verified",
+      "evidence_refs": [
+        "assets/tests/test_effectcraft_render.py::test_native_graphics_reopen_and_render"
+      ],
+      "phases": {
+        "entrance_ms": 0,
+        "emphasis_ms": 0,
+        "hold_min_ms": 0,
+        "exit_ms": 0
+      },
+      "easing": "linear",
+      "max_scale": 1.0,
+      "applicability": [
+        "connect"
+      ],
+      "avoid": [
+        "semantic/UI overlap",
+        "insufficient readable interval"
+      ],
+      "compatibility": [
+        "native Text/Shape layers"
+      ],
+      "exclusivity": [
+        "one recipe per event"
+      ],
+      "bounds_policy": "reserved_graphic_region",
+      "duration_policy": "supplied_graphic_interval"
+    },
+    {
+      "id": "step_card",
+      "version": "1",
+      "intent": "accumulate",
+      "target_unit": "graphic",
+      "backend_evidence": [],
+      "prerequisites": [
+        "exact_font",
+        "accepted_current_hash",
+        "data.labels"
+      ],
+      "renderers": [
+        "effectcraft"
+      ],
+      "evidence_state": "render_verified",
+      "evidence_refs": [
+        "assets/tests/test_effectcraft_render.py::test_native_graphics_reopen_and_render"
+      ],
+      "phases": {
+        "entrance_ms": 0,
+        "emphasis_ms": 0,
+        "hold_min_ms": 0,
+        "exit_ms": 0
+      },
+      "easing": "linear",
+      "max_scale": 1.0,
+      "applicability": [
+        "accumulate"
+      ],
+      "avoid": [
+        "semantic/UI overlap",
+        "insufficient readable interval"
+      ],
+      "compatibility": [
+        "native Text/Shape layers"
+      ],
+      "exclusivity": [
+        "one recipe per event"
+      ],
+      "bounds_policy": "reserved_graphic_region",
+      "duration_policy": "supplied_graphic_interval"
+    },
+    {
+      "id": "count_up",
+      "version": "1",
+      "intent": "quantify",
+      "target_unit": "graphic",
+      "backend_evidence": [],
+      "prerequisites": [
+        "exact_font",
+        "accepted_current_hash",
+        "data.start",
+        "data.end"
+      ],
+      "renderers": [
+        "effectcraft"
+      ],
+      "evidence_state": "render_verified",
+      "evidence_refs": [
+        "assets/tests/test_effectcraft_render.py::test_native_graphics_reopen_and_render"
+      ],
+      "phases": {
+        "entrance_ms": 0,
+        "emphasis_ms": 0,
+        "hold_min_ms": 0,
+        "exit_ms": 0
+      },
+      "easing": "linear",
+      "max_scale": 1.0,
+      "applicability": [
+        "quantify"
+      ],
+      "avoid": [
+        "semantic/UI overlap",
+        "insufficient readable interval"
+      ],
+      "compatibility": [
+        "native Text/Shape layers"
+      ],
+      "exclusivity": [
+        "one recipe per event"
+      ],
+      "bounds_policy": "reserved_graphic_region",
+      "duration_policy": "supplied_graphic_interval"
+    },
+    {
+      "id": "progress_bar",
+      "version": "1",
+      "intent": "quantify",
+      "target_unit": "graphic",
+      "backend_evidence": [],
+      "prerequisites": [
+        "exact_font",
+        "accepted_current_hash",
+        "data.start",
+        "data.end"
+      ],
+      "renderers": [
+        "effectcraft"
+      ],
+      "evidence_state": "render_verified",
+      "evidence_refs": [
+        "assets/tests/test_effectcraft_render.py::test_native_graphics_reopen_and_render"
+      ],
+      "phases": {
+        "entrance_ms": 0,
+        "emphasis_ms": 0,
+        "hold_min_ms": 0,
+        "exit_ms": 0
+      },
+      "easing": "linear",
+      "max_scale": 1.0,
+      "applicability": [
+        "quantify"
+      ],
+      "avoid": [
+        "semantic/UI overlap",
+        "insufficient readable interval"
+      ],
+      "compatibility": [
+        "native Text/Shape layers"
+      ],
+      "exclusivity": [
+        "one recipe per event"
+      ],
+      "bounds_policy": "reserved_graphic_region",
+      "duration_policy": "supplied_graphic_interval"
+    },
+    {
+      "id": "fade",
+      "version": "1",
+      "intent": "quiet continuity",
+      "target_unit": "phrase",
+      "backend_evidence": [
+        {
+          "renderer": "ass",
+          "state": "implemented",
+          "evidence_refs": [
+            "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix"
+          ]
+        },
+        {
+          "renderer": "effectcraft",
+          "state": "implemented",
+          "evidence_refs": [
+            "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
+          ]
+        }
+      ],
+      "prerequisites": [
+        "exact_font",
+        "accepted_current_hash",
+        "resolved_motion"
+      ],
+      "renderers": [
+        "ass",
+        "effectcraft"
+      ],
+      "evidence_state": "implemented",
+      "evidence_refs": [
+        "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix",
+        "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
+      ],
+      "phases": {
+        "entrance_ms": 0,
+        "emphasis_ms": 0,
+        "hold_min_ms": 200,
+        "exit_ms": 0
+      },
+      "easing": "linear",
+      "max_scale": 1.0,
+      "applicability": [
+        "quiet continuity"
+      ],
+      "avoid": [
+        "semantic/UI overlap",
+        "insufficient readable interval"
+      ],
+      "compatibility": [
+        "one stable complete phrase",
+        "no per-word transforms"
+      ],
+      "exclusivity": [
+        "one recipe per event"
+      ],
+      "bounds_policy": "resolved_motion_envelope",
+      "duration_policy": "readable_motion"
+    },
+    {
+      "id": "slide",
+      "version": "1",
+      "intent": "information change",
+      "target_unit": "phrase",
+      "backend_evidence": [
+        {
+          "renderer": "ass",
+          "state": "implemented",
+          "evidence_refs": [
+            "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix"
+          ]
+        },
+        {
+          "renderer": "effectcraft",
+          "state": "implemented",
+          "evidence_refs": [
+            "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
+          ]
+        }
+      ],
+      "prerequisites": [
+        "exact_font",
+        "accepted_current_hash",
+        "resolved_motion"
+      ],
+      "renderers": [
+        "ass",
+        "effectcraft"
+      ],
+      "evidence_state": "implemented",
+      "evidence_refs": [
+        "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix",
+        "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
+      ],
+      "phases": {
+        "entrance_ms": 0,
+        "emphasis_ms": 0,
+        "hold_min_ms": 200,
+        "exit_ms": 0
+      },
+      "easing": "linear",
+      "max_scale": 1.0,
+      "applicability": [
+        "information change"
+      ],
+      "avoid": [
+        "semantic/UI overlap",
+        "insufficient readable interval"
+      ],
+      "compatibility": [
+        "one stable complete phrase",
+        "no per-word transforms"
+      ],
+      "exclusivity": [
+        "one recipe per event"
+      ],
+      "bounds_policy": "resolved_motion_envelope",
+      "duration_policy": "readable_motion"
+    },
+    {
+      "id": "wipe_reveal",
+      "version": "1",
+      "intent": "controlled reveal",
+      "target_unit": "phrase",
+      "backend_evidence": [
+        {
+          "renderer": "ass",
+          "state": "implemented",
+          "evidence_refs": [
+            "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix"
+          ]
+        },
+        {
+          "renderer": "effectcraft",
+          "state": "implemented",
+          "evidence_refs": [
+            "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
+          ]
+        }
+      ],
+      "prerequisites": [
+        "exact_font",
+        "accepted_current_hash",
+        "resolved_motion"
+      ],
+      "renderers": [
+        "ass",
+        "effectcraft"
+      ],
+      "evidence_state": "implemented",
+      "evidence_refs": [
+        "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix",
+        "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
+      ],
+      "phases": {
+        "entrance_ms": 0,
+        "emphasis_ms": 0,
+        "hold_min_ms": 200,
+        "exit_ms": 0
+      },
+      "easing": "linear",
+      "max_scale": 1.0,
+      "applicability": [
+        "controlled reveal"
+      ],
+      "avoid": [
+        "semantic/UI overlap",
+        "insufficient readable interval"
+      ],
+      "compatibility": [
+        "one stable complete phrase",
+        "no per-word transforms"
+      ],
+      "exclusivity": [
+        "one recipe per event"
+      ],
+      "bounds_policy": "resolved_motion_envelope",
+      "duration_policy": "readable_motion"
+    },
+    {
+      "id": "bounce",
+      "version": "1",
+      "intent": "small emphasis",
+      "target_unit": "phrase",
+      "backend_evidence": [
+        {
+          "renderer": "ass",
+          "state": "implemented",
+          "evidence_refs": [
+            "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix"
+          ]
+        },
+        {
+          "renderer": "effectcraft",
+          "state": "implemented",
+          "evidence_refs": [
+            "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
+          ]
+        }
+      ],
+      "prerequisites": [
+        "exact_font",
+        "accepted_current_hash",
+        "resolved_motion"
+      ],
+      "renderers": [
+        "ass",
+        "effectcraft"
+      ],
+      "evidence_state": "implemented",
+      "evidence_refs": [
+        "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix",
+        "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
+      ],
+      "phases": {
+        "entrance_ms": 0,
+        "emphasis_ms": 0,
+        "hold_min_ms": 200,
+        "exit_ms": 0
+      },
+      "easing": "linear",
+      "max_scale": 1.15,
+      "applicability": [
+        "small emphasis"
+      ],
+      "avoid": [
+        "semantic/UI overlap",
+        "insufficient readable interval"
+      ],
+      "compatibility": [
+        "one stable complete phrase",
+        "no per-word transforms"
+      ],
+      "exclusivity": [
+        "one recipe per event"
+      ],
+      "bounds_policy": "resolved_motion_envelope",
+      "duration_policy": "readable_motion"
+    },
+    {
+      "id": "shake",
+      "version": "1",
+      "intent": "brief emphasis",
+      "target_unit": "phrase",
+      "backend_evidence": [
+        {
+          "renderer": "ass",
+          "state": "implemented",
+          "evidence_refs": [
+            "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix"
+          ]
+        },
+        {
+          "renderer": "effectcraft",
+          "state": "implemented",
+          "evidence_refs": [
+            "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
+          ]
+        }
+      ],
+      "prerequisites": [
+        "exact_font",
+        "accepted_current_hash",
+        "resolved_motion"
+      ],
+      "renderers": [
+        "ass",
+        "effectcraft"
+      ],
+      "evidence_state": "implemented",
+      "evidence_refs": [
+        "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix",
+        "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
+      ],
+      "phases": {
+        "entrance_ms": 0,
+        "emphasis_ms": 0,
+        "hold_min_ms": 200,
+        "exit_ms": 0
+      },
+      "easing": "linear",
+      "max_scale": 1.0,
+      "applicability": [
+        "brief emphasis"
+      ],
+      "avoid": [
+        "semantic/UI overlap",
+        "insufficient readable interval"
+      ],
+      "compatibility": [
+        "one stable complete phrase",
+        "no per-word transforms"
+      ],
+      "exclusivity": [
+        "one recipe per event"
+      ],
+      "bounds_policy": "resolved_motion_envelope",
+      "duration_policy": "readable_motion"
+    },
+    {
+      "id": "karaoke_highlight",
+      "version": "1",
+      "intent": "follow supplied speech cues",
+      "target_unit": "phrase",
+      "backend_evidence": [
+        {
+          "renderer": "ass",
+          "state": "implemented",
+          "evidence_refs": [
+            "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix"
+          ]
+        },
+        {
+          "renderer": "effectcraft",
+          "state": "implemented",
+          "evidence_refs": [
+            "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
+          ]
+        }
+      ],
+      "prerequisites": [
+        "exact_font",
+        "accepted_current_hash",
+        "resolved_motion",
+        "reveals"
+      ],
+      "renderers": [
+        "ass",
+        "effectcraft"
+      ],
+      "evidence_state": "implemented",
+      "evidence_refs": [
+        "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix",
+        "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
+      ],
+      "phases": {
+        "entrance_ms": 0,
+        "emphasis_ms": 0,
+        "hold_min_ms": 200,
+        "exit_ms": 0
+      },
+      "easing": "linear",
+      "max_scale": 1.0,
+      "applicability": [
+        "follow supplied speech cues"
+      ],
+      "avoid": [
+        "semantic/UI overlap",
+        "insufficient readable interval"
+      ],
+      "compatibility": [
+        "one stable complete phrase",
+        "no per-word transforms"
+      ],
+      "exclusivity": [
+        "one recipe per event"
+      ],
+      "bounds_policy": "resolved_motion_envelope",
+      "duration_policy": "readable_motion"
+    },
+    {
+      "id": "underline_sweep",
+      "version": "1",
+      "intent": "phrase emphasis",
+      "target_unit": "phrase",
+      "backend_evidence": [
+        {
+          "renderer": "ass",
+          "state": "implemented",
+          "evidence_refs": [
+            "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix"
+          ]
+        },
+        {
+          "renderer": "effectcraft",
+          "state": "implemented",
+          "evidence_refs": [
+            "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
+          ]
+        }
+      ],
+      "prerequisites": [
+        "exact_font",
+        "accepted_current_hash",
+        "resolved_motion"
+      ],
+      "renderers": [
+        "ass",
+        "effectcraft"
+      ],
+      "evidence_state": "implemented",
+      "evidence_refs": [
+        "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix",
+        "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
+      ],
+      "phases": {
+        "entrance_ms": 0,
+        "emphasis_ms": 0,
+        "hold_min_ms": 200,
+        "exit_ms": 0
+      },
+      "easing": "linear",
+      "max_scale": 1.0,
+      "applicability": [
+        "phrase emphasis"
+      ],
+      "avoid": [
+        "semantic/UI overlap",
+        "insufficient readable interval"
+      ],
+      "compatibility": [
+        "one stable complete phrase",
+        "no per-word transforms"
+      ],
+      "exclusivity": [
+        "one recipe per event"
+      ],
+      "bounds_policy": "resolved_motion_envelope",
+      "duration_policy": "readable_motion"
+    },
+    {
+      "id": "blur_focus",
+      "version": "1",
+      "intent": "title focus",
+      "target_unit": "phrase",
+      "backend_evidence": [
+        {
+          "renderer": "ass",
+          "state": "implemented",
+          "evidence_refs": [
+            "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix"
+          ]
+        },
+        {
+          "renderer": "effectcraft",
+          "state": "implemented",
+          "evidence_refs": [
+            "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
+          ]
+        }
+      ],
+      "prerequisites": [
+        "exact_font",
+        "accepted_current_hash",
+        "resolved_motion"
+      ],
+      "renderers": [
+        "ass",
+        "effectcraft"
+      ],
+      "evidence_state": "implemented",
+      "evidence_refs": [
+        "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix",
+        "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
+      ],
+      "phases": {
+        "entrance_ms": 0,
+        "emphasis_ms": 0,
+        "hold_min_ms": 200,
+        "exit_ms": 0
+      },
+      "easing": "linear",
+      "max_scale": 1.0,
+      "applicability": [
+        "title focus"
+      ],
+      "avoid": [
+        "semantic/UI overlap",
+        "insufficient readable interval"
+      ],
+      "compatibility": [
+        "one stable complete phrase",
+        "no per-word transforms"
+      ],
+      "exclusivity": [
+        "one recipe per event"
+      ],
+      "bounds_policy": "resolved_motion_envelope",
+      "duration_policy": "readable_motion"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "name": "shorts-ko-clean-bilingual",
+  "format_kind": "shorts",
+  "archetype": "감성·일상·한영 이중언어 클린 릴스",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "band_center_y": 0.74,
+  "band_range": [
+    0.71,
+    0.77
+  ],
+  "font_px": 48,
+  "font_style_hint": "기하학 산세리프 Medium-SemiBold (500-600)",
+  "outline_px": 2,
+  "shadow_px": 2,
+  "backing_mode": "none",
+  "backing_color": "#1A1A1A",
+  "backing_opacity": 0.0,
+  "alignment": "center",
+  "max_chars_per_line": 18,
+  "max_chars_per_page": 38,
+  "max_lines": 2,
+  "cps_silent": [
+    4.0,
+    9.0
+  ],
+  "cps_vo": [
+    6.0,
+    22.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 0,
+  "fade_in_ms": 140,
+  "margin_side_px": 90,
+  "face_avoid_y": [
+    600,
+    800
+  ],
+  "punctuation_policy": "keep",
+  "palette": {
+    "base": "#FFFFFF",
+    "accent": "#FFFFFF",
+    "backing": "#1A1A1A",
+    "outline": "#1A1A1A",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": "1줄 KR(y 71-74%, 48px) + 2줄 EN(y 74.5-77%, 38px)",
+  "source": "Flucto 실측 shorts_05 (TikTok 7706880768315870472)",
+  "verified": true
+}

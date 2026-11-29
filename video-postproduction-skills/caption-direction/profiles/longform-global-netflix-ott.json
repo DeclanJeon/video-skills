@@ -1,0 +1,50 @@
+{
+  "name": "longform-global-netflix-ott",
+  "format_kind": "longform",
+  "region": "us_global",
+  "archetype": "[OTT 표준] 넷플릭스 Timed Text 글로벌 규격 (한/영/일 공용)",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "band_center_y": 0.88,
+  "band_range": [
+    0.83,
+    0.93
+  ],
+  "font_px": 44,
+  "font_style_hint": "Proportional Sans-Serif (KR 16자/줄 12CPS · EN 42자/줄 20CPS)",
+  "outline_px": 2,
+  "shadow_px": 2,
+  "backing_mode": "none",
+  "backing_color": "#000000",
+  "backing_opacity": 0.0,
+  "alignment": "center",
+  "max_chars_per_line": 16,
+  "max_chars_per_page": 32,
+  "max_lines": 2,
+  "cps_silent": [
+    8.0,
+    12.0
+  ],
+  "cps_vo": [
+    10.0,
+    14.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 0,
+  "fade_in_ms": 0,
+  "margin_side_px": 180,
+  "face_avoid_y": null,
+  "punctuation_policy": "keep",
+  "palette": {
+    "base": "#FFFFFF",
+    "accent": "#FFFFFF",
+    "backing": "#000000",
+    "outline": "#1A1A1A",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": "최소 0.83s(20f@24fps) ~ 최대 7.0s, 전환 애니메이션 없음",
+  "source": "Obscura 원문 추출 Netflix Timed Text Style Guide (KR/JP/EN)",
+  "verified": true
+}

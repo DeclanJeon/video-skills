@@ -1,0 +1,43 @@
+{
+  "id": "shorts-jp-vertical-margin",
+  "format_kind": "shorts",
+  "renderer_kind": "jp_vertical_margin",
+  "archetype": "[JP 숏폼] 우측 세로쓰기(縦書き) 레일 + 클린 풀프레임",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "content_windows": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 1080,
+      "height": 1920
+    }
+  ],
+  "caption_band_range": [
+    0.56,
+    0.74
+  ],
+  "recommended_profiles": [
+    "shorts-jp-vertical-telop",
+    "shorts-ko-clean-bilingual"
+  ],
+  "recommended_motions": [
+    "motion-minimal-fade",
+    "motion-editorial-slide"
+  ],
+  "supported_genres": [
+    "info",
+    "vlog",
+    "explainer"
+  ],
+  "best_for_source_aspect": "9:16",
+  "bg_color": "#1A1E4A",
+  "accent_color": "#2563EB",
+  "text_color": "#111111",
+  "default_header_title": "",
+  "default_badge": "POINT 01",
+  "secondary_labels": [],
+  "source": "Flucto 실측 g50_5 (縦型テロップの極意)"
+}

@@ -1,0 +1,49 @@
+{
+  "name": "shorts-ko-horizon-review",
+  "format_kind": "shorts",
+  "archetype": "음식·제품 클로즈업·PiP 중앙잠금 리뷰",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "band_center_y": 0.53,
+  "band_range": [
+    0.49,
+    0.57
+  ],
+  "font_px": 54,
+  "font_style_hint": "둥근 산세리프 Bold (700-800, 좁은 자간)",
+  "outline_px": 3,
+  "shadow_px": 2,
+  "backing_mode": "none",
+  "backing_color": "#000000",
+  "backing_opacity": 0.0,
+  "alignment": "center",
+  "max_chars_per_line": 22,
+  "max_chars_per_page": 36,
+  "max_lines": 2,
+  "cps_silent": [
+    5.0,
+    10.0
+  ],
+  "cps_vo": [
+    12.0,
+    22.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 1,
+  "fade_in_ms": 100,
+  "margin_side_px": 80,
+  "face_avoid_y": null,
+  "punctuation_policy": "expressive",
+  "palette": {
+    "base": "#FFFFFF",
+    "accent": "#FFD400",
+    "backing": "#000000",
+    "outline": "#000000",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": "우상단 PiP y 3-28% / 하단 음식·제품 클로즈업 y 58-95% 회피",
+  "source": "Flucto 실측 vertical_04 (TikTok 7709476502127037716)",
+  "verified": true
+}

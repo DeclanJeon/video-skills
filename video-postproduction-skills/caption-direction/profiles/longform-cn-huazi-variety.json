@@ -1,0 +1,50 @@
+{
+  "name": "longform-cn-huazi-variety",
+  "format_kind": "longform",
+  "region": "cn_tw",
+  "archetype": "[CN 예능] 화자(花字) 동적 밈·스피커 매핑 자막",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "band_center_y": 0.85,
+  "band_range": [
+    0.79,
+    0.91
+  ],
+  "font_px": 56,
+  "font_style_hint": "둥근 굵은 중문/한글 고딕 (800) + 상단 밈 주석",
+  "outline_px": 5,
+  "shadow_px": 3,
+  "backing_mode": "tight_scrim",
+  "backing_color": "#FF5500",
+  "backing_opacity": 0.88,
+  "alignment": "center",
+  "max_chars_per_line": 16,
+  "max_chars_per_page": 30,
+  "max_lines": 2,
+  "cps_silent": [
+    6.0,
+    9.0
+  ],
+  "cps_vo": [
+    8.0,
+    14.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 2,
+  "fade_in_ms": 80,
+  "margin_side_px": 160,
+  "face_avoid_y": null,
+  "punctuation_policy": "expressive",
+  "palette": {
+    "base": "#FFFFFF",
+    "accent": "#FFE600",
+    "backing": "#FF5500",
+    "outline": "#1A1A1A",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": "인물 옆 플로팅 상태 스티커 + 상단 속마음 주석",
+  "source": "웹 조사 CN Huazi(花字) 패러다임 + Netflix CN(16자/9CPS)",
+  "verified": true
+}

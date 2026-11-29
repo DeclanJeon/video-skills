@@ -1,0 +1,29 @@
+{
+  "id": "motion-cinema-blur",
+  "archetype": "시네마 소프트 블러 포커스 인",
+  "primary_recipe": "blur_focus",
+  "emphasis_recipe": "fade",
+  "graphics_recipes": [],
+  "supported_renderers": [
+    "ass",
+    "effectcraft"
+  ],
+  "entrance_ms": 180,
+  "max_scale": 1.0,
+  "max_bursts_per_video": 0,
+  "pace_fit": [
+    "slow"
+  ],
+  "supported_genres": [
+    "story",
+    "cinema",
+    "drama",
+    "vlog"
+  ],
+  "forbidden_genres": [
+    "rapid_tip",
+    "news"
+  ],
+  "ass_entrance_override": "",
+  "description": "흐림에서 또렷하게 초점이 맺히는 서정적 스토리·단편용 등장."
+}

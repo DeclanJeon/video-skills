@@ -1,0 +1,31 @@
+{
+  "id": "motion-tsukkomi-slam",
+  "archetype": "[JP 예능] 츳코미 기울기 스탬프 슬램 (-4°)",
+  "primary_recipe": "bounce",
+  "emphasis_recipe": "shake",
+  "graphics_recipes": [],
+  "supported_renderers": [
+    "ass",
+    "effectcraft"
+  ],
+  "entrance_ms": 110,
+  "max_scale": 1.1,
+  "max_bursts_per_video": 5,
+  "pace_fit": [
+    "fast",
+    "even"
+  ],
+  "supported_genres": [
+    "variety",
+    "tsukkomi",
+    "comedy",
+    "food_review"
+  ],
+  "forbidden_genres": [
+    "news",
+    "cinema",
+    "docu"
+  ],
+  "ass_entrance_override": "tsukkomi_slam",
+  "description": "큰 스케일에서 110ms 만에 -4° 기울기로 화면에 쾅 찍히는 일본 예능 츳코미 펀치."
+}

@@ -1,0 +1,50 @@
+{
+  "name": "longform-en-vox-chalkboard",
+  "format_kind": "longform",
+  "region": "us_global",
+  "archetype": "[US/Global] Vox 다크 차콜 하프톤 인포그래픽",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "band_center_y": 0.86,
+  "band_range": [
+    0.81,
+    0.91
+  ],
+  "font_px": 44,
+  "font_style_hint": "High-contrast Editorial Serif (Bold + Italic)",
+  "outline_px": 0,
+  "shadow_px": 2,
+  "backing_mode": "none",
+  "backing_color": "#141615",
+  "backing_opacity": 0.0,
+  "alignment": "center",
+  "max_chars_per_line": 42,
+  "max_chars_per_page": 76,
+  "max_lines": 2,
+  "cps_silent": [
+    12.0,
+    16.0
+  ],
+  "cps_vo": [
+    14.0,
+    19.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 1,
+  "fade_in_ms": 140,
+  "margin_side_px": 160,
+  "face_avoid_y": null,
+  "punctuation_policy": "keep",
+  "palette": {
+    "base": "#F2F2F0",
+    "accent": "#A8ACA9",
+    "backing": "#141615",
+    "outline": "#141615",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": "상단 헤드라인 12-28% / 이탤릭 출처 부제 28-36%",
+  "source": "Flucto 실측 g50_2 (Documentary Vox Infographics)",
+  "verified": true
+}

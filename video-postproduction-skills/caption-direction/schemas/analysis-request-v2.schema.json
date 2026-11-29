@@ -1,0 +1,1045 @@
+{
+  "$defs": {
+    "ArrowData": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "arrow",
+          "default": "arrow",
+          "title": "Kind",
+          "type": "string"
+        },
+        "start": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Start",
+          "type": "array"
+        },
+        "end": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "End",
+          "type": "array"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "ArrowData",
+      "type": "object"
+    },
+    "AvoidRegion": {
+      "additionalProperties": false,
+      "properties": {
+        "start_frame": {
+          "minimum": 0,
+          "title": "Start Frame",
+          "type": "integer"
+        },
+        "end_frame": {
+          "exclusiveMinimum": 0,
+          "title": "End Frame",
+          "type": "integer"
+        },
+        "bounds": {
+          "$ref": "#/$defs/Bounds"
+        },
+        "reference": {
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start_frame",
+        "end_frame",
+        "bounds",
+        "reference"
+      ],
+      "title": "AvoidRegion",
+      "type": "object"
+    },
+    "BlurOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "recipe": {
+          "const": "blur_focus",
+          "default": "blur_focus",
+          "title": "Recipe",
+          "type": "string"
+        },
+        "amount_em": {
+          "default": 0.04,
+          "exclusiveMinimum": 0,
+          "maximum": 0.08,
+          "title": "Amount Em",
+          "type": "number"
+        },
+        "entrance_frames": {
+          "anyOf": [
+            {
+              "maximum": 9000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entrance Frames"
+        }
+      },
+      "title": "BlurOptions",
+      "type": "object"
+    },
+    "BounceOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "recipe": {
+          "const": "bounce",
+          "default": "bounce",
+          "title": "Recipe",
+          "type": "string"
+        },
+        "initial_scale": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0.9,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Initial Scale"
+        },
+        "peak_scale": {
+          "anyOf": [
+            {
+              "maximum": 1.15,
+              "minimum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Peak Scale"
+        },
+        "entrance_frames": {
+          "anyOf": [
+            {
+              "maximum": 9000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entrance Frames"
+        },
+        "settle_frames": {
+          "anyOf": [
+            {
+              "maximum": 9000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Settle Frames"
+        }
+      },
+      "title": "BounceOptions",
+      "type": "object"
+    },
+    "Bounds": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "number"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "title": "Bounds",
+      "type": "object"
+    },
+    "ComparisonData": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "comparison",
+          "default": "comparison",
+          "title": "Kind",
+          "type": "string"
+        },
+        "left": {
+          "minLength": 1,
+          "title": "Left",
+          "type": "string"
+        },
+        "right": {
+          "minLength": 1,
+          "title": "Right",
+          "type": "string"
+        }
+      },
+      "required": [
+        "left",
+        "right"
+      ],
+      "title": "ComparisonData",
+      "type": "object"
+    },
+    "CounterData": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "counter",
+          "default": "counter",
+          "title": "Kind",
+          "type": "string"
+        },
+        "start": {
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "title": "End",
+          "type": "number"
+        },
+        "unit": {
+          "default": "",
+          "title": "Unit",
+          "type": "string"
+        },
+        "decimals": {
+          "anyOf": [
+            {
+              "maximum": 6,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Decimals"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "CounterData",
+      "type": "object"
+    },
+    "DisplayAlias": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "replacement": {
+          "minLength": 1,
+          "title": "Replacement",
+          "type": "string"
+        },
+        "reference": {
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "replacement",
+        "reference"
+      ],
+      "title": "DisplayAlias",
+      "type": "object"
+    },
+    "Evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "property": {
+          "title": "Property",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "origin": {
+          "enum": [
+            "measured",
+            "observed",
+            "inferred",
+            "proposed"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "reference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference"
+        },
+        "interval": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FrameInterval"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        }
+      },
+      "required": [
+        "property",
+        "origin"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "FadeOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "recipe": {
+          "const": "fade",
+          "default": "fade",
+          "title": "Recipe",
+          "type": "string"
+        },
+        "entrance_frames": {
+          "anyOf": [
+            {
+              "maximum": 9000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entrance Frames"
+        },
+        "exit_frames": {
+          "anyOf": [
+            {
+              "maximum": 9000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exit Frames"
+        }
+      },
+      "title": "FadeOptions",
+      "type": "object"
+    },
+    "FrameInterval": {
+      "additionalProperties": false,
+      "properties": {
+        "start_frame": {
+          "minimum": 0,
+          "title": "Start Frame",
+          "type": "integer"
+        },
+        "end_frame": {
+          "exclusiveMinimum": 0,
+          "title": "End Frame",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start_frame",
+        "end_frame"
+      ],
+      "title": "FrameInterval",
+      "type": "object"
+    },
+    "KaraokeOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "recipe": {
+          "const": "karaoke_highlight",
+          "default": "karaoke_highlight",
+          "title": "Recipe",
+          "type": "string"
+        }
+      },
+      "title": "KaraokeOptions",
+      "type": "object"
+    },
+    "ProgressData": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "progress",
+          "default": "progress",
+          "title": "Kind",
+          "type": "string"
+        },
+        "start": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "End",
+          "type": "number"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "ProgressData",
+      "type": "object"
+    },
+    "ProtectedSpan": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "ProtectedSpan",
+      "type": "object"
+    },
+    "Reveal": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "frame": {
+          "minimum": 0,
+          "title": "Frame",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "frame"
+      ],
+      "title": "Reveal",
+      "type": "object"
+    },
+    "ShakeOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "recipe": {
+          "const": "shake",
+          "default": "shake",
+          "title": "Recipe",
+          "type": "string"
+        },
+        "amplitude_em": {
+          "default": 0.04,
+          "exclusiveMinimum": 0,
+          "maximum": 0.08,
+          "title": "Amplitude Em",
+          "type": "number"
+        },
+        "cycles": {
+          "anyOf": [
+            {
+              "maximum": 3,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cycles"
+        },
+        "shake_frames": {
+          "anyOf": [
+            {
+              "maximum": 9000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shake Frames"
+        }
+      },
+      "title": "ShakeOptions",
+      "type": "object"
+    },
+    "SlideOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "recipe": {
+          "const": "slide",
+          "default": "slide",
+          "title": "Recipe",
+          "type": "string"
+        },
+        "direction": {
+          "default": "up",
+          "enum": [
+            "up",
+            "down",
+            "left",
+            "right"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "distance_em": {
+          "default": 0.25,
+          "exclusiveMinimum": 0,
+          "maximum": 0.5,
+          "title": "Distance Em",
+          "type": "number"
+        },
+        "entrance_frames": {
+          "anyOf": [
+            {
+              "maximum": 9000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entrance Frames"
+        },
+        "exit_frames": {
+          "anyOf": [
+            {
+              "maximum": 9000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exit Frames"
+        }
+      },
+      "title": "SlideOptions",
+      "type": "object"
+    },
+    "StepsData": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "steps",
+          "default": "steps",
+          "title": "Kind",
+          "type": "string"
+        },
+        "labels": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "title": "Labels",
+          "type": "array"
+        }
+      },
+      "required": [
+        "labels"
+      ],
+      "title": "StepsData",
+      "type": "object"
+    },
+    "TextEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "start_frame": {
+          "minimum": 0,
+          "title": "Start Frame",
+          "type": "integer"
+        },
+        "end_frame": {
+          "exclusiveMinimum": 0,
+          "title": "End Frame",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "transcript_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Transcript Text"
+        },
+        "display_aliases": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/DisplayAlias"
+          },
+          "title": "Display Aliases",
+          "type": "array"
+        },
+        "role": {
+          "default": "speech",
+          "enum": [
+            "speech",
+            "hook",
+            "emphasis",
+            "explanation",
+            "disclosure"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "recipe": {
+          "anyOf": [
+            {
+              "enum": [
+                "auto",
+                "hold",
+                "phrase_pop",
+                "word_reveal",
+                "color_emphasis",
+                "marker",
+                "comparison_panel",
+                "connector_arrow",
+                "step_card",
+                "count_up",
+                "progress_bar"
+              ],
+              "type": "string"
+            },
+            {
+              "enum": [
+                "fade",
+                "slide",
+                "wipe_reveal",
+                "bounce",
+                "shake",
+                "karaoke_highlight",
+                "underline_sweep",
+                "blur_focus"
+              ],
+              "type": "string"
+            }
+          ],
+          "default": "auto",
+          "title": "Recipe"
+        },
+        "motion_options": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "blur_focus": "#/$defs/BlurOptions",
+                  "bounce": "#/$defs/BounceOptions",
+                  "fade": "#/$defs/FadeOptions",
+                  "karaoke_highlight": "#/$defs/KaraokeOptions",
+                  "shake": "#/$defs/ShakeOptions",
+                  "slide": "#/$defs/SlideOptions",
+                  "underline_sweep": "#/$defs/UnderlineOptions",
+                  "wipe_reveal": "#/$defs/WipeOptions"
+                },
+                "propertyName": "recipe"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/FadeOptions"
+                },
+                {
+                  "$ref": "#/$defs/SlideOptions"
+                },
+                {
+                  "$ref": "#/$defs/WipeOptions"
+                },
+                {
+                  "$ref": "#/$defs/BounceOptions"
+                },
+                {
+                  "$ref": "#/$defs/ShakeOptions"
+                },
+                {
+                  "$ref": "#/$defs/KaraokeOptions"
+                },
+                {
+                  "$ref": "#/$defs/UnderlineOptions"
+                },
+                {
+                  "$ref": "#/$defs/BlurOptions"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Motion Options"
+        },
+        "protected": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ProtectedSpan"
+          },
+          "title": "Protected",
+          "type": "array"
+        },
+        "reveals": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Reveal"
+          },
+          "title": "Reveals",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "arrow": "#/$defs/ArrowData",
+                  "comparison": "#/$defs/ComparisonData",
+                  "counter": "#/$defs/CounterData",
+                  "progress": "#/$defs/ProgressData",
+                  "steps": "#/$defs/StepsData"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/CounterData"
+                },
+                {
+                  "$ref": "#/$defs/ComparisonData"
+                },
+                {
+                  "$ref": "#/$defs/ArrowData"
+                },
+                {
+                  "$ref": "#/$defs/StepsData"
+                },
+                {
+                  "$ref": "#/$defs/ProgressData"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data"
+        },
+        "region": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Bounds"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "start_frame",
+        "end_frame",
+        "id",
+        "text"
+      ],
+      "title": "TextEvent",
+      "type": "object"
+    },
+    "UnderlineOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "recipe": {
+          "const": "underline_sweep",
+          "default": "underline_sweep",
+          "title": "Recipe",
+          "type": "string"
+        },
+        "gap_em": {
+          "default": 0.06,
+          "maximum": 0.25,
+          "minimum": 0,
+          "title": "Gap Em",
+          "type": "number"
+        },
+        "thickness_em": {
+          "default": 0.035,
+          "exclusiveMinimum": 0,
+          "maximum": 0.08,
+          "title": "Thickness Em",
+          "type": "number"
+        },
+        "entrance_frames": {
+          "anyOf": [
+            {
+              "maximum": 9000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entrance Frames"
+        }
+      },
+      "title": "UnderlineOptions",
+      "type": "object"
+    },
+    "WipeOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "recipe": {
+          "const": "wipe_reveal",
+          "default": "wipe_reveal",
+          "title": "Recipe",
+          "type": "string"
+        },
+        "direction": {
+          "default": "left_to_right",
+          "enum": [
+            "left_to_right",
+            "right_to_left",
+            "top_to_bottom",
+            "bottom_to_top"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "entrance_frames": {
+          "anyOf": [
+            {
+              "maximum": 9000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entrance Frames"
+        }
+      },
+      "title": "WipeOptions",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "video": {
+      "format": "path",
+      "title": "Video",
+      "type": "string"
+    },
+    "events": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/TextEvent"
+      },
+      "title": "Events",
+      "type": "array"
+    },
+    "roi": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Bounds"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "sample_count": {
+      "default": 5,
+      "maximum": 60,
+      "minimum": 2,
+      "title": "Sample Count",
+      "type": "integer"
+    },
+    "annotations": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Evidence"
+      },
+      "title": "Annotations",
+      "type": "array"
+    },
+    "avoid": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/AvoidRegion"
+      },
+      "title": "Avoid",
+      "type": "array"
+    },
+    "alignment": {
+      "default": "unknown",
+      "enum": [
+        "unknown",
+        "candidate",
+        "reviewed"
+      ],
+      "title": "Alignment",
+      "type": "string"
+    }
+  },
+  "required": [
+    "video"
+  ],
+  "title": "AnalysisRequest",
+  "type": "object"
+}

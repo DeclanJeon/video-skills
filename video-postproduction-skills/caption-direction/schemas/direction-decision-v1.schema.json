@@ -1,0 +1,1562 @@
+{
+  "$defs": {
+    "AnalysisReport": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "2.0",
+          "default": "2.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "fps": {
+          "$ref": "#/$defs/FPS",
+          "default": {
+            "num": 30,
+            "den": 1
+          }
+        },
+        "duration_frames": {
+          "exclusiveMinimum": 0,
+          "title": "Duration Frames",
+          "type": "integer"
+        },
+        "sources": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "events": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/TextEvent"
+          },
+          "title": "Events",
+          "type": "array"
+        },
+        "samples": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Sample"
+          },
+          "title": "Samples",
+          "type": "array"
+        },
+        "evidence": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "avoid": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/AvoidRegion"
+          },
+          "title": "Avoid",
+          "type": "array"
+        },
+        "alignment": {
+          "default": "unknown",
+          "enum": [
+            "unknown",
+            "candidate",
+            "reviewed"
+          ],
+          "title": "Alignment",
+          "type": "string"
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "duration_frames"
+      ],
+      "title": "AnalysisReport",
+      "type": "object"
+    },
+    "ArrowData": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "arrow",
+          "default": "arrow",
+          "title": "Kind",
+          "type": "string"
+        },
+        "start": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Start",
+          "type": "array"
+        },
+        "end": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "End",
+          "type": "array"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "ArrowData",
+      "type": "object"
+    },
+    "Artifact": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "format": "path",
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "title": "Artifact",
+      "type": "object"
+    },
+    "AvoidRegion": {
+      "additionalProperties": false,
+      "properties": {
+        "start_frame": {
+          "minimum": 0,
+          "title": "Start Frame",
+          "type": "integer"
+        },
+        "end_frame": {
+          "exclusiveMinimum": 0,
+          "title": "End Frame",
+          "type": "integer"
+        },
+        "bounds": {
+          "$ref": "#/$defs/Bounds"
+        },
+        "reference": {
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start_frame",
+        "end_frame",
+        "bounds",
+        "reference"
+      ],
+      "title": "AvoidRegion",
+      "type": "object"
+    },
+    "BlurOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "recipe": {
+          "const": "blur_focus",
+          "default": "blur_focus",
+          "title": "Recipe",
+          "type": "string"
+        },
+        "amount_em": {
+          "default": 0.04,
+          "exclusiveMinimum": 0,
+          "maximum": 0.08,
+          "title": "Amount Em",
+          "type": "number"
+        },
+        "entrance_frames": {
+          "anyOf": [
+            {
+              "maximum": 9000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entrance Frames"
+        }
+      },
+      "title": "BlurOptions",
+      "type": "object"
+    },
+    "BounceOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "recipe": {
+          "const": "bounce",
+          "default": "bounce",
+          "title": "Recipe",
+          "type": "string"
+        },
+        "initial_scale": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0.9,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Initial Scale"
+        },
+        "peak_scale": {
+          "anyOf": [
+            {
+              "maximum": 1.15,
+              "minimum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Peak Scale"
+        },
+        "entrance_frames": {
+          "anyOf": [
+            {
+              "maximum": 9000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entrance Frames"
+        },
+        "settle_frames": {
+          "anyOf": [
+            {
+              "maximum": 9000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Settle Frames"
+        }
+      },
+      "title": "BounceOptions",
+      "type": "object"
+    },
+    "Bounds": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "number"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "title": "Bounds",
+      "type": "object"
+    },
+    "ChannelProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "default": "neutral-shortform-v1",
+          "title": "Id",
+          "type": "string"
+        },
+        "version": {
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "reference_width": {
+          "default": 1080,
+          "exclusiveMinimum": 0,
+          "title": "Reference Width",
+          "type": "integer"
+        },
+        "reference_height": {
+          "default": 1920,
+          "exclusiveMinimum": 0,
+          "title": "Reference Height",
+          "type": "integer"
+        },
+        "font_px": {
+          "default": 90,
+          "maximum": 400,
+          "minimum": 12,
+          "title": "Font Px",
+          "type": "integer"
+        },
+        "max_lines": {
+          "default": 2,
+          "maximum": 4,
+          "minimum": 1,
+          "title": "Max Lines",
+          "type": "integer"
+        },
+        "safe": {
+          "$ref": "#/$defs/Bounds",
+          "default": {
+            "x": 90.0,
+            "y": 1240.0,
+            "width": 900.0,
+            "height": 280.0
+          }
+        },
+        "palette": {
+          "$ref": "#/$defs/Palette",
+          "default": {
+            "base": "#FFFFFF",
+            "accent": "#FFD400",
+            "backing": "#080D14",
+            "outline": "#000000",
+            "contrast_min": 4.5
+          }
+        },
+        "entrance_ms": {
+          "default": 130,
+          "maximum": 2000,
+          "minimum": 0,
+          "title": "Entrance Ms",
+          "type": "integer"
+        },
+        "max_scale": {
+          "default": 1.06,
+          "maximum": 2,
+          "minimum": 1,
+          "title": "Max Scale",
+          "type": "number"
+        },
+        "locked_palette": {
+          "default": false,
+          "title": "Locked Palette",
+          "type": "boolean"
+        }
+      },
+      "title": "ChannelProfile",
+      "type": "object"
+    },
+    "ComparisonData": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "comparison",
+          "default": "comparison",
+          "title": "Kind",
+          "type": "string"
+        },
+        "left": {
+          "minLength": 1,
+          "title": "Left",
+          "type": "string"
+        },
+        "right": {
+          "minLength": 1,
+          "title": "Right",
+          "type": "string"
+        }
+      },
+      "required": [
+        "left",
+        "right"
+      ],
+      "title": "ComparisonData",
+      "type": "object"
+    },
+    "CounterData": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "counter",
+          "default": "counter",
+          "title": "Kind",
+          "type": "string"
+        },
+        "start": {
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "title": "End",
+          "type": "number"
+        },
+        "unit": {
+          "default": "",
+          "title": "Unit",
+          "type": "string"
+        },
+        "decimals": {
+          "anyOf": [
+            {
+              "maximum": 6,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Decimals"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "CounterData",
+      "type": "object"
+    },
+    "DesignRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "analysis": {
+          "$ref": "#/$defs/AnalysisReport"
+        },
+        "font": {
+          "$ref": "#/$defs/FontRef"
+        },
+        "profile": {
+          "$ref": "#/$defs/ChannelProfile",
+          "default": {
+            "id": "neutral-shortform-v1",
+            "version": "1",
+            "reference_width": 1080,
+            "reference_height": 1920,
+            "font_px": 90,
+            "max_lines": 2,
+            "safe": {
+              "height": 280.0,
+              "width": 900.0,
+              "x": 90.0,
+              "y": 1240.0
+            },
+            "palette": {
+              "accent": "#FFD400",
+              "backing": "#080D14",
+              "base": "#FFFFFF",
+              "contrast_min": 4.5,
+              "outline": "#000000"
+            },
+            "entrance_ms": 130,
+            "max_scale": 1.06,
+            "locked_palette": false
+          }
+        },
+        "renderer": {
+          "default": "ass",
+          "enum": [
+            "ass",
+            "effectcraft"
+          ],
+          "title": "Renderer",
+          "type": "string"
+        },
+        "font_px": {
+          "anyOf": [
+            {
+              "maximum": 400,
+              "minimum": 12,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Font Px"
+        },
+        "accent": {
+          "anyOf": [
+            {
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Accent"
+        },
+        "allow_disclosures": {
+          "default": false,
+          "title": "Allow Disclosures",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "analysis",
+        "font"
+      ],
+      "title": "DesignRequest",
+      "type": "object"
+    },
+    "DisplayAlias": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "replacement": {
+          "minLength": 1,
+          "title": "Replacement",
+          "type": "string"
+        },
+        "reference": {
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "replacement",
+        "reference"
+      ],
+      "title": "DisplayAlias",
+      "type": "object"
+    },
+    "EventJudgment": {
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "title": "Event Id",
+          "type": "string"
+        },
+        "intent": {
+          "enum": [
+            "explain",
+            "hook",
+            "emphasize",
+            "compare",
+            "connect",
+            "steps",
+            "quantify"
+          ],
+          "title": "Intent",
+          "type": "string"
+        },
+        "content_source": {
+          "enum": [
+            "provided",
+            "on_screen_translation",
+            "transcript_candidate",
+            "transcript_reviewed",
+            "editorial_proposal"
+          ],
+          "title": "Content Source",
+          "type": "string"
+        },
+        "text_reference": {
+          "minLength": 3,
+          "title": "Text Reference",
+          "type": "string"
+        },
+        "data_reference": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Artifact"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "reason": {
+          "minLength": 8,
+          "title": "Reason",
+          "type": "string"
+        },
+        "scene_frames": {
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Scene Frames",
+          "type": "array"
+        }
+      },
+      "required": [
+        "event_id",
+        "intent",
+        "content_source",
+        "text_reference",
+        "reason",
+        "scene_frames"
+      ],
+      "title": "EventJudgment",
+      "type": "object"
+    },
+    "Evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "property": {
+          "title": "Property",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "origin": {
+          "enum": [
+            "measured",
+            "observed",
+            "inferred",
+            "proposed"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "reference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference"
+        },
+        "interval": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FrameInterval"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        }
+      },
+      "required": [
+        "property",
+        "origin"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "FPS": {
+      "additionalProperties": false,
+      "properties": {
+        "num": {
+          "default": 30,
+          "exclusiveMinimum": 0,
+          "title": "Num",
+          "type": "integer"
+        },
+        "den": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "title": "Den",
+          "type": "integer"
+        }
+      },
+      "title": "FPS",
+      "type": "object"
+    },
+    "FadeOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "recipe": {
+          "const": "fade",
+          "default": "fade",
+          "title": "Recipe",
+          "type": "string"
+        },
+        "entrance_frames": {
+          "anyOf": [
+            {
+              "maximum": 9000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entrance Frames"
+        },
+        "exit_frames": {
+          "anyOf": [
+            {
+              "maximum": 9000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exit Frames"
+        }
+      },
+      "title": "FadeOptions",
+      "type": "object"
+    },
+    "FontRef": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "format": "path",
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "family": {
+          "title": "Family",
+          "type": "string"
+        },
+        "style": {
+          "title": "Style",
+          "type": "string"
+        },
+        "license_ref": {
+          "minLength": 1,
+          "title": "License Ref",
+          "type": "string"
+        },
+        "coverage": {
+          "title": "Coverage",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "family",
+        "style",
+        "license_ref",
+        "coverage"
+      ],
+      "title": "FontRef",
+      "type": "object"
+    },
+    "FrameInterval": {
+      "additionalProperties": false,
+      "properties": {
+        "start_frame": {
+          "minimum": 0,
+          "title": "Start Frame",
+          "type": "integer"
+        },
+        "end_frame": {
+          "exclusiveMinimum": 0,
+          "title": "End Frame",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start_frame",
+        "end_frame"
+      ],
+      "title": "FrameInterval",
+      "type": "object"
+    },
+    "KaraokeOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "recipe": {
+          "const": "karaoke_highlight",
+          "default": "karaoke_highlight",
+          "title": "Recipe",
+          "type": "string"
+        }
+      },
+      "title": "KaraokeOptions",
+      "type": "object"
+    },
+    "Palette": {
+      "additionalProperties": false,
+      "properties": {
+        "base": {
+          "default": "#FFFFFF",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Base",
+          "type": "string"
+        },
+        "accent": {
+          "default": "#FFD400",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Accent",
+          "type": "string"
+        },
+        "backing": {
+          "default": "#080D14",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Backing",
+          "type": "string"
+        },
+        "outline": {
+          "default": "#000000",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Outline",
+          "type": "string"
+        },
+        "contrast_min": {
+          "default": 4.5,
+          "exclusiveMinimum": 1,
+          "maximum": 21,
+          "title": "Contrast Min",
+          "type": "number"
+        }
+      },
+      "title": "Palette",
+      "type": "object"
+    },
+    "ProgressData": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "progress",
+          "default": "progress",
+          "title": "Kind",
+          "type": "string"
+        },
+        "start": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "End",
+          "type": "number"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "ProgressData",
+      "type": "object"
+    },
+    "ProtectedSpan": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "ProtectedSpan",
+      "type": "object"
+    },
+    "Reveal": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "frame": {
+          "minimum": 0,
+          "title": "Frame",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "frame"
+      ],
+      "title": "Reveal",
+      "type": "object"
+    },
+    "Sample": {
+      "additionalProperties": false,
+      "properties": {
+        "frame": {
+          "minimum": 0,
+          "title": "Frame",
+          "type": "integer"
+        },
+        "region": {
+          "$ref": "#/$defs/Bounds"
+        },
+        "luminance": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Luminance",
+          "type": "number"
+        },
+        "edge_density": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Edge Density",
+          "type": "number"
+        },
+        "frame_difference": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Frame Difference",
+          "type": "number"
+        },
+        "reference": {
+          "title": "Reference",
+          "type": "string"
+        },
+        "hue": {
+          "default": 0.0,
+          "maximum": 360,
+          "minimum": 0,
+          "title": "Hue",
+          "type": "number"
+        },
+        "saturation": {
+          "default": 0.0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Saturation",
+          "type": "number"
+        },
+        "warmth": {
+          "default": 0.0,
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Warmth",
+          "type": "number"
+        }
+      },
+      "required": [
+        "frame",
+        "region",
+        "luminance",
+        "edge_density",
+        "frame_difference",
+        "reference"
+      ],
+      "title": "Sample",
+      "type": "object"
+    },
+    "ShakeOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "recipe": {
+          "const": "shake",
+          "default": "shake",
+          "title": "Recipe",
+          "type": "string"
+        },
+        "amplitude_em": {
+          "default": 0.04,
+          "exclusiveMinimum": 0,
+          "maximum": 0.08,
+          "title": "Amplitude Em",
+          "type": "number"
+        },
+        "cycles": {
+          "anyOf": [
+            {
+              "maximum": 3,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cycles"
+        },
+        "shake_frames": {
+          "anyOf": [
+            {
+              "maximum": 9000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shake Frames"
+        }
+      },
+      "title": "ShakeOptions",
+      "type": "object"
+    },
+    "SlideOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "recipe": {
+          "const": "slide",
+          "default": "slide",
+          "title": "Recipe",
+          "type": "string"
+        },
+        "direction": {
+          "default": "up",
+          "enum": [
+            "up",
+            "down",
+            "left",
+            "right"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "distance_em": {
+          "default": 0.25,
+          "exclusiveMinimum": 0,
+          "maximum": 0.5,
+          "title": "Distance Em",
+          "type": "number"
+        },
+        "entrance_frames": {
+          "anyOf": [
+            {
+              "maximum": 9000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entrance Frames"
+        },
+        "exit_frames": {
+          "anyOf": [
+            {
+              "maximum": 9000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exit Frames"
+        }
+      },
+      "title": "SlideOptions",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "path": {
+          "format": "path",
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "kind": {
+          "default": "video",
+          "enum": [
+            "video",
+            "audio",
+            "annotation"
+          ],
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "path",
+        "sha256"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    },
+    "StepsData": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "steps",
+          "default": "steps",
+          "title": "Kind",
+          "type": "string"
+        },
+        "labels": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "title": "Labels",
+          "type": "array"
+        }
+      },
+      "required": [
+        "labels"
+      ],
+      "title": "StepsData",
+      "type": "object"
+    },
+    "TextEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "start_frame": {
+          "minimum": 0,
+          "title": "Start Frame",
+          "type": "integer"
+        },
+        "end_frame": {
+          "exclusiveMinimum": 0,
+          "title": "End Frame",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "transcript_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Transcript Text"
+        },
+        "display_aliases": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/DisplayAlias"
+          },
+          "title": "Display Aliases",
+          "type": "array"
+        },
+        "role": {
+          "default": "speech",
+          "enum": [
+            "speech",
+            "hook",
+            "emphasis",
+            "explanation",
+            "disclosure"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "recipe": {
+          "anyOf": [
+            {
+              "enum": [
+                "auto",
+                "hold",
+                "phrase_pop",
+                "word_reveal",
+                "color_emphasis",
+                "marker",
+                "comparison_panel",
+                "connector_arrow",
+                "step_card",
+                "count_up",
+                "progress_bar"
+              ],
+              "type": "string"
+            },
+            {
+              "enum": [
+                "fade",
+                "slide",
+                "wipe_reveal",
+                "bounce",
+                "shake",
+                "karaoke_highlight",
+                "underline_sweep",
+                "blur_focus"
+              ],
+              "type": "string"
+            }
+          ],
+          "default": "auto",
+          "title": "Recipe"
+        },
+        "motion_options": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "blur_focus": "#/$defs/BlurOptions",
+                  "bounce": "#/$defs/BounceOptions",
+                  "fade": "#/$defs/FadeOptions",
+                  "karaoke_highlight": "#/$defs/KaraokeOptions",
+                  "shake": "#/$defs/ShakeOptions",
+                  "slide": "#/$defs/SlideOptions",
+                  "underline_sweep": "#/$defs/UnderlineOptions",
+                  "wipe_reveal": "#/$defs/WipeOptions"
+                },
+                "propertyName": "recipe"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/FadeOptions"
+                },
+                {
+                  "$ref": "#/$defs/SlideOptions"
+                },
+                {
+                  "$ref": "#/$defs/WipeOptions"
+                },
+                {
+                  "$ref": "#/$defs/BounceOptions"
+                },
+                {
+                  "$ref": "#/$defs/ShakeOptions"
+                },
+                {
+                  "$ref": "#/$defs/KaraokeOptions"
+                },
+                {
+                  "$ref": "#/$defs/UnderlineOptions"
+                },
+                {
+                  "$ref": "#/$defs/BlurOptions"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Motion Options"
+        },
+        "protected": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ProtectedSpan"
+          },
+          "title": "Protected",
+          "type": "array"
+        },
+        "reveals": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Reveal"
+          },
+          "title": "Reveals",
+          "type": "array"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "arrow": "#/$defs/ArrowData",
+                  "comparison": "#/$defs/ComparisonData",
+                  "counter": "#/$defs/CounterData",
+                  "progress": "#/$defs/ProgressData",
+                  "steps": "#/$defs/StepsData"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/CounterData"
+                },
+                {
+                  "$ref": "#/$defs/ComparisonData"
+                },
+                {
+                  "$ref": "#/$defs/ArrowData"
+                },
+                {
+                  "$ref": "#/$defs/StepsData"
+                },
+                {
+                  "$ref": "#/$defs/ProgressData"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data"
+        },
+        "region": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Bounds"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "start_frame",
+        "end_frame",
+        "id",
+        "text"
+      ],
+      "title": "TextEvent",
+      "type": "object"
+    },
+    "UnderlineOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "recipe": {
+          "const": "underline_sweep",
+          "default": "underline_sweep",
+          "title": "Recipe",
+          "type": "string"
+        },
+        "gap_em": {
+          "default": 0.06,
+          "maximum": 0.25,
+          "minimum": 0,
+          "title": "Gap Em",
+          "type": "number"
+        },
+        "thickness_em": {
+          "default": 0.035,
+          "exclusiveMinimum": 0,
+          "maximum": 0.08,
+          "title": "Thickness Em",
+          "type": "number"
+        },
+        "entrance_frames": {
+          "anyOf": [
+            {
+              "maximum": 9000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entrance Frames"
+        }
+      },
+      "title": "UnderlineOptions",
+      "type": "object"
+    },
+    "WipeOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "recipe": {
+          "const": "wipe_reveal",
+          "default": "wipe_reveal",
+          "title": "Recipe",
+          "type": "string"
+        },
+        "direction": {
+          "default": "left_to_right",
+          "enum": [
+            "left_to_right",
+            "right_to_left",
+            "top_to_bottom",
+            "bottom_to_top"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "entrance_frames": {
+          "anyOf": [
+            {
+              "maximum": 9000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entrance Frames"
+        }
+      },
+      "title": "WipeOptions",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "analysis_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Analysis Hash",
+      "type": "string"
+    },
+    "request": {
+      "$ref": "#/$defs/DesignRequest"
+    },
+    "style_rationale": {
+      "minLength": 8,
+      "title": "Style Rationale",
+      "type": "string"
+    },
+    "judgments": {
+      "items": {
+        "$ref": "#/$defs/EventJudgment"
+      },
+      "minItems": 1,
+      "title": "Judgments",
+      "type": "array"
+    }
+  },
+  "required": [
+    "analysis_hash",
+    "request",
+    "style_rationale",
+    "judgments"
+  ],
+  "title": "DirectionDecision",
+  "type": "object"
+}

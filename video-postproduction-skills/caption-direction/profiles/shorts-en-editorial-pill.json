@@ -1,0 +1,53 @@
+{
+  "name": "shorts-en-editorial-pill",
+  "format_kind": "shorts",
+  "region": "us_global",
+  "archetype": "[US/Global] 클린 에디토리얼 화이트 필 박스",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "band_center_y": 0.69,
+  "band_range": [
+    0.64,
+    0.74
+  ],
+  "font_px": 64,
+  "font_style_hint": "Inter SemiBold / SF Pro Text (600, Sentence case)",
+  "outline_px": 0,
+  "shadow_px": 0,
+  "backing_mode": "tight_scrim",
+  "backing_color": "#F8F9FA",
+  "backing_opacity": 0.92,
+  "alignment": "center",
+  "max_chars_per_line": 26,
+  "max_chars_per_page": 48,
+  "max_lines": 2,
+  "cps_silent": [
+    10.0,
+    14.0
+  ],
+  "cps_vo": [
+    14.0,
+    18.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 1,
+  "fade_in_ms": 110,
+  "margin_side_px": 110,
+  "face_avoid_y": [
+    600,
+    800
+  ],
+  "punctuation_policy": "keep",
+  "palette": {
+    "base": "#111827",
+    "accent": "#2563EB",
+    "backing": "#F8F9FA",
+    "outline": "#F8F9FA",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": null,
+  "source": "웹 조사 2026 숏폼 에디토리얼 필 표준",
+  "verified": true
+}

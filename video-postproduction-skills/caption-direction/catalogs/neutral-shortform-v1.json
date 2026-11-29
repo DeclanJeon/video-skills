@@ -1,0 +1,24 @@
+{
+  "id": "neutral-shortform-v1",
+  "version": "1",
+  "reference_width": 1080,
+  "reference_height": 1920,
+  "font_px": 90,
+  "max_lines": 2,
+  "safe": {
+    "x": 90.0,
+    "y": 1240.0,
+    "width": 900.0,
+    "height": 280.0
+  },
+  "palette": {
+    "base": "#FFFFFF",
+    "accent": "#FFD400",
+    "backing": "#080D14",
+    "outline": "#000000",
+    "contrast_min": 4.5
+  },
+  "entrance_ms": 130,
+  "max_scale": 1.06,
+  "locked_palette": false
+}

@@ -1,0 +1,30 @@
+{
+  "id": "motion-punch-pop",
+  "archetype": "숏폼 훅 스케일 팝 (90→100% 4프레임)",
+  "primary_recipe": "phrase_pop",
+  "emphasis_recipe": "color_emphasis",
+  "graphics_recipes": [],
+  "supported_renderers": [
+    "ass",
+    "effectcraft"
+  ],
+  "entrance_ms": 130,
+  "max_scale": 1.06,
+  "max_bursts_per_video": 6,
+  "pace_fit": [
+    "even",
+    "fast"
+  ],
+  "supported_genres": [
+    "info",
+    "rapid_tip",
+    "tech_review",
+    "compare"
+  ],
+  "forbidden_genres": [
+    "cinema",
+    "news"
+  ],
+  "ass_entrance_override": "",
+  "description": "상수표 실측 기반 90→100% 절제된 팝 강조. 정보형·토킹헤드 훅에 적합."
+}

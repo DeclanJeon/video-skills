@@ -1,0 +1,50 @@
+{
+  "name": "shorts-jp-vertical-telop",
+  "format_kind": "shorts",
+  "region": "jp",
+  "archetype": "[JP 세로 숏폼] 縦書き 우측 여백 + 백색 반전 하이라이트",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "band_center_y": 0.65,
+  "band_range": [
+    0.56,
+    0.74
+  ],
+  "font_px": 64,
+  "font_style_hint": "Modern Gothic + Mincho/Brush 훅 타이틀",
+  "outline_px": 3,
+  "shadow_px": 2,
+  "backing_mode": "tight_scrim",
+  "backing_color": "#FFFFFF",
+  "backing_opacity": 0.92,
+  "alignment": "center",
+  "max_chars_per_line": 11,
+  "max_chars_per_page": 22,
+  "max_lines": 2,
+  "cps_silent": [
+    5.0,
+    10.0
+  ],
+  "cps_vo": [
+    9.0,
+    16.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 1,
+  "fade_in_ms": 100,
+  "margin_side_px": 110,
+  "face_avoid_y": null,
+  "punctuation_policy": "strip",
+  "palette": {
+    "base": "#111111",
+    "accent": "#2563EB",
+    "backing": "#FFFFFF",
+    "outline": "#FFFFFF",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": "우측 여백(x 76-92%, y 13-76%) 세로쓰기(縦書き) 레일 병행",
+  "source": "Flucto 실측 g50_5 (縦型テロップの極意, 608x1080) + Netflix JP",
+  "verified": true
+}

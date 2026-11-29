@@ -1,0 +1,54 @@
+{
+  "id": "shorts-split-compare",
+  "format_kind": "shorts",
+  "renderer_kind": "split_compare",
+  "archetype": "상하 2분할 비교 (Before/After · A vs B)",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "content_windows": [
+    {
+      "x": 54,
+      "y": 250,
+      "width": 972,
+      "height": 510
+    },
+    {
+      "x": 54,
+      "y": 810,
+      "width": 972,
+      "height": 510
+    }
+  ],
+  "caption_band_range": [
+    0.70,
+    0.775
+  ],
+  "recommended_profiles": [
+    "shorts-ko-impact-vo",
+    "shorts-ko-clean-bilingual"
+  ],
+  "recommended_motions": [
+    "motion-karaoke-flow",
+    "motion-punch-pop",
+    "motion-data-explainer"
+  ],
+  "supported_genres": [
+    "compare",
+    "tech_review",
+    "food_review",
+    "info"
+  ],
+  "best_for_source_aspect": "dual",
+  "bg_color": "#0A0C10",
+  "accent_color": "#FFD400",
+  "text_color": "#FFFFFF",
+  "default_header_title": "비교 결과",
+  "default_badge": "VS",
+  "secondary_labels": [
+    "BEFORE",
+    "AFTER"
+  ],
+  "source": "오리지널 파라메트릭 2분할 비교 프레임"
+}

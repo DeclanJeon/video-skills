@@ -1,0 +1,451 @@
+{
+  "$defs": {
+    "ArtifactInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "format": "path",
+          "title": "Path",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "image",
+            "video"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "source_frame": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Frame"
+        },
+        "frame_count": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Frame Count"
+        },
+        "duration_s": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration S"
+        },
+        "fps": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FPS"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "path",
+        "kind",
+        "sha256",
+        "width",
+        "height"
+      ],
+      "title": "ArtifactInfo",
+      "type": "object"
+    },
+    "CompileResult": {
+      "additionalProperties": false,
+      "properties": {
+        "renderer": {
+          "enum": [
+            "ass",
+            "effectcraft"
+          ],
+          "title": "Renderer",
+          "type": "string"
+        },
+        "project": {
+          "format": "path",
+          "title": "Project",
+          "type": "string"
+        },
+        "manifest": {
+          "format": "path",
+          "title": "Manifest",
+          "type": "string"
+        },
+        "plan_hash": {
+          "title": "Plan Hash",
+          "type": "string"
+        },
+        "execution": {
+          "$ref": "#/$defs/ExecutionBinding"
+        },
+        "approximations": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Approximations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "renderer",
+        "project",
+        "manifest",
+        "plan_hash",
+        "execution"
+      ],
+      "title": "CompileResult",
+      "type": "object"
+    },
+    "ExecutionBinding": {
+      "additionalProperties": false,
+      "properties": {
+        "adapter_version": {
+          "minLength": 1,
+          "title": "Adapter Version",
+          "type": "string"
+        },
+        "fingerprint": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Fingerprint",
+          "type": "string"
+        },
+        "runtime_signature": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Runtime Signature"
+        },
+        "motion_format_version": {
+          "anyOf": [
+            {
+              "const": "1",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Motion Format Version"
+        },
+        "capability_signature": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Capability Signature"
+        },
+        "recipes": {
+          "items": {
+            "$ref": "#/$defs/RecipeBinding"
+          },
+          "title": "Recipes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "adapter_version",
+        "fingerprint",
+        "recipes"
+      ],
+      "title": "ExecutionBinding",
+      "type": "object"
+    },
+    "FPS": {
+      "additionalProperties": false,
+      "properties": {
+        "num": {
+          "default": 30,
+          "exclusiveMinimum": 0,
+          "title": "Num",
+          "type": "integer"
+        },
+        "den": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "title": "Den",
+          "type": "integer"
+        }
+      },
+      "title": "FPS",
+      "type": "object"
+    },
+    "Finding": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warning",
+            "info"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "event_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Event Id"
+        },
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "evidence_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evidence Ref"
+        }
+      },
+      "required": [
+        "code",
+        "severity"
+      ],
+      "title": "Finding",
+      "type": "object"
+    },
+    "QAReport": {
+      "additionalProperties": false,
+      "properties": {
+        "findings": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Finding"
+          },
+          "title": "Findings",
+          "type": "array"
+        },
+        "structural": {
+          "default": "NOT_RUN",
+          "enum": [
+            "NOT_RUN",
+            "PASS",
+            "FAIL"
+          ],
+          "title": "Structural",
+          "type": "string"
+        },
+        "rendered": {
+          "default": "NOT_RUN",
+          "enum": [
+            "NOT_RUN",
+            "PASS",
+            "FAIL"
+          ],
+          "title": "Rendered",
+          "type": "string"
+        },
+        "playback": {
+          "default": "NOT_RUN",
+          "enum": [
+            "NOT_RUN",
+            "PASS",
+            "FAIL"
+          ],
+          "title": "Playback",
+          "type": "string"
+        },
+        "listening": {
+          "default": "NOT_RUN",
+          "enum": [
+            "NOT_RUN",
+            "PASS",
+            "FAIL"
+          ],
+          "title": "Listening",
+          "type": "string"
+        },
+        "platform": {
+          "default": "NOT_RUN",
+          "enum": [
+            "NOT_RUN",
+            "PASS",
+            "FAIL"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "rights": {
+          "default": "NOT_RUN",
+          "enum": [
+            "NOT_RUN",
+            "PASS",
+            "FAIL"
+          ],
+          "title": "Rights",
+          "type": "string"
+        }
+      },
+      "title": "QAReport",
+      "type": "object"
+    },
+    "RecipeBinding": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "enum": [
+                "auto",
+                "hold",
+                "phrase_pop",
+                "word_reveal",
+                "color_emphasis",
+                "marker",
+                "comparison_panel",
+                "connector_arrow",
+                "step_card",
+                "count_up",
+                "progress_bar"
+              ],
+              "type": "string"
+            },
+            {
+              "enum": [
+                "fade",
+                "slide",
+                "wipe_reveal",
+                "bounce",
+                "shake",
+                "karaoke_highlight",
+                "underline_sweep",
+                "blur_focus"
+              ],
+              "type": "string"
+            }
+          ],
+          "title": "Id"
+        },
+        "version": {
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
+      "title": "RecipeBinding",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "compiled": {
+      "$ref": "#/$defs/CompileResult"
+    },
+    "images": {
+      "items": {
+        "format": "path",
+        "type": "string"
+      },
+      "title": "Images",
+      "type": "array"
+    },
+    "video": {
+      "anyOf": [
+        {
+          "format": "path",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Video"
+    },
+    "qa": {
+      "$ref": "#/$defs/QAReport"
+    },
+    "artifacts": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ArtifactInfo"
+      },
+      "title": "Artifacts",
+      "type": "array"
+    }
+  },
+  "required": [
+    "compiled",
+    "images",
+    "qa"
+  ],
+  "title": "PreviewResult",
+  "type": "object"
+}

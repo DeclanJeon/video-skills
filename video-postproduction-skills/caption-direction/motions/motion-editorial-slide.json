@@ -1,0 +1,30 @@
+{
+  "id": "motion-editorial-slide",
+  "archetype": "에디토리얼 슬라이드 + 핵심어 언더라인 스윕",
+  "primary_recipe": "slide",
+  "emphasis_recipe": "underline_sweep",
+  "graphics_recipes": [],
+  "supported_renderers": [
+    "ass",
+    "effectcraft"
+  ],
+  "entrance_ms": 140,
+  "max_scale": 1.0,
+  "max_bursts_per_video": 4,
+  "pace_fit": [
+    "slow",
+    "even"
+  ],
+  "supported_genres": [
+    "explainer",
+    "tech_review",
+    "info",
+    "compare",
+    "news"
+  ],
+  "forbidden_genres": [
+    "cinema"
+  ],
+  "ass_entrance_override": "",
+  "description": "정보 전환 시 부드러운 방향 슬라이드와 핵심 키워드 밑줄 강조."
+}

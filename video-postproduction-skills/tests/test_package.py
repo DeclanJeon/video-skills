@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from conftest import require
 ROOT=Path(__file__).resolve().parents[1]
-ROLES=('postproduction-supervisor','picture-editor','motion-compositor','color-finisher','sound-editor-mixer','caption-editor','finishing-operator','postproduction-qa')
+ROLES=('postproduction-supervisor','picture-editor','motion-compositor','color-finisher','sound-editor-mixer','caption-editor','caption-direction','finishing-operator','postproduction-qa')
 
 
 @pytest.mark.parametrize('role',ROLES)
@@ -20,7 +20,7 @@ def test_package_when_manifest_schema_examples_and_links_are_current():
     result=subprocess.run([sys.executable,str(ROOT/'scripts/check_package.py'),'--json'],capture_output=True,text=True,timeout=20)
     assert result.returncode==0,result.stdout+result.stderr
     data=json.loads(result.stdout)
-    assert data['ok'] is True and data['roles']==8
+    assert data['ok'] is True and data['roles']==9
 
 
 def test_package_when_schema_or_role_is_missing_checker_rejects(tmp_path):

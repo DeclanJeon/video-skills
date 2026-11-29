@@ -16,11 +16,12 @@ description: "Use when video preproduction, production, postproduction, combined
 | 이미지 포함 프리프로덕션 | 감독의 실제 기준 이미지·패널·PNG 시트·QA 계약까지. 프롬프트만으로 완료 처리하지 않음 |
 | 프로덕션만 | [총괄](video-production-skills/production-supervisor/SKILL.md), 실제 승인 입력 검증부터. 누락은 G0 차단으로 보고 |
 | 포스트프로덕션만 / 편집·후반 수정 | [포스트 진입점](video-postproduction-skills/SKILL.md) → 후반 총괄. 실제 production Handoff와 IntakeRequest 입력 검증부터, 누락은 정확한 수령 차단으로 보고 |
+| **소재 없는 유튜브 짜집기 쇼츠** ("핫한 주제로 쇼츠 만들어줘" 등) | [유튜브 짜집기 쇼츠 절차](references/remix-shorts-flucto.md) → `flucto` CLI 수집(기본 30초·사용자 타임라인 우선, 화면 내 출처 미표기) → 자막 크롭 → [자막·템플릿 3축 합성](video-postproduction-skills/caption-direction/SKILL.md) → 시각 QA |
 | 프리+프로덕션 | 감독 → [인계 계약](references/phase-contract.md) → 총괄, 요청 범위 내 연속 실행 |
 | 최종 영상까지/논스톱 | 프리 → 프로 → [포스트 진입점](video-postproduction-skills/SKILL.md), [포스트 연결 계약](references/postproduction-slot.md)에 따라 현재 QA·로컬 납품까지 |
 | 기존 작업 재개/수정 | 실제 원장의 마지막 유효 판정부터, 영향받는 단계만 재검수. 승인된 현재 입력·산출물은 재사용 |
 
-종합 영상 제작이고 종료점이 따로 없으면 최종 영상 납품을 목표로 해석한다. “논스톱”만으로 텍스트 전용/프리만 같은 명시 종료점을 확장하지 않는다. 포스트만 요청한 경우 프리/프로를 처음부터 다시 수행하지 않는다. 현재 포스트가 요구하는 입력이 없으면 임의 Handoff나 승인 상태를 만들지 않고 누락 항목과 준비할 단계를 보고한다.
+종합 영상 제작이고 종료점이 따로 없으면 최종 영상 납품을 목표로 해석한다. 단, 재료 없이 "유튜브 핫한 주제/트렌드로 쇼츠 만들어줘"처럼 외부 영상 수집·짜집기 맥락이면 P1–P6 AI 생성 대신 위 **유튜브 짜집기 쇼츠** 경로를 바로 실행한다. “논스톱”만으로 텍스트 전용/프리만 같은 명시 종료점을 확장하지 않는다. 포스트만 요청한 경우 프리/프로를 처음부터 다시 수행하지 않는다. 현재 포스트가 요구하는 입력이 없으면 임의 Handoff나 승인 상태를 만들지 않고 누락 항목과 준비할 단계를 보고한다.
 
 ## 단계 경계 — 배정할 때 함께 전달
 

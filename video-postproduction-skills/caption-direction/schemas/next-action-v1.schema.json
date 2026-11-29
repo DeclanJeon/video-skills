@@ -1,0 +1,292 @@
+{
+  "$defs": {
+    "Finding": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warning",
+            "info"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "event_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Event Id"
+        },
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "evidence_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evidence Ref"
+        }
+      },
+      "required": [
+        "code",
+        "severity"
+      ],
+      "title": "Finding",
+      "type": "object"
+    },
+    "QAProblem": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "layout",
+            "contrast",
+            "timing",
+            "source",
+            "content"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "detail": {
+          "minLength": 8,
+          "title": "Detail",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "detail"
+      ],
+      "title": "QAProblem",
+      "type": "object"
+    },
+    "QARecord": {
+      "additionalProperties": false,
+      "properties": {
+        "plan_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Plan Hash",
+          "type": "string"
+        },
+        "round_before": {
+          "maximum": 2,
+          "minimum": 0,
+          "title": "Round Before",
+          "type": "integer"
+        },
+        "feedback": {
+          "$ref": "#/$defs/QualityFeedback"
+        }
+      },
+      "required": [
+        "plan_hash",
+        "round_before",
+        "feedback"
+      ],
+      "title": "QARecord",
+      "type": "object"
+    },
+    "QAReport": {
+      "additionalProperties": false,
+      "properties": {
+        "findings": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Finding"
+          },
+          "title": "Findings",
+          "type": "array"
+        },
+        "structural": {
+          "default": "NOT_RUN",
+          "enum": [
+            "NOT_RUN",
+            "PASS",
+            "FAIL"
+          ],
+          "title": "Structural",
+          "type": "string"
+        },
+        "rendered": {
+          "default": "NOT_RUN",
+          "enum": [
+            "NOT_RUN",
+            "PASS",
+            "FAIL"
+          ],
+          "title": "Rendered",
+          "type": "string"
+        },
+        "playback": {
+          "default": "NOT_RUN",
+          "enum": [
+            "NOT_RUN",
+            "PASS",
+            "FAIL"
+          ],
+          "title": "Playback",
+          "type": "string"
+        },
+        "listening": {
+          "default": "NOT_RUN",
+          "enum": [
+            "NOT_RUN",
+            "PASS",
+            "FAIL"
+          ],
+          "title": "Listening",
+          "type": "string"
+        },
+        "platform": {
+          "default": "NOT_RUN",
+          "enum": [
+            "NOT_RUN",
+            "PASS",
+            "FAIL"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "rights": {
+          "default": "NOT_RUN",
+          "enum": [
+            "NOT_RUN",
+            "PASS",
+            "FAIL"
+          ],
+          "title": "Rights",
+          "type": "string"
+        }
+      },
+      "title": "QAReport",
+      "type": "object"
+    },
+    "QualityFeedback": {
+      "additionalProperties": false,
+      "properties": {
+        "issues": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/QAProblem"
+          },
+          "title": "Issues",
+          "type": "array"
+        },
+        "report": {
+          "$ref": "#/$defs/QAReport",
+          "default": {
+            "findings": [],
+            "structural": "NOT_RUN",
+            "rendered": "NOT_RUN",
+            "playback": "NOT_RUN",
+            "listening": "NOT_RUN",
+            "platform": "NOT_RUN",
+            "rights": "NOT_RUN"
+          }
+        },
+        "visual_samples": {
+          "default": "NOT_RUN",
+          "enum": [
+            "NOT_RUN",
+            "PASS",
+            "FAIL"
+          ],
+          "title": "Visual Samples",
+          "type": "string"
+        }
+      },
+      "title": "QualityFeedback",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "enum": [
+        "analysis",
+        "decision",
+        "specialist",
+        "plan",
+        "approval",
+        "render",
+        "qa",
+        "complete",
+        "blocked"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "skill": {
+      "anyOf": [
+        {
+          "enum": [
+            "typography",
+            "color",
+            "motion",
+            "graphics"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Skill"
+    },
+    "instruction": {
+      "anyOf": [
+        {
+          "format": "path",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Instruction"
+    },
+    "detail": {
+      "default": "",
+      "title": "Detail",
+      "type": "string"
+    },
+    "previous_qa": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/QARecord"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "kind"
+  ],
+  "title": "NextAction",
+  "type": "object"
+}

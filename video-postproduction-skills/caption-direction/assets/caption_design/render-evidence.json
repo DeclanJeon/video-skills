@@ -1,0 +1,40 @@
+{
+  "renderers": [
+    {
+      "renderer": "ass",
+      "fingerprint": "63738eec822dac6e6c7536c0b20a9eadfa4a49fd4851d340eab1a5766ce13848",
+      "runtime_signature": "5a48c55cd68f3dda7112d18312f971ae0315c00f79c4db541f9b80080733448512.1.1|2.5.4|2.14.13.14.4",
+      "recipes": [
+        "fade",
+        "slide",
+        "wipe_reveal",
+        "bounce",
+        "shake",
+        "karaoke_highlight",
+        "underline_sweep",
+        "blur_focus"
+      ],
+      "evidence_refs": [
+        "04_검증/caption-motion-expansion/outputs/run-004/results.json"
+      ]
+    },
+    {
+      "renderer": "effectcraft",
+      "fingerprint": "07a8d9aa3b630dd8ca7e6cfa858fb1d5272c570c6da090858e617bb6c521c1b3",
+      "runtime_signature": "e4a9fdca00860b3b781152e53e26edf37d3e6756f17ee9e15619190492a08b9112.1.1|2.5.4|2.14.13.14.4",
+      "recipes": [
+        "fade",
+        "slide",
+        "wipe_reveal",
+        "bounce",
+        "shake",
+        "karaoke_highlight",
+        "underline_sweep",
+        "blur_focus"
+      ],
+      "evidence_refs": [
+        "04_검증/caption-motion-expansion/outputs/run-004/results.json"
+      ]
+    }
+  ]
+}

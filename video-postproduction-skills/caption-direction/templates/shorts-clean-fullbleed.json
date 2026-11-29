@@ -1,0 +1,54 @@
+{
+  "id": "shorts-clean-fullbleed",
+  "format_kind": "shorts",
+  "renderer_kind": "clean_fullbleed",
+  "archetype": "풀프레임 클린 (9:16 네이티브 촬영·생성)",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "content_windows": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 1080,
+      "height": 1920
+    }
+  ],
+  "caption_band_range": [
+    0.49,
+    0.77
+  ],
+  "recommended_profiles": [
+    "shorts-ko-impact-vo",
+    "shorts-ko-silent-story",
+    "shorts-ko-drama-split",
+    "shorts-ko-variety-speaker",
+    "shorts-ko-horizon-review",
+    "shorts-ko-clean-bilingual"
+  ],
+  "recommended_motions": [
+    "motion-punch-pop",
+    "motion-karaoke-flow",
+    "motion-minimal-fade",
+    "motion-variety-burst"
+  ],
+  "supported_genres": [
+    "info",
+    "story",
+    "drama",
+    "variety",
+    "food_review",
+    "vlog",
+    "bilingual",
+    "rapid_tip"
+  ],
+  "best_for_source_aspect": "9:16",
+  "bg_color": "#000000",
+  "accent_color": "#FFD400",
+  "text_color": "#FFFFFF",
+  "default_header_title": "",
+  "default_badge": "",
+  "secondary_labels": [],
+  "source": "오리지널 파라메트릭 내장 템플릿 (9:16 풀프레임)"
+}

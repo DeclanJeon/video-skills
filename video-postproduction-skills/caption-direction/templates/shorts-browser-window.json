@@ -1,0 +1,45 @@
+{
+  "id": "shorts-browser-window",
+  "format_kind": "shorts",
+  "renderer_kind": "browser_window",
+  "archetype": "미니멀 브라우저 UI 프레임 (리뷰·검색·커뮤니티 반응)",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "content_windows": [
+    {
+      "x": 64,
+      "y": 490,
+      "width": 952,
+      "height": 536
+    }
+  ],
+  "caption_band_range": [
+    0.66,
+    0.76
+  ],
+  "recommended_profiles": [
+    "shorts-ko-impact-vo",
+    "shorts-ko-silent-story"
+  ],
+  "recommended_motions": [
+    "motion-editorial-slide",
+    "motion-punch-pop",
+    "motion-karaoke-flow"
+  ],
+  "supported_genres": [
+    "tech_review",
+    "info",
+    "explainer",
+    "rapid_tip"
+  ],
+  "best_for_source_aspect": "16:9",
+  "bg_color": "#0E121B",
+  "accent_color": "#3B82F6",
+  "text_color": "#F8FAFC",
+  "default_header_title": "실제 화면으로 확인",
+  "default_badge": "search://topic-brief",
+  "secondary_labels": [],
+  "source": "오리지널 파라메트릭 UI 벡터 프레임 (가짜 조회수 숫자 미사용)"
+}

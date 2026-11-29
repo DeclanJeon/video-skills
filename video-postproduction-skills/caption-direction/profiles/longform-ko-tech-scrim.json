@@ -1,0 +1,49 @@
+{
+  "name": "longform-ko-tech-scrim",
+  "format_kind": "longform",
+  "archetype": "IT·제품 리뷰 반투명 밀착 스크림",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "band_center_y": 0.89,
+  "band_range": [
+    0.86,
+    0.925
+  ],
+  "font_px": 44,
+  "font_style_hint": "산세리프 SemiBold (600-700)",
+  "outline_px": 1,
+  "shadow_px": 0,
+  "backing_mode": "tight_scrim",
+  "backing_color": "#222222",
+  "backing_opacity": 0.5,
+  "alignment": "center",
+  "max_chars_per_line": 32,
+  "max_chars_per_page": 56,
+  "max_lines": 2,
+  "cps_silent": [
+    6.0,
+    11.0
+  ],
+  "cps_vo": [
+    6.0,
+    22.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 2,
+  "fade_in_ms": 120,
+  "margin_side_px": 140,
+  "face_avoid_y": null,
+  "punctuation_policy": "strip",
+  "palette": {
+    "base": "#FFFFFF",
+    "accent": "#FFAA70",
+    "backing": "#222222",
+    "outline": "#1A1A1A",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": "윗줄 무박스 괄호 첨언 y 81-85% (#FFAA70) / 좌상단 챕터 y 4-13%",
+  "source": "Flucto 실측 longform_02 (YouTube 테킷 bS2GkcA47Nk, 1920x1080)",
+  "verified": true
+}

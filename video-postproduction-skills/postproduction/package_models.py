@@ -4,7 +4,7 @@ from typing import Literal
 from postproduction.common import Frozen, Nonempty
 
 ROLE_IDS = ("postproduction-supervisor","picture-editor","motion-compositor","color-finisher",
-            "sound-editor-mixer","caption-editor","finishing-operator","postproduction-qa")
+            "sound-editor-mixer","caption-editor","caption-direction","finishing-operator","postproduction-qa")
 
 
 class RoleEntry(Frozen):

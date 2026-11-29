@@ -1,0 +1,50 @@
+{
+  "name": "longform-jp-variety-telop",
+  "format_kind": "longform",
+  "region": "jp",
+  "archetype": "[JP 방송예능] 4겹 글로우 텔롭 (다크코어+컬러+백테+금빛광채)",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "band_center_y": 0.84,
+  "band_range": [
+    0.76,
+    0.92
+  ],
+  "font_px": 76,
+  "font_style_hint": "Ultra-heavy Japanese Gothic (太ゴシック, 900)",
+  "outline_px": 10,
+  "shadow_px": 5,
+  "backing_mode": "none",
+  "backing_color": "#FFD000",
+  "backing_opacity": 0.0,
+  "alignment": "center",
+  "max_chars_per_line": 15,
+  "max_chars_per_page": 28,
+  "max_lines": 2,
+  "cps_silent": [
+    6.0,
+    12.0
+  ],
+  "cps_vo": [
+    10.0,
+    18.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 2,
+  "fade_in_ms": 60,
+  "margin_side_px": 140,
+  "face_avoid_y": null,
+  "punctuation_policy": "expressive",
+  "palette": {
+    "base": "#111111",
+    "accent": "#E60012",
+    "backing": "#FFD000",
+    "outline": "#FFFFFF",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": "문장 내 화제/감정 전환 시 외곽선 색 즉시 교체(청/적/녹/자)",
+  "source": "Flucto 실측 g50_3 (Japanese Variety Telop 044)",
+  "verified": true
+}

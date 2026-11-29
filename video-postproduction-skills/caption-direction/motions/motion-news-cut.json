@@ -1,0 +1,28 @@
+{
+  "id": "motion-news-cut",
+  "archetype": "방송 뉴스 즉각 컷 · 와이프 리빌",
+  "primary_recipe": "wipe_reveal",
+  "emphasis_recipe": "hold",
+  "graphics_recipes": [],
+  "supported_renderers": [
+    "ass",
+    "effectcraft"
+  ],
+  "entrance_ms": 80,
+  "max_scale": 1.0,
+  "max_bursts_per_video": 0,
+  "pace_fit": [
+    "even",
+    "fast"
+  ],
+  "supported_genres": [
+    "news",
+    "explainer",
+    "info"
+  ],
+  "forbidden_genres": [
+    "variety"
+  ],
+  "ass_entrance_override": "",
+  "description": "바운스/흔들림 없이 깔끔하게 드러나는 뉴스·다큐 보도형 전환."
+}

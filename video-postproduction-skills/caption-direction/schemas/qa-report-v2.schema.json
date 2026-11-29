@@ -1,0 +1,130 @@
+{
+  "$defs": {
+    "Finding": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warning",
+            "info"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "event_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Event Id"
+        },
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "evidence_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evidence Ref"
+        }
+      },
+      "required": [
+        "code",
+        "severity"
+      ],
+      "title": "Finding",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "findings": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Finding"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "structural": {
+      "default": "NOT_RUN",
+      "enum": [
+        "NOT_RUN",
+        "PASS",
+        "FAIL"
+      ],
+      "title": "Structural",
+      "type": "string"
+    },
+    "rendered": {
+      "default": "NOT_RUN",
+      "enum": [
+        "NOT_RUN",
+        "PASS",
+        "FAIL"
+      ],
+      "title": "Rendered",
+      "type": "string"
+    },
+    "playback": {
+      "default": "NOT_RUN",
+      "enum": [
+        "NOT_RUN",
+        "PASS",
+        "FAIL"
+      ],
+      "title": "Playback",
+      "type": "string"
+    },
+    "listening": {
+      "default": "NOT_RUN",
+      "enum": [
+        "NOT_RUN",
+        "PASS",
+        "FAIL"
+      ],
+      "title": "Listening",
+      "type": "string"
+    },
+    "platform": {
+      "default": "NOT_RUN",
+      "enum": [
+        "NOT_RUN",
+        "PASS",
+        "FAIL"
+      ],
+      "title": "Platform",
+      "type": "string"
+    },
+    "rights": {
+      "default": "NOT_RUN",
+      "enum": [
+        "NOT_RUN",
+        "PASS",
+        "FAIL"
+      ],
+      "title": "Rights",
+      "type": "string"
+    }
+  },
+  "title": "QAReport",
+  "type": "object"
+}

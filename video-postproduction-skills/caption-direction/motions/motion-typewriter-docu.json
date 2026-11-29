@@ -1,0 +1,29 @@
+{
+  "id": "motion-typewriter-docu",
+  "archetype": "[OTT/다큐] 절제된 타자기·커서 스냅",
+  "primary_recipe": "word_reveal",
+  "emphasis_recipe": "hold",
+  "graphics_recipes": [],
+  "supported_renderers": [
+    "ass",
+    "effectcraft"
+  ],
+  "entrance_ms": 60,
+  "max_scale": 1.0,
+  "max_bursts_per_video": 0,
+  "pace_fit": [
+    "slow",
+    "even"
+  ],
+  "supported_genres": [
+    "docu",
+    "explainer",
+    "story",
+    "cinema"
+  ],
+  "forbidden_genres": [
+    "variety"
+  ],
+  "ass_entrance_override": "typewriter_docu",
+  "description": "바운스/블러 없이 깔끔하게 나타나는 다큐·인포그래픽용 스냅 등장."
+}

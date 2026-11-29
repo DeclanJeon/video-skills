@@ -1,0 +1,194 @@
+{
+  "$defs": {
+    "Finding": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warning",
+            "info"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "event_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Event Id"
+        },
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "evidence_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evidence Ref"
+        }
+      },
+      "required": [
+        "code",
+        "severity"
+      ],
+      "title": "Finding",
+      "type": "object"
+    },
+    "QAProblem": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "layout",
+            "contrast",
+            "timing",
+            "source",
+            "content"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "detail": {
+          "minLength": 8,
+          "title": "Detail",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "detail"
+      ],
+      "title": "QAProblem",
+      "type": "object"
+    },
+    "QAReport": {
+      "additionalProperties": false,
+      "properties": {
+        "findings": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Finding"
+          },
+          "title": "Findings",
+          "type": "array"
+        },
+        "structural": {
+          "default": "NOT_RUN",
+          "enum": [
+            "NOT_RUN",
+            "PASS",
+            "FAIL"
+          ],
+          "title": "Structural",
+          "type": "string"
+        },
+        "rendered": {
+          "default": "NOT_RUN",
+          "enum": [
+            "NOT_RUN",
+            "PASS",
+            "FAIL"
+          ],
+          "title": "Rendered",
+          "type": "string"
+        },
+        "playback": {
+          "default": "NOT_RUN",
+          "enum": [
+            "NOT_RUN",
+            "PASS",
+            "FAIL"
+          ],
+          "title": "Playback",
+          "type": "string"
+        },
+        "listening": {
+          "default": "NOT_RUN",
+          "enum": [
+            "NOT_RUN",
+            "PASS",
+            "FAIL"
+          ],
+          "title": "Listening",
+          "type": "string"
+        },
+        "platform": {
+          "default": "NOT_RUN",
+          "enum": [
+            "NOT_RUN",
+            "PASS",
+            "FAIL"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "rights": {
+          "default": "NOT_RUN",
+          "enum": [
+            "NOT_RUN",
+            "PASS",
+            "FAIL"
+          ],
+          "title": "Rights",
+          "type": "string"
+        }
+      },
+      "title": "QAReport",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "issues": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/QAProblem"
+      },
+      "title": "Issues",
+      "type": "array"
+    },
+    "report": {
+      "$ref": "#/$defs/QAReport",
+      "default": {
+        "findings": [],
+        "structural": "NOT_RUN",
+        "rendered": "NOT_RUN",
+        "playback": "NOT_RUN",
+        "listening": "NOT_RUN",
+        "platform": "NOT_RUN",
+        "rights": "NOT_RUN"
+      }
+    },
+    "visual_samples": {
+      "default": "NOT_RUN",
+      "enum": [
+        "NOT_RUN",
+        "PASS",
+        "FAIL"
+      ],
+      "title": "Visual Samples",
+      "type": "string"
+    }
+  },
+  "title": "QualityFeedback",
+  "type": "object"
+}

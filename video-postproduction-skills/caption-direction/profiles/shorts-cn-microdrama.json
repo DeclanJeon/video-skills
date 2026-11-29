@@ -1,0 +1,53 @@
+{
+  "name": "shorts-cn-microdrama",
+  "format_kind": "shorts",
+  "region": "cn_tw",
+  "archetype": "[CN/글로벌 숏드라마] 하단 깔끔 화이트·골드 1줄",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "band_center_y": 0.71,
+  "band_range": [
+    0.67,
+    0.75
+  ],
+  "font_px": 58,
+  "font_style_hint": "중간 굵기 산세리프 (600-700, 깔끔한 가독성)",
+  "outline_px": 3,
+  "shadow_px": 2,
+  "backing_mode": "none",
+  "backing_color": "#000000",
+  "backing_opacity": 0.0,
+  "alignment": "center",
+  "max_chars_per_line": 15,
+  "max_chars_per_page": 15,
+  "max_lines": 1,
+  "cps_silent": [
+    6.0,
+    10.0
+  ],
+  "cps_vo": [
+    9.0,
+    15.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 1,
+  "fade_in_ms": 60,
+  "margin_side_px": 96,
+  "face_avoid_y": [
+    580,
+    820
+  ],
+  "punctuation_policy": "strip",
+  "palette": {
+    "base": "#FFFFFF",
+    "accent": "#FFD800",
+    "backing": "#000000",
+    "outline": "#000000",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": null,
+  "source": "중화권 세로 숏드라마 실무 규격 (1줄 고정, 15자)",
+  "verified": true
+}

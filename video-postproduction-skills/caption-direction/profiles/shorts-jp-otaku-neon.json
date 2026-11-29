@@ -1,0 +1,53 @@
+{
+  "name": "shorts-jp-otaku-neon",
+  "format_kind": "shorts",
+  "region": "jp",
+  "archetype": "[JP 게임·버튜버] 고채도 네온·이중 테두리 리액션",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "band_center_y": 0.64,
+  "band_range": [
+    0.58,
+    0.7
+  ],
+  "font_px": 84,
+  "font_style_hint": "Pop Rounded Black (Maru Gothic 900)",
+  "outline_px": 8,
+  "shadow_px": 3,
+  "backing_mode": "none",
+  "backing_color": "#1A1E4A",
+  "backing_opacity": 0.0,
+  "alignment": "center",
+  "max_chars_per_line": 10,
+  "max_chars_per_page": 20,
+  "max_lines": 2,
+  "cps_silent": [
+    6.0,
+    11.0
+  ],
+  "cps_vo": [
+    12.0,
+    22.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 2,
+  "fade_in_ms": 80,
+  "margin_side_px": 100,
+  "face_avoid_y": [
+    580,
+    780
+  ],
+  "punctuation_policy": "expressive",
+  "palette": {
+    "base": "#FFFFFF",
+    "accent": "#FF2A85",
+    "backing": "#1A1E4A",
+    "outline": "#00A0E9",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": null,
+  "source": "Flucto 일본 버튜버/게임 숏폼 + Telop Design Lab 색체계",
+  "verified": true
+}

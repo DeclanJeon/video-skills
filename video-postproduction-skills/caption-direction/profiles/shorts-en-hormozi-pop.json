@@ -1,0 +1,50 @@
+{
+  "name": "shorts-en-hormozi-pop",
+  "format_kind": "shorts",
+  "region": "us_global",
+  "archetype": "[US/Global] 호르모지 스타일 고대비 단어 펀치",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "band_center_y": 0.58,
+  "band_range": [
+    0.5,
+    0.66
+  ],
+  "font_px": 92,
+  "font_style_hint": "Montserrat Black / The Bold Font (900, ALL CAPS hook)",
+  "outline_px": 8,
+  "shadow_px": 4,
+  "backing_mode": "none",
+  "backing_color": "#000000",
+  "backing_opacity": 0.0,
+  "alignment": "center",
+  "max_chars_per_line": 14,
+  "max_chars_per_page": 26,
+  "max_lines": 2,
+  "cps_silent": [
+    10.0,
+    15.0
+  ],
+  "cps_vo": [
+    14.0,
+    20.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 2,
+  "fade_in_ms": 60,
+  "margin_side_px": 110,
+  "face_avoid_y": null,
+  "punctuation_policy": "strip",
+  "palette": {
+    "base": "#FFFFFF",
+    "accent": "#FFE600",
+    "backing": "#000000",
+    "outline": "#000000",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": "2색 교차(#FFE600 / #00E676) 1-3단어 빠른 끊기",
+  "source": "Flucto 실측 exp_1 + 웹 조사 (Hormozi/Beast 9:16 7-9%H)",
+  "verified": true
+}

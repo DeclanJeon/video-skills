@@ -1,0 +1,45 @@
+{
+  "id": "shorts-cinema-filmstrip",
+  "format_kind": "shorts",
+  "renderer_kind": "cinema_filmstrip",
+  "archetype": "35mm 시네마 필름스트립 (감성·스토리·단편 클립)",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "content_windows": [
+    {
+      "x": 92,
+      "y": 490,
+      "width": 896,
+      "height": 504
+    }
+  ],
+  "caption_band_range": [
+    0.66,
+    0.76
+  ],
+  "recommended_profiles": [
+    "shorts-ko-silent-story",
+    "shorts-ko-drama-split",
+    "shorts-ko-clean-bilingual"
+  ],
+  "recommended_motions": [
+    "motion-cinema-blur",
+    "motion-minimal-fade"
+  ],
+  "supported_genres": [
+    "story",
+    "cinema",
+    "drama",
+    "vlog"
+  ],
+  "best_for_source_aspect": "16:9",
+  "bg_color": "#0D0D0F",
+  "accent_color": "#E5A93C",
+  "text_color": "#F3EFE6",
+  "default_header_title": "SCENE 01",
+  "default_badge": "35MM · 24FPS",
+  "secondary_labels": [],
+  "source": "오리지널 파라메트릭 35mm 스프로킷 프레임"
+}

@@ -1,0 +1,49 @@
+{
+  "name": "longform-ko-explainer-bar",
+  "format_kind": "longform",
+  "archetype": "지식·경제 해설 브랜드 바",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "band_center_y": 0.87,
+  "band_range": [
+    0.835,
+    0.905
+  ],
+  "font_px": 40,
+  "font_style_hint": "산세리프 SemiBold-Bold (600-700)",
+  "outline_px": 0,
+  "shadow_px": 0,
+  "backing_mode": "fixed_bar",
+  "backing_color": "#2E2620",
+  "backing_opacity": 0.78,
+  "alignment": "center",
+  "max_chars_per_line": 22,
+  "max_chars_per_page": 34,
+  "max_lines": 2,
+  "cps_silent": [
+    6.0,
+    11.0
+  ],
+  "cps_vo": [
+    11.0,
+    17.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 1,
+  "fade_in_ms": 120,
+  "margin_side_px": 384,
+  "face_avoid_y": null,
+  "punctuation_policy": "strip",
+  "palette": {
+    "base": "#F5F5F5",
+    "accent": "#E5F04C",
+    "backing": "#2E2620",
+    "outline": "#000000",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": "좌상단 챕터 y 8-13% / 중앙 인용 카드 y 45-56%",
+  "source": "Flucto 실측 longform_03 (YouTube 지식한입 Iar40yo1QCg, 1920x1080)",
+  "verified": true
+}

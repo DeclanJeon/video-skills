@@ -1,0 +1,45 @@
+{
+  "id": "shorts-cardnews-editorial",
+  "format_kind": "shorts",
+  "renderer_kind": "cardnews_editorial",
+  "archetype": "카드뉴스·매거진 에디토리얼 (지식·경제·리스트형)",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "content_windows": [
+    {
+      "x": 80,
+      "y": 480,
+      "width": 920,
+      "height": 518
+    }
+  ],
+  "caption_band_range": [
+    0.66,
+    0.76
+  ],
+  "recommended_profiles": [
+    "shorts-ko-impact-vo",
+    "shorts-ko-silent-story"
+  ],
+  "recommended_motions": [
+    "motion-editorial-slide",
+    "motion-data-explainer",
+    "motion-minimal-fade"
+  ],
+  "supported_genres": [
+    "explainer",
+    "info",
+    "tech_review",
+    "news"
+  ],
+  "best_for_source_aspect": "4:5",
+  "bg_color": "#12141A",
+  "accent_color": "#D4A843",
+  "text_color": "#F5F3EE",
+  "default_header_title": "핵심 인사이트\n한눈에 보기",
+  "default_badge": "ISSUE 01 · BRIEF",
+  "secondary_labels": [],
+  "source": "오리지널 파라메트릭 매거진 에디토리얼 프레임"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "motion-squash-snap",
+  "archetype": "수직 압착 스냅 확장",
+  "primary_recipe": "bounce",
+  "emphasis_recipe": "color_emphasis",
+  "graphics_recipes": [],
+  "supported_renderers": [
+    "ass",
+    "effectcraft"
+  ],
+  "entrance_ms": 120,
+  "max_scale": 1.08,
+  "max_bursts_per_video": 5,
+  "pace_fit": [
+    "fast"
+  ],
+  "supported_genres": [
+    "variety",
+    "rapid_tip",
+    "info"
+  ],
+  "forbidden_genres": [
+    "news",
+    "cinema",
+    "drama"
+  ],
+  "ass_entrance_override": "squash_snap",
+  "description": "얇은 가로선에서 120ms 만에 톡 펴지는 고무 스냅형 등장."
+}

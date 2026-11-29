@@ -1,0 +1,49 @@
+{
+  "name": "shorts-ko-pill-per-line",
+  "format_kind": "shorts",
+  "archetype": "줄별 밀착 라운드 블랙 박스 (다큐·정보 릴스)",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "band_center_y": 0.56,
+  "band_range": [
+    0.49,
+    0.63
+  ],
+  "font_px": 64,
+  "font_style_hint": "기하학 고딕 Bold (600-700, Pretendard/NanumSquare Neo)",
+  "outline_px": 0,
+  "shadow_px": 0,
+  "backing_mode": "tight_scrim",
+  "backing_color": "#111111",
+  "backing_opacity": 0.9,
+  "alignment": "center",
+  "max_chars_per_line": 14,
+  "max_chars_per_page": 26,
+  "max_lines": 2,
+  "cps_silent": [
+    4.0,
+    9.0
+  ],
+  "cps_vo": [
+    14.0,
+    24.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 2,
+  "fade_in_ms": 100,
+  "margin_side_px": 110,
+  "face_avoid_y": null,
+  "punctuation_policy": "strip",
+  "palette": {
+    "base": "#FFFFFF",
+    "accent": "#FFE44D",
+    "backing": "#111111",
+    "outline": "#111111",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": null,
+  "source": "Flucto 실측 exp_2/exp_3 (쇼츠 110종 · 뱁션 쇼츠2)",
+  "verified": true
+}

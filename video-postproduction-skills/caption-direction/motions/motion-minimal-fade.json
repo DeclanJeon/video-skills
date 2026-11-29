@@ -1,0 +1,29 @@
+{
+  "id": "motion-minimal-fade",
+  "archetype": "절제된 페이드 (감성·브이로그·드라마·이중언어)",
+  "primary_recipe": "fade",
+  "emphasis_recipe": "color_emphasis",
+  "graphics_recipes": [],
+  "supported_renderers": [
+    "ass",
+    "effectcraft"
+  ],
+  "entrance_ms": 140,
+  "max_scale": 1.0,
+  "max_bursts_per_video": 0,
+  "pace_fit": [
+    "slow",
+    "even"
+  ],
+  "supported_genres": [
+    "vlog",
+    "drama",
+    "bilingual",
+    "food_review",
+    "story",
+    "cinema"
+  ],
+  "forbidden_genres": [],
+  "ass_entrance_override": "",
+  "description": "화면 몰입을 해치지 않는 부드러운 알파 페이드. 스케일/흔들림 없음."
+}

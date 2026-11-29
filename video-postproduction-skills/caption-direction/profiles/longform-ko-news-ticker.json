@@ -1,0 +1,49 @@
+{
+  "name": "longform-ko-news-ticker",
+  "format_kind": "longform",
+  "archetype": "자막뉴스·다큐 전폭 불투명 바",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "band_center_y": 0.87,
+  "band_range": [
+    0.83,
+    0.91
+  ],
+  "font_px": 50,
+  "font_style_hint": "고딕 Bold (700)",
+  "outline_px": 0,
+  "shadow_px": 0,
+  "backing_mode": "full_bar",
+  "backing_color": "#FFFFFF",
+  "backing_opacity": 0.98,
+  "alignment": "left",
+  "max_chars_per_line": 30,
+  "max_chars_per_page": 40,
+  "max_lines": 2,
+  "cps_silent": [
+    7.0,
+    13.0
+  ],
+  "cps_vo": [
+    11.0,
+    17.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 1,
+  "fade_in_ms": 80,
+  "margin_side_px": 120,
+  "face_avoid_y": null,
+  "punctuation_policy": "keep",
+  "palette": {
+    "base": "#141A29",
+    "accent": "#245B9E",
+    "backing": "#FFFFFF",
+    "outline": "#FFFFFF",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": "좌상단 태그 y 8-12% / 중앙 인용 카드 y 42-62%",
+  "source": "Flucto 실측 longform_01 (YouTube JTBC 자막뉴스 cQ3vCQax9_I, 1920x1080)",
+  "verified": true
+}

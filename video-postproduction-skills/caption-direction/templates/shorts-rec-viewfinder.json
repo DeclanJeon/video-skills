@@ -1,0 +1,45 @@
+{
+  "id": "shorts-rec-viewfinder",
+  "format_kind": "shorts",
+  "renderer_kind": "rec_viewfinder",
+  "archetype": "캠코더 ● REC 뷰파인더 (일상 브이로그·리얼 리액션)",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "content_windows": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 1080,
+      "height": 1920
+    }
+  ],
+  "caption_band_range": [
+    0.64,
+    0.77
+  ],
+  "recommended_profiles": [
+    "shorts-ko-clean-bilingual",
+    "shorts-ko-variety-speaker",
+    "shorts-ko-horizon-review"
+  ],
+  "recommended_motions": [
+    "motion-minimal-fade",
+    "motion-variety-burst"
+  ],
+  "supported_genres": [
+    "vlog",
+    "food_review",
+    "variety",
+    "story"
+  ],
+  "best_for_source_aspect": "9:16",
+  "bg_color": "#000000",
+  "accent_color": "#FF2D2D",
+  "text_color": "#FFFFFF",
+  "default_header_title": "24FPS · 4K",
+  "default_badge": "REC",
+  "secondary_labels": [],
+  "source": "오리지널 파라메트릭 REC 뷰파인더 오버레이"
+}

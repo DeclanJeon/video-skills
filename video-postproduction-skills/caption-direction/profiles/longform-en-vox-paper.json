@@ -1,0 +1,50 @@
+{
+  "name": "longform-en-vox-paper",
+  "format_kind": "longform",
+  "region": "us_global",
+  "archetype": "[US/Global] Vox 종이 콜라주 · 형광펜 다큐",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "band_center_y": 0.86,
+  "band_range": [
+    0.81,
+    0.91
+  ],
+  "font_px": 46,
+  "font_style_hint": "Editorial Serif + Geometric Sans (Italic 강조)",
+  "outline_px": 0,
+  "shadow_px": 0,
+  "backing_mode": "tight_scrim",
+  "backing_color": "#FFE600",
+  "backing_opacity": 0.88,
+  "alignment": "left",
+  "max_chars_per_line": 42,
+  "max_chars_per_page": 76,
+  "max_lines": 2,
+  "cps_silent": [
+    12.0,
+    17.0
+  ],
+  "cps_vo": [
+    14.0,
+    20.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 1,
+  "fade_in_ms": 120,
+  "margin_side_px": 140,
+  "face_avoid_y": null,
+  "punctuation_policy": "keep",
+  "palette": {
+    "base": "#1A1A1A",
+    "accent": "#E62E2D",
+    "backing": "#FFE600",
+    "outline": "#F4F2EC",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": "상단 16-27% 차트 타이틀 / 찢긴 종이 콜라주",
+  "source": "Flucto 실측 g50_1 (Vox-Style Documentary)",
+  "verified": true
+}

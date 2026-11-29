@@ -1,0 +1,52 @@
+{
+  "name": "shorts-ko-bracket-cta",
+  "format_kind": "shorts",
+  "archetype": "대괄호 훅 + 하단 유도선 계층형",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "band_center_y": 0.72,
+  "band_range": [
+    0.68,
+    0.76
+  ],
+  "font_px": 68,
+  "font_style_hint": "볼드 고딕 (700) + 하단 보조 CTA(500)",
+  "outline_px": 3,
+  "shadow_px": 4,
+  "backing_mode": "none",
+  "backing_color": "#000000",
+  "backing_opacity": 0.0,
+  "alignment": "center",
+  "max_chars_per_line": 14,
+  "max_chars_per_page": 26,
+  "max_lines": 2,
+  "cps_silent": [
+    4.0,
+    9.0
+  ],
+  "cps_vo": [
+    12.0,
+    20.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 1,
+  "fade_in_ms": 120,
+  "margin_side_px": 100,
+  "face_avoid_y": [
+    600,
+    800
+  ],
+  "punctuation_policy": "keep",
+  "palette": {
+    "base": "#FFFFFF",
+    "accent": "#CCCCCC",
+    "backing": "#000000",
+    "outline": "#1A1A1A",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": "1줄 [훅 문구] + 2줄 ▼ 유도 문구 ▼",
+  "source": "Flucto 실측 exp_3 (뱁션 쇼츠2, 하단 UI 보호 위해 y 68-76% 정규화)",
+  "verified": true
+}

@@ -7,15 +7,22 @@ disable-model-invocation: true
 # 사운드 편집·믹스
 
 ## 입력
-실제 source/mix/independent stem·origin evidence, picture lock pin, sample cues/권한과 명시 음량 목표. [공통 실행 계약](../references/execution-contract.md)을 먼저 읽는다. 분야 변경안은 총괄의 정본 commit으로 반영한다.
+실제 source/mix/independent stem·origin evidence(`post_deferred_cues`, `audio_path`, `clip_audio_paths`, `PostState.post_stems`, `AudioRightsGrant`), picture lock pin, `CueSheet`, sample cues/권한과 명시 음량 목표. [공통 실행 계약](../references/execution-contract.md)을 먼저 읽는다. 분야 변경안은 총괄의 정본 commit으로 반영한다.
 
 ## 절차
 1. 시스템·동일 프로그램/필수 dependency를 먼저 점검해 적합한 설치를 재사용한다. 새 설정·폰트·프로그램은 정확한 계획을 실제 사용자에게 질문하고 명시 동의 후 설치한다. 동의 전 download/installer를 실행하지 않는다.
-2. 현재 실제 파일을 전부 decode해 rate/channel/sample count를 대조한다. stereo mux/mix를 DX/MX/FX로 바꿔 stem을 만들지 않는다.
-3. 정본 picture lock과 sample offsets/gain/channel routing을 결속한다. SoundCraft의 필요한 picture fps와 실제 source/track/clip IDs를 관측한다.
-4. WAV/cue native session/bounce 후 전체 독립 waveform·sync·length·gain·silence를 계획과 대조한다. Mono-center 실제 -3dB 경로와 미검증 resample/AAF를 구별한다.
-5. 발화·호흡/잔향·접합·clipping/phase·수치 목표와 실제 청취를 구분한다. 새 voice/music/clone/separation/model은 별도 권한과 검증을 요청한다.
-   - 비언어·감정 피크 구간은 공간층(룸톤·호흡·사물 마찰음)과 침묵을 보존하고 음악이 비언어 연기를 덮지 않게 믹스한다(`DES-14`). AV 동기는 소리 앞섬 `+45ms` 금지, 지연 `−125ms` 이내를 유지한다.
+2. 현재 실제 파일을 전부 decode해 rate/channel/sample count를 대조한다.
+   - `native` 클립 내장 오디오 추출은 `StemAsset.role="DX_FX"`, `origin="extracted_from_native"`, `source_video` 핀으로 검증한다. stereo mux/mix를 임의로 DX/MX/FX로 바꿔 stem을 만들지 않는다.
+   - 포스트 소싱 오디오(MP3/WAV/FLAC/`.ogg` Vorbis 32k/44.1k/96kHz)는 `ffmpeg -map 0:a:0 -vn`으로 `mjpeg`/비오디오 스트림을 제거하고 `48kHz stereo` WAV로 사전 디코드해 등록한다.
+3. BGM/OST 포스트 전담 소싱 및 `CueSheet`:
+   - `post_deferred` BGM과 확정된 `picture lock` 길이를 기준으로 스톡 소싱(또는 사용자 명시 승인된 `suno-music`) → 전구간 실청취 → 라이선스·크레딧·Content ID 상태(`cleared` | `claim_risk_monitored` | `unknown` | `blocked`) 확인을 거쳐 `CueSheet` (`format: "post-cuesheet/1"`, `timeline_digest` 포함)를 작성한다. 신규 스템은 `PostState.post_stems` 및 `AudioRightsGrant`로 등록한다.
+4. 정본 picture lock과 sample offsets/gain/channel routing을 결속한다.
+   - `SoundRecipe.allow_picture_audio = False` 기본값을 유지하며 유음 `picture.has_audio` 믹싱 시에만 명시적 `allow_picture_audio = True`를 사용한다.
+   - `SoundCue`(`source_in_sample`, `length_samples`, `bus` `DX`/`MX`/`FX`/`AMB`, `fade_in_samples`/`fade_out_samples`, `gain_envelope`)로 트림·루프·페이드·대사 위 덕킹을 명세하고, SoundCraft CLI 미지원 시 FFmpeg 사전 가공(`origin="derived_from_cue"`, `source_stem_pin`) 스템을 SoundCraft에 배치한다.
+   - `native` 클립 간 룸톤 단절 및 음압 편차는 클립별 통합 LUFS 측정/게인 평준화(`mix.volume`)·`AMB` 룸톤 베드·5~15ms 페이드로 보강한다.
+5. WAV/cue native session/bounce 후 전체 독립 waveform·sync·length·gain·silence를 계획과 대조한다. Mono-center 실제 -3dB 경로와 미검증 resample/AAF를 구별한다.
+6. 발화·호흡/잔향·접합·clipping/phase·수치 목표와 실제 청취를 구분한다. 새 voice/music(`suno-music`)/clone/separation/model은 별도 사용자 명시 승인과 검증을 요청한다.
+   - 비언어·감정 피크 구간은 공간층(룸톤·호흡·사물 마찰음)과 침묵을 보존하고 음악이 비언어 연기를 덮지 않게 덕킹·믹스한다(`DES-14`). AV 동기는 소리 앞섬 `+45ms` 금지, 지연 `−125ms` 이내를 유지한다. 무성 애니매틱(`DES-15`)의 데드팬 정지 홀드(`Deadpan Hold`) 구간은 BGM을 순간 컷 또는 `-24dB` 이하로 급감쇠해 만화 여백의 정적을 살린다(보조 믹서: `scripts/mix_animatic_audio.py`).
 
 ## 반환
 현재 real stem inventory/sample map, native session·sidecar·mix/output hash, 독립 측정과 청취 verified/unverified, master 변경 영향. native meter/exit0은 청취 PASS가 아니다.

@@ -17,7 +17,7 @@ STB·CHR/WRD/LOOK 핀·패널 인물 목록.
 
 [컷 간 연결 계약](../docs/design/05-conti-collaboration.md#4-연속성-원장-cty)의 상태 기준과 현재 패널 순간을 먼저 읽고 손·소품·자세·시선 등 관찰 가능한 상태를 추출한다. CTY 컷 계약 핀을 기존 사이드카 `sources`에 기록하고, 선행 이미지의 확인·선택적 참조 입력은 이미지 명세 §2.1을 따른다. 이미지 미생성은 텍스트 설계를 막지 않는다.
 
-[이미지 명세](../docs/design/06-image-prompt-spec.md)대로 기준 이미지와 패널별 프롬프트를 분리한다. 장소·인물 참조를 각 패널에 핀하고 단일 정지 순간, 인물 수, 축, 손/소품 상태를 쓴다. identity는 정본 원문을 보존하고 공통 style 블록을 사용한다. 무성 애니매틱(`DES-15`) 패널은 말풍선·의성어·화면 텍스트(`no speech bubbles, no text, no onomatopoeia`)를 명시적으로 제외하고, 캐릭터·위협 간 실루엣 분리와 톤 대비를 유지한다. 《곤》 스타일 흑백 펜화 모드에서는 회색 워시·스크린톤 도트(`no grey washes, no halftone screentone dots`)를 배제하고 순수 G펜 크로스해칭과 먹선 대비, 극단적 로우 앵글/광각 원근, 컷 간 등장 인원 수·소품 좌우 연속성을 함께 고정한다. 프롬프트와 map에 `prompt_lint.py --kind image` 적용 후 미확인 항목을 표시한다.
+[이미지 명세](../docs/design/06-image-prompt-spec.md)대로 기준 이미지와 패널별 프롬프트를 분리한다. 장소·인물 참조를 각 패널에 핀하고 단일 정지 순간, 인물 수, 축, 손/소품 상태를 쓴다. identity는 정본 원문을 보존하고 공통 style 블록을 사용한다. 무성 애니매틱(`DES-15`) 패널은 말풍선·의성어·화면 텍스트(`no speech bubbles, no text, no onomatopoeia`)를 명시적으로 제외하고, 캐릭터·위협 간 실루엣 분리와 톤 대비를 유지한다. 《곤》 스타일 흑백 펜화 모드에서는 회색 워시·스크린톤 도트(`no grey washes, no halftone screentone dots`)를 배제하고 순수 G펜 크로스해칭과 먹선 대비, 극단적 로우 앵글/광각 원근, 컷 간 등장 인원 수·소품 좌우 연속성을 함께 고정하며, 로우 앵글·수직 구도에서도 목표 화면비가 뒤집히지 않도록 `WIDE HORIZONTAL 16:9 LANDSCAPE (NOT vertical/portrait)`(또는 `VERTICAL 9:16`) 방향 잠금을 명시한다. 프롬프트와 map에 `prompt_lint.py --kind image` 적용 후 미확인 항목을 표시한다.
 
 ## 산출물
 

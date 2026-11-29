@@ -21,7 +21,7 @@ CNT·LOC 평면·DNT·연기 레이어.
 
 액션 구간은 [액션 연출 계약](../docs/design/12-action-direction-contract.md) §4 샷 팔레트로 크기·앵글·무빙·위협 노출을 배분한다. 정면 일렬 구도와 같은 룩 연속을 피하고, 위협 신체 일부를 전경에 둔 깊이 샷과 매크로 인서트로 동작을 운반한다.
 
-대사 없이 감정·관계·서브텍스트를 전달해야 하는 구간은 [비언어·무성 시각 서사 계약](../docs/design/14-nonverbal-visual-storytelling-contract.md)에 따라 전/중/배경 깊이 평면, 블로킹과 가림(occlusion), 프레임 내 갇힘, 샷 스케일·앵글의 지위 근거, 시각 구조 대비를 컷 설계에 반영한다. 배경이 인물을 이기지 않도록 인물 중심 컷에서는 심도·대비를 조절한다.
+대사 없이 감정·관계·서브텍스트를 전달해야 하는 구간은 [비언어·무성 시각 서사 계약](../docs/design/14-nonverbal-visual-storytelling-contract.md)에 따라 전/중/배경 깊이 평면, 블로킹과 가림(occlusion), 프레임 내 갇힘, 샷 스케일·앵글의 지위 근거, 시각 구조 대비를 컷 설계에 반영한다. 배경이 인물을 이기지 않도록 인물 중심 컷에서는 심도·대비를 조절한다. 무성 애니매틱(`DES-15`) 구간은 [무성 애니매틱 계약](../docs/design/15-silent-animatic-contract.md)에 따라 로우 앵글 지위 역전, 컷 간 아이 트레이스(Eye-trace) 좌표, Pan 리빌·Crash Zoom 앵커를 함께 지정한다.
 
 ## 산출물
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import subprocess
 from pathlib import Path
 
@@ -14,7 +15,7 @@ def run(cmd: list[str]) -> None:
         raise RuntimeError(f"Command failed ({proc.returncode}): {' '.join(cmd)}\n{proc.stderr[-1000:]}")
 
 
-def make_motion_filter(camera: str, transition_out: str, frames: int, ink_contrast: bool) -> str:
+def make_motion_filter(camera: str, transition_out: str, frames: int, ink_contrast: bool, aspect: str = "16:9") -> str:
     cam = camera.lower()
     grade = ",eq=contrast=1.20:brightness=-0.02" if ink_contrast else ""
     fade = ""
@@ -22,8 +23,15 @@ def make_motion_filter(camera: str, transition_out: str, frames: int, ink_contra
         fade_start = max(0, frames - 24)
         fade = f",fade=t=out:st={fade_start/24:.3f}:d=1.0"
 
-    fit_4k = "scale=3840:2160:force_original_aspect_ratio=increase:flags=lanczos,crop=3840:2160,setsar=1"
-    fit_2k = "scale=2304:1296:force_original_aspect_ratio=increase:flags=lanczos,crop=2304:1296,setsar=1"
+    if aspect == "9:16":
+        out_res, w4, h4, w2, h2 = "1080x1920", 2160, 3840, 1296, 2304
+        out_w, out_h = 1080, 1920
+    else:
+        out_res, w4, h4, w2, h2 = "1920x1080", 3840, 2160, 2304, 1296
+        out_w, out_h = 1920, 1080
+
+    fit_4k = f"scale={w4}:{h4}:force_original_aspect_ratio=increase:flags=lanczos,crop={w4}:{h4},setsar=1"
+    fit_2k = f"scale={w2}:{h2}:force_original_aspect_ratio=increase:flags=lanczos,crop={w2}:{h2},setsar=1"
 
     if "crash zoom" in cam or "shake" in cam:
         return (
@@ -31,40 +39,40 @@ def make_motion_filter(camera: str, transition_out: str, frames: int, ink_contra
             f"zoompan=z='1.0+0.35*on/{frames}':"
             f"x='iw/2-(iw/zoom/2)+20*sin(on*2.8)*exp(-on/6)':"
             f"y='ih/2-(ih/zoom/2)+16*cos(on*3.4)*exp(-on/6)':"
-            f"d={frames}:s=1920x1080:fps=24{grade}{fade}"
+            f"d={frames}:s={out_res}:fps=24{grade}{fade}"
         )
     if "snap" in cam or "blackout" in cam:
         return (
             f"{fit_4k},"
             f"zoompan=z='if(lt(on,4),1.0+0.08*on/4,1.08)':"
             f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
-            f"d={frames}:s=1920x1080:fps=24{grade}{fade}"
+            f"d={frames}:s={out_res}:fps=24{grade}{fade}"
         )
     if "tilt-up" in cam or "low angle" in cam:
         return (
             f"{fit_2k},"
             f"zoompan=z='1.16':x='iw/2-(iw/zoom/2)':"
             f"y='(ih-ih/zoom)*(1-on/{frames})':"
-            f"d={frames}:s=1920x1080:fps=24{grade}{fade}"
+            f"d={frames}:s={out_res}:fps=24{grade}{fade}"
         )
     if "pan right" in cam:
         return (
             f"{fit_2k},"
             f"zoompan=z='1.15':x='(iw-iw/zoom)*on/{frames}':"
-            f"y='ih/2-(ih/zoom/2)':d={frames}:s=1920x1080:fps=24{grade}{fade}"
+            f"y='ih/2-(ih/zoom/2)':d={frames}:s={out_res}:fps=24{grade}{fade}"
         )
     if "pan left" in cam:
         return (
             f"{fit_2k},"
             f"zoompan=z='1.12':x='(iw-iw/zoom)*(1-on/{frames})':"
-            f"y='ih/2-(ih/zoom/2)':d={frames}:s=1920x1080:fps=24{grade}{fade}"
+            f"y='ih/2-(ih/zoom/2)':d={frames}:s={out_res}:fps=24{grade}{fade}"
         )
     if "pull-back" in cam or "pull back" in cam:
         return (
             f"{fit_4k},"
             f"zoompan=z='1.12-0.12*on/{frames}':"
             f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
-            f"d={frames}:s=1920x1080:fps=24{grade}{fade}"
+            f"d={frames}:s={out_res}:fps=24{grade}{fade}"
         )
     if "zoom" in cam or "push" in cam or "tight close-up" in cam:
         delta = 0.18 if "tight" in cam or "crash" in cam else 0.12
@@ -72,9 +80,9 @@ def make_motion_filter(camera: str, transition_out: str, frames: int, ink_contra
             f"{fit_4k},"
             f"zoompan=z='1.0+{delta}*on/{frames}':"
             f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
-            f"d={frames}:s=1920x1080:fps=24{grade}{fade}"
+            f"d={frames}:s={out_res}:fps=24{grade}{fade}"
         )
-    return f"scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080,setsar=1{grade}{fade}"
+    return f"scale={out_w}:{out_h}:force_original_aspect_ratio=increase:flags=lanczos,crop={out_w}:{out_h},setsar=1{grade}{fade}"
 
 
 def make_audio_filter(sfx: str, ambience: str, dur: float) -> str:
@@ -96,9 +104,13 @@ def make_audio_filter(sfx: str, ambience: str, dur: float) -> str:
     return f"anoisesrc=d={dur}:c=brown:r=48000,lowpass=f=140,volume=0.05"
 
 
-def build_animatic(project_dir: Path, out_name: str, ink_contrast: bool) -> Path:
+def build_animatic(project_dir: Path, out_name: str, ink_contrast: bool, aspect: str | None = None) -> Path:
     root = project_dir.resolve()
     index_path = root / "04_board" / "index.csv"
+    header_path = root / "04_board" / "index-header.json"
+    if aspect is None and header_path.exists():
+        aspect = json.loads(header_path.read_text(encoding="utf-8")).get("aspect") or "16:9"
+    aspect = aspect or "16:9"
     panels_dir = root / "05_panels"
     tmp_dir = root / "06_animatic" / "clips"
     tmp_dir.mkdir(parents=True, exist_ok=True)
@@ -119,7 +131,7 @@ def build_animatic(project_dir: Path, out_name: str, ink_contrast: bool) -> Path
         if not img_path.exists():
             raise FileNotFoundError(f"Missing panel image: {img_path}")
         clip_path = tmp_dir / f"{cut_id}.mp4"
-        vf = make_motion_filter(row.get("camera", ""), row.get("transition_out", ""), frames, ink_contrast)
+        vf = make_motion_filter(row.get("camera", ""), row.get("transition_out", ""), frames, ink_contrast, aspect)
         af = make_audio_filter(row.get("sfx", ""), row.get("ambience", ""), dur)
         run([
             "ffmpeg", "-y",

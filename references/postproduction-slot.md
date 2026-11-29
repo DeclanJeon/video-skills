@@ -16,6 +16,7 @@
 
 후반 총괄이 현재 [IntakeRequest](../video-postproduction-skills/postproduction/intake_models.py)와 [실제 intake 검증](../video-postproduction-skills/postproduction/intake.py)을 읽고 작품 입력으로 요청 파일을 작성한다.
 - 고정된 production Handoff, 불변 production snapshot, 실제 production model schema pin.
+- `audio_path` (`native` | `separate` | `hybrid`), `clip_audio_paths` (컷별 `native`/`separate`/`silent` 및 `has_speech`), `post_deferred_cues` (`MUS` 등 포스트 전담 큐 요약), `native` 클립 내장 오디오(`extracted_from_native`로 분리 추출)와 `hybrid`/`separate` 별도 stem의 구분 명세.
 - 편집 brief, 출력/branch/자막/음향/납품 profile, 유효한 편집 authority와 source 승인.
 - full original 요구 분모, 정확한 source/take/range/revision/hash, 필수 upstream 자산·별도 stem·권리 근거.
 - 실제 receiver, 조건부 결함의 인수·해소 계약, 요청한 master-only/editable 및 필수 variant/native/font 범위.
@@ -31,8 +32,8 @@
 2. `intake PROJECT.json --request REQUEST.json` → `validate PROJECT.json`: 현재 입력·승인·범위·전체 요구를 실제 검증한다. 재수령은 실제 IntakeRevision으로 과거 상태를 보존한다.
 3. `plan`: 명시한 EditProposal을 검사하고 승인 범위에서만 commit한다. 분야 지침은 포스트 entry가 연결한 파일을 읽고 변경안·관측을 후반 총괄에게 반환한다.
 4. `prepare` → `run` → `observe`: 명시 WorkOrder, 실제 지원 Craft, 실제 job/native readback/full decode/출력 핀을 대조한다. 예약·성공 메모·렌더 파일 존재와 현재 materialization/QA/채택을 구분한다.
-5. `review`: 정확한 최종 파일에 대한 PG-E/PG0–PG6, 전구간 시청·청취, coverage·조건부 결함·권리·현재 계보를 검증한다.
-6. `deliver`: current QA·receiver·권리·필수 main/variant/mix/stem/native/font와 bundle hashes를 다시 확인하고 로컬 no-clobber 납품을 수행한다. 외부 업로드·게시를 포함하지 않는다.
+5. `review`: 정확한 최종 파일에 대한 PG-E/PG0–PG6, 전구간 시청·청취, coverage·조건부 결함·권리·`CueSheet`(BGM/OST 라이선스·Content ID·크레딧·`timeline_digest`)·믹싱·어트리뷰션·현재 계보를 검증한다.
+6. `deliver`: current QA·receiver·권리·`CueSheet`·어트리뷰션·필수 main/variant/mix/stem/native/font와 bundle hashes를 다시 확인하고 로컬 no-clobber 납품을 수행한다. 외부 업로드·게시를 포함하지 않는다.
 
 기존 유효한 승인은 재사용하고 통상 단계 전환을 다시 묻지 않는다. 실제 도구 부재/미지원·누락 입력·필수 승인·현재 QA 실패에서만 해당 조치를 요청한다. unknown/live/이미 완료한 job은 process/files/journal 대조 없이 재실행하지 않는다.
 
@@ -42,4 +43,4 @@
 
 `technical_fixture`는 synthetic 기술·보고된 의미 계약 시험이며 실제 작품의 인간 시청/청취가 아니다. `reported_not_authenticated`도 보고서의 scope/hash 대조이지 발급자 진위 인증이 아니다. metadata/contact sheet·옛 QA를 현재 최종본의 전구간 검수로 바꾸지 않는다.
 
-필수 납품물·현재 QA·로컬 bundle까지 충족될 때만 오케스트레이터가 master_delivered로 판정한다. 누락되면 요청 목표=final master를 유지하고 실제 sources_ready/G5/intake/PG/delivery 중 막힌 위치를 보고한다. 임의 FFmpeg/legacy P7로 포스트 계약을 우회하지 않는다.
+필수 납품물·현재 QA·`CueSheet`/권리/믹싱/어트리뷰션·로컬 bundle까지 충족될 때만 오케스트레이터가 master_delivered로 판정한다. 누락되면 요청 목표=final master를 유지하고 실제 sources_ready/G5/intake/PG/delivery 중 막힌 위치를 보고한다. 임의 FFmpeg/legacy P7로 포스트 계약을 우회하지 않는다.

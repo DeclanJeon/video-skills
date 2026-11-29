@@ -22,7 +22,7 @@ sys.path[:0] = [str(ROOT / "video-preproduction-skills/scripts"),
 
 from cp2.ledger import Ledger
 from production.adapters import resolve_legacy
-from production.models import ContractError, Requirement
+from production.models import ContractError, Pin, Requirement
 from production.upstream import (
     Artifact, Asset, AssetUse, Board, CoverageEnvelope, Panel, Project, Shot, Speech,
     derive_asset_uses, derive_coverage, export_coverage,
@@ -131,3 +131,115 @@ def test_coverage_when_dialogue_crosses_two_cuts(tmp_path: Path) -> None:
     assert exported.origin is not None
     assert derive_coverage(tmp_path / exported.origin.path) == exported.requirements
     assert derive_asset_uses(tmp_path / exported.origin.path) == exported.asset_uses
+
+
+def test_phase_contract_and_post_slot_audio_boundaries() -> None:
+    phase_contract = (ROOT / "references/phase-contract.md").read_text(encoding="utf-8")
+    post_slot = (ROOT / "references/postproduction-slot.md").read_text(encoding="utf-8")
+    assert "음성/음악/SFX" not in phase_contract
+    assert "음성/SFX" in phase_contract
+    for token in ("audio_path", "post_deferred_cues", "voice_reference", "speech_video_reference", "suno-music"):
+        assert token in phase_contract
+    for token in ("audio_path", "clip_audio_paths", "post_deferred_cues", "CueSheet"):
+        assert token in post_slot
+
+
+def test_projection_preserves_voice_ref_and_defers_post_only_bgm(tmp_path: Path) -> None:
+    look = tmp_path / "LOOK-01.md"
+    look.write_text("# Synthetic look\n", encoding="utf-8")
+    voice_rights = tmp_path / "REF-CHR-01-voice-rights.md"
+    voice_rights.write_text("# Synthetic cleared voice rights\n", encoding="utf-8")
+    voice_ref = tmp_path / "REF-CHR-01-voice.wav"
+    voice_ref.write_bytes(b"RIFF-synthetic-voice-ref")
+    voice_review = tmp_path / "REF-CHR-01-voice-review.md"
+    voice_review.write_text("# Synthetic listening observation\n", encoding="utf-8")
+    sfx = tmp_path / "SFX-01.wav"
+    sfx.write_bytes(b"RIFF-synthetic-sfx")
+
+    ledger = Ledger.load(tmp_path)
+    ledger.register("LOOK-01", look, 1, [])
+    ledger.register("REF-CHR-01-voice-rights", voice_rights, 1, [])
+    ledger.register("REF-CHR-01-voice", voice_ref, 1, ["REF-CHR-01-voice-rights@v1"])
+    ledger.register("REF-CHR-01-voice-review", voice_review, 1, ["REF-CHR-01-voice@v1"])
+    ledger.register("SFX-01", sfx, 1, [])
+
+    look_pin = resolve_legacy(tmp_path / "ledger.json", "LOOK-01@v1")
+    sfx_pin = resolve_legacy(tmp_path / "ledger.json", "SFX-01@v1")
+    raw_ledger = json.loads((tmp_path / "ledger.json").read_text(encoding="utf-8"))
+    v_item = raw_ledger["artifacts"]["REF-CHR-01-voice"][-1]
+    voice_pin = Pin(
+        id="REF-CHR-01-voice",
+        version=str(v_item["version"]),
+        sha256=v_item["sha256"],
+        path=v_item["path"],
+    )
+
+    board = tmp_path / "04_board"
+    board.mkdir()
+    (board / "index-header.json").write_text(
+        json.dumps({
+            "LOOK": ["LOOK-01@v1"],
+            "runtime_s": 3,
+            "audio_path": "hybrid",
+            "hybrid_strategy": "cut_level",
+        }),
+        encoding="utf-8",
+    )
+    row = {
+        "cut": "S01-C01",
+        "t_start": "0",
+        "t_end": "3",
+        "panels": "S01-C01-P1",
+        "beats": "PLT@v1.B01",
+        "dialogue": "D001",
+        "dialogue_text": '{"D001":"여기야."}',
+        "look": "LOOK-01@v1",
+        "voice_ref": "REF-CHR-01-voice@v1",
+        "sfx": "SFX-01@v1",
+        "music": "MUS-01@v1",
+    }
+    with (board / "index.csv").open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(row))
+        writer.writeheader()
+        writer.writerow(row)
+
+    projection = Project(
+        shots=(
+            Shot(
+                id="S01-C01",
+                speech=(Speech(id="D001"),),
+                audio_cue_ids=("SFX-01",),
+                asset_ids=(look_pin.id, voice_pin.id, sfx_pin.id),
+                start_s=0.0,
+                end_s=3.0,
+            ),
+        ),
+        storyboard=Board(panels=(Panel(id="S01-C01-P1", shot_id="S01-C01", beat_ids=("PLT@v1.B01",)),)),
+        artifacts=(
+            Artifact(id="LOOK-01", type="look", status="approved", asset_ids=(look_pin.id,)),
+            Artifact(id="REF-CHR-01-voice", type="reference", status="approved", asset_ids=(voice_pin.id,)),
+        ),
+        asset_registry=tuple(
+            Asset(id=p.id, version=p.version, path=p.path, sha256=p.sha256, status="available")
+            for p in (look_pin, voice_pin, sfx_pin)
+        ),
+    )
+    origin = tmp_path / "production-input-v1.json"
+    origin.write_text(projection.model_dump_json(), encoding="utf-8")
+    source_map = tmp_path / "production-input-v1.source_map.json"
+    source_map.write_text(
+        json.dumps({
+            "audio_path": "hybrid",
+            "hybrid_strategy": "cut_level",
+            "post_deferred_cues": [{"id": "MUS-01", "use_stage": "post_only"}],
+        }),
+        encoding="utf-8",
+    )
+
+    coverage = export_coverage(origin)
+    req_ids = {r.id for r in coverage.requirements}
+    assert "cue:MUS-01" not in req_ids
+    assert {use.pin for use in derive_asset_uses(origin)} >= {look_pin, voice_pin}
+    assert json.loads(source_map.read_text(encoding="utf-8"))["post_deferred_cues"] == [
+        {"id": "MUS-01", "use_stage": "post_only"}
+    ]

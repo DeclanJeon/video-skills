@@ -1,11 +1,40 @@
 """Compare complete GEN packets with the canonical cut-level allocation."""
-from collections import Counter
+from collections import Counter, defaultdict
+from decimal import Decimal
 import re
 
+from cp2.ledger import Ledger
 from timeline_check import DIALOGUE, seconds
 
 
-def check_batch(board: list[dict], packets: list[dict], runtime: str) -> list[dict]:
+def _split_boundary_violation(parts: list[tuple[Decimal, Decimal, list[dict]]], base_cut: str) -> str | None:
+    """Return a PBG06 violation message if split segments divide a single line or lack a >=0.3s gap."""
+    seen_lines: set[str] = set()
+    part_windows: list[tuple[Decimal | None, Decimal | None]] = []
+    for offset, _end, segs in parts:
+        part_lines: set[str] = set()
+        first_speech: Decimal | None = None
+        last_speech: Decimal | None = None
+        for seg in segs:
+            lines = seg.get('dialogue') or []
+            if not lines:
+                continue
+            s0, s1 = (seconds(x) + offset for x in seg['t'])
+            first_speech = s0 if first_speech is None else min(first_speech, s0)
+            last_speech = s1 if last_speech is None else max(last_speech, s1)
+            for line in lines:
+                if line in seen_lines:
+                    return f'{base_cut}/{line}: dialogue ID split or duplicated across split segments'
+                part_lines.add(line)
+        seen_lines.update(part_lines)
+        part_windows.append((first_speech, last_speech))
+    for (_, prev_last), (next_first, _) in zip(part_windows, part_windows[1:]):
+        if prev_last is not None and next_first is not None and (next_first - prev_last) < Decimal('0.3'):
+            return f'{base_cut}: split boundary requires >= 0.3s non-speech gap between dialogue lines'
+    return None
+
+
+def check_batch(board: list[dict], packets: list[dict], runtime: str, *, project=None) -> list[dict]:
     findings = []
 
     def add(code, message):
@@ -18,6 +47,10 @@ def check_batch(board: list[dict], packets: list[dict], runtime: str) -> list[di
     cursor = seconds(0)
     seen = set()
     actual = []
+    has_split = False
+    global_line_packets: dict[str, set[str]] = defaultdict(set)
+    split_parts: dict[str, list[tuple[Decimal, Decimal, list[dict]]]] = defaultdict(list)
+
     for packet in packets:
         gen = packet['gen']
         offset = seconds(packet['global_offset_s'])
@@ -31,20 +64,101 @@ def check_batch(board: list[dict], packets: list[dict], runtime: str) -> list[di
             if left != local or not left < right <= span:
                 add('PBG02', f'{gen}/{shot["cut"]}: invalid local cut range')
             local = right
+            base_cut = shot.get('split_from') or shot['cut']
+            if shot.get('split_from'):
+                has_split = True
+                split_parts[base_cut].append((offset, right + offset, shot.get('segments', [])))
             dialogue = Counter(line for seg in shot['segments'] for line in seg.get('dialogue', []))
-            actual.append((shot['cut'], left + offset, right + offset, dialogue))
+            for line in dialogue:
+                global_line_packets[line].add(gen)
+            actual.append((base_cut, left + offset, right + offset, dialogue))
         if local != span:
             add('PBG02', f'{gen}: cuts do not reach GEN end')
         cursor = offset + span
     if cursor != duration:
         add('PBG01', f'batch ends at {cursor}, required {duration}')
+
     wanted = [(row['cut'], seconds(row['t_start']), seconds(row['t_end'])) for row in board]
-    if [item[:3] for item in actual] != wanted or len({item[0] for item in wanted}) != len(wanted):
-        add('PBG02', 'global cut IDs, order or intervals differ from board')
     allocations = {row['cut']: Counter(DIALOGUE.findall(row.get('dialogue', ''))) for row in board}
-    for cut, _, _, dialogue in actual:
-        if dialogue != allocations.get(cut):
-            add('PBG03', f'{cut}: dialogue allocation differs from board or contains duplicates')
+
+    if not has_split:
+        if [item[:3] for item in actual] != wanted or len({item[0] for item in wanted}) != len(wanted):
+            add('PBG02', 'global cut IDs, order or intervals differ from board')
+        for cut, _, _, dialogue in actual:
+            if dialogue != allocations.get(cut):
+                add('PBG03', f'{cut}: dialogue allocation differs from board or contains duplicates')
+    else:
+        grouped_intervals: dict[str, list[tuple[Decimal, Decimal]]] = defaultdict(list)
+        grouped_dialogue: dict[str, Counter] = defaultdict(Counter)
+        ordered_cuts: list[str] = []
+        for base_cut, g_start, g_end, dialogue in actual:
+            if not ordered_cuts or ordered_cuts[-1] != base_cut:
+                ordered_cuts.append(base_cut)
+            grouped_intervals[base_cut].append((g_start, g_end))
+            grouped_dialogue[base_cut].update(dialogue)
+        wanted_cuts = [item[0] for item in wanted]
+        if ordered_cuts != wanted_cuts or len(set(wanted_cuts)) != len(wanted_cuts):
+            add('PBG02', 'global cut IDs, order or intervals differ from board')
+        else:
+            for cut, w_start, w_end in wanted:
+                parts = grouped_intervals[cut]
+                contiguous = bool(parts) and parts[0][0] == w_start and parts[-1][1] == w_end and all(
+                    a[1] == b[0] for a, b in zip(parts, parts[1:])
+                )
+                if not contiguous:
+                    add('PBG02', f'{cut}: split intervals do not form a disjoint partition of board interval')
+                if grouped_dialogue[cut] != allocations.get(cut):
+                    add('PBG03', f'{cut}: split dialogue union differs from board or contains duplicates')
+
+    for line, gens in global_line_packets.items():
+        if len(gens) > 1:
+            add('PBG06', f'{line}: single dialogue line split across multiple GEN packets ({sorted(gens)})')
+    for base_cut, parts in split_parts.items():
+        if len(parts) > 1:
+            msg = _split_boundary_violation(parts, base_cut)
+            if msg:
+                add('PBG06', msg)
+
+    # PBG05: conditional cross-packet voice_references consistency check
+    voice_active = any(p.get('audio_path') in ('native', 'hybrid') for p in packets) and (
+        any(p.get('voice_references') for p in packets)
+        or any(
+            p.get('model_facts', {}).get('voice_reference', {}).get('supported') is True
+            or p.get('model_facts', {}).get('speech_video_reference', {}).get('supported') is True
+            for p in packets
+        )
+    )
+    if voice_active:
+        book = Ledger.load(project) if project is not None else None
+        baseline_refs: dict[str, tuple[str, str]] = {}
+        for packet in packets:
+            if packet.get('audio_path') not in ('native', 'hybrid'):
+                continue
+            vrefs = packet.get('voice_references') or {}
+            rul_pin = packet.get('voice_ref_exception_rul')
+            rul_ok = bool(
+                rul_pin
+                and re.fullmatch(r'RUL-[0-9]{2}@v[1-9][0-9]*', str(rul_pin))
+                and (book is None or (lambda rec: bool(rec and rec.get('status') == 'current'))(book.resolve(str(rul_pin))))
+            )
+            for shot in packet['shots']:
+                if shot.get('cut_audio_path') in ('separate', 'silent'):
+                    continue
+                for seg in shot.get('segments', []):
+                    if not seg.get('dialogue'):
+                        continue
+                    speakers = seg.get('speakers') or ([seg['speaker']] if seg.get('speaker') else [])
+                    for spk in speakers:
+                        entry = vrefs.get(spk)
+                        if not isinstance(entry, dict) or not entry.get('ref') or not entry.get('sha256'):
+                            add('PBG05', f'{packet["gen"]}/{spk}: missing voice_references entry')
+                            continue
+                        pair = (str(entry['ref']), str(entry['sha256']))
+                        if spk not in baseline_refs:
+                            baseline_refs[spk] = pair
+                        elif baseline_refs[spk] != pair and not rul_ok:
+                            add('PBG05', f'{packet["gen"]}/{spk}: voice_references mismatch across packets without approved RUL')
+
     for key, syntax in (('screenplay', r'SCR@v[1-9][0-9]*'), ('fixed_block_baseline', r'GEN-01@v[1-9][0-9]*')):
         pin = packets[0].get(key, '')
         if not re.fullmatch(syntax, pin) or any(p.get(key) != pin for p in packets):

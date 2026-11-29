@@ -20,16 +20,16 @@
 
 ## 2. 범위와 단계별 배정
 
-SND에 요청 범위(설계/텍스트-only 또는 실제 소스 확보), required 여부와 근거, 사용 목적을 기록한다. 용도는 `generation_input`(해당 영상 생성 요청이 실제 소비), `post_only`(편집 시 배치), `design_only`(설계 지시만)로 구분한다. 이는 보드에 새 필수 열을 만들지 않고 SND/사운드 레이어/소스 원장에 둔다. 모델이 native 오디오를 지원해도 스톡의 업로드/컨디셔닝 권한과 실제 모드 지원을 별도로 확인한다.
+SND에 요청 범위(설계/텍스트-only 또는 실제 소스 확보), required 여부와 근거, 사용 목적을 기록한다. 용도는 `generation_input`(해당 영상 생성 요청이 실제 소비), `post_only`(편집 시 배치), `design_only`(설계 지시만)로 구분한다. **모든 `MUS-nn`(BGM/OST) 큐는 전 경로에서 `use_stage = "post_only"`로 강제하며 `generation_input` 승격·업로드를 금지한다(`IX09`).** 프리프로덕션(P2)에서는 `AMB`/`SFX`/`VOC` 및 음성 참조(`REF-CHR-*-voice`/`REF-CHR-*-speech-video`/`REF-NAR-voice`) 중심으로 확보하고, `MUS`는 서사 기능·진입/퇴장·덕킹 의도 설계 및 후보 탐색까지만 수행한다(최종 BGM 선곡·다운로드·`suno-music`·권리/Content ID 확정·`CueSheet`·믹싱은 포스트 전담). 이는 보드에 새 필수 열을 만들지 않고 SND/사운드 레이어/소스 원장에 둔다. 모델이 native 오디오를 지원해도 스톡의 업로드/컨디셔닝 권한과 실제 모드 지원을 별도로 확인한다.
 
 | 시점 | 감독 배정과 완료 조건 | 아직 미확보일 때 |
 |---|---|---|
 | P2 | sound-designer가 큐 기능·금지·무음·용도·required/요청 범위를 설계하고 관련 자료처 탐색 시작 | 후보/미탐색/미확인으로 표시. 이미지 작업 등 독립 작업 진행 가능 |
 | P3 | sound-designer와 assistant-director가 컷별 작품 구간·소스 후보 길이/실측 여부·필요 source in/out·루프/J/L 의도를 합의 | 추정과 실제를 구분. 필요한 시간 근거가 없는 영향 컷만 보류/대안 제시 |
 | QA2 | sound design의 빠진 필수 큐·무음 근거·용도·시간 배정·탐색/확보 상태를 검수 | 설계 판정과 실제 확보 판정을 분리. 설계 PASS가 파일 확보 PASS 아님 |
-| P5/QA3 | 이미지·시트 관련 계약 유지 | 무관한 post_only BGM 미확보로 시각 작업을 막지 않음 |
-| P6/QA4 | 실제 생성 요청에 쓰는 generation_input 오디오의 현재 파일·핀·청취·권리·모드/선택 ref/승인 확인 | 해당 제출만 차단. post_only를 억지 업로드하거나 native 음향 입력이라고 가정하지 않음 |
-| 요청한 프리 납품/프로·포스트 인계 | 범위에 실제 소스 확보가 포함되면 required인 모든 큐의 현재 파일·기술 검사·최종 파일 청취·개별 권리/크레딧·전달 조건과 큐시트 검수 | director는 설계 완료와 확보 partial/blocked를 함께 보고; 필수 소스가 없는데 전체 프리 납품 완료라고 하지 않음 |
+| P5/QA3 | 이미지·시트 관련 계약 유지 | 무관한 `post_only` `MUS`(BGM) 설계/후보 상태로 시각 작업을 막지 않음 |
+| P6/QA4 | 실제 생성 요청에 쓰는 `generation_input` 오디오(`SFX`/`AMB`/유료 `AP-AUD` 승인 `VOC`/음성참조 `REF-CHR-*-voice`·`speech-video`·`REF-NAR-voice`)의 현재 파일·핀·청취·권리·모드/선택 ref/승인 확인 | 해당 제출만 차단. `MUS` 등 `post_only`를 `generation_input`으로 승격/업로드하지 않음(`IX09`) |
+| 요청한 프리 납품/프로·포스트 인계 | 범위에 실제 소스 확보가 포함되면 `generation_input`/프리 필수 `AMB`/`SFX`/`VOC`/음성참조 큐의 현재 파일·기술 검사·최종 파일 청취·개별 권리/크레딧·전달 조건과 `post_only` `MUS` 설계 인계(`post_deferred_cues`) 검수 | director는 설계 완료와 확보 partial/blocked를 함께 보고; 필수 `AMB`/`SFX`/`VOC`/음성참조 소스가 없는데 전체 프리 납품 완료라고 하지 않음 |
 
 이 표의 마지막 줄은 새 파이프라인/새 gate ID가 아니라 요청 종료점의 기존 납품 체크다. DLV의 기존 self_verdict는 complete/partial을 유지하며 blocked 사유는 missing_inputs/assumptions와 감독 응답에 기록한다. 새 enum이나 원장 상태를 만들지 않는다. production-qa가 현재 범위에 맞는 기존 QAR에 증거를 추가하고 감독이 DLV를 판정한다. 전체 경로 P6 인계에는 QAR-4, P2/P3의 직접 사운드 납품은 해당 범위의 QAR-2를 사용한다. 직접 호출의 tmp 규약과 원장 없는 범위는 기존 DES-01/감독 규칙을 따른다.
 
@@ -41,15 +41,15 @@ SND에 요청 범위(설계/텍스트-only 또는 실제 소스 확보), require
 
 | 기존 ID | 등록 대상과 consumes |
 |---|---|
-| AMB-nn / SFX-nn / MUS-nn | 설계 단계에는 해당 큐 계획 문서. 확보 후 다음 버전은 실제 선택 미디어 파일(예: MUS-01@v2); 개별 권리 증빙 REF 버전을 소비 |
-| REF-* | 기존 가변 tail 문법의 참조 파일을 재사용: REF-MUS-01-rights는 항목별 약관/인증서/크레딧/범위 증빙, REF-MUS-01-review는 정확한 미디어 핀·SHA와 기술/실제 청취 관측을 기록하고 그 MUS 버전을 소비 |
+| AMB-nn / SFX-nn / MUS-nn | 설계 단계에는 해당 큐 계획 문서. `AMB`/`SFX` 확보 후 다음 버전은 실제 선택 미디어 파일; `MUS-nn`은 전 경로 `use_stage="post_only"` 설계/후보 핀으로 유지하며 최종 선곡·다운로드·`CueSheet`는 포스트에서 확정 |
+| REF-* | 기존 가변 tail 문법의 참조 파일을 재사용: `REF-MUS-01-rights`·`REF-CHR-01-voice-rights`는 항목별 약관/상업·AI 컨디셔닝·클론 동의/크레딧/범위 증빙(`rights_status="cleared"`), `REF-CHR-01-voice`/`REF-CHR-01-speech-video`/`REF-NAR-voice`는 클린 드라이 음성(5–15s WAV/FLAC) 또는 발화 영상(MP4) 참조 자산, `REF-*-review`는 정확한 미디어 핀·SHA와 사람 귀 실청취 관측을 기록하고 그 미디어를 소비 |
 | REF-SOUND-SOURCES / REF-SOUND-SEARCH | 기존 소스 원장 CSV / 검색 기록 CSV를 등록. 소스 원장은 선택된 큐 미디어·권리·리뷰 버전들을 소비. 검색 기록은 탐색 관측이며 권리 승인 아님 |
 | SND | 현재 큐/소스 원장·권리·리뷰 핀을 소비하고 요청한 설계/확보 완료를 별도 기록 |
 | CNT → STB → VPR / QAR | 실제 사용한 SND/큐/사운드 레이어 버전만 소비. QAR은 검수 대상 핀과 증거를 소비하며 미디어가 자신을 검수한 QAR/리뷰를 역으로 소비하지 않음 |
 
 REF의 확장은 이미 파서가 받는 참조 파일 용도이며 이미지가 아닌 파일을 이미지 기준으로 자동 전송/검수하라는 뜻이 아니다. 바이너리 MUS/AMB/SFX에 Markdown anchor를 붙이지 않는다. 컷별 source 구간/용도는 SND/CNT와 소스 원장의 cue 행에 연결한다. 같은 파일을 여러 큐가 쓰면 같은 원본 path/hash를 가리킬 수 있지만 큐별 사용 구간은 구별한다.
 
-등록 순서는 rights REF → 미디어 AMB/SFX/MUS → review REF → 소스 원장 REF → SND → 실제 소비 CNT/STB/VPR/QAR다. 권리 버전 변경으로 기존 미디어가 stale이면 바이트가 같아도 새 권리 핀을 소비하는 미디어 다음 버전을 먼저 등록하고, 그 현재 미디어를 소비하는 리뷰 다음 버전을 등록한다. 리뷰 버전 변경은 원장/SND/소비자만 stale로 만들며 미디어가 리뷰를 역소비하지 않는다. review는 관측 보고서이지 프로그램이 청취 진실/법적 허가를 인증하는 서명이 아니다. 이 순서로 cycle을 피하고 미디어/권리 변경 시 현재 리뷰/사용자들이 stale이 된다. 단순 계획 ID가 current로 등록되어 있다는 사실은 실제 파일 확보가 아니다.
+등록 순서는 rights REF → 미디어 `AMB`/`SFX`/`VOC`/`REF-CHR-*-voice`·`speech-video`·`REF-NAR-voice` → review REF → 소스 원장 REF → SND → 실제 소비 CNT/STB/VPR/QAR다. (무단 음성 클론 및 무단 정지화면+오디오 MP4 래핑 우회는 금지하며 사용자 명시 승인 + `AP-AUD` + `REF-*-rights` 확보 시에만 예외 허용.) 권리 버전 변경으로 기존 미디어가 stale이면 바이트가 같아도 새 권리 핀을 소비하는 미디어 다음 버전을 먼저 등록하고, 그 현재 미디어를 소비하는 리뷰 다음 버전을 등록한다. 리뷰 버전 변경은 원장/SND/소비자만 stale로 만들며 미디어가 리뷰를 역소비하지 않는다. review는 관측 보고서이지 프로그램이 청취 진실/법적 허가를 인증하는 서명이 아니다. 이 순서로 cycle을 피하고 미디어/권리 변경 시 현재 리뷰/사용자들이 stale이 된다. 단순 계획 ID가 current로 등록되어 있다는 사실은 실제 파일 확보가 아니다.
 
 **기계 검사의 범위:** index_lint는 보드에서 직접 참조한 현재 큐 파일의 존재·해시·버전/상태를 검사한다. 모든 consumes 파일을 재귀적으로 검증하거나 권리/청취의 진실을 인증하지 않는다. production-qa는 소스 원장의 각 핀 및 증빙/리뷰의 현재 바이트를 원장과 대조해야 한다. 실제 재생/청취와 intended use 권리 판정은 별도 판단 검사다. 새로 만든 CSV 양식 자체는 runtime gate가 아니다.
 
@@ -63,7 +63,7 @@ REF의 확장은 이미 파서가 받는 참조 파일 용도이며 이미지가
 
 - 미디어·권리·리뷰/원장 버전 변경: 기존 consumes의 stale 전파 및 관련 보드 index_lint를 실행하고 바뀐 파일/구간을 다시 검수한다.
 - 실제 대사/컨디셔닝 타이밍이 바뀌면 assistant-director는 자기 소유의 CNT·컷/발화 구간만 보정하고 영향 큐/대사를 감독에게 보고한다. 감독이 APR은 sound-designer, VPR/사이드카/GEN 배치는 video-prompt-engineer에게 재배정한 뒤 timeline_check·관련 prompt/batch 검사·QA4를 재실행한다. 조연출은 다른 부서의 APR/VPR을 직접 쓰지 않는다.
-- post_only BGM 교체가 영상/이미지 의미·타이밍을 바꾸지 않으면 음향 사용·권리·인계만 다시 본다. 해당 이미지를 자동 재생성하지 않는다. 기존 그래프가 넓게 stale을 전파하면 필요한 현재 핀을 다시 등록/검수하되, 바이트/의미가 유지된 이미지를 '새로 생성했다'고 하지 않는다.
+- `post_only` `MUS`(BGM) 설계/후보 교체가 영상/이미지 의미·타이밍을 바꾸지 않으면 포스트 인계(`post_deferred_cues`) 메타데이터만 갱신한다. 해당 이미지를 자동 재생성하지 않는다. 기존 그래프가 넓게 stale을 전파하면 필요한 현재 핀을 다시 등록/검수하되, 바이트/의미가 유지된 이미지를 '새로 생성했다'고 하지 않는다.
 - 프로가 이미 시작됐다면 오케스트레이터가 scope/invalidate/revalidate를 판단한다. 초기화로 원격 job/unknown 기록을 지우지 않는다.
 
 ## 5. QA 판정 계약

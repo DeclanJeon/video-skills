@@ -4,9 +4,9 @@
 
 ## policy
 
-audio_path / 근거 / 무음·음악·권리 / 요청 범위(설계·텍스트-only·실제 소스 확보)
+audio_path (`native` | `separate` | `hybrid` + `hybrid_strategy`: `sfx_native` | `cut_level`) / `model_facts` 근거 / 무음·BGM 포스트 전담(`MUS`는 전 경로 `post_only`, 영상 생성 입력 금지) / 권리·음성 참조(`REF-CHR-*-voice`, `REF-CHR-*-speech-video`, `REF-NAR-voice`) / 요청 범위(설계·텍스트-only·실제 소스 확보)
 
-단계별 준비/등록/영향 판단은 [사운드 통합 정본](../../docs/design/11-sound-sourcing-integration.md)을 따른다. 설계 current와 실제 확보/권리/최종 청취 ready는 다르다.
+단계별 준비/등록/영향 판단은 [사운드 통합 정본](../../docs/design/11-sound-sourcing-integration.md)을 따른다. 설계 current와 실제 확보/권리/최종 청취 ready는 다르다. 유료 TTS·음성 클론은 `AP-AUD` 승인 및 `REF-*-rights` 동의 핀 선행 필수.
 
 ## speech-rate
 
@@ -19,7 +19,7 @@ VOC / AMB / SFX / MUS / 컷·대사·시간·공간
 | cue_id·cue_ref | use_stage | required·근거 | 컷·대사 | 작품 사용 구간(초) | source in/out·실측/추정 길이(초) | 기능·감정·질감 | 루프·끝맺음 | 전경/배경·거리 | 대사 회피·덕킹/J/L 의도 | 금지·무음 사유 |
 |---|---|---|---|---|---|---|---|---|---|---|
 
-use_stage: generation_input / post_only / design_only. rights_ref·review_ref 및 소스 원장의 현재 등록 핀도 기록한다. generation_input만 해당 제출의 실제 오디오 입력이며 post_only는 후반 배치 의도다.
+use_stage: `generation_input` / `post_only` / `design_only`. **`MUS-nn`(BGM/OST) 큐는 전 경로에서 `use_stage = "post_only"`로 강제하며 `generation_input` 승격·업로드를 금지한다(`IX09`).** `rights_ref`·`review_ref` 및 소스 원장의 현재 등록 핀도 기록한다(`REF-CHR-*-voice`/`REF-CHR-*-speech-video`/`REF-NAR-voice` 포함, 등록 순서 `rights -> media -> review`). `generation_input`만 해당 제출의 실제 오디오 입력이며 `post_only`는 포스트프로덕션 배치·최종 선곡·`CueSheet`·믹싱 대상이다.
 
 ## 탐색·후보 비교
 

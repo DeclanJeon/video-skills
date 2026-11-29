@@ -15,7 +15,7 @@ disable-model-invocation: true
 
 ## 절차
 
-[영상 명세](../docs/design/07-video-prompt-spec.md)의 8블록으로 컷과 비트를 기술한다. 각 대사는 현재 SCR 원문을 인용하고 화자·위치·전달을 분리한다. GEN 로컬 시간과 전역 오프셋을 분리하고 경계에서 컷·대사 유실을 막는다. 공통 해시를 원장에 핀하고 `prompt_batch_check.py`로 전체 배정을 대조한다.
+[영상 명세](../docs/design/07-video-prompt-spec.md)의 8블록으로 컷과 비트를 기술한다. 각 대사는 현재 SCR 원문을 인용하고 화자·위치·전달을 분리한다. `audio_path`(`native`/`separate`/`hybrid`, `hybrid_strategy`)별로 B6를 작성하며 전 경로 B1–B8에서 BGM/OST 생성 지시를 금지한다(`L21`, `diegetic` 예외만 사이드카 `diegetic_music` + `"no background score/BGM"` 병기). `onscreen: false` 세그먼트는 한/영 억제 문구(`L4`), 명시적 `cut_audio_path == "silent"` 컷은 4중 `SILENT` 선언(`L15`)을 지키고, `native`/`hybrid` 발화 컷은 사이드카 `voice_references`를 전 패킷 동일 해시로 결속한다(`L22`, `PBG05`). GEN 로컬 시간과 전역 오프셋을 분리하고 분할 시에는 사이드카 `split_from`으로 원컷 `Snn-Cnn`을 가리키되 진행 중인 `Dnnn` 대사 중간 절단을 금지한다(`PBG06`). 공통 해시를 원장에 핀하고 `prompt_batch_check.py`로 전체 배정을 대조한다.
 
 액션 구간의 B5는 [액션 연출 계약](../docs/design/12-action-direction-contract.md) §7 블록 형식(블록당 카메라 1개·사건 동사 1–2개·결과 상태)으로 압축하고, 길게 쓰는 것은 불변 규칙에 한정한다.
 
@@ -35,7 +35,7 @@ GEN 계획, VPR 텍스트, map, batch와 미확인 목록. [아티팩트 계약]
 
 ### 실행 안전
 
-현재 컷에 필요한 참조와 오디오 경로만 고정한다. 모델 적합성이 불확실하고 실패 범위가 큰 항목만 제작 인계에 시험 대상으로 남긴다. [실행 안전 계약](../docs/design/13-execution-safety-contract.md)의 해당 게이트를 적용한다.
+현재 컷에 필요한 참조(`voice_references`, `mode_reference_caps` 포함)와 오디오 경로만 고정한다. 모델 적합성이 불확실(`pilot_required`)하고 실패 범위가 큰 항목만 제작 인계에 시험 대상으로 남긴다. [실행 안전 계약](../docs/design/13-execution-safety-contract.md)의 해당 게이트를 적용한다.
 
 ## 납품
 

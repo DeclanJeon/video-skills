@@ -14,7 +14,7 @@
 | R1 | `performance-director` | DNT 블로킹 콘셉트의 상세 동선, 하위 구간(`.bn`)별 감정 목표·얼굴·호흡·시선·몸·대사 전달·청자 반응 | 무엇을 보여줄지(연기)가 어떻게 찍을지(카메라)를 정한다 |
 | R2 | `cinematographer` | 사이즈·앵글·렌즈·심도·구도·무빙·전환, `CAM-nn` | 연기의 가독성을 확보하는 화면 |
 | R3 | `lighting-director` | `LGT-nn`, `LOOK-nn`, 컷별 조명 메모 | 카메라 위치가 정해져야 키/역광 방향이 정해진다 |
-| R4 | `sound-designer` | 컷별 VOC·AMB·SFX·MUS, 화면 밖 소리 방향, 무음 구간 | 대사 배치·화면 방향이 정해진 뒤 |
+| R4 | `sound-designer` | 컷별 `VOC`·`AMB`·`SFX` 및 `MUS`(`post_only` 서사 기능·진입/퇴장·덕킹 의도), 화면 밖 소리 방향, 무음 구간 | 대사 배치·화면 방향이 정해진 뒤 |
 | R5 | `vfx-supervisor` | VFX 필요 여부·레이어 | 대부분 N/A, 마지막에 빠르게 |
 | R6 | `film-editor` | 컷 포인트·전환·오버랩(J/L컷)·리듬, GEN 경계 제안 | 전체 레이어를 보고 리듬 판단 |
 | R7 | `assistant-director` | 충돌 목록 정리 → 감독 판정 요청, 시간표 재검증 | 마감 |
@@ -49,7 +49,7 @@ RUL-03:
   - .b4 14.5–18.0 몸의 증거 (intensity 2): 오른손 등을 들어 오빠 쪽으로 내밂(PRP none, 화상 자국이 보이게); 시선은 손이 아니라 오빠 얼굴; D006·D007 느리게, 사이 흡기
 - camera (CAM-02): 50mm 상당, 가슴 위, CHR-02 화면 중앙 오른쪽, 전경 CHR-01 어깨·뒤통수 화면 왼쪽 아래 1/5, 거의 고정 + 미세 핸드헬드, .b4부터 감지 불가 수준의 푸시인; 금지: 궤도·크레인·빠른 푸시
 - lighting (LGT-01/LOOK-01): 형광등 톱라이트, 가로등 주황 림이 화면 왼쪽 깊은 곳에서 CHR-02 왼뺨(화면 기준 왼쪽)에
-- sound: VOC-02; AMB-01 (형광등 웅웅·보일러 쉭); SFX none; MUS none
+- sound: VOC-02; AMB-01 (형광등 웅웅·보일러 쉭); SFX none; MUS none (`post_only` BGM 별도 인계 시에만 `MUS-nn(post_only)` 표기)
 - vfx: none(realistic drama)
 - edit: in hardcut / out hardcut; D008 끝 뒤 1.0s 정지 후 컷
 - continuity: CTY.axis-01 (CHR-01 화면 좌/CHR-02 화면 우), CTY.dist-01 (계산대 사이 약 1.2m)
@@ -90,7 +90,7 @@ CTY 양식의 `## Snn-Cnn`을 실제 컷 ID로 바꾸고 컷마다 아래 여섯
 | 거리·위치 | `dist-01`: 계산대를 사이에 두고 약 1.2m | AD |
 | 의상 상태 전이 | `WRD-02a` 전 컷 유지 | AD ← costume |
 | 소품 소유 | 두 사람 모두 손에 든 것 없음, 계산대 위 장부(`PRP-01`)는 닫힌 상태 유지 | AD ← production-designer |
-| 신체 상태 전이 | CHR-02 목소리·눈: C02.b4 갈라짐·눈시울 붉어짐 → C04 무너짐 | AD ← performance |
+| 신체 상태 전이 | CHR-02 목소리·눈: C02.b4 갈라짐·눈시울 붉어짐 → C04 무너짐 (전 컷 동일 `REF-CHR-02-voice` 음색 결속 유지, P6 분할 시 `Dnnn` 무발화 경계 보호) | AD ← performance, sound |
 | 빛 연속 | LGT-01 전 컷, 시간 경과 없음 | AD ← lighting |
 
 ## 5. 경량 회의 모드

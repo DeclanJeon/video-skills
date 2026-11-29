@@ -18,7 +18,7 @@
 
 ### 사운드 사용
 
-사운드 정본/현재 소스는 SND·소스 원장에 둔다. 여기에는 컷의 사용 결정만 연결한다. [사운드 통합](../../docs/design/11-sound-sourcing-integration.md)에 따른다.
+사운드 정본/현재 소스는 SND·소스 원장에 둔다. 여기에는 컷의 사용 결정(`cut_audio_path`: `native` | `separate` | `silent`, `has_speech`)과 음성 참조(`REF-CHR-*-voice`/`speech-video`/`REF-NAR-voice`)만 연결한다. `MUS-nn`(BGM/OST)은 전 경로 `use_stage="post_only"`로 표기한다. 한 컷을 분할 생성할 때는 대사(`Dnnn`) 중간 절단을 금지하고 무발화 틈(`>= 0.3s`) 경계에서만 나누며(사이드카 `split_from`), [사운드 통합](../../docs/design/11-sound-sourcing-integration.md)에 따른다.
 
 | cue_ref·SND 핀 | use_stage·required | 작품 in/out(초) | source in/out(초) | 실측 길이 또는 추정/미확인 | 루프/J/L·덕킹 의도 | 권리·리뷰 핀 | 미해결·영향 범위 |
 |---|---|---|---|---|---|---|---|

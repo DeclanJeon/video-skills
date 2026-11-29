@@ -21,22 +21,22 @@
 | `SET-nn` | 세트/건물 | production-designer | P2 | — |
 | `ENV-nn` | 환경(시간대·날씨·계절) | production-designer | P2 | — |
 | `PRP-nn` | 소품/도구 | production-designer | P2 | `#state-a` |
-| `SND` | 사운드 바이블·큐 사용/확보 상태 | sound-designer | P2–납품 | `VOC-nn`, `AMB-nn`, `SFX-nn`, `MUS-nn`; 현재 소스·권리·리뷰 핀 |
+| `SND` | 사운드 바이블·큐 사용/확보 상태 | sound-designer | P2–납품 | `VOC-nn`, `AMB-nn`, `SFX-nn`, `MUS-nn`(`post_only`); 현재 소스·권리·리뷰 핀 |
 | `DNT` | 연출 노트 | production-director | P3 전 | `#Snn` 씬별 5항목 |
 | `CNT` | 콘티 | assistant-director + 부서 | P3 | `Snn-Cnn` 컷, `Snn-Cnn.bn` 하위 구간, `CAM-nn`, `LGT-nn`, `LOOK-nn`, `VFX-nn`, `CTY` 연속성 원장 |
 | `STB` | 스토리보드 + 인덱스 | storyboard-artist | P4 | `Snn-Cnn-Pn` 패널 |
 | `IMG-*` | 이미지 프롬프트 | image-prompt-engineer | P5 | `IMG-REF-CHR-01-front`, `IMG-Snn-Cnn-Pn` |
-| `REF-*` | 기준 이미지 및 소스 참조/증빙 파일 | (작성/실행 결과) | 해당 단계 | 기존 tail 문법 재사용; 예: REF-MUS-01-rights/review, REF-SOUND-SOURCES/SEARCH. 이미지가 아닌 증빙을 이미지 입력으로 자동 전송하지 않음 |
+| `REF-*` | 기준 이미지 및 소스 참조/증빙 파일 | (작성/실행 결과) | 해당 단계 | 기존 tail 문법 재사용; 예: `REF-CHR-01-voice`/`speech-video`, `REF-NAR-voice`, `REF-*-rights`/`review`, `REF-SOUND-SOURCES/SEARCH`. 이미지가 아닌 증빙·오디오를 이미지 입력으로 자동 전송하지 않음 |
 | `SHT-nn` | 스토리보드 시트 이미지 | storyboard-artist | P5 | — |
 | `GEN-nn` | 생성 작업 묶음 | video-prompt-engineer | P6 | 포함 컷 목록 |
 | `VPR-nn` | 영상 프롬프트 (GEN과 1:1, 재시도 시 버전 증가) | video-prompt-engineer | P6 | 8블록 |
-| `APR-nn` | 오디오 프롬프트 (separate 오디오 경로일 때만) | sound-designer | P6 | `#voice-Dnnn`, `#sfx`, `#music` |
+| `APR-nn` | 오디오 프롬프트 (`separate`/`hybrid` 별도 음성·SFX 경로일 때만, BGM 금지) | sound-designer | P6 | `#voice-Dnnn`, `#sfx` |
 | `TAK-nn-tk` | 테이크 파일 | (실행 결과) | 생성 | `tk` 테이크 번호 |
 | `EDL` | 편집 결정 목록 | film-editor | P7 | — |
 | `RUL-nn` | 감독 판정 기록 | production-director | 전 단계 | — |
 | `CALL-…` / `DLV` | 콜시트 / 납품 패킷 ([01 §4](01-pipeline-and-gates.md#4-콜시트와-납품-패킷)) | director / 크루 | 전 단계 | 원장에만 보관, 산출물 아님 |
 
-**대본과 각본.** v2에서 `SCR`(각본)이 정본이다: 씬헤딩·지문·대사·화자·전달 지시가 모두 들어간다. "대본"(대사·내레이션만 모은 낭독용 원고)은 `SCR`에서 `D` 항목만 추출한 **파생 보기**이며 따로 편집하지 않는다. 내레이션도 화자 `NAR`의 `D` 항목이다.
+**대본과 각본.** v2에서 `SCR`(각본)이 정본이다: 씬헤딩·지문·대사·화자·전달 지시가 모두 들어간다. "대본"(대사·내레이션만 모은 낭독용 원고)은 `SCR`에서 `D` 항목만 추출한 **파생 보기**이며 따로 편집하지 않는다. 내레이션도 화자 `NAR`의 `D` 항목이며 오프스크린 내레이터 음성 참조 `REF-NAR-voice`를 허용한다.
 
 ## 2. ID 문법
 
@@ -86,7 +86,9 @@ v1 결정 승계: 프로젝트 산출물은 스킬 저장소 밖에 저장하고
 ```json
 {"BRF": "BRF@v1", "BMK": ["BMK-01@v1", "BMK-02@v1"], "BOR": "BOR@v1", "SYN": "SYN@v2", "PLT": "PLT@v2",
  "SCR": "SCR@v3", "DNT": "DNT@v1", "WLD": "WLD@v1", "SND": "SND@v2", "LOOK": ["LOOK-01@v1"],
- "QAR": ["QAR-1@v2", "QAR-2@v1"], "runtime_s": 38.0, "aspect": "20:9", "fps": 24, "audio_path": "native"}
+ "QAR": ["QAR-1@v2", "QAR-2@v1"], "runtime_s": 38.0, "aspect": "20:9", "fps": 24,
+ "audio_path": "native | separate | hybrid", "hybrid_strategy": "sfx_native | cut_level (audio_path==hybrid 시 필수)",
+ "model_facts_ref": "<선택: model-facts/<model-id>.json 경로>"}
 ```
 
 ### 4.2 컷 행
@@ -108,7 +110,8 @@ v1 결정 승계: 프로젝트 산출물은 스킬 저장소 밖에 저장하고
 | `lighting` / `look` | ● | 조명/룩 | `LGT-01` / `LOOK-01` |
 | `performance` | ● | 연기 레이어 앵커 | `CNT@v3#S01-C02.perf` |
 | `voice` | ● (대사 있을 때) | 목소리 | `VOC-02` |
-| `ambience` / `sfx` / `music` | ● | 사운드 또는 `none(이유)` | `AMB-01` / `none(SND rule: no SFX)` / `none(SND rule: no BGM)` |
+| `voice_ref` | ○ (`model_facts` 지원 시 ●) | 물리 음성·발화영상 참조 핀 | `REF-CHR-02-voice@v1` / `REF-CHR-02-speech-video@v1` / `REF-NAR-voice@v1` / `none(이유)` |
+| `ambience` / `sfx` / `music` | ● | 사운드 또는 `none(이유)` (`MUS`는 전 경로 `post_only`) | `AMB-01` / `SFX-01` / `MUS-01@v1(post_only)` 또는 `none(SND rule: no BGM)` |
 | `vfx` | ● | VFX 또는 `none(이유)` | `none(realistic drama)` |
 | `transition_in` / `transition_out` | ● | 전환 | `hardcut` / `hardcut` |
 | `continuity` | ● | 연속성 원장 항목 | `CTY.axis-01;CTY.dist-01` |
@@ -117,7 +120,7 @@ v1 결정 승계: 프로젝트 산출물은 스킬 저장소 밖에 저장하고
 | `panels` | ● | 패널 ID | `S01-C02-P1;P2;P3` |
 | `scene_note` | ● | 연출 노트 | `DNT@v1#S01` |
 | `sheet` | P5 | 시트 이미지 | `SHT-01#cell-05` |
-| `audio_prompt` | P6 (separate) | 오디오 프롬프트 | `APR-01#voice-D002` |
+| `audio_prompt` | P6 (`separate`/`hybrid`) | 오디오 프롬프트 | `APR-01#voice-D002` |
 | `adopted_take` | QA5 | 채택 테이크와 구간(GEN 로컬 초) | `TAK-01-2@5.0-28.5` |
 
 **기계 판독 계약.** 보드의 아티팩트 참조에는 버전 핀을 붙이고, 대사 원문 비교용 `dialogue_text` 열을 둔다. 보드 생성 전 바이블 점검은 대상 목록 파일을 사용한다. 정확한 입력과 로케이터는 [인덱스 검사 규약](../../production-ledger/references/ledger-schema.md#단계별-인덱스-검사)에 따른다.
@@ -128,7 +131,7 @@ v1 결정 승계: 프로젝트 산출물은 스킬 저장소 밖에 저장하고
 
 ### 4.3 사운드 소스·큐 사용 연결
 
-[DES-11 §3–5](11-sound-sourcing-integration.md#3-파일과-증빙을-기존-id원장에-등록)가 등록 순서/판정의 정본이다. 기존 ambience/sfx/music의 AMB/SFX/MUS 버전 핀을 사용하고 새 필수 보드 열은 만들지 않는다. 계획 문서 버전과 실제 선택 미디어 버전은 소스 원장의 cue_ref·local_path·sha256 및 use_stage로 구별한다. 바이너리 미디어에 Markdown anchor를 붙이지 않는다. source in/out·실측 길이·작품 시간·루프/J/L/덕킹 의도는 SND와 CNT의 기존 sound.cues에 연결한다.
+[DES-11 §3–5](11-sound-sourcing-integration.md#3-파일과-증빙을-기존-id원장에-등록)가 등록 순서/판정의 정본이다. 기존 `ambience`/`sfx`/`music`의 `AMB`/`SFX`/`MUS` 버전 핀과 선택 열 `voice_ref`(`REF-CHR-*-voice`/`REF-CHR-*-speech-video`/`REF-NAR-voice`)를 사용하고 `index.csv` 원컷(`Snn-Cnn`) 문법은 유지한다(분할 생성은 사이드카 `split_from` 사용). `MUS-nn`은 전 경로 `use_stage="post_only"`로 강제(`IX09`)하고, `IX08`(`audio_path` enum 및 `hybrid_strategy` 정합)·`IX10`(`model_facts` 지원 시 `voice_ref` 검사)·`IX11`(`prompt` 단계 `model_facts_ref` 모순 검사)을 적용한다. 계획 문서 버전과 실제 선택 미디어 버전은 소스 원장의 `cue_ref`·`local_path`·`sha256` 및 `use_stage`로 구별한다. 바이너리 미디어에 Markdown anchor를 붙이지 않는다. source in/out·실측 길이·작품 시간·루프/J/L/덕킹 의도는 SND와 CNT의 기존 sound.cues에 연결한다.
 
 rights REF → 실제 미디어 → review REF → 소스 원장 REF → SND → 실제 소비자 순서로 등록한다. 원장/파일 존재만으로 rights나 청취가 확인되는 것은 아니다. 직접 참조 파일 외의 증빙/리뷰 해시는 별도로 대조하고 source/rights/review 바뀜을 기존 consumes로 전파한다. 납품에는 실제 파일과 큐시트·출처/크레딧·권리/청취 근거·전달 허가 및 미해결 항목을 묶는다.
 

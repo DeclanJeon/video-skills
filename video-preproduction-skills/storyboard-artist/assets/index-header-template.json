@@ -14,5 +14,7 @@
   "runtime_s": null,
   "aspect": null,
   "fps": null,
-  "audio_path": null
+  "audio_path": null,
+  "hybrid_strategy": null,
+  "model_facts_ref": null
 }

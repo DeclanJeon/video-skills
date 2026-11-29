@@ -10,16 +10,20 @@ import re
 
 from cp2.ids import RefError, parse_cut, parse_ref
 from cp2.ledger import Ledger, artifact_key
+from cp2.model_facts import audio_gate
 from timeline_check import DIALOGUE, LCUT
 
 STAGES = ('bible', 'board', 'sheet', 'prompt')
+AUDIO_PATHS = ('native', 'separate', 'hybrid')
+HYBRID_STRATEGIES = ('sfx_native', 'cut_level')
 HEADER_SINGLE = 'BRF BOR SYN PLT SCR DNT WLD SND'.split()
 REF_FIELDS = dict(beats='PLT', scene='SCR', speakers_onscreen='CHR', speakers_offscreen='CHR',
                   characters_visible='CHR', wardrobe='WRD', location='LOC SET ENV', props='PRP',
                   camera='CAM', lighting='LGT', look='LOOK', performance='CNT', voice='VOC',
-                  ambience='AMB', sfx='SFX', music='MUS', vfx='VFX', continuity='CTY CNT',
-                  scene_note='DNT', world_rules='WLD', sheet='SHT', audio_prompt='APR', gen='GEN')
-REQUIRED = (set(REF_FIELDS) - {'world_rules', 'sheet', 'audio_prompt', 'gen'}) | {
+                  voice_ref='REF', ambience='AMB', sfx='SFX', music='MUS', vfx='VFX',
+                  continuity='CTY CNT', scene_note='DNT', world_rules='WLD', sheet='SHT',
+                  audio_prompt='APR', gen='GEN')
+REQUIRED = (set(REF_FIELDS) - {'world_rules', 'sheet', 'audio_prompt', 'gen', 'voice_ref'}) | {
     'cut', 't_start', 't_end', 'dialogue', 'transition_in', 'transition_out', 'panels'}
 LINES = re.compile(r'^\s*(?:-\s+)?(D[0-9]{3}):[ \t]*(.+?)\s*$', re.M)
 
@@ -112,12 +116,15 @@ def lint_project(project: Path, stage: str) -> list[dict]:
     if not isinstance(header, dict):
         raise ValueError('index header must be a JSON object')
     script = None
+    snd_text = None
     for key in HEADER_SINGLE:
         value = header.get(key)
         if isinstance(value, str) and value.strip():
             text = resolve(value, key, key)
             if key == 'SCR':
                 script = text
+            elif key == 'SND':
+                snd_text = text
         else:
             add('IX07', key, 'missing header reference')
     for key in ('LOOK', 'BMK', 'QAR'):
@@ -131,6 +138,59 @@ def lint_project(project: Path, stage: str) -> list[dict]:
     for key in ('runtime_s', 'aspect', 'fps', 'audio_path'):
         if not header.get(key):
             add('IX07', key, 'missing header field')
+    audio_path = header.get('audio_path')
+    hybrid_strategy = header.get('hybrid_strategy')
+    if audio_path and audio_path not in AUDIO_PATHS:
+        add('IX08', 'audio_path', f'invalid audio_path: {audio_path}')
+    elif audio_path == 'hybrid' and hybrid_strategy not in HYBRID_STRATEGIES:
+        add('IX08', 'hybrid_strategy', 'hybrid audio_path requires hybrid_strategy (sfx_native or cut_level)')
+    elif audio_path != 'hybrid' and hybrid_strategy:
+        add('IX08', 'hybrid_strategy', 'hybrid_strategy is only allowed when audio_path is hybrid')
+
+    model_facts = None
+    if isinstance(header.get('model_facts'), dict):
+        model_facts = header['model_facts']
+    elif isinstance(header.get('model_facts_ref'), str) and header['model_facts_ref'].strip():
+        mf_path = (book.root / header['model_facts_ref']).resolve()
+        if mf_path.is_relative_to(book.root) and mf_path.is_file():
+            try:
+                loaded_mf = json.loads(mf_path.read_text(encoding='utf-8'))
+                if isinstance(loaded_mf, dict):
+                    model_facts = loaded_mf
+            except (OSError, json.JSONDecodeError):
+                if stage == 'prompt':
+                    add('IX11', 'model_facts_ref', 'unreadable model_facts_ref JSON')
+        elif stage == 'prompt':
+            add('IX11', 'model_facts_ref', 'model_facts_ref missing or outside project')
+
+    if stage == 'prompt' and model_facts is not None and audio_path in AUDIO_PATHS:
+        allowed, reasons = audio_gate(model_facts, audio_path, header.get('dialogue_language'))
+        if not allowed:
+            add('IX11', 'audio_path', f'audio_path={audio_path} conflicts with model_facts: {", ".join(reasons)}')
+
+    voice_ref_supported = False
+    if isinstance(model_facts, dict):
+        facts_map = model_facts.get('facts', {})
+        for k in ('voice_reference', 'speech_video_reference'):
+            entry = facts_map.get(k, {})
+            if isinstance(entry, dict) and entry.get('status') == 'verified' and isinstance(entry.get('value'), dict) and entry['value'].get('supported') is True:
+                voice_ref_supported = True
+                break
+
+    if book.status('REF-SOUND-SOURCES') == 'current':
+        src_rec = book.artifacts['REF-SOUND-SOURCES'][-1]
+        src_path = (book.root / src_rec['path']).resolve()
+        if src_path.is_relative_to(book.root) and src_path.is_file() and src_path.suffix.lower() == '.csv':
+            with src_path.open(newline='', encoding='utf-8-sig') as sstream:
+                for srow in csv.DictReader(sstream):
+                    cid = (srow.get('cue_id') or '').strip()
+                    cref = (srow.get('cue_ref') or '').strip()
+                    ustage = (srow.get('use_stage') or '').strip()
+                    if ustage and (cid.startswith('MUS-') or cref.startswith('MUS-')) and ustage != 'post_only':
+                        add('IX09', cid or cref, f'MUS cue must use use_stage=post_only, got {ustage}')
+    if snd_text and re.search(r'\bMUS-[0-9]{2}\b[^\n]*\bgeneration_input\b', snd_text):
+        add('IX09', 'SND', 'MUS cues must not be marked generation_input')
+
     index = root / 'index.csv'
     if not index.is_file():
         add('IX01', 'index', 'index.csv is missing')
@@ -155,7 +215,11 @@ def lint_project(project: Path, stage: str) -> list[dict]:
             add('IX02', cut, 'expected a unique cut ID')
         required = REQUIRED | ({'sheet'} if stage in {'sheet', 'prompt'} else set())
         if stage == 'prompt':
-            required |= {'gen'} | ({'audio_prompt'} if header.get('audio_path') == 'separate' else set())
+            need_apr = (
+                audio_path == 'separate'
+                or (audio_path == 'hybrid' and (hybrid_strategy == 'sfx_native' or row.get('cut_audio_path') == 'separate'))
+            )
+            required |= {'gen'} | ({'audio_prompt'} if need_apr else set())
         for field in sorted(required):
             if not (row.get(field) or '').strip() or row[field].strip() == 'TBD':
                 add('IX01', f'{cut}.{field}', 'required value missing')
@@ -182,6 +246,11 @@ def lint_project(project: Path, stage: str) -> list[dict]:
         ids = [i.strip() for i in dialogue.split(';')] if dialogue and not is_none(dialogue) else []
         if ids and is_none(row.get('voice') or ''):
             add('IX01', f'{cut}.voice', 'dialogue requires a voice reference')
+        if (ids and voice_ref_supported and audio_path in ('native', 'hybrid')
+                and hybrid_strategy != 'sfx_native' and row.get('cut_audio_path') not in ('separate', 'silent')):
+            vref_val = (row.get('voice_ref') or '').strip()
+            if not vref_val or is_none(vref_val) or vref_val == 'TBD':
+                add('IX10', f'{cut}.voice_ref', 'dialogue on voice-reference-capable native path requires voice_ref')
         if ids and script is not None:
             try:
                 snippets = json.loads(row.get('dialogue_text') or '{}')

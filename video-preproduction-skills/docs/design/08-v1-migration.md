@@ -26,7 +26,7 @@
 | `storytelling-with-still-images` | **보류** | 별도 모드(스틸 영상) 후속 설계 | — |
 | `silent-satire-animatic`, `community-shorts-stills-pipeline` | **유지(외부)** | v2 범위 밖 특화 파이프라인 | — |
 | `recording-production-history` | **흡수** | `production-ledger` | production_history.py |
-| `higgsfield-*`, `suno-music` | **장비** | 감독이 실행 | 그대로 |
+| `higgsfield-*`, `suno-music` | **장비** | `higgsfield-*`: 감독이 실행; `suno-music`: **포스트프로덕션 단계에서 사용자 승인 시에만 실행** (프리·프로 BGM 생성 금지) | 그대로 |
 
 ## 2. `video-production-assets` 모듈 분배
 

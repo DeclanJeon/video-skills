@@ -29,10 +29,22 @@
 - 원본 컷 길이의 근거가 추정/검출 후보인지 직접 확인인지 표시한다. 원본 복제 모드의 속도 기준은 해당 레퍼런스 실측값과 승인된 오차를 사용한다. 통과시키려고 전역 린트 기준을 완화하지 않는다.
 
 ## 4. 오디오 실행 계약 — 제출 전/QA5
-`audio_policy`와 `dialogue_source`(native/post/none), 효과음·음악 경로, 후반 담당·파일·승인·재개점을 기록한다.
-- 대사가 있는데 `no_audio`이면 별도 음성 제작 계획이 확정되어야 제출 가능하다. 최종 납품 전에는 계획이 아니라 실제 음성과 믹스가 필요하다.
+`audio_policy`와 `dialogue_source`(`native`/`post`/`none`), `sfx_source`, `bgm_owner: "post"`, `voice_ref_pins`, `audio_consistency_verdict`, 후반 담당·파일·승인(`AP-AUD`)·재개점을 기록한다.
+
+| `audio_path` | `hybrid_strategy` | `audio_policy` / `dialogue_source` | `sfx_source` | `bgm_owner` |
+|---|---|---|---|---|
+| `native` | `null` | `native` / `native` | `native` | `post` |
+| `hybrid` | `sfx_native` | `hybrid` / `post` (또는 `native` 대사 + 보충 SFX) | `native` (또는 `post` 보충) | `post` |
+| `hybrid` | `cut_level` | `hybrid` / `native+post` (`cut_audio_path`별 분기) | `native+post` | `post` |
+| `separate` | `null` | `separate` / `post` (무대사 시 `none`) | `post` | `post` |
+
+- **2단계 `native` 확정 절차 (Stage 1 → Stage 2):**
+  1. **Stage 1 (`P2/P6`, `provisional`):** `model_facts.native_audio` 및 `dialogue_languages`가 `verified`이면 `native`로 설계·인계하되, 참조 미지원 모델이거나 다중 클립 화자일 때는 `native (provisional, pilot_required)`로 표기한다.
+  2. **Stage 2 (`AP-VID` 승인 직후 파일럿):** 대표 발화 컷 1~2건 시험 생성 후 전구간 실청취(`human_listening`)를 거쳐 `pilot_result`가 `PASS`일 때만 `native (verified)`로 본 배치를 진행한다. 실패 시 T3/T4/T6 규칙에 따라 `separate` 또는 `hybrid`로 전이하고, 기존 온스크린 발화 `native` 테이크는 폐기 후 무음 재생성한다(오프스크린/입 비노출 컷만 `-an` 재사용).
+- **전 경로 BGM 생성 금지 & 반복 `unwanted_bgm` fallback:** 영상/이미지/영상단계 `APR`에서 BGM/OST(`MUS`) 생성은 전면 금지하며(`bgm_owner: "post"`), `native` 테이크에서 비승인 BGM 유입(`unwanted_bgm`)이 **연속 2회** 발생하면 해당 컷(또는 프로젝트)을 `separate`로 자동 fallback 전환하고 `RUL`에 기록한다.
+- 대사가 있는데 `no_audio`이면 별도 음성 제작 계획(`AP-AUD` 승인 포함)이 확정되어야 제출 가능하다. 최종 납품 전에는 계획이 아니라 실제 음성과 믹스가 필요하다.
 - native 선택은 현재 공급자 스키마를 확인하고 실제 요청 필드에 반영한다. 텍스트의 “소리 포함”만으로 활성화를 추정하지 않는다.
-- 검사 순서: 오디오 스트림 → 비무음 신호 → 대사 원문/화자/누락 → 청취·립싱크. 각 결과는 독립 판정이다.
+- 검사 순서: 오디오 스트림 → 비무음 신호(`separate`/`silent` 더미 AAC `volumedetect < -60 dBFS` 구분) → 대사 원문/화자/누락 → 청취·립싱크·음색 일관성(`audio_consistency_verdict`). 각 결과는 독립 판정이다.
 - ASR은 후보 탐지다. “같이/가치”처럼 유사 발음이거나 문장 일부만 인식되면 일치 PASS 대신 미검증/재청취로 남긴다. 듣지 못한 세션은 듣지 못했다고 기록한다.
 
 ## 5. 시험 생성 — 전체 확장 전

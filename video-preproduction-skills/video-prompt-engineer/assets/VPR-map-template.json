@@ -21,7 +21,10 @@
   "model_facts": {},
   "aspect": null,
   "audio_path": null,
+  "hybrid_strategy": null,
   "dialogue_language": null,
+  "voice_references": {},
+  "diegetic_music": [],
   "sources": {},
   "references": []
 }

@@ -20,13 +20,13 @@
 `python3 scripts/index_lint.py --project ROOT --stage bible|board|sheet|prompt --json`은 읽기 전용이다.
 
 - `bible`: 보드 생성 전에는 감독이 각본에서 추출한 대상 목록을 `bible-inventory.json`에 넣는다. 예: `{"screenplay":"SCR@v1","entries":[{"entity":"첫 씬의 화자","kind":"CHR","ref":"CHR-01@v1"}]}`. 미배정 대상은 `ref:null`로 포함한다. 검사는 선언된 항목만 검증하며 자연어 각본에서 누락 대상을 자동 추출하지 않는다.
-- `board` 이후: `04_board/index-header.json`과 `04_board/index.csv`를 읽는다. 컷의 참조는 모두 버전 핀이 있어야 한다. 로케이터는 정확히 같은 이름의 Markdown 헤딩 또는 명시적 HTML ID를 쓴다. 이미지 셀을 참조할 때는 동일한 셀 ID를 선언한 Markdown 시트 명세를 원장에 등록하고 실제 이미지 위치를 명세에 연결한다. 픽셀 자체는 이 검사의 범위가 아니다.
+- `board` 이후: `04_board/index-header.json`(`audio_path` 3종·선택 `hybrid_strategy`·선택 `model_facts_ref`)과 `04_board/index.csv`(원컷 ID `Snn-Cnn` 유지, 선택 열 `voice_ref`)를 읽는다(`IX08`–`IX11` 포함; GEN 분할은 사이드카 `split_from`에 기록). 컷의 참조는 모두 버전 핀이 있어야 한다. 로케이터는 정확히 같은 이름의 Markdown 헤딩 또는 명시적 HTML ID를 쓴다. 이미지 셀을 참조할 때는 동일한 셀 ID를 선언한 Markdown 시트 명세를 원장에 등록하고 실제 이미지 위치를 명세에 연결한다. 픽셀 자체는 이 검사의 범위가 아니다.
 - 각본의 대사 정본은 `- D001: 발화 원문` 줄이다. 컷은 `dialogue_text` 열에 `{"D001":"발화 원문"}`처럼 실제 인용을 남긴다. 단순 발화 ID만으로 원문 일치를 확인할 수 없다.
 - 정상 종료 0, 발견 사항 있음 1, 읽을 수 없거나 입력 형식 오류 2. 이 검사로 실제 렌더나 파일 납품을 인증하지 않는다.
 
 ## 사운드 소스·증빙 소비 관계
 
-[사운드 통합 정본](../../docs/design/11-sound-sourcing-integration.md#3-파일과-증빙을-기존-id원장에-등록)을 따른다. AMB/SFX/MUS는 계획 문서와 실제 선택 미디어를 버전/경로/소스 원장으로 구별한다. REF-* 문법을 권리·청취 보고서·검색/소스 CSV에 재사용하고 등록 순서는 rights → media → review → manifest → SND → CNT/STB/VPR/QAR다. 미디어가 자기 리뷰를 역소비하지 않는다. 원본 파일·권리·리뷰 변경은 해당 소비자에게 기존 stale을 전파한다. 같은 바이트의 미디어도 새 권리 핀을 소비해야 하면 다음 버전으로 갱신한다.
+[사운드 통합 정본](../../docs/design/11-sound-sourcing-integration.md#3-파일과-증빙을-기존-id원장에-등록)을 따른다. `AMB`/`SFX`/`VOC`는 계획 문서와 실제 선택 미디어를 버전/경로/소스 원장으로 구별하며, `MUS-nn`(BGM/OST)은 전 경로 `use_stage = "post_only"` 설계/후보 핀으로 유지한다(`generation_input` 승격 시 `IX09` 차단). `REF-*` 문법을 권리·청취 보고서·검색/소스 CSV 및 음성/발화영상 참조(`REF-CHR-*-voice`, `REF-CHR-*-speech-video`, `REF-NAR-voice`)에 재사용하고 등록 순서는 `rights → media → review → manifest → SND → CNT/STB/VPR/QAR`다. 미디어가 자기 리뷰를 역소비하지 않는다. 원본 파일·권리·리뷰 변경은 해당 소비자에게 기존 stale을 전파한다. 같은 바이트의 미디어도 새 권리 핀을 소비해야 하면 다음 버전으로 갱신한다.
 
 index_lint는 직접 참조 큐의 파일·해시·상태를 검사할 뿐 consumes 전체를 재귀 확인하지 않는다. 감독/제작 QA는 소스 원장과 각 증빙/리뷰의 현재 파일·해시를 별도 대조한다. 삭제/비정상 덮어쓰기는 저절로 새 버전이나 stale 이벤트가 되지 않으므로 바이트 검사와 필요한 mark-stale/수정을 실제 수행한다. 현재 등록은 법적 허가·실측·청취·채택 인증이 아니다. 기존 combined 원장의 writer 격리를 지킨다.
 

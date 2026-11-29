@@ -47,18 +47,18 @@ flowchart TD
 | **P0 접수·벤치마크** | 요청 해석, 비교 가능한 성공 사례 선정과 구조 해부 | `production-director` → `concept-benchmark` | 사용자 요청, 자료 | `BRF` 브리프, `BMK` 벤치마크 해부, `BOR` 차용 원장 | 목적·대상·플랫폼·길이·톤 확정(추론 포함), 벤치마크 ≥3건 또는 `unknown` 사유 |
 | **P1 개발** | 이야기 설계와 각본 초안 | `story-writer` | BRF, BMK, BOR | `SYN` 시놉시스, `PLT` 플롯/비트, `SCR` 각본(대사 `Dnnn` 포함) | 비트 전부가 씬에 배정, 러닝타임 추정 = 목표 ±10% **또는** 초과 사유와 보정안이 납품 `assumptions`에 기록(판단은 QA1 R7과 P3 AD 시간표) |
 | **QA1** | 수요·반응 검수 | `audience-reaction-qa` | SCR 초안, BMK, BOR | `QAR-1` 반응 검수 보고 | PASS 또는 2회차 종료 |
-| **P2 에셋 설계** | 각본에 등장하는 모든 것의 정본(바이블) | `world-designer` → `character-designer` → (`costume-designer` ∥ `production-designer`) → `sound-designer` | 잠긴 SCR, 요청 소스 범위 | `WLD`, `CHR`(페르소나 포함), `WRD`, `LOC`/`SET`/`ENV`/`PRP`, `SND`(`VOC`/`AMB`/`SFX`/`MUS`와 소스 탐색 상태) | CK-B 및 큐 기능/용도/required·무음 근거와 설계/확보 상태가 구별됨 |
+| **P2 에셋 설계** | 각본에 등장하는 모든 것의 정본(바이블) | `world-designer` → `character-designer` → (`costume-designer` ∥ `production-designer`) → `sound-designer` | 잠긴 SCR, 요청 소스 범위 | `WLD`, `CHR`(페르소나 포함), `WRD`, `LOC`/`SET`/`ENV`/`PRP`, `SND`(`VOC`/`AMB`/`SFX` 및 `post_only` `MUS` 설계/후보, `REF-CHR-*-voice`/`speech-video`/`REF-NAR-voice`) | CK-B 및 `native` 우선/`hybrid`/`separate` 경로 제안, 큐 기능/용도(`MUS -> post_only`)/required·무음 근거와 설계/확보 상태가 구별됨 |
 | **연출 노트** | 장면별 목표·서브텍스트·톤·블로킹 콘셉트·카메라 철학 | `production-director` | 잠긴 SCR, 바이블 | `DNT` | 모든 씬에 노트 5항목 |
-| **P3 콘티 회의** | 씬·컷·타임라인과 부서별 레이어 | `assistant-director`(진행) → `performance-director` → `cinematographer` → `lighting-director` → `sound-designer` → `vfx-supervisor` → `film-editor` | SCR, DNT, 바이블 전체 | `CNT` 콘티(컷 표 + 부서 레이어) | 컷 합계 = 러닝타임, 모든 `D`가 컷에 배정, 미해결 충돌 0 |
-| **P4 스토리보드** | 콘티를 패널로 시각화 계획 + 인덱스 시트 | `storyboard-artist` | CNT, 바이블 | `STB` 스토리보드(패널 + 인덱스 행) | `index_lint` 통과 |
+| **P3 콘티 회의** | 씬·컷·타임라인과 부서별 레이어 | `assistant-director`(진행) → `performance-director` → `cinematographer` → `lighting-director` → `sound-designer` → `vfx-supervisor` → `film-editor` | SCR, DNT, 바이블 전체 | `CNT` 콘티(컷 표 + 부서 레이어) | 컷 합계 = 러닝타임, 모든 `D`가 컷에 배정, `cut_audio_path`/음성참조 정합, 미해결 충돌 0 |
+| **P4 스토리보드** | 콘티를 패널로 시각화 계획 + 인덱스 시트 | `storyboard-artist` | CNT, 바이블 | `STB` 스토리보드(패널 + 인덱스 행) | `index_lint` 통과(`IX08`–`IX11` 포함) |
 | **QA2** | 프리프로덕션 1차 완료 검수 | `production-qa` (+ 필요 부서 자문) | 모든 P0–P4 산출물 | `QAR-2` | PASS 또는 2회차 종료 |
 | **P5 프리프로덕션 2차** | 스토리보드 시트 이미지 | `image-prompt-engineer` → (실행) → `storyboard-artist` 시트 조립 | STB, 바이블 | `IMG` 프롬프트, 에셋 기준 이미지 `REF`, 시트 `SHT` | 모든 패널에 이미지 또는 `blocked` 사유 |
 | **QA3** | 시트 검수 (정체성·구도·가독성) | `production-qa` | SHT, STB, 바이블 | `QAR-3` | PASS 또는 2회차 종료 |
-| **P6 프로덕션** | 타임라인별 영상 프롬프트 | `video-prompt-engineer` | SHT, STB, 전 바이블, 선택 모델 | `GEN` 생성 작업 묶음, `VPR` 프롬프트 + 사이드카 | `prompt_lint` 통과 |
-| **QA4** | 제출 전 검수 | `production-qa` | VPR, 사이드카, STB, 실제 generation_input 오디오의 현재 핀·권리·청취·모드 근거 | `QAR-4` | 해당 제출 PASS; 별도 소스 포함 납품 완료는 §2.1 대조 |
-| **생성** | 실제 영상 생성 | `production-director`가 공급자 어댑터 호출 | VPR, REF, AP-VID 승인 | `TAK` 테이크 파일 | 모든 GEN에 테이크 ≥1 |
-| **QA5** | 테이크 검수·채택 | `production-qa` (+ `performance-director`, `cinematographer` 자문) | TAK, STB, VPR | `QAR-5`, 채택 구간 | 모든 컷에 채택 구간 |
-| **P7 포스트** | 편집·믹스·자막·색 | 별도 포스트프로덕션 실행자; sound-designer는 SND/소스 인계 | 채택 구간, SND, CNT, 실제 소스·권리·큐시트 | `EDL`, 믹스, 자막, 출력본 | 실제 포스트 연결·수령과 출력/검수 근거; 프리 소스 납품만으로 완료 아님 |
+| **P6 프로덕션** | 타임라인별 영상 프롬프트 | `video-prompt-engineer` | SHT, STB, 전 바이블, 선택 모델 | `GEN` 생성 작업 묶음, `VPR` 프롬프트 + 사이드카(`split_from`, `voice_references`) | `prompt_lint`(`L1`–`L22`) 및 `prompt_batch` 통과 |
+| **QA4** | 제출 전 검수 | `production-qa` | VPR, 사이드카, STB, 실제 `generation_input` 오디오(`AMB`/`SFX`/`AP-AUD` 승인 `VOC`/음성참조)의 현재 핀·권리·청취·모드 근거 | `QAR-4` | 해당 제출 PASS; 별도 소스 포함 납품 완료는 §2.1 대조 (`post_only` `MUS` 제외) |
+| **생성** | 실제 영상 생성 | `production-director`가 공급자 어댑터 호출 | VPR, REF, `AP-VID` 승인 | `TAK` 테이크 파일 | 모든 GEN에 테이크 ≥1 (`native` `pilot_required` 시 파일럿 `pilot_result` PASS 선행) |
+| **QA5** | 테이크 검수·채택 | `production-qa` (+ `performance-director`, `cinematographer` 자문) | TAK, STB, VPR | `QAR-5`, 채택 구간 | 모든 컷에 채택 구간 (`unwanted_bgm` 연속 2회 시 `separate` 자동 fallback) |
+| **P7 포스트** | 편집·믹스·BGM/OST·자막·색 | 별도 포스트프로덕션 실행자; sound-designer는 SND/`post_deferred_cues` 인계 | 채택 구간, SND, CNT, `post_deferred_cues`, 실제 소스·권리·`CueSheet` | `EDL`, `CueSheet`, 믹스, 자막, 출력본 | 실제 포스트 연결·수령과 출력/검수 근거; 프리 소스 납품만으로 완료 아님 |
 | **QA-F** | 최종 재생 검수 | `production-qa` | 출력본 | `QAR-F` | PASS 후 사용자 승인 |
 
 **CK-B(바이블 점검)** 는 게이트가 아닌 자동 점검이다. 감독은 각본의 고유 대상(화자·장소·소품·의상 변화)을 목록화한 후 [인덱스 검사 규약](../../production-ledger/references/ledger-schema.md#단계별-인덱스-검사)에 따라 `index_lint --stage bible`을 호출한다. 미배정 항목은 해당 부서에 재배정한다. 자동 검사는 목록 자체의 누락을 판단하지 않는다.
@@ -149,6 +149,7 @@ self_verdict: complete | partial
 |---|---|---|---|
 | 기획 수락 | 없음(입력일 뿐) | 묻지 않음 | 항상 진행, 산출물 `proposed` |
 | `AP-IMG` | 유료/외부 이미지 생성 | P5 실행 직전 | 무료 경로(예: 로컬 Codex Imagen)는 승인 불필요, 단 참조 이미지 외부 전송은 사용자 권한 범위 안 |
+| `AP-AUD` | 유료 TTS/음성 클론 및 `REF-CHR-*-voice`/`REF-NAR-voice` 외부 전송·클론 (`separate`/`hybrid` fallback 포함; 유료 AI 음악 생성 `suno-music`은 포스트에서 별도 승인) | 별도 음성 생성 또는 음성 클론 실행 직전 | 없음 (사용자 명시 실행·비용 승인 및 `REF-*-rights` 동의 핀 필수) |
 | `AP-VID` | 유료 영상 생성 | QA4 PASS 직후 | 사용자가 실행 범위를 승인한 경우만. 비용 한도는 사용자가 지정했을 때만 기록·적용한다. 한도 없음은 실행 승인이 아니다. |
 | 권리·초상·음성 동의 | 실존 인물·브랜드·음성 클론 | 해당 에셋 사용 전 | 없음 |
 | 게시 | 외부 게시 | QA-F 후 | 없음 |

@@ -208,7 +208,7 @@ def test_image_count_and_style_are_checked_against_registered_sheet(tmp_path):
 def test_free_text_flags_and_literal_text_conflict(packet):
     _, blocks, side = packet
     blocks['B5'] = 'Shot 1\nBeat 1\nEmotion: tense.\nTurn left.\nThe sign reads OPEN.\n“기다려.”\nBeat 2\nAction: opens the door.\nProps: empty hands.'
-    blocks['B6'] = 'Music rises in the last 2 seconds.'
+    blocks['B6'] = 'Ambience rises in the last 2 seconds.'
     first = side['shots'][0]['segments'][0]
     first.update(t=[0,1], intensity=3)
     side['shots'][0]['segments'].append(dict(t=[1,2], intensity=3))
@@ -220,7 +220,7 @@ def test_free_text_flags_and_literal_text_conflict(packet):
 def test_qualified_content_avoids_free_text_warning(packet):
     _, blocks, side = packet
     blocks['B5'] = 'Shot 1\nBeat 1\nEmotion: tense.\nAction: faces screen left.\nProps: empty hands.\n“기다려.”'
-    blocks['B6'] = 'Music follows the final frame of shot 1.'
+    blocks['B6'] = 'Ambience follows the final frame of shot 1.'
     assert not ({'L11','L13','L14','L16','L19','L20'} & codes(packet))
 
 
@@ -286,3 +286,96 @@ def test_registered_directions_allow_markdown_with_explicit_data_block(tmp_path)
     path.write_text('## axis-01\nEditor notes.\n\n```prompt-evidence\n{"axis_by_cut": {"S01-C01": "Axis: static."}}\n```\n')
     Ledger.load(tmp_path).register('CTY', path, 1, [])
     assert canonical_json(tmp_path, 'CTY@v1', 'CTY')['axis_by_cut']['S01-C01'] == 'Axis: static.'
+
+
+def test_prompt_blocks_bgm_ost_in_all_audio_paths_L21(packet):
+    _, blocks, side = packet
+    for ap in ('native', 'separate', 'hybrid'):
+        side['audio_path'] = ap
+        blocks['B6'] = 'Upbeat background music and orchestral score swell.'
+        assert 'L21' in codes(packet)
+
+
+def test_prompt_allows_negated_music_and_diegetic_pin_L21(packet):
+    _, blocks, side = packet
+    side['audio_path'] = 'native'
+    blocks['B5'] = '화면 안 인물은 입을 다물고 말하지 않는다.\n“기다려.”'
+    blocks['B6'] = 'Silent video generation only (no dialogue audio, no sound effects, no music). 무음악 정적. 배경음악 없음.'
+    assert 'L21' not in codes(packet)
+
+    blocks['B6'] = '음악(정적 구간 무음악 유지)은 모두 별도 분리 트랙 방침(포스트 프로덕션 믹스)을 따르므로 영상 생성 단계에서 대사 음성·배경 잡음·무전 음성·효과음·음악을 합성하지 않고 조용한 룸톤만 남긴다.'
+    assert 'L21' not in codes(packet)
+
+    blocks['B5'] = 'Test score is 95.\n화면 안 인물은 입을 다물고 말하지 않는다.\n“기다려.”'
+    assert 'L21' not in codes(packet)
+
+    side['diegetic_music'] = [{'shot': 'S01-C01', 'cue': 'SFX-03@v1', 'source_prop': 'PRP-04'}]
+    blocks['B6'] = 'Diegetic radio music only, no background score/BGM.'
+    assert 'L21' not in codes(packet)
+
+
+def test_prompt_blocks_missing_voice_ref_on_native_L22(packet):
+    _, blocks, side = packet
+    side['audio_path'] = 'native'
+    side['model_facts'] = {
+        'max_duration_s': {'value': 10, 'status': 'verified', 'verified_at': '2026-11-25', 'source': 'doc:test'},
+        'aspects': {'value': ['9:16'], 'status': 'verified', 'verified_at': '2026-11-25', 'source': 'doc:test'},
+        'voice_reference': {'value': {'supported': True, 'formats': ['wav']}, 'status': 'verified', 'verified_at': '2026-11-25', 'source': 'doc:test'},
+    }
+    blocks['B5'] = 'On-screen characters keep their mouths closed and do not speak.\n“기다려.”'
+    assert 'L22' in codes(packet)
+
+    side['voice_references'] = {'CHR-01': {'kind': 'voice_sample', 'ref': 'REF-CHR-01-voice@v1', 'sha256': 'a' * 64}}
+    assert 'L22' not in codes(packet)
+
+
+def test_prompt_checks_bilingual_offscreen_suppression_L4(packet):
+    _, blocks, side = packet
+    side['audio_path'] = 'native'
+    blocks['B5'] = '“기다려.”'
+    assert 'L4' in codes(packet)
+    blocks['B5'] = 'Off-screen voice only from left; characters do not speak.\n“기다려.”'
+    assert 'L4' not in codes(packet)
+
+
+def test_prompt_requires_quad_silent_only_on_explicit_silent_cut(packet):
+    _, blocks, side = packet
+    side['audio_path'] = 'hybrid'
+    side['hybrid_strategy'] = 'cut_level'
+    side['shots'][0]['cut_audio_path'] = 'silent'
+    side['shots'][0]['segments'] = [{'t': [0, 2]}]
+    blocks['B5'] = 'A hallway.'
+    assert 'L15' in codes(packet)
+
+    for b in ('B1', 'B3', 'B5', 'B7'):
+        blocks[b] = f'SILENT, Nobody speaks. {blocks[b]}'
+    assert 'L15' not in codes(packet)
+
+
+def test_prompt_allows_hybrid_b6_divergence_L5(packet):
+    pin_baseline(packet)
+    _, blocks, side = packet
+    side['audio_path'] = 'hybrid'
+    side['hybrid_strategy'] = 'cut_level'
+    side['shots'][0]['cut_audio_path'] = 'separate'
+    blocks['B6'] = 'Separate audio track supplied in post.'
+    side['fixed_block_hash']['B6'] = normalized_hash(blocks['B6'])
+    assert 'L5' not in codes(packet)
+
+
+def test_prompt_L10_checks_native_audio_and_ttl_days(packet):
+    import datetime
+    _, blocks, side = packet
+    side['audio_path'] = 'native'
+    today_str = datetime.date.today().isoformat()
+    side['model_facts'] = {
+        'ttl_days': 90,
+        'max_duration_s': {'value': 10, 'status': 'verified', 'verified_at': today_str, 'source': 'doc:test'},
+        'aspects': {'value': ['9:16'], 'status': 'verified', 'verified_at': today_str, 'source': 'doc:test'},
+        'native_audio': {'value': False, 'status': 'verified', 'verified_at': today_str, 'source': 'doc:test'},
+        'dialogue_languages': {'value': ['en'], 'status': 'verified', 'verified_at': today_str, 'source': 'doc:test'},
+    }
+    side['aspect'] = '9:16'
+    blocks['B5'] = '화면 안 인물은 입을 다물고 말하지 않는다.\n“기다려.”'
+    rows = findings(packet)
+    assert any(r['code'] == 'L10' and r['severity'] == 'error' for r in rows)

@@ -9,8 +9,21 @@
     "max_duration_s":   {"value": 10,        "source": "doc:<url>|experiment:<EXP-id>|user", "verified_at": "2026-11-25", "status": "verified"},
     "aspects":          {"value": ["16:9","9:16"], "source": "...", "verified_at": "...", "status": "verified"},
     "native_audio":     {"value": "UNVERIFIED", "status": "unverified"},
+    "native_sfx":       {"value": false, "status": "unverified"},
     "dialogue_languages": {"value": [], "status": "unverified"},
+    "voice_reference": {"value": {"supported": false, "formats": [], "max_per_request": 0, "min_s": null, "max_s": null}, "status": "unverified"},
+    "speech_video_reference": {"value": {"supported": false, "formats": [], "max_per_request": 0, "min_s": null, "max_s": null}, "status": "unverified"},
+    "max_dialogue_s":   {"value": null, "status": "unverified"},
     "reference_images_max": {"value": null, "status": "unverified"},
+    "mode_reference_caps": {
+      "value": {
+        "i2v": {"images": 0, "videos": 0, "audio": 0, "entities": false},
+        "r2v": {"images": 0, "videos": 0, "audio": 0, "entities": false},
+        "video_edit": {"images": 0, "videos": 0, "audio": 0},
+        "video_extend": {"images": 0, "videos": 0, "audio": 0}
+      },
+      "status": "unverified"
+    },
     "prompt_chars_max": {"value": null, "status": "unverified"}
   },
   "ttl_days": 30
@@ -18,9 +31,10 @@
 ```
 
 규칙
-- `native_audio`의 확인된 값은 `true`(원생 동기 대사 지원) 또는 `false`다. 일반 음향 지원만으로 `true`를 기록하지 않는다.
+- `native_audio`의 확인된 값은 `true`(원생 동기 대사 지원) 또는 `false`다. 일반 음향 지원만으로 `true`를 기록하지 않는다(`native_sfx`로 별도 기록).
+- `voice_reference`·`speech_video_reference`·`mode_reference_caps`는 모델/엔드포인트의 음성·발화영상 참조 지원 여부와 모드별 슬롯 상한을 기록한다.
 - `status`: `verified`(출처+날짜 있음) / `unverified` / `expired`(verified_at + ttl_days 경과 → 자동 `expired`로 취급).
-- `video-prompt-engineer`는 GEN 묶음 전에 필요한 사실(`max_duration_s`, `aspects`, `native_audio`)을 읽고, 사이드카 `model_facts`에 **값과 status를 그대로 복사**한다.
-- **제출 차단 규칙:** `max_duration_s`와 `aspects`가 `verified`가 아니면 QA4 4.5는 PASS 불가. 사용자가 위험을 수락한 경우만 `accepted_risk: <사용자 문구>`로 진행하고 QAR에 남긴다. `native_audio`가 `UNVERIFIED`이면 `audio_path`는 `separate`로 시작한다.
+- `video-prompt-engineer`는 GEN 묶음 전에 필요한 사실(`max_duration_s`, `aspects`, `native_audio`, `dialogue_languages`, `voice_reference`, `speech_video_reference`, `mode_reference_caps`)을 읽고, 사이드카 `model_facts`에 **값과 status를 그대로 복사**한다.
+- **제출 차단 규칙:** `max_duration_s`와 `aspects`가 `verified`가 아니면 QA4 4.5는 PASS 불가. 사용자가 위험을 수락한 경우만 `accepted_risk: <사용자 문구>`로 진행하고 QAR에 남긴다. `audio_path == "native"`는 `native_audio` 및 대사 언어가 `verified`여야 하며, `native_audio`가 `UNVERIFIED`이면 `audio_path`는 `separate`(또는 `native_sfx` `verified: true` 시 `hybrid`)로 시작한다.
 - 사실의 출처는 (a) 공급자 문서 열람, (b) 짧은 실험 생성(`EXP-`), (c) 사용자 제공 중 하나. 기억이나 추정은 출처가 아니다.
 - 이 저장소에는 **검증된 사실을 넣지 않은 빈 템플릿만** 둔다. 사실은 실제 확인 시점에 채운다.

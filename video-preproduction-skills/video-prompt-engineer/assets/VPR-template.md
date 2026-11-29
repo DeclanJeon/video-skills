@@ -19,7 +19,7 @@ Action: <관찰되는 행동>
 Props: <손·소품 상태>
 
 [B6]
-음향과 음성 실행 방식
+음향과 음성 실행 방식 (`audio_path` 기준: 대사·비언어음·SFX·AMB만 기술; BGM/OST 생성 금지 — no background music/score)
 
 [B7]
 No captions, no text, no watermark.

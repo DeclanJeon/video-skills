@@ -22,6 +22,58 @@ BANS = (
     r'\b(?:no|without) (?:readable )?text\b|(?:글자|텍스트)\s*(?:금지|없음)',
     r'\b(?:no|without) watermarks?\b|워터마크\s*(?:금지|없음)',
 )
+_NEGATED_EN = re.compile(
+    r'\b(?:no|without|avoid|exclude|excluding|never(?:\s+(?:generate|add|include|use))?|do\s+not\s+(?:generate|add|include|use))\s+'
+    r'(?:any\s+)?(?:background\s+music|background\s+score|musical\s+score|orchestral\s+score|film\s+score|cinematic\s+score|soundtrack|bgm|ost|music)(?:\s*/\s*(?:bgm|ost|music|score))*\b',
+    re.I,
+)
+_NEGATED_KO = re.compile(
+    r'무음악(?:\s*(?:정적|여운|유지|구간))?'
+    r'|(?:배경\s*음악|배경\s*음원|영화\s*음악|음악|BGM|OST)(?:\([^)]*\))?(?:[·,/]\s*(?:배경\s*음악|배경\s*음원|영화\s*음악|효과음(?:\s*강화)?|내레이션|대사\s*음성|배경\s*잡음|무전\s*음성|음악|BGM|OST))*\s*(?:은|는|을|를|이|가)?\s*(?:모두\s*)?(?:별도\s*분리\s*트랙\s*방침[^\n.?!]*|금지|없음|없다|없는|제외|배제|포함하지\s*않\S*|생성하지\s*않\S*|합성하지\s*않\S*|넣지\s*않\S*|사용하지\s*않\S*)'
+    r'|(?:영상\s*생성\s*(?:단계)?에서|프롬프트에|B6에)\s*[^\n.?!]*?(?:음악|BGM|OST)[^\n.?!]*?(?:합성하지\s*않\S*|생성하지\s*않\S*|지시\s*금지|금지)'
+)
+_BGM_GLOBAL = re.compile(
+    r'\b(?:bgm|ost|soundtrack|background\s+music|(?:background|film|musical|orchestral|cinematic)\s+score|music)\b'
+    r'|배경\s*음악|배경\s*음원|영화\s*음악|사운드트랙|배경\s*스코어|오리지널\s*스코어'
+    r'|음악(?:을|을\s*함께|\s*생성|\s*연주|\s*삽입|\s*추가|\s*흐른다|\s*깔린다|\s*울린다|\s*재생)',
+    re.I,
+)
+_BGM_B6_EXTRA = re.compile(r'\bscore\b|음악', re.I)
+_DIEGETIC_EXEMPT = re.compile(r'\bdiegetic\b[^\n.?!]{0,80}\bonly\b|화면\s*내\s*음원|극\s*중\s*음원', re.I)
+_OFFSCREEN_SUPPRESS = re.compile(
+    r'입을\s*다물|말하지\s*않|화면\s*밖|오프스크린'
+    r'|\bmouths?\s+closed\b|\bdo(?:es)?\s+not\s+speak\b|\bnot\s+speaking\b|\boff[-\s]?screen\s+voice\b',
+    re.I,
+)
+_SILENT_DECL = re.compile(r'\bSILENT\b|\bNobody\s+speaks\b|\bno\s+dialogue\b|무음|말하지\s*않|대사\s*없음', re.I)
+
+
+def strip_negated_music_phrases(text: str) -> str:
+    """Remove negated/excluded music declarations before scanning for BGM requests."""
+    cleaned = _NEGATED_EN.sub(' ', text)
+    cleaned = _NEGATED_KO.sub(' ', cleaned)
+    return cleaned
+
+
+def has_bgm_request(blocks: dict, side: dict, dialogue: list[str]) -> bool:
+    """Detect non-diegetic BGM/OST generation requests across B1-B8 with negation & diegetic exemptions."""
+    diegetic_ok = bool(side.get('diegetic_music')) and bool(_DIEGETIC_EXEMPT.search(blocks.get('B6', '')))
+    for key in sorted(VIDEO):
+        body = blocks.get(key, '')
+        if not body:
+            continue
+        for line in set(dialogue):
+            for left, right in (('"', '"'), ('“', '”'), ('「', '」')):
+                body = body.replace(f'{left}{line}{right}', '')
+        if key == 'B6' and diegetic_ok:
+            # Exempt diegetic clause only if no extra non-diegetic BGM/OST remains after stripping diegetic phrases.
+            body = re.sub(r'\bdiegetic\b[^\n.?!]*\bonly\b', ' ', body, flags=re.I)
+        cleaned = strip_negated_music_phrases(body)
+        if _BGM_GLOBAL.search(cleaned):
+            return True
+        if key == 'B6' and _BGM_B6_EXTRA.search(cleaned):
+            return True
+    return False
 
 
 def interval(item: dict) -> tuple:
@@ -259,33 +311,42 @@ def lint(kind: str, prompt: str, side: dict, project: Path) -> list[dict]:
     except (OSError, ValueError, KeyError) as error:
         add('L2', str(error))
         source = {}
+    audio_path = side.get('audio_path')
+    hybrid_strategy = side.get('hybrid_strategy')
     labels = side.get('labels', {})
-    for seg in segments:
-        ids = seg.get('dialogue', [])
-        if not ids:
-            continue
-        if not seg.get('speaker') or type(seg.get('onscreen')) is not bool:
-            add('L4', f'{ids}: speaker and explicit onscreen boolean are required')
-        if not labels.get(seg.get('speaker')):
-            add('L18', f'{ids}: sidecar speaker is not in labels')
-        if not all(DIALOGUE.fullmatch(line) and line in source for line in ids):
-            add('L2', f'{ids}: unknown screenplay dialogue ID')
-            continue
-        expected.extend(source[line] for line in ids)
-        t0, t1 = interval(seg)
-        try:
-            lang = side['dialogue_language']
-            units, trusted = count_units(' '.join(source[line] for line in ids), lang)
-            pauses = seg.get('pauses', 0)
-            if type(pauses) is not int or pauses < 0:
-                raise ValueError('pauses must be a nonnegative integer')
-            verdict = rate_verdict(units, float(t1-t0), lang, seg.get('mode', 'normal'), pauses, trusted and units > 0)
-        except (ValueError, KeyError) as error:
-            add('L3', f'{ids}: {error}', 'unverified')
-        else:
-            if verdict != 'ok':
-                add('L3', f'{ids}: estimated speech rate {verdict}',
-                    {'block': 'error', 'warn': 'warning', 'unverified': 'unverified'}[verdict])
+    for shot in shots:
+        shot_audio = shot.get('cut_audio_path')
+        for seg in shot.get('segments', []):
+            ids = seg.get('dialogue', [])
+            if not ids:
+                continue
+            speakers = seg.get('speakers') or ([seg['speaker']] if seg.get('speaker') else [])
+            if not speakers or type(seg.get('onscreen')) is not bool:
+                add('L4', f'{ids}: speaker and explicit onscreen boolean are required')
+            if any(not labels.get(spk) for spk in speakers):
+                add('L18', f'{ids}: sidecar speaker is not in labels')
+            if (audio_path in ('native', 'hybrid') and hybrid_strategy != 'sfx_native'
+                    and shot_audio not in ('separate', 'silent') and seg.get('onscreen') is False):
+                if not _OFFSCREEN_SUPPRESS.search(blocks.get('B5', '')):
+                    add('L4', f'{ids}: onscreen=false requires off-screen/closed-mouth suppression in B5')
+            if not all(DIALOGUE.fullmatch(line) and line in source for line in ids):
+                add('L2', f'{ids}: unknown screenplay dialogue ID')
+                continue
+            expected.extend(source[line] for line in ids)
+            t0, t1 = interval(seg)
+            try:
+                lang = side['dialogue_language']
+                units, trusted = count_units(' '.join(source[line] for line in ids), lang)
+                pauses = seg.get('pauses', 0)
+                if type(pauses) is not int or pauses < 0:
+                    raise ValueError('pauses must be a nonnegative integer')
+                verdict = rate_verdict(units, float(t1-t0), lang, seg.get('mode', 'normal'), pauses, trusted and units > 0)
+            except (ValueError, KeyError) as error:
+                add('L3', f'{ids}: {error}', 'unverified')
+            else:
+                if verdict != 'ok':
+                    add('L3', f'{ids}: estimated speech rate {verdict}',
+                        {'block': 'error', 'warn': 'warning', 'unverified': 'unverified'}[verdict])
     if extract_quotes(blocks.get('B5', '')) != expected:
         add('L2', 'B5 quoted dialogue differs from sidecar-assigned screenplay lines')
     if len(declared) != len(set(declared)):
@@ -304,12 +365,23 @@ def lint(kind: str, prompt: str, side: dict, project: Path) -> list[dict]:
             baseline = None
     else:
         add('L5', 'project baseline not pinned; local sidecar hashes are not independent evidence', 'unverified')
+    has_silent_cut = side.get('cut_audio_path') == 'silent' or any(
+        s.get('cut_audio_path') == 'silent' or s.get('silent_cut') is True for s in shots
+    )
+    has_hybrid_cut = audio_path == 'hybrid' or any(
+        s.get('cut_audio_path') in ('separate', 'silent') for s in shots
+    )
+    exempt_baseline_blocks: set[str] = set()
+    if has_hybrid_cut or has_silent_cut:
+        exempt_baseline_blocks.add('B6')
+    if has_silent_cut:
+        exempt_baseline_blocks.update(('B1', 'B3', 'B7'))
     for name in FIXED:
         actual = normalized_hash(blocks.get(name, ''))
         local = local_hashes.get(name)
         if local and local != actual:
             add('L5', f'{name} differs from the local sidecar hash')
-        if baseline is not None and actual != baseline[name]:
+        if baseline is not None and name not in exempt_baseline_blocks and actual != baseline[name]:
             add('L5', f'{name} differs from the registered project baseline')
 
     cues = {}
@@ -338,18 +410,74 @@ def lint(kind: str, prompt: str, side: dict, project: Path) -> list[dict]:
     missing = sorted(VIDEO - {key for key, text in blocks.items() if text})
     if missing:
         add('L12', f'missing or empty blocks: {", ".join(missing)}')
-    if side.get('audio_path') == 'separate' and re.search(
+    if has_bgm_request(blocks, side, expected):
+        add('L21', 'B1-B8 must not request non-diegetic BGM/OST generation')
+    facts = side.get('model_facts', {})
+    ttl = facts.get('ttl_days', side.get('ttl_days', 30))
+    voice_ref_active = bool(side.get('voice_references')) or any(
+        isinstance(facts.get(k), dict)
+        and isinstance(facts[k].get('value'), dict)
+        and facts[k]['value'].get('supported') is True
+        for k in ('voice_reference', 'speech_video_reference')
+    )
+    if audio_path in ('native', 'hybrid') and hybrid_strategy != 'sfx_native' and voice_ref_active:
+        vrefs = side.get('voice_references') or {}
+        for shot in shots:
+            if shot.get('cut_audio_path') in ('separate', 'silent'):
+                continue
+            for seg in shot.get('segments', []):
+                if not seg.get('dialogue'):
+                    continue
+                speakers = seg.get('speakers') or ([seg['speaker']] if seg.get('speaker') else [])
+                for spk in speakers:
+                    entry = vrefs.get(spk)
+                    if (not isinstance(entry, dict) or not entry.get('ref')
+                            or not re.fullmatch(r'[0-9a-f]{64}', str(entry.get('sha256', '')))):
+                        add('L22', f'{spk}: missing or invalid voice_references entry for native/hybrid dialogue')
+                if (seg.get('overlap') is True or len(speakers) > 1) and shot.get('cut_audio_path') != 'separate':
+                    sv_max = facts.get('speech_video_reference', {}).get('value', {}).get('max_per_request')
+                    if sv_max == 1:
+                        add('L22', f'{seg.get("dialogue")}: overlap multi-speaker exceeds single speech_video_reference slot')
+
+    need_separate_dialogue_ban = (
+        audio_path == 'separate'
+        or (audio_path == 'hybrid' and (hybrid_strategy == 'sfx_native' or any(s.get('cut_audio_path') == 'separate' for s in shots)))
+    )
+    if need_separate_dialogue_ban and re.search(
         r'\b(?:generate|synthesize) (?:the )?(?:dialogue|voice)\b|대사는 원생 생성한다', blocks.get('B6', ''), re.I
     ):
         add('L15', 'B6 requests dialogue generation on a separate audio path')
-    facts = side.get('model_facts', {})
+    if has_silent_cut:
+        for blk in ('B1', 'B3', 'B5', 'B7'):
+            if not _SILENT_DECL.search(blocks.get(blk, '')):
+                add('L15', f'{blk}: explicit silent cut requires quad SILENT declaration')
+
     limit = facts.get('max_duration_s')
     ratios = facts.get('aspects')
     if not (isinstance(limit, dict) and isinstance(ratios, dict) and
-            all(effective_status(x, 30) == 'verified' for x in (limit, ratios)) and side.get('aspect')):
+            all(effective_status(x, ttl) == 'verified' for x in (limit, ratios)) and side.get('aspect')):
         add('L10', 'model duration or aspect evidence is not verified', 'unverified')
     elif duration > seconds(limit['value']) or side['aspect'] not in ratios['value']:
         add('L10', 'requested duration or aspect exceeds verified model support')
+    if audio_path == 'native':
+        na = facts.get('native_audio')
+        if not (isinstance(na, dict) and effective_status(na, ttl) == 'verified'):
+            add('L10', 'model native_audio evidence is not verified', 'unverified')
+        elif na.get('value') is not True:
+            add('L10', 'audio_path=native is not supported by verified model native_audio=false')
+        elif declared:
+            dl = facts.get('dialogue_languages')
+            if not (isinstance(dl, dict) and effective_status(dl, ttl) == 'verified'):
+                add('L10', 'model dialogue_languages evidence is not verified', 'unverified')
+            elif not isinstance(dl.get('value'), list) or side.get('dialogue_language') not in dl['value']:
+                add('L10', f'dialogue_language {side.get("dialogue_language")} is not in verified dialogue_languages')
+    elif audio_path == 'hybrid' and hybrid_strategy == 'sfx_native':
+        ns = facts.get('native_sfx')
+        na = facts.get('native_audio')
+        ns_ok = isinstance(ns, dict) and effective_status(ns, ttl) == 'verified' and ns.get('value') is True
+        na_ok = isinstance(na, dict) and effective_status(na, ttl) == 'verified' and na.get('value') is True
+        if not (ns_ok or na_ok):
+            add('L10', 'hybrid sfx_native requires verified native_sfx or native_audio', 'unverified')
     shot_text = split_blocks(blocks.get('B5', ''), {str(i): f'Shot {i}' for i in range(1, len(shots) + 1)})
     for i, shot in enumerate(shots, 1):
         for rule, pin, pattern, key, prefix in (

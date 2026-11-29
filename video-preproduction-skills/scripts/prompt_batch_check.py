@@ -28,7 +28,7 @@ def check(project: Path, manifest: Path) -> dict:
         text = local(entry['prompt']).read_text(encoding='utf-8')
         packets.append(side)
         findings.setdefault(side['gen'], []).extend(lint('video', text, side, root))
-    return dict(batch=check_batch(board, packets, plan['runtime_s']), packets=findings)
+    return dict(batch=check_batch(board, packets, plan['runtime_s'], project=root), packets=findings)
 
 
 def main() -> int:

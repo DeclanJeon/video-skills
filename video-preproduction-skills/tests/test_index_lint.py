@@ -150,3 +150,64 @@ def test_asset_bible_to_conti_board_and_timeline(board):
     assert book.status('CNT') == 'stale'
     assert 'IX03' in {finding['code'] for finding in lint_project(project, 'bible')}
     assert 'IX03' in run(board)
+
+
+def test_index_rejects_invalid_audio_path_IX08(board):
+    board[-2]['audio_path'] = 'invalid_mode'
+    assert 'IX08' in run(board)
+    board[-2]['audio_path'] = 'hybrid'
+    assert 'IX08' in run(board)
+    board[-2]['hybrid_strategy'] = 'cut_level'
+    assert 'IX08' not in run(board)
+
+
+def test_index_checks_model_facts_conflict_on_prompt_stage_IX11(board):
+    project, root, book, header, row = board
+    facts_file = project / 'model-facts.json'
+    facts_file.write_text(json.dumps({
+        'ttl_days': 30,
+        'facts': {
+            'native_audio': {'value': False, 'status': 'verified', 'verified_at': '2026-11-20', 'source': 'doc:test'},
+        },
+    }), encoding='utf-8')
+    header['model_facts_ref'] = 'model-facts.json'
+    sheet_path = project / 'SHT-01.md'; sheet_path.write_text('# Sheet\n'); book.register('SHT-01', sheet_path, 1, [])
+    gen_path = project / 'GEN-01.md'; gen_path.write_text('# Gen\n'); book.register('GEN-01', gen_path, 1, [])
+    row.update(sheet='SHT-01@v1', gen='GEN-01@v1')
+    (root / 'index-header.json').write_text(json.dumps(header))
+    with (root / 'index.csv').open('w', newline='') as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(row))
+        writer.writeheader(); writer.writerow(row)
+    assert 'IX11' not in {f['code'] for f in lint_project(project, 'board')}
+    assert 'IX11' in {f['code'] for f in lint_project(project, 'prompt')}
+
+
+def test_index_blocks_mus_as_generation_input_IX09(board):
+    project, root, book, header, row = board
+    rights = project / 'rights.md'; rights.write_text('# Rights\n'); book.register('REF-MUS-01-rights', rights, 1, [])
+    media = project / 'MUS-01.wav'; media.write_bytes(b'RIFF\x00\x00\x00\x00WAVE')
+    book.register('MUS-01', media, 1, ['REF-MUS-01-rights@v1'])
+    review = project / 'review.md'; review.write_text('# Review\n'); book.register('REF-MUS-01-review', review, 1, ['MUS-01@v1'])
+    manifest = project / 'sources.csv'
+    manifest.write_text('cue_id,cue_ref,rights_ref,review_ref,use_stage,local_path,sha256\nMUS-01,MUS-01@v1,REF-MUS-01-rights@v1,REF-MUS-01-review@v1,generation_input,MUS-01.wav,00\n', encoding='utf-8')
+    book.register('REF-SOUND-SOURCES', manifest, 1, ['MUS-01@v1'])
+    row['music'] = 'MUS-01@v1'
+    assert 'IX09' in run(board)
+
+
+def test_index_requires_voice_ref_when_native_model_supports_it_IX10(board):
+    project, _, book, header, row = board
+    facts_file = project / 'model-facts.json'
+    facts_file.write_text(json.dumps({
+        'ttl_days': 30,
+        'facts': {
+            'native_audio': {'value': True, 'status': 'verified', 'verified_at': '2026-11-20', 'source': 'doc:test'},
+            'voice_reference': {'value': {'supported': True, 'formats': ['wav'], 'max_per_request': 1}, 'status': 'verified', 'verified_at': '2026-11-20', 'source': 'doc:test'},
+        },
+    }), encoding='utf-8')
+    header['model_facts_ref'] = 'model-facts.json'
+    assert 'IX10' in run(board)
+    vref = project / 'REF-CHR-01-voice.wav'; vref.write_bytes(b'RIFF\x00\x00\x00\x00WAVE')
+    book.register('REF-CHR-01-voice', vref, 1, [])
+    row['voice_ref'] = 'REF-CHR-01-voice@v1'
+    assert 'IX10' not in run(board)

@@ -30,7 +30,7 @@
 【인물 일관성】                                         ← B3
 <인물 A>: <CHR 앵커 문장 원문>. <WRD 상태 문장 원문>. 목소리는 <VOC 서술>.
 <인물 B>: …
-두 인물은 시종 같은 얼굴·나이·의상·헤어·위치를 유지하며, 얼굴 변화·의상 변화·나이 변화가 없다. 인물은 어떤 실존 배우나 공인도 모방하지 않는다.
+두 인물은 시종 같은 얼굴·나이·의상·헤어·위치를 유지하며, 얼굴 변화·의상 변화·나이 변화가 없다. 인물은 어떤 실존 배우나 공인도 모방하지 않는다. (물리 음성/발화영상 참조 `REF-CHR-*-voice`/`REF-CHR-*-speech-video` 핀은 사이드카 `voice_references`에 기록한다)
 
 <공간·축·블로킹>                                       ← B4
 <위치 관계와 거리>. <180도 축: A 화면 좌, B 화면 우>, 시선은 항상 정확히 맞닿는다.
@@ -48,9 +48,9 @@ ta—tb초: …
 <전환: 하드컷 | 디졸브 | 대사 L컷 — 다음 샷으로 이어지는 소리 명시>
 
 【사운드 디자인】                                       ← B6
-<대사 언어>로 원생 생성, 화자 엄격 분리, 음절 단위 립싱크.
-<화자별 목소리와 감정 궤적>. <호흡·삼킴·울음 등 비언어음 유지>.
-환경음은 <AMB 목록>만. <음악·효과음·내레이션 방침>.
+<오디오 경로 선언: 대사 언어 원생 생성(native) | 효과음·현장음만 원생 생성(hybrid sfx_native) | 공급 오디오 사용·새 대사 음성 생성 금지(separate)>.
+<화자별 목소리와 감정 궤적(native 발화 시)>. <호흡·삼킴·울음 등 비언어음 유지>.
+환경음·효과음은 <AMB·SFX 목록>만. 비배경음악(BGM/OST) 생성 금지(no background music/score; 화면 내 `diegetic` 음원 예외 시에만 사물과 `"no background score/BGM"` 병기).
 
 【영상 제한】                                           ← B7
 <자막/글자/워터마크/로고 금지>. <인물 추가·장면 전환·의상 변화·얼굴 드리프트 금지>.
@@ -70,7 +70,7 @@ ta—tb초: …
 | B3 | `CHR#anchor`, `WRD`, `VOC` | PP-05, PP-06 | SUP-11 | 인물 있을 때 ● |
 | B4 | `CTY#axis/#dist`, `LOC#plan` | PP-07 | SUP-04 | 인물 2+ 또는 공간 이동 있을 때 ● |
 | B5 | `CNT` 컷 블록(카메라·연기·편집 레이어), `SCR` 대사 원문 | PP-08–PP-20 | SUP-01–04, SUP-10, SUP-12, SUP-13 | ● |
-| B6 | `SND`(VOC·AMB·SFX·MUS), 컷별 사운드 레이어 | PP-21, PP-22 | SUP-05, SUP-18 | ● |
+| B6 | `SND`(VOC·AMB·SFX; `MUS`는 `post_only` 제외), 컷별 사운드 레이어 | PP-21, PP-22 | SUP-05, SUP-18 | ● |
 | B7 | `WLD#forbidden`, 공통 금지 목록, QA5 재생성 지시 | PP-23, PP-24 | SUP-15 | ● |
 | B8 | `SYN` 로그라인, `PLT` 장면 기능 | PP-25 | — | ● |
 
@@ -108,16 +108,18 @@ ta—tb초: …
 16. **양손 물리 법칙·무발화·무음 4중 선언 (OpenDirector L52/L56).**
     - **양손 물리 법칙**: 한 손이 소품/폰을 들고 있으면 다른 한 손만 한 번에 한 동작을 수행한다(세 번째 손이 필요한 동작 및 첫 프레임 미존재 소품 출현 금지).
     - **무발화 구간(`Nobody speaks`)**: 대사 사이사이에 짧은 무발화 구간을 명시해 `0.5s` 멈춤(hold)·호흡·듣기 행동이 뭉개지지 않게 보호한다.
-    - **무음 4중 `SILENT` 선언**: 대사 없는 인서트/B-roll 클립은 B1(포맷), B3(캐스트), B5(모든 구간), B7(네거티브)에 무음(`SILENT / Nobody speaks`)을 명시해 입 벙긋거림과 환각 음성을 차단한다.
+    - **화면 밖 화자 억제 (`onscreen: false` / `NAR`)**: 한국어 정본 `"화면 안 인물은 입을 다물고 말하지 않는다. 목소리는 화면 <방향/오프스크린>에서만 들린다"` / 영어 정본 `"On-screen characters keep their mouths closed and do not speak; off-screen voice only from <direction>"`.
+    - **무음 4중 `SILENT` 선언**: 사이드카에 명시적으로 `cut_audio_path == "silent"`(또는 `shot.silent_cut: true`)가 지정된 무음 인서트/B-roll 컷은 B1(포맷), B3(캐스트), B5(모든 구간), B7(네거티브)에 4중 무음 선언(한국어/영어 정본 쌍: `"SILENT"` / `"Nobody speaks, no dialogue, no voice, no background music"`, SFX/AMB만 필요한 무발화 컷은 `"Nobody speaks, no dialogue, no voice, no background music; <SFX/AMB> only"`)을 명시해 입 벙긋거림과 환각 음성을 차단한다.
+    - **대사 중간 절단 금지 (`split_from`)**: 한 컷을 복수 GEN으로 나눌 때 진행 중인 `Dnnn` 내부에서 자르지 않고, `Nobody speaks` 무발화 틈(`>= 0.3s`) 또는 문장 종결 경계에서만 분할한다.
     - **동일 셋업 통합 생성**: 같은 카메라 위치·프레임의 대화는 컷별로 쪼개지 않고 하나의 셋업(투샷 등)으로 묶어 생성한 뒤 편집에서 교차 배치한다.
 
 ## 4. GEN 묶음 (컷 → 생성 작업)
 
 | 단계 | 규칙 |
 |---|---|
-| 1. 모델 한계 확인 | 최대 길이·화면비·원생 오디오·참조 이미지 수·언어를 [모델 사실 레지스트리](../../model-facts/_schema.md)에서 확인. 선택 엔드포인트의 값·출처·확인일·유효 상태를 사이드카 `model_facts`에 기록. L10의 계획 경고는 QA4 제출 통과로 간주하지 않는다 |
+| 1. 모델 한계 확인 | 최대 길이·화면비·원생 오디오·`dialogue_languages`·`voice_reference`·`speech_video_reference`·`native_sfx`·`max_dialogue_s`·`mode_reference_caps`·참조 이미지 수를 [모델 사실 레지스트리](../../model-facts/_schema.md)에서 확인. 선택 엔드포인트의 값·출처·확인일·유효 상태를 사이드카 `model_facts`에 기록. L10의 계획 경고는 QA4 제출 통과로 간주하지 않는다 |
 | 2. 묶기 | 컷 경계를 유지한 채 연속 컷을 최대 길이 안에서 묶는다. 같은 장소·같은 축·대사가 이어지는 컷을 우선 같은 GEN에 |
-| 3. 쪼개기 | 한 컷이 최대 길이보다 길면 하위 구간 경계에서만 쪼개고 `C02a/C02b`로 표시, 편집에서 이어 붙인다 |
+| 3. 쪼개기 | `index.csv`는 반드시 원컷 ID(`Snn-Cnn`)를 유지한다. 한 컷이 최대 길이보다 길어 복수 GEN으로 분할할 때는 무발화 틈(`>= 0.3s`) 또는 문장 경계에서만 나누고(단일 `Dnnn` 중간 절단 금지, `PBG06`), 사이드카 `shots[]`에 **`split_from: "Snn-Cnn"`** (및 구간 인덱스 `C02a/C02b`)을 명시해 `PBG02`/`PBG03` 합산 분리합집합 검증을 받는다 |
 | 4. 경계 인계 | GEN n의 끝 상태(표정·자세·위치)를 GEN n+1의 시작 상태로 명시. 가능하면 끝 프레임 이미지를 다음 GEN 시작 참조로 |
 | 5. 고정 블록 | B1·B3·B4·B6·B7 문장 해시가 모든 GEN에서 같아야 함 |
 
@@ -128,6 +130,7 @@ ta—tb초: …
 - **내용**(무엇을)은 위 템플릿으로 모델 중립 작성, **직렬화**(어떤 언어·마커·길이)는 선택 모델에서. v1 `creative-production/references/video-prompt-dialects.json`의 직렬화 패턴(narrative / production-spec / edit-command / interactive)을 재사용한다.
 - 프롬프트 언어는 선택 모델 문서나 실측으로 정한다. 사용자가 지정하면 그것을 따른다.
 - **대사는 발화 언어 원문 그대로** 따옴표 안에 둔다. 프롬프트가 중국어여도 영어 대사는 영어로(예시와 동일).
+- **한/영 정본 문구 쌍:** 무음 4중 선언(`"SILENT"` / `"Nobody speaks, no dialogue, no voice, no background music"`), 화면 밖 화자 억제(`"화면 안 인물은 입을 다물고 말하지 않는다..."` / `"On-screen characters keep their mouths closed and do not speak; off-screen voice only from <direction>"`), BGM 금지 부정 선언(`"배경음악 없음"` / `"no background score/BGM"`).
 - 모델별 길이 제한(문자 수)이 있으면 B2·B8부터 압축하고 B3·B5·B7은 압축하지 않는다.
 
 ## 6. prompt_lint 규칙
@@ -137,41 +140,49 @@ ta—tb초: …
 | L1 | 샷/하위 구간 시간이 0–GEN 길이를 빈틈·겹침 없이 덮음 | ● |
 | L2 | 따옴표 안 대사가 `SCR` 원문과 문자 단위 동일, 누락·추가 없음 | ● |
 | L3 | 말속도 상한(§3.7) | ● |
-| L4 | 모든 대사에 화자, 화면 안/밖 표시 | ● |
-| L5 | B1·B3·B4·B6·B7 해시가 같은 프로젝트의 모든 VPR에서 동일 | ● |
+| L4 | 모든 대사에 화자, 화면 안/밖 표시 (`onscreen: false` 시 한/영 억제 문구 포함) | ● |
+| L5 | B1·B3·B4·B6·B7 해시가 같은 프로젝트의 모든 VPR에서 동일 (`hybrid`/명시적 `cut_audio_path: "silent"` 혼재 시 B6 및 4중 `SILENT` 선언 블록 분기/면제) | ● |
 | L6 | 축 서술(좌/우)이 `CTY#axis`와 일치 | ● |
 | L7 | B7에 자막/글자/워터마크 금지 포함 | ● |
 | L8 | 본문에 내부 ID 패턴(`[A-Z]{2,4}-\d`) 없음 | ● |
 | L9 | 반응 지시가 자극 대사 구간보다 앞서지 않음 (사이드카의 `stimulus` 링크로 검사) | ● |
-| L10 | GEN 길이·화면비가 `model_facts` 범위 안 | ● (UNVERIFIED면 경고) |
+| L10 | GEN 길이·화면비가 `model_facts` 범위 안 (TTL=`ttl_days` 기본 30일, `audio_path: native` 시 `native_audio`·`dialogue_languages` verified) | ● (UNVERIFIED면 경고, exit 3) |
 | L11 | 감정 형용사만 있고 관찰 서술이 없는 구간 없음 | ○ |
 | L12 | 블록 B1–B8 모두 존재(해당 없음은 사유 문장) | ● |
 | L13 | 좌/우 단어에 기준(화면/인물) 표기 누락 (규칙 9) | ○ |
 | L14 | B6에 전역 상대 시간 표현(마지막/처음 N초, 초반/후반 등) (규칙 10) | ○ |
-| L15 | `audio_path: separate`인데 B6가 대사 음성 생성을 요구 (§9) | ● |
+| L15 | `separate` 또는 `hybrid` `sfx_native`에서 B6 대사 원생 생성 차단 + 사이드카 명시적 `cut_audio_path: "silent"`(`silent_cut: true`) 컷에 4중 `SILENT` 필수 (§9) | ● |
 | L16 | 한 샷의 하위 구간 `intensity`가 모두 같음 (규칙 14) | ○ |
 | L17 | 샷 카메라 단락에 화면 기준 빛 방향 문장 없음 (규칙 11) | ○ |
 | L18 | B5·B6의 화자 라벨이 사이드카 `labels`에 없음 (규칙 12) | ● |
 | L19 | 하위 구간에 손·소품 상태 문장 없음 (규칙 13) | ○ |
 | L20 | 본문(B1–B6)이 B7 금지와 모순 (예: 글자 금지인데 읽히는 글자를 묘사). 금지어 범주 사전과 본문 명사구 대조 | ● |
+| L21 | 전 경로(`native`·`separate`·`hybrid`) B1–B8에 비배경음악(BGM/OST) 생성 지시 차단 (`no music`/`무음악` 부정 선언 전처리 및 사이드카 `diegetic_music` + `"no background score/BGM"` 면제) | ● |
+| L22 | `audio_path in ('native','hybrid')` + 대사 존재 + `voice_references` 활성 시 화자별 음성 참조 누락·SHA-256 불일치 차단; `overlap` 다중 화자는 `speakers: list[str]` 또는 `separate` 요구 | ● |
 
 ## 7. 사이드카 (`VPR-nn.map.json`)
 
 ```json
 {
   "id": "VPR-02", "version": 1, "gen": "GEN-02",
+  "audio_path": "hybrid", "hybrid_strategy": "cut_level",
   "global_offset_s": 22.0, "duration_s": 12.0,
   "model": "<선택 모델>", "model_facts": {"max_duration_s": 30, "native_audio": "UNVERIFIED", "aspect": "9:16"},
   "prompt_language": "ko", "dialogue_language": "ko",
-  "labels": {"CHR-01": "오빠", "CHR-02": "동생"},
+  "labels": {"CHR-01": "오빠", "CHR-02": "동생", "NAR": "내레이터"},
+  "voice_references": {
+    "CHR-02": {"kind": "voice_sample", "ref": "REF-CHR-02-voice@v1", "sha256": "<64-hex>"},
+    "NAR": {"kind": "voice_sample", "ref": "REF-NAR-voice@v1", "sha256": "<64-hex>"}
+  },
+  "diegetic_music": [],
   "fixed_block_hash": {"B1": "…", "B3": "…", "B4": "…", "B6": "…", "B7": "…"},
   "shots": [
-    {"cut": "S01-C03", "t": [0.0, 9.0], "camera": "CAM-01@v1", "lighting": "LGT-01@v1",
+    {"cut": "S01-C03", "split_from": "S01-C03", "cut_audio_path": "native", "has_speech": true, "t": [0.0, 9.0], "camera": "CAM-01@v1", "lighting": "LGT-01@v1",
      "segments": [
        {"seg": "S01-C03.b2", "t": [1.0, 5.0], "dialogue": ["D009"], "speaker": "CHR-02", "onscreen": false, "intensity": 3},
        {"seg": "S01-C03.b3", "t": [5.0, 9.0], "dialogue": ["D010"], "speaker": "CHR-02", "onscreen": false, "intensity": 4,
         "reaction_to": {"dialogue": "D009", "word": "세탁소 아줌마"}, "props": "손에 든 것 없음"}]},
-    {"cut": "S01-C04", "t": [9.0, 12.0], "camera": "CAM-03@v1", "end_hold_s": 1.2,
+    {"cut": "S01-C04", "cut_audio_path": "native", "has_speech": true, "t": [9.0, 12.0], "camera": "CAM-03@v1", "end_hold_s": 1.2,
      "segments": [{"seg": "S01-C04.b1", "t": [9.0, 12.0], "dialogue": ["D011"], "speaker": "CHR-02", "onscreen": true, "intensity": 5}]}
   ],
   "sources": {"B1": ["BRF@v1", "LOOK-01@v1", "WLD@v1"], "B3": ["CHR-01@v1#anchor", "WRD-01a@v1", "VOC-01@v1", "CHR-02@v1#anchor", "WRD-02a@v1", "VOC-02@v1"]},
@@ -186,11 +197,12 @@ QA5가 테이크 결함을 블록 단위로 지시한다(예: "B5 샷 2 .b4 손�
 
 ## 9. 오디오 경로 분기
 
-`index-header.json`의 `audio_path`는 `sound-designer`가 P2에서 제안하고 감독이 모델 선택 후 확정한다.
+`index-header.json`의 `audio_path`(`native` | `separate` | `hybrid`, `hybrid` 시 `hybrid_strategy`: `sfx_native` | `cut_level`)는 `sound-designer`가 P2에서 `native` 우선을 기본 목표로 제안하고 감독이 `model_facts` 확인 후 확정한다. BGM/OST(`MUS`)는 전 경로에서 포스트프로덕션 전담이며 영상·이미지·영상단계 오디오 프롬프트에 넣지 않는다(L21).
 
-| 경로 | 조건 | 순서 | B6 내용 |
-|---|---|---|---|
-| `native` | 선택 모델이 원생 대사·립싱크를 지원(근거 `model_facts`) | VPR 하나에 영상·소리 동시 설계 (예시와 같음) | 화자별 목소리·감정 궤적·비언어음·환경음·음악 방침 전부 |
-| `separate` | 원생 오디오 미지원·미확인, 또는 사용자가 특정 TTS/음성을 지정 | ① `sound-designer`가 `APR-nn`(대사별 TTS 연기 지시: 속도·강세·쉼·울음, SFX·음악 프롬프트) 작성 → ② 승인 후 감독이 생성 → ③ 실측 길이로 인덱스 시간 보정 → ④ VPR 작성(입 모양은 공급 오디오에 맞춤) | "대사 음성은 공급된 오디오를 쓴다, 새 음성을 만들지 않는다" + 환경음 방침만 (L15) |
+| 경로 | `hybrid_strategy` | 조건 | 순서 | B6 내용 |
+|---|---|---|---|---|
+| `native` | — | `native_audio` & `dialogue_languages` verified(참조 미지원/다중 클립은 `provisional, pilot_required` → `AP-VID` 파일럿 `pilot_result` PASS로 확정) | VPR 하나에 대사·비언어음·SFX·현장 AMB 동시 설계 + `voice_references` 결속 (`L22`) | 화자별 목소리·감정 궤적·비언어음·AMB·SFX만, BGM 금지 선언 (`L21`) |
+| `hybrid` | `sfx_native` / `cut_level` | `sfx_native`: `native_sfx`만 verified 또는 대사만 별도 생성; `cut_level`: 컷별 `cut_audio_path` (`native`/`separate`/`silent`) 혼재 | `separate` 컷·대사만 `APR` → `AP-AUD` 승인 후 선행 생성·실측 → 인덱스 보정 → 컷별 `VPR` | `cut_audio_path == "native"`는 원생 대사/SFX, `"separate"`/`sfx_native`는 공급 오디오 선언(`L15`), `"silent"` 컷은 4중 `SILENT`, 전 컷 BGM 금지(`L21`) |
+| `separate` | — | `native_audio` 미지원·미확인·만료, 언어 미지원, 파일럿/연속 `unwanted_bgm` 2회 fallback, 또는 사용자 TTS 지정 | ① `sound-designer` `APR-nn`(대사/SFX, `#music` 제외) 작성 → ② `AP-AUD` 승인 후 생성 → ③ 실측 길이로 인덱스 보정 → ④ VPR 작성 | "대사 음성은 공급된 오디오를 쓴다, 새 음성을 만들지 않는다" + 환경음·BGM 금지 선언 (`L15`, `L21`) |
 
-`separate`에서는 ③의 실측 길이가 정본이다. 추정 시간표와 다르면 조연출이 시간표를 고치고 인덱스를 갱신한 뒤 VPR을 쓴다.
+`separate` 및 `hybrid`의 별도 대사에서는 ③의 실측 길이가 정본이다. 추정 시간표와 다르면 조연출이 시간표를 고치고 인덱스를 갱신한 뒤 VPR을 쓴다. `unwanted_bgm`이 연속 2회 발생하면 해당 컷 또는 프로젝트는 `separate`로 자동 fallback한다.

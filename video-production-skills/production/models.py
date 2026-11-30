@@ -15,6 +15,16 @@ Positive = Annotated[int, Field(gt=0)]
 AudioPath = Literal["native", "separate", "hybrid"]
 HybridStrategy = Literal["sfx_native", "cut_level"]
 CutAudioPath = Literal["native", "separate", "silent"]
+# Why a cut is silent. Silence is never an agent preference: native audio is generated in the video unless the user asked otherwise.
+SilentBasis = Literal["user_request", "scripted_silence", "user_approved_fallback"]
+JoinRelation = Literal["continuous_action", "angle_change", "reaction", "spatial_move",
+                       "time_elision", "cross_cut", "flashback", "intentional_discontinuity"]
+# Labels written by earlier projects (read-only compatibility). New batches must use the eight kinds above.
+LegacyJoinRelation = Literal["continuous_scene_cut", "continuous_subclip", "hard_cut_scene_transition"]
+StartSource = Literal["panel", "prev_tail", "prev_ref"]
+# Relations that continue the same place/time: the following clip starts from the previous accepted take by default.
+LEGACY_RELATIONS: frozenset[str] = frozenset({"continuous_scene_cut", "continuous_subclip", "hard_cut_scene_transition"})
+CHAIN_RELATIONS: frozenset[str] = frozenset({"continuous_action", "angle_change", "reaction", "spatial_move"})
 
 
 @dataclass
@@ -121,6 +131,7 @@ class Clip(Frozen):
     has_speech: bool = False
     character_voice_refs: tuple[VoiceRefBinding, ...] = ()
     post_deferred_cues: tuple[DeferredCue, ...] = ()
+    silent_basis: SilentBasis | None = None
 
 
 def clip_hash_payload(clip: Clip) -> dict[str, object]:
@@ -132,6 +143,7 @@ def clip_hash_payload(clip: Clip) -> dict[str, object]:
         "has_speech": False,
         "character_voice_refs": [],
         "post_deferred_cues": [],
+        "silent_basis": None,
     }
     data: dict[str, object] = clip.model_dump(mode="json")
     for key, default in defaults.items():
@@ -144,10 +156,12 @@ class JoinPlan(Frozen):
     id: Nonempty
     before: ClipId
     after: ClipId
-    relation: Nonempty
+    relation: JoinRelation | LegacyJoinRelation
     reveal_order: tuple[str, ...]
     allowed_changes: tuple[str, ...] = ()
     locator: Nonempty
+    start_source: StartSource = "panel"
+    exception: str | None = None
 
 
 class Batch(Frozen):

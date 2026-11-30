@@ -120,7 +120,7 @@ ta—tb초: …
 | 1. 모델 한계 확인 | 최대 길이·화면비·원생 오디오·`dialogue_languages`·`voice_reference`·`speech_video_reference`·`native_sfx`·`max_dialogue_s`·`mode_reference_caps`·참조 이미지 수를 [모델 사실 레지스트리](../../model-facts/_schema.md)에서 확인. 선택 엔드포인트의 값·출처·확인일·유효 상태를 사이드카 `model_facts`에 기록. L10의 계획 경고는 QA4 제출 통과로 간주하지 않는다 |
 | 2. 묶기 | 컷 경계를 유지한 채 연속 컷을 최대 길이 안에서 묶는다. 같은 장소·같은 축·대사가 이어지는 컷을 우선 같은 GEN에 |
 | 3. 쪼개기 | `index.csv`는 반드시 원컷 ID(`Snn-Cnn`)를 유지한다. 한 컷이 최대 길이보다 길어 복수 GEN으로 분할할 때는 무발화 틈(`>= 0.3s`) 또는 문장 경계에서만 나누고(단일 `Dnnn` 중간 절단 금지, `PBG06`), 사이드카 `shots[]`에 **`split_from: "Snn-Cnn"`** (및 구간 인덱스 `C02a/C02b`)을 명시해 `PBG02`/`PBG03` 합산 분리합집합 검증을 받는다 |
-| 4. 경계 인계 | GEN n의 끝 상태(표정·자세·위치)를 GEN n+1의 시작 상태로 명시. 가능하면 끝 프레임 이미지를 다음 GEN 시작 참조로 |
+| 4. 경계 인계 | GEN n의 끝 상태(`end_state` 5키: 위치·자세·시선·손·소품)를 GEN n+1의 시작 상태 문장으로 명시한다. 접합 관계가 체이닝(`continuous_action`·`angle_change`·`reaction`·`spatial_move`)이면 **직전 채택 테이크의 끝 프레임을 다음 GEN의 시작 참조로 쓰는 것이 기본**이다(`start_source=prev_tail`/`prev_ref`). `panel` 시작은 `join_exception` 사유가 있을 때만 |
 | 5. 고정 블록 | B1·B3·B4·B6·B7 문장 해시가 모든 GEN에서 같아야 함 |
 
 예시처럼 30초·4컷을 한 GEN으로 처리할 수 있는 모델이면 GEN 1개, 10초 한계 모델이면 컷 경계 기준 3–4개 GEN이 된다. 컷·대사·표정 비트는 어느 경우에도 바뀌지 않는다.
@@ -159,6 +159,8 @@ ta—tb초: …
 | L20 | 본문(B1–B6)이 B7 금지와 모순 (예: 글자 금지인데 읽히는 글자를 묘사). 금지어 범주 사전과 본문 명사구 대조 | ● |
 | L21 | 전 경로(`native`·`separate`·`hybrid`) B1–B8에 비배경음악(BGM/OST) 생성 지시 차단 (`no music`/`무음악` 부정 선언 전처리 및 사이드카 `diegetic_music` + `"no background score/BGM"` 면제) | ● |
 | L22 | `audio_path in ('native','hybrid')` + 대사 존재 + `voice_references` 활성 시 화자별 음성 참조 누락·SHA-256 불일치 차단; `overlap` 다중 화자는 `speakers: list[str]` 또는 `separate` 요구 | ● |
+| L23 | 대사 없는 `native` 컷의 B5가 부정형 음성 억제 문구("nobody speaks", "no voices")만 쓰고 소리 원인(빗소리·발소리·식기 등) 서술이 없음 — 부정 지시는 허위 발화를 키운다(관측). 무음 컷·대사 컷은 면제 | ○ (경고) |
+| L24 | B5 `Action:` 줄이 1–2단어 조각(각본의 시간 표지 등) — 관찰 가능한 행동이 없음 | ○ (경고) |
 
 ## 7. 사이드카 (`VPR-nn.map.json`)
 
@@ -197,7 +199,7 @@ QA5가 테이크 결함을 블록 단위로 지시한다(예: "B5 샷 2 .b4 손�
 
 ## 9. 오디오 경로 분기
 
-`index-header.json`의 `audio_path`(`native` | `separate` | `hybrid`, `hybrid` 시 `hybrid_strategy`: `sfx_native` | `cut_level`)는 `sound-designer`가 P2에서 `native` 우선을 기본 목표로 제안하고 감독이 `model_facts` 확인 후 확정한다. BGM/OST(`MUS`)는 전 경로에서 포스트프로덕션 전담이며 영상·이미지·영상단계 오디오 프롬프트에 넣지 않는다(L21).
+`index-header.json`의 `audio_path`(`native` | `separate` | `hybrid`, `hybrid` 시 `hybrid_strategy`: `sfx_native` | `cut_level`)는 `sound-designer`가 P2에서 `native` 우선을 기본 목표로 제안하고 감독이 `model_facts` 확인 후 확정한다. **오디오는 사용자가 요구하지 않는 한 영상 안에서(native) 생성한다.** 오디오 없는 컷(`cut_audio_path: silent`)은 사용자 요청·각본이 의도한 침묵·폴백 소진 후 사용자 승인 중 하나의 근거가 있어야 하며 에이전트 판단만으로 정하지 않는다([production 02 §6](../../../video-production-skills/docs/design/02-reference-continuity.md)). 대사 없는 컷의 허위 발화는 부정 지시가 아니라 소리 원인을 긍정 서술하고 재생성해 푼다. BGM/OST(`MUS`)는 전 경로에서 포스트프로덕션 전담이며 영상·이미지·영상단계 오디오 프롬프트에 넣지 않는다(L21).
 
 | 경로 | `hybrid_strategy` | 조건 | 순서 | B6 내용 |
 |---|---|---|---|---|

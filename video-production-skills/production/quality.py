@@ -10,6 +10,10 @@ from production.files import verified_file
 from production.models import AudioPolicyTransition, Authority, Binding, ContractError, Phase, Pin, Review, Selection, State, Take, Verdict
 from production.revisions import replace_selection
 
+# Defects that can never be waived by a conditional acceptance.
+NON_CONDITIONAL_DEFECTS: frozenset[str] = frozenset(
+    {"identity", "contact", "dialogue", "required_action", "voice_drift", "unwanted_bgm", "unwanted_speech"})
+
 _MAX_VOL_RE = re.compile(r"max_volume:\s*(-?[0-9]+(?:\.[0-9]+)?)\s*dB")
 
 
@@ -111,7 +115,7 @@ def _apply_review(state: State, take: Take, review: Review, expected_fingerprint
                 raise ContractError("coverage","mandatory events/speech not fulfilled")
         case Verdict.CONDITIONAL:
             if (not review.post_fix or not review.post_receiver or not review.conditional_policy
-                or set(review.defects) & {"identity","contact","dialogue","required_action","voice_drift","unwanted_bgm"}
+                or set(review.defects) & NON_CONDITIONAL_DEFECTS
                 or set(review.fulfilled) != set(clip.requirements)):
                 raise ContractError("conditional","mandatory defect or missing post acceptance")
         case Verdict.REJECTED:

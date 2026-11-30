@@ -30,8 +30,53 @@ REQUIRED = (set(REF_FIELDS) - {'world_rules', 'sheet', 'audio_prompt', 'gen', 'v
 LINES = re.compile(r'^\s*(?:-\s+)?(D[0-9]{3}):[ \t]*(.+?)\s*$', re.M)
 
 
+JOIN_RELATIONS = frozenset({'continuous_action', 'angle_change', 'reaction', 'spatial_move',
+                            'time_elision', 'cross_cut', 'flashback', 'intentional_discontinuity'})
+CHAIN_RELATIONS = frozenset({'continuous_action', 'angle_change', 'reaction', 'spatial_move'})
+START_SOURCES = frozenset({'panel', 'prev_tail', 'prev_ref'})
+END_STATE_KEYS = ('position', 'posture', 'gaze', 'hands', 'props')
+
+
 def is_none(value: str) -> bool:
     return bool(re.fullmatch(r'none(?:\([^\n]+\))?|—', value))
+
+
+def check_join_contract(rows: list[dict], add) -> None:
+    """IX12-IX14: every cut states how it joins the previous cut and what state it ends in.
+
+    A relation that continues the same place and time (chain relations) must start from the previous
+    accepted take (prev_tail / prev_ref); starting from the storyboard panel needs a recorded reason.
+    """
+    previous_scene = None
+    for position, row in enumerate(rows):
+        cut = row.get('cut') or ''
+        try:
+            scene = parse_cut(cut)[0]
+        except RefError:
+            continue
+        relation = (row.get('join_relation') or '').strip()
+        source = (row.get('start_source') or '').strip()
+        exception = (row.get('join_exception') or '').strip()
+        if position > 0:
+            if relation not in JOIN_RELATIONS:
+                add('IX12', f'{cut}.join_relation', f'join_relation must be one of {sorted(JOIN_RELATIONS)}')
+            else:
+                if source not in START_SOURCES:
+                    add('IX13', f'{cut}.start_source', f'start_source must be one of {sorted(START_SOURCES)}')
+                elif relation in CHAIN_RELATIONS:
+                    if scene != previous_scene:
+                        add('IX13', f'{cut}.join_relation', f'{relation} cannot cross scenes; use time_elision, cross_cut or flashback')
+                    elif source == 'panel' and not exception:
+                        add('IX13', f'{cut}.start_source',
+                            f'{relation} continues the scene: start from prev_tail/prev_ref or record join_exception')
+        raw = (row.get('end_state') or '').strip()
+        try:
+            state = json.loads(raw)
+        except json.JSONDecodeError:
+            state = None
+        if not isinstance(state, dict) or any(not str(state.get(key, '')).strip() for key in END_STATE_KEYS):
+            add('IX14', f'{cut}.end_state', f'end_state must be a JSON object with non-empty {list(END_STATE_KEYS)}')
+        previous_scene = scene
 
 
 def lint_project(project: Path, stage: str) -> list[dict]:
@@ -284,6 +329,8 @@ def lint_project(project: Path, stage: str) -> list[dict]:
             if not DIALOGUE.fullmatch(line) or (script is not None and line not in source):
                 add('IX05', cut, f'undeclared screenplay line: {line}')
             allocations[line].append(cut)
+    if header.get('continuity_contract') == 2:
+        check_join_contract(rows, add)
     for line in sorted(set(source) - allocations.keys()):
         add('IX05', line, 'dialogue is not allocated to a cut')
     order = {row.get('cut'): i for i, row in enumerate(rows)}

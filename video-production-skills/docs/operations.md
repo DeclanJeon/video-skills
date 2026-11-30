@@ -58,3 +58,12 @@ Review/JoinReview/FlowReview는 검수자가 실제로 관측한 범위에만 �
 ## 검증
 `python3 scripts/check_package.py --json`, `python3 scripts/check_acceptance.py --json`, `python3 -m pytest -q`.
 check_acceptance는 map의 실제 pytest node들을 실행하고 결과를 qa/implementation/acceptance-results.json에 기록한다. T01–T34의 사람 지각 부분은 합성 보고서 계약 테스트이며 실영상 예술 QA 통과를 뜻하지 않는다. 기술 영상 fixtures는 임시 디렉토리에서 ffmpeg로 만들고 실제 ffprobe/decode한다. 공급자 생성은 아니다.
+
+## 연속성·오디오 집행 게이트
+
+- **체이닝 접합:** 같은 장면의 이어지는 컷은 선행 채택 테이크를 상태 참조로 가진다. 없으면 `validate_batch`가 차단하고, `JoinPlan.exception`으로 사유를 남겨야 한다. 후행 클립은 선행 클립 채택 후에만 `ready`다.
+- **연결 파일럿:** 대량 제출 전에 3컷 체이닝 파일럿을 생성·채택하고 접합 QA를 통과해야 한다.
+- **챕터 러프 연결본:** 챕터의 모든 클립이 채택되면 `render-review`로 러프 연결본을 만들어 접합 QA를 마친 뒤 다음 챕터를 제출한다.
+- **무음:** `cut_audio_path: silent`는 `Clip.silent_basis`(`user_request`/`scripted_silence`/`user_approved_fallback`) 없이는 `ContractError("audio")`다.
+- **허위 발화:** `scripts/check_unwanted_speech.py --take <mp4> [--expect "대사"]...`(종료 0 정상, 1 결함, 3 미검증). 결함이면 02 §6 대응 사슬을 따른다.
+- **공급자 한도:** 대기열 한도를 넘겨 일괄 제출하지 않는다. `queue_full`이 오면 비는 만큼만 다시 보낸다.

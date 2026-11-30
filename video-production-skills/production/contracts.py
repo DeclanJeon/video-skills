@@ -3,12 +3,12 @@ import hashlib
 import json
 from typing import Final
 
-from production.models import Batch, Clip, ClipId, ContractError, Phase, Selection, State, Verdict, clip_hash_payload
+from production.models import CHAIN_RELATIONS, LEGACY_RELATIONS, Batch, Clip, ClipId, ContractError, Phase, Selection, State, Verdict, clip_hash_payload
 
 ACTIVE: Final = frozenset({Phase.SUBMITTING, Phase.UNKNOWN, Phase.SUBMITTED, Phase.RUNNING})
 
 
-def validate_batch(batch: Batch) -> None:
+def validate_batch(batch: Batch, *, allow_legacy: bool = False) -> None:
     """Reject incomplete coverage and ambiguous or cyclic dependency graphs."""
     ids = [c.id for c in batch.clips]
     req_ids = [r.id for r in batch.coverage]
@@ -64,13 +64,29 @@ def validate_batch(batch: Batch) -> None:
     if not required_pairs <= pairs:
         # Single clips need no join. Multi-clip plans must explicitly declare even intentional cuts.
         raise ContractError("join", "every adjacent edit pair needs a relation")
+    by_id = {c.id: c for c in batch.clips}
     for join in batch.joins:
         if join.before not in ids or join.after not in ids or join.before == join.after:
             raise ContractError("join", f"invalid endpoint {join.id}")
+        if join.relation in LEGACY_RELATIONS:
+            if not allow_legacy:
+                raise ContractError("join", f"{join.id}: legacy relation {join.relation}; use one of the eight join kinds for new batches")
+            continue
+        chained = any(r.source_clip == join.before for r in by_id[join.after].references)
+        if join.start_source != "panel" and not chained:
+            raise ContractError("join", f"{join.id}: start_source {join.start_source} needs a reference to the previous clip")
+        if join.relation in CHAIN_RELATIONS and not chained and not (join.exception or "").strip():
+            raise ContractError("join", f"{join.id}: {join.relation} continues the scene, so the next clip must reference the previous "
+                                        "accepted take (tail frame or state) or record an explicit exception")
+    for clip in batch.clips:
+        if clip.cut_audio_path == "silent" and clip.silent_basis is None:
+            raise ContractError("audio", f"{clip.id}: a silent cut needs silent_basis (user_request, scripted_silence or "
+                                         "user_approved_fallback); native audio is generated in the video by default")
 
 
 def validate_state(state: State) -> None:
-    validate_batch(state.batch)
+    # Legacy relation labels are readable only for batches that already have production history.
+    validate_batch(state.batch, allow_legacy=bool(state.attempts or state.selections or state.history))
     if state.batch.coverage != state.approved_coverage:
         raise ContractError("coverage", "batch coverage differs from approved source set")
     if len({a.id for a in state.attempts}) != len(state.attempts):

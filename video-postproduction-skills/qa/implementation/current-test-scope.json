@@ -175,7 +175,7 @@
     },
     {
       "path": "postproduction/backends/film_readback.py",
-      "sha256": "c5810e99853780685091f75a001dff2b65dbc5e7bf0bec3a8d473268bd244f4b"
+      "sha256": "544720b00f1b6cde798a787fbe04cc5d833644efa406663ec0b9a2aa492a352d"
     },
     {
       "path": "postproduction/backends/filmcraft.py",

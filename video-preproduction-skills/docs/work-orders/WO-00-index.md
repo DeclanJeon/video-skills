@@ -8,7 +8,7 @@
 
 **Tech Stack:** Markdown SKILL 포맷(Pi/Codex/Claude Code 공통), Python 3.10+ 표준 라이브러리, pytest.
 
-**Spec:** [docs/design/00-overview.md](../design/00-overview.md) 및 DES-01–09, [EX-01b 골격](../examples/ref-prompt-01/masked-skeleton.md), [EX-02 합성 픽스처](../examples/synthetic-laundromat-34s/fixture.md)
+**Spec:** [docs/design/00-overview.md](../design/00-overview.md) 및 DES-01–09, EX-01b 골격(`docs/examples/ref-prompt-01/masked-skeleton.md`, 비공개·로컬 전용), [EX-02 합성 픽스처](../examples/synthetic-laundromat-34s/fixture.md)
 
 ## Global Constraints
 

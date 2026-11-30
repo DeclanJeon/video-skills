@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+from typing import cast
 
 from pydantic import ValidationError
 
@@ -14,25 +15,29 @@ from postproduction.intake_models import SourceRef
 from postproduction.timeline_map import FILM_CLOCK
 
 
+def _child(node: object, key: str) -> object:
+    return cast(dict[str, object], node).get(key) if isinstance(node, dict) else None
+
+
 def _absolutize_media_paths(data: object, base: Path) -> None:
     """FilmCraft schema 19 stores media paths relative to the project file; resolve them for comparison."""
-    items = data.get("project", {}).get("items") if isinstance(data, dict) else None
+    items = _child(_child(data, "project"), "items")
     if not isinstance(items, dict):
         return
-    for item in items.values():
-        try:
-            file = item["kind"]["Media"]["media"]["File"]
-            raw = file["path"]
-        except (KeyError, TypeError):
+    for item in cast(dict[str, object], items).values():
+        file = _child(_child(_child(_child(item, "kind"), "Media"), "media"), "File")
+        if not isinstance(file, dict):
             continue
+        media_file = cast(dict[str, object], file)
+        raw = media_file.get("path")
         if isinstance(raw, str) and not os.path.isabs(raw):
-            file["path"] = os.path.normpath(base / raw)
+            media_file["path"] = os.path.normpath(base / raw)
 
 
 def read_project(path: Path) -> FilmProject:
     """Parse only the actual verified native schema, preserving the original file as evidence."""
     try:
-        data = json.loads(path.read_bytes())
+        data = cast(object, json.loads(path.read_bytes()))
         _absolutize_media_paths(data, path.parent)
         return FilmProject.model_validate(data)
     except (ValidationError,OSError,ValueError) as exc:

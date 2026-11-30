@@ -3,7 +3,7 @@
 - 문서 ID: `DES-07` · 상태: `draft-r3`
 - 소유 스킬: `video-prompt-engineer`
 - 입력: `STB` 인덱스, `SHT`/`REF` 이미지, 바이블 전체, `CNT` 레이어, 선택 모델 정보. 출력: `GEN` 묶음 계획, `VPR-nn`, `VPR-nn.map.json`.
-- 구조 근거: 사용자 제공 레퍼런스 프롬프트 `REF-PROMPT-01`에서 **구조·패턴만** 가져왔다. 배운 패턴(PP)과 보완 항목(SUP)은 [DES-09](09-reference-prompt-learning.md), 내용을 지운 골격은 [EX-01b](../examples/ref-prompt-01/masked-skeleton.md). 이 문서의 예시는 원작 합성 장면 [EX-02](../examples/synthetic-laundromat-34s/fixture.md)를 쓴다.
+- 구조 근거: 사용자 제공 레퍼런스 프롬프트 `REF-PROMPT-01`에서 **구조·패턴만** 가져왔다. 배운 패턴(PP)과 보완 항목(SUP)은 [DES-09](09-reference-prompt-learning.md), 내용을 지운 골격은 EX-01b(`docs/examples/ref-prompt-01/masked-skeleton.md`, 비공개·로컬 전용). 이 문서의 예시는 원작 합성 장면 [EX-02](../examples/synthetic-laundromat-34s/fixture.md)를 쓴다.
 
 ## 1. 원칙
 

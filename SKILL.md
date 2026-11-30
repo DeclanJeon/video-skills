@@ -8,7 +8,7 @@ description: "Use when video preproduction, production, postproduction, combined
 
 ## 접수와 라우팅
 
-새 환경이나 첫 실행 시에는 먼저 [필수 소프트웨어 사전 점검](references/prerequisites.md)으로 `python3`, `ffmpeg`/`ffprobe`, `Pillow`, 한글 폰트 및 경로별 필수 도구(`flucto`, `openai-whisper`) 유무를 확인한다. 누락된 도구가 있으면 공식 링크·설치 안내를 제시해 설치를 권유한 뒤 진행한다.
+새 환경이나 첫 실행 시에는 먼저 `python3 scripts/preflight.py --mode core --json` 및 [필수 소프트웨어 사전 점검](references/prerequisites.md)으로 `python3`, `ffmpeg`(`libx264` 포함)/`ffprobe`, `Pillow`, 한글 폰트 및 경로별 필수 도구(`flucto`, `openai-whisper`) 유무를 확인한다. 누락된 도구가 있으면 공식 링크·설치 안내를 제시해 설치를 권유한 뒤 진행한다.
 YouTube 납품용 썸네일(쇼츠 `9:16` / 롱폼 `16:9`) 설계·해상도·안전영역·2MB 용량 규격은 [YouTube 썸네일 제작 설계 규격](references/youtube-thumbnail-spec.md)을 따른다.
 
 기존 프로젝트·원장·입력과 사용자 종료점·승인 범위를 먼저 확인한다. 이미 답이 있는 질문과 단계별 “계속할까요?”는 반복하지 않는다. 단일 산출물은 필요한 부서만 읽고 요청하지 않은 프로젝트를 만들지 않는다.

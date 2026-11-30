@@ -115,6 +115,10 @@ v1 결정 승계: 프로젝트 산출물은 스킬 저장소 밖에 저장하고
 | `vfx` | ● | VFX 또는 `none(이유)` | `none(realistic drama)` |
 | `transition_in` / `transition_out` | ● | 전환 | `hardcut` / `hardcut` |
 | `continuity` | ● | 연속성 원장 항목 | `CTY.axis-01;CTY.dist-01` |
+| `join_relation` | ● (헤더 `continuity_contract: 2`, 첫 컷 제외) | 선행 컷과의 접합 관계 8종: `continuous_action`·`angle_change`·`reaction`·`spatial_move`(체이닝) / `time_elision`·`cross_cut`·`flashback`·`intentional_discontinuity` | `continuous_action` |
+| `start_source` | ● (동상) | 시작 소스: `panel`·`prev_tail`(직전 채택 테이크 끝 프레임)·`prev_ref`(직전 채택 테이크 상태 참조). 체이닝 관계는 `prev_tail`/`prev_ref`가 기본 | `prev_tail` |
+| `end_state` | ● (동상, 모든 컷) | 컷 끝 상태 JSON, 키 5개 모두 비어 있지 않게: `position`·`posture`·`gaze`·`hands`·`props`. 지문 복사 금지(QA2 판단 검사) | `{"position":"frame left","posture":"standing","gaze":"toward lamp","hands":"right on intercom","props":"backpack"}` |
+| `join_exception` | ○ | 체이닝 관계인데 `start_source=panel`일 때의 사유 | `provider has no end-frame input` |
 | `world_rules` | ○ | 세계관 금지/규칙 | `WLD#forbidden` |
 | `gen` | P6 | 생성 묶음 | `GEN-01` |
 | `panels` | ● | 패널 ID | `S01-C02-P1;P2;P3` |

@@ -33,3 +33,10 @@
 
 ## Acceptance
 - ex02-defect-30s의 말속도 결함 3건과 경고 1건을 정확히 잡고, ex02-fixed-34s는 통과한다. 픽스처에서 `REF_LEAK` 0건.
+
+## 개정 추가 (IX08–IX12)
+- `IX08`: `audio_path` 3종(`native` | `separate` | `hybrid`) 및 `hybrid_strategy`(`sfx_native` | `cut_level`) 정합 검증 (`tests/test_index_lint.py`).
+- `IX09`: `MUS-*` 큐의 `use_stage="post_only"` 강제 및 `generation_input` 승격 차단 (`tests/test_index_lint.py`).
+- `IX10`: `voice_reference`/`speech_video_reference` 지원 모델에서 `native`/`hybrid` 발화 컷 `voice_ref` 필수 검사 (`tests/test_index_lint.py`).
+- `IX11`: `--stage prompt`에서 `model_facts_ref`와 `audio_path` 모순 검사 (`tests/test_index_lint.py`).
+- `IX12`: 옵트인 `production_tier`(`studio_full` | `hybrid_still_i2v` | `silent_animatic`) 및 `render_mode`(`i2v` | `still_motion`) 가드 (`tests/test_hybrid_tier.py`).

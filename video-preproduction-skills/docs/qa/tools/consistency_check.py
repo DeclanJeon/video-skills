@@ -20,7 +20,7 @@ for f in list((ROOT / 'docs').rglob('*.md')) + [ROOT / 'README.md']:
             tag = f'{m.group(1)}-{n:02d}'
             if tag not in (pp_def | sup_def): errs.append(('C1', f'{f.relative_to(ROOT)}: {tag} 미정의'))
 d7 = D['07-video-prompt-spec']
-lint_def = set(re.findall(r'^\| (L\d+) \|', d7, re.M)); want = {f'L{i}' for i in range(1, 21)}
+lint_def = set(re.findall(r'^\| (L\d+) \|', d7, re.M)); want = {f'L{i}' for i in range(1, 23)}
 if lint_def != want: errs.append(('C2', f'DES-07 lint 정의 차이: 누락 {sorted(want - lint_def)} 초과 {sorted(lint_def - want)}'))
 wo3 = WO['WO-03-prompt-lint.md']
 for l in sorted(lint_def, key=lambda x: int(x[1:])):

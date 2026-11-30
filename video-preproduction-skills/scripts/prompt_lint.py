@@ -140,6 +140,33 @@ def direction_matches(body: str, prefix: str, expected: str) -> bool:
     return lines == [expected]
 
 
+_SPEECH_SUPPRESSION = re.compile(
+    r"\b(?:nobody|no\s+one|no\s+voices?|no\s+murmur\w*|no\s+whisper\w*|no\s+dialogue|nothing\s+is\s+said)\b", re.I)
+_SOUND_SOURCE = re.compile(
+    r"\b(?:sounds?|ambien\w*|footsteps?|rain|wind|clink\w*|creak\w*|hum\w*|rustl\w*|breath\w*|"
+    r"crackl\w*|tick\w*|echo\w*|birds?\w*|thunder|drip\w*|simmer\w*|fan)\b", re.I)
+
+
+def native_audio_findings(blocks: dict, shots: list, shot_text: dict, add) -> None:
+    """L23: a native-audio cut without dialogue that only says "nobody speaks" primes the model to mumble.
+
+    Name the sound sources instead (rain, footsteps, cutlery). Explicitly silent cuts are exempt.
+    L24: an ``Action:`` line of one or two words (e.g. a time marker copied from the script) carries no
+    observable action.
+    """
+    for i, shot in enumerate(shots, 1):
+        text = shot_text.get(str(i), '')
+        spoken = any(seg.get('dialogue') for seg in shot.get('segments', []))
+        silent = shot.get('cut_audio_path') == 'silent' or shot.get('silent_cut') is True
+        if not spoken and not silent and _SPEECH_SUPPRESSION.search(text) and not _SOUND_SOURCE.search(text + ' ' + blocks.get('B2', '')):
+            add('L23', f'shot {i}: only negative speech suppression; name the sound sources instead (rain, footsteps, cutlery)', 'warning')
+        for line in text.splitlines():
+            m = re.match(r'^\s*Action:[ \t]*(.+?)\s*$', line)
+            if m and len(m.group(1).split()) <= 2:
+                add('L24', f'shot {i}: Action line is a fragment ({m.group(1)!r}); describe an observable action', 'warning')
+                break
+
+
 def prose_findings(blocks: dict, shots: list, shot_text: dict, dialogue: list[str], add) -> None:
     # Strip only verified dialogue; quoted signs and other visual text remain.
     def without_dialogue(body: str) -> str:
@@ -176,6 +203,7 @@ def prose_findings(blocks: dict, shots: list, shot_text: dict, dialogue: list[st
             if not re.search(r'^(?:Props|Hands|소품|손):[ \t]*\S', text, re.M | re.I):
                 add('L19', f'shot {i}, beat {n}: hand/prop statement missing', 'warning')
 
+    native_audio_findings(blocks, shots, shot_text, add)
     # Block only affirmative, stand-alone visual requirements; open-ended
     # semantic contradictions still require the QA reviewer.
     if re.search(BANS[1], blocks.get('B7', ''), re.I) and re.search(

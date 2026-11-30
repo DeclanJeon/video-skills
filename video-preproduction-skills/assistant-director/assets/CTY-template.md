@@ -26,5 +26,8 @@
 ### 유지·변경
 유지 대상·상태 / 변경 값 / 사건·생략·단절 근거 또는 unresolved
 
+### 접합 관계·시작 소스·끝 상태
+`join_relation`(8종) / `start_source`(`panel`·`prev_tail`·`prev_ref`) / `join_exception`(체이닝인데 `panel`일 때 사유) / `end_state` JSON(position·posture·gaze·hands·props)
+
 ### 연결 의도
 관객이 읽을 동작·시선·반응·대비 또는 도입 의도

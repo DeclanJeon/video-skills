@@ -18,6 +18,7 @@ SCR, CHR, BRF, 요청한 플랫폼·상업 이용 범위, 실제 소스 확보/�
 1. VOC의 음역·질감·속도·감정 폭과 AMB/SFX의 기능·위치·금지, 그리고 `MUS`(BGM/OST, 전 경로 `use_stage = "post_only"` 강제)의 서사 기능·진입/퇴장·덕킹 의도를 정한다.
 2. `model_facts`의 `native_audio` 및 `dialogue_languages`를 확인해 `native`를 기본 목표로 제안하고(참조 미지원·다중 클립은 `pilot_required`), 미지원/미확인/실패 시 `separate` 또는 `hybrid`(`sfx_native`/`cut_level`)를 제안한다. 말속도 실측과 추정 기본값을 구분한다.
 3. 콘티에는 컷별 전경/배경·온/오프스크린·`cut_audio_path`·음량 변화·정지점을 적는다. `separate`/`hybrid` 별도 음성 생성 지시서(`APR`)는 대사 ID·원문·연기와 효과음(SFX)만 기술하며 **BGM/OST 생성 지시는 넣지 않는다**.
+3b. 오디오는 사용자가 요구하지 않는 한 영상 안에서 생성한다. 오디오 없는 컷(`silent`)을 에이전트 판단으로 정하지 않는다. 사용자 요청·각본이 의도한 침묵·폴백 소진 후 사용자 승인의 근거를 SND에 남긴다. 대사 없는 컷에는 소리 원인(환경음·물리음)을 긍정 서술로 설계한다.
 4. 무성·비언어 구간에서는 [비언어·무성 시각 서사 계약](../docs/design/14-nonverbal-visual-storytelling-contract.md)에 맞춰 대사를 대신하는 공간층(룸톤·발소리·숨·사물 마찰)과 침묵(멈춤·빈틈·정적)을 설계하고, 감정 피크에서 `post_only` BGM이 연기를 덮지 않게 덕킹/제외 의도를 적는다. 완전 무대사 애니매틱 구간은 [무성 애니매틱 계약](../docs/design/15-silent-animatic-contract.md)에 따라 `VOC`·의성어 자막 없이 `AMB` + 물리 타격·마찰·호흡 `SFX`만으로 공간과 타격감을 완성한다.
 5. 실제 `AMB`·`SFX`·`VOC` 및 음성 참조(`REF-CHR-*-voice`/`REF-CHR-*-speech-video`/`REF-NAR-voice`, 등록 순서 `rights -> media -> review`) 소스가 필요한 프리프로덕션에서는 [스톡 사운드 탐색·확보 계약](references/stock-audio-sourcing.md)을 읽고 수행한다. `MUS`는 후보 탐색/메모에 한정하며 최종 선곡·다운로드·`suno-music`은 포스트로 인계한다. 사이트 목록·검색 결과만으로 소스 확보 완료라고 하지 않는다.
 6. 검색 기록과 소스 원장에 실제 방문·후보/탈락·권리·청취·파일/해시·큐 사용 의도를 기록해 감독에게 넘긴다. 사이트 차단은 다른 자료처로 탐색을 이어가고, 필수 권리/청취/파일 검증이 안 되면 partial/blocked로 구체적인 재개점을 남긴다. 텍스트/프롬프트 전용 또는 다운로드 금지 요청은 그 범위를 지킨다.

@@ -708,6 +708,23 @@
           },
           "title": "Post Deferred Cues",
           "type": "array"
+        },
+        "silent_basis": {
+          "anyOf": [
+            {
+              "enum": [
+                "user_request",
+                "scripted_silence",
+                "user_approved_fallback"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Silent Basis"
         }
       },
       "required": [
@@ -797,9 +814,30 @@
           "type": "string"
         },
         "relation": {
-          "minLength": 1,
-          "title": "Relation",
-          "type": "string"
+          "anyOf": [
+            {
+              "enum": [
+                "continuous_action",
+                "angle_change",
+                "reaction",
+                "spatial_move",
+                "time_elision",
+                "cross_cut",
+                "flashback",
+                "intentional_discontinuity"
+              ],
+              "type": "string"
+            },
+            {
+              "enum": [
+                "continuous_scene_cut",
+                "continuous_subclip",
+                "hard_cut_scene_transition"
+              ],
+              "type": "string"
+            }
+          ],
+          "title": "Relation"
         },
         "reveal_order": {
           "items": {
@@ -820,6 +858,28 @@
           "minLength": 1,
           "title": "Locator",
           "type": "string"
+        },
+        "start_source": {
+          "default": "panel",
+          "enum": [
+            "panel",
+            "prev_tail",
+            "prev_ref"
+          ],
+          "title": "Start Source",
+          "type": "string"
+        },
+        "exception": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exception"
         }
       },
       "required": [

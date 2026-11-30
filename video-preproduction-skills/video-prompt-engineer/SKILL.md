@@ -19,6 +19,8 @@ disable-model-invocation: true
 
 액션 구간의 B5는 [액션 연출 계약](../docs/design/12-action-direction-contract.md) §7 블록 형식(블록당 카메라 1개·사건 동사 1–2개·결과 상태)으로 압축하고, 길게 쓰는 것은 불변 규칙에 한정한다.
 
+대사 없는 `native` 컷의 B5에는 "nobody speaks" 같은 부정 지시만 쓰지 않고 소리 원인(빗소리·발소리·식기 소리 등)을 긍정 서술한다(`L23`). 접합 관계가 체이닝이면 직전 컷의 `end_state`를 이 GEN의 시작 상태 문장으로 쓰고, 시작 참조는 직전 채택 테이크의 끝 프레임을 기본으로 한다(`start_source`). `Action:` 줄은 관찰 가능한 행동 문장으로 쓴다(`L24`).
+
 ## 산출물
 
 양식: [VPR](assets/VPR-template.md) · [사이드카](assets/VPR-map-template.json) · [배치](assets/batch-template.json).

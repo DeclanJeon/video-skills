@@ -53,6 +53,6 @@ ready 조건 = 현재 입력 핀 유효 + 필수 선행 참조 채택/유효 + �
 ## 6. 실패 분류
 - 설계: 상충 행동/누락 보드/시간 불가능 → 프리프로덕션에 반환.
 - 실행: 잘못된 역할/첨부/설정 → 정확한 요청 결속 수정, 원격 접수부터 조사.
-- 생성 결과: 얼굴/운동/음향 결함(`voice_drift`, `unwanted_bgm`, `unwanted_audio`) → QA 증거로 최소 수정/재생성 제안. `native` 컷에서 `unwanted_bgm`이 **연속 2회** 발생하면 해당 컷(또는 프로젝트)을 `separate`로 자동 fallback 전환하고 `Authority` 개정 및 `RUL` 이력으로 기록한다. T3/T4 fallback 시 기존 온스크린 발화 `native` 테이크는 폐기 후 무음 재생성하고, 모델 업그레이드/`pilot_result` PASS 시에만 미고정 클립에 한해 `native`로 원복할 수 있다.
+- 생성 결과: 얼굴/운동/음향 결함(`voice_drift`, `unwanted_bgm`, `unwanted_speech`, `unwanted_audio`) → QA 증거로 최소 수정/재생성 제안. `native` 컷에서 `unwanted_bgm`이 **연속 2회** 발생하면 해당 컷(또는 프로젝트)을 `separate`로 자동 fallback 전환하고 `Authority` 개정 및 `RUL` 이력으로 기록한다. T3/T4로 `separate`가 되면 기존 온스크린 발화 `native` 테이크는 폐기하고 별도 공급 오디오로 재생성하며(오디오 없는 클립을 만드는 것이 아니다), `unwanted_speech`에는 자동 전이가 없고 02 §6의 대응 사슬을 따른다. 모델 업그레이드/`pilot_result` PASS 시에만 미고정 클립에 한해 `native`로 원복할 수 있다.
 - 운영: 네트워크/저장공간/다운로드 → 원격 결과 보존, 로컬 복구 우선.
 - 권한/지원: 플랜·가격·모달리티 불일치(`voice_ref` 미지원, `slot_cap` 초과) → 실행 차단, 무단 대체·무단 MP4 래핑 금지(규칙 T1–T6에 따른 명시적 `hybrid`/`separate` fallback만 허용).

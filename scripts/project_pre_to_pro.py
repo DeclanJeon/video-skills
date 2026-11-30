@@ -1,0 +1,496 @@
+#!/usr/bin/env python3
+"""Deterministic Pre -> Pro projection: ledger + board CSV/header -> production-input/coverage/source-map."""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import re
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [
+    str(ROOT / "video-preproduction-skills" / "scripts"),
+    str(ROOT / "video-production-skills"),
+]
+
+from cp2.ids import parse_ref  # noqa: E402
+from cp2.ledger import Ledger, artifact_key  # noqa: E402
+from index_lint import is_none, lint_project  # noqa: E402
+from production.adapters import resolve_legacy  # noqa: E402
+from production.files import verified_file  # noqa: E402
+from production.models import ContractError, DeferredCue, Pin, Requirement  # noqa: E402
+from production.upstream import (  # noqa: E402
+    Artifact,
+    Asset,
+    AssetUse,
+    Board,
+    Character,
+    CoverageEnvelope,
+    Cue,
+    Panel,
+    Project,
+    Shot,
+    Spatial,
+    Speech,
+    export_coverage,
+)
+
+DIALOGUE_RE = re.compile(r"\bD[0-9]{3}\b")
+CUT_REF_COLS = (
+    "location",
+    "wardrobe",
+    "props",
+    "camera",
+    "lighting",
+    "look",
+    "vfx",
+    "sheet",
+    "voice_ref",
+)
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _split_refs(raw: str | None) -> list[str]:
+    text = (raw or "").strip()
+    if not text or is_none(text) or text == "TBD":
+        return []
+    out: list[str] = []
+    for part in text.split(";"):
+        tok = part.strip().split("(", 1)[0].strip()
+        if tok and not is_none(tok) and tok != "TBD":
+            out.append(tok)
+    return out
+
+
+def _bare_pin(ref: str) -> str:
+    pin = parse_ref(ref)
+    if pin.version is None:
+        raise ValueError(f"Expected versioned pin: {ref}")
+    return f"{artifact_key(ref)}@v{pin.version}"
+
+
+def _resolve_pin(ledger_path: Path, book: Ledger, bare: str) -> Pin:
+    if re.fullmatch(r"[A-Z][A-Z0-9-]*@v[1-9][0-9]*", bare):
+        return resolve_legacy(ledger_path, bare)
+    aid = artifact_key(bare)
+    ver = parse_ref(bare).version
+    history = book.artifacts.get(aid, [])
+    rec = book.resolve(bare)
+    if rec is None or rec.get("status") != "current" or not history or history[-1].get("version") != ver:
+        raise ContractError("current", f"legacy artifact is missing/stale/superseded: {bare}")
+    pin = Pin(id=aid, version=str(ver), sha256=rec["sha256"], path=rec["path"])
+    verified_file(ledger_path.parent, pin)
+    return pin
+
+
+def _resolve_pin_map(
+    ledger_path: Path,
+    book: Ledger,
+    refs: list[str],
+    assets: dict[str, Asset],
+    artifacts: dict[str, Artifact],
+) -> list[str]:
+    ids: list[str] = []
+    for ref in refs:
+        bare = _bare_pin(ref)
+        aid = artifact_key(bare)
+        if aid not in assets:
+            pin = _resolve_pin(ledger_path, book, bare)
+            assets[aid] = Asset(
+                id=pin.id,
+                version=pin.version,
+                path=pin.path,
+                sha256=pin.sha256,
+                status="available",
+            )
+            rec = book.resolve(bare) or {}
+            deps = tuple(artifact_key(c) for c in rec.get("consumes", []))
+            artifacts[aid] = Artifact(
+                id=aid,
+                type=parse_ref(aid).prefix.lower(),
+                status="approved",
+                dependencies=deps,
+                asset_ids=(aid,),
+            )
+        ids.append(aid)
+    return ids
+
+
+def _expand_panels(raw: str, cut: str) -> list[str]:
+    parts = [p.strip() for p in (raw or "").split(";") if p.strip()]
+    return [f"{cut}-{p}" if p.startswith("P") and i else p for i, p in enumerate(parts)]
+
+
+def _expand_beats(raw: str) -> tuple[str, ...]:
+    parts = [p.strip() for p in (raw or "").split(";") if p.strip()]
+    if not parts:
+        return ()
+    out: list[str] = []
+    prefix = ""
+    for p in parts:
+        if "." in p:
+            prefix = p.rsplit(".", 1)[0]
+            out.append(p)
+        elif prefix:
+            out.append(f"{prefix}.{p}")
+        else:
+            out.append(p)
+    return tuple(out)
+
+
+def project_pre_to_pro(
+    project_dir: Path,
+    *,
+    out_name: str = "production-input-v1.json",
+    coverage_out_name: str = "production-coverage-v1.json",
+    source_map_out_name: str = "production-source-map-v1.json",
+    hybrid_manifest_path: Path | None = None,
+    stage: str = "board",
+    force: bool = False,
+) -> tuple[int, dict]:
+    root = project_dir.resolve(strict=True)
+    ledger_path = root / "ledger.json"
+    if not ledger_path.is_file():
+        return 2, {"ok": False, "blockers": [{"code": "G0", "message": "ledger.json is missing"}]}
+
+    raw_ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+    if "production" in raw_ledger:
+        return 2, {
+            "ok": False,
+            "blockers": [
+                {
+                    "code": "combined_ledger_production_namespace",
+                    "message": "ledger.json contains production namespace; refusing pre->pro projection",
+                }
+            ],
+        }
+
+    findings = lint_project(root, stage)
+    if findings:
+        return 2, {"ok": False, "blockers": findings}
+
+    out_path = (root / out_name).resolve()
+    cov_path = (root / coverage_out_name).resolve()
+    map_path = (root / source_map_out_name).resolve()
+    for p in (out_path, cov_path, map_path):
+        if not p.is_relative_to(root):
+            return 2, {"ok": False, "blockers": [{"code": "G0", "message": f"Output must stay inside project: {p}"}]}
+        if p.exists() and not force:
+            return 2, {"ok": False, "blockers": [{"code": "G0", "message": f"Output already exists (use --force): {p.name}"}]}
+
+    board_dir = root / "04_board"
+    header_path = board_dir / "index-header.json"
+    index_path = board_dir / "index.csv"
+    header = json.loads(header_path.read_text(encoding="utf-8"))
+    with index_path.open(newline="", encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+
+    book = Ledger.load(root)
+    assets: dict[str, Asset] = {}
+    artifacts: dict[str, Artifact] = {}
+
+    # Resolve header singletons & lists
+    for key in ("BRF", "BOR", "SYN", "PLT", "SCR", "DNT", "WLD", "SND"):
+        if isinstance(header.get(key), str) and header[key].strip():
+            _resolve_pin_map(ledger_path, book, [header[key]], assets, artifacts)
+    look_ids = _resolve_pin_map(ledger_path, book, header.get("LOOK") or [], assets, artifacts)
+    look_asset_id = look_ids[0] if look_ids else None
+    synopsis_aid = artifact_key(header["SYN"]) if isinstance(header.get("SYN"), str) else None
+
+    # Optional hybrid-still-manifest
+    hm_path = hybrid_manifest_path or (root / "07_takes" / "hybrid_stills" / "hybrid-still-manifest.json")
+    still_clips: dict[str, dict] = {}
+    if hm_path.is_file():
+        hm = json.loads(hm_path.read_text(encoding="utf-8"))
+        for c in hm.get("clips", []):
+            still_clips[c["cut"]] = c
+
+    # Filter artifact dependencies to those present in artifacts map
+    def _prune_deps() -> None:
+        present = set(artifacts)
+        for aid, art in list(artifacts.items()):
+            kept = tuple(d for d in art.dependencies if d in present and d != aid)
+            if kept != art.dependencies:
+                artifacts[aid] = Artifact(
+                    id=art.id,
+                    type=art.type,
+                    status=art.status,
+                    dependencies=kept,
+                    asset_ids=art.asset_ids,
+                    required_asset_versions=art.required_asset_versions,
+                )
+
+    proj_audio_path = header.get("audio_path") or "separate"
+    shots: list[Shot] = []
+    panels: list[Panel] = []
+    cues_by_id: dict[str, Cue] = {}
+    characters: dict[str, Character] = {}
+    dialogue_to_cuts: dict[str, list[str]] = defaultdict(list)
+    cut_records: list[dict] = []
+
+    for row_idx, row in enumerate(rows, start=2):
+        cut = row["cut"].strip()
+        t_start = float(row["t_start"])
+        t_end = float(row["t_end"])
+        raw_cut_audio = (row.get("cut_audio_path") or "").strip()
+        cut_audio_path = (
+            "separate"
+            if raw_cut_audio in ("separate", "silent")
+            else raw_cut_audio
+            if raw_cut_audio in ("native", "hybrid")
+            else ("separate" if proj_audio_path == "separate" else "native")
+        )
+        d_raw = (row.get("dialogue") or "").strip()
+        d_ids = DIALOGUE_RE.findall(d_raw) if d_raw and not is_none(d_raw) else []
+        for d in d_ids:
+            dialogue_to_cuts[d].append(cut)
+
+        voice_refs = _split_refs(row.get("voice"))
+        voice_aids = _resolve_pin_map(ledger_path, book, voice_refs, assets, artifacts)
+        voice_aid = voice_aids[0] if voice_aids else None
+        speeches = tuple(Speech(id=d, voice_artifact_id=voice_aid) for d in d_ids)
+
+        # Characters
+        chr_refs = (
+            _split_refs(row.get("characters_visible"))
+            + _split_refs(row.get("speakers_onscreen"))
+            + _split_refs(row.get("speakers_offscreen"))
+        )
+        chr_aids = list(dict.fromkeys(_resolve_pin_map(ledger_path, book, chr_refs, assets, artifacts)))
+
+        # Voice reference pins (REF-CHR-*-voice / REF-CHR-*-speech-video / REF-NAR-voice)
+        vref_refs = _split_refs(row.get("voice_ref"))
+        vref_aids = _resolve_pin_map(ledger_path, book, vref_refs, assets, artifacts)
+        for cid in chr_aids:
+            existing = characters.get(cid)
+            v_sample = next((v for v in vref_aids if v.startswith(f"REF-{cid}-voice")), existing.voice_reference_asset_id if existing else None)
+            v_video = next((v for v in vref_aids if v.startswith(f"REF-{cid}-speech-video")), existing.speech_video_reference_asset_id if existing else None)
+            characters[cid] = Character(
+                id=cid,
+                identity_sheet_asset_id=cid,
+                ssot_artifact_id=cid,
+                voice_reference_asset_id=v_sample,
+                speech_video_reference_asset_id=v_video,
+            )
+
+        # Audio cues
+        shot_cue_ids: list[str] = []
+        for col, kind, ustage, deferred in (
+            ("ambience", "ambience", "generation_input", False),
+            ("sfx", "sfx", "generation_input", False),
+            ("music", "bgm", "post_only", True),
+        ):
+            refs = _split_refs(row.get(col))
+            aids = _resolve_pin_map(ledger_path, book, refs, assets, artifacts)
+            for aid in aids:
+                shot_cue_ids.append(aid)
+                if aid not in cues_by_id:
+                    cues_by_id[aid] = Cue(
+                        id=aid,
+                        asset_id=aid,
+                        shot_id=cut,
+                        start_s=t_start,
+                        end_s=t_end,
+                        cue_kind=kind,
+                        use_stage=ustage,
+                        post_deferred=deferred,
+                    )
+
+        # Other cut-level assets
+        shot_asset_ids: list[str] = []
+        for col in CUT_REF_COLS:
+            aids = _resolve_pin_map(ledger_path, book, _split_refs(row.get(col)), assets, artifacts)
+            for aid in aids:
+                if col == "voice_ref" and aid.startswith("REF-CHR-"):
+                    continue
+                shot_asset_ids.append(aid)
+        if not chr_aids and not shot_asset_ids and look_asset_id:
+            shot_asset_ids.append(look_asset_id)
+
+        shots.append(
+            Shot(
+                id=cut,
+                speech=speeches,
+                audio_cue_ids=tuple(dict.fromkeys(shot_cue_ids)),
+                asset_ids=tuple(dict.fromkeys(shot_asset_ids)),
+                character_ids=tuple(chr_aids),
+                spatial=Spatial(),
+                start_s=t_start,
+                end_s=t_end,
+                audio_path=cut_audio_path,
+                has_speech=bool(d_ids),
+            )
+        )
+
+        # Panels
+        beat_ids = _expand_beats(row.get("beats", ""))
+        for pid in _expand_panels(row.get("panels", ""), cut):
+            panels.append(Panel(id=pid, shot_id=cut, beat_ids=beat_ids))
+
+        render_mode = (row.get("render_mode") or "").strip() or (
+            "still_motion" if header.get("production_tier") == "silent_animatic" else "i2v"
+        )
+        cut_records.append(
+            {
+                "cut": cut,
+                "row_number": row_idx,
+                "t_start": t_start,
+                "t_end": t_end,
+                "render_mode": render_mode,
+                "dialogue": d_ids,
+                "still_motion_clip": still_clips.get(cut),
+            }
+        )
+
+    _prune_deps()
+    has_lcut = any(len(cuts) > 1 for cuts in dialogue_to_cuts.values())
+
+    base_project = Project(
+        shots=tuple(shots),
+        storyboard=Board(panels=tuple(panels), synopsis_artifact_id=synopsis_aid),
+        characters=tuple(characters.values()),
+        artifacts=tuple(artifacts.values()),
+        audio_cues=tuple(cues_by_id.values()),
+        asset_registry=tuple(assets.values()),
+        look_asset_id=look_asset_id,
+    )
+
+    try:
+        if not has_lcut:
+            projection_mode = "project"
+            out_path.write_text(base_project.model_dump_json(indent=2) + "\n", encoding="utf-8")
+            exported = export_coverage(out_path)
+        else:
+            projection_mode = "coverage_envelope_lcut"
+            # Build temporary Project to derive non-speech requirements, asset_uses, and deferred_post_cues cleanly
+            tmp_proj = Project(
+                shots=tuple(Shot(**{**s.model_dump(), "speech": ()}) for s in shots),
+                storyboard=base_project.storyboard,
+                characters=base_project.characters,
+                artifacts=base_project.artifacts,
+                audio_cues=base_project.audio_cues,
+                asset_registry=base_project.asset_registry,
+                look_asset_id=base_project.look_asset_id,
+            )
+            tmp_path = root / f".tmp-{out_name}"
+            try:
+                tmp_path.write_text(tmp_proj.model_dump_json(), encoding="utf-8")
+                tmp_cov = export_coverage(tmp_path)
+            finally:
+                tmp_path.unlink(missing_ok=True)
+
+            reqs = list(tmp_cov.requirements)
+            for shot in shots:
+                shot_panels = tuple(p.id for p in panels if p.shot_id == shot.id)
+                for sp in shot.speech:
+                    is_cross = len(dialogue_to_cuts[sp.id]) > 1
+                    rid = f"speech:{shot.id}:{sp.id}" if is_cross else f"speech:{sp.id}"
+                    loc = (
+                        f"04_board/index.csv#cut={shot.id};dialogue={sp.id};L-cut;range={shot.start_s}-{shot.end_s}"
+                        if is_cross
+                        else f"shots/{shot.id}/speech/{sp.id}"
+                    )
+                    reqs.append(Requirement(id=rid, shot=shot.id, panels=shot_panels, modality="audio", locator=loc))
+            envelope_in = CoverageEnvelope(
+                requirements=tuple(reqs),
+                asset_uses=tmp_cov.asset_uses,
+                deferred_post_cues=tmp_cov.deferred_post_cues,
+            )
+            out_path.write_text(envelope_in.model_dump_json(indent=2) + "\n", encoding="utf-8")
+            exported = export_coverage(out_path)
+
+        rel_origin_path = out_path.relative_to(root).as_posix()
+        assert exported.origin is not None
+        normalized_origin = Pin(
+            id=exported.origin.id,
+            version=exported.origin.version,
+            sha256=exported.origin.sha256,
+            path=rel_origin_path,
+        )
+        final_cov = CoverageEnvelope(
+            requirements=exported.requirements,
+            asset_uses=exported.asset_uses,
+            origin=normalized_origin,
+            deferred_post_cues=exported.deferred_post_cues,
+        )
+        cov_path.write_text(final_cov.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    except ContractError as exc:
+        out_path.unlink(missing_ok=True)
+        cov_path.unlink(missing_ok=True)
+        return 2, {"ok": False, "blockers": [{"code": exc.code, "message": exc.detail}]}
+
+    input_hashes = {
+        "ledger.json": sha256_file(ledger_path),
+        "04_board/index-header.json": sha256_file(header_path),
+        "04_board/index.csv": sha256_file(index_path),
+    }
+    if isinstance(header.get("SCR"), str) and artifact_key(header["SCR"]) in assets:
+        scr_rel = assets[artifact_key(header["SCR"])].path
+        input_hashes["SCR"] = {"pin": header["SCR"], "path": scr_rel, "sha256": assets[artifact_key(header["SCR"])].sha256}
+
+    source_map = {
+        "schema_version": 1,
+        "projection_mode": projection_mode,
+        "production_tier": header.get("production_tier") or "studio_full",
+        "audio_path": proj_audio_path,
+        "hybrid_strategy": header.get("hybrid_strategy"),
+        "source_map_is_not_rights_or_creative_approval": True,
+        "input_hashes": input_hashes,
+        "output_hashes": {
+            out_path.relative_to(root).as_posix(): sha256_file(out_path),
+            cov_path.relative_to(root).as_posix(): sha256_file(cov_path),
+        },
+        "cuts": cut_records,
+        "deferred_post_cues": [c.model_dump(mode="json") for c in final_cov.deferred_post_cues],
+    }
+    map_path.write_text(json.dumps(source_map, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    return 0, {
+        "ok": True,
+        "projection_mode": projection_mode,
+        "production_input": str(out_path),
+        "production_coverage": str(cov_path),
+        "source_map": str(map_path),
+        "requirement_count": len(final_cov.requirements),
+        "asset_use_count": len(final_cov.asset_uses),
+        "deferred_post_cue_count": len(final_cov.deferred_post_cues),
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--project", type=Path, required=True)
+    parser.add_argument("--out", default="production-input-v1.json")
+    parser.add_argument("--coverage-out", default="production-coverage-v1.json")
+    parser.add_argument("--source-map-out", default="production-source-map-v1.json")
+    parser.add_argument("--hybrid-manifest", type=Path, default=None)
+    parser.add_argument("--stage", choices=("board", "sheet", "prompt"), default="board")
+    parser.add_argument("--force", action="store_true")
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args()
+    code, result = project_pre_to_pro(
+        args.project,
+        out_name=args.out,
+        coverage_out_name=args.coverage_out,
+        source_map_out_name=args.source_map_out,
+        hybrid_manifest_path=args.hybrid_manifest,
+        stage=args.stage,
+        force=args.force,
+    )
+    print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else result)
+    return code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

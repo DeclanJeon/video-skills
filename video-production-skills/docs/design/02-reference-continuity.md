@@ -21,7 +21,11 @@
 5. native asset/reference ID, role, ready 상태를 확인하고 최종 선택 목록·프롬프트와 결속한다. 업로드됨 ≠ 현재 요청에서 선택됨. **Flow 슬롯 배분 우선순위(`len(bindings) > mode_cap`)**: ① `CHR`/`WRD`/`LOC` 시각 정체성 이미지 앵커 슬롯 최우선 → ② 잔여 슬롯과 `videos` 캡 내에서 주화자 1인 `speech_video_reference` 배정 → ③ 다중 발화·초과분은 화자별 단일 화자 컷 분할, 부화자 오프스크린 처리, 또는 `hybrid`(`hybrid_strategy="cut_level"`, `cut_audio_path="separate"`) fallback(`ContractError("slot_cap", ...)`, `ContractError("voice_ref", ...)`).
 6. 동일 `character_id`를 참조하는 모든 클립의 `character_voice_refs`(`voice_sample`/`speech_video`) 핀과 `sha256`은 전 클립 동일해야 하며(`ContractError("reference", ...)`), 미승인 음성 클론과 무단 정지화면+오디오 MP4 래핑 우회는 금지한다. 필요한 video/audio 역할이 없으면 blocked이며 이미지나 텍스트로 조용히 바꾸지 않는다. 지원되는 대안과 차이를 제시하고 필수 계약/권한 변경 승인을 받는다.
 
-이전 프레임을 현재 first_frame으로 무조건 쓰지 않는다. 새 앵글의 구도는 현재 보드, 선행 영상은 관련 상태를 전달한다. first/last frame 입력도 중간 운동이나 정확한 3D 궤적을 보장하지 않는다.
+**체이닝 기본값.** 접합 관계가 `continuous_action`, `angle_change`, `reaction`, `spatial_move`(같은 장소·같은 서사 시간에서 이어지는 컷)이면 후행 클립은 선행 클립의 **채택 테이크를 상태 참조로 가진다**: 끝 프레임을 `first_frame`으로 쓰거나(`start_source=prev_tail`), 끝 구간을 상태 참조로 첨부한다(`prev_ref`). 보드 패널로 시작(`panel`)하려면 사유(`JoinPlan.exception`)를 기록해야 하며, 사유와 참조가 모두 없으면 `validate_batch`가 `ContractError("join")`로 차단한다. 효과: 후행 클립은 선행 클립이 채택된 뒤에만 `ready`가 되어 같은 장면은 순차, 서로 다른 장면은 병렬로 생성된다.
+
+비체이닝 관계(`time_elision`, `cross_cut`, `flashback`, `intentional_discontinuity`)와 새 장소·시간 점프는 이전 끝 프레임을 강제하지 않는다. 새 앵글의 구도는 현재 보드, 선행 영상은 관련 상태를 전달한다. first/last frame 입력도 중간 운동이나 정확한 3D 궤적을 보장하지 않으므로 접합 리뷰가 필요하다.
+
+**접합 관계 라벨.** 새 배치는 8종(`continuous_action`, `angle_change`, `reaction`, `spatial_move`, `time_elision`, `cross_cut`, `flashback`, `intentional_discontinuity`)만 쓴다. 이전 프로젝트의 `continuous_scene_cut`, `continuous_subclip`, `hard_cut_scene_transition`은 생산 이력이 있는 배치의 읽기 호환용으로만 허용한다.
 
 ## 4. 접합 관계
 continuous_action / angle_change / reaction / spatial_move / time_elision / cross_cut / flashback / intentional_discontinuity 중 실제 의도를 명시한다.
@@ -36,4 +40,16 @@ continuous_action / angle_change / reaction / spatial_move / time_elision / cros
 - 전체 연결본·인계물: 포함한 take/range가 바뀌면 다시 제작/검수 필요.
 - 무관한 독립 노드는 유지한다.
 
-재검수는 결과 유지/조건부/재생성 필요를 판정한다. 유지 가능하면 현재 입력 및 영향을 검토한 근거와 새 acceptance/range revision을 기록하고, 관련 fingerprint와 QA를 새 결속으로 갱신한다. 과거 요청에 쓰인 핀은 수정하지 않는다. `audio_path`가 T3/T4/연속 2회 `unwanted_bgm` fallback으로 `separate`/`hybrid` 전이되면 기존 온스크린 발화 `native` 테이크는 폐기 후 무음 재생성한다(오프스크린/입 비노출 컷만 `-an` 재사용; `coverage_source` 변경이 없는 한 `ScopeGrant` 대신 `Authority` 개정으로 추적). stale는 자동 삭제·자동 재생성이 아니다. 과거 결과·실패 기록은 불변으로 보존하고 새 revision에서 유효 판정을 기록한다.
+재검수는 결과 유지/조건부/재생성 필요를 판정한다. 유지 가능하면 현재 입력 및 영향을 검토한 근거와 새 acceptance/range revision을 기록하고, 관련 fingerprint와 QA를 새 결속으로 갱신한다. 과거 요청에 쓰인 핀은 수정하지 않는다. `audio_path`가 T3/T4/연속 2회 `unwanted_bgm` fallback으로 `separate`/`hybrid` 전이되면 기존 온스크린 발화 `native` 테이크는 폐기하고 **별도 공급 오디오를 쓰는** 영상으로 재생성한다(오디오가 사라지는 것이 아니다. 유료 음성은 `AP-AUD` 승인. 오프스크린/입 비노출 컷만 `-an` 재사용; `coverage_source` 변경이 없는 한 `ScopeGrant` 대신 `Authority` 개정으로 추적). stale는 자동 삭제·자동 재생성이 아니다. 과거 결과·실패 기록은 불변으로 보존하고 새 revision에서 유효 판정을 기록한다.
+
+## 6. 오디오 기본 원칙 (네이티브 우선)
+
+사용자가 요구하지 않았고 모델이 native 오디오를 지원하면 **오디오는 영상 안에서 생성한다**(대사·환경음·효과음). 오디오 없는 클립(`cut_audio_path: silent`)은 다음 근거 중 하나가 `Clip.silent_basis`에 있을 때만 허용한다: `user_request`(사용자 요청), `scripted_silence`(각본이 의도한 침묵), `user_approved_fallback`(폴백 사슬 소진 후 사용자 승인). 근거가 없으면 `validate_batch`가 `ContractError("audio")`로 차단한다. 에이전트의 편의나 선호는 근거가 아니다.
+
+**허위 발화(`unwanted_speech`) 대응 사슬 — 무음으로 가기 전에:**
+1. **긍정 서술로 바꾼다.** "아무도 말하지 않는다"처럼 부정 지시만 쓰지 않는다(관측: 오히려 웅얼거림 증가). 소리의 원인을 구체적으로 적는다(빗소리, 식기 부딪히는 소리, 발소리).
+2. **재생성한다.** 시도 횟수와 결과를 기록한다(기본 상한 3회).
+3. **`separate` 경로**(외부 음성·효과음)를 사용자에게 제안한다(`AP-AUD`).
+4. 그래도 안 되면 무음을 제안하고 승인을 받는다(`user_approved_fallback`).
+
+`unwanted_speech`는 `voice_drift`·`unwanted_bgm`과 같이 conditional 허용 금지 결함이며, 자동 폴백 전이는 없다(무음화는 승인 사항). 판정 도구: `scripts/check_unwanted_speech.py`(전사 비교, Whisper 선택 의존).

@@ -32,7 +32,13 @@
 
 ## 4. 원커맨드 사전 점검 스니펫
 
-에이전트는 새 환경에서 작업을 시작할 때 아래 명령으로 누락 여부를 한 번에 점검하고, 빠진 항목이 있으면 해당 공식 링크와 설치 방법을 안내해 설치를 권유한다.
+에이전트는 새 환경에서 작업을 시작할 때 먼저 [preflight.py](../scripts/preflight.py)로 누락 여부와 `ffmpeg` GPL 인코더(`libx264`) 경로를 한 번에 점검한다(`core` | `remix` | `tts` | `post` | `all`):
+
+```bash
+python3 scripts/preflight.py --mode core --json
+```
+
+(수동 셸 확인이 필요한 경우 아래 스니펫 사용:)
 
 ```bash
 for cmd in python3 ffmpeg ffprobe flucto; do

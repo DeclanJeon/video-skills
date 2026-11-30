@@ -32,7 +32,7 @@ def seed(tmp_path):
     face = pin(tmp_path, "face.txt", "synthetic identity fixture; not an image")
     clips = tuple(Clip(id=ClipId(f"C{i}"), shots=(f"SH{i}",), requirements=(f"R{i}",), duration_s=2, prompt=prompt, assets=(face,)) for i in range(1, 4))
     coverage = tuple(Requirement(id=f"R{i}", shot=f"SH{i}", panels=(f"P{i}",), locator=f"script#R{i}") for i in range(1, 4))
-    joins = tuple(JoinPlan(id=f"J{i}", before=ClipId(f"C{i}"), after=ClipId(f"C{i+1}"), relation="angle_change", reveal_order=(f"R{i}", f"R{i+1}"), locator="board#cuts") for i in (1, 2))
+    joins = tuple(JoinPlan(id=f"J{i}", before=ClipId(f"C{i}"), after=ClipId(f"C{i+1}"), relation="angle_change", reveal_order=(f"R{i}", f"R{i+1}"), locator="board#cuts", exception="fixture: independent synthetic clips, no real tail frame") for i in (1, 2))
     batch = Batch(id="B1", scope_revision="scope-1", coverage=coverage, clips=clips, edit_order=tuple(c.id for c in clips), joins=joins)
     source = pin(tmp_path, "approved-coverage.json", json.dumps({"format": "production-coverage/1", "requirements": [r.model_dump() for r in coverage]}))
     return State(batch=batch, approved_coverage=coverage, coverage_source=source)

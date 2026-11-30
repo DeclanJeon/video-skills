@@ -6,11 +6,32 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
 from build_animatic import make_motion_filter
+
+
+def resolve_ffmpeg_bin() -> str:
+    env_bin = os.environ.get("VIDEO_SKILLS_FFMPEG")
+    if env_bin:
+        return env_bin
+    candidates: list[str] = []
+    if path_bin := shutil.which("ffmpeg"):
+        candidates.append(path_bin)
+    gpl_bin = Path.home() / ".local" / "opt" / "ffmpeg-gpl" / "ffmpeg"
+    if gpl_bin.is_file() and os.access(gpl_bin, os.X_OK):
+        candidates.append(str(gpl_bin))
+    if Path("/usr/bin/ffmpeg").is_file() and os.access("/usr/bin/ffmpeg", os.X_OK):
+        candidates.append("/usr/bin/ffmpeg")
+    for cand in candidates:
+        p = subprocess.run([cand, "-hide_banner", "-encoders"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        if p.returncode == 0 and re.search(r"\blibx264\b", p.stdout):
+            return cand
+    return candidates[0] if candidates else "ffmpeg"
 
 
 def sha256_file(path: Path) -> str:
@@ -21,9 +42,9 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def detect_video_encoder() -> tuple[str, list[str]]:
+def detect_video_encoder(ffmpeg_bin: str = "ffmpeg") -> tuple[str, list[str]]:
     proc = subprocess.run(
-        ["ffmpeg", "-hide_banner", "-encoders"],
+        [ffmpeg_bin, "-hide_banner", "-encoders"],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -71,7 +92,8 @@ def build_hybrid_clips(
         and (not cut_filter or row["cut"].strip() in cut_filter)
     ]
 
-    encoder, enc_args = detect_video_encoder()
+    ffmpeg_bin = resolve_ffmpeg_bin()
+    encoder, enc_args = detect_video_encoder(ffmpeg_bin)
     clips: list[dict] = []
     for row in selected:
         cut_id = row["cut"].strip()
@@ -98,7 +120,7 @@ def build_hybrid_clips(
             if resolved_fps != 24:
                 vf = vf.replace(":fps=24", f":fps={resolved_fps}")
             cmd = [
-                "ffmpeg",
+                ffmpeg_bin,
                 "-y",
                 "-loop",
                 "1",
@@ -151,6 +173,7 @@ def build_hybrid_clips(
         "aspect": resolved_aspect,
         "fps": resolved_fps,
         "audio_mode": audio_mode,
+        "ffmpeg_bin": ffmpeg_bin,
         "encoder": encoder,
         "dry_run": dry_run,
         "clips": clips,

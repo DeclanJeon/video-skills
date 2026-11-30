@@ -43,6 +43,17 @@ def build_windows(path: str, duration: float | None = None, shots_per: int = 10,
     return wins
 
 
+def grab_frame(path: str, t: float, out: Path, fw: int, fh: int, backoff=(0.0, 0.15, 0.4, 1.0)) -> bool:
+    """t 시점 프레임 1장. 영상 끝에 너무 가까워 실패하면 시점을 앞으로 물려 재시도한다."""
+    for b in backoff:
+        out.unlink(missing_ok=True)
+        r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{max(0, t - b):.3f}", "-i", path,
+                            "-frames:v", "1", "-vf", f"scale={fw}:{fh}", str(out)], capture_output=True)
+        if r.returncode == 0 and out.exists() and out.stat().st_size > 0:
+            return True
+    return False
+
+
 def render_sheet(path: str, shots: list[dict], out: Path, cols: int = 2, fw: int = 320, fh: int = 180) -> Path:
     from PIL import Image, ImageDraw
     rows = (len(shots) + cols - 1) // cols
@@ -56,9 +67,10 @@ def render_sheet(path: str, shots: list[dict], out: Path, cols: int = 2, fw: int
         ts = [s["start"] + m, (s["start"] + s["end"]) / 2, s["end"] - m]
         x0, y0 = (i % cols) * fw * 3, (i // cols) * fh
         for k, t in enumerate(ts):
-            subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{max(0, t):.3f}", "-i", path,
-                            "-frames:v", "1", "-vf", f"scale={fw}:{fh}", str(tmp)], check=True)
-            sheet.paste(Image.open(tmp), (x0 + k * fw, y0))
+            if grab_frame(path, t, tmp, fw, fh):
+                sheet.paste(Image.open(tmp), (x0 + k * fw, y0))
+            else:                                   # 끝내 실패하면 검은 칸 + 표시(전체 실패 방지)
+                d.text((x0 + k * fw + 8, y0 + 40), "NO FRAME", fill="red")
             d.line([x0 + k * fw, y0, x0 + k * fw, y0 + fh], fill="red")
         d.rectangle([x0, y0, x0 + 250, y0 + 20], fill="black")
         d.text((x0 + 4, y0 + 2), f"#{i + 1:02d} {s['start']:.1f}-{s['end']:.1f}s ({dur:.1f}s)", fill="yellow")

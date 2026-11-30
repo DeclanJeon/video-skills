@@ -39,3 +39,11 @@ def test_cli_end_to_end(video, tmp_path):
     assert ss.main([video, "--id", "t", "--out", str(tmp_path), "--shots", "4"]) == 0
     meta = json.loads((tmp_path / "t.windows.json").read_text())
     assert all((tmp_path / "sheets" / f"t_w{w['w']}.jpg").exists() for w in meta["windows"])
+
+
+def test_frame_near_end_does_not_abort(video, tmp_path):
+    """영상 끝(30.0s) 직전 시점의 프레임 요청도 시트 생성을 중단시키지 않는다."""
+    shots = [{"start": 28.0, "end": 30.0}, {"start": 29.5, "end": 30.0}]
+    p = ss.render_sheet(video, shots, tmp_path / "e.jpg")
+    assert p.exists()
+    assert ss.grab_frame(video, 29.99, tmp_path / "f.jpg", 320, 180)

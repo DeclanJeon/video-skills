@@ -19,6 +19,7 @@ class AudioStream(Projection):
     codec_type: str
     sample_rate: int = 0
     channels: int = 0
+    duration: float | None = None
 
 
 class AudioDocument(Projection):
@@ -95,18 +96,35 @@ def probe_audio(root: Path, pin: Pin) -> AudioFacts:
     return facts
 
 
-def decode_to_48k_wav(source: Path, dest: Path) -> AudioFacts:
+def _probe_streams(path: Path, failure: str) -> AudioDocument:
+    try:
+        probe = subprocess.run(
+            ["ffprobe", "-v", "error", "-protocol_whitelist", "file,pipe", "-show_streams", "-of", "json", str(path)],
+            capture_output=True, check=True, timeout=60,
+        )
+        return AudioDocument.model_validate_json(probe.stdout)
+    except (OSError, ValidationError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        raise ContractError("audio", failure) from exc
+
+
+def native_audio_bound(metadata: AudioDocument, rate: int) -> tuple[str, ...]:
+    """ffmpeg args ending native audio where the container declares it ends (trim only, never pad).
+
+    Codecs such as AAC pad the last frame past the declared audio duration; that padding is not
+    native content and would overrun the exact picture/mix range. Extraction and verification share
+    this bound so an extracted stem always matches its source_video decode.
+    """
+    declared = next((s.duration for s in metadata.streams if s.codec_type == "audio"), None)
+    if declared is None or declared <= 0:
+        return ()
+    return ("-af", f"aresample={rate},atrim=end_sample={round(declared * rate)}")
+
+
+def decode_to_48k_wav(source: Path, dest: Path, *, audio_filter: tuple[str, ...] = ()) -> AudioFacts:
     """Decode local audio (MP3/WAV/FLAC/.ogg/AIFF, dropping mjpeg/video streams) to 48kHz stereo WAV."""
     if not source.is_file():
         raise ContractError("audio", "audio source file is missing")
-    try:
-        probe = subprocess.run(
-            ["ffprobe", "-v", "error", "-protocol_whitelist", "file,pipe", "-show_streams", "-of", "json", str(source)],
-            capture_output=True, check=True, timeout=60,
-        )
-        metadata = AudioDocument.model_validate_json(probe.stdout)
-    except (OSError, ValidationError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
-        raise ContractError("audio", "audio source ffprobe failed") from exc
+    metadata = _probe_streams(source, "audio source ffprobe failed")
     if not any(s.codec_type == "audio" for s in metadata.streams):
         raise ContractError("audio", "source contains no audio stream")
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -115,6 +133,7 @@ def decode_to_48k_wav(source: Path, dest: Path) -> AudioFacts:
             [
                 "ffmpeg", "-v", "error", "-xerror", "-y", "-protocol_whitelist", "file,pipe",
                 "-i", str(source), "-map", "0:a:0", "-vn", "-ar", "48000", "-ac", "2",
+                *audio_filter,
                 "-c:a", "pcm_s24le", str(dest),
             ],
             capture_output=True, check=True, timeout=60,
@@ -128,19 +147,12 @@ def extract_native_audio(source_video: Path, dest: Path) -> AudioFacts:
     """Extract first audio stream from native video container into 48kHz stereo WAV."""
     if not source_video.is_file():
         raise ContractError("audio", "native source video is missing")
-    try:
-        probe = subprocess.run(
-            ["ffprobe", "-v", "error", "-protocol_whitelist", "file,pipe", "-show_streams", "-of", "json", str(source_video)],
-            capture_output=True, check=True, timeout=60,
-        )
-        metadata = AudioDocument.model_validate_json(probe.stdout)
-    except (OSError, ValidationError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
-        raise ContractError("audio", "native video ffprobe failed") from exc
+    metadata = _probe_streams(source_video, "native video ffprobe failed")
     if not any(s.codec_type == "video" for s in metadata.streams) or not any(
         s.codec_type == "audio" for s in metadata.streams
     ):
         raise ContractError("audio", "native video must contain both video and audio streams")
-    return decode_to_48k_wav(source_video, dest)
+    return decode_to_48k_wav(source_video, dest, audio_filter=native_audio_bound(metadata, 48000))
 
 
 def verify_stem(root: Path, stem: StemAsset) -> AudioFacts:
@@ -157,7 +169,8 @@ def verify_stem(root: Path, stem: StemAsset) -> AudioFacts:
             raise ContractError("stem", "declared stem inventory differs from actual decoded samples/channels/rate")
         video_samples = _decode_pcm_f32(
             video_path,
-            extra_args=("-map", "0:a:0", "-vn", "-ar", str(actual.sample_rate), "-ac", str(actual.channels)),
+            extra_args=("-map", "0:a:0", "-vn", "-ar", str(actual.sample_rate), "-ac", str(actual.channels),
+                        *native_audio_bound(_probe_streams(video_path, "native video ffprobe failed"), actual.sample_rate)),
         )
         if len(video_samples) != len(actual.samples) or max(
             abs(a - b) for a, b in zip(video_samples, actual.samples)

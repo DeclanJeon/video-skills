@@ -158,6 +158,7 @@ def test_intake_accepts_frozen_clip_audio_paths_and_local_pin_deferred_cues(bund
             update={
                 "audio_path": "separate",
                 "cut_audio_path": "silent" if c.id == "C1" else "separate",
+                "silent_basis": "scripted_silence" if c.id == "C1" else None,
                 "post_deferred_cues": (prod_cue,) if c.id == "C1" else (),
             }
         )

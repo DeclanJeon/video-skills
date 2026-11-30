@@ -52,12 +52,28 @@ python3 scripts/project_pre_to_pro.py --project <ROOT> --json
 | 구분 | 대상 | 정책 |
 |---|---|---|
 | public coordinator | video-skills | 공용 및 기존 agent roots에서 동일 canonical SKILL.md |
+| source-only equipment (external/optional, not departments) | `camera-motion-reference-analysis`, `searching-social-media` | **부서가 아닌 선택적 외부 장비**(구형 활성 등록 해제, 필요 시 `../contents-production-skills/<name>/SKILL.md`를 명시적으로 읽고 콜시트에 `coordinator=video-skills`, `phase owner`, `no callback` 전달). **`camera-motion-reference-analysis`**: 제공된 레퍼런스 영상·타임코드 관찰 기록에서 카메라 움직임(워킹·돌리·트래킹·팬·틸트·오빗·핸드헬드, 공개 타이밍, 렌즈/움직임 구분, 모션 브리프 도출)을 분석할 때 사용하며 관찰된 화면 변화와 추론된 3D 움직임을 분리(생성·트래킹 근거 없는 정확한 카메라 솔브 제외). **`searching-social-media`**: Flucto를 통해 공개 SNS 영상 게시물(YouTube/Instagram/TikTok/X/Threads/Reddit, 미지정 시 YouTube 최대 10건)의 사례·레퍼런스·시청자 반응 근거를 검색·수집할 때 사용하며 범용 텍스트/이미지/댓글 크롤러·트렌드 예측기·다운로더·게시 도구가 아님 |
+| source-only still/profile refs (external/optional, not departments) | `storytelling-with-still-images`, `community-shorts-stills-pipeline` | **부서가 아닌 선택적 외부 참조/프로필**. 필요 시 `../contents-production-skills/<name>/SKILL.md`를 읽고 아래 `still-only` 및 `webtoon-shorts` 경계에 따라 적용. 자동 발행·미승인 외부 생성 금지 |
 | source-only equipment | higgsfield-*, blender-previsualization, open-3d-production, suno-music | 구형 스킬 활성 등록은 전부 해제. 필요할 때 canonical legacy root의 <name>/SKILL.md를 명시적으로 읽고 현재 도구·승인으로 실행. 콜시트에 coordinator=video-skills, phase owner, no callback 전달 (`suno-music`은 **포스트 단계 사용자 승인 배정 전용**이며 프리·프로에서는 호출 금지) |
 | source-only history | recording-production-history | 활성 등록 해제. 필요할 때 canonical legacy root의 recording-production-history/SKILL.md를 읽고 .history 도구 사용. 기존 설치본 별칭 대신 원본 경로 사용 |
 | resource-only | video-production-assets/scripts | historical registration은 SKILL.md 없는 호환 디렉터리로 교체해 기존 auditor import 유지. 공급자는 canonical legacy root에서 관련 참조를 읽음 |
 | retire planner/router | creative-production 및 나머지 legacy 기획·카메라 설계·스토리·보드·animatic 라우팅 | 활성 symlink와 Pi 양의 explicit 항목만 제거. 원본 전체는 보존 |
 
 standalone image/web provider는 이번 영상 라우팅의 대상이 아니다. 영상 장비의 옛 creative-production callback은 현재 콜시트에서 superseded이며, 실제 지원 schema·선택 ref·승인은 계속 필수다.
+
+## 스틸 전용 영상 분기 (`still-only`)
+
+사용자가 **영상 생성 모델 없이** 승인된 스틸 사진·일러스트·스토리보드 패널·증빙 이미지와 오디오(내레이션·대사·음악·SFX)만으로 로컬 MP4 조립을 요청하면 `video-production-skills`의 영상 생성·테이크 단계를 건너뛰고 [포스트 연결 계약](postproduction-slot.md)과 [포스트 진입점](../video-postproduction-skills/SKILL.md)의 [스틸 조립 계약](../video-postproduction-skills/references/still-only-assembly.md)으로 연결한다. 기획·큐 표 참조 정본은 `../contents-production-skills/storytelling-with-still-images/SKILL.md`(선택적 외부 참조 장비; 부서 아님)다.
+
+- **생성 금지 vs 조립 허용:** 영상 생성 모델 사용은 금지되지만 승인된 스틸과 오디오를 로컬 MP4로 조립·인코딩하는 것은 허용된다. 새 스틸 제작이 추가로 필요하면 영상 생성 모델로 대신하지 않고 별도 승인된 이미지 경로만 사용한다.
+- **필수 입력·차단:** 승인된 스틸 목록(순서·파일·해시 확인; 미관찰 스틸은 `proposed—not inspected`로 분리하고 조립에서 제외), 승인된 오디오·대사(실측 길이 또는 생성 전 `estimated` 표시·권리 근거), 큐 표(`Start–end`, hold 목적, exact speech, 사운드/전환), 전달 프로필·수령자(`receiver`)가 필요하다. 기획·읽기 전용·비생성 요청이면 큐 표와 대본만 반환하고 오디오 합성·파일 조립·MP4 인코딩을 수행하지 않는다.
+- **로컬 조립·QA:** 기존 FFmpeg 또는 지원되는 로컬 Craft(FilmCraft/EffectCraft/SoundCraft) 경로로 로컬 MP4를 조립한다(no-clobber; 외부 업로드·게시 없음). 실제 디코드·전구간 재생/청취·런타임·해상도·오디오·자막·스틸 순서·크롭 가독성·사실 경계 QA를 수행하며, 인코드/probe 성공만으로 내용·가독성 QA 통과를 주장하지 않는다(미검수는 `UNVERIFIED`).
+
+### 선택형 웹툰 쇼츠 프로필 경계 (`webtoon-shorts`)
+
+이미 그려진 정지 웹툰·일러스트 에피소드로 9:16(1080×1920, 30fps, 60초 원장 기준) 한국어 커뮤니티 사연 쇼츠를 로컬 조립·검증할 때만 `../contents-production-skills/community-shorts-stills-pipeline/SKILL.md` 프로필 경계를 선택적으로 적용한다(생성형 영상 모델·실사 촬영·단독 이미지 생성 비대상).
+- **금지 범위:** 외부 게시·YouTube 업로드·재생목록 편입·Drive/Sheets 미러링 등 자동 발행 부작용을 실행하지 않으며, 승인 없는 외부 생성(기존 고정 내레이션 WAV가 있을 때 TTS 재합성, 미승인 TTS/이미지/LLM 메타데이터 호출)과 비밀값 저장·노출을 금지한다.
+- **불변 규칙:** 60초 기준 원장(`target_duration_s=60`)은 후처리 배속(`setpts`/`atempo`) 때문에 재작성하지 않으며, 비전 모델 판독보다 픽셀 기하 측정(패널 채움/머리 여백)을 우선하고, 렌더 성공이나 sidecar만으로 `audio_listening_verified`·발행 게이트 통과를 선언하지 않는다.
 
 ## 프로 → 포스트
 

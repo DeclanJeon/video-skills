@@ -47,11 +47,11 @@ flowchart LR
 
 | 단계 | 주요 역할 | 진입점 | 범위 |
 | :--- | :--- | :--- | :--- |
-| 📝 **Preproduction** | 감독 + 개발·에셋·콘티·프롬프트·운영 부서 | [프리프로덕션 README](video-preproduction-skills/README.md) · [감독](video-preproduction-skills/production-director/SKILL.md) | 설계·스토리보드·제작 입력 |
-| 🎥 **Production** | 총괄·배치·참조/연속성·QA·인계, 5개 역할 | [프로덕션 README](video-production-skills/README.md) · [총괄](video-production-skills/production-supervisor/SKILL.md) | 소스 생성 작업의 계약·관측·채택·Handoff |
-| 🎞️ **Postproduction** | 총괄·편집·모션·컬러·음향·자막·피니싱·QA, 8개 역할 | [포스트프로덕션 README](video-postproduction-skills/README.md) · [총괄](video-postproduction-skills/postproduction-supervisor/SKILL.md) | 실제 native 후반작업·현재 QA·로컬 납품 |
+| 📝 **Preproduction** | 감독 + 개발·에셋·콘티·프롬프트·운영 부서 | [프리프로덕션 README](video-preproduction-skills/README.md) · [감독](video-preproduction-skills/production-director/SKILL.md) | 설계·스토리보드·제작 입력(+ 보드 PDF/분할·한국어 후편집·애니매틱/리듬·2D 투영·브리프 축 검사) |
+| 🎥 **Production** | 총괄·배치·참조/연속성·QA·인계, 5개 역할 | [프로덕션 README](video-production-skills/README.md) · [총괄](video-production-skills/production-supervisor/SKILL.md) | 소스 생성 작업의 계약·관측·채택·Handoff (`still-only` 분기 시 생략) |
+| 🎞️ **Postproduction** | 총괄·편집·모션·컬러·음향·자막·피니싱·QA, 8개 역할 | [포스트프로덕션 README](video-postproduction-skills/README.md) · [총괄](video-postproduction-skills/postproduction-supervisor/SKILL.md) | 실제 native 후반작업·`still-only` 스틸 로컬 MP4 조립·현재 QA·로컬 납품 |
 
-공용 에이전트 진입점은 **[SKILL.md](SKILL.md)** 입니다. 기존 부서 지침과 자동 호출 금지 설정을 임의로 바꾸지 않습니다.
+공용 에이전트 진입점은 **[SKILL.md](SKILL.md)** 입니다. 기존 부서 지침과 자동 호출 금지 설정을 임의로 바꾸지 않습니다. 영상 생성 모델 없이 승인 스틸+오디오로 로컬 MP4를 조립하는 요청은 `video-production`을 건너뛰고 [스틸 조립 계약](video-postproduction-skills/references/still-only-assembly.md)(선택형 `webtoon-shorts` 프로필 경계 포함)으로 연결됩니다.
 
 ## 🚀 시작하기
 
@@ -118,6 +118,8 @@ cd video-skills
 | [공용 진입점](SKILL.md) | 요청 접수·부서 배정·완료 계약 |
 | [단계·인계 계약](references/phase-contract.md) | 프리/프로/포스트의 경계와 필수 전달 항목 |
 | [포스트 연결 계약](references/postproduction-slot.md) | 현재 entry·G5·IntakeRequest·실행·QA·로컬 납품 |
+| [스틸 조립 계약](video-postproduction-skills/references/still-only-assembly.md) | `still-only` 스틸+오디오 로컬 MP4 조립 및 `webtoon-shorts` 경계 |
+| [T11 통합 검증 요약](qa/t11-integration-summary.md) | `contents-production-skills` 1~3차 이식 기준·파일·테스트 근거 |
 | [오케스트레이터 설계](docs/design.md) | 공용 계층의 설계와 책임 |
 | [프로덕션 입력 예제](video-production-skills/examples/README.md) | 로컬 계약 예제·미승인 입력 구분 |
 | [포스트 입력 예제](video-postproduction-skills/examples/README.md) | 편집·프로파일·설치 권한 예제 |

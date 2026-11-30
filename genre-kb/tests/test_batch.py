@@ -1,0 +1,50 @@
+import json, stat
+from pathlib import Path
+import pytest
+import annotate_batch as ab
+
+
+def make_windows(tmp_path, vid="v1", shots=(3, 2)):
+    d = tmp_path / "w"; d.mkdir()
+    meta = {"vid": vid, "video": "x.mp4", "windows": [
+        {"w": i, "sheet": str(tmp_path / f"{vid}_w{i}.jpg"), "shots": [{"start": 0, "end": 1}] * n} for i, n in enumerate(shots)]}
+    f = d / f"{vid}.windows.json"; f.write_text(json.dumps(meta)); return f
+
+
+def test_plan_and_dry_run(tmp_path):
+    f = make_windows(tmp_path)
+    jobs = ab.plan([f], tmp_path / "jobs", tmp_path / "res")
+    assert [j["n_shots"] for j in jobs] == [3, 2] and "총 3줄" in jobs[0]["prompt"] and "카메라 움직임은 판독하지 않는다" in jobs[0]["prompt"]
+    rep = ab.dry_run(ab.load_jobs(tmp_path / "jobs"))
+    assert rep["sheets"] == 2 and rep["shots"] == 5 and "금액은 계산하지 않음" in rep["note"]
+
+
+def test_run_refuses_without_approval(tmp_path):
+    jobs = ab.plan([make_windows(tmp_path)], tmp_path / "jobs", tmp_path / "res")
+    with pytest.raises(PermissionError):
+        ab.run(jobs, ["echo"], approve=False, limit=None)
+    assert not list((tmp_path / "res").glob("*"))      # 아무 것도 실행되지 않음
+
+
+def fake_runner(tmp_path, body):
+    p = tmp_path / "runner.sh"
+    p.write_text("#!/bin/bash\n" + body); p.chmod(p.stat().st_mode | stat.S_IEXEC); return [str(p)]
+
+
+def test_run_validate_and_retry(tmp_path):
+    jobs = ab.plan([make_windows(tmp_path)], tmp_path / "jobs", tmp_path / "res")
+    # 첫 시트는 3줄 정상, 둘째 시트는 일부러 1줄만 → 재시도 대상
+    good3 = "printf '01 C e L w 1 n 0\\n02 W e H n 2 x c\\n03 M e M n 1 s 0\\n'"
+    runner = fake_runner(tmp_path, f'case "$1" in *"총 3줄"*) {good3};; *) printf "01 C e L w 1 n 0\\n";; esac')
+    r = ab.run(jobs, runner, approve=True, limit=None)
+    assert r["done"] == 2 and r["failed"] == 0
+    rep = ab.validate(ab.load_jobs(tmp_path / "jobs"))
+    assert rep["ok"] == 1 and rep["retry"] == ["v1_w1"]
+    # 재실행은 이미 끝난 작업을 건너뛴다
+    again = ab.run(jobs, runner, approve=True, limit=None)
+    assert again["skipped"] == 2
+
+
+def test_cli_run_exit_code_3_without_approval(tmp_path, capsys):
+    ab.plan([make_windows(tmp_path)], tmp_path / "jobs", tmp_path / "res")
+    assert ab.main(["run", "--jobs", str(tmp_path / "jobs")]) == 3

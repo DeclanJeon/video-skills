@@ -1,0 +1,14 @@
+{
+  "_source": "docs/research/2026-12-01-genre-corpus-pilot2-rofan-vs-office.md §4, §9 (로판 164샷 재판독, 같은 모델·비독립)",
+  "_rule": "kappa < 0.70 이거나 미측정인 필드는 aggregate.py가 사용을 거부한다",
+  "fields": {
+    "size":   {"kappa": 0.88},
+    "light":  {"kappa": 0.92},
+    "temp":   {"kappa": 0.91},
+    "faces":  {"kappa": 0.93},
+    "expr":   {"kappa": 0.94},
+    "text":   {"kappa": 0.96},
+    "angle":  {"kappa": null, "note": "미측정(거의 전부 eye-level). 사용 금지"},
+    "motion": {"kappa": 0.60, "note": "기계 지표(광류 κ0.28, 정합 κ0.20)로도 검증 실패. 사람 정답 표본 전까지 사용 금지"}
+  }
+}

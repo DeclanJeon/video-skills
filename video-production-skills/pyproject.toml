@@ -6,6 +6,7 @@ dependencies = ["pydantic>=2.14", "typer>=0.29"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "--strict-markers"
 
 [tool.basedpyright]

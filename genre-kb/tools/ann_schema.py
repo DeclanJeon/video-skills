@@ -78,3 +78,25 @@ def from_v2(line: str) -> Shot:
     if len(p) < 9:
         raise SchemaError(f"v2 필드 부족: {line!r}")
     return parse_line(" ".join([p[0], p[1], p[2]] + p[4:]))
+
+
+META_ORIGIN = {"ai", "human", "unsure"}
+META_FIT = {"yes", "partial", "no"}
+
+
+def parse_result(text: str, expected: int | None = None, need_meta: bool = False) -> tuple[dict | None, list[Shot]]:
+    """판독 결과 = (선택) `#META ai|human|unsure yes|partial|no [메모]` 한 줄 + 샷 줄들.
+
+    P-12: AI 여부와 장르(배경) 적합은 시트를 본 뒤에만 확정한다. 첫 구간 시트(w0)는 META가 필수다.
+    """
+    meta = None
+    for raw in text.splitlines():
+        s = raw.strip().strip("`")
+        if s.upper().startswith("#META"):
+            p = s.split(maxsplit=3)
+            if len(p) < 3 or p[1].lower() not in META_ORIGIN or p[2].lower() not in META_FIT:
+                raise SchemaError(f"META 형식 오류(ai|human|unsure yes|partial|no): {s!r}")
+            meta = {"origin": p[1].lower(), "fit": p[2].lower(), "note": p[3] if len(p) > 3 else ""}
+    if need_meta and meta is None:
+        raise SchemaError("META 줄 누락(첫 구간 시트는 필수)")
+    return meta, parse_text(text, expected)

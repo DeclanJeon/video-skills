@@ -12,7 +12,7 @@ import argparse, json, subprocess, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from ann_schema import SchemaError, parse_text  # noqa: E402
+from ann_schema import SchemaError, parse_result  # noqa: E402
 
 DEFAULT_MODEL = "claude-sonnet-5-5"
 SHEET_PX = (1920, 900)
@@ -30,19 +30,31 @@ PROMPT = """너는 영상 샷 판독자다. 첨부 이미지는 샷 시트다. �
 모르면 추측하지 말고 가장 중립인 값(표정 n, 크기는 보이는 대로)을 쓰되 확신 없는 샷에는 플래그를 달지 말고 그대로 둔다. 이미지에 없는 것을 지어내지 않는다.
 카메라 움직임은 판독하지 않는다.
 
-시트 이미지: {sheet}
+{meta_rule}시트 이미지: {sheet}
+"""
+
+META_RULE = """이 시트는 영상의 첫 구간이다. 샷 줄 앞에 메타 줄을 정확히 한 줄 추가한다(그래서 총 {n}+1줄):
+#META <origin> <fit> [메모]
+origin: ai(AI 생성으로 보임: 질감·물리 불가능·얼굴 일관성) / human(실제 촬영·방송 영상) / unsure
+fit: 이 영상이 '{genre}' 장르(배경·소재)가 맞으면 yes, 일부만 맞으면 partial, 아니면 no
+제목·채널 표기는 근거가 아니다. 이미지에 보이는 것만 근거로 판단한다.
+
 """
 
 
-def plan(windows_files: list[Path], jobs_dir: Path, results_dir: Path) -> list[dict]:
+def plan(windows_files: list[Path], jobs_dir: Path, results_dir: Path, genres: dict | None = None) -> list[dict]:
     jobs_dir.mkdir(parents=True, exist_ok=True)
     jobs = []
     for wf in windows_files:
         meta = json.loads(wf.read_text(encoding="utf-8"))
         for w in meta["windows"]:
             jid = f"{meta['vid']}_w{w['w']}"
+            first = w["w"] == 0
+            genre = (genres or {}).get(meta["vid"], meta.get("genre", "해당"))
+            rule = META_RULE.format(n=len(w["shots"]), genre=genre) if first else ""
             job = {"job_id": jid, "vid": meta["vid"], "w": w["w"], "sheet": w["sheet"], "n_shots": len(w["shots"]),
-                   "prompt": PROMPT.format(n=len(w["shots"]), sheet=w["sheet"]),
+                   "need_meta": first, "genre": genre,
+                   "prompt": PROMPT.format(n=len(w["shots"]), sheet=w["sheet"], meta_rule=rule),
                    "result": str(results_dir / f"{jid}.txt")}
             (jobs_dir / f"{jid}.json").write_text(json.dumps(job, ensure_ascii=False, indent=1), encoding="utf-8")
             jobs.append(job)
@@ -98,7 +110,7 @@ def validate(jobs: list[dict]) -> dict:
         if not p.exists():
             missing.append(j["job_id"]); continue
         try:
-            parse_text(p.read_text(encoding="utf-8"), expected=j["n_shots"]); ok.append(j["job_id"])
+            parse_result(p.read_text(encoding="utf-8"), expected=j["n_shots"], need_meta=j.get("need_meta", False)); ok.append(j["job_id"])
         except SchemaError as e:
             bad.append({"job_id": j["job_id"], "error": str(e)})
     return {"ok": len(ok), "invalid": bad, "missing": missing, "retry": [b["job_id"] for b in bad] + missing}

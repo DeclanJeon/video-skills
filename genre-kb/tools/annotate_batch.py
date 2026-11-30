@@ -35,6 +35,7 @@ PROMPT = """너는 영상 샷 판독자다. 첨부 이미지는 샷 시트다. �
 
 META_RULE = """이 시트는 영상의 첫 구간이다. 샷 줄 앞에 메타 줄을 정확히 한 줄 추가한다(그래서 총 {n}+1줄):
 #META <origin> <fit> [메모]
+예: #META ai partial 앞쪽은 사무실, 뒤쪽은 해변(키=값 형태·따옴표 없이 값만 쓴다)
 origin: ai(AI 생성으로 보임: 질감·물리 불가능·얼굴 일관성) / human(실제 촬영·방송 영상) / unsure
 fit: 이 영상이 '{genre}' 장르(배경·소재)가 맞으면 yes, 일부만 맞으면 partial, 아니면 no
 제목·채널 표기는 근거가 아니다. 이미지에 보이는 것만 근거로 판단한다.
@@ -83,9 +84,12 @@ def default_runner(model: str, max_budget: float | None) -> list[str]:
 
 
 def run(jobs: list[dict], runner: list[str], approve: bool, limit: int | None, timeout: int = 300,
-        skip_done: bool = True) -> dict:
+        skip_done: bool = True, only: list[str] | None = None) -> dict:
     if not approve:
         raise PermissionError("외부 모델 호출은 --approve-external 이 필요하다(비용·이미지 전송).")
+    if only is not None:
+        jobs = [j for j in jobs if j["job_id"] in set(only)]
+        skip_done = False                       # 재시도: 기존(오류) 결과를 덮어쓴다
     done = failed = skipped = 0
     for j in jobs[:limit] if limit else jobs:
         out = Path(j["result"])
@@ -126,6 +130,7 @@ def main(argv=None) -> int:
             q.add_argument("--approve-external", action="store_true"); q.add_argument("--limit", type=int)
             q.add_argument("--model", default=DEFAULT_MODEL); q.add_argument("--max-budget-usd", type=float)
             q.add_argument("--runner", nargs="+", help="실행기 명령(프롬프트가 마지막 인자로 붙는다)")
+            q.add_argument("--only", help="job_id 목록 JSON 파일(validate --retry-out 결과). 이 작업만 덮어써서 재실행")
         if name == "validate":
             q.add_argument("--retry-out")
     a = ap.parse_args(argv)
@@ -137,7 +142,8 @@ def main(argv=None) -> int:
     if a.cmd == "run":
         runner = a.runner or default_runner(a.model, a.max_budget_usd)
         try:
-            print(json.dumps(run(jobs, runner, a.approve_external, a.limit))); return 0
+            only = json.loads(Path(a.only).read_text(encoding="utf-8")) if a.only else None
+            print(json.dumps(run(jobs, runner, a.approve_external, a.limit, only=only))); return 0
         except PermissionError as e:
             print(f"거부: {e}", file=sys.stderr); return 3
     rep = validate(jobs)

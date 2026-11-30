@@ -77,3 +77,12 @@ def test_relative_paths_resolve_against_manifest_dir(tmp_path):
     man = {"videos": [{"vid": "v", "genre": "A", "group": "ai", "files": ["d/v.txt"]}]}
     vids, X = ag.video_matrix(man, {"저조도": ag.FEATURES["저조도"][1]}, base=tmp_path)
     assert X[0, 0] == 0.5
+
+
+def test_one_vs_rest(tmp_path):
+    rng = np.random.default_rng(5)
+    man = make_manifest(tmp_path, rng)
+    for i in range(10):                       # 제3 장르 C: B와 같은 분포 → A만 구별되어야 한다
+        man["videos"].append({"vid": f"C{i}", "genre": "C", "group": "ai", "files": [write_video(tmp_path, f"C{i}", 0.2, rng)]})
+    rep = ag.compare(man, "A", "*", n_perm=500, n_boot=100)
+    assert rep["n_videos"]["*"] == 20 and "저조도" in rep["candidates"]

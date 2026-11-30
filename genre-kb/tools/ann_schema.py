@@ -94,6 +94,10 @@ def parse_result(text: str, expected: int | None = None, need_meta: bool = False
         s = raw.strip().strip("`")
         if s.upper().startswith("#META"):
             p = s.split(maxsplit=3)
+            # 값이 분명한 유일한 편차: `origin=ai fit=partial` 처럼 키=값으로 쓴 경우
+            for i, key in ((1, "origin="), (2, "fit=")):
+                if len(p) > i and p[i].lower().startswith(key):
+                    p[i] = p[i][len(key):]
             if len(p) < 3 or p[1].lower() not in META_ORIGIN or p[2].lower() not in META_FIT:
                 raise SchemaError(f"META 형식 오류(ai|human|unsure yes|partial|no): {s!r}")
             meta = {"origin": p[1].lower(), "fit": p[2].lower(), "note": p[3] if len(p) > 3 else ""}

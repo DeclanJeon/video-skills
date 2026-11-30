@@ -75,7 +75,9 @@ def compare(manifest: dict, genre_a: str, genre_b: str, min_videos: int = 6, n_p
             n_boot: int = 1000, seed: int = 7, reliability: dict | None = None, base: Path | None = None) -> dict:
     feats, rejected = usable_features(reliability)
     vids, X = video_matrix(manifest, feats, base)
-    ia = np.array([v["genre"] == genre_a for v in vids]); ib = np.array([v["genre"] == genre_b for v in vids])
+    ia = np.array([v["genre"] == genre_a for v in vids])
+    # genre_b == "*" : 나머지 모든 장르(one-vs-rest)
+    ib = np.array([v["genre"] != genre_a for v in vids]) if genre_b == "*" else np.array([v["genre"] == genre_b for v in vids])
     if ia.sum() < min_videos or ib.sum() < min_videos:
         raise ValueError(f"영상 수 부족: {genre_a}={int(ia.sum())}, {genre_b}={int(ib.sum())} (최소 {min_videos})")
     rng = np.random.default_rng(seed)

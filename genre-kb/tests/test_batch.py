@@ -63,3 +63,27 @@ def test_meta_line_required_for_first_window_and_validated(tmp_path):
     assert ab.validate(ab.load_jobs(tmp_path / "jobs"))["retry"] == []
     (res / "v1_w0.txt").write_text("#META robot yes\n" + body)             # 잘못된 값
     assert ab.validate(ab.load_jobs(tmp_path / "jobs"))["retry"] == ["v1_w0"]
+
+
+def test_meta_key_value_form_is_accepted_but_garbage_is_not():
+    from ann_schema import parse_result, SchemaError
+    body = "01 C e L w 1 n 0\n"
+    meta, _ = parse_result("#META ai fit=partial 메모 있음\n" + body, 1, need_meta=True)
+    assert meta == {"origin": "ai", "fit": "partial", "note": "메모 있음"}
+    meta, _ = parse_result("#META origin=human fit=no\n" + body, 1, need_meta=True)
+    assert (meta["origin"], meta["fit"]) == ("human", "no")
+    with pytest.raises(SchemaError):
+        parse_result("#META ai fit=maybe\n" + body, 1, need_meta=True)
+
+
+def test_only_overwrites_invalid_results_and_nothing_else(tmp_path):
+    jobs = ab.plan([make_windows(tmp_path)], tmp_path / "jobs", tmp_path / "res")
+    res = tmp_path / "res"; res.mkdir()
+    (res / "v1_w0.txt").write_text("깨진 결과")
+    (res / "v1_w1.txt").write_text("01 C e L w 1 n 0\n02 W e H n 2 x c\n")       # 정상
+    runner = fake_runner(tmp_path, "printf '#META ai yes\\n01 C e L w 1 n 0\\n02 W e H n 2 x c\\n03 M e M n 1 s 0\\n'")
+    r = ab.run(jobs, runner, approve=True, limit=None, only=["v1_w0"])
+    assert r == {"done": 1, "failed": 0, "skipped": 0}
+    assert ab.validate(ab.load_jobs(tmp_path / "jobs"))["retry"] == []
+    with pytest.raises(PermissionError):
+        ab.run(jobs, runner, approve=False, limit=None, only=["v1_w0"])

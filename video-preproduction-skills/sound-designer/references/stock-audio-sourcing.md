@@ -4,6 +4,8 @@
 
 [자료처 CSV](/home/declan/Documents/Projects/Products/04_Skills/Skills-and-Automation/video-skills/free_commercial_media_resources_50.csv)는 검색 출발점이다. 원본 하나를 읽고 복제 목록을 만들지 않는다. 이 링크는 정본의 절대 경로다. 등록된 패키지 별칭 위로 `../`를 넘기면 파일 도구가 symlink 해석 전에 정규화할 수 있으므로 원본 절대 경로를 사용한다. 원본이 이동했다면 실제 entry를 `readlink -f` 등 현재 지원 도구로 먼저 해결하거나, 현재 에이전트의 `<skills-root>/video-skills/free_commercial_media_resources_50.csv` 경로로 같은 원본을 읽는다. 경로가 없으면 추측한 목록 대신 원본 위치를 확인한다. BGM·OST와 SFX·효과음·폴리 범주부터 작업에 맞춰 고른다. 추천 순위는 탐색 힌트일 뿐 품질·현재 무료 여부·권리 보증이 아니다. 50개 사이트를 모두 방문하거나 라이브러리를 일괄 수집할 필요는 없다.
 
+[소스 레지스트리](/home/declan/Documents/Projects/Products/04_Skills/Skills-and-Automation/video-skills/media-source-registry.csv)는 위 목록의 확장판(108곳; 라이선스 모델·상업 이용·크레딧·Content ID 위험·약관 확인일 필터, 스키마는 같은 폴더 `media-source-registry.schema.md`)이다. 큐 브리프의 카테고리·태그로 후보 사이트를 좁히되, `terms_status`가 `verified`/`partial`이어도 곡·소리 단위 권리 확인은 여전히 필요하고 `unverified`/`closed`/NC 행은 수익화 산출물의 후보에서 제외한다.
+
 실제 작품의 SCR/SND, 컷·대사·시간, 요청 플랫폼·수익화·유료광고·고객사 납품 범위, 음악/소스 예산과 권한을 사용한다. 이미 정해진 값은 재질문하지 않는다. 확인되지 않은 이용 범위는 미확인으로 기록하고 필요한 권리 판정을 차단한다.
 
 **실행 범위 (`AMB`/`SFX`/`VOC`/음성참조 중심 vs `MUS` `post_only`):** 프리프로덕션에서 실제 스톡 확보·다운로드는 **`AMB`·`SFX`·`VOC` 및 음성/발화영상 참조(`REF-CHR-*-voice`, `REF-CHR-*-speech-video`, `REF-NAR-voice`)** 중심으로 수행한다. **`MUS`(BGM/OST)는 전 경로 `use_stage = "post_only"`로 고정**되며, P2/P3에서는 큐 브리프 작성 및 필요 시 후보 탐색/메모(예상 URL·라이선스 조건)까지만 수행하고 최종 BGM 선곡·다운로드·유료 `suno-music`·권리/Content ID 확정·`CueSheet`·믹싱은 포스트프로덕션이 전담한다(`generation_input` 승격 금지, `IX09`). 사용자가 텍스트/프롬프트만 또는 다운로드 금지를 명시했으면 설계/후보 설명까지만 수행하고 실제 확보 완료와 구분한다.

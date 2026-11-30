@@ -1,0 +1,75 @@
+# 호환성 규칙 확장(플랫폼·길이·매체·시대). 병합: scripts/taxonomy_v2.py. 근거: DES-19 §6
+version: 2.0.0-draft
+compatibility:
+- id: C-PLAT-01
+  severity: warn
+  override: true
+  when: {platform: [youtube_shorts, ig_reels, tiktok], aspect: [r16_9, r1_1]}
+  msg: 세로 숏폼 플랫폼에 가로/정사각 화면비가 선택되었습니다.
+  fix: 화면비를 9:16으로 바꾸거나 플랫폼을 youtube_longform으로 바꾸세요.
+- id: C-PLAT-02
+  severity: error
+  override: false
+  when: {platform: youtube_shorts, length_class: [short_ep, mid_ep, long_ep, feature]}
+  msg: YouTube Shorts 길이 상한(3분)을 넘는 길이입니다. (추정, 현행 상한은 수집 시 재확인)
+  fix: 3분 이내로 줄이거나 플랫폼을 youtube_longform으로 바꾸세요.
+- id: C-PLAT-03
+  severity: warn
+  override: true
+  when: {platform: youtube_longform, aspect: r9_16}
+  msg: 롱폼 플랫폼에 세로 화면비가 선택되었습니다.
+  fix: 16:9로 바꾸거나 플랫폼을 숏폼으로 바꾸세요.
+- id: C-LEN-01
+  severity: warn
+  override: true
+  when: {length_class: [clip, micro_ep], format: [feature_film, miniseries]}
+  msg: 장편·미니시리즈 형식 대비 길이가 짧습니다.
+  fix: 회차 단위(episode_structure=serial_episode)로 재정의하거나 길이를 늘리세요.
+- id: C-LEN-02
+  severity: warn
+  override: true
+  when: {format: micro_drama, length_class: [short_ep, mid_ep, long_ep, feature]}
+  msg: 마이크로드라마 회차는 보통 1~3분입니다(나무위키 용법).
+  fix: 회차를 3분 이내로 나누거나 format을 web_drama로 바꾸세요.
+- id: C-EP-01
+  severity: warn
+  override: true
+  when: {episode_structure: compilation, length_class: [clip, micro_ep]}
+  msg: 몰아보기(합본)인데 길이가 3분 이하입니다.
+  fix: 합본 길이를 확인하거나 episode_structure를 single로 바꾸세요.
+- id: C-MED-01
+  severity: error
+  override: false
+  when: {medium_family: anim_3d, production_method: [two_d_anim, stickman_method]}
+  msg: 3D 애니메이션 매체와 2D/스틱맨 제작 방식이 충돌합니다.
+  fix: 매체 또는 제작 방식을 맞추세요.
+- id: C-MED-02
+  severity: error
+  override: false
+  when: {medium_family: anim_2d, production_method: three_d_anim}
+  msg: 2D 애니메이션 매체와 3D 제작 방식이 충돌합니다.
+  fix: 매체 또는 제작 방식을 맞추세요.
+- id: C-MED-03
+  severity: error
+  override: false
+  when: {medium_family: live_action, production_method: [two_d_anim, three_d_anim, stop_motion_method, stickman_method, motion_comic_method]}
+  msg: 실사 매체와 애니메이션/만화 제작 방식이 충돌합니다.
+  fix: 매체를 애니메이션/만화로 바꾸거나 제작 방식을 live_action_ai로 바꾸세요.
+- id: C-MED-04
+  severity: warn
+  override: true
+  when: {medium_family: comic, direction.camera: one_take}
+  msg: 만화 매체에 원테이크 카메라가 선택되었습니다.
+  fix: 칸 단위 연출로 바꾸세요.
+- id: C-ERA-01
+  severity: info
+  override: true
+  when: {style_era: [y1990s_kdrama_look, y1990s_jdrama_look, y1990s_us_tv_look, y2000s_kdrama_look, y2000s_jdrama_look, y2000s_us_tv_look], era: [present, near_future, far_future]}
+  msg: 과거 시대의 화면 스타일에 현재·미래 배경이 선택되었습니다(의도 기록).
+  fix: 의도라면 BRF 고정 제약에 사유를 남기세요.
+- id: C-RATE-01
+  severity: warn
+  override: true
+  when: {audience_rating: all, subgenre: [zombie, death_game, psychological_horror, urban_legend_horror]}
+  msg: 전체 이용가 등급에 공포·폭력 수위가 높은 하위 장르가 선택되었습니다.
+  fix: 등급을 teen 이상으로 올리거나 수위를 낮추세요.

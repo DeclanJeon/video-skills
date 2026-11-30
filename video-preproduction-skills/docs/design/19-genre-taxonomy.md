@@ -48,8 +48,8 @@
 
 | ID | 수집원 | 얻는 것 | 방법 | 상태 |
 |---|---|---|---|---|
-| S1-a | Higgsfield Short Drama 장르 선택지 | AI 숏드라마 공급자가 쓰는 장르 분류 | 로그인 브라우저(`agent-browser`) 화면 캡처 → 수동 전사. 비로그인 HTML에는 없음 [O] | 사용자 승인 필요 |
-| S1-b | 마이크로드라마 앱 카테고리(ReelShort, DramaBox, ShortMax, FlexTV, GoodShort 등) | 세로 숏드라마 트로프·태그 | 공개 웹 카테고리 페이지(`web-ai`/Obscura) | 공개 페이지만 |
+| S1-a | Higgsfield Short Drama | **장르 분류 없음 [O]**. 장르는 룩 15종(실사 6·2D 4·3D 5) 추천에만 간접 사용 → `medium_family`·`anim_style`·`visual_aesthetic` 근거 | agbrowse Profile 2 로그인 화면 + Higgsfield MCP 워크플로 열람 | **완료** — [조사 노트](../../../docs/research/2026-12-01-higgsfield-short-drama-genre-survey.md) |
+| S1-b | 마이크로드라마 앱 카테고리(ReelShort, DramaBox, ShortMax, FlexTV, GoodShort 등) | 세로 숏드라마 트로프·태그 | 공개 웹 카테고리 페이지(`web-ai`/Obscura) | 공개 페이지만. **S1-a에 분류가 없어 S2와 함께 주 수집원** |
 | S1-c | OTT 장르 목록(Netflix, TVING, Wavve, Disney+, U-NEXT 등) | 롱폼 드라마·영화 장르 | 공개 장르 페이지 | 공개 페이지만 |
 | S1-d | 작품 DB 태그(MyDramaList, AniList, MAL, IMDb 장르, 네이버·카카오 웹툰 장르) | 문화권별 하위장르·트로프 | 공개 목록 | 공개 페이지만 |
 | S2 | YouTube 제목 코퍼스 | 실제 AI 드라마·숏드라마 제목에 쓰인 장르 어휘 | `flucto search/discover --json` 결과 제목 n-gram 빈도 | 실행 가능 [O] |
@@ -195,6 +195,14 @@ S2 제목 코퍼스는 "사람들이 실제로 무엇을 만드는가"의 빈도
 | `korean_webtoon_digital` | 디지털 채색, 세로 칸 | 웹툰체 |
 | `manga_screentone` | 흑백 톤, 칸 연출 | 일본 만화 |
 | `claymation_look` / `paper_cut_look` / `pixel_art` | 재질 기반 | — |
+| `painted_25d` | 회화풍 2.5D, 동화·잔잔한 판타지 | Higgsfield 룩 대응 |
+| `classic_2d_feature` | 극장판 고전 2D, 가족·뮤지컬 | Higgsfield 룩 대응 |
+| `anthropomorphic_3d` | 동물 의인화 3D | "퍼리" |
+| `painterly_3d` | 회화풍 3D, 에픽 판타지·스팀펑크 | Higgsfield 룩 대응 |
+| `glossy_cgi_xianxia` | 광택 CGI, 선협·궁중 | "중국 3D 애니" |
+| `noir_3d` | 저조도 3D, 범죄·복수 | Higgsfield 룩 대응 |
+
+실사 룩 중 `dark_academia`(고딕·미스터리·고택)는 `visual_aesthetic`에 추가한다. 룩 대응의 근거는 [Higgsfield 조사 노트](../../../docs/research/2026-12-01-higgsfield-short-drama-genre-survey.md) §2다.
 
 ## 5. 항목 양식
 

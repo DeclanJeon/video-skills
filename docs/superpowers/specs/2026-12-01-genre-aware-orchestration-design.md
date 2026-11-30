@@ -143,7 +143,7 @@ flowchart TD
 | 단계 | 내용 | 완료 기준 |
 |---|---|---|
 | M0 | 축 YAML 추출: `concept_check` 내장 분류를 `genre-kb/taxonomy/*.yaml`로 옮기고 기본값과 **동일 결과** 테스트 | 기존 `test_concept_check.py` 전부 통과 + 동치 테스트 |
-| M1 | 축 확장(DES-19 §2): `platform`, `length_class`, `episode_structure`, `style_era`, `medium_family`, `audience_rating`, `locale` | 새 호환성 규칙 테스트 |
+| M1 | 축 확장(DES-19 §2): `platform`, `length_class`, `episode_structure`, `style_era`, `medium_family`, `audience_rating`, `locale`, `target_orientation`, `anim_style` | 새 호환성 규칙 테스트 |
 | M2 | `genre_profile.py` + 골든셋 60건 → 판정 정확도 측정 | 경로 결정 축 정확도 ≥0.90 |
 | M3 | 경로표 + 감독/루트 문서 연결, 기존 예외 경로 회귀 테스트 | 기존 경로 시나리오 전부 같은 route |
 | M4 | GDC 스키마·`gdk_build.py`·`gdk_query.py`, 기존 규칙 팩 14개를 `seed` 카드로 이관 | 검색 단위 테스트 + 예산 패킹 테스트 |

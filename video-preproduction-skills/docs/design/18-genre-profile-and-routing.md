@@ -29,14 +29,14 @@ axes:                     # 축 ID는 DES-19 §2. 값은 항목 ID 배열
   style_era:       {values: [y2000s_kdrama_look], source: explicit, evidence: "2000년대 한드 느낌"}
   era:             {values: [], source: unset}          # 배경 시대는 별도. 미정이면 world가 정함
   platform:        {values: [youtube_longform], source: explicit, evidence: "유튜브 롱폼"}
-  length_class:    {values: [long], source: derived, evidence: "12분"}
+  length_class:    {values: [short_ep], source: derived, evidence: "12분"}
   duration_s:      {value: 720, source: explicit}
   episode_structure: {values: [serial_episode], source: explicit, evidence: "1화"}
   aspect:          {values: [r16_9], source: default, reason: "youtube_longform 기본"}
   # … 기존 축(narrative, emotion_arc, hook, direction.*)도 같은 형식
 primary_key: "subgenre:romance_fantasy"
 route_id: R-LIVE
-overlays: [O-PLATFORM:youtube_longform, O-LENGTH:long, O-SERIAL]
+overlays: [O-PLATFORM:youtube_longform, O-LENGTH:short_ep, O-SERIAL]
 emphasis: [performance-director, cinematographer, costume-designer, production-designer, vfx-supervisor]
 assumptions: ["실사 AI 생성으로 가정 — 애니메이션이면 경로가 R-ANIM-2D로 바뀜"]
 open_questions: []
@@ -149,7 +149,7 @@ else: 진행
 | overlay | 조건 | 바꾸는 것 |
 |---|---|---|
 | `O-PLATFORM:<id>` | `platform` | 훅 시간창·안전 영역·자막 프로필 후보·길이 상한·루프 설계. 값은 플랫폼 카드(DES-20)에서만 가져오고 여기서 숫자를 정하지 않는다 |
-| `O-LENGTH:<class>` | `length_class` | 구조 단위(쇼츠 1비트 압축 ↔ 롱폼 막 구조·챕터 ↔ 장편 3막·B플롯), 컷 밀도 밴드, 재훅 간격 |
+| `O-LENGTH:<class>` | `length_class` | 구조 단위(`clip`/`micro_ep` 1비트 압축·매회 클리프행어 ↔ `short_ep`/`mid_ep` 막 구조·챕터 ↔ `long_ep`/`feature` 3막·B플롯), 컷 밀도 밴드, 재훅 간격 |
 | `O-SERIAL` | `episode_structure∈{serial_episode, compilation}` | [DES-17](17-episodic-serial-contract.md) 연재 계약 |
 | `O-SILENT` | `direction.sound=silent` 또는 `no_speech` | [DES-14](14-nonverbal-visual-storytelling-contract.md) 무음 검수, `story-writer` 무성 서사 참조 |
 | `O-ACTION` | `genre=action` 또는 장르 카드에 액션 시퀀스 | [DES-12](12-action-direction-contract.md) |

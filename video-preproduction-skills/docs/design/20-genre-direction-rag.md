@@ -48,8 +48,8 @@ directives:
     strength: should
     rule: "회귀 전/후 같은 구도 매치 컷으로 사건의 갈림을 보인다."
     params: {match_cut_count_per_ep: {band: [1, 3], n: 9}}
-    applies_when: {length_class: [short, mid, long, feature]}
-    fallback: "micro 길이면 매치 컷 1회 대신 동일 대사 반복 자막으로 대체"
+    applies_when: {length_class: [short_ep, mid_ep, long_ep, feature]}
+    fallback: "clip·micro_ep 길이면 매치 컷 1회 대신 동일 대사 반복 자막으로 대체"
     evidence: [EV-rg-0012, EV-rg-0031]
     confidence: O                # O | I | U
     cliche_risk: medium
@@ -63,10 +63,10 @@ directives:
     evidence: [EV-rg-0040]
     confidence: I
 metrics_bands:                  # 코퍼스 관측 (목표값 아님)
-  avg_shot_len_s: {micro: {p25: 1.1, p50: 1.6, p75: 2.2, n: 12}, long: {…}}
-  first_face_cu_s: {micro: {p50: 0.8, n: 12}}
+  avg_shot_len_s: {micro_ep: {p25: 1.1, p50: 1.6, p75: 2.2, n: 12}, long_ep: {…}}
+  first_face_cu_s: {micro_ep: {p50: 0.8, n: 12}}
 checks:                         # QA가 쓰는 확인 항목
-  text: ["회귀 사건이 첫 회 3분 안(롱폼) / 첫 10초 안(마이크로)에 제시되는가"]
+  text: ["회귀 사건이 첫 회 3분 안(`long_ep`) / 첫 10초 안(`micro_ep`)에 제시되는가"]
   visual: ["과거/현재 구분 장치가 2개 이상(조명·소품·화면비)인가"]
 moments: [MOM-rg-0003, MOM-rg-0011]
 related: {parent: [GDC-genre.fantasy], siblings: [GDC-subgenre.time_loop]}

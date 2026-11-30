@@ -50,7 +50,7 @@ strata:
     - "{ko} 드라마 명장면"
     - "{en} drama scene"
   contrast_low: from ai_generated results, low views/subs
-length_targets: {micro: 3, short: 3, long: 3, feature: 1}
+length_targets: {micro_ep: 3, short_ep: 3, long_ep: 3, feature: 1}
 platform: youtube
 limit_per_query: 20
 ```

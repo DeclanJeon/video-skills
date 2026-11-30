@@ -21,7 +21,9 @@ def load_ref(ref_dir):
     return terms, concepts, en, zh
 def scan_text(text, ref):
     terms, concepts, en, zh = ref; low = _norm(text); hits = []
-    hits += [('L-A', t) for t in terms if t in low]
+    # 독립된 12자 이상 16진 토큰(git/sha 해시)은 내용이 아니므로 L-A 대상에서 뺀다.
+    term_text = re.sub(r'(?<![0-9a-z])[0-9a-f]{12,}(?![0-9a-z])', ' ', low)
+    hits += [('L-A', t) for t in terms if t in term_text]
     hits += [('L-B', c[0]) for c in concepts if any(x in low for x in c)]
     e = _en_shingles(text) & en
     if len(e) >= 2: hits.append(('L-C', f'en shingles x{len(e)}: {sorted(e)[0]!r}'))

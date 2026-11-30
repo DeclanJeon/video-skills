@@ -167,6 +167,9 @@ add_items:
   - id: tw_idol_drama
   - id: th_lakorn
   - id: in_serial
+  - id: jp_drama
+  - id: us_tv_drama
+  - id: cn_drama
 - axis: genre
   group: ext2
   items:

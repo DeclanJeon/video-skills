@@ -9,6 +9,7 @@
 from __future__ import annotations
 import copy
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -23,7 +24,9 @@ METHOD_TO_MEDIUM = {"live_action_ai": "live_action", "two_d_anim": "anim_2d", "t
 PRESET_S = {"s15": 15, "s30": 30, "s60": 60, "s90": 90}
 
 
+@lru_cache(maxsize=1)
 def load() -> tuple[dict, dict]:
+    """병합본. 캐시되므로 호출자는 읽기 전용으로만 쓴다(수정이 필요하면 copy.deepcopy)."""
     tax = copy.deepcopy(cc.load_yaml(REF / "concept-taxonomy.yaml"))
     ext = cc.load_yaml(REF / "concept-taxonomy.ext.yaml")
     axes = {a["id"]: a for a in tax["axes"]}

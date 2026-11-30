@@ -9,10 +9,13 @@
 |---|---|---|---|---|
 | `BRF` | 브리프 | concept-benchmark | P0 | — |
 | `BMK-nn` | 벤치마크 해부 1건 | concept-benchmark | P0 | `#hook`, `#beats`, `#curve` |
+| `STK` | 이 시리즈에서 인물이 잃을 수 있는 것 | story-writer | P1 | 대상(가게·시간·사람·이름·기억) |
 | `BOR` | 차용 원장 (Borrow ledger) | concept-benchmark | P0 | `BOR.Bnn` 행 |
 | `SYN` | 시놉시스 | story-writer | P1 | — |
-| `PLT` | 플롯/비트시트 | story-writer | P1 | `Bnn` 비트 |
+| `PLT` | 플롯/비트시트 | story-writer | P1 | `Bnn` 비트, `Qnn` 질문 비트, `NIF-nn` 정보 공개 비트 |
 | `SCR` | 각본 | story-writer | P1 | `Snn` 씬, `Dnnn` 대사 |
+| `EPQ-nn` | 회차 질문 (Episode Question) | story-writer | P1 | `HK-nn` 연결, 답/미답 상태 |
+| `HK-nn` | 회차 훅 | story-writer(P1) / storyboard-artist(P4) | P1–P4 | `hook_type`(H1–H5), 대상 컷 ID |
 | `QAR-x` | QA 보고 (1,2,3,4,5,F) | audience-reaction-qa / production-qa | 게이트 | `Fnn` 수정 지시 |
 | `WLD` | 세계관 바이블 | world-designer | P2 | `#rules`, `#forbidden`, `#palette` |
 | `CHR-nn` | 캐릭터 (페르소나 포함) | character-designer | P2 | `#anchor`, `#persona`, `#voice-identity` |

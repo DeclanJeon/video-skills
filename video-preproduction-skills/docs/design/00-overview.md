@@ -2,7 +2,7 @@
 
 - 문서 ID: `DES-00` · 상태: `draft-r3` ([QA](../qa/2026-11-25-design-qa.md) 반영) · 작성일: 2026-11-25
 - 대상 경로: `contents-production-skills-v2/`
-- 기준 소재: v1 패키지 `contents-production-skills` 2.66, 사용자 요구사항(2026-11-25), 레퍼런스 영상 프롬프트 `REF-PROMPT-01`([원문 보관](../examples/ref-prompt-01/source-prompt.zh.md)) — **구조·패턴만 학습**([DES-09](09-reference-prompt-learning.md))
+- 기준 소재: v1 패키지 `contents-production-skills` 2.66, 사용자 요구사항(2026-11-25), 레퍼런스 영상 프롬프트 `REF-PROMPT-01`(원문 보관: `docs/examples/ref-prompt-01/source-prompt.zh.md`, 비공개·로컬 전용) — **구조·패턴만 학습**([DES-09](09-reference-prompt-learning.md))
 
 ## 1. 한 문장 목표
 
@@ -25,7 +25,7 @@
 | REQ-09 | 프로덕션 = 시트 기반 **영상 프롬프트**, 전담 팀원 | [07 영상 프롬프트](07-video-prompt-spec.md), `video-prompt-engineer`, 게이트 `QA4` |
 | REQ-10 | 스토리보드 시트가 모든 문서(대본·시놉·플롯·각본·캐릭터·에셋·음향·사운드·SFX·VFX·카메라·조명)를 **인덱스로 참조** | [03 인덱스](03-artifact-index.md) |
 | REQ-11 | 씬·컷·테이크 구분, **타임라인별** AI 영상 프롬프트 | [03 §2 ID](03-artifact-index.md#2-id-문법), [07 §3](07-video-prompt-spec.md#3-타임라인-블록-규칙) |
-| REQ-12 | 영상 프롬프트는 제공된 예시에서 **구조·패턴만** 가져오고(배울 것은 배우고), 보완할 것을 정리한다 | [09 학습 설계](09-reference-prompt-learning.md) (패턴 PP-01–25, 보완 SUP-01–19, 내용 격리), [07 §2 템플릿](07-video-prompt-spec.md#2-영상-프롬프트-템플릿-8블록), [내용 제거 골격](../examples/ref-prompt-01/masked-skeleton.md) |
+| REQ-12 | 영상 프롬프트는 제공된 예시에서 **구조·패턴만** 가져오고(배울 것은 배우고), 보완할 것을 정리한다 | [09 학습 설계](09-reference-prompt-learning.md) (패턴 PP-01–25, 보완 SUP-01–19, 내용 격리), [07 §2 템플릿](07-video-prompt-spec.md#2-영상-프롬프트-템플릿-8블록), 내용 제거 골격(`docs/examples/ref-prompt-01/masked-skeleton.md`, 비공개·로컬 전용) |
 | REQ-13 | v1을 소재로 하되 **아예 새로 만든다**는 관점 | [08 v1 이관](08-v1-migration.md) |
 | REQ-14 | 설계 → 설계문서·작업지시서 → QA → 보완 | 본 디렉터리, [작업지시서](../work-orders/WO-00-index.md), [QA 보고](../qa/2026-11-25-design-qa.md) |
 

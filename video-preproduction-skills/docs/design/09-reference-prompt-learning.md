@@ -1,8 +1,8 @@
 # 09 — 레퍼런스 프롬프트 학습: 구조·패턴만 가져오고 보완한다
 
 - 문서 ID: `DES-09` · 상태: `draft-r1` · 작성일: 2026-11-25
-- 근거 자료: 사용자 제공 [30초 레퍼런스 프롬프트](../examples/ref-prompt-01/source-prompt.zh.md) (원문 보관용), [결함 분석 EX-01](../examples/ref-prompt-01/slot-map.md)
-- 산출물: 패턴 카탈로그(§2), 보완 항목(§3), 내용 제거 골격 [EX-01b](../examples/ref-prompt-01/masked-skeleton.md), 구조 동형 합성 픽스처 [EX-02](../examples/synthetic-laundromat-34s/fixture.md), 프롬프트 패턴 원장 규약(§4), 내용 격리 규칙(§5)
+- 근거 자료: 사용자 제공 30초 레퍼런스 프롬프트(`docs/examples/ref-prompt-01/source-prompt.zh.md`, 비공개·로컬 전용) (원문 보관용), 결함 분석 EX-01(`docs/examples/ref-prompt-01/slot-map.md`, 비공개·로컬 전용)
+- 산출물: 패턴 카탈로그(§2), 보완 항목(§3), 내용 제거 골격 EX-01b(`docs/examples/ref-prompt-01/masked-skeleton.md`, 비공개·로컬 전용), 구조 동형 합성 픽스처 [EX-02](../examples/synthetic-laundromat-34s/fixture.md), 프롬프트 패턴 원장 규약(§4), 내용 격리 규칙(§5)
 - 소유 스킬: `video-prompt-engineer` (영상), `image-prompt-engineer` (이미지 레퍼런스일 때)
 
 ## 1. 원칙 — 구조와 패턴만 가져온다

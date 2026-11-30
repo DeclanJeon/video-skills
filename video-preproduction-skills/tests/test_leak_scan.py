@@ -1,8 +1,13 @@
 import pathlib, sys, shutil
+import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 import leak_scan
-REF = leak_scan.load_ref(ROOT / 'docs/examples/ref-prompt-01')
+REF_DIR = ROOT / 'docs/examples/ref-prompt-01'
+# 레퍼런스 원문은 .gitignore로 공개 저장소에서 제외된다. 원문이 있는 작업 트리에서만 누출 검사를 실행한다.
+pytestmark = pytest.mark.skipif(not (REF_DIR / 'leak-terms.txt').exists(),
+                                reason='private reference docs/examples/ref-prompt-01 is not in this checkout (.gitignore)')
+REF = leak_scan.load_ref(REF_DIR)
 def layers(text): return {l for l, _ in leak_scan.scan_text(text, REF)}
 
 def test_real_tree_is_clean():

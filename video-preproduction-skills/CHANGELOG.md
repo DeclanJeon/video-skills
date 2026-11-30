@@ -1,5 +1,14 @@
 # 변경 기록
 
+## 2026-11-30 — 연재 서사 계약(DES-17)과 serial_lint
+
+- 관측된 실패: 2026-11-30 제작한 연재 만화 5편·30화는 화풍·연속성·연출 검수를 통과했으나 "다음 화를 볼 이유"가 없었다. 원인은 제작 품질이 아니라 계약 공백이었다 — QA1 `R1`은 작품 첫 3초만 판정하고, `SYN`에 `stakes`/`antagonist` 필드가 없고, `PLT`에 질문·정보 공개 비트 타입이 없고, `DES-15`가 리듬·카메라 계약이라 정서 홀드로 수렴하며, `01 §6 직행 표`가 대본 없이 패널 생성으로 직행할 수 있었다.
+- `docs/design/17-episodic-serial-contract.md`(DES-17)를 추가했다: `STK`·`antagonist`·`EPQ-nn`·`HK-nn`·`NIF` 정의, 4컷 회차 공식(C1 훅 / C4 새 정보+새 질문), 훅 5종(H1–H5) 아크 배치, 캡션 계약, QA-EP1–3.
+- `04-qa1-audience-reaction.md`: R1을 R1a(작품 첫 화면)·R1b(회차 훅)·R1c(회차 클리프행어)·R1d(스테이시스)로 분해하고 판정 규칙 3b(연재 위반 시 REVISE)를 추가했다.
+- `story-writer`: SYN 필수 필드와 PLT `Q`/`NIF` 비트, 자체 점검을 추가했다. `storyboard-artist`·`STB-template.md`·`index-template.csv`: `hook_type`·`new_info`·`open_question`·`state_in`·`state_out`·`stakes_ref` 열과 첫/마지막 컷 규칙을 추가했다.
+- `DES-15`: §1b 서사 우선 조항(리듬 설계 전 HK/EPQ/NIF 확정, 마지막 홀드 컷은 NIF 필수). `DES-14`: 침묵을 정보 비대칭 생성 도구로 재정의. `01 §6`: 연재는 직행 불가, `SYN-lite` 통과 조건.
+- `scripts/serial_lint.py`(EP01–EP05)와 `evals/serial/fixtures`(good·bad-hook·bad-cliff·bad-stasis), `tests/test_serial_lint.py`를 추가했다. RED: 세 실패 픽스처가 각각 EP01/EP02/EP03·EP05로 반려. GREEN: `pytest tests/test_serial_lint.py` 5 통과, 기존 `test_artifact_templates.py`·`test_check_skills.py` 11 통과. 실제 영상 품질·시청 반응 검증은 미수행이다.
+
 ## 2026-11-28 — Declan 자료의 조건부 편집·룩 비교 지침
 
 - film-editor에 의미 전달 모션의 시작/변화/지속/종료를 기존 승인 설계와 한 번만 통합하고, 여러 정보 모션의 중심·보조 시선 위계와 도식의 연결 대상/방향/색·공개 순서를 보강했다. 일반 대화·단일 강조의 추가 양식은 요구하지 않으며 승인된 동시 강조·결과 선공개를 보존한다.

@@ -1,0 +1,5 @@
+episode,cut,hook_type,new_info,open_question,state_in,state_out,caption
+E01,S01-C01,,,"왜",빈가게,빈가게_손님옴,"가게 외관"
+E01,S01-C02,,,,"빈가게","빈가게_손님옴",
+E01,S01-C03,,,,"빈가게","빈가게_손님옴",
+E01,S01-C04,,국수가 나온다,"다음 손님은",“빈가게”,"빈가게_손님옴",

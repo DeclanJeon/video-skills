@@ -23,6 +23,8 @@ disable-model-invocation: true
 
 비언어·무성 핵심 컷은 [비언어·무성 시각 서사 계약](../docs/design/14-nonverbal-visual-storytelling-contract.md)에 따라 전/중/배경 깊이 평면, 가림(occlusion), 인물 간 거리·지위 변화가 패널 이미지 자체에서 읽히는지 확인하고 인덱스 비고에 남긴다. 무성 애니매틱(`DES-15`) 직행 컷은 [무성 애니매틱 계약](../docs/design/15-silent-animatic-contract.md)에 따라 이완/압축/정지 홀드 의도, 카메라 무브(Pan/Crash Zoom), 시선 유도(Eye-trace) 방향을 비고에 함께 적는다.
 
+연재 회차(2화 이상)는 [연재 서사 계약](../docs/design/17-episodic-serial-contract.md) §2에 따라 컷을 설계한다. 첫 컷은 배경 단독 컷이 아니라 갈등·이상 신호(`hook_type`)를 담고, 마지막 컷은 `new_info`(독자만 얻는 정보) 1개와 `open_question`(미해결 질문) 1개를 담는다. 회차 시작 상태(`state_in`)와 끝 상태(`state_out`)가 같으면 콘티를 확정하지 않고 `REVISE`로 반환한다.
+
 [아티팩트 계약](../docs/design/03-artifact-index.md)에 따라 컷당 시작/정점/끝 중 필요한 패널을 고른다. `index.csv`는 반드시 원컷 ID(`Snn-Cnn`)만 유지하며(GEN 분할은 `VPR-nn.map.json` `split_from`에 둠), 컷별 인덱스에 대사 원문, 정본 핀, 필요 시 선택 열 `voice_ref`(`REF-CHR-*-voice`/`speech-video`/`REF-NAR-voice`)를 담고 `index-header.json`에 `audio_path`(`native`/`separate`/`hybrid`), `hybrid_strategy`, `model_facts_ref`를 기록한다. 음향 헤더 `SND`는 컷의 `voice`(`VOC`)나 `ambience`(`AMB`)를 대체하지 않으며 `MUS`는 `post_only`로 유지한다. 각각 실제 등록 핀을 쓰고, 미제공 핀은 납품의 `missing_inputs`에 남긴다. 정본 파일이 있으면 `index_lint --stage board`(`IX08`–`IX11` 포함)로 값의 형식·접두사·대상까지 검사한다. CSV 열 개수 일치만으로 통과 처리하지 않는다. 이미지가 제공되면 패널 ID와 실제 파일을 대조한 뒤 `python3 scripts/assemble_sheet.py --index INDEX --images DIR --out SHEET.png`로 조립한다. 출력과 셀 매핑 파일을 열어 확인한다. 미생성·결함 패널은 사유를 남긴다.
 
 ## 산출물
@@ -37,7 +39,7 @@ STB 패널·컷 인덱스; 실제 이미지가 있으면 SHT 명세. [아티팩�
 
 ## 자체 점검
 
-헤더·패널 ID·문서 핀·파일 해시 및 이미지 가독성을 확인한다.
+헤더·패널 ID·문서 핀·파일 해시 및 이미지 가독성을 확인한다. 연재면 첫 컷 `hook_type`·마지막 컷 `new_info`/`open_question`·`state_in`≠`state_out`을 확인하고, 비어 있으면 완료로 반환하지 않는다.
 
 ### 실행 안전
 

@@ -165,6 +165,7 @@ self_verdict: complete | partial
 | "이 대본 반응 어떨지 봐줘" | `audience-reaction-qa` | BMK 없으면 벤치마크 레인 `unknown` |
 | "이 주제로 레퍼런스 찾아서 구조 뽑아줘" | `concept-benchmark` | |
 | "시놉시스/각본 써줘" | `story-writer` | |
+| 연재(n화 이상) 기획·콘티·패널 요청 | `story-writer` → `storyboard-artist` (직행 불가) | [DES-17](17-episodic-serial-contract.md) `SYN-lite`(로그라인+`STK`+`antagonist`+`EPQ`+훅 배치표) 통과 전 패널 생성 금지 |
 | "캐릭터 시트/페르소나" | `character-designer` | |
 | "의상 설정" / "세계관" / "장소·소품" / "사운드 바이블" | 해당 디자인 부서 | 사운드 설계와 실제 소스 확보 범위를 구별 |
 | "이 씬 음원 찾아서 파일까지 준비" | `sound-designer` → 범위별 제작 QA | DES-11; 현재 프로젝트/권한 범위 안 실제 검색·청취·권리 확인·필요 파일 확보 |

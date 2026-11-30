@@ -1,0 +1,5 @@
+episode,cut,hook_type,new_info,open_question,state_in,state_out,caption
+E01,S01-C01,H1,,"왜",문닫힘,문닫힘_봉투,
+E01,S01-C02,,,,"문닫힘","문닫힘_봉투",
+E01,S01-C03,,,,"문닫힘","문닫힘_봉투",
+E01,S01-C04,,,,"문닫힘","문닫힘_봉투","그게 그 사람의 인사였다"

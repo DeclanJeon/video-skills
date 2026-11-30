@@ -1,0 +1,5 @@
+episode,cut,hook_type,new_info,open_question,state_in,state_out,caption
+E01,S01-C01,H2,,"왜",대기,대기,
+E01,S01-C02,,,,"대기","대기",
+E01,S01-C03,,,,"대기","대기",
+E01,S01-C04,,새 정보,"새 질문",대기,대기,"3화는 아침에"

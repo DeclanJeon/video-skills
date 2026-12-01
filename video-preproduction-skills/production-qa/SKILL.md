@@ -13,6 +13,8 @@ disable-model-invocation: true
 
 게이트, 검수 대상 핀, 기계 검사 결과 및 실제 미디어.
 
+콜시트에 `DIR-<부서>@<버전>` 핀이 있으면 그 지시 묶음(`DIR/<부서>.json`)을 함께 읽는다. `must`·`never`는 따르고 `should`는 근거를 두고 따른다. 설계: [DES-20](../docs/design/20-genre-direction-rag.md).
+
 ## 절차
 
 [컷 간 연결 계약](../docs/design/05-conti-collaboration.md#4-연속성-원장-cty)를 기준으로 QA2에서 선행 컷/상태 기준·진입/이탈·변화 근거를 대조한다. QA3에서는 관련 연결 패널을 함께 열어 확인하고 파일·해시와 관찰된 상태를 기록한다. 계약 누락은 영향 컷 수정 대상으로, 이미지 미생성은 시각 QA 미검증으로 구분한다.
@@ -26,6 +28,8 @@ disable-model-invocation: true
 QA3(패널)·QA5(테이크)·QA-F(최종본)에서는 [비언어·무성 시각 서사 계약](../docs/design/14-nonverbal-visual-storytelling-contract.md) §4에 따라 **무음 검수(`silent_narrative_watched`: 소리·자막 끄고 1회 확인)** 로 공간·욕구/행동·지위 변화를 판정한다. 2개 이상 판독 불가이면 대사·자막 보강 대신 블로킹·스테이징·병치 수정을 지시한다.
 
 ## 산출물
+
+QA2에서 부서 납품마다 `python3 ../scripts/genre_dir.py lint --index <프로젝트>/00_brief/index.json --dept <부서> --dlv <DLV> --text <산출물>`을 실행해 결과를 `QAR-2`에 첨부한다. 오류는 수정 지시 대상이고, 경고(`never_deviated`)는 감독 승인 여부를 확인할 항목이다. 통과는 준수의 증명이 아니다(응답 완전성·핀 일치·금지어 문자열 검사만 본다).
 
 양식: [QAR](assets/QAR-template.md).
 
@@ -44,5 +48,7 @@ QAR: 증거, PASS/REVISE/RETHINK, 수정 지시, reviewer_mode. [아티팩트 �
 계획 대응과 실제 재현을 분리한다. 시험이 필요한 구간은 검수 전 확장을, 최종 파일은 필요한 시청·청취 증거 없이 승격을 차단한다. [실행 안전 계약](../docs/design/13-execution-safety-contract.md)의 해당 게이트를 적용한다.
 
 ## 납품
+
+DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `genre_conformance.deviated`에 id와 사유를 적었는가?
 
 [납품 패킷](../production-director/assets/DLV-template.yaml)으로 핀·파일·검사 결과·미식별 항목을 반환한다. 원장을 직접 쓰지 않는다.

@@ -13,6 +13,8 @@ disable-model-invocation: true
 
 SCR, CHR, WLD 팔레트.
 
+콜시트에 `DIR-<부서>@<버전>` 핀이 있으면 그 지시 묶음(`DIR/<부서>.json`)을 함께 읽는다. `must`·`never`는 따르고 `should`는 근거를 두고 따른다. 설계: [DES-20](../docs/design/20-genre-direction-rag.md).
+
 ## 절차
 
 1. 인물×씬에서 의상 변화 지점을 정한다.
@@ -32,6 +34,8 @@ WRD 상태 문서와 인물×씬 매트릭스. [부서와 산출물 정본](../d
 ## 자체 점검
 
 임의 의상·헤어 바뀜, 장르/시대 불일치, 미배정 씬을 확인한다.
+
+DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `genre_conformance.deviated`에 id와 사유를 적었는가?
 
 ## 납품
 

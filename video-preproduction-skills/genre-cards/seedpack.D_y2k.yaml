@@ -43,6 +43,8 @@ directives:
   - 기존 규칙 팩 D_y2k 승계(concept-rules.yaml)
   cliche_risk: medium
   basis: inherited_pack
+  terms:
+  - 스마트폰
 - id: GDC-seedpack.D_y2k.D04
   dept: production-designer
   phase: P2
@@ -54,6 +56,8 @@ directives:
   - 기존 규칙 팩 D_y2k 승계(concept-rules.yaml)
   cliche_risk: medium
   basis: inherited_pack
+  terms:
+  - SNS 피드 UI
 - id: GDC-seedpack.D_y2k.D05
   dept: lighting-director
   phase: P3

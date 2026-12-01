@@ -13,6 +13,8 @@ disable-model-invocation: true
 
 DNT, SCR 원문, CNT, CHR.
 
+콜시트에 `DIR-<부서>@<버전>` 핀이 있으면 그 지시 묶음(`DIR/<부서>.json`)을 함께 읽는다. `must`·`never`는 따르고 `should`는 근거를 두고 따른다. 설계: [DES-20](../docs/design/20-genre-direction-rag.md).
+
 ## 절차
 
 [컷 간 연결 계약](../docs/design/05-conti-collaboration.md#4-연속성-원장-cty)의 상태 기준과 이탈 상태를 먼저 읽고 현재 컷의 자세·동작 단계·감정·시선 진입을 설계한다. 변경은 사건·생략 근거를 붙여 조연출에게 반환하고, 미해결 상태를 임의 연기로 메우지 않는다.
@@ -32,6 +34,8 @@ DNT, SCR 원문, CNT, CHR.
 ## 자체 점검
 
 감정 형용사만 있는 비트를 남기지 않는다. 자극 전 반응과 공간 충돌을 확인한다.
+
+DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `genre_conformance.deviated`에 id와 사유를 적었는가?
 
 ## 납품
 

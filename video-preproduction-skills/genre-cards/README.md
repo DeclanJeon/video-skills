@@ -14,3 +14,9 @@
 - 사용: `python3 scripts/gdk_query.py --request "틱톡 40초 호러 숏드라마" --all-depts`
 - 같은 입력이면 같은 DIR이 나온다. `kb_version`이 카드 내용을 핀한다.
 - 코퍼스 분석(웨이브 1)에서 확정된 새 연출 규칙은 **없다**. 호러 저조도 등 일부 관측만 `O`로 표기했고 `must`로 올리지 않았다.
+
+## 검수 (must를 올리는 유일한 사람 경로)
+1. `python3 scripts/gdk_review.py export --out review.md [--only-hard]` — 검수표를 만든다.
+2. 사람이 `decisions.yaml`을 쓴다: `reviewer: 이름` + `decisions: {<id>: {decision: approve|revise|reject, note: …}}`.
+3. `python3 scripts/gdk_review.py apply decisions.yaml` — approve는 `reviewed_by`를 기록하고, 검수된 지시는 `confidence=I`여도 `must/never`가 허용된다. reject는 지시를 삭제한다.
+도구는 승인을 만들어 내지 않는다.

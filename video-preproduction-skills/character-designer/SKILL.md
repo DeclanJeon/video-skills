@@ -13,6 +13,8 @@ disable-model-invocation: true
 
 잠긴 SCR·WLD와 화자/등장인물 목록. 선택적으로 `typology_mode`(`none` | `mbti` | `enneagram` | `both`) 또는 제공된 유형 제약.
 
+콜시트에 `DIR-<부서>@<버전>` 핀이 있으면 그 지시 묶음(`DIR/<부서>.json`)을 함께 읽는다. `must`·`never`는 따르고 `should`는 근거를 두고 따른다. 설계: [DES-20](../docs/design/20-genre-direction-rag.md).
+
 ## 절차
 
 1. 인물별 CHR ID와 등장 씬을 배정한다.
@@ -35,5 +37,7 @@ CHR 바이블과 뷰 가이드. [부서와 산출물 정본](../docs/design/02-c
 뷰·씬마다 정체성 기준이 동일하며 패션·광원 지시가 anchor를 덮지 않는지 확인한다. 선택적 행동 렌즈를 사용한 경우 유형 라벨만 남기지 않고 압박 시 관찰 가능한 행동·예외 조건으로 풀었으며 `#anchor`/`#voice-identity`로 매핑하지 않았는지 확인한다.
 
 ## 납품
+
+DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `genre_conformance.deviated`에 id와 사유를 적었는가?
 
 [납품 패킷](../production-director/assets/DLV-template.yaml)으로 입력 핀, 산출물, 점검, 미확인 사항을 감독에게 반환한다. 원장을 직접 쓰지 않는다.

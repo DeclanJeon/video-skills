@@ -5,4 +5,8 @@ assumptions: []
 conflicts: []
 checks: []
 missing_inputs: []
+genre_pin: null            # 받은 DIR 핀(예: DIR-cinematographer@gdk-xxxxxxx)
+genre_conformance:         # DIR의 must/never 응답. should/may는 기록하지 않는다
+  followed: []             # 지킨 지시 id
+  deviated: []             # [{id, reason}] — 사유 필수, never 이탈은 감독 승인 필요
 self_verdict: partial

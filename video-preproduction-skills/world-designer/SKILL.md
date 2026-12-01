@@ -13,6 +13,8 @@ disable-model-invocation: true
 
 잠긴 각본·BRF·장소/고증 제약.
 
+콜시트에 `DIR-<부서>@<버전>` 핀이 있으면 그 지시 묶음(`DIR/<부서>.json`)을 함께 읽는다. `must`·`never`는 따르고 `should`는 근거를 두고 따른다. 설계: [DES-20](../docs/design/20-genre-direction-rag.md).
+
 ## 절차
 
 1. 씬에서 불변 세계 규칙과 예외, 시대가 바꾸는 도구·행동을 추출한다.
@@ -32,6 +34,8 @@ WLD: rules / forbidden / palette. [부서와 산출물 정본](../docs/design/02
 ## 자체 점검
 
 모든 화면 금지와 필수 룩이 서로 모순되지 않는지 확인한다.
+
+DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `genre_conformance.deviated`에 id와 사유를 적었는가?
 
 ## 납품
 

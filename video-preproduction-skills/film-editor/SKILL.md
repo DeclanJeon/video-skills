@@ -13,6 +13,8 @@ disable-model-invocation: true
 
 CNT·사운드·예상 길이, P7 실제 테이크(선택: 승인된 스틸·보드·리듬 곡선 `storyboard.rhythm`·실측 컷 CSV/영상).
 
+콜시트에 `DIR-<부서>@<버전>` 핀이 있으면 그 지시 묶음(`DIR/<부서>.json`)을 함께 읽는다. `must`·`never`는 따르고 `should`는 근거를 두고 따른다. 설계: [DES-20](../docs/design/20-genre-direction-rag.md).
+
 ## 절차
 
 [컷 간 연결 계약](../docs/design/05-conti-collaboration.md#4-연속성-원장-cty)의 편집상 선행 컷과 서사적 상태 기준을 대조한 뒤 컷 진입·이탈을 정한다. 교차편집 복귀·회상·시간 생략은 해당 시간·장소의 기준과 변화 근거를 확인한다. 순서나 접속 순간을 바꾸면 영향 CTY·레이어의 재검토를 감독에게 요청한다.
@@ -42,6 +44,8 @@ CNT·사운드·예상 길이, P7 실제 테이크(선택: 승인된 스틸·보
 ## 자체 점검
 
 컷 기준과 대사 시간은 합쳐서 목표 러닝타임이 맞는가? 애니매틱 프리뷰나 리듬 계측을 수행했다면 실제 재생·청취 여부와 미검증 범위(`UNVERIFIED` / `aesthetics: not_judged`)를 구분해 남겼는가?
+
+DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `genre_conformance.deviated`에 id와 사유를 적었는가?
 
 ## 납품
 

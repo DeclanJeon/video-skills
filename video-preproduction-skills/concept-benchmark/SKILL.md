@@ -13,6 +13,8 @@ disable-model-invocation: true
 
 사용자 요청·목표 플랫폼·러닝타임·사용 가능한 근거.
 
+콜시트에 `DIR-<부서>@<버전>` 핀이 있으면 그 지시 묶음(`DIR/<부서>.json`)을 함께 읽는다. `must`·`never`는 따르고 `should`는 근거를 두고 따른다. 설계: [DES-20](../docs/design/20-genre-direction-rag.md).
+
 ## 절차
 
 1. BRF에 목적·대상·포맷·언어·길이·연출 축·고정 제약·권리 범위를 잠근다. 미정과 추론은 구분한다. 사용자가 요청한 경우 `production_tier`(`hybrid_still_i2v` 등)를 함께 기록한다.
@@ -41,6 +43,8 @@ BRF·BMK·BOR. [부서와 산출물 정본](../docs/design/02-crew-roster.md)와
 ### 실행 안전
 
 해당 부서의 스타일·단계별 참조·원본 대응·오디오 증거를 반환한다. [실행 안전 계약](../docs/design/13-execution-safety-contract.md)의 해당 게이트를 적용한다.
+
+DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `genre_conformance.deviated`에 id와 사유를 적었는가?
 
 ## 납품
 

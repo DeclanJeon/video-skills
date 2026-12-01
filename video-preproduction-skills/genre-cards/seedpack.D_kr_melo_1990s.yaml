@@ -55,6 +55,8 @@ directives:
   - 기존 규칙 팩 D_kr_melo_1990s 승계(concept-rules.yaml)
   cliche_risk: medium
   basis: inherited_pack
+  terms:
+  - 스마트폰
 - id: GDC-seedpack.D_kr_melo_1990s.D05
   dept: production-designer
   phase: P2
@@ -66,6 +68,8 @@ directives:
   - 기존 규칙 팩 D_kr_melo_1990s 승계(concept-rules.yaml)
   cliche_risk: medium
   basis: inherited_pack
+  terms:
+  - 무선 이어폰
 - id: GDC-seedpack.D_kr_melo_1990s.D06
   dept: production-designer
   phase: P2
@@ -77,6 +81,8 @@ directives:
   - 기존 규칙 팩 D_kr_melo_1990s 승계(concept-rules.yaml)
   cliche_risk: medium
   basis: inherited_pack
+  terms:
+  - LED 간판
 - id: GDC-seedpack.D_kr_melo_1990s.D07
   dept: production-designer
   phase: P2
@@ -88,6 +94,8 @@ directives:
   - 기존 규칙 팩 D_kr_melo_1990s 승계(concept-rules.yaml)
   cliche_risk: medium
   basis: inherited_pack
+  terms:
+  - QR코드
 - id: GDC-seedpack.D_kr_melo_1990s.D08
   dept: performance-director
   phase: P3

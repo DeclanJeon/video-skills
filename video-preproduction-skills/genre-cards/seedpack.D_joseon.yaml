@@ -55,6 +55,8 @@ directives:
   - 기존 규칙 팩 D_joseon 승계(concept-rules.yaml)
   cliche_risk: medium
   basis: inherited_pack
+  terms:
+  - 유리창
 - id: GDC-seedpack.D_joseon.D05
   dept: production-designer
   phase: P2
@@ -66,6 +68,8 @@ directives:
   - 기존 규칙 팩 D_joseon 승계(concept-rules.yaml)
   cliche_risk: medium
   basis: inherited_pack
+  terms:
+  - 전기 조명
 - id: GDC-seedpack.D_joseon.D06
   dept: production-designer
   phase: P2
@@ -77,6 +81,8 @@ directives:
   - 기존 규칙 팩 D_joseon 승계(concept-rules.yaml)
   cliche_risk: medium
   basis: inherited_pack
+  terms:
+  - 현대 문자 간판
 - id: GDC-seedpack.D_joseon.D07
   dept: performance-director
   phase: P3

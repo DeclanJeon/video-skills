@@ -13,6 +13,8 @@ disable-model-invocation: true
 
 검수된 CNT·바이블·연기·카메라·조명.
 
+콜시트에 `DIR-<부서>@<버전>` 핀이 있으면 그 지시 묶음(`DIR/<부서>.json`)을 함께 읽는다. `must`·`never`는 따르고 `should`는 근거를 두고 따른다. 설계: [DES-20](../docs/design/20-genre-direction-rag.md).
+
 ## 절차
 
 [컷 간 연결 계약](../docs/design/05-conti-collaboration.md#4-연속성-원장-cty)와 해당 CTY 핀을 먼저 읽고 시작·정점·끝 패널을 설계한다. 패널 순간의 상태와 컷 사이 연결을 대조하고 인덱스의 기존 `continuity`에 컷별 계약 핀을 남긴다. 관련 선행 이미지가 있으면 함께 확인하며, 이미지 미생성 때는 텍스트 설계를 진행하고 시각 QA는 미검증으로 남긴다.
@@ -46,6 +48,8 @@ STB 패널·컷 인덱스; 실제 이미지가 있으면 SHT 명세. 필요 시 
 ### 실행 안전
 
 콘티에서 관객이 읽어야 할 정보와 직전 상태에서 가능한 동작을 확인한다. 원본 충실도가 요구되고 판단이 안 되는 컷에만 프레임 비교나 구간 임시 편집을 붙인다. [실행 안전 계약](../docs/design/13-execution-safety-contract.md)의 해당 게이트를 적용한다.
+
+DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `genre_conformance.deviated`에 id와 사유를 적었는가?
 
 ## 납품
 

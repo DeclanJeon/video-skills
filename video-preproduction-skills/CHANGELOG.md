@@ -1,5 +1,15 @@
 # 변경 기록
 
+## 2026-12-01 — 장르 인식 오케스트레이션(DES-18~21, 25~27)
+
+- 관측된 공백: 오케스트레이터가 요청의 장르·매체·플랫폼·길이를 판정하지 않고 모든 영상을 같은 단계표로 처리했다. `concept_check`의 18축 분류·14개 규칙 팩은 BRF 검사기로만 쓰였고 어느 부서도 `direction_rules`를 읽지 않았다.
+- 분류: `concept-taxonomy.yaml`·`concept-rules.yaml`을 정본 YAML로 분리(내장 기본값과 동치 테스트), 확장 계층 `*.ext.yaml`(새 축 9·값 146·호환 규칙 12)과 `taxonomy_v2.py`.
+- 판정: `scripts/genre_profile.py`(별칭 사전 266값/792별칭, 패턴, 모호성 게이트: 경로가 갈릴 때만 질문 1개). 골든 65건·홀드아웃 20건(18/20).
+- 연결: 루트 `SKILL.md` S0, 감독 P0 단계, 콜시트 `genre_profile`·`medium_gap`, 납품 `genre_pin`·`genre_conformance`, 18개 부서 `입력`·`자체 점검` 1문장, `production-qa` QA2 `lint`. `scripts/genre_dir.py build/lint`.
+- 지시: `genre-cards/`(46장·212지시), `gdk_build/query/import_packs/review`. `must/never`는 관측(O)·플랫폼 사실·제작 필연·사람 검수 중 하나가 있어야 한다. 카드 내용은 대부분 관행 기반이며 사람 검수 전이다.
+- 계약: `25-motion-comic`·`26-anim-2d`·`27-anim-3d`(모두 `draft`, 실행 도구 없음).
+- 한계: 판정 정확도는 골든 기준이 아니라 홀드아웃 90%가 일반화 추정치다. 코퍼스 분석(`genre-kb/`, `docs/research/`)에서 확정된 새 연출 규칙은 없다. 기존 `test_leak_scan.py::test_real_tree_is_clean` 1건은 이 작업과 무관하게 실패한다(`scripts/validate_project.py` 검출).
+
 ## 2026-11-30 — 연재 서사 계약(DES-17)과 serial_lint
 
 - 관측된 실패: 2026-11-30 제작한 연재 만화 5편·30화는 화풍·연속성·연출 검수를 통과했으나 "다음 화를 볼 이유"가 없었다. 원인은 제작 품질이 아니라 계약 공백이었다 — QA1 `R1`은 작품 첫 3초만 판정하고, `SYN`에 `stakes`/`antagonist` 필드가 없고, `PLT`에 질문·정보 공개 비트 타입이 없고, `DES-15`가 리듬·카메라 계약이라 정서 홀드로 수렴하며, `01 §6 직행 표`가 대본 없이 패널 생성으로 직행할 수 있었다.

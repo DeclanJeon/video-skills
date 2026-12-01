@@ -13,6 +13,8 @@ disable-model-invocation: true
 
 SCR, CHR, BRF, 요청한 플랫폼·상업 이용 범위, 실제 소스 확보/텍스트 전용 범위와 모델의 확인된 오디오 기능. 스톡 사운드 탐색에는 [자료처 CSV](/home/declan/Documents/Projects/Products/04_Skills/Skills-and-Automation/video-skills/free_commercial_media_resources_50.csv)를 사용한다. 목록의 라이선스 정보는 개별 에셋의 현재 이용 허가가 아니다.
 
+콜시트에 `DIR-<부서>@<버전>` 핀이 있으면 그 지시 묶음(`DIR/<부서>.json`)을 함께 읽는다. `must`·`never`는 따르고 `should`는 근거를 두고 따른다. 설계: [DES-20](../docs/design/20-genre-direction-rag.md).
+
 ## 절차
 
 1. VOC의 음역·질감·속도·감정 폭과 AMB/SFX의 기능·위치·금지, 그리고 `MUS`(BGM/OST, 전 경로 `use_stage = "post_only"` 강제)의 서사 기능·진입/퇴장·덕킹 의도를 정한다.
@@ -44,5 +46,7 @@ SND 바이블, 콘티 사운드 레이어, 필요 시 APR. 소스 확보 범위�
 해당 부서의 스타일·단계별 참조·원본 대응·오디오 증거를 반환한다. [실행 안전 계약](../docs/design/13-execution-safety-contract.md)의 해당 게이트를 적용한다.
 
 ## 납품
+DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `genre_conformance.deviated`에 id와 사유를 적었는가?
+
 
 [납품 패킷](../production-director/assets/DLV-template.yaml)으로 입력 핀, 산출물, 점검, 미확인 사항을 감독에게 반환한다. 원장을 직접 쓰지 않는다.

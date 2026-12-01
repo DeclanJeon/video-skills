@@ -43,6 +43,7 @@ def convert(pack: dict) -> dict | None:
                  "confidence": "I", "evidence": [f"기존 규칙 팩 {pack['id']} 승계(concept-rules.yaml)"], "cliche_risk": "medium"}
             if rk == "forbidden_props":
                 d["basis"] = "inherited_pack"
+                d["terms"] = [t]                       # 산출물 텍스트 스캔용 금지어(genre_dir.py lint)
             ds.append(d)
     return {"card_id": cid, "facet": {"axis": axis, "value": value}, "version": 1, "status": "seed",
             "summary": f"기존 규칙 팩 {pack['id']} 이관", "emphasis": sorted({d["dept"] for d in ds}), "directives": ds}

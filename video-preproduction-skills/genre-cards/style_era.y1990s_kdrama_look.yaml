@@ -4,7 +4,7 @@ facet:
   value: y1990s_kdrama_look
 version: 1
 status: seed
-summary: 90년대 한국 드라마 화면
+summary: 90년대 한국 드라마 화면(시대 소품·금지 소품은 이관된 규칙 팩 D_kr_melo_1990s가 era 연결로 적용)
 emphasis:
 - lighting-director
 - cinematographer
@@ -39,14 +39,4 @@ directives:
   confidence: I
   evidence:
   - 관행 기반(공개 연출 상식)
-  cliche_risk: medium
-- id: GDC-style_era.y1990s_kdrama_look.D04
-  dept: production-designer
-  phase: P2
-  key: design.forbidden
-  strength: never
-  rule: 스마트폰·무선 이어폰·LED 간판·QR코드 등 시대착오 소품을 화면에 넣지 않는다.
-  confidence: O
-  evidence:
-  - 기존 규칙 팩 D_kr_melo_1990s 승계
   cliche_risk: medium

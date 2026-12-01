@@ -13,6 +13,8 @@ disable-model-invocation: true
 
 CAM·LOC 광원, 시간대, WLD 팔레트, 사건 비트.
 
+콜시트에 `DIR-<부서>@<버전>` 핀이 있으면 그 지시 묶음(`DIR/<부서>.json`)을 함께 읽는다. `must`·`never`는 따르고 `should`는 근거를 두고 따른다. 설계: [DES-20](../docs/design/20-genre-direction-rag.md).
+
 ## 절차
 
 동기 광원을 먼저 정하고 키·필·백의 화면 방향과 색·대비를 컷마다 기록한다. LGT·LOOK 재사용과 의도적 변화를 구분한다. 프롬프트 대조에는 정본의 한 줄 조명 문장을 제공한다.
@@ -32,6 +34,8 @@ LGT·LOOK·컷별 조명 레이어. [아티팩트 계약](../docs/design/03-arti
 ## 자체 점검
 
 상대 앵글 변화로 광원 방향이 달라졌다면 물리적 이유가 있는가?
+
+DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `genre_conformance.deviated`에 id와 사유를 적었는가?
 
 ## 납품
 

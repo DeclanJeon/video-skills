@@ -23,6 +23,12 @@ AREA_CAP = 4
 TOKENS_PER_CHAR = 0.55            # 한국어 규칙 문장의 대략 토큰 추정(실측으로 조정 가능)
 
 
+# 화면 연대 스타일(style_era)은 같은 시대의 시대감 카드(era: 소품·의상·금지 소품)도 함께 적용한다.
+STYLE_ERA_TO_ERA = {"y1970s_look": "y1970s", "y1980s_look": "y1980s", "y1990s_kdrama_look": "y1990s", "y1990s_jdrama_look": "y1990s",
+                    "y1990s_us_tv_look": "y1990s", "y2000s_kdrama_look": "y2k", "y2000s_jdrama_look": "y2k", "y2000s_us_tv_look": "y2k",
+                    "y2k_web_look": "y2k", "y2010s_kdrama_look": "y2010s"}
+
+
 def facets_of(gpr: dict) -> list[tuple[str, str]]:
     out = []
     for axis in FACET_AXES:
@@ -30,6 +36,9 @@ def facets_of(gpr: dict) -> list[tuple[str, str]]:
         if isinstance(slot, dict):
             for v in slot.get("values", []):
                 out.append((axis, v))
+    for axis, v in list(out):
+        if axis == "style_era" and v in STYLE_ERA_TO_ERA and ("era", STYLE_ERA_TO_ERA[v]) not in out:
+            out.append(("era", STYLE_ERA_TO_ERA[v]))
     return out
 
 
@@ -119,7 +128,7 @@ def query(gpr: dict, dept: str, cards: list[dict] | None = None, budget: int = 1
     gaps = [f"{a}:{v}" for a, v in fs if a in GAP_AXES and (a, v) not in have_cards]
     def out(d):
         o = {k: d[k] for k in ("id", "key", "strength", "rule", "layer", "facet", "confidence", "evidence", "cliche_risk") if k in d}
-        for k in ("variation_hint", "fallback", "value", "basis"):
+        for k in ("variation_hint", "fallback", "value", "basis", "terms", "reviewed_by"):
             if k in d: o[k] = d[k]
         if d["_seed"]: o["seed"] = True
         return o

@@ -67,10 +67,12 @@ def validate(cards: list[dict], keys: dict | None = None) -> list[str]:
             if d["confidence"] not in CONF: errs.append(f"{did}: confidence {d['confidence']!r}")
             if d["key"] not in keyset: errs.append(f"{did}: key {d['key']!r} 미등록(keys.yaml)")
             if not isinstance(d["evidence"], list) or not d["evidence"]: errs.append(f"{did}: evidence 비어 있음")
-            if d["strength"] in ("must", "never") and d["confidence"] != "O" and d.get("basis") not in BASIS:
-                errs.append(f"{did}: {d['strength']}는 confidence=O 또는 basis∈{sorted(BASIS)} 필요")
-            if d["strength"] in ("must", "never") and "value" not in d and d.get("basis") is None and d["confidence"] == "O":
-                pass
+            if d["strength"] in ("must", "never") and d["confidence"] != "O" and d.get("basis") not in BASIS and not d.get("reviewed_by"):
+                errs.append(f"{did}: {d['strength']}는 confidence=O, basis∈{sorted(BASIS)}, 또는 reviewed_by(사람 검수) 필요")
+            if "terms" in d and (d["strength"] != "never" or not d["terms"] or not all(isinstance(t, str) and t.strip() for t in d["terms"])):
+                errs.append(f"{did}: terms는 never 지시에만, 비어 있지 않은 문자열 목록이어야 한다")
+            if d["strength"] == "never" and d.get("basis") == "inherited_pack" and "terms" not in d:
+                errs.append(f"{did}: 이관된 never 지시는 terms(금지어)가 필요하다")
             if len(d["rule"]) > 400: errs.append(f"{did}: rule이 너무 길다(>400자)")
     return errs
 

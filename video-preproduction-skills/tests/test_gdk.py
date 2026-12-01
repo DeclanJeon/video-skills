@@ -56,7 +56,7 @@ def test_validator_catches_defects():
                                     d("e", strength="loud"), {"id": "f"}]),
            mk("genre", "no_such_genre", [d("g")])]
     errs = " | ".join(gb.validate(bad, keys))
-    for needle in ("key 'nope.key' 미등록", "id 중복", "알 수 없는 dept", "must는 confidence=O 또는 basis", "strength 'loud'", "필드 누락", "분류에 없음"):
+    for needle in ("key 'nope.key' 미등록", "id 중복", "알 수 없는 dept", "must는 confidence=O, basis", "strength 'loud'", "필드 누락", "분류에 없음"):
         assert needle in errs, needle
 
 

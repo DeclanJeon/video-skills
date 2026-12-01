@@ -20,7 +20,7 @@ YouTube 납품용 썸네일(쇼츠 `9:16` / 롱폼 `16:9`) 설계·해상도·�
 | `R-HYBRID` | 하이브리드 AI 스토리·드라마 (Tier M) |
 | `R-STILLS` · `R-WEBTOON-SHORTS` | 스틸 전용 영상 (웹툰 쇼츠는 선택형 `webtoon-shorts` 경계) |
 | `R-LIVE` · `R-MV` · `R-NARRATION` | 프리/프로/포스트 요청 행 — 감독 표준 경로, 오버레이·강조 부서 적용 |
-| `R-MOTION-COMIC` · `R-ANIM-2D` · `R-ANIM-3D` | **전용 계약 문서(DES-22~24) 작성 전**: 감독 표준 경로로 진행하되 콜시트에 `medium_gap` 경고를 붙이고 사용자에게 알린다 |
+| `R-MOTION-COMIC` · `R-ANIM-2D` · `R-ANIM-3D` | 전용 계약 [DES-25](video-preproduction-skills/docs/design/25-motion-comic-contract.md)·[26](video-preproduction-skills/docs/design/26-anim-2d-contract.md)·[27](video-preproduction-skills/docs/design/27-anim-3d-contract.md)가 `draft`(실행 도구 없음): 감독 표준 경로로 진행하되 계약을 읽고 부서 지시에 반영하며, `medium_gap` 경고를 콜시트에 붙이고 사용자에게 알린다 |
 
 기존 프로젝트·원장·입력과 사용자 종료점·승인 범위를 먼저 확인한다. 이미 답이 있는 질문과 단계별 “계속할까요?”는 반복하지 않는다. 단일 산출물은 필요한 부서만 읽고 요청하지 않은 프로젝트를 만들지 않는다.
 

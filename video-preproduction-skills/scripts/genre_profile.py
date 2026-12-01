@@ -323,6 +323,10 @@ def route_of(g: dict, medium: str | None = None) -> str:
     return "R-LIVE"
 
 
+# 신규 경로의 전용 계약 문서와 상태. status가 implemented가 아니면 medium_gap=true 로 나간다.
+ROUTE_CONTRACT = {"R-MOTION-COMIC": ("docs/design/25-motion-comic-contract.md", "draft"),
+                  "R-ANIM-2D": ("docs/design/26-anim-2d-contract.md", "draft"),
+                  "R-ANIM-3D": ("docs/design/27-anim-3d-contract.md", "draft")}
 EFFECT = {"live_action": "실사 AI 영상 — 촬영·조명·연기 중심", "anim_2d": "2D 애니 — 모델 시트·작화 타이밍 중심", "anim_3d": "3D 애니 — 프리비즈·룩데브 중심",
           "comic": "만화/모션코믹 — 칸 연출·말풍선 중심"}
 
@@ -355,7 +359,10 @@ def decide(g: dict) -> dict:
                                                     {"value": "youtube_longform", "effect": "길이를 유지하고 롱폼 플랫폼으로 바꾼다"}], "recommended": "youtube_longform"}
     assumptions = [f"{k}: {v['values'][0]} ({v['source']}, {v['evidence'][0] if v.get('evidence') else ''})"
                    for k, v in g["axes"].items() if isinstance(v, dict) and v.get("values") and v["source"] in ("inferred", "default")]
-    return {"route": route, "overlays": overlays, "emphasis": emphasis, "question": question, "assumptions": assumptions}
+    doc, status = ROUTE_CONTRACT.get(route, (None, None))
+    contract = {"doc": doc, "status": status} if doc else None
+    return {"route": route, "overlays": overlays, "emphasis": emphasis, "question": question, "assumptions": assumptions,
+            "contract": contract, "medium_gap": bool(contract and contract["status"] != "implemented")}
 
 
 def main(argv=None) -> int:

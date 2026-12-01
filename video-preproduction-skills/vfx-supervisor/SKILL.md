@@ -13,6 +13,8 @@ disable-model-invocation: true
 
 CNT, 연기, 공간, 필수 시각 제약.
 
+콜시트에 `DIR-<부서>@<버전>` 핀이 있으면 그 지시 묶음(`DIR/<부서>.json`)을 함께 읽는다. `must`·`never`는 따르고 `should`는 근거를 두고 따른다. 설계: [DES-20](../docs/design/20-genre-direction-rag.md).
+
 ## 절차
 
 컷마다 필요/불필요와 이유를 판정한다. 필요하면 기능·발동/종료 시점·가림·마스크·깊이·시선·빛 연동·수정 범위를 적는다. 텍스트·손·반사·연속성 위험을 표시하고 합성/생성 분리를 제안한다.
@@ -30,5 +32,7 @@ VFX ID와 컷별 효과 레이어. [아티팩트 계약](../docs/design/03-artif
 효과가 컷의 이야기 기능을 바꾸거나 금지된 요소를 요구하지 않는가?
 
 ## 납품
+
+DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `genre_conformance.deviated`에 id와 사유를 적었는가?
 
 [납품 패킷](../production-director/assets/DLV-template.yaml)으로 핀·파일·검사 결과·미식별 항목을 반환한다. 원장을 직접 쓰지 않는다.

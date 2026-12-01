@@ -59,7 +59,7 @@ master-only 계약과 editable-project 계약은 다르다. 편집 프로젝트�
 
 정본 프로파일은 승인된 `edit_models.DeliveryProfile`이다. `07-delivery-profiles.md`의 `PROFILES`는 인코딩 레시피이고, `to_edit_profile(profile, fps=, channels=, tolerance_lu=)`로 *초안*만 만든다(fps·채널·허용오차는 사람이 정한다; 고정 크기 없는 프리셋은 거부). 최종 파일 검증은 기존 PG5(`verify_encoding`·`measure_loudness`)가 맡고, `has_faststart`만 별도 헬퍼다. 키프레임·비트레이트 상한은 측정하지 않으므로 unverified다. 시청·청취(PG4/PG6)는 대체하지 않는다.
 
-CLI: `postproduction.py finish <project.json> <spec.json> [--attach <submission.json>]`. 프로젝트 안에서 연산 1개를 실행해 `OpResult`를 출력하고, `--attach`면 해당 `QualitySubmission`의 `finish_evidence`에 추가한다(상태 ledger는 건드리지 않음). `measure_quality`(SSIM·PSNR, libvmaf가 있으면 VMAF)와 `min_ssim`/`min_psnr`/`min_vmaf` 임계값을 spec에 줄 수 있다. 요청한 VMAF를 측정하지 못하면 unverified이므로 실패로 처리한다. 레터박스·크롭된 출력은 원본과 직접 비교할 수 없다.
+CLI: `postproduction.py finish <project.json> <spec.json> [--attach <submission.json>]`. 프로젝트 안에서 연산 1개를 실행해 `OpResult`를 출력하고, `--attach`면 해당 `QualitySubmission`의 `finish_evidence`에 추가한다(상태 ledger는 건드리지 않음). `measure_quality`(SSIM·PSNR, libvmaf가 있으면 VMAF)와 `min_ssim`/`min_psnr`/`min_vmaf` 임계값을 spec에 줄 수 있다. 요청한 VMAF를 측정하지 못하면 unverified이므로 실패로 처리한다. 레터박스·크롭된 출력은 원본과 직접 비교할 수 없다. VMAF 패스는 `POSTPRODUCTION_VMAF_FFMPEG`, 없으면 `~/.local/share/postproduction-ffmpeg/ffmpeg`(사용자 로컬 libvmaf 정적 빌드, johnvansickle git build, 같은 호스트 md5로 무결성만 확인), 없으면 기본 ffmpeg를 쓴다. 시스템 ffmpeg는 바꾸지 않는다.
 
 `export_otio`: 컷 리스트 JSON(`name`, `fps`, `clips[name, media, media_frames, start_frame, frames]`)을 실제 OpenTimelineIO로 `.otio`에 쓰고 다시 읽어 완전히 일치해야 성공한다. 단일 비디오 트랙의 source range만 다루며 이펙트·오디오·마커는 없다. 패키지가 Python 3.14라 OTIO wheel이 없으므로 별도 인터프리터(기본 `~/.local/share/postproduction-otio/bin/python`, `POSTPRODUCTION_OTIO_PYTHON`으로 변경)에서 `scripts/otio_bridge.py`를 실행한다. 없으면 environment 오류다.
 

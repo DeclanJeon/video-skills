@@ -243,3 +243,21 @@ def test_export_otio_without_otio_python_is_an_environment_error(tmp_path):
     src = cutlist(tmp_path / "cuts.json")
     with pytest.raises(error):
         export(src, tmp_path / "x.otio", python=tmp_path / "no-such-python")
+
+
+VMAF_FFMPEG = Path.home() / ".local/share/postproduction-ffmpeg/ffmpeg"
+
+
+@pytest.mark.skipif(not VMAF_FFMPEG.exists(), reason="libvmaf ffmpeg absent")
+def test_measure_quality_reports_vmaf_with_user_local_ffmpeg(tmp_path):
+    measure, verify = require("finish_ops", "measure_quality"), require("finish_ops", "verify_quality")
+    ref = clip(tmp_path / "ref.mp4", "320x240")
+    good = measure(ref, ref)
+    assert good.measurements["vmaf"] >= 95
+    verify(good, min_vmaf=90.0)
+    subprocess.run(["ffmpeg", "-v", "error", "-i", str(ref), "-c:v", "libx264", "-crf", "50",
+                    str(tmp_path / "bad.mp4")], check=True)
+    bad = measure(ref, tmp_path / "bad.mp4")
+    assert bad.measurements["vmaf"] < good.measurements["vmaf"]
+    with pytest.raises(require("errors", "ContractError")):
+        verify(bad, min_vmaf=99.9)

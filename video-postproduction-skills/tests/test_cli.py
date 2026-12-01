@@ -153,7 +153,7 @@ def test_cli_finish_measure_quality_threshold(tmp_path):
     assert call('finish',path,tmp_path/'spec.json').returncode==0
     (tmp_path/'spec.json').write_text(json.dumps({**ok,'min_vmaf':90}))
     result=call('finish',path,tmp_path/'spec.json')
-    has_vmaf='libvmaf' in subprocess.run(['ffmpeg','-hide_banner','-filters'],capture_output=True,text=True).stdout
+    has_vmaf=(Path.home()/'.local/share/postproduction-ffmpeg/ffmpeg').exists() or 'libvmaf' in subprocess.run(['ffmpeg','-hide_banner','-filters'],capture_output=True,text=True).stdout
     assert 'Traceback' not in result.stderr
     assert result.returncode==(0 if has_vmaf else 1)  # absent libvmaf => unverified => refusal
 

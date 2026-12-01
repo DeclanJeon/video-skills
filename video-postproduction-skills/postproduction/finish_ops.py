@@ -252,6 +252,17 @@ def _last_float(pattern: str, text: str) -> float:
     return float(found[-1])
 
 
+DEFAULT_VMAF_FFMPEG = Path.home() / ".local/share/postproduction-ffmpeg/ffmpeg"
+
+
+def _vmaf_ffmpeg(default: str) -> str:
+    """ffmpeg used only for the VMAF pass: POSTPRODUCTION_VMAF_FFMPEG, else the user-local static build, else default."""
+    chosen = os.environ.get("POSTPRODUCTION_VMAF_FFMPEG")
+    if chosen:
+        return chosen
+    return str(DEFAULT_VMAF_FFMPEG) if DEFAULT_VMAF_FFMPEG.is_file() else default
+
+
 def measure_quality(reference: Path, distorted: Path, *, ffmpeg: str = "ffmpeg") -> OpResult:
     """SSIM/PSNR (and VMAF only when libvmaf exists) of distorted vs reference; distorted is scaled to reference size.
 
@@ -269,8 +280,10 @@ def measure_quality(reference: Path, distorted: Path, *, ffmpeg: str = "ffmpeg")
     err = _run(cmd).stderr
     measurements["ssim"] = _last_float(r"SSIM[^\n]*All:([0-9.]+)", err)
     measurements["psnr"] = _last_float(r"PSNR[^\n]*average:([0-9.]+|inf)", err.replace("inf", "1000"))
-    if _filter_available(ffmpeg, "libvmaf"):
-        vcmd = [*base, "-filter_complex", f"{prep};[d][r]libvmaf", "-f", "null", "-"]
+    vmaf_ffmpeg = _vmaf_ffmpeg(ffmpeg)
+    if _filter_available(vmaf_ffmpeg, "libvmaf"):
+        vbase = [vmaf_ffmpeg, *base[1:]]
+        vcmd = [*vbase, "-filter_complex", f"{prep};[d][r]libvmaf", "-f", "null", "-"]
         measurements["vmaf"] = _last_float(r"VMAF score: ([0-9.]+)", _run(vcmd).stderr)
     return _result("measure_quality", reference, distorted, cmd, measurements)
 

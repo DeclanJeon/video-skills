@@ -11,6 +11,17 @@ description: "Use when video preproduction, production, postproduction, still-on
 새 환경이나 첫 실행 시에는 먼저 `python3 scripts/preflight.py --mode core --json` 및 [필수 소프트웨어 사전 점검](references/prerequisites.md)으로 `python3`, `ffmpeg`(`libx264` 포함)/`ffprobe`, `Pillow`, 한글 폰트 및 경로별 필수 도구(`flucto`, `openai-whisper`) 유무를 확인한다. 누락된 도구가 있으면 공식 링크·설치 안내를 제시해 설치를 권유한 뒤 진행한다.
 YouTube 납품용 썸네일(쇼츠 `9:16` / 롱폼 `16:9`) 설계·해상도·안전영역·2MB 용량 규격은 [YouTube 썸네일 제작 설계 규격](references/youtube-thumbnail-spec.md)을 따른다.
 
+**S0 장르 판정(모든 제작 요청의 첫 단계).** 경로를 고르기 전에 요청에서 장르·매체·플랫폼·길이를 판정한다: `python3 video-preproduction-skills/scripts/genre_profile.py "<요청 문장>" --json`. 출력의 `route`가 아래 표의 어느 행으로 갈지 정한다. `question`이 있으면 그 질문 하나만 묻고(경로가 갈릴 때만 나온다), 없으면 `assumptions`를 한 줄로 알린 뒤 진행한다. `overlays`·`emphasis`는 감독 콜시트로 넘긴다. 단일 산출물 직행 요청은 판정만 하고 묻지 않는다. 설계 정본: [DES-18](video-preproduction-skills/docs/design/18-genre-profile-and-routing.md).
+
+| `route` | 아래 표의 행 |
+|---|---|
+| `R-REMIX-SHORTS` | 소재 없는 유튜브 짜집기 쇼츠 |
+| `R-ANIMATIC` | 무성 애니매틱 / 스틸 애니매틱 |
+| `R-HYBRID` | 하이브리드 AI 스토리·드라마 (Tier M) |
+| `R-STILLS` · `R-WEBTOON-SHORTS` | 스틸 전용 영상 (웹툰 쇼츠는 선택형 `webtoon-shorts` 경계) |
+| `R-LIVE` · `R-MV` · `R-NARRATION` | 프리/프로/포스트 요청 행 — 감독 표준 경로, 오버레이·강조 부서 적용 |
+| `R-MOTION-COMIC` · `R-ANIM-2D` · `R-ANIM-3D` | **전용 계약 문서(DES-22~24) 작성 전**: 감독 표준 경로로 진행하되 콜시트에 `medium_gap` 경고를 붙이고 사용자에게 알린다 |
+
 기존 프로젝트·원장·입력과 사용자 종료점·승인 범위를 먼저 확인한다. 이미 답이 있는 질문과 단계별 “계속할까요?”는 반복하지 않는다. 단일 산출물은 필요한 부서만 읽고 요청하지 않은 프로젝트를 만들지 않는다.
 
 | 요청 | 경로와 종료점 |

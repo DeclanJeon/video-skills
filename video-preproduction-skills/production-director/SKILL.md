@@ -12,6 +12,7 @@ disable-model-invocation: true
 ## 단계표
 
 - [감독 단계표](../docs/design/01-pipeline-and-gates.md#2-단계표-감독의-유일한-라우팅-표)에서 단계, 담당, 입력, 다음 게이트를 정한다.
+- **P0 접수에서 장르 프로필(`GPR`)을 먼저 확정한다**: `python3 ../scripts/genre_profile.py "<요청>" --json`. 결과의 `route`·`overlays`·`emphasis`를 콜시트 `genre_profile` 필드로 부서에 전달하고, `question`이 있으면 사용자에게 1개만 묻는다. 신규 경로(`R-MOTION-COMIC`·`R-ANIM-2D`·`R-ANIM-3D`)는 전용 계약(DES-22~24) 전에는 이 표준 경로로 진행하되 해당 부서 콜시트에 `medium_gap: true`를 적고 사용자에게 알린다. 설계: [DES-18](../docs/design/18-genre-profile-and-routing.md).
 - 재개 시 원장과 실제 기록에서 마지막 판정과 미완 단계를 확인한다. 파일이 있다는 이유로 완료를 추정하거나 없는 단계를 재구성하지 않는다.
 - 단일 작업은 직행. 종합 경로에서는 각본 초안 뒤 QA1, 콘티 뒤 QA2, 시트 뒤 QA3을 거친다. P3 첫 콜시트 전에는 [DNT 양식](assets/DNT-template.md)을 채운다.
 - 사운드가 필요한 요청은 [사운드 통합 계약](../docs/design/11-sound-sourcing-integration.md)의 단계표대로 오디오 3원칙(`native` 우선+`REF-CHR-*-voice`/`speech-video`/`REF-NAR-voice` 참조 결속 → 미지원/실패 시 `separate`/`hybrid` fallback → BGM/OST `MUS` 전 경로 영상 생성 금지·포스트 전담)을 적용한다. P2 설계·탐색(`AMB`/`SFX`/`VOC` 중심 확보 및 `MUS` `post_only` 설계/후보), P3 큐 사용/시간표, QA2 설계와 상태, QA4 실제 `generation_input` 및 `post_deferred_cues` 인계를 배정한다. `post_only` 음원 미확보를 무관한 이미지 작업의 차단으로 확대하지 않으며, `suno-music`은 프리·프로에서 호출하지 않는다.

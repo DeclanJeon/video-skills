@@ -22,33 +22,31 @@
 
 ---
 
-## 2. 부족한 것 (우선순위)
+## 2. 부족한 것 (2026-12-02 재확인 — 초판 정정)
 
-### P1 — 실제 실행이 없는 크래프트 (측정만 있고 적용이 없음)
+> **정정 사유:** 초판 작성 시점(12-01 07:50) 이후 같은 브랜치에서 P1~P3 작업이 머지 전 상태로 추가됐다(`2b07295` + 워킹트리). 아래는 실제 코드를 다시 조회한 결과다. 초판의 P1 1~5와 P2 #7은 **이미 구현됨**으로 철회한다.
 
-1. **색보정 실행**: `.cube` LUT 적용, CDL, ACES/Rec.2020 변환, 샷 매칭, 스코프(웨이브폼/벡터스코프) 없음.
-   - 근거: `color.py`는 태그 대조만. `lut`/`cdl`/`vectorscope` 코드 0건.
-2. **음향 복구·마무리**: 노이즈/리버브 제거, 험, 디에서, 트루피크 리미터, BGM 사이드체인 덕킹, M&E(stem) 내보내기 없음.
-   - 근거: `denoise`/`de-esser`/`sidechain` 코드 0건. `ebur128`는 측정 전용, `loudnorm`은 데모 스크립트 1곳.
-3. **프레임 보간·업스케일·안정화**: 24→30/60 보간, 리타임, 디플리커, 업스케일 없음.
-   - 근거: `rife`/`minterpolate` 0건, `esrgan`은 문서 언급 2건뿐.
-4. **플랫폼 납품 프리셋**: YouTube/Reels/Shorts/TikTok별 해상도·비트레이트·코덱(H.264/HEVC/AV1)·키프레임·faststart 표가 없음("profile이 정한다"로 위임).
-5. **품질 검증 루프(VMAF/SSIM/PSNR)**: 인코딩 후 품질 수치 비교·비트레이트 탐색 없음. `vmaf` 0건.
+### 이미 닫힌 것 (초판에서 "없음"으로 적었으나 구현 확인)
+| 항목 | 구현 위치 | 확인 |
+|---|---|---|
+| LUT 적용·샷매칭·색 QA | `postproduction/color_ops.py`, `finish_ops.apply_lut`, `color_qa` | `.cube` 생성 + ΔE before/after 게이트 |
+| 음량 2패스·다이얼로그 체인·리미터 | `finish_ops.normalize_loudness`, `clean_dialogue` | 192 kHz 트루피크 프록시, 길이 보존 |
+| 프레임 보간 | `finish_ops.interpolate_fps` (`minterpolate`) | 있음 |
+| 납품 프리셋 표 | `docs/design/07-delivery-profiles.md`, `finish_ops.DeliveryProfile/encode_delivery` | 키프레임·비트레이트 검증 포함 |
+| 자막 사이드카·CPS lint·burn-in | `postproduction/subtitles.py`, `caption_master.py` | SRT/VTT, 최소 길이·2줄·CPS |
+| 품질 임계(VMAF/SSIM/PSNR) | `finish_ops.verify_quality` | 미측정을 pass로 처리하지 않음 |
+| 편집 교환 | `finish_ops` OTIO export | 테스트 존재 |
 
-### P2 — 파이프라인 연결
-
-6. **NLE 교환·라운드트립**: OTIO/AAF/FCPXML 내보내기·재수입 검증 없음(문서 언급만).
-7. **자막 사이드카·다국어 변형**: SRT/VTT 내보내기, 번역본 변형 렌더(현재는 burn-in 중심).
-8. **썸네일·커버·챕터**: 커버 추출 규격(플랫폼별 안전영역 포함), 챕터 마커 생성 없음.
-9. **HDR 파이프라인**: HDR10/HLG/PQ, 톤매핑, DV 메타데이터 없음(`hdr10`/`rec.2020` 0건).
-
-### P3 — 운영
-
-10. **배치·변형 렌더**: 16:9·9:16·1:1, clean/burn 조합을 1개 잡으로 렌더하는 큐 없음.
-11. **GPU 인코딩·프록시**: NVENC/QSV/VideoToolbox 선택, 프록시 생성/컷 교체 워크플로 없음.
-12. **검토 링크·주석**: 프레임 단위 리뷰·코멘트 왕복 도구 없음.
-
----
+### 실제로 남은 공백 (코드 조회 결과)
+| 우선 | 공백 | 근거 |
+|---|---|---|
+| P1 | **HDR 파이프라인 없음** — HLG/PQ·톤맵·DV 메타데이터 | `tonemap|hlg|pq|hdr10` py 0건 |
+| P1 | **썸네일·챕터 생성 없음** | `thumbnail|chapter` py 0건 |
+| P2 | **프록시 생성·컷 교체 워크플로 없음** | 실제 구현 0건(문서 내 'proxy' 언급뿐) |
+| P2 | **프레임 단위 리뷰·주석 왕복 없음** | 없음 |
+| P3 | **비트레이트 자동 탐색 없음** — 임계 검증만 | `verify_quality`는 판정만, 목표 VMAF→CRF 역산 루프 없음 |
+| P3 | **무음 자동 컷 없음** (`silencedetect` 0건) | 우리 파이프라인 필요도 낮음 |
+| P3 | **업스케일 경로 없음** (Real-ESRGAN 미연결) | 저해상도 AI 컷에 유효 |
 
 ## 3. X에서 찾은 오픈소스 노하우 (검증된 링크)
 
@@ -111,13 +109,14 @@ ffmpeg -i master.mov -vf "scale=1080:1920:force_original_aspect_ratio=decrease,p
 
 ---
 
-## 5. 제안하는 다음 작업 (우선순위)
+## 5. 제안하는 다음 작업 (정정 반영)
 
-1. `postproduction/finish_ops.py` 신설: `apply_lut`, `normalize_loudness(2-pass)`, `clean_dialogue`, `interpolate_fps`, `encode_delivery(profile)` — 각각 입력/출력 해시·측정값을 남겨 PG3/PG5 증거로 쓰게 한다.
-2. `docs/design/07-delivery-profiles.md`: 플랫폼별 표(해상도·fps·코덱·CRF·비트레이트 상한·키프레임·faststart·자막 정책). "profile이 정한다"를 실제 표로 고정.
-3. QA에 VMAF/SSIM 임계값 추가: `quality_checks.py`에 인코딩 회차별 점수와 기준 미달 시 fail.
-4. OTIO 내보내기/재수입 1개 경로만 먼저: master → `.otio` → 재수입 검증.
-5. ffmpeg-skill(★13k)을 **참조 구현**으로 읽고 도구 42개 중 우리 파이프라인에 없는 것만 흡수(전면 도입 아님, 계약 충돌 방지).
+0. **정리 먼저**: 미커밋 변경 커밋 + 테스트(변경 영역 76 passed) + 이 리포트 갱신.
+1. `upscale()` 1개 경로: Real-ESRGAN(또는 ffmpeg `scale`+`unsharp` 최소판) — 저해상도 AI 컷 전용, 옵션 실행.
+2. `search_bitrate(target_vmaf)` — `verify_quality` 위에 CRF 탐색 루프(2~3회) 추가.
+3. HDR은 **수요가 생길 때만**: HLG/PQ 태그 검증 → 톤맵은 검증된 레시피가 있을 때.
+4. 썸네일·챕터는 **롱폼 발행**을 시작할 때.
+5. ffmpeg-skill(★13,011)은 참조 구현으로만 읽고, 42개 중 우리게 없는 것(무음 컷 등)만 선별.
 
 ## 6. 한계
 - X 검색은 로그인 세션 기반이라 최근 1~2주 게시물 편중. 오래된 표준 문서는 포함되지 않음.

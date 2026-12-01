@@ -50,15 +50,16 @@ class DeliveryProfile:
     max_bitrate_kbps: int | None = None
 
 
-def _vertical(pid: str) -> DeliveryProfile:
+def _vertical(pid: str, keyframe_seconds: float | None = None) -> DeliveryProfile:
     return DeliveryProfile(pid, 1080, 1920, "libx264", 18, "slow", "yuv420p", "aac", "192k",
-                           48000, -14.0, -1.0, True)
+                           48000, -14.0, -1.0, True, keyframe_seconds)
 
 
 PROFILES: dict[str, DeliveryProfile] = {
     "youtube_1080p": DeliveryProfile("youtube_1080p", 1920, 1080, "libx264", 18, "slow", "yuv420p",
-                                     "aac", "192k", 48000, -14.0, -1.0, True),
-    "shorts_vertical": _vertical("shorts_vertical"),
+                                     "aac", "192k", 48000, -14.0, -1.0, True, 0.5),
+    # YouTube upload guidance: closed GOP, GOP of half the frame rate (= 0.5 s), 2 B-frames, no required bitrate cap.
+    "shorts_vertical": _vertical("shorts_vertical", 0.5),
     "reels_vertical": _vertical("reels_vertical"),
     "tiktok_vertical": _vertical("tiktok_vertical"),
     "master_prores": DeliveryProfile("master_prores", None, None, "prores_ks", None, None, "yuv422p10le",
@@ -131,6 +132,38 @@ def _probe_size(path: Path, ffprobe: str = "ffprobe") -> tuple[float, float]:
     return float(w), float(h)
 
 
+def _duration(path: Path, ffprobe: str = "ffprobe") -> float:
+    return float(_run([ffprobe, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                       str(path)]).stdout.strip())
+
+
+def measure_keyframes(path: Path, *, ffprobe: str = "ffprobe") -> float:
+    """Largest gap in seconds between consecutive video keyframes, counting the tail up to the file end."""
+    times = sorted(float(t) for t in _run([ffprobe, "-v", "error", "-select_streams", "v:0", "-skip_frame", "nokey",
+                                           "-show_entries", "frame=pts_time", "-of", "csv=p=0",
+                                           str(path)]).stdout.replace(",", " ").split() if t != "N/A")
+    if not times:
+        raise ContractError("measure", "no video keyframes found")
+    edges = [*times, _duration(path, ffprobe)]
+    return max(b - a for a, b in zip(edges, edges[1:], strict=False))
+
+
+def measure_video_kbps(path: Path, *, ffprobe: str = "ffprobe") -> float:
+    """Average video bitrate from actual packet sizes; informational, never a pass/fail by itself."""
+    sizes = _run([ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=size",
+                  "-of", "csv=p=0", str(path)]).stdout.replace(",", " ").split()
+    return sum(int(n) for n in sizes) * 8 / _duration(path, ffprobe) / 1000
+
+
+def verify_keyframes(result: OpResult, limit_seconds: float, *, frame_tolerance: float = 1 / 24) -> None:
+    """Fail when the measured max keyframe gap exceeds the limit (plus one frame of rounding)."""
+    gap = result.measurements.get("max_keyframe_interval")
+    if gap is None:
+        raise ContractError("keyframes", "keyframe interval not measured (unverified, not a pass)")
+    if gap > limit_seconds + frame_tolerance:
+        raise ContractError("keyframes", f"max keyframe gap {gap:.3f}s exceeds {limit_seconds}s")
+
+
 def apply_lut(src: Path, lut: Path, dst: Path, *, ffmpeg: str = "ffmpeg") -> OpResult:
     """Apply a .cube/.3dl LUT with tetrahedral interpolation to ProRes 422 HQ or the dst container codec."""
     _require_file(src)
@@ -185,6 +218,8 @@ def encode_delivery(src: Path, dst: Path, profile: DeliveryProfile, *, ffmpeg: s
         video += ["-profile:v", "3"]
     elif profile.video_codec == "libx264":
         video += ["-profile:v", "high"]
+        if profile.keyframe_seconds is not None:
+            video += ["-bf", "2", "-flags", "+cgop"]
     if profile.crf is not None:
         video += ["-crf", str(profile.crf)]
     if profile.preset:
@@ -200,7 +235,11 @@ def encode_delivery(src: Path, dst: Path, profile: DeliveryProfile, *, ffmpeg: s
     cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), *vf, *video, *audio, *tail, str(dst)]
     _ = _run(cmd)
     width, height = _probe_size(dst)
-    measured = {"faststart": 1.0 if profile.faststart else 0.0, "width": width, "height": height}
+    measured = {"faststart": 1.0 if profile.faststart else 0.0, "width": width, "height": height,
+                "video_kbps": measure_video_kbps(dst)}
+    if profile.keyframe_seconds is not None:
+        measured["keyframe_seconds"] = profile.keyframe_seconds
+        measured["max_keyframe_interval"] = measure_keyframes(dst)
     return _result("encode_delivery", src, dst, cmd, measured)
 
 

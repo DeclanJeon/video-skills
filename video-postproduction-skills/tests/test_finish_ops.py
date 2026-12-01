@@ -32,8 +32,10 @@ def test_profiles_match_design_table():
 
 def test_unverified_fields_stay_none():
     profiles = require("finish_ops", "PROFILES")
-    assert profiles["shorts_vertical"].keyframe_seconds is None
-    assert profiles["shorts_vertical"].max_bitrate_kbps is None
+    for pid in ("reels_vertical", "tiktok_vertical"):
+        assert profiles[pid].keyframe_seconds is None and profiles[pid].max_bitrate_kbps is None
+    # YouTube states "No bitrate limit is required": a recommendation is not a cap.
+    assert profiles["youtube_1080p"].max_bitrate_kbps is None
     assert profiles["shorts_vertical"].width == 1080 and profiles["shorts_vertical"].height == 1920
 
 
@@ -261,3 +263,38 @@ def test_measure_quality_reports_vmaf_with_user_local_ffmpeg(tmp_path):
     assert bad.measurements["vmaf"] < good.measurements["vmaf"]
     with pytest.raises(require("errors", "ContractError")):
         verify(bad, min_vmaf=99.9)
+
+
+def test_youtube_profiles_carry_documented_half_second_gop():
+    profiles = require("finish_ops", "PROFILES")
+    assert profiles["youtube_1080p"].keyframe_seconds == 0.5
+    assert profiles["shorts_vertical"].keyframe_seconds == 0.5
+
+
+@needs_ffmpeg
+def test_encode_delivery_measures_keyframe_interval_and_verify_enforces_it(tmp_path):
+    encode, verify = require("finish_ops", "encode_delivery"), require("finish_ops", "verify_keyframes")
+    profiles = require("finish_ops", "PROFILES")
+    src = tmp_path / "long.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=320x240:r=30:d=6",
+                    "-f", "lavfi", "-i", "sine=f=440:d=6:r=48000", "-c:v", "libx264", "-g", "300",
+                    "-c:a", "aac", "-shortest", str(src)], check=True)
+    result = encode(src, tmp_path / "o.mp4", profiles["youtube_1080p"])
+    assert 0 < result.measurements["max_keyframe_interval"] <= 0.5 + 1 / 30 + 1e-6
+    verify(result, 0.5)
+    plain = tmp_path / "plain.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-i", str(src), "-c:v", "libx264", "-g", "300", "-c:a", "copy",
+                    str(plain)], check=True)
+    measured = require("finish_ops", "measure_keyframes")(plain)
+    assert measured > 2.0
+    with pytest.raises(require("errors", "ContractError")):
+        verify(result.model_copy(update={"measurements": {"max_keyframe_interval": measured}}), 0.5)
+
+
+@needs_ffmpeg
+def test_encode_delivery_records_video_bitrate_without_gating(tmp_path):
+    encode = require("finish_ops", "encode_delivery")
+    profiles = require("finish_ops", "PROFILES")
+    result = encode(clip(tmp_path / "in.mp4"), tmp_path / "o.mp4", profiles["reels_vertical"])
+    assert result.measurements["video_kbps"] > 0
+    assert "max_keyframe_interval" not in result.measurements

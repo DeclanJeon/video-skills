@@ -12,8 +12,8 @@
 
 | id | 화면 | fps | 코덱 | CRF | preset | pix_fmt | 오디오 | LUFS(I) | TP(dBTP) | faststart | 키프레임 | 비트레이트 상한 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `youtube_1080p` | 1920×1080 | 소스 유지 | H.264 high | 18 | slow | yuv420p | AAC 192k 48kHz | -14 | -1.0 | yes | unverified | unverified |
-| `shorts_vertical` | 1080×1920 | 소스 유지 | H.264 high | 18 | slow | yuv420p | AAC 192k 48kHz | -14 | -1.0 | yes | unverified | unverified |
+| `youtube_1080p` | 1920×1080 | 소스 유지 | H.264 high | 18 | slow | yuv420p | AAC 192k 48kHz | -14 | -1.0 | yes | 0.5s (closed GOP, B-frames 2) | 상한 없음(권장 8 Mbps) |
+| `shorts_vertical` | 1080×1920 | 소스 유지 | H.264 high | 18 | slow | yuv420p | AAC 192k 48kHz | -14 | -1.0 | yes | 0.5s (YouTube 업로드 가이드 적용) | 상한 없음 |
 | `reels_vertical` | 1080×1920 | 소스 유지 | H.264 high | 18 | slow | yuv420p | AAC 192k 48kHz | -14 | -1.0 | yes | unverified | unverified |
 | `tiktok_vertical` | 1080×1920 | 소스 유지 | H.264 high | 18 | slow | yuv420p | AAC 192k 48kHz | -14 | -1.0 | yes | unverified | unverified |
 | `master_prores` | 소스 유지 | 소스 유지 | ProRes 422 HQ | — | — | yuv422p10le | PCM 24bit 48kHz | 측정만 | 측정만 | no | — | — |
@@ -21,7 +21,9 @@
 ## 비고
 - 세로 프리셋은 `scale + pad`(letterbox)로 비율을 맞춘다. 재구도(크롭)는 picture 단계 승인 사항이라 인코딩이 임의로 하지 않는다.
 - Spotify형 TP -2 dB 권고는 음원 대상이므로 영상 프리셋에는 적용하지 않는다.
-- 키프레임 간격·비트레이트 상한은 플랫폼 문서를 직접 확인한 뒤 채운다. 그 전에는 `unverified`로 남긴다.
+- 키프레임·비트레이트 근거: YouTube 업로드 인코딩 안내(support.google.com/youtube/answer/1722171, 직접 조회)는 "Closed GOP. GOP of half the frame rate", "2 consecutive B frames", "No bitrate limit is required"이며 권장값은 1080p 표준 fps 8 Mbps·고fps 12 Mbps다. 그래서 `youtube_1080p`는 키프레임 0.5s, 비트레이트 상한은 두지 않는다(권장은 상한이 아니다). `shorts_vertical`은 Shorts 전용 문서를 확인하지 못해 같은 YouTube 업로드 안내를 적용한 것이다.
+- `reels_vertical`, `tiktok_vertical`의 키프레임·비트레이트는 공식 문서를 확인하지 못해 계속 `unverified`(None)다.
+- `encode_delivery`는 `video_kbps`(실제 패킷 기반 평균)를 항상 기록하고, 키프레임이 정해진 프로파일은 `max_keyframe_interval`을 측정한다. `verify_keyframes(result, limit_seconds)`가 한 프레임 허용오차로 판정한다. 비트레이트는 기록만 하며 게이트가 아니다.
 - fps 변환은 `interpolate_fps`를 별도로 승인·실행한 경우에만 한다. 프리셋이 암묵적으로 바꾸지 않는다.
 
 ## 증거 연결

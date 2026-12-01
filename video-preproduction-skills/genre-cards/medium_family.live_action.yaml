@@ -1,0 +1,48 @@
+card_id: GDC-medium_family.live_action
+facet:
+  axis: medium_family
+  value: live_action
+version: 1
+status: seed
+summary: 실사 AI 영상 — 컷 간 룩·인물 외형 고정
+emphasis:
+- video-prompt-engineer
+- image-prompt-engineer
+directives:
+- id: GDC-medium_family.live_action.D01
+  dept: video-prompt-engineer
+  phase: P6
+  key: prompt.style_lock
+  strength: should
+  rule: 모든 컷의 영상 프롬프트 앞에 같은 룩 문구(조명 방향·색 인상·렌즈 느낌)를 반복해 컷마다 화면이 갈라지지 않게 한다.
+  confidence: I
+  evidence: &id001
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: low
+- id: GDC-medium_family.live_action.D02
+  dept: video-prompt-engineer
+  phase: P6
+  key: camera.movement
+  strength: should
+  rule: 한 컷에는 카메라 움직임을 한 가지만 지시한다. 복합 이동(팬+줌+돌리)은 생성 결과가 불안정해지기 쉽다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: low
+- id: GDC-medium_family.live_action.D03
+  dept: video-prompt-engineer
+  phase: P6
+  key: performance.intensity
+  strength: should
+  rule: 감정은 표정 근육 이름 대신 시선·호흡·멈춤·손동작 같은 관찰 가능한 행동으로 적는다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: low
+- id: GDC-medium_family.live_action.D04
+  dept: image-prompt-engineer
+  phase: P5
+  key: prompt.style_lock
+  strength: should
+  rule: 인물 외형(나이대·머리·의상 핵심)과 룩 문구를 고정 문구로 만들어 모든 이미지 프롬프트에 같은 형태로 반복한다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: low

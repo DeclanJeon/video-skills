@@ -50,3 +50,22 @@ directives:
   evidence:
   - 관행 기반(공개 연출 상식)
   cliche_risk: medium
+- id: GDC-genre.fantasy.D05
+  dept: lighting-director
+  phase: P3
+  key: color.palette
+  strength: should
+  rule: 마법·이계 요소는 현실 장면과 다른 색 한 가지로 구분한다.
+  confidence: I
+  evidence: &id001
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: high
+- id: GDC-genre.fantasy.D06
+  dept: costume-designer
+  phase: P2
+  key: design.wardrobe
+  strength: should
+  rule: 세계 규칙에 맞는 의상 재질·실루엣 한 가지 문법을 정해 모든 인물에 적용한다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: medium

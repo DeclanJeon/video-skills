@@ -60,3 +60,13 @@ directives:
   evidence:
   - 관행 기반(공개 연출 상식)
   cliche_risk: medium
+- id: GDC-genre.comedy.D06
+  dept: performance-director
+  phase: P3
+  key: performance.reaction_hold
+  strength: should
+  rule: 웃음 지점 직후 상대의 반응을 한 박자 길게 유지한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: high

@@ -49,3 +49,31 @@ directives:
   evidence:
   - 관행 기반(공개 연출 상식)
   cliche_risk: medium
+- id: GDC-genre.romance.D05
+  dept: production-designer
+  phase: P2
+  key: design.set
+  strength: should
+  rule: 두 인물이 가까워지는 공간(우산 아래·좁은 복도·창가)을 설정에 미리 만들어 둔다.
+  confidence: I
+  evidence: &id001
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: high
+- id: GDC-genre.romance.D06
+  dept: costume-designer
+  phase: P2
+  key: design.wardrobe
+  strength: should
+  rule: 인물별 의상 색 계열을 정해 두 사람이 같은 프레임에서 구분되게 한다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: medium
+- id: GDC-genre.romance.D07
+  dept: film-editor
+  phase: P7
+  key: edit.cut_rhythm
+  strength: should
+  rule: 시선 교환 컷은 반응 컷을 한 박자 더 길게 유지한다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: high

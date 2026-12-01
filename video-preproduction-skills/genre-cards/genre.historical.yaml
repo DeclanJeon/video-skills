@@ -1,0 +1,49 @@
+card_id: GDC-genre.historical
+facet:
+  axis: genre
+  value: historical
+version: 1
+status: seed
+summary: 사극·시대물 — 고증 확정과 금지 소품
+emphasis:
+- production-designer
+- costume-designer
+- story-writer
+directives:
+- id: GDC-genre.historical.D01
+  dept: production-designer
+  phase: P2
+  key: design.forbidden
+  strength: should
+  rule: 배경 연대를 먼저 정하고 그 연대에 없는 소품·간판·건축 재료 금지 목록을 만든 뒤 모든 부서에 넘긴다.
+  confidence: I
+  evidence: &id001
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: low
+- id: GDC-genre.historical.D02
+  dept: costume-designer
+  phase: P2
+  key: design.wardrobe
+  strength: should
+  rule: 신분·계절별 의상 상태를 표로 만들고 컷마다 같은 상태를 유지한다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: low
+- id: GDC-genre.historical.D03
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: '대사 어투는 한 가지 사극체를 정하고 현대어 표현(예: 스트레스·멘붕)을 쓰지 않는다.'
+  confidence: I
+  evidence: *id001
+  cliche_risk: medium
+- id: GDC-genre.historical.D04
+  dept: cinematographer
+  phase: P3
+  key: camera.coverage
+  strength: should
+  rule: 공간(궁·마당·방)의 전경 와이드를 장면 첫 컷으로 보여 위치를 먼저 잡는다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: medium

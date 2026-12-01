@@ -39,3 +39,22 @@ directives:
   evidence:
   - 관행 기반(공개 연출 상식)
   cliche_risk: medium
+- id: GDC-genre.thriller.D04
+  dept: cinematographer
+  phase: P3
+  key: camera.coverage
+  strength: should
+  rule: 시점을 제한한다(인물 어깨 너머·문틈)로 관객이 알 수 없는 것을 남긴다.
+  confidence: I
+  evidence: &id001
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: high
+- id: GDC-genre.thriller.D05
+  dept: sound-designer
+  phase: P2
+  key: sound.silence
+  strength: should
+  rule: 위협이 다가오는 순간 음악을 끊고 소리의 공백을 만든다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: medium

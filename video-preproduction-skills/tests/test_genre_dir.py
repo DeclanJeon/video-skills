@@ -225,3 +225,25 @@ def test_artifact_index_and_pipeline_register_genre_pins():
     assert "`GPR`" in (ROOT / "docs/design/03-artifact-index.md").read_text(encoding="utf-8")
     assert "genre_dir.py build" in (ROOT / "production-director/SKILL.md").read_text(encoding="utf-8")
     assert "장르 핀" in (ROOT / "docs/design/01-pipeline-and-gates.md").read_text(encoding="utf-8")
+
+
+# ───── 커버리지·판정 보강 ─────
+def test_multiple_platforms_are_kept_and_announced():
+    g = gp.build("로맨스 판타지 쇼츠 1분 틱톡")
+    assert g["axes"]["platform"]["values"] == ["youtube_shorts", "tiktok"]
+    assert any(a.startswith("platform:") and "동시 언급" in a for a in g["assumptions"])
+    facets = gq.facets_of(g)
+    assert ("platform", "tiktok") in facets and ("platform", "youtube_shorts") in facets
+    assert gp.build("틱톡 15초 로맨스")["axes"]["platform"]["values"] == ["tiktok"]
+
+
+def test_mukbang_is_not_misread_as_drama():
+    assert gp.build("먹방 쇼츠 40초")["axes"]["format"]["values"] == ["vlog"]
+
+
+@pytest.mark.parametrize("req", ["범죄 수사 드라마 5분", "가족 감동 휴먼 드라마 8분", "교육 설명 영상 5분", "제품 광고 15초",
+                                 "일상 브이로그 2분", "다큐 10분", "뮤직비디오 3분", "무협 액션 3분", "호러 단편 3분"])
+def test_every_live_action_request_reaches_prompt_engineer_and_core_depts(req, tmp_path):
+    idx = gd.build(gp.build(req), tmp_path)
+    assert "video-prompt-engineer" in idx["depts"] and "story-writer" in idx["depts"]
+    assert idx["ready"] and not idx["conflicts"]

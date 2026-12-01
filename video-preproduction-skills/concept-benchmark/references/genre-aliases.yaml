@@ -40,7 +40,7 @@ aliases:
     webtoon_video: [웹툰 영상, 웹툰 영상화, 웹툰 쇼츠]
     short_doc: [다큐, 다큐멘터리, documentary]
     explainer: [설명 영상, 해설 영상, 설명형, explainer]
-    vlog: [브이로그, vlog]
+    vlog: [브이로그, vlog, 먹방, mukbang]   # 먹방: 전용 값이 없어 가장 가까운 비드라마 1인칭 기록형으로 둔다
     cf: [광고 영상, 광고, cf, commercial]
     brand_film: [브랜드 필름, brand film]
     interview: [인터뷰, interview]

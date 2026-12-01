@@ -50,3 +50,13 @@ directives:
   evidence:
   - 관행 기반(공개 연출 상식)
   cliche_risk: medium
+- id: GDC-genre.action.D05
+  dept: performance-director
+  phase: P3
+  key: performance.intensity
+  strength: should
+  rule: 동작 전 시선·호흡 변화를 한 박자 넣어 행동의 의도가 읽히게 한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

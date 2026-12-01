@@ -1,0 +1,40 @@
+card_id: GDC-format.music_video
+facet:
+  axis: format
+  value: music_video
+version: 1
+status: seed
+summary: 뮤직비디오 — 음악 구조에 맞춘 시각 배치
+emphasis:
+- film-editor
+- cinematographer
+- sound-designer
+directives:
+- id: GDC-format.music_video.D01
+  dept: film-editor
+  phase: P7
+  key: edit.cut_rhythm
+  strength: should
+  rule: 컷 전환은 박자·악절 경계에 맞추고 후렴에서 컷 밀도를 높인다.
+  confidence: I
+  evidence: &id001
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: high
+- id: GDC-format.music_video.D02
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 곡의 에너지에 맞춰 후렴 구간만 움직임을 크게 하고 도입·브리지는 느리게 둔다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: high
+- id: GDC-format.music_video.D03
+  dept: sound-designer
+  phase: P7
+  key: sound.music_role
+  strength: should
+  rule: 원곡 음원을 기준 트랙으로 고정하고 효과음은 최소로 쓴다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: low

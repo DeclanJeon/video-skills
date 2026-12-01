@@ -207,14 +207,20 @@ def interpolate_fps(src: Path, dst: Path, *, fps: int, crf: int = 16, ffmpeg: st
     return _result("interpolate_fps", src, dst, cmd, {"target_fps": float(fps)})
 
 
+_BT709 = "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv"
+
+
 def encode_delivery(src: Path, dst: Path, profile: DeliveryProfile, *, ffmpeg: str = "ffmpeg") -> OpResult:
     """Encode per profile. Letterbox (never crop) to the profile frame; unverified (None) fields are not set."""
     _require_file(src)
     vf: list[str] = []
     if profile.width and profile.height:
         w, h = profile.width, profile.height
-        vf = ["-vf", f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:-1:-1,setsar=1"]
-    video = ["-c:v", profile.video_codec, "-pix_fmt", profile.pix_fmt]
+        vf = ["-vf", f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:-1:-1,setsar=1,{_BT709}"]
+    else:
+        vf = ["-vf", _BT709]
+    video = ["-c:v", profile.video_codec, "-pix_fmt", profile.pix_fmt,
+             "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"]
     if profile.video_codec == "prores_ks":
         video += ["-profile:v", "3"]
     elif profile.video_codec == "libx264":

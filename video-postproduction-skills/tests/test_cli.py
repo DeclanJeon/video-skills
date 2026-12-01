@@ -185,3 +185,22 @@ def test_cli_finish_conform_then_suggest_trims_proposals_only(tmp_path):
     assert data['adopted'] is False and any(p['kind']=='black' for p in data['proposals'])
     result=call('finish',path,tmp_path/'s.json','--attach','qa.json')
     assert result.returncode!=0 and 'Traceback' not in result.stderr
+
+
+def test_cli_finish_shot_match_color_qa_and_caption_master(tmp_path):
+    path=tmp_path/'project.json';path.write_text('{}')
+    def mk(name,vf):
+        subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','testsrc2=s=320x180:r=24:d=4','-f','lavfi','-i','sine=d=4:r=48000',
+                        '-vf',vf,'-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac','-shortest',str(tmp_path/name)],check=True)
+    mk('ref.mp4','format=yuv420p');mk('off.mp4','colorchannelmixer=rr=1:gg=0.8:bb=0.6')
+    (tmp_path/'qa.json').write_text(json.dumps({'op':'color_qa','source':'ref.mp4','output':'x','clips':['ref.mp4','off.mp4']}))
+    r=call('finish',path,tmp_path/'qa.json');assert r.returncode==1 and json.loads(r.stdout)['issues']
+    (tmp_path/'m.json').write_text(json.dumps({'op':'shot_match','source':'off.mp4','second':'ref.mp4','output':'fixed.mp4','lut':'fix.cube'}))
+    r=call('finish',path,tmp_path/'m.json');assert r.returncode==0,r.stderr
+    assert json.loads(r.stdout)['measurements']['delta_e_after']<json.loads(r.stdout)['measurements']['delta_e_before']
+    (tmp_path/'qa2.json').write_text(json.dumps({'op':'color_qa','source':'ref.mp4','output':'x','clips':['ref.mp4','fixed.mp4']}))
+    assert call('finish',path,tmp_path/'qa2.json').returncode==0
+    (tmp_path/'cues.json').write_text(json.dumps([{'start_frame':12,'end_frame':60,'text':'안녕하세요, 반갑습니다.'}]))
+    (tmp_path/'c.json').write_text(json.dumps({'op':'caption_master','source':'ref.mp4','output':'sub.mp4','cues':'cues.json','fps':24,'sidecar':'vtt'}))
+    r=call('finish',path,tmp_path/'c.json');assert r.returncode==0,r.stderr
+    assert (tmp_path/'sub.vtt').read_text().startswith('WEBVTT')

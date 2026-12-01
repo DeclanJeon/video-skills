@@ -16,6 +16,7 @@ def require(module, name):
 # Modules measured >=15s in the full run (2026-12-01): real Craft/ffmpeg native work.
 # `pytest -m "not native"` is the fast loop (~2.5 min); the full suite stays the release gate.
 NATIVE_MODULES = frozenset({
+    "test_caption_master",
     "test_cli",
     "test_conditional_native",
     "test_delivery",

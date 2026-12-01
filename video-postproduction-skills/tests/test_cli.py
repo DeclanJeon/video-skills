@@ -156,3 +156,16 @@ def test_cli_finish_measure_quality_threshold(tmp_path):
     has_vmaf='libvmaf' in subprocess.run(['ffmpeg','-hide_banner','-filters'],capture_output=True,text=True).stdout
     assert 'Traceback' not in result.stderr
     assert result.returncode==(0 if has_vmaf else 1)  # absent libvmaf => unverified => refusal
+
+
+def test_cli_finish_export_otio_roundtrip_or_environment_error(tmp_path):
+    path=tmp_path/'project.json';path.write_text('{}')
+    (tmp_path/'cuts.json').write_text(json.dumps({'name':'c','fps':24,'clips':[{'name':'a','media':'a.mp4','media_frames':50,'start_frame':0,'frames':20}]}))
+    (tmp_path/'spec.json').write_text(json.dumps({'op':'export_otio','source':'cuts.json','output':'c.otio'}))
+    result=call('finish',path,tmp_path/'spec.json')
+    assert 'Traceback' not in result.stderr
+    if (Path.home()/'.local/share/postproduction-otio/bin/python').exists():
+        assert result.returncode==0,result.stderr
+        assert json.loads(result.stdout)['measurements']['roundtrip_equal']==1.0
+    else:
+        assert result.returncode==1 and json.loads(result.stderr)['stage']=='environment'

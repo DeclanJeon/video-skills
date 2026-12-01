@@ -13,14 +13,14 @@ from postproduction.common import Frozen, Nonempty
 from postproduction.errors import ContractError
 from postproduction.files import confined_path
 from postproduction.finish_ops import (
-    PROFILES, OpResult, apply_lut, clean_dialogue, encode_delivery, interpolate_fps, measure_quality,
+    PROFILES, OpResult, apply_lut, clean_dialogue, encode_delivery, export_otio, interpolate_fps, measure_quality,
     normalize_loudness, verify_quality,
 )
 from postproduction.quality_models import QualitySubmission
 
 
 class FinishSpec(Frozen):
-    op: Literal["apply_lut", "normalize_loudness", "clean_dialogue", "interpolate_fps", "encode_delivery", "measure_quality"]
+    op: Literal["apply_lut", "normalize_loudness", "clean_dialogue", "interpolate_fps", "encode_delivery", "measure_quality", "export_otio"]
     source: Nonempty
     output: Nonempty
     lut: Nonempty | None = None
@@ -56,6 +56,8 @@ def _run_op(root: Path, value: FinishSpec) -> OpResult:
             if value.fps is None:
                 raise ContractError("spec", "interpolate_fps requires fps")
             return interpolate_fps(src, dst, fps=value.fps)
+        case "export_otio":
+            return export_otio(src, dst)
         case "encode_delivery":
             profile = PROFILES.get(value.profile or "")
             if profile is None:

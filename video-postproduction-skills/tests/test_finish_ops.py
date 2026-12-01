@@ -205,3 +205,41 @@ def test_verify_quality_enforces_thresholds_and_never_passes_missing_vmaf(tmp_pa
     if "vmaf" not in result.measurements:
         with pytest.raises(error):
             verify(result, min_vmaf=90.0)
+
+
+OTIO_PY = Path.home() / ".local/share/postproduction-otio/bin/python"
+needs_otio = pytest.mark.skipif(not OTIO_PY.exists(), reason="OTIO python env absent")
+
+
+def cutlist(path: Path, **changes) -> Path:
+    import json
+    data = {"name": "cut", "fps": 24, "clips": [
+        {"name": "a", "media": "media/a.mp4", "media_frames": 100, "start_frame": 10, "frames": 30},
+        {"name": "b", "media": "media/b.mp4", "media_frames": 60, "start_frame": 0, "frames": 48}]} | changes
+    path.write_text(json.dumps(data))
+    return path
+
+
+@needs_otio
+def test_export_otio_roundtrips_through_real_library(tmp_path):
+    export = require("finish_ops", "export_otio")
+    src = cutlist(tmp_path / "cuts.json")
+    result = export(src, tmp_path / "cut.otio")
+    assert result.input_sha256 == sha(src) and result.output_sha256 == sha(tmp_path / "cut.otio")
+    assert result.measurements == {"clips": 2.0, "total_frames": 78.0, "roundtrip_equal": 1.0}
+
+
+@needs_otio
+def test_export_otio_rejects_invalid_cutlist_and_never_claims_roundtrip(tmp_path):
+    export, error = require("finish_ops", "export_otio"), require("errors", "ContractError")
+    bad = cutlist(tmp_path / "bad.json", clips=[{"name": "a", "media": "m.mp4", "media_frames": 10,
+                                                 "start_frame": 8, "frames": 5}])
+    with pytest.raises(error):
+        export(bad, tmp_path / "bad.otio")
+
+
+def test_export_otio_without_otio_python_is_an_environment_error(tmp_path):
+    export, error = require("finish_ops", "export_otio"), require("errors", "ContractError")
+    src = cutlist(tmp_path / "cuts.json")
+    with pytest.raises(error):
+        export(src, tmp_path / "x.otio", python=tmp_path / "no-such-python")

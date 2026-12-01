@@ -61,6 +61,8 @@ master-only 계약과 editable-project 계약은 다르다. 편집 프로젝트�
 
 CLI: `postproduction.py finish <project.json> <spec.json> [--attach <submission.json>]`. 프로젝트 안에서 연산 1개를 실행해 `OpResult`를 출력하고, `--attach`면 해당 `QualitySubmission`의 `finish_evidence`에 추가한다(상태 ledger는 건드리지 않음). `measure_quality`(SSIM·PSNR, libvmaf가 있으면 VMAF)와 `min_ssim`/`min_psnr`/`min_vmaf` 임계값을 spec에 줄 수 있다. 요청한 VMAF를 측정하지 못하면 unverified이므로 실패로 처리한다. 레터박스·크롭된 출력은 원본과 직접 비교할 수 없다.
 
+`export_otio`: 컷 리스트 JSON(`name`, `fps`, `clips[name, media, media_frames, start_frame, frames]`)을 실제 OpenTimelineIO로 `.otio`에 쓰고 다시 읽어 완전히 일치해야 성공한다. 단일 비디오 트랙의 source range만 다루며 이펙트·오디오·마커는 없다. 패키지가 Python 3.14라 OTIO wheel이 없으므로 별도 인터프리터(기본 `~/.local/share/postproduction-otio/bin/python`, `POSTPRODUCTION_OTIO_PYTHON`으로 변경)에서 `scripts/otio_bridge.py`를 실행한다. 없으면 environment 오류다.
+
 ## 6. 진행률
 
 각 branch별 서로 다른 분모를 별도로 표시한다: 수령 필수 입력, 필수 사건/대사 보존, 승인된 편집 work order, 분야별 작업·검수, 조건부 fix 해소, 실제 렌더, 최종 전구간 QA, 필수 납품물. 작업 성공/렌더 프레임률을 품질 완료율과 합치지 않는다.

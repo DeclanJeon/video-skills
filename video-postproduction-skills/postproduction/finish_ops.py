@@ -4,11 +4,14 @@ Evidence here is execution/technical fact for PG3/PG5; it never substitutes for 
 """
 from dataclasses import dataclass
 import hashlib
+import os
 from pathlib import Path
 import re
 import subprocess
 
-from pydantic import TypeAdapter
+from typing import Annotated, Self
+
+from pydantic import Field, TypeAdapter, model_validator
 
 from postproduction.common import ClockRate, Digest, Frozen, Nonempty
 from postproduction.edit_models import DeliveryProfile as EditProfile
@@ -283,3 +286,51 @@ def verify_quality(result: OpResult, *, min_ssim: float | None = None, min_psnr:
             raise ContractError("quality", f"{name} requested but not measured (unverified, not a pass)")
         if m[name] < floor:
             raise ContractError("quality", f"{name} {m[name]:.4f} below required {floor}")
+
+
+class Cut(Frozen):
+    name: Nonempty
+    media: Nonempty
+    media_frames: Annotated[int, Field(strict=True, gt=0)]
+    start_frame: Annotated[int, Field(strict=True, ge=0)]
+    frames: Annotated[int, Field(strict=True, gt=0)]
+
+    @model_validator(mode="after")
+    def inside_media(self) -> Self:
+        if self.start_frame + self.frames > self.media_frames:
+            raise ValueError("cut extends past its media")
+        return self
+
+
+class CutList(Frozen):
+    name: Nonempty
+    fps: Annotated[int, Field(strict=True, gt=0)]
+    clips: Annotated[tuple[Cut, ...], Field(min_length=1)]
+
+
+DEFAULT_OTIO_PYTHON = Path.home() / ".local/share/postproduction-otio/bin/python"
+_BRIDGE = Path(__file__).resolve().parents[1] / "scripts/otio_bridge.py"
+
+
+def export_otio(cutlist: Path, dst: Path, *, python: Path | None = None) -> OpResult:
+    """Write a single-video-track .otio with the real OpenTimelineIO, re-read it, and require an exact match.
+
+    OTIO runs in a separate interpreter (override with POSTPRODUCTION_OTIO_PYTHON or `python`) because the
+    package targets Python 3.14, which has no OTIO wheel. Source ranges only; no effects, audio or markers.
+    """
+    _require_file(cutlist)
+    try:
+        cuts = CutList.model_validate_json(cutlist.read_bytes())
+    except ValueError as exc:
+        raise ContractError("cutlist", f"invalid cut list: {exc}") from exc
+    interpreter = python or Path(os.environ.get("POSTPRODUCTION_OTIO_PYTHON", str(DEFAULT_OTIO_PYTHON)))
+    if not interpreter.is_file():
+        raise ContractError("environment", f"OpenTimelineIO interpreter missing: {interpreter}")
+    export_cmd = [str(interpreter), str(_BRIDGE), "export", str(cutlist), str(dst)]
+    _ = _run(export_cmd)
+    again = CutList.model_validate_json(_run([str(interpreter), str(_BRIDGE), "read", str(dst)]).stdout)
+    if again != cuts:
+        raise ContractError("roundtrip", "re-imported .otio differs from the exported cut list")
+    return _result("export_otio", cutlist, dst, export_cmd,
+                   {"clips": float(len(cuts.clips)), "total_frames": float(sum(c.frames for c in cuts.clips)),
+                    "roundtrip_equal": 1.0})

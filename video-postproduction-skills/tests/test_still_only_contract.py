@@ -53,12 +53,7 @@ def test_postproduction_entry_connects_still_only_and_preserves_package_contract
     assert "references/still-only-assembly.md" in entry_text
     assert "still-only" in entry_text
 
-    # 병합 시점의 main 기준: 역할은 9개(`caption-direction` 포함)이고,
-    # 아래 2건은 T11 이식 이전부터 존재하던 runtime schema drift다(별도 티켓, 이번 범위 아님).
-    KNOWN_PREEXISTING = (
-        "runtime schema drift: post-state.schema.json",
-        "runtime schema drift: intake-revision.schema.json",
-    )
+    # 역할은 9개(`caption-direction` 포함). 스키마 drift는 2026-12-01 재생성으로 해소됐다.
     result = require("package_checks", "check_package")(ROOT)
     assert result.roles == 9
-    assert not set(result.issues) - set(KNOWN_PREEXISTING), result.issues
+    assert result.ok, result.issues

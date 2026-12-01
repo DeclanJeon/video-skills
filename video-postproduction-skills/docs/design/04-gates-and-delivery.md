@@ -55,7 +55,7 @@ master-only 계약과 editable-project 계약은 다르다. 편집 프로젝트�
 
 ## 5-1. 실행 도구와 증거 (`postproduction/finish_ops.py`)
 
-`apply_lut`, `normalize_loudness`, `clean_dialogue`, `interpolate_fps`, `encode_delivery`는 입·출력 sha256, 명령 snapshot, 측정값을 가진 `OpResult`를 남긴다. 이는 `QualitySubmission.finish_evidence`(선택, 기본 빈 튜플)에 첨부하는 감사 증거이며 PG3/PG5 판정 자체를 바꾸지 않는다.
+`apply_lut`, `normalize_loudness`, `clean_dialogue`, `interpolate_fps`, `encode_delivery`는 입·출력 sha256, 명령 snapshot, 측정값을 가진 `OpResult`를 남긴다. 이는 `QualitySubmission.finish_evidence`(선택, 기본 빈 튜플)에 첨부한다. `finish_evidence.evidence_status`가 계보(입력이 현재 source/artifact이거나 앞선 op의 출력)와 기록된 측정값(음량 ±1 LU·TP 한도, OTIO 왕복 일치, 품질 측정의 임계값 검증 여부)을 판정한다. 색·음향 등 분야 op는 PG3에, encode/quality/OTIO는 PG5에 결합된다. 증거는 게이트를 **낮출 수만 있고 올리지 못한다**. 없으면 판정은 그대로다.
 
 정본 프로파일은 승인된 `edit_models.DeliveryProfile`이다. `07-delivery-profiles.md`의 `PROFILES`는 인코딩 레시피이고, `to_edit_profile(profile, fps=, channels=, tolerance_lu=)`로 *초안*만 만든다(fps·채널·허용오차는 사람이 정한다; 고정 크기 없는 프리셋은 거부). 최종 파일 검증은 기존 PG5(`verify_encoding`·`measure_loudness`)가 맡고, `has_faststart`만 별도 헬퍼다. 키프레임·비트레이트 상한은 측정하지 않으므로 unverified다. 시청·청취(PG4/PG6)는 대체하지 않는다.
 

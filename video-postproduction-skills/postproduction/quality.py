@@ -18,6 +18,7 @@ from postproduction.files import read_model
 from postproduction.finishing_models import FinishingPlan
 from postproduction.materialization import verify_artifact_current
 from postproduction.loudness import measure_loudness, verify_loudness
+from postproduction.finish_evidence import combine, evidence_status, for_gate
 from postproduction.loudness_models import LoudnessMeasurement
 from postproduction.media import probe_video
 from postproduction.probe_models import Projection
@@ -75,7 +76,10 @@ def evaluate_submission(state: PostState, report: QualitySubmission, project: Pa
     except (ContractError,OSError,ValidationError):
         add("PG1",QualityVerdict.FAIL,"current canonical edit map is invalid",True)
     add("PG2",check_status(report,("picture",),root),"final-picture reported acting/event/order/pacing scope")
-    add("PG3",check_status(report,("composite","color","sound","captions"),root),"final combined field results reported, not metadata-only PASS")
+    known = frozenset({*(s.asset.sha256 for s in state.intake.sources),*(a.pin.sha256 for a in state.artifacts)})
+    pg3 = combine(check_status(report,("composite","color","sound","captions"),root),
+                  evidence_status(for_gate(report.finish_evidence,"PG3"),known))
+    add("PG3",pg3,"final combined field results reported, not metadata-only PASS; attached finish evidence can only lower it")
     add("PG4",playback_status(report,(frames,samples),root),"whole exact final file reported playback/listening, not contact sheet or earlier preview")
     loudness: LoudnessMeasurement | None = None
     audio_required = True
@@ -96,7 +100,8 @@ def evaluate_submission(state: PostState, report: QualitySubmission, project: Pa
         if profile.loudness is not None and audio_required:
             loudness = measure_loudness(root,artifact.pin)
             verify_loudness(loudness,profile.loudness)
-        add("PG5",QualityVerdict.PASS,"actual final decode/current lineage and explicitly requested loudness policy",True)
+        pg5 = combine(QualityVerdict.PASS,evidence_status(for_gate(report.finish_evidence,"PG5"),known))
+        add("PG5",pg5,"actual final decode/current lineage, requested loudness policy and attached delivery evidence",True)
     except (ContractError,OSError,ValidationError):
         add("PG5",QualityVerdict.FAIL,"actual master/source/native proof or final technical validation failed",True)
     covered = coverage_count(report,timeline,root)

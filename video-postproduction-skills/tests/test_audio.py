@@ -147,3 +147,15 @@ def test_extract_native_audio_dx_fx_and_decode_ogg_mjpeg_to_48k_stereo(tmp_path)
     assert require("audio", "verify_stem")(tmp_path, derived_stem).sample_count == mp3_facts.sample_count
     with pytest.raises(require("errors", "ContractError")):
         require("audio", "verify_stem")(tmp_path, derived_stem.model_copy(update={"source_stem_pin": None}))
+
+
+@pytest.mark.parametrize("seconds,rate", [(1, 24), (2, 24), (2, 30)])
+def test_extract_native_audio_is_trimmed_or_padded_to_exact_picture_length(tmp_path, seconds, rate):
+    import subprocess
+    video = tmp_path / "clip.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=red:s=160x90:r={rate}:d={seconds}",
+                    "-f", "lavfi", "-i", f"sine=frequency=440:sample_rate=48000:duration={seconds}",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(video)],
+                   check=True, capture_output=True, timeout=30)
+    facts = require("audio", "extract_native_audio")(video, tmp_path / "dx.wav")
+    assert facts.sample_count == seconds * 48000

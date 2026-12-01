@@ -44,6 +44,7 @@ master-only와 editable은 다른 계약이다. editable은 실제 source/native
 python3 scripts/check_package.py --json
 python3 scripts/check_acceptance.py --snapshot > qa/implementation/current-test-scope.json
 python3 -m pytest -q --junitxml=qa/implementation/current-test-results.xml
+# 개발 중 빠른 루프(약 2.5분, 실제 Craft/ffmpeg 무거운 모듈 제외): python3 -m pytest -m "not native" -q
 basedpyright postproduction
 python3 scripts/check_acceptance.py --json
 ```

@@ -9,7 +9,8 @@ from typing import Annotated, Literal
 import typer
 
 from postproduction.cli_support import emit, input_model
-from postproduction.common import Frozen, Nonempty
+from postproduction.color import probe_color
+from postproduction.common import Frozen, Nonempty, Pin
 from postproduction.errors import ContractError
 from postproduction.files import confined_path
 from postproduction.finish_ops import (
@@ -38,7 +39,11 @@ def _run_op(root: Path, value: FinishSpec) -> OpResult:
     if value.op == "measure_quality":
         result = measure_quality(src, dst)  # output names the existing encoded file under test
         verify_quality(result, min_ssim=value.min_ssim, min_psnr=value.min_psnr, min_vmaf=value.min_vmaf)
-        return result
+        floors = {f"min_{k}": v for k, v in (("ssim", value.min_ssim), ("psnr", value.min_psnr),
+                                             ("vmaf", value.min_vmaf)) if v is not None}
+        if not floors:
+            return result
+        return result.model_copy(update={"measurements": {**result.measurements, **floors, "verified": 1.0}})
     if dst.exists():
         raise ContractError("output", "refusing to overwrite an existing file; choose a new output path")
     if not dst.parent.is_dir():
@@ -83,5 +88,11 @@ def finish(project: Path, spec: Path,
     emit(result)
 
 
+def color_probe(project: Path, pin_file: Path) -> None:
+    root = project.absolute().parent
+    emit(probe_color(root, input_model(pin_file, root, Pin)))
+
+
 def register(app: typer.Typer) -> None:
     _ = app.command("finish")(finish)
+    _ = app.command("color-probe")(color_probe)

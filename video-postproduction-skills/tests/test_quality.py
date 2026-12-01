@@ -134,3 +134,17 @@ def test_picture_trim_blocks_splitting_protected_speech_range(tmp_path):
     ]
     with pytest.raises(require("errors", "ContractError"), match="speech"):
         require("timeline", "build_timeline")(intake, proposal_cls.model_validate_json(json.dumps({"branch": "main", "cuts": split_cuts})))
+
+
+@pytest.mark.parametrize("measured,gate,expected",[
+    ({"output_i":-14.1,"output_tp":-1.2,"target_i":-14.0,"target_tp":-1.0},"PG3","pass"),
+    ({"output_i":-20.0,"output_tp":-1.2,"target_i":-14.0,"target_tp":-1.0},"PG3","fail"),
+])
+def test_quality_when_attached_finish_evidence_lowers_but_never_raises_gate(actual,measured,gate,expected):
+    store,artifact=actual
+    source=store.read_recorded().intake.sources[0].asset.sha256
+    ev=require("finish_ops","OpResult")(op="normalize_loudness",input_sha256=source,output_sha256="e"*64,
+                                        command=("ffmpeg",),measurements=measured)
+    report=submission(store,artifact,id="EV-"+expected).model_copy(update={"finish_evidence":(ev,)})
+    result=require("quality","evaluate_submission")(store.read_recorded(),report,store.path)
+    assert next(g for g in result.gates if g.id==gate).status==expected

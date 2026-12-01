@@ -1,0 +1,180 @@
+"""`finish` runs one finishing operation inside the project root and prints its OpResult.
+
+It never mutates project state: the printed evidence is pasted into QualitySubmission.finish_evidence
+and reaches the ledger only through the normal `review` command.
+"""
+from pathlib import Path
+from typing import Annotated, Literal
+
+from pydantic import RootModel
+import typer
+
+from postproduction.cli_support import emit, input_model
+from postproduction.color import probe_color
+from postproduction.common import Frozen, Nonempty, Pin
+from postproduction.errors import ContractError
+from postproduction.files import confined_path
+from postproduction.finish_ops import (
+    PROFILES, OpResult, TrimReport, apply_lut, clean_dialogue, conform_clip, crossfade_join, dialogue_chain,
+    encode_delivery, export_otio, retime_clip, room_tone_fill, suggest_trims, verify_stem_sum, interpolate_fps, measure_quality,
+    normalize_loudness, verify_quality,
+)
+from postproduction.caption_master import caption_master
+from postproduction.color_ops import color_qa, shot_match
+from postproduction.quality_models import QualitySubmission
+from postproduction.subtitles import SubCue
+
+
+class _Cues(RootModel[tuple[SubCue, ...]]):
+    pass
+
+
+class FinishSpec(Frozen):
+    op: Literal["apply_lut", "normalize_loudness", "clean_dialogue", "interpolate_fps", "encode_delivery", "measure_quality", "export_otio",
+                "dialogue_chain", "room_tone_fill", "verify_stem_sum", "conform_clip", "retime_clip",
+                "crossfade_join", "suggest_trims", "shot_match", "color_qa", "caption_master"]
+    source: Nonempty
+    output: Nonempty
+    lut: Nonempty | None = None
+    profile: Nonempty | None = None
+    fps: int | None = None
+    target_lufs: float = -14.0
+    true_peak: float = -1.0
+    min_ssim: float | None = None
+    min_psnr: float | None = None
+    min_vmaf: float | None = None
+    tone: Nonempty | None = None
+    gaps: tuple[tuple[float, float], ...] = ()
+    stems: tuple[Nonempty, ...] = ()
+    second: Nonempty | None = None
+    width: int | None = None
+    height: int | None = None
+    speed_percent: float | None = None
+    interpolation: Literal["blend", "mci", "none"] = "blend"
+    overlap_frames: int = 0
+    audio_lead_frames: int = 0
+    clips: tuple[Nonempty, ...] = ()
+    max_delta_e: float = 8.0
+    max_clip_pct: float = 5.0
+    cues: Nonempty | None = None
+    sidecar: Literal["srt", "vtt"] = "srt"
+    burn: bool = False
+
+
+def _run_op(root: Path, value: FinishSpec) -> OpResult:
+    src, dst = confined_path(root, value.source), confined_path(root, value.output)
+    if value.op == "measure_quality":
+        result = measure_quality(src, dst)  # output names the existing encoded file under test
+        verify_quality(result, min_ssim=value.min_ssim, min_psnr=value.min_psnr, min_vmaf=value.min_vmaf)
+        floors = {f"min_{k}": v for k, v in (("ssim", value.min_ssim), ("psnr", value.min_psnr),
+                                             ("vmaf", value.min_vmaf)) if v is not None}
+        if not floors:
+            return result
+        return result.model_copy(update={"measurements": {**result.measurements, **floors, "verified": 1.0}})
+    if value.op == "verify_stem_sum":  # output names the existing mix under test
+        return verify_stem_sum(tuple(confined_path(root, s) for s in value.stems), dst)
+    if dst.exists():
+        raise ContractError("output", "refusing to overwrite an existing file; choose a new output path")
+    if not dst.parent.is_dir():
+        raise ContractError("output", "output directory must already exist inside the project")
+    match value.op:
+        case "apply_lut":
+            if value.lut is None:
+                raise ContractError("spec", "apply_lut requires lut")
+            return apply_lut(src, confined_path(root, value.lut), dst)
+        case "normalize_loudness":
+            return normalize_loudness(src, dst, target_lufs=value.target_lufs, true_peak=value.true_peak)
+        case "clean_dialogue":
+            return clean_dialogue(src, dst)
+        case "interpolate_fps":
+            if value.fps is None:
+                raise ContractError("spec", "interpolate_fps requires fps")
+            return interpolate_fps(src, dst, fps=value.fps)
+        case "export_otio":
+            return export_otio(src, dst)
+        case "dialogue_chain":
+            return dialogue_chain(src, dst, target_lufs=value.target_lufs, true_peak=value.true_peak)
+        case "room_tone_fill":
+            if value.tone is None:
+                raise ContractError("spec", "room_tone_fill requires tone and gaps")
+            return room_tone_fill(src, confined_path(root, value.tone), dst, gaps=value.gaps)
+        case "conform_clip":
+            if value.width is None or value.height is None or value.fps is None:
+                raise ContractError("spec", "conform_clip requires width, height and fps")
+            return conform_clip(src, dst, width=value.width, height=value.height, fps=value.fps)
+        case "retime_clip":
+            if value.speed_percent is None or value.fps is None:
+                raise ContractError("spec", "retime_clip requires speed_percent and fps")
+            return retime_clip(src, dst, speed_percent=value.speed_percent, fps=value.fps,
+                               interpolation=value.interpolation)
+        case "crossfade_join":
+            if value.second is None or value.fps is None:
+                raise ContractError("spec", "crossfade_join requires second and fps")
+            return crossfade_join(src, confined_path(root, value.second), dst, overlap_frames=value.overlap_frames,
+                                  fps=value.fps, audio_lead_frames=value.audio_lead_frames)
+        case "shot_match":
+            if value.second is None or value.lut is None:
+                raise ContractError("spec", "shot_match requires second (reference) and lut (new .cube path)")
+            cube = confined_path(root, value.lut)
+            if cube.exists():
+                raise ContractError("output", "refusing to overwrite an existing LUT")
+            return shot_match(confined_path(root, value.second), src, dst, cube)
+        case "caption_master":
+            if value.cues is None or value.fps is None:
+                raise ContractError("spec", "caption_master requires cues (JSON list) and fps")
+            cues = _Cues.model_validate_json(confined_path(root, value.cues).read_bytes()).root
+            report = caption_master(src, cues, dst, fps=value.fps, sidecar=value.sidecar, burn=value.burn)
+            return OpResult(op="caption_master", input_sha256=report.input_sha256,
+                            output_sha256=report.output_sha256, command=report.command,
+                            measurements=report.measurements)
+        case "suggest_trims" | "color_qa":
+            raise ContractError("spec", f"{value.op} returns a report, not an OpResult")
+        case "encode_delivery":
+            profile = PROFILES.get(value.profile or "")
+            if profile is None:
+                raise ContractError("spec", f"unknown profile; choose one of {sorted(PROFILES)}")
+            return encode_delivery(src, dst, profile)
+
+
+def _attach(root: Path, submission: Path, result: OpResult) -> None:
+    path = confined_path(root, submission.as_posix())
+    current = QualitySubmission.model_validate_json(path.read_bytes())
+    updated = current.model_copy(update={"finish_evidence": (*current.finish_evidence, result)})
+    temp = path.with_suffix(path.suffix + ".tmp")
+    _ = temp.write_text(QualitySubmission.model_validate(updated.model_dump()).model_dump_json(indent=2, by_alias=True))
+    _ = temp.replace(path)
+
+
+def finish(project: Path, spec: Path,
+           attach: Annotated[Path | None, typer.Option(help="QualitySubmission JSON (project-relative) to append the evidence to")] = None) -> None:
+    root = project.absolute().parent
+    value = input_model(spec, root, FinishSpec)
+    if value.op == "color_qa":
+        if attach is not None or len(value.clips) < 1:
+            raise ContractError("spec", "color_qa needs clips and returns a report only (no --attach)")
+        qa = color_qa(tuple(confined_path(root, c) for c in value.clips), max_delta_e=value.max_delta_e,
+                      max_clip_pct=value.max_clip_pct)
+        emit(qa)
+        if not qa.ok:
+            raise ContractError("color", f"{len(qa.issues)} color QA issue(s)")
+        return
+    if value.op == "suggest_trims":
+        if attach is not None or value.fps is None:
+            raise ContractError("spec", "suggest_trims needs fps and returns proposals only (no --attach)")
+        report: TrimReport = suggest_trims(confined_path(root, value.source), fps=value.fps)
+        emit(report)
+        return
+    result = _run_op(root, value)
+    if attach is not None:
+        _attach(root, attach, result)
+    emit(result)
+
+
+def color_probe(project: Path, pin_file: Path) -> None:
+    root = project.absolute().parent
+    emit(probe_color(root, input_model(pin_file, root, Pin)))
+
+
+def register(app: typer.Typer) -> None:
+    _ = app.command("finish")(finish)
+    _ = app.command("color-probe")(color_probe)

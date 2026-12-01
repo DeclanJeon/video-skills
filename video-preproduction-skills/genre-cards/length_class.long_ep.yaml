@@ -1,0 +1,30 @@
+card_id: GDC-length_class.long_ep
+facet:
+  axis: length_class
+  value: long_ep
+version: 1
+status: seed
+summary: 75분 이하 회차 — 막 구조와 재훅
+emphasis:
+- story-writer
+directives:
+- id: GDC-length_class.long_ep.D01
+  dept: story-writer
+  phase: P1
+  key: structure.rehook
+  strength: should
+  rule: 막 사이마다 재훅(질문·반전)을 두고 중간 전환을 약 40~50% 지점에 둔다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-length_class.long_ep.D02
+  dept: story-writer
+  phase: P1
+  key: structure.subplot
+  strength: may
+  rule: B플롯 1개로 감정 완급을 만든다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

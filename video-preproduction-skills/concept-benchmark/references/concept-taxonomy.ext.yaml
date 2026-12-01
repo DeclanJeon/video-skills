@@ -1,0 +1,318 @@
+version: 2.0.0-draft
+_note: '확장 계층. 기존 분류(concept-taxonomy.yaml)에 병합해 사용(scripts/taxonomy_v2.py). 근거: DES-19, docs/research/2026-12-01-genre-web-survey.md'
+selection_order_append:
+- medium_family
+- platform
+- length_class
+- episode_structure
+- style_era
+- audience_rating
+- target_orientation
+- anim_style
+- locale
+new_axes:
+- id: medium_family
+  select: one
+  required: true
+  groups:
+  - id: medium
+    items:
+    - id: live_action
+    - id: anim_2d
+    - id: anim_3d
+    - id: comic
+    - id: animatic
+    - id: stills
+    - id: mixed
+- id: platform
+  select: one
+  required: true
+  groups:
+  - id: platform
+    items:
+    - id: youtube_longform
+    - id: youtube_shorts
+    - id: ig_reels
+    - id: tiktok
+    - id: naver_clip
+    - id: x_video
+    - id: ott_series_style
+    - id: festival_short
+    - id: none
+- id: length_class
+  select: one
+  required: false
+  derived_from: duration|duration_custom_s
+  bounds_s:
+    clip: 20
+    micro_ep: 180
+    short_ep: 900
+    mid_ep: 2100
+    long_ep: 4500
+    feature: null
+  groups:
+  - id: length
+    items:
+    - id: clip
+    - id: micro_ep
+    - id: short_ep
+    - id: mid_ep
+    - id: long_ep
+    - id: feature
+- id: episode_structure
+  select: one
+  required: false
+  groups:
+  - id: episode
+    items:
+    - id: single
+    - id: serial_episode
+    - id: compilation
+    - id: anthology
+- id: style_era
+  select: one
+  required: false
+  groups:
+  - id: style_era
+    items:
+    - id: y1970s_look
+    - id: y1980s_look
+    - id: y1990s_kdrama_look
+    - id: y1990s_jdrama_look
+    - id: y1990s_us_tv_look
+    - id: y2000s_kdrama_look
+    - id: y2000s_jdrama_look
+    - id: y2000s_us_tv_look
+    - id: y2010s_kdrama_look
+    - id: y2k_web_look
+    - id: modern_ott_look
+    - id: silent_film_look
+    - id: technicolor_look
+- id: audience_rating
+  select: one
+  required: false
+  groups:
+  - id: rating
+    items:
+    - id: all
+    - id: teen
+    - id: mature
+- id: target_orientation
+  select: one
+  required: false
+  groups:
+  - id: orientation
+    items:
+    - id: male_oriented
+    - id: female_oriented
+    - id: mixed
+- id: anim_style
+  select: one
+  required: false
+  groups:
+  - id: anim_style
+    items:
+    - id: shonen_action
+    - id: shojo_romance
+    - id: iyashikei_soft
+    - id: hand_painted_pastoral
+    - id: stylized_family_3d
+    - id: cel_shaded_3d
+    - id: chibi_sd
+    - id: noir_graphic
+    - id: korean_webtoon_digital
+    - id: manga_screentone
+    - id: claymation_look
+    - id: paper_cut_look
+    - id: pixel_art
+    - id: painted_25d
+    - id: classic_2d_feature
+    - id: anthropomorphic_3d
+    - id: painterly_3d
+    - id: glossy_cgi_xianxia
+    - id: noir_3d
+- id: locale
+  select: one
+  required: false
+  groups:
+  - id: locale
+    items:
+    - id: ko
+    - id: en
+    - id: ja
+    - id: zh
+    - id: es
+    - id: other
+add_items:
+- axis: format
+  group: drama_film
+  items:
+  - id: ai_drama_series
+  - id: feature_film
+  - id: anime_episode
+  - id: webtoon_video
+  - id: trailer_teaser
+  - id: fan_film
+- axis: culture_style
+  group: world_other
+  items:
+  - id: kr_web_drama
+  - id: jp_asadora
+  - id: jp_late_night
+  - id: us_prestige
+  - id: us_procedural
+  - id: uk_period
+  - id: cn_palace
+  - id: cn_ceo_microdrama
+  - id: tw_idol_drama
+  - id: th_lakorn
+  - id: in_serial
+  - id: jp_drama
+  - id: us_tv_drama
+  - id: cn_drama
+- axis: genre
+  group: ext2
+  items:
+  - id: crime
+  - id: adventure
+  - id: historical
+  - id: war
+  - id: sports
+  - id: music_genre
+  - id: family
+  - id: coming_of_age
+  - id: slice_of_life
+  - id: western
+  - id: martial_arts
+  - id: medical
+  - id: legal
+  - id: political
+  - id: supernatural
+  - id: psychological
+  - id: musical
+- axis: subgenre
+  group: webnovel_ai_tropes
+  items:
+  - id: ceo_romance
+  - id: hidden_identity
+  - id: secret_heir
+  - id: son_in_law_revenge
+  - id: war_god_returns
+  - id: revenge_betrayal
+  - id: regression
+  - id: rebirth_revenge
+  - id: transmigration
+  - id: villainess
+  - id: secret_baby
+  - id: divorce_regret
+  - id: cinderella
+  - id: makeover_swan
+  - id: sweet_romance
+  - id: second_chance
+  - id: enemies_to_lovers
+  - id: office_romance
+  - id: campus_romance
+  - id: idol_romance
+  - id: werewolf_alpha
+  - id: vampire_romance
+  - id: mafia_romance
+  - id: palace_intrigue
+  - id: system_game
+  - id: apocalypse_survival
+  - id: death_game
+  - id: body_swap
+  - id: school_bully_revenge
+  - id: inheritance_war
+  - id: courtroom_reversal
+  - id: medical_genius
+  - id: chef_cooking
+  - id: urban_legend_horror
+  - id: found_footage_horror
+  - id: true_crime_style
+  - id: heist
+  - id: underdog_sports
+  - id: what_if_history
+  - id: hunter_raid
+  - id: constellation
+  - id: kr_isekai
+  - id: game_possession
+  - id: book_possession
+  - id: alt_history_trope
+  - id: noble_house
+  - id: corporate
+  - id: entertainment_industry
+  - id: streamer
+  - id: sports_fantasy
+  - id: returnee
+  - id: heavenly_demon
+  - id: delinquent_heir
+  - id: genius
+  - id: academy_trope
+  - id: dungeon
+  - id: fusion_martial
+  - id: female_lead_modern_fantasy
+  - id: villainess_possession
+  - id: historical_romance
+  - id: contemporary_romance
+  - id: male_lead_centric
+  - id: angst
+  - id: regret
+  - id: parenting
+  - id: baby_lead
+  - id: gender_swap
+  - id: occult
+  - id: quarantine_fiction
+  - id: espionage_mercenary
+  - id: hero
+  - id: magical_girl
+  - id: noir_neo_noir
+  - id: gangster_mafia
+  - id: police_procedural
+  - id: vigilante
+  - id: gothic
+  - id: fairy_tale
+  - id: magic_realism
+  - id: science_fantasy
+  - id: paranormal_romance
+  - id: period_romance
+  - id: romantic_thriller
+  - id: soap_opera
+  - id: mystery_box
+  - id: social_thriller
+  - id: political_thriller
+  - id: psychological_thriller
+  - id: techno_thriller
+  - id: superhero
+  - id: spy
+  - id: swashbuckler
+  - id: comedy_horror
+  - id: zom_com
+  - id: dramedy
+- axis: production_method
+  group: method_ext2
+  items:
+  - id: cutout_anim
+  - id: rotoscope
+  - id: pixel_art_method
+  - id: claymation_method
+  - id: paper_cut_method
+- axis: hook
+  group: hook_ext
+  items:
+  - id: in_media_res
+  - id: pov_address
+  - id: before_after
+  - id: sound_hook
+  - id: text_promise
+  - id: face_first_emotion
+  - id: cliffhanger_recall
+  - id: spectacle_hook
+  - id: status_reversal_hook
+- axis: visual_aesthetic
+  group: aesthetic_ext2
+  items:
+  - id: dark_academia
+  - id: liminal_space
+  - id: candlelit_gothic
+  - id: pastel_romcom
+  - id: neon_noir

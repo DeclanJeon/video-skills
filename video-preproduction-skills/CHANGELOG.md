@@ -1,5 +1,22 @@
 # 변경 기록
 
+## 2026-12-02 — 장르 지시 QA·커버리지 보강
+
+- 결함: ① `lint`가 깨진 납품 양식·입력 파일에서 예외로 죽던 것을 `malformed_dlv`/종료 코드 2로 처리. ② 판정이 `platform`을 한 값만 받아 "쇼츠 + 틱톡" 동시 언급 시 틱톡 규칙이 조용히 사라지던 것을 두 값 모두 적용하고 가정 한 줄로 알리도록 수정. ③ `먹방`이 드라마로 분류되던 것을 비드라마 기록형(`vlog`)으로 보정(전용 값이 없어 가장 가까운 값).
+- 커버리지: 18개 요청 × 9개 부서에서 지시 0개인 칸이 97 → 51. `video-prompt-engineer`는 전부 0이었다가 전부 도달. 카드 46 → 57장, 지시 212 → 265개(모두 `confidence: I`·`should`, 관행 기반). 남은 공백의 다수는 해당 없는 조합(예: 광고의 의상).
+- 검수 큐: `genre-cards/review/hard-queue.md`(must/never 21건)와 `decisions.proposed.yaml`(추천안, reviewer 공란이라 apply 거부). 승인은 사람이 한다.
+- 한계: 새 카드 내용은 검수 전 관행이며 효과를 측정하지 않았다.
+
+## 2026-12-01 — 장르 인식 오케스트레이션(DES-18~21, 25~27)
+
+- 관측된 공백: 오케스트레이터가 요청의 장르·매체·플랫폼·길이를 판정하지 않고 모든 영상을 같은 단계표로 처리했다. `concept_check`의 18축 분류·14개 규칙 팩은 BRF 검사기로만 쓰였고 어느 부서도 `direction_rules`를 읽지 않았다.
+- 분류: `concept-taxonomy.yaml`·`concept-rules.yaml`을 정본 YAML로 분리(내장 기본값과 동치 테스트), 확장 계층 `*.ext.yaml`(새 축 9·값 146·호환 규칙 12)과 `taxonomy_v2.py`.
+- 판정: `scripts/genre_profile.py`(별칭 사전 266값/792별칭, 패턴, 모호성 게이트: 경로가 갈릴 때만 질문 1개). 골든 65건·홀드아웃 20건(18/20).
+- 연결: 루트 `SKILL.md` S0, 감독 P0 단계, 콜시트 `genre_profile`·`medium_gap`, 납품 `genre_pin`·`genre_conformance`, 18개 부서 `입력`·`자체 점검` 1문장, `production-qa` QA2 `lint`. `scripts/genre_dir.py build/lint`.
+- 지시: `genre-cards/`(46장·212지시), `gdk_build/query/import_packs/review`. `must/never`는 관측(O)·플랫폼 사실·제작 필연·사람 검수 중 하나가 있어야 한다. 카드 내용은 대부분 관행 기반이며 사람 검수 전이다.
+- 계약: `25-motion-comic`·`26-anim-2d`·`27-anim-3d`(모두 `draft`, 실행 도구 없음).
+- 한계: 판정 정확도는 골든 기준이 아니라 홀드아웃 90%가 일반화 추정치다. 코퍼스 분석(`genre-kb/`, `docs/research/`)에서 확정된 새 연출 규칙은 없다. 기존 `test_leak_scan.py::test_real_tree_is_clean` 1건은 이 작업과 무관하게 실패한다(`scripts/validate_project.py` 검출).
+
 ## 2026-11-30 — 연재 서사 계약(DES-17)과 serial_lint
 
 - 관측된 실패: 2026-11-30 제작한 연재 만화 5편·30화는 화풍·연속성·연출 검수를 통과했으나 "다음 화를 볼 이유"가 없었다. 원인은 제작 품질이 아니라 계약 공백이었다 — QA1 `R1`은 작품 첫 3초만 판정하고, `SYN`에 `stakes`/`antagonist` 필드가 없고, `PLT`에 질문·정보 공개 비트 타입이 없고, `DES-15`가 리듬·카메라 계약이라 정서 홀드로 수렴하며, `01 §6 직행 표`가 대본 없이 패널 생성으로 직행할 수 있었다.

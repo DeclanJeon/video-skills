@@ -1,0 +1,31 @@
+card_id: GDC-target_orientation.male_oriented
+facet:
+  axis: target_orientation
+  value: male_oriented
+version: 1
+status: seed
+summary: 남성향
+emphasis:
+- story-writer
+- vfx-supervisor
+directives:
+- id: GDC-target_orientation.male_oriented.D01
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 능력 성장과 성취 순간(사이다 비트)을 회차마다 한 번씩 확실히 보여 준다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-target_orientation.male_oriented.D02
+  dept: vfx-supervisor
+  phase: P3
+  key: vfx.fx_use
+  strength: should
+  rule: 능력 발현은 짧고 선명한 시각 효과로 처리해 쾌감을 만든다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

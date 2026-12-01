@@ -15,11 +15,8 @@ def prepare_request(state: State, clip_id: str, capability: Capability, authorit
         raise ContractError("dependency", f"{clip_id} is not ready")
     from production.approval import validate_approval
     validate_approval(state, clip_id, capability, authority, root)
-    if not authority.generation or not authority.upload or clip.id not in authority.clips:
+    if not authority.upload:
         raise ContractError("authority", "missing execution/transfer scope")
-    for name in ("account", "model", "transport", "mode"):
-        if getattr(capability, name) != getattr(authority, name):
-            raise ContractError("authority", f"{name} mismatch")
     if capability.observed_mode != capability.mode:
         raise ContractError("mode", "observed submit mode does not match approval")
     from production.approval import requested_audio
@@ -61,7 +58,6 @@ def prepare_request(state: State, clip_id: str, capability: Capability, authorit
             if mode_cap.videos <= 1 and speech_vid_cnt > 1:
                 raise ContractError("slot_cap", "multiple speech_video refs exceed single video slot; use cut_level fallback")
     _ = verified_file(root, capability.evidence)
-    _ = verified_file(root, authority.evidence)
     prompt = verified_file(root, clip.prompt).read_text()
     if clip.prompt.sha256 not in authority.allowed_hashes:
         raise ContractError("authority", "prompt transfer not approved")

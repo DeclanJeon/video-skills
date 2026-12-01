@@ -1,0 +1,40 @@
+card_id: GDC-format.vlog
+facet:
+  axis: format
+  value: vlog
+version: 1
+status: seed
+summary: 브이로그·일상 기록 — 1인칭 시점과 날것의 질감
+emphasis:
+- cinematographer
+- film-editor
+- story-writer
+directives:
+- id: GDC-format.vlog.D01
+  dept: cinematographer
+  phase: P3
+  key: camera.coverage
+  strength: should
+  rule: 인물 시점의 손 쥔 듯한 시점 샷과 사물 디테일 샷(손·음식·장소)을 섞는다.
+  confidence: I
+  evidence: &id001
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-format.vlog.D02
+  dept: film-editor
+  phase: P7
+  key: edit.cut_rhythm
+  strength: should
+  rule: 같은 행동은 점프 컷으로 줄이고 장소 이동마다 장소를 보여 주는 컷을 넣는다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: medium
+- id: GDC-format.vlog.D03
+  dept: story-writer
+  phase: P1
+  key: hook.first_second
+  strength: should
+  rule: 첫 장면에 오늘의 목적이나 결과물을 먼저 보여 준다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: medium

@@ -4,6 +4,8 @@
 - 총괄: [장르 인식 오케스트레이션 설계](../../../docs/superpowers/specs/2026-12-01-genre-aware-orchestration-design.md)
 - 정본 범위: 장르 연출 카드(`GDC`) 양식, 지식베이스(`GDK`) 구조·빌드, 장르 지시 검색(GDR) 알고리즘, 지시 묶음(`DIR`) 양식, 평가·버전 관리. 프로필은 [DES-18](18-genre-profile-and-routing.md), 근거 생산은 [DES-21](21-genre-reference-corpus-pipeline.md).
 
+> **구현 현황(2026-12-01)**: 카드 46장(수동 32 + 규칙 팩 이관 14, 지시 212개), `gdk_build.py`(검증·kb_version), `gdk_query.py`(§4 알고리즘: 패싯·층 우선순위·강한 지시 보호·예산 패킹·결정성), `gdk_import_packs.py`, `gdk_review.py`(사람 검수). **밀집 재순위(§4.8)·BM25 씬 질의는 미구현**(씬 질의 없이 부서·단계 질의만). 카드 내용은 대부분 관행 기반(`I`)이며 사람 검수 전이다. 코퍼스 분석(웨이브 1)에서 확정된 새 연출 규칙은 없다.
+
 ## 1. 왜 이 검색 방식인가
 
 질의가 자유 문장이 아니라 **구조화된 `GPR`**(축 = 값)이고, 지식도 **축 값에 붙은 지시**다. 그래서 핵심 검색은 "의미가 비슷한 문단 찾기"가 아니라 "이 프로필에 해당하는 카드의, 이 부서·이 단계 지시를, 우선순위대로, 예산 안에서 고르기"다.
@@ -48,8 +50,8 @@ directives:
     strength: should
     rule: "회귀 전/후 같은 구도 매치 컷으로 사건의 갈림을 보인다."
     params: {match_cut_count_per_ep: {band: [1, 3], n: 9}}
-    applies_when: {length_class: [short, mid, long, feature]}
-    fallback: "micro 길이면 매치 컷 1회 대신 동일 대사 반복 자막으로 대체"
+    applies_when: {length_class: [short_ep, mid_ep, long_ep, feature]}
+    fallback: "clip·micro_ep 길이면 매치 컷 1회 대신 동일 대사 반복 자막으로 대체"
     evidence: [EV-rg-0012, EV-rg-0031]
     confidence: O                # O | I | U
     cliche_risk: medium
@@ -63,10 +65,10 @@ directives:
     evidence: [EV-rg-0040]
     confidence: I
 metrics_bands:                  # 코퍼스 관측 (목표값 아님)
-  avg_shot_len_s: {micro: {p25: 1.1, p50: 1.6, p75: 2.2, n: 12}, long: {…}}
-  first_face_cu_s: {micro: {p50: 0.8, n: 12}}
+  avg_shot_len_s: {micro_ep: {p25: 1.1, p50: 1.6, p75: 2.2, n: 12}, long_ep: {…}}
+  first_face_cu_s: {micro_ep: {p50: 0.8, n: 12}}
 checks:                         # QA가 쓰는 확인 항목
-  text: ["회귀 사건이 첫 회 3분 안(롱폼) / 첫 10초 안(마이크로)에 제시되는가"]
+  text: ["회귀 사건이 첫 회 3분 안(`long_ep`) / 첫 10초 안(`micro_ep`)에 제시되는가"]
   visual: ["과거/현재 구분 장치가 2개 이상(조명·소품·화면비)인가"]
 moments: [MOM-rg-0003, MOM-rg-0011]
 related: {parent: [GDC-genre.fantasy], siblings: [GDC-subgenre.time_loop]}

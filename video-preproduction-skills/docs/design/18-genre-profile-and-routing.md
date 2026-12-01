@@ -5,6 +5,8 @@
 - 정본 범위: `GPR` 양식, 판정 알고리즘, 모호성 게이트, 경로표(route), 오버레이, 우선순위·충돌, 감독·콜시트 연결. 축과 값 목록은 [DES-19](19-genre-taxonomy.md), 지시 검색은 [DES-20](20-genre-direction-rag.md).
 - 표기: **[O]** 확인 · **[I]** 설계 제안
 
+> **구현 현황(2026-12-01)**: §3 판정은 `scripts/genre_profile.py`, §5 경로·§4 게이트는 구현·시험(골든 65건, 홀드아웃 18/20=90%). §8 연결은 `scripts/genre_dir.py build`(GPR·DIR·콜시트 핀)와 `lint`(납품 준수), 감독·부서·QA 문서 연결로 구현. 신규 경로 3종은 계약 [DES-25](25-motion-comic-contract.md)·[DES-26](26-anim-2d-contract.md)·[DES-27](27-anim-3d-contract.md)가 `draft`이며 경로 출력의 `contract`/`medium_gap`이 그 상태에서 파생된다. 미구현: `dir_lint`의 should 준수 검사(의도적으로 제외), 씬 단위 질의(§8-4).
+
 ## 1. 원칙
 
 1. **판정이 먼저, 배정은 나중.** 감독은 P0에서 `GPR`을 확정하기 전에 P1 이후 부서를 배정하지 않는다. 단일 산출물 직행(DES-01 §6)은 §7의 경량 프로필을 쓴다.
@@ -29,14 +31,14 @@ axes:                     # 축 ID는 DES-19 §2. 값은 항목 ID 배열
   style_era:       {values: [y2000s_kdrama_look], source: explicit, evidence: "2000년대 한드 느낌"}
   era:             {values: [], source: unset}          # 배경 시대는 별도. 미정이면 world가 정함
   platform:        {values: [youtube_longform], source: explicit, evidence: "유튜브 롱폼"}
-  length_class:    {values: [long], source: derived, evidence: "12분"}
+  length_class:    {values: [short_ep], source: derived, evidence: "12분"}
   duration_s:      {value: 720, source: explicit}
   episode_structure: {values: [serial_episode], source: explicit, evidence: "1화"}
   aspect:          {values: [r16_9], source: default, reason: "youtube_longform 기본"}
   # … 기존 축(narrative, emotion_arc, hook, direction.*)도 같은 형식
 primary_key: "subgenre:romance_fantasy"
 route_id: R-LIVE
-overlays: [O-PLATFORM:youtube_longform, O-LENGTH:long, O-SERIAL]
+overlays: [O-PLATFORM:youtube_longform, O-LENGTH:short_ep, O-SERIAL]
 emphasis: [performance-director, cinematographer, costume-designer, production-designer, vfx-supervisor]
 assumptions: ["실사 AI 생성으로 가정 — 애니메이션이면 경로가 R-ANIM-2D로 바뀜"]
 open_questions: []
@@ -149,13 +151,13 @@ else: 진행
 | overlay | 조건 | 바꾸는 것 |
 |---|---|---|
 | `O-PLATFORM:<id>` | `platform` | 훅 시간창·안전 영역·자막 프로필 후보·길이 상한·루프 설계. 값은 플랫폼 카드(DES-20)에서만 가져오고 여기서 숫자를 정하지 않는다 |
-| `O-LENGTH:<class>` | `length_class` | 구조 단위(쇼츠 1비트 압축 ↔ 롱폼 막 구조·챕터 ↔ 장편 3막·B플롯), 컷 밀도 밴드, 재훅 간격 |
+| `O-LENGTH:<class>` | `length_class` | 구조 단위(`clip`/`micro_ep` 1비트 압축·매회 클리프행어 ↔ `short_ep`/`mid_ep` 막 구조·챕터 ↔ `long_ep`/`feature` 3막·B플롯), 컷 밀도 밴드, 재훅 간격 |
 | `O-SERIAL` | `episode_structure∈{serial_episode, compilation}` | [DES-17](17-episodic-serial-contract.md) 연재 계약 |
 | `O-SILENT` | `direction.sound=silent` 또는 `no_speech` | [DES-14](14-nonverbal-visual-storytelling-contract.md) 무음 검수, `story-writer` 무성 서사 참조 |
 | `O-ACTION` | `genre=action` 또는 장르 카드에 액션 시퀀스 | [DES-12](12-action-direction-contract.md) |
 | `O-STYLE-ERA:<id>` | `style_era` | 화면비(4:3 등)·질감(VHS·필름)·줌 습관·자막 서체·OST 관습 |
 
-**신규 경로 3개**(`R-MOTION-COMIC`, `R-ANIM-2D`, `R-ANIM-3D`)는 구현 시 각각 계약 문서(DES-22~24)를 따로 쓴다. 이 문서는 진입 조건과 변형 요약만 정한다. 계약이 생기기 전 요청이 오면 `R-LIVE` 또는 `R-HYBRID`로 처리하되 해당 부서 지시에 `medium_gap` 경고를 붙이고 사용자에게 알린다.
+**신규 경로 3개**(`R-MOTION-COMIC`, `R-ANIM-2D`, `R-ANIM-3D`)는 구현 시 각각 계약 문서(DES-25~27)를 따로 쓴다. 이 문서는 진입 조건과 변형 요약만 정한다. 계약이 생기기 전 요청이 오면 `R-LIVE` 또는 `R-HYBRID`로 처리하되 해당 부서 지시에 `medium_gap` 경고를 붙이고 사용자에게 알린다.
 
 ### 5.1 경로 결정 함수
 

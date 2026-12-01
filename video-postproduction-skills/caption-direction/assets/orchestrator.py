@@ -77,8 +77,8 @@ def _ts(t):
     return int(h) * 3600 + int(m) * 60 + float(rest)
 
 
-def _parse_srt(path):
-    """SRT를 '단어 근사' 로 변환 (길이 비례 분배). 정확도 낮음을 호출자가 알아야 한다."""
+def _parse_srt(path, *, allow_approximate_words: bool = False):
+    """SRT를 큐 단위로 파싱한다. 단어 균등 분할 근사는 명시적 opt-in 시에만 허용한다."""
     with open(path, encoding="utf-8", errors="replace") as f:
         raw = f.read()
     blocks = re.split(r"\n\s*\n", raw.strip())
@@ -92,9 +92,12 @@ def _parse_srt(path):
             continue
         s, e = _ts(m.group(1)), _ts(m.group(2))
         text = " ".join(l for l in lines[1:] if "-->" not in l).strip()
-        toks = text.split()
-        if not toks:
+        if not text:
             continue
+        if not allow_approximate_words:
+            words.append({"text": text, "start": round(s, 3), "end": round(e, 3)})
+            continue
+        toks = text.split()
         per = (e - s) / len(toks)
         for i, t in enumerate(toks):
             words.append({"text": t, "start": round(s + i * per, 3),
@@ -258,12 +261,6 @@ def render(words, pl, out_path, accept=False):
     pages, violations = P.paginate(words, lang=pl["inputs"]["lang"], pace=d["pace"])
     if not pages:
         raise RuntimeError("페이지가 생성되지 않음 (전사 확인)")
-
-    # marker는 페이지당 1줄이 자연스럽다 (블록이 커서 2줄이면 밴드 초과)
-    if d["style"] == "marker":
-        for pg in pages:
-            if len(pg.text.split()) > 6:
-                pass  # paginate의 max_chars가 이미 제한
 
     P.write_ass(pages, out_path, style=d["style"], lang=pl["inputs"]["lang"],
                 font=d["font"], band_center=d["band_center"])

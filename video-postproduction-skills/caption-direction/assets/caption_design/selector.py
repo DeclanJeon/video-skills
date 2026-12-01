@@ -151,8 +151,8 @@ def select_kit(
     genre: Genre,
     region: Region = "kr",
     source_aspect: Literal["9:16", "16:9", "4:5", "dual"] | None = None,
-    audio_mode: Literal["vo", "silent"] = "vo",
-    has_speech: bool = False,
+    audio_mode: Literal["vo", "silent"] | None = None,
+    has_speech: bool | None = None,
     audience: Audience = "kr",
     pace: Literal["slow", "even", "fast"] = "even",
     renderer: Renderer = "ass",
@@ -161,6 +161,10 @@ def select_kit(
     motion_id: str | None = None,
 ) -> ProductionKit:
     """Select and validate a coordinated (template, caption profile, motion preset) kit."""
+    resolved_audio_mode: Literal["vo", "silent"] = (
+        audio_mode if audio_mode is not None else ("silent" if has_speech is False else "vo")
+    )
+    is_speech = bool(has_speech)
     table = SHORTS_ROUTING if format_kind == "shorts" else LONGFORM_ROUTING
     default_tpl, default_prof, default_mot = table[genre]
     reasons: list[str] = [f"format={format_kind}, genre={genre}, region={region}"]
@@ -187,7 +191,7 @@ def select_kit(
 
     caption_language_mode: CaptionLanguageMode = "ko" if region == "kr" else "region_default"
     chosen_prof = profile_id or default_prof
-    if has_speech:
+    if is_speech:
         if audience == "kr":
             caption_language_mode = "ko+en"
             if profile_id is None:
@@ -205,7 +209,7 @@ def select_kit(
                 else:
                     chosen_prof = "longform-eu-bbc-access" if region == "eu_broadcast" else "longform-en-vox-paper"
                 reasons.append("발화 영상 + 해외 대상 → 영어 단독 자막 프로필 선택")
-    elif profile_id is None and format_kind == "shorts" and audio_mode == "silent" and chosen_prof == "shorts-ko-impact-vo":
+    elif profile_id is None and format_kind == "shorts" and resolved_audio_mode == "silent" and chosen_prof == "shorts-ko-impact-vo":
         chosen_prof = "shorts-ko-silent-story"
         reasons.append("무음(자막 주도형) → shorts-ko-silent-story (3-6 CPS) 전환")
 
@@ -235,7 +239,7 @@ def select_kit(
         template=template,
         profile=placement.profile,
         motion=motion,
-        audio_mode=audio_mode,
+        audio_mode=resolved_audio_mode,
         renderer=renderer,
         caption_language_mode=caption_language_mode,
         caption_placement_mode=placement.mode,

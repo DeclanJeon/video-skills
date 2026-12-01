@@ -1,0 +1,593 @@
+# 개념 분류(축·값). 정본 = 이 파일. concept_check.py의 DEFAULT_TAXONOMY와 동치(tests/test_concept_yaml_sync.py)
+# Provenance: contents-production-skills@fcb657e concept-intake-design/references/concept-taxonomy.yaml
+version: 1.0.0
+selection_order:
+- format
+- culture_style
+- era
+- genre
+- subgenre
+- romance_concept
+- world
+- story_nature
+- setting
+- relationship
+- narrative
+- direction
+- emotion_arc
+- visual_aesthetic
+- production_method
+- hook
+- duration
+- aspect
+axes:
+- id: format
+  select: one
+  required: true
+  groups:
+  - id: drama_film
+    items:
+    - id: short_drama
+    - id: web_drama
+    - id: micro_drama
+    - id: short_film
+    - id: sitcom
+    - id: sketch_comedy
+    - id: omnibus
+    - id: miniseries
+    - id: interactive_drama
+  - id: cinematic
+    items:
+    - id: cinematic_short
+    - id: silent_film
+    - id: experimental_film
+    - id: visual_poem
+    - id: concept_film
+    - id: mood_film
+    - id: trailer_film
+  - id: documentary
+    items:
+    - id: short_doc
+    - id: human_doc
+    - id: observational_doc
+    - id: nature_doc
+    - id: history_doc
+    - id: crime_doc
+    - id: fake_doc
+    - id: mockumentary
+  - id: entertainment
+    items:
+    - id: reality_show
+    - id: variety
+    - id: hidden_camera
+    - id: challenge
+    - id: situation_play
+    - id: parody
+    - id: reaction
+    - id: game_show
+  - id: education
+    items:
+    - id: explainer
+    - id: infotainment
+    - id: tutorial
+    - id: lecture
+    - id: knowledge_short
+    - id: fact_check
+    - id: experiment
+    - id: comparison
+  - id: advertising
+    items:
+    - id: cf
+    - id: brand_film
+    - id: product_ad
+    - id: ugc_ad
+    - id: viral_ad
+    - id: fashion_film
+    - id: teaser
+    - id: campaign_film
+  - id: music
+    items:
+    - id: music_video
+    - id: lyric_video
+    - id: dance_film
+    - id: performance_video
+    - id: live_session
+    - id: visualizer
+  - id: animation
+    items:
+    - id: anim_2d
+    - id: anim_3d
+    - id: stop_motion
+    - id: stickman
+    - id: motion_comic
+    - id: animatic
+    - id: cutout_animation
+  - id: lifestyle
+    items:
+    - id: vlog
+    - id: cinematic_vlog
+    - id: travelogue
+    - id: daily_record
+    - id: routine
+    - id: emotional_essay
+    - id: growth_record
+  - id: talk
+    items:
+    - id: interview
+    - id: talk_show
+    - id: podcast_video
+    - id: street_interview
+    - id: debate
+    - id: counseling
+    - id: monologue
+  - id: immersive
+    items:
+    - id: pov_video
+    - id: first_person
+    - id: found_footage
+    - id: screenlife
+    - id: asmr
+    - id: slow_cinema
+    - id: surreal_video
+  - id: social
+    items:
+    - id: meme
+    - id: shortform_challenge
+    - id: comment_based
+    - id: choice_story
+    - id: duet
+    - id: remix
+    - id: interactive_video
+- id: culture_style
+  select: one
+  required: false
+  groups:
+  - id: korea
+    items:
+    - id: k_drama
+    - id: kr_makjang
+    - id: kr_daily
+    - id: kr_weekend
+    - id: kr_youth
+  - id: japan
+    items:
+    - id: jp_trendy
+    - id: jp_pure_romance
+    - id: jp_school
+    - id: jp_tokusatsu
+  - id: china_taiwan
+    items:
+    - id: cn_costume
+    - id: cn_xianxia
+    - id: cn_wuxia
+    - id: cn_modern_romance
+    - id: tw_youth_romance
+  - id: west
+    items:
+    - id: us_highteen
+    - id: us_sitcom
+    - id: uk_crime
+    - id: nordic_noir
+  - id: world_other
+    items:
+    - id: bollywood
+    - id: turkish_melo
+    - id: telenovela
+    - id: thai_bl_gl
+- id: era
+  select: one
+  required: false
+  groups:
+  - id: historical
+    items:
+    - id: joseon
+  - id: historical_ext
+    items:
+    - id: three_kingdoms_kr
+    - id: ancient_china
+    - id: medieval_europe
+    - id: c19
+    - id: y1970s
+    - id: y1980s
+  - id: modern
+    items:
+    - id: y1990s
+    - id: y2k
+    - id: present
+    - id: near_future
+  - id: modern_ext
+    items:
+    - id: y2010s
+    - id: far_future
+- id: genre
+  select: many
+  max: 2
+  required: true
+  groups:
+  - id: romance
+    items:
+    - id: romance
+    - id: melodrama
+  - id: horror_thriller
+    items:
+    - id: horror
+    - id: thriller
+  - id: fantasy_sf_action
+    items:
+    - id: fantasy
+    - id: sf
+    - id: action
+  - id: comedy_satire
+    items:
+    - id: comedy
+    - id: satire
+  - id: drama_ext
+    items:
+    - id: drama
+    - id: mystery
+- id: subgenre
+  select: many
+  max: 3
+  required: false
+  groups:
+  - id: romance
+    items:
+    - id: first_love
+    - id: reunion
+    - id: crush
+    - id: breakup
+    - id: family_love
+    - id: human_drama
+    - id: coming_of_age
+    - id: healing
+  - id: horror_thriller
+    items:
+    - id: zombie
+    - id: psychological_horror
+    - id: mystery
+    - id: suspense
+    - id: survival
+    - id: disaster
+    - id: crime
+    - id: detective
+  - id: fantasy_sf_action
+    items:
+    - id: murim
+    - id: xianxia
+    - id: superpower
+    - id: time_loop
+    - id: parallel_world
+    - id: dystopia
+    - id: kaiju
+    - id: cyberpunk
+  - id: comedy_satire
+    items:
+    - id: black_comedy
+    - id: everyday_comedy
+    - id: romcom
+    - id: absurdist
+    - id: social_satire
+    - id: parody
+    - id: slapstick
+- id: romance_concept
+  select: one
+  required: false
+  groups:
+  - id: romance_concepts
+    items:
+    - id: classic_romance
+    - id: romantic_comedy
+    - id: romance_fantasy
+    - id: period_romance
+    - id: palace_romance
+    - id: chaebol_romance
+    - id: office_romance
+    - id: school_romance
+    - id: youth_romance
+    - id: timeslip_romance
+    - id: regression_romance
+    - id: reincarnation_romance
+    - id: possession_romance
+    - id: contract_marriage
+    - id: enemies_to_lovers
+    - id: salvation_romance
+    - id: obsession_romance
+    - id: forbidden_love
+    - id: love_triangle
+    - id: reunion_romance
+    - id: amnesia_romance
+    - id: zombie_romance
+    - id: vampire_romance
+    - id: ai_romance
+- id: world
+  select: one
+  required: false
+  groups:
+  - id: base
+    items:
+    - id: reality
+    - id: alt_history
+    - id: magic
+    - id: apocalypse
+    - id: isekai_base
+  - id: fantasy_world
+    items:
+    - id: high_fantasy
+    - id: low_fantasy
+    - id: urban_fantasy
+    - id: dark_fantasy
+    - id: romance_fantasy_world
+    - id: oriental_fantasy
+    - id: murim_world
+    - id: xianxia_world
+    - id: fusion_sageuk
+    - id: isekai
+    - id: regression
+    - id: reincarnation
+    - id: possession
+    - id: hunter
+    - id: academy
+    - id: system
+    - id: constellation
+    - id: game_fantasy
+    - id: steampunk
+    - id: cyberpunk_world
+    - id: dieselpunk
+    - id: post_apocalypse
+    - id: zombie_apocalypse
+    - id: cosmic_horror
+- id: story_nature
+  select: one
+  required: false
+  groups:
+  - id: story_nature
+    items:
+    - id: makjang
+    - id: cider
+    - id: revenge
+    - id: picaresque
+    - id: antihero
+    - id: growth_drama
+    - id: healing_drama
+    - id: family_drama
+    - id: workplace_drama
+    - id: legal_drama
+    - id: medical_drama
+    - id: political_drama
+    - id: crime_investigation
+    - id: psychological_thriller
+    - id: death_game
+    - id: disaster_drama
+    - id: locked_room
+    - id: ensemble
+    - id: omnibus_story
+    - id: fake_documentary
+    - id: black_comedy_story
+    - id: absurd_comedy
+    - id: slice_of_life
+- id: setting
+  select: many
+  max: 3
+  required: false
+  groups:
+  - id: setting
+    items:
+    - id: school
+    - id: workplace
+    - id: chaebol_house
+    - id: palace
+    - id: church
+    - id: hospital
+  - id: setting_ext
+    items:
+    - id: interview_room
+    - id: cafe
+    - id: convenience_store
+    - id: subway
+    - id: apartment
+    - id: rooftop
+    - id: alley
+    - id: phone_booth
+    - id: courtroom
+    - id: police_station
+    - id: countryside
+    - id: seaside
+    - id: library
+    - id: broadcast_station
+- id: relationship
+  select: many
+  max: 2
+  required: false
+  groups:
+  - id: relationship
+    items:
+    - id: first_love_rel
+    - id: enemies
+    - id: contract_marriage_rel
+    - id: rival
+    - id: family
+  - id: relationship_ext
+    items:
+    - id: ex_lovers
+    - id: unrequited
+    - id: boss_subordinate
+    - id: friends
+    - id: senior_junior
+    - id: strangers
+    - id: fated
+- id: narrative
+  select: one
+  required: true
+  groups:
+  - id: narrative
+    items:
+    - id: ending_first
+    - id: twist
+    - id: mystery_payoff
+    - id: time_loop_structure
+    - id: countdown
+    - id: escalation
+    - id: emotional_reversal
+    - id: foreshadow_payoff
+    - id: parallel
+    - id: open_ending
+    - id: reverse_causality
+    - id: repetition_variation
+- id: direction
+  select: per_group
+  required: true
+  groups:
+  - id: texture
+    items:
+    - id: photoreal
+    - id: cinematic
+    - id: film_look
+    - id: vhs
+    - id: retro
+    - id: documentary_style
+  - id: viewpoint
+    items:
+    - id: pov
+    - id: third_person
+    - id: cctv
+    - id: bodycam
+    - id: drone
+  - id: camera
+    items:
+    - id: one_take
+    - id: handheld
+    - id: locked_off
+    - id: long_take
+    - id: fast_camera
+  - id: expression
+    items:
+    - id: live_action
+    - id: two_d
+    - id: three_d
+    - id: stop_motion_expr
+    - id: motion_comic_expr
+    - id: live_animatic
+  - id: edit_rhythm
+    items:
+    - id: hyper_montage
+    - id: rhythmic_cut
+    - id: match_cut
+    - id: jump_cut
+    - id: long_take_based
+  - id: color_light
+    items:
+    - id: noir
+    - id: high_key
+    - id: low_key
+    - id: neon
+    - id: pastel
+    - id: black_white
+  - id: reality
+    items:
+    - id: hyperrealism
+    - id: surrealism
+    - id: magical_realism
+    - id: dreamlike
+  - id: sound
+    items:
+    - id: silent
+    - id: dialogue_driven
+    - id: narration_driven
+    - id: music_driven
+    - id: asmr_sound
+- id: emotion_arc
+  select: arc
+  max: 3
+  required: true
+  groups:
+  - id: emotion
+    items:
+    - id: moved
+    - id: tension
+    - id: laughter
+    - id: empathy
+    - id: shock
+    - id: flutter
+    - id: catharsis
+    - id: sadness
+    - id: bitterness
+    - id: lingering
+    - id: curiosity
+    - id: anxiety
+  - id: emotion_ext
+    items:
+    - id: fear
+    - id: nostalgia
+    - id: comfort
+    - id: thrill
+- id: visual_aesthetic
+  select: one
+  required: false
+  groups:
+  - id: aesthetic
+    items:
+    - id: retro_analog
+    - id: cinematic_aes
+    - id: noir_aes
+    - id: dreamy
+    - id: highteen
+  - id: aesthetic_ext
+    items:
+    - id: minimal
+    - id: vintage_film
+    - id: y2k_aes
+    - id: cyber_neon
+    - id: fairytale
+- id: production_method
+  select: one
+  required: true
+  groups:
+  - id: method
+    items:
+    - id: live_action_ai
+    - id: two_d_anim
+    - id: three_d_anim
+    - id: stickman_method
+    - id: live_animatic_method
+  - id: method_ext
+    items:
+    - id: stop_motion_method
+    - id: motion_comic_method
+    - id: stills_only
+- id: hook
+  select: one
+  required: false
+  groups:
+  - id: hook
+    items:
+    - id: cold_open_ending
+    - id: shock_line
+    - id: question_caption
+    - id: visual_anomaly
+    - id: countdown_caption
+    - id: relatable_situation
+    - id: twist_tease
+- id: duration
+  select: one
+  required: true
+  groups:
+  - id: duration
+    items:
+    - id: s15
+      seconds: 15
+    - id: s30
+      seconds: 30
+    - id: s60
+      seconds: 60
+    - id: s90
+      seconds: 90
+- id: aspect
+  select: one
+  required: true
+  groups:
+  - id: aspect
+    items:
+    - id: r9_16
+    - id: r16_9
+    - id: r1_1
+    - id: r4_5

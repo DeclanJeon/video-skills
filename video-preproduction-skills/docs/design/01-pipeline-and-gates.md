@@ -104,6 +104,8 @@ flowchart TD
 
 **단일 기록자 범위.** 크루는 콜시트가 지정한 **자기 산출물 파일만** 쓴다. `ledger.json`(등록·버전·stale·승인·판정)과 `.history`는 감독이 `production-ledger` 절차로만 쓴다. 납품 패킷의 `path`는 등록 요청이지 등록 완료가 아니다.
 
+**장르 핀.** P0에서 `genre_dir.py build`가 만든 `00_brief/index.json`의 `call_fields[<부서>]` 값(`genre_profile`·`craft_refs`·`medium_gap`)을 콜시트에 그대로 옮긴다. `ready=false`이면 P1로 가지 않는다. 납품 패킷은 같은 핀을 `genre_pin`으로 되돌리고 DIR의 `must`·`never` 응답을 `genre_conformance`에 적는다. QA2는 `genre_dir.py lint`로 이를 확인한다(설계 [DES-20](20-genre-direction-rag.md)).
+
 ### 4.1 콜시트 (`CALL`, 감독 → 크루)
 
 ```yaml

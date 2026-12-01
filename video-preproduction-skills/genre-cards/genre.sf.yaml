@@ -1,0 +1,58 @@
+card_id: GDC-genre.sf
+facet:
+  axis: genre
+  value: sf
+version: 1
+status: seed
+summary: SF — 세계 규칙과 미래 소품의 일관성
+emphasis:
+- production-designer
+- story-writer
+- lighting-director
+directives:
+- id: GDC-genre.sf.D01
+  dept: production-designer
+  phase: P2
+  key: design.world_rule
+  strength: should
+  rule: 기술·소품의 규칙(작동 방식·인터페이스 모양·재질)을 한 번 정하고 모든 컷에서 반복한다.
+  confidence: I
+  evidence: &id001
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.sf.D02
+  dept: story-writer
+  phase: P1
+  key: story.reveal_timing
+  strength: should
+  rule: 세계 설정은 설명 대사로 한 번에 주지 않고 인물이 규칙에 부딪히는 사건으로 나눠 보여 준다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: high
+- id: GDC-genre.sf.D03
+  dept: lighting-director
+  phase: P3
+  key: color.palette
+  strength: should
+  rule: 화면 광원(홀로그램·모니터)은 색 한두 가지로 제한해 세계의 시각 언어를 만든다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: high
+- id: GDC-genre.sf.D04
+  dept: vfx-supervisor
+  phase: P3
+  key: vfx.fx_use
+  strength: should
+  rule: VFX는 서사에 필요한 순간에만 쓰고 같은 디자인 언어(색·모션 속도)를 유지한다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: medium
+- id: GDC-genre.sf.D05
+  dept: sound-designer
+  phase: P2
+  key: sound.hook
+  strength: should
+  rule: 미래 기기는 고유한 소리 하나씩(작동음·경고음)을 배정해 소리만으로도 식별되게 한다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: medium

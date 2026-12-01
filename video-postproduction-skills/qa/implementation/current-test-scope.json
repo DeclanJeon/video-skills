@@ -3,23 +3,23 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "f0cc3471d6fc7458d9ebaf8becbadd46daf3bf894cb053b33e388def59c56475"
+      "sha256": "a53f12b6d48a6ec753487a57a25415f9e0432f94f1e95d2685dff92d41094cb7"
     },
     {
       "path": "SKILL.md",
-      "sha256": "381fe29d4e7c45252cda5becc7f704acb1447af655769d3e12fdab86909cf304"
+      "sha256": "801bddb4ee407490843eb712d21f7dc1d00fa093c1e6385e814045de42f0cf8c"
     },
     {
       "path": "caption-direction/SKILL.md",
-      "sha256": "f0f379b402692dd4adb7742e9b4617e3ca49355c4f4ce92491b87f2ab3277d31"
+      "sha256": "83dc5cb9f41207e8756f843b73486dc246cbd8e35996a02b92d613efdf23091c"
     },
     {
       "path": "caption-editor/SKILL.md",
-      "sha256": "07d30a67e48619bbdc50d84e2d4cfba3e66118fe06b21e06058e39cd8ff6a4f0"
+      "sha256": "f7339b3789c08dad0fd3234a388a0661157f3a49763273cfd1d590daf4b1f346"
     },
     {
       "path": "color-finisher/SKILL.md",
-      "sha256": "97d6b1ccf3a3fd2f0e1e8383fa531fb3b6325d9e3deaf6b48e77ca90ce21cc85"
+      "sha256": "157b631063d43ba942ee185e1bbe5e091c080854483cd0f01df5b3f957fbddc6"
     },
     {
       "path": "docs/acceptance-map.json",
@@ -39,11 +39,11 @@
     },
     {
       "path": "docs/design/03-craft-and-templates.md",
-      "sha256": "65e5521468c1fdd30c2a9c43d74e53c12ed1082f9970f0904a4eb8133acdb6a8"
+      "sha256": "7067ce847e3af8657a18f7df258f420c6e6f5311624d56ac640d274e2149a81e"
     },
     {
       "path": "docs/design/04-gates-and-delivery.md",
-      "sha256": "5acf4495410fc38e588ec34c1f57cf547d0e7f3ce5c1fe6841d9247ba52807aa"
+      "sha256": "fcd4a4b4db72aae2d34841dd74f5bd043ab95ebcd21a2589e0c873d7c9eb3948"
     },
     {
       "path": "docs/design/05-validation-and-decisions.md",
@@ -52,6 +52,10 @@
     {
       "path": "docs/design/06-environment-and-installation.md",
       "sha256": "f2db2b202a855b80d85d34886a943a347218dbdaeb3902237230414181acafe7"
+    },
+    {
+      "path": "docs/design/07-delivery-profiles.md",
+      "sha256": "8f5fd8c23cb6c43d107462dac8f067e784e4ad26ffd1c3c3231b161f34ada291"
     },
     {
       "path": "docs/operations.md",
@@ -107,7 +111,7 @@
     },
     {
       "path": "postproduction/admission.py",
-      "sha256": "97895f274c09373fc101fec140679dcca179b26777037d520150a0804bba6289"
+      "sha256": "9376f63ec2946f2f6fb469f89c54bad9529f9d6e4942be8af966e5c6ac987c19"
     },
     {
       "path": "postproduction/adoption_models.py",
@@ -127,7 +131,7 @@
     },
     {
       "path": "postproduction/audio.py",
-      "sha256": "a9373627a3e31e83e7b1e9cedcac12d3d53357fa4926d0e877fc3e1aafae5a4d"
+      "sha256": "4cc5faafad46bb317a99c17860a95f04f8a036c0152135593e3a96fcda53810d"
     },
     {
       "path": "postproduction/audio_models.py",
@@ -175,7 +179,7 @@
     },
     {
       "path": "postproduction/backends/film_readback.py",
-      "sha256": "544720b00f1b6cde798a787fbe04cc5d833644efa406663ec0b9a2aa492a352d"
+      "sha256": "036647ba6a96968af0bbd32feb59ffeb8ecbc463ecd038ed3e5a367f368487d7"
     },
     {
       "path": "postproduction/backends/filmcraft.py",
@@ -239,11 +243,15 @@
     },
     {
       "path": "postproduction/cli.py",
-      "sha256": "e158a613c2335fe65254e7298f53024854ccf69ef87ea605122b50ad09d48f41"
+      "sha256": "50f4654d31f4723bdf6c5269b46b83addf41bf8ca5e7b2096f86110910893ce8"
     },
     {
       "path": "postproduction/cli_environment.py",
-      "sha256": "17f27f5a51d9d69a41652ae98302d36ed5b3431c55e217ce741d947a7df3a36f"
+      "sha256": "d5826e26a1df3f3c77080c05d5c589d272731c0947af6b34c59c8172965a6ab6"
+    },
+    {
+      "path": "postproduction/cli_finish.py",
+      "sha256": "927d4822aa84ff2cd706dcbbccf88dd2b23b870d23d51d5015b2501891f634c9"
     },
     {
       "path": "postproduction/cli_project.py",
@@ -303,7 +311,7 @@
     },
     {
       "path": "postproduction/delivery_recorder.py",
-      "sha256": "f4910041bdef015c8695bdbbef420030f2873c73e5894b3c62141dcf4f6ef305"
+      "sha256": "bcc38e1d8cb57cba9218c78e4876cd3b29da75c32b8f882db76d51f766789ade"
     },
     {
       "path": "postproduction/delivery_scope.py",
@@ -462,6 +470,14 @@
       "sha256": "a2f342ed6503e66883839dc8edb370fa838eae39fa6a9ffb8b03b8ac6e6afc7d"
     },
     {
+      "path": "postproduction/finish_evidence.py",
+      "sha256": "b1a2996c2eeaacde0ece25012682d0fd2f0403d438d8f4f926b6445d98f8d977"
+    },
+    {
+      "path": "postproduction/finish_ops.py",
+      "sha256": "dd35431b06ea53f6753348e008699285927ae387eef0187f372860ececccd837"
+    },
+    {
       "path": "postproduction/finishing.py",
       "sha256": "151cc6b3bf76fe4cd9be96d7db1afb68b454f3ec3383ff664eb04dad27d6c861"
     },
@@ -511,7 +527,7 @@
     },
     {
       "path": "postproduction/ledger_io.py",
-      "sha256": "b9571c3d09ac58434ad49eb06d04b8261af35c03ead00257eff771e64614d782"
+      "sha256": "16309882ae54d70a250fb3faca5f7b6879882eda893dd8d2c10723200697375c"
     },
     {
       "path": "postproduction/loudness.py",
@@ -559,7 +575,7 @@
     },
     {
       "path": "postproduction/quality.py",
-      "sha256": "7121d6315554bd1ffe03ae374856903346be3517fa0524308fff930bf17da239"
+      "sha256": "afd2b48403c580ab666c6b59d28e35adaf46a5da2664826150560cd5405e80a4"
     },
     {
       "path": "postproduction/quality_checks.py",
@@ -567,11 +583,11 @@
     },
     {
       "path": "postproduction/quality_models.py",
-      "sha256": "70f24a870c4ca4a146dd8d933f36288aefe4377a3c2d1d7494871a0488787ea9"
+      "sha256": "fb364a82f6b16a1e50edc9874fc403032858eb1cd3c44920b835bfefb871db7c"
     },
     {
       "path": "postproduction/quality_recorder.py",
-      "sha256": "66b0dc3692c5959df9898bd2904314a178de552f377007884609c8981a25a999"
+      "sha256": "b891a055378279f1141efc83f661820e8fef363acd78d25867e75cb325ba7ae6"
     },
     {
       "path": "postproduction/relink.py",
@@ -647,7 +663,7 @@
     },
     {
       "path": "references/still-only-assembly.md",
-      "sha256": "67d9cc641c9a8b9bd2ca334747aa91554f67e66bcbd9cc04ea81136c7c40f40c"
+      "sha256": "fa45ff06c123ab529b0acbaa1e34f8d6389d7c1c40df57adc36926c79feecbc1"
     },
     {
       "path": "schemas/caption-source.schema.json",
@@ -695,11 +711,11 @@
     },
     {
       "path": "schemas/post-state.schema.json",
-      "sha256": "12c5016fcec5fbe182e1bce687041e698efd3bf426fa41619b3cb877ab3ebf1e"
+      "sha256": "c6a8af9d6a1257dc6fa17d653e90ad96034805b1ad4f3744bc76273c2866cace"
     },
     {
       "path": "schemas/quality-submission.schema.json",
-      "sha256": "4c3009573fbe01f560fe55b66bde3ad8f43e91f5cd792096d86a887f85886c0b"
+      "sha256": "6391720e42499a2827f4bdc1a74e885f3277a2dc7e460cc6a061cea9e3a31dad"
     },
     {
       "path": "schemas/style-recipe.schema.json",
@@ -718,16 +734,20 @@
       "sha256": "812000b08805698ec54dfeb443f1f9284abfdf7496fa1c28994748694100b788"
     },
     {
-      "path": "scripts/mix_animatic_audio.py",
-      "sha256": "eace238e1d94d014a0d7a16fa71dcaafc9181f2d3ee6af08b6d3f98fb77d3ef2"
+      "path": "scripts/otio_bridge.py",
+      "sha256": "756417ef5bcea15ddd8e73f717363f4fd20c5e07f70844c763025bff27185bce"
     },
     {
       "path": "scripts/postproduction.py",
       "sha256": "60176e94f8851f5296abd88bca7b7c7e277921703d2c1b9fb8996c78e02a9c51"
     },
     {
+      "path": "scripts/remote/upscale.py",
+      "sha256": "d9c33f1cc19b42e022a8d3761aa01982052b6486a68ef6b534f4e7e78a10588d"
+    },
+    {
       "path": "sound-editor-mixer/SKILL.md",
-      "sha256": "1b69f25564292f220e7657066eebfcc1cf388f1c86430c4e66d9ca163f15766e"
+      "sha256": "038ac1bb89bfc3afb2fd8a0b072a16fdf0e4a0ca65cd29d59ea007030d93b02e"
     },
     {
       "path": "tests/audio_support.py",
@@ -747,7 +767,7 @@
     },
     {
       "path": "tests/support.py",
-      "sha256": "b714c52bb3687a6f3114c86749dc987e29f31558111716e887cf2a8fc27e96f9"
+      "sha256": "87afb66d587436554e983b262e99718a61b0939527374bcfb4f802651f111748"
     },
     {
       "path": "tests/test_acceptance.py",
@@ -759,7 +779,7 @@
     },
     {
       "path": "tests/test_audio.py",
-      "sha256": "7c9c645e30377aa1d7d76bdea2ed4ab2b82630994a6f482b254d7f715d6bf55e"
+      "sha256": "e8bcbe350915fcd6a7b01e70e17ff0fb7dc9b6aac5d2e4eae92266066e0a7fbc"
     },
     {
       "path": "tests/test_authority.py",
@@ -775,7 +795,7 @@
     },
     {
       "path": "tests/test_cli.py",
-      "sha256": "d0a0ce32a1e8877a3940b6fd3756cc38c2c09477fec10736d4ae9051bea40598"
+      "sha256": "e731dcd610f3c1cda32b6762d0ef46b10463920e39f8a56efdf2fc9ef55f5ae9"
     },
     {
       "path": "tests/test_clock.py",
@@ -838,6 +858,14 @@
       "sha256": "e83bd89cc1d870a893bf830d9002e63b97d3267c0a2edecb7b612b9cb830c277"
     },
     {
+      "path": "tests/test_finish_evidence.py",
+      "sha256": "8f29f41e357fb4fdbcccb092184dd274de1d4040779eebd4e47b4f6cb3a1fff3"
+    },
+    {
+      "path": "tests/test_finish_ops.py",
+      "sha256": "1848aa6fc3aa800f036958e677d3bf54288aeff919deb01a2e8d4911fc2c4982"
+    },
+    {
       "path": "tests/test_finishing.py",
       "sha256": "d82a7866f8462eac809a0a80177427ed9adb943cc95ac71e8f2953494c95cf9e"
     },
@@ -867,7 +895,7 @@
     },
     {
       "path": "tests/test_intake.py",
-      "sha256": "78f5729204fa2c00ff94e9316c2b0c91f905d075db810ce96ffb9e545d780855"
+      "sha256": "f6b7672d96114bbbfa5af58e7091ae091cde57527c3672a6529741f513985236"
     },
     {
       "path": "tests/test_invalidation.py",
@@ -935,7 +963,7 @@
     },
     {
       "path": "tests/test_quality.py",
-      "sha256": "9cc0283855b01c6e8b7ed8ca99e5827aa0303e4cf2484c2d04089494a46cb8c8"
+      "sha256": "b2b20df4955736e7399027953ee42dd78b95c606ecccaa8621919bbb75b3f69b"
     },
     {
       "path": "tests/test_review_attribution.py",
@@ -979,11 +1007,11 @@
     },
     {
       "path": "tests/test_soundcraft.py",
-      "sha256": "c8cb8180536790286539e059f1600cefa8c78665f037144cff3a4dd31f33dc33"
+      "sha256": "aafc9b09c6a65d722601e92179ff23fa96c73a571f900feaaa904877babaa5b6"
     },
     {
       "path": "tests/test_still_only_contract.py",
-      "sha256": "04a61a0c2846e0e05e248fa037735ef78e8a5f7848b0028fdd9810b119860333"
+      "sha256": "121f852dbeb144264b2083cbffd407ce4a017ebac5ee6b3b65a8426eda890fa2"
     },
     {
       "path": "tests/test_templates.py",

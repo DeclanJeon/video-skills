@@ -1,0 +1,993 @@
+{
+ "SRC-001": {
+  "url": "https://pixabay.com/service/license-summary/",
+  "code": "FAIL",
+  "sn": []
+ },
+ "SRC-002": {
+  "url": "https://mixkit.co/license/",
+  "code": "200",
+  "sn": [
+   " Mixkit License | Mixkit google-analytics#trackClick\" data-analytics-page-type=\"license\" data-analytics-item-type=\"\" data-cookie-domains=\"[\"mixkit.co\"]\"> elements--link#setOriginalSource\" > Envato: Go unlimited! Unl",
+   "link#setOriginalSource\" > The ultimate creative subscription Unlimited stock assets Millions of premium assets Lifetime commercial licence Let's create license--modal#openModalByAnchor modalClosed@window->license--modal#modalHasBeenClosed\" data-analytics-context=\"main content\" > Mixkit License On Mixkit, we have a specific licen",
+   "tent\" > Mixkit License On Mixkit, we have a specific license for each of our item types. Be sure you are aware of which license applies to the item you have downloaded. license--modal#open\" data-license=\"videoFree\" data-analytics-click-label=\"view videoFree license\"> Stock Video Free License View License license--modal#open\" ",
+   "cense View License license--modal#open\" data-license=\"videoRestricted\" data-analytics-click-label=\"view videoRestricted license\"> Stock Video Restricted License View License license--modal#open\" data-license=\"musicFree\" data-analytics-click-label=\"view musicFree license\"> Stock Music Free License View License license--modal#o",
+   "ck Music Free License View License license--modal#open\" data-license=\"sfxFree\" data-analytics-click-label=\"view sfxFree license\"> Sound Effects Free License View License license--modal#open\" data-license=\"videoTemplateFree\" data-analytics-click-label=\"view videoTemplateFree license\"> Video Templates Free License View License ",
+   "emplates Free License View License license--modal#open\" data-license=\"artFree\" data-analytics-click-label=\"view artFree license\"> Art Free License View License elements--link#setOriginalSource\" > Unlimited creative stock assets, all in one place. Millions of premium assets Lifetime commercial licence elements--link#setOrigina"
+  ]
+ },
+ "SRC-003": {
+  "url": "https://support.google.com/youtube/answer/3376882",
+  "code": "200",
+  "sn": [
+   "s Business Act. Use music and sound effects from the Audio Library In the Audio Library in YouTube Studio, you can find royalty-free production music and sound effects to use in your videos. Music and sound effects from the YouTube Audio Library are copyright-safe. The Audio Library is found exclusively in YouTube Studio. Ope",
+   "he search bar. You can also use filters to find music by the genre, mood, vocals, BPM, duration (length in seconds) and attribution. Save your favorite tracks by clicking the heart icon next to the track duration. In the Your library tab , click the Saved tab to see a list of your saved tracks, and click the Downloaded tab to vie",
+   "e Audio Library. Using the controls on the audio player, you can pause, seek, and play the previous or next track. Give attribution If you’re using a track with a Creative Commons license, you must credit the artist in your video’s description. To generate attribution info you can use: Sign in to YouTube Studio . From the left me",
+   "be Studio . From the left menu, select Audio Library . Find the track you want to use. Note: To browse all music with a Creative Commons license, click the filter bar Attribution required. In the \"License type\" column, click the Creative Commons icon . In the pop-up window, click Copy to copy the attribution text. You can now paste th",
+   "an now paste this info in your video’s description. If you want to find music that has a standard YouTube Audio Library license that doesn’t require attribution, click the filter bar Attribution not required . Note: If your video uses any music from the YouTube Audio Library, a “ Music in this Video ” section will show on you",
+   "“ Music in this Video ” section will show on your video’s watch page. Keep in mind that if your video uses music with a Creative Commons license, the attribution info is still required in your video’s description. Monetize your video If you're in the YouTube Partner Program , you can monetize videos with music and sound effects from t"
+  ]
+ },
+ "SRC-004": {
+  "url": "https://www.scottbuckley.com.au/library/faq/",
+  "code": "OB",
+  "sn": [
+   "Frequently Asked Questions Can I use your music in a commercial project for free? Yes – as long as you credit me for the use of my music. Can I use your music for free in videos released on my monetised YouTube channel? Yes – as long as you credit me. For YouTube",
+   "t stating my name ‘Scott Buckley) in the description below the video. If you don’t you will likely receive an automated copyright claim from me. But don’t worry – if you add a credit to your description, you can have the claim removed by following some quick instructions on this page: Copyright Claims Release. Your music is free?! Ho",
+   "come when my music is streamed on platforms like YouTube, Spotify, etc. If you want to donate though, feel free! I also license my music to those who cannot attribute my work (see below). I can’t give you credit. Can I still use your music for free? Sadly, no. You will need to buy a license – but I’ve tried to keep them prett",
+   " to streaming services under my own artist name or label. Can I use your music? No. There is no easy and obvious way to credit me on these platforms, and so the CC-BY license cannot be followed. I will also not grant a license for this purpose. Please make your own music, or work with someone who can. Are your remixes availa",
+   "ell? No. The remixes contain copyrighted material from the original composers, and therefore I do not own the rights to license the material. I create the remixes for a bit of fun, and to share my love of great gaming music – but I cannot license them to you for commercial use. You may download and share the remixes, but if y",
+   " If you’d like to help support the ongoing cost of hosting, consider becoming a patron over on Patreon. I’ve received a copyright claim from you on my YouTube video. Why? My library is protected by a copyright management system called ‘Smart Content ID’. The system looks at your video descriptions to find a credit for the use of my m"
+  ]
+ },
+ "SRC-005": {
+  "url": "https://incompetech.com/music/royalty-free/faq.html",
+  "code": "200",
+  "sn": [
+   " Music FAQ - incompetech INC MPETECH Royalty-Free Music Music FAQ Music Licenses Graph Paper Calendars and More Contact Donate 🌙 Frequently Asked Questions Can I use your music... for YouTube videos? Yes, AND you can monetize the videos. Be sur",
+   "s? Yes, AND you can monetize the videos. Be sure to credit me. [More about YouTube] on streaming sites? Yes. Be sure to credit me. [More about Streaming] in live productions? Yes. Be sure to credit me. for something else? Probably. Be sure to credit me or purchase a license . Crediting How do I place a credit for this music ",
+   "chase a license . Crediting How do I place a credit for this music in my project? Title Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 https://creativecommons.org/licenses/by/4.0/ It is important that you replace the word Title with the Actual Title of the piece that you are using! The Lic",
+   " that you are using! The Licenses page has a quick copy-paste feature that makes it all very easy! Do I have to put the credit where people can see it? Yes. Credits change from media to media - but in general a credit needs to be placed such that a person who wants to know where the music came from should have no difficulty ",
+   "re the music came from should have no difficulty in finding it. A reasonable effort may be expended (e.g. clicking on a credits option) but the credit should not be obscured. Some common examples... Videos — YouTube and Vimeo credits should be placed in the video description. Streaming — On your profile page, add a \"Music\" s",
+   " Streaming — On your profile page, add a \"Music\" section to place the credits. [More Info] Video Games — Most commonly, credits are placed on a \"Credits\" screen found in the settings menu. If you expect your game to be streamed, email me and I'll try to whitelist the title. Live Production — Credits should be placed in the p"
+  ]
+ },
+ "SRC-006": {
+  "url": "https://uppbeat.io/terms-of-use",
+  "code": "OB",
+  "sn": []
+ },
+ "SRC-007": {
+  "url": "https://www.bensound.com/licensing",
+  "code": "200",
+  "sn": [
+   "right issues. Enter Now Don't remind me 404 Information Page Not Found! Browse Music Bensound is the best place to find royalty-free music that pops your videos up! Bensound Royalty Free Music Pricing / License Free Music for Videos Blog Sound Effects Info Privacy policy Terms of use Legal Notice Popular searches Music for co",
+   " travel video Support FAQ Contact Become an Ambassador Claim on YouTube Cookie setting Jobs Become an Artist Bensound’s Royalty Free Music - Copyright © 2012-2026 Yes, we use cookies ! We use cookies to run our website and, with your consent, to analyze how our pages are used and to measure our audience and our advertising ca"
+  ]
+ },
+ "SRC-008": {
+  "url": "https://freemusicarchive.org/faq/",
+  "code": "200",
+  "sn": [
+   "over Genres Charts Artist shuffle Curators Netlabels Create Music Video & film Podcast OER Apps Other media About About License guide FAQ TakeNode Web monetization Contact Sign in Sign up Sign in Sign up Free Music Archive FAQ License Guide FAQ For Musicians FAQ For Videos & Films FAQ For Educators - OER FMA Help If your ques",
+   "t answered please contact us . What is Free Music Archive (FMA)? What do you mean by \"FREE\" music? How can I tell which license is being used for a specific track? How can I search for songs by license type? How can I search for songs by duration? How do Creative Commons licenses work? How should I give attribution? What exac",
+   " Creative Commons licenses work? How should I give attribution? What exactly is a \"Derivative work\"? What exactly does \"NonCommercial\" mean? I'm not sure whether I have permission to make a certain use. Who should I contact? Can I use this music for my internet radio station/gym/hold music/etc? I used Creative Commons music in my v",
+   "y internet radio station/gym/hold music/etc? I used Creative Commons music in my video, but it was flagged by YouTube's Content ID system. What now? What are the differences between \"International\" licenses and ones for specific countries like \"The United States\"? What's the deal with the FMA Retired Licenses? What is Free Music",
+   "al with the FMA Retired Licenses? What is Free Music Archive (FMA)? Free Music Archive (FMA) offers free access to open licensed, original music by independent artists around the world. Tens of millions of online visitors roam the FMA catalog each month to find and download original songs for personal use or featured tracks i",
+   "use or featured tracks in media projects. Tracks on FMA are featured in countless videos, podcasts, films, games, apps, commercials, documentaries, and more! Powered by Tribe of Noise , together with Creative Commons licenses , FMA provides sustainable online spaces for artists and listeners to harness the potential of music sha"
+  ]
+ },
+ "SRC-009": {
+  "url": "https://audionautix.com/",
+  "code": "200",
+  "sn": [
+   " Karma for you! Free Production Music. Absolutely Free! All music is composed and produced by Jason Shaw. This music is royalty free - completely free - for you to download and use (even for commercial purposes) as long as you provide credit . Search and Download Free Music Mood Calming Relaxing Uplifting Bright Grooving Ener",
+   " * All free and downloadable music on audionautix.com is created by Jason Shaw. You are free to use the music (even for commercial purposes) as long as you provide appropriate credit . Must be part of some other created works. No further permission is required. If you need a signed copyright release form , click here . This crea",
+   "ou need a signed copyright release form , click here . This creative commons music is licensed under a Creative Commons Attribution 4.0 International License . We use third-party advertising companies to serve ads when you visit our website. These companies may use information (not including your name, address, email address, or "
+  ]
+ },
+ "SRC-010": {
+  "url": "https://freepd.com/",
+  "code": "200",
+  "sn": [
+   "eePD.com's Closure Thank you for being part of the FreePD community. After 17 years of sharing millions of free-to-use, Public Domain music downloads with creators worldwide, we have officially taken the service offline. The hosting and maintenance of the site have ceased. We sincerely appreciate the support and creativity you all "
+  ]
+ },
+ "SRC-011": {
+  "url": "https://musopen.org/terms/",
+  "code": "FAIL",
+  "sn": []
+ },
+ "SRC-012": {
+  "url": "https://ccmixter.org/terms",
+  "code": "200",
+  "sn": [
+   "exposed to Content that is offensive, indecent, or objectionable. What you may do with the music on ccMixter: Different Creative Commons licenses may apply to different tracks made available at ccMixter. You must use each track in accordance with its license terms. For this reason, you should check the Creative Commons license that ap",
+   "e solely responsible for your use of any and all tracks made available at ccMixter. You also acknowledge that under all Creative Commons licenses, you are granted a license to use the tracks only; all rights not expressly granted under the terms of the license are reserved to the creator. You represent and warrant to ArtisTech that yo",
+   " warrant to ArtisTech that you will use any and all tracks made available at ccMixter in accordance with the applicable license. For the avoidance of doubt, you must attribute all tracks in the manner required by the author or licensor and in accordance with the terms of the applicable Creative Commons license: (a) attribute ",
+   "track to advertise or promote anything other than the work you create from it or yourself; (c) make clear to others the license terms of the track as part of your reuse, and (d) otherwise use the track in accordance with the terms of the selected Creative Commons license. You must not remove or alter any copyright, trademark,",
+   "ely responsible for your use of Content made available through the Websites and/or Services, including providing proper attribution and commercial or non-commercial use. You should review the terms of the applicable license before you use the Content so that you know what you can and cannot do. About the ccMixter site generally: ",
+   "ty to): (i) frame or otherwise co-brand this site (for example, by displaying a name, logo, trademark or other means of attribution of a third party that is reasonably likely to give the user the impression that that third party has the right to display, publish or distribute this site; or, (ii) use ccMixter in any manner that co"
+  ]
+ },
+ "SRC-013": {
+  "url": "https://ncs.io/usage-policy",
+  "code": "200",
+  "sn": [
+   "ndependent creators to use in their own videos and streams. This is the short version: what you can do for free, how to credit a track, and when you need a licence. The terms and conditions are the formal version, and they apply if the two ever differ. At a glance Free for creators Yes, in your own videos and streams. Moneti",
+   "t a glance Free for creators Yes, in your own videos and streams. Monetising Yes, ad revenue from the platform is fine. Crediting Long videos, yes. TikTok, Shorts and Reels, no. Brands, games, film and TV Need a licence. Free for creators You can use NCS music for free if you're an independent creator: a person or a small gr",
+   "onetise videos that use NCS music, as long as you follow this policy. Ad revenue from the platform you post on is fine. Crediting Credit the artist and track in your description. NCS.io writes the credit for you: Find the track Search, or browse Free Music , and open the track's page. Copy the credit Press Copy credit on the",
+   "Music , and open the track's page. Copy the credit Press Copy credit on the track's page. Every download comes with the credit too. Paste it in your description The credit names the track and links to its own page on NCS.io, so your viewers can find the artist. Credit long videos in the description. TikTok, Shorts and Reels ",
+   "TikTok, Shorts and Reels need none, because the sound names the track. On a Twitch or YouTube stream, copy each track's credit from its page and put it in your stream description. Every credit has its own link, made when you copy it. Why the credit matters A credit, as NCS.io writes it Royalty Egzod, Maestro Chives, Neoni So",
+   " Maestro Chives, Neoni - Royalty [NCS Release] Music provided by NoCopyrightSounds Free Download/Stream: https://ncs.io/Royalty When you need a licence Anything beyond your own creator content needs a licence. Tell us about it through Licensing . $ Brands and businesses Content made to promote a product, service or brand. $ G"
+  ]
+ },
+ "SRC-014": {
+  "url": "https://www.chosic.com/about/",
+  "code": "200",
+  "sn": [
+   "more — built for people who want to explore music beyond what streaming algorithms show them. We also host a library of royalty-free music for creators to use in their own projects. Who’s behind it Hi, I’m Asoom . Chosic is built and maintained by me and my wife — a couple based in Serbia who both work on the site. We design,",
+   "list Generator Playlist Analyzer Genre Finder Song Finder by Lyrics Music Map Music Taste Analyzer All Tools Free Music Royalty Free Music Sound Effects Music Claim Help More About Us Contact Us Changelog Advertise with us Blog Music Instruments Copyright © 2026 Chosic · Terms of Service · Privacy Policy · DMCA Music data on "
+  ]
+ },
+ "SRC-015": {
+  "url": "https://www.purple-planet.com/terms-of-use",
+  "code": "200",
+  "sn": [
+   "nnel By adding a channel to your personal whitelist, any time that channel uploads a video withany of your music in the Content ID system, we'll automatically release the claim as soon as it comes in. You can add a comma-seperatedlist of channel IDs that look like this \"UCT3h1LLqq5WRDrwR-vZRZgw\" or channel \"handles\" that look li",
+   "claims.  Find YouTube Channel ID Hard Whitelist Channel Hard Whitelisted Channels Filter Channel(s) Reset -- Loading -- Content ID Earnings Total Earnings -- loading -- Earnings Export -- Pick Month -- Top Earners -- Loading -- Start: End: Release Status: -- All Claims -- Active Claims Released Claims Download CSV Cancel Downloa",
+   "tent, you assert that you have the rights to do so, including that you are not bound by a prior contract regarding your Content ID rights. If you have any questions, please contact us . I have the rights Status Loading... Ingestion Defaults Set the default rules for tracks you upload and anything the workspace currently contains",
+   " Ingest Default: Do Not Ingest Ingest In lieu of other rules or settings, should current and new music be ingested into Content ID? Publishing Default: No Yes Should we also collect on your publishing rights? Ownership Default: Set where you have Content ID rights for your tracks. By default, we assume \"WW\" which means worldwide",
+   "e default is \"Do Not Ingest\", but you set Label A to \"ingest\". Then any new tracks added to that label will be added to Content Id. Rules are executed from top to bottom. Ownership Publishing? Ingest? Condition N/A Album Artist Label Catalog Composer Publisher     You currently have no custom rules added. Your default settings w",
+   "t to \"yes\" or \"no\". If the column is not included, we assume \"yes\". If the column is \"no\", we'll remove that track from Content ID if it's there, and it won't be added by the nightly scans. Publishing : Can be set to \"yes\" or \"no\". If the column is not included, we assume \"no\". If the column is \"no\", we'll remove that track's pu"
+  ]
+ },
+ "SRC-016": {
+  "url": "https://hellothematic.com/terms-of-use-privacy-policy/",
+  "code": "DISC",
+  "sn": [
+   "benefit or another entity or business except as permitted under the Artist Agreement or Creator Agreement ; v) make any commercial use of the Website, or tools or applications provided through the Website, outside of the uses permitted under the Artist Agreement and Creator Agreement ; vi) conduct any activity that consists of t",
+   "ware, worms, or other automated programs for any reason; vii) solicit passwords or personal identifying information for commercial or other unauthorized purposes from Website users for spamming, phishing data scraping, spidering or other similar activities, all which are strictly prohibited; and, viii) attempt to modify, disrupt",
+   "ights permitted any other user of the Websites or Services. Nothing in these Terms shall be interpreted as granting any license of intellectual property rights to you unless otherwise agreed under the Creator Agreement or Artist Agreement, as the case may be, where such terms are agreed to by you. Website Use Procedures and G",
+   "y for the App. Notwithstanding any of these Terms, with respect to Thematic Apps downloaded from Apple, any and all App licenses are expressly limited to Apple-branded products owned/controlled by the user. All parties to these Terms acknowledge and agree that Thematic is solely responsible for App support; Apple has no oblig",
+   "f the owner of an exclusive right that is allegedly infringed. All claimants should note that Thematic takes fraudulent copyright claims as seriously as copyright infringement, and advises all claimants to be aware of 17 U.S.C. § 512(f), whereby any person who knowingly materially misrepresents that copyright protected content and ma",
+   "ts may be subject to liability for damages and we shall aggressively pursue all false claims. – Deficient Notice – DMCA copyright claim notices failing to meet all of the above requirements (including provision of the specific URL and a clear unambiguous description of the claimed infringing content) will be considered “incomplete” a"
+  ]
+ },
+ "SRC-017": {
+  "url": "https://soundimage.org/",
+  "code": "OB",
+  "sn": [
+   "ike video game developers, filmmakers, podcast producers, teachers and anyone else who needs assets for their projects. Commercial use is fine, too, so no worries. Here you’ll find thousands of my original music tracks and sound effects in Ogg and Mp3 formats and over 4000 images that you are welcome to freely use in your projec",
+   "ith proper attribution. IMPORTANT: You must properly attribute me in order to use my assets legally. Please refer to my Attribution Info page (accessed from the top menu bar.) _________________________________________________________________________________ NO A.I. All of my music, sounds and images are created from scratch by me"
+  ]
+ },
+ "SRC-018": {
+  "url": "https://filmmusic.io/standard-license",
+  "code": "FAIL",
+  "sn": []
+ },
+ "SRC-019": {
+  "url": "https://tunetank.com/how-licenses-works/",
+  "code": "DISC",
+  "sn": [
+   " How Music Licensing Works — Subscriptions & Single Track Li… Music Sound Effects MCP License Pricing Log In Join Us Join Us AI tools and royalty-free music for YouTube creators. Music Genres Themes Moods Catalog Albums Playlists Sound Effects Browse All Whoosh Explosion Footsteps Notificatio",
+   "ffects Browse All Whoosh Explosion Footsteps Notification Rain Thunder Click Fire Tools MCP Server YouTube Whitelisting Copyright Claim Cleaner Company Pricing How licensing works Terms of Use Privacy Policy Contact Us © 2026 Tunetank, Inc. All rights reserved. Licensing, explained simply How licensing works Every track on Tunetank i",
+   "ly How licensing works Every track on Tunetank is cleared for your project the moment you download it. Here is what the license covers, which option fits you, and what happens if YouTube flags a video. See subscription plans Single track license 1 . Choose a track that you need Search the catalog by genre, mood or scene, or a",
+   " the catalog by genre, mood or scene, or ask the Assistant to find it for you. Preview everything in full. 2 . Select a license or buy a subscription A one-time license for a single track, or a subscription for unlimited downloads. Every track comes with a PDF license file you can keep as proof. 3 . Publish Use the track on Y",
+   "YouTube, in films or ads within your license scope. If YouTube flags the video, we clear the claim for you. Two ways to license Publish regularly? Subscribe. Need one track for one project? Buy it once and keep it forever. Subscription Unlimited downloads of music and sound effects while you are subscribed. Free Pro Max Downl",
+   "YouTube whitelist 3 channels 10 channels Claim removal Manual Automatic Automatic WAV + stems Free and Pro are personal licenses. Max is a commercial license: paid ads, sponsored content and client work, worldwide web use. Compare plans Single track license Pay once, use forever. Pick the tier that matches where the project w"
+  ]
+ },
+ "SRC-020": {
+  "url": "https://opengameart.org/content/faq",
+  "code": "200",
+  "sn": [
+   "ta) 2 hours 34 min ago by goodoldgamesdev Building a Library of Images for Everyone 11 hours 59 min ago by Eric Matyas [CC0] 80s Heavy Metal Concept Soundtrack (\"M68K Free the Software\" — 35 Tracks) 4 days 2 hours ago by MedicineStorm Sharing My Music and Sound FX - Over 2500 Tracks 5 days 9 hours ago by Eric Matyas Memo ",
+   "tem Sprites (15, 512 px PNG + SVG) by MedicineStorm New Art Collections - ( view more ) tornado FPS k-buzz Shmup Pixelz CC0 Pixel Bgz CC0 mana cozy pixels ♡ Sidescroller/platformer Complete Kits 2D 2D Pixel Affiliates FLARE FreeGameDev Kenney Liberated Pixel Cup Universal LPC Spritesheet Generator FAQ This is the Open Gam",
+   " us know. Please read our content submission guidelines before posting art. Can I use the art I find here? How should I credit the artist? Can I upload content by someone other than me? What about anonymous, public domain art? Someone uploaded my art here without my permission. Can you take it down? Explanation of the licens",
+   "he licenses allowed on OpenGameArt.org I'm a commercial (closed-source) game developer. Can I use this art? What do the licenses mean? What kind of art can I submit? I want to help, but I'm not an artist. What can I do? Can I use this art in my Free/Open Source game? Aren't CC-BY and CC-BY-SA incompatible with the GPL? I have",
+   "re in the Apple App Store or other similar stores? Can I still sell art that I've contributed to OpenGameArt.org? I'm a commercial artist. Can I use OpenGameArt.org to advertise my paid work? Does the GPL have an attribution requirement? How should I attribute GPLed works here on OGA? Some artists have multiple licenses listed. ",
+   "ute GPLed works here on OGA? Some artists have multiple licenses listed. Does that mean you need apply the rules of all licenses or can we pick the one license we prefer? Can an artist edit and change their license requirements? If so, what impact would that have on me and my project that already uses that asset? I made a 3D "
+  ]
+ },
+ "SRC-021": {
+  "url": "https://freesound.org/help/faq/",
+  "code": "200",
+  "sn": [
+   "About Freesound What is this site anyway? Wait... This is all... free? Who is behind this site? 20 years have passed... Licenses What do I need to do to legally use the files on freesound? How do I credit/attribute? License restrictions when publishing new sounds that include/modify/remix other sounds Creative Commons says Sa",
+   " Creative Commons says Sampling+ is \"retired\", why do you still use it? A Freesound sound I used in a YouTube video got copyright claimed - what should I do? I want to download large amounts of sounds from Freesound to train an Artificial Intelligence (AI) model, can I do that? Can my sounds be used to train Generative Artificial Int",
+   "eesound aims to create a huge collaborative database of audio snippets, samples, recordings, bleeps, ... released under Creative Commons licenses that allow their reuse. Freesound provides new and interesting ways of accessing these samples, allowing users to: browse the sounds in new ways using keywords, a \"sounds-like\" type of brows",
+   "keywords, a \"sounds-like\" type of browsing and more upload and download sounds to and from the database, under the same creative commons license interact with fellow sound-artists! We also aim to create an open database of sounds that can also be used for scientific research. Many audio research institutions have trouble finding corre",
+   " hasn't been a solution. Wait... This is all... free? As long as you follow the legal guidelines described below in the Licenses section, ... yup! Some sounds you cannot use commercially, and many of the sounds you need to credit the author. See one section below! Who is behind this site? Freesound was started in 2005 at the ",
+   "tat Pompeu Fabra has published a long article about Freesound and it's 20 years of history. You can check it out here . Licenses What do I need to do to legally use the files on freesound? Well, it depends on what you want to do and which files you want to use. First of all, freesound lets the user select one of three license"
+  ]
+ },
+ "SRC-022": {
+  "url": "https://sonniss.com/gameaudiogdc/",
+  "code": "200",
+  "sn": [
+   " Royalty Free Sound Effects Archive: GameAudioGDC - SONNISS SONNISS ⋯ 0 SONNISS The Sound Editor's Toolkit Sound Effect Libraries Sound Effect Bundles Sound Effects Deals Studio Licensing Cyber Week Black Fri",
+   " mind). See what's in Last call at the sale The sale ends at 9am UK on Wed 9 Dec, coffee or no coffee. Last look Log in Royalty Free Sound Effects Archive: GameAudioGDC Each year we give away thousands of dollars worth of sound effects for free in celebration of the Game Developers Conference. This is our archive. All of the ",
+   " of the Game Developers Conference. This is our archive. All of the sounds are royalty free and commercially usable. No attribution is required and you can use them on an unlimited number of projects for the rest of your lifetime. 8 Free Collections 2015 First Bundle ∞ Projects For Life If you would like more options and design c",
+   " box on the bottom right hand side of the screen, or you can email [email protected] Important: These sound effects are licensed for media production (games, film, TV, interactive projects) only. Use for AI/ML training is strictly prohibited under our license terms . Please respect the creators who made these sounds available",
+   "ip Sonniss.com-GDC2024-GameAudioBundle8of9.zip Sonniss.com-GDC2024-GameAudioBundle9of9.zip VIEW THE TRACK LIST READ THE LICENSE GDC 2021to2023 14 parts, 38.7 GB PRIMARY DOWNLOAD LOCATION Sonniss.com-GDC2023-GameAudioBundle1of14.zip Sonniss.com-GDC2023-GameAudioBundle2of14.zip Sonniss.com-GDC2023-GameAudioBundle3of14.zip Sonni",
+   "onniss.com-GDC2023-GameAudioBundle13of14.zip Sonniss.com-GDC2023-GameAudioBundle14of14.zip VIEW THE TRACK LIST READ THE LICENSE GDC 2020 14 parts, 48.2 GB PRIMARY DOWNLOAD LOCATION Sonniss.com - GDC 2020 - Game Audio Bundle Part1of14.zip Sonniss.com - GDC 2020 - Game Audio Bundle Part2of14.zip Sonniss.com - GDC 2020 - Game Au"
+  ]
+ },
+ "SRC-023": {
+  "url": "https://99sounds.org/about/",
+  "code": "200",
+  "sn": [
+   "tić, the founder of Bedroom Producers Blog. Our Mission Our mission is to provide sound effects and sample libraries of commercial quality for free. Our sound libraries and plugins will always be 100% royalty-free and offered as such for both commercial and non-commercial use. 99Sounds is a collaboration and promotional space fo",
+   "e is regularly updated with new releases, so it’s worth checking back frequently. All the sounds hosted on 99Sounds are royalty-free, which means you can use them in your music and video production projects, game development, and other creative endeavors. View full details on our License page . We released some amazing feedba",
+   "diving in headfirst and learning as you go! Navigate Home Free Sounds VST Plugins Blog 99Sounds About Us Privacy Policy License Contact Us Downloads Sound Effects Rain Sounds Halloween Sounds Drum Samples Connect Facebook Twitter YouTube Soundcloud 99Sounds © 2014 - 2026 All rights reserved Submit Type above and press Enter t"
+  ]
+ },
+ "SRC-024": {
+  "url": "https://www.zapsplat.com/license-type/standard-license/",
+  "code": "200",
+  "sn": [
+   " Standard License Agreement | ZapSplat - Download free sound effects Close Home Sound Effects Browse Sound Effects Categories Animal Bell Cartoon Emergency Explosions Fantasy Foley Food and Drink Horror Hospital House",
+   "d UI Musical Nature Office Public Places Science Fiction Sound Design Sport Technology Vehicles Warfare SFX Packs Music Royalty free Music Tracks Get access to thousands of royalty free music tracks for use in your projects. Music Packs Unique packs of royalty free music that you won't find on any other platform. Login Regist",
+   "r platform. Login Register Search for: Search for: Login Register £ 0.00 0 Basket × No products in the basket. Standard License Agreement   Last updated: 8th May 2026 Important – please read carefully. By accessing or downloading sound effects or music from Zapsplat.com, you agree to be bound by the terms of this License Agre",
+   "d by the terms of this License Agreement. If you are uncertain about any intended use of our sounds or music under this License, please contact us before using them. This License grants a single user the right to download and use our sound effects and music, subject to the terms below. 1. License Grant ZapSplat grants you a w",
+   "ee) Users Usage Rights: You may download and use our sound effects and music tracks in an unlimited number of personal, commercial, and broadcast projects worldwide, in perpetuity, on a non-exclusive basis. Free users can only access mp3 formats of our sound effects and music and are subject to download limits. Attribution Requi",
+   "bution Required: You must provide clear credit to “ZapSplat” wherever reasonably possible in your project (e.g., in end credits, descriptions, acknowledgements, or documentation). 3. Premium Users Usage Rights: Premium members enjoy the same worldwide, perpetual, non-exclusive rights to use our sound effects and music in unl"
+  ]
+ },
+ "SRC-025": {
+  "url": "https://soundbible.com/about.php",
+  "code": "200",
+  "sn": [
+   " About SoundBible.com and their Free Sound Clips, Sound Bites, and Sound Effects --> Home Sound Effects Royalty Free Sounds About Blog About SoundBible.com SoundBible.com offers free sound clips for download in either wav or mp3 format. We have free and royalty free sound effects and clips for video editors, m",
+   "nts, faculty, and starving artist. They couldn't afford to buy them so we are forced to give them away for free. :) The Royalty Free Sounds section consist of Creative Commons and Public Domain works The owners of SoundBible.com were taught to share by their parents. Isn't that what your parents taught you? Because Free is wa",
+   "ught you? Because Free is way cooler than Fee. That one letter \"r\" makes a world of difference Can these sounds be used commercially? The Royalty Free Sounds can indeed be used for commercial uses. The free sounds can only if they are under the Creative Commons Attribution, or Public Domain License. If you are like us and think ",
+   "se. If you are like us and think this is a great concept please be sure to share us! Main Navigation Home Sound Effects Royalty Free Premium Sounds (Paid) 100 Funny Sound Fx 100 War Sound Fx Royalty Free Royalty Free Nature Sounds Nature Sounds Random Scream Sounds Machine Sounds Red Alert Sounds Dog Sounds Suggested Sounds G"
+  ]
+ },
+ "SRC-026": {
+  "url": "https://www.soundjay.com/tos.html",
+  "code": "200",
+  "sn": [
+   "u have read and accepted these terms and conditions: Sound Effects You are allowed to use the sounds free of charge and royalty free in your projects (such as films, videos, games, presentations, animations, stage plays, radio plays, audio books, apps) be it for commercial or non-commercial purposes. But you are NOT allowed t",
+   "website for others to download, copy or use - use them as a raw material to create sound effects or ringtones - sell or license the sounds to anyone else - use the sounds in songs or productions such as 'soothing sounds', 'relaxing music', 'natural sounds', 'sounds for sleep', 'meditation video', 'relaxing video', 'stress rel",
+   "or '2 hours of relaxing rain' that plays a rain sound effect. If you use the sound effects, please consider giving us a credit but it's not required. If you are adding your movie to IMDb (the Internet Movie Database), contact us on how to credit us correctly. Music Tracks You may use music tracks free of charge and royalty f",
+   "oks, apps). You are NOT allowed to - post the music tracks on any website for others to download, copy or use - sell or license the music tracks to anyone else - claim the music tracks as yours - link directly to individual music tracks on our server - use them to make ringtone sound files that you'll sell or offer for downlo",
+   "o build AI models or products But, again, you are allowed to incorporate the music tracks into your projects, be it for commercial or non-commercial use. If you use the music tracks, please consider giving us a credit but it's not required. Other In no event will SoundJay.com be liable to you or any third party on any legal theo"
+  ]
+ },
+ "SRC-027": {
+  "url": "https://www.adobe.com/products/audition/offers/adobeauditiondlcsfx.html",
+  "code": "OB",
+  "sn": [
+   "odern browser ADOBE AUDITION Download Sound Effects Adobe® Creative Cloud® software includes thousands of uncompressed, royalty-free audio sound effects. These files have been grouped together by type and compressed into ZIP archives that can be downloaded using the links below. Your download and use of the content on this pa",
+   "ing the links below. Your download and use of the content on this page is governed by and subject to the Adobe Software License Agreement (\"EULA\") for Adobe Audition and other related Adobe software. Subject to the restrictions stated in the EULA, you may use, display, modify, reproduce, and distribute the associated Content ",
+   "s in the Content File or derivative works thereof. style Static links, m spacing background #f5f5f5 #FFF Adobe Software License Agreement {{download-now}}|Download Adobe Software License Agreement #FFF Ambience 1 (1.3 GB) {{download-now}}|Download now Ambience 1 sound effects #FFF Ambience 2 (1.16 GB) {{download-now}}|Downloa"
+  ]
+ },
+ "SRC-028": {
+  "url": "https://kenney.nl/support",
+  "code": "200",
+  "sn": [
+   "Donate × Games Tools Assets Starter Kits Support Knowledge Base Donate Common questions Can I use the game assets in a (commercial) project? Yes, all game assets on the asset pages are public domain licensed (CC0). You’re free to use them, even in commercial projects. For full details, see the included license file or visit the ",
+   "ull details, see the included license file or visit the asset page. Is attribution required when using the game assets? Attribution is not required. If you want to support us mention \"Kenney\" or use one of the badges . Refrain from using the 'Kenney' logo seen on top of the page separately. How can I use the game assets in my gam"
+  ]
+ },
+ "SRC-029": {
+  "url": "https://orangefreesounds.com/",
+  "code": "200",
+  "sn": [
+   "ambient animal background bell bird birds calm cartoon cinematic creepy dark dramatic dreamy electronic forest free for commercial use fun funny game halloween happy horror impact intro logo loop meditative nature noise peaceful positive relax relaxing Scary seamless looping soft spooky suspense tension transition urban water wa"
+  ]
+ },
+ "SRC-030": {
+  "url": "https://www.asoundeffect.com/",
+  "code": "200",
+  "sn": [
+   "individual sound designers and recordists – that’s a pretty cool thing too! FREQUENTLY ASKED QUESTIONS Are these sounds royalty-free? Is attribution required? Yes, they’re royalty-free and no attribution is required. You can see the full license agreement here We’re a team who need to use these sounds – what do we do? Simply ",
+   "ve special licensing requirements – what do I do? Looking for custom bundles, subscriptions, custom licensing terms, or license management? Be sure to visit our Custom Enterprise Solutions page What if I need help with my downloads? You can contact us anytime for support. We also have some suggestions how to resolve common is",
+   "(and they're human-made!) + plug-ins, tools and news. Company About Contact Terms & Conditions Licensing Privacy Policy License Agreement Enterprise Licensing Sign Up Newsletter Deals Resources Get Listed Sound Effects Plug-Ins Instruments Loader Subscribe A Sound Effect Podcast RSS: New blog posts RSS: New SFX libraries "
+  ]
+ },
+ "SRC-031": {
+  "url": "https://www.boomlibrary.com/",
+  "code": "200",
+  "sn": [
+   " BOOM Library | Professional Sound Effects - Royalty-Free Skip to content Sound Design Matters Products All Products BOOM ONE – General Library Signature Series – Theme-based BOOM Software & Plug-Ins Quiet Planet® – Nature Ambiences Blog Credits Trackr",
+   "mbH. All Rights Reserved. All prices are net prices, additional VAT (7%) may apply. The products are only available for commercial customers. Add To Cart Video Player Afghanistan Åland Islands Albania Algeria American Samoa Andorra Angola Anguilla Antarctica Antigua and Barbuda Argentina Armenia Aruba Australia Austria Azerbaija",
+   "OOM ONE – General Library Signature Series – Theme-based BOOM Software & Plug-Ins Quiet Planet® – Nature Ambiences Blog Credits Trackrecord Clients Testimonials Support FAQ Tutorials Educational Discount Loader Contact Enterprise Licensing Terms & Conditions Product Registration Enterprise Licensing Terms & Conditions Privac",
+   "aptcha\"} and cannot pass the captcha. --> Join the BOOM Library Newsletter Monthly free sounds delivered to your inbox (commercial use allowed) Be the very first to know about brand new BOOM Library sound FX Never miss a BOOM Library introductory discount Be the first to know about new job openings in the audio industry Email ad"
+  ]
+ },
+ "SRC-032": {
+  "url": "https://www.ghosthack.de/",
+  "code": "200",
+  "sn": [
+   " Your Number 1 Online Shop for Royalty Free Samples | Ghosthack Audio 100% Royalty Free Rights No Subscription - One-Time Payment 30-Day Moneyback Guarantee Trusted by 226,000+ Producers Lifelong Access to Your Downloads 30-Day Moneyback ",
+   "s Bass Kits Drum Hits Loops Melody Kits Video Courses Ghosthack x Boom Library Ghosthack x Sonuscore Gift Cards Plugins Royalty Free Music Cyber Monday : 50% OFF on all Sound Packs! Use Code BLACK50 at Checkout! Cyber Monday: 50% OFF on all Sound Packs with Code BLACK50 Close menu $ US-Dollar £ GBP $ USD € EUR Categories Cybe",
+   "FF 5  / 5 Origin - Cinematic Opus Magnum 37 hours of audio material are waiting for your discovery. A total of 36 GB of royalty free cinematic sounds bundled in 4 thematic sound packs. Each chapter keeps a consistent key and tempo throughout enabling you to mix the included sounds, thus creating countless music track possibil",
+   " $127.00 $416.95 Add to shopping cart 8,460 10.55 GB Only $0.02 / File 💙 Trusted by 226,000+ Producers Worldwide 📃 100% Royalty-Free Rights for Commercial Use 💸 30-Day Money-Back Guarantee 💎 No Marketplace - Unique Sounds Guaranteed 📥 Fast & Lifelong Access to Downloads ⚡ Fast Customer Support - Expect a Human Reply Within 24",
+   ". Keep them comming! Addy T. Verified Buyer Ultimate Producer Bundle 2026 11/30/2026 Excellent Quality and Value Having royalty-free sounds at my fingertips frees me to focus on the creativity. The range, quality and bang for the buck is what brings me back to ghosthack every time. Gerald P. Verified Buyer Gravity - Tech Tran",
+   "ee You Perfect Sounds for Music Producers, Filmmakers and Game Designers One Time Payment - No Subscription Cleared for Commercial Use - 100% Royalty Free Easy To Use Sounds - Key & BPM-labeled Instant Download After Purchase Buy Now, Download Later via Login Works With Every DAW, Audio & Video Software Trusted by Over 190,200 C"
+  ]
+ },
+ "SRC-033": {
+  "url": "https://samplefocus.com/",
+  "code": "200",
+  "sn": []
+ },
+ "SRC-034": {
+  "url": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+  "code": "200",
+  "sn": [
+   "og in Personal tools Donate Create account Log in Contents move to sidebar hide Beginning 1 How to comply with a file's license requirements Toggle How to comply with a file's license requirements subsection 1.1 Requirements of frequently-used licenses 2 How to use a file Toggle How to use a file subsection 2.1 Downloading 2.",
+   "wise. This page in a nutshell: All images on Commons should be reusable but … …each may have different requirements for crediting a photographer, linking a license, etc. The Wikimedia Foundation owns almost none of the content on Wikimedia sites —the content is owned, instead, by the individual creators of it. However, almos",
+   "tement of permission from the licensor(s) of the content unless you wish to use the work under different terms than the license states. Content under open content licenses may be reused without any need to contact the licensor(s), but just keep in mind that: some licenses require that the original creator be attributed ; some",
+   " that the specific license be identified when reusing (including, in some cases, stating or linking to the terms of the license); and some licenses require that if you modify the work, your modifications must also be similarly freely licensed . Content in the public domain may not have a strict legal requirement of attributio",
+   "lic domain may not have a strict legal requirement of attribution (depending on the jurisdiction of content reuse), but attribution is recommended to give correct provenance. While the copyright and licensing information supplied for each image is believed to be accurate, the Wikimedia Foundation does not provide any warranty reg",
+   "any other legal causes which are independent of copyright and vary greatly by jurisdiction. How to comply with a file's license requirements Clicking on an image or media file on Wikimedia Commons [ 1 ] will take you to the information page for that file. This will list information supplied by the uploader, including the copy"
+  ]
+ },
+ "SRC-035": {
+  "url": "https://itch.io/game-assets/free/tag-sound-effects",
+  "code": "200",
+  "sn": [
+   "n Tools & Engines Unity Unreal Engine Blender AI Assistance No AI AI Assisted AI Graphics AI Audio AI Text AI Code Misc Royalty Free Asset Pack Modular When Last Day Last 7 days Last 30 days Related collections Spikeone's Collection Spikeone The Saga of Arthropodia UltraForceSaga maxim4to's Collection maxim4to TradeMarkZERO's",
+   "ted Most Recent Sort Popular Popular New & Popular Top sellers Top rated Most Recent 1,731 results Audio + Asset Pack + Royalty Free + Retro + User Interface (UI) + Music + WAV + Action + Role Playing + Effects + ( View all tags ) Explore game assets tagged Sound effects on itch.io · Upload your game assets to itch.io to have",
+   "ection of pixel-art characters, tiles, sounds and music. Brackeys Add to collection 400+ Sounds Pack 496 SFX - Free for Commercial Use Chequered Ink Verified Account Add to collection Horror Sound Effects In bundle 1120 bone chilling horror sounds YourPalRob Add to collection [SFX] Ultimate UI Sound Effect Pack Sound Effect Asse",
+   "lRob Add to collection [SFX] Ultimate UI Sound Effect Pack Sound Effect Asset Pack JDSherbert Add to collection FilmCow Royalty Free Sound Effects Library A free library of more than 4,000 royalty-free sound effects. FilmCow Add to collection 500+ Character Voice Audio Files! Male & Female Voices - RPG, Action, RTS, Adventure",
+   "forms Add to collection 8-bit / 16-bit Sound Effects (x25) Pack A collection of 25 8-bit/16-bit sound effects, free for commercial and non-commercial use JDWasabi Add to collection RPG Essentials SFX - Free! 48 Free RPG SoundEffects Leohpaz Add to collection Universal UI/Menu Soundpack Multi-genre user interface sounds for all g",
+   "Studios Add to collection [SFX] Pixel UI Sound Effect Pack Sound Effect Asset Pack JDSherbert Add to collection FilmCow Royalty Free Sound Effects Library Vol. 2 A free library of more than 2,000 royalty-free sound effects. FilmCow Add to collection [SFX] Tabletop Games Sound Effect Pack Sound Effect Asset Pack JDSherbert Add"
+  ]
+ },
+ "SRC-036": {
+  "url": "https://www.actionvfx.com/license",
+  "code": "OB",
+  "sn": []
+ },
+ "SRC-037": {
+  "url": "https://www.productioncrate.com/",
+  "code": "200",
+  "sn": [
+   " Elements + Accents Buttons Icons Typography YouTube Holiday Fluid Paint Technology Hand Gestures Lower Thirds View All Royalty-Free Music Action Rock Hip-Hop Dance + Groove Disco Electronic Feel Good Drama Fantasy Epic Atmospheric + Experimental Children + Animated Corporate View All Royalty-Free Sound Effects Ambient Animal",
+   "s, offering an exhaustive library of over 10,000+ VFX assets, industry-grade plugins, powerful 3D models, and cinematic royalty-free Music & SFX. Whether you are a solo YouTuber or a lead compositor at a major VFX house, our platform is designed to provide the specific tools needed to elevate your storytelling. ProductionCrat",
+   "tning impacts, our assets are captured and rendered to meet the rigorous standards of the film and television industry. Royalty Free: Every asset you download is covered by our straightforward commercial license. Use them in YouTube videos, indie films, or global broadcast campaigns without worrying about copyright strikes or",
+   "ProductionCrate Portal is our new asset management software.. This desktop application allows you to manage your plugin licenses, as well as automatically organize your FootageCrate video content into folders. Photorealistic 3D Models for Modern CG Workflows RenderCrate is our dedicated library for 3D artists. Whether you are",
+   "y of high-dynamic-range images (HDRIs). Our space HDRI's are especially popular for capturing orbital scenes. Cinematic Royalty-Free Music and Sound Effects Audio is 50% of the viewing experience. SoundsCrate provides thousands of royalty-free music tracks and sound effects composed specifically for media creators. Forget abo",
+   "rtists, creators, filmmakers and motion designers. It offers a massive collection of visual effects footage, 3D models, royalty-free music, and specialized plugins designed to streamline the post-production process. How do I download free VFX and 3D models? ‍ ProductionCrate offers thousands of assets for free. Simply create "
+  ]
+ },
+ "SRC-038": {
+  "url": "https://www.fxelements.com/free",
+  "code": "200",
+  "sn": [
+   "ootage that can be used in your projects today. All of our free stock footage is available for download and use without attribution. If there is something you like, click on it to view more information about it, then download it! Download Free VFX by Category Free 4k Sky Stock Footage Download free sky stock footage in 4k resolut",
+   "Stock Footage Download free sky stock footage in 4k resolution. Ready to use in any video or photo project, personal or commercial, royalty free! Free Birds Stock Footage Professional 4K bird VFX footage available for free download. Includes flying birds, murmurations & feather effects. Perfect for visual effects work. Free Bloo",
+   "s the camera’s original R3D file in up to 8k resolution. You are welcome to download and use our effects in personal or commercial projects; however, the License Agreement does still apply to all uses. We hope you find our free visual effects footage helpful and that it adds value to your work. Our library is constantly expandin",
+   "ve you the added edge to really make it stand out. There are many free sound effects libraries available for some great royalty-free sound effects to pair with your video overlay effects! Check out Soundly if you’re unsure where to start with free sfx. More than just VFX Our video footage and overlays are extremely useful for",
+   "e is provided over a black background. In these cases, you’ll want to use the screen blending mode to remove the black. Royalty Free License All of the footage offered at FX Elements has a royalty-free license. This means you can use our free snow footage or any other effects in any project, commercial or non-commercial, with",
+   ", film editors, and all digital artists with premium VFX stock footage and overlays. Facebook Instagram Twitter YouTube License Agreement Privacy Policy Terms of Use © 2026 FX Elements. All rights reserved. All logos and trademarks are the properties of their respective owners. Rendered at: 11/22/2026, 5:47:59 PM "
+  ]
+ },
+ "SRC-039": {
+  "url": "https://motionarray.com/stock-video/free/",
+  "code": "FAIL",
+  "sn": []
+ },
+ "SRC-040": {
+  "url": "https://www.motionelements.com/free/stock-footage",
+  "code": "200",
+  "sn": [
+   "cts templates to free stock music. View more 8,000+ Free Video Stock Footage to Explore Choose from a wide selection of royalty free video clips to meet your needs. Our free stock video library offers free video footage as well as free hd videos for download. All our Elements are compatible with various video editing software",
+   " the Google Privacy Policy and Terms of Service apply. Discover more on our Videos page Create with a peace of mind Our royalty-free license is safe for use worldwide for all types of personal and commercial projects. Download once, use forever. YouTube Facebook Instagram TikTok Twitter Twitch Vimeo Broadcast Commercials TV &",
+   "ne ads Websites Podcasts Weddings Games Marketing Presentations Applications Non-profits NFTs & metaverse platforms Our license also extends to all platforms that will be created in the future. Learn more Frequently asked questions Need more assistance? Find your answer from our help center or contact us . What is a model rel",
+   "art or buildings) featured in the stock image or video clip are safe to use. To use a stock image / stock video in your commercial project all you need to know is that a release has been signed - the actual copy of the release is not required. Stock content with signed model release and property release are marked accordingly on",
+   "the product page description. What is a stock animation? Stock animations are pre-animated video clips that come with a license that gives the buyer permission to use them. These animations can be graphic animations, animated backgrounds and video loops. As animation projects are usually tedious and effortful to create, stock",
+   "line easily. How can I use stock videos & animations? Stock videos and stock animations can be used creatively in every commercial or personal video production / audiovisual project. Stock videos can be easily spliced and added to the main content seamlessly with most good video-editing/-compositing softwares in the market such "
+  ]
+ },
+ "SRC-041": {
+  "url": "https://www.rocketstock.com/free-after-effects-templates/",
+  "code": "200",
+  "sn": [
+   " a pack of nineteen free space backgrounds — all created with 100 percent practical effects and captured in 4K. Trailer royalty-free music –>“Billion Stars” … January 19, 2018 / Comments Education, Free After Effects Templates, RocketStock Spark: 65 FREE Bullet Sparks and Ricochet Elements Add a spark burst to any action film",
+   "ll Your Media About Us Legal We’re Hiring Discover Video Photos Illustrations Music SFX After Effects 3D Models Explore Credit Packs Public Domain Adobe Plugin Referral Program Help FAQ Knowledge Base Community Contact Us © 2026 POND5 INC "
+  ]
+ },
+ "SRC-042": {
+  "url": "https://www.premiumbeat.com/blog/category/freebies/",
+  "code": "FAIL",
+  "sn": [
+   "als Video Editing Video Gear Music & Sound Effects Audio Editing Music Copyright Premiumbeat Composers PremiumBeat News Royalty Free Music Sound Effects e w √ Categories All Video Editing Video Production Motion Graphics Free Downloads More Software After Effects Avid Cinema 4D Final Cut Pro Final Cut Pro X Premiere Pro DaVin",
+   "als Video Editing Video Gear Music & Sound Effects Audio Editing Music Copyright Premiumbeat Composers PremiumBeat News Royalty Free Music Sound Effects e w √ Not Found Sorry, but you are looking for something that isn\\'t here. Unlimited Music. One Low Price. Unlock unlimited access to PremiumBeat's exclusive music library. F",
+   "utorials Video Editing Video Gear Video Production MUSIC & SOUND EFFECTS Audio Editing Music Copyright PremiumBeat News Royalty Free Music Sound Effects Experience the best TheBeat has to offer. General Home Royalty Free Music Music Genres Music Moods Music Instruments Artists Songs After Effects Templates Stock Video Stock M",
+   "ock Music Stock Photos Collections Most Popular Music Most Recent Music Corporate / Business Jazz Music Classical Music Royalty Free Music for Projects Music Collections Free Music Info About Us Testimonials Privacy Policy License Agreement Composers Submit Music Support Contact Us FAQ Cue Sheets Blog Affiliate Program We’re "
+  ]
+ },
+ "SRC-043": {
+  "url": "https://www.enchanted.media/",
+  "code": "200",
+  "sn": [
+   " provide the best time-saving digital media elements to enchant your next video production. Our low cost, high quality, royalty-free video effects and templates for  After Effects  and Premiere Pro are perfect for all levels of video content creator, whether you’re a broadcast professional or YouTube entrepreneur. After Effec",
+   "nd video production images – many of which are free to use! For Video Makers, Large or Small Our low cost, high quality royalty-free assets are perfect for motion graphics artists and video makers, whether you are a broadcast professional or a YouTube entrepreneur. All video files are high-definition 1080p, as well as a growi"
+  ]
+ },
+ "SRC-044": {
+  "url": "https://www.colorgradingcentral.com/",
+  "code": "200",
+  "sn": []
+ },
+ "SRC-045": {
+  "url": "https://www.videezy.com/licenses",
+  "code": "FAIL",
+  "sn": []
+ },
+ "SRC-046": {
+  "url": "https://www.pexels.com/license/",
+  "code": "FAIL",
+  "sn": []
+ },
+ "SRC-047": {
+  "url": "https://coverr.co/license",
+  "code": "200",
+  "sn": [
+   " Coverr License — Full Terms for Stock, AI & API (2026) Home Free Stock Studios Creative Studio Marketing Studio New Pinned tools All Video Generator Image Generator Projects Create Upgrade up to 65% off English Eng",
+   " Community Contribute Advertise Join our Discord English English Español Português Français Deutsch Italiano Nederlands License Privacy Policy Terms of Use Copyright © 2026. All rights reserved. Stock AI Studio AI Video AI Image API MCP Pricing 65% OFF Login Sign up Home License License Copy page Nov 4, 2026 8 min read Commer",
+   "ding a website or shipping a product, we want you to use what you find here with confidence. That's why we've kept this license short and written it in plain words. The rules depend a little on where the content comes from: our stock library, the AI content we publish, or the AI generations you make yourself. The Short Versio",
+   "sh, or the AI generations you make yourself. The Short Version Use it for free. Everything Coverr publishes is free for commercial and personal projects. Build it into what you sell. Websites, templates, apps, ads and client work are all fine. Don't resell the files. Library content isn't yours to sell, re-upload or claim as you",
+   " be used to train AI models. Sponsored content is separate. Shutterstock, iStock and PremiumBeat items follow their own licenses. The sections below explain each part in more detail. Questions? Email us at team@coverr.co or use our contact page . We're happy to help. Stock Library Videos, images and music shot or produced by ",
+   " download them on the site or get them through the API. Coverr grants you a free, irrevocable, non-exclusive, worldwide license to download, copy, modify, perform and use them, including commercially, without asking anyone's permission. Allowed Any project. Commercial or personal, at no cost. Products you sell. Websites, temp"
+  ]
+ },
+ "SRC-048": {
+  "url": "https://www.freepik.com/videos",
+  "code": "OB",
+  "sn": [
+   "Freepik is now Magnific Home/Videos Free stock video footage Find stunning royalty-free footage and motion graphics Search by imageSearch Search sexy christmas nature Video templates Go Video generator Go Video editor Go Motion graphics Go 00:12 00:10 PremiumPremium 00:18 00:12 Pre",
+   " Access thousands of high-quality, free videos available in a wide range of categories to fit any project. Suitable for commercial use Create stories with worry-free licensing. All videos can be used for both personal and commercial purposes. Find the perfect video clip Browse video categories and find the stock video footage an",
+   "can test out the videos in your project first. Find the right video for every project Take inspiration from millions of royalty-free videos. Animated wallpaper Glitch effect 4k videos Happy birthday videos VHS overlay Animation videos Rain videos Background videos Beach videos Green screen videos Loop videos Fire videos Frequ",
+   "ave time and money compared to shooting your custom video content. Do I have to attribute the creator? You only have to credit the author If you are using the free videos without Premium subscription. Check out this guide on the attribution practices to ensure you got it right. If you’d like to use the content without credit",
+   "ing, go Premium Can I edit the videos from Magnific? Yes, feel free to adapt the videos to suit your project needs. The license has got you covered. Can I use the videos on social media? You can use the Magnific videos on Instagram, YouTube, Facebook, TikTok... you name it. Any social media sharing is allowed. How can I get f",
+   " footage and motion graphics? Magnific provides a whole asset library full of free-to-use stock videos for personal and commercial use. Find the free video footage clips and graphic motions by enabling the free filter in the search results or click here. Remember that free videos require attribution. What video format is suitabl"
+  ]
+ },
+ "SRC-049": {
+  "url": "https://polyhaven.com/license",
+  "code": "200",
+  "sn": [
+   " License • Poly Haven Poly Haven Assets HDRIs Textures Models Collections Vaults Add-on Blender Add-on Other tools and plugins Vaults Learn Gallery Support Us About/Contact FAQ License News Blog Project Light",
+   "ork of Poly Haven staff, or artists who willingly and directly donate/sell their work to Poly Haven. Our assets are all licensed as CC0 , which is effectively Public Domain even in jurisdictions that do not support the Public Domain. Here's an excerpt from the CC0 FAQ page to clarify: Once the creator or a subsequent owner of",
+   "ers in any meaningful sense under copyright law. Anyone can then use the work in any way and for any purpose, including commercial purposes [...] Think of CC0 as the \"no rights reserved\" option. CC0 is a useful tool for clarifying that you do not claim copyright in a work anywhere in the world. In other words: You can use our as",
+   " the world. In other words: You can use our assets for any purpose , including commercial work. You do not need to give credit or attribution when using them (although it is appreciated). You can redistribute them , share them around, include them when sharing your own work, or even in a product you sell. More info: CC0 summ",
+   "ven in a product you sell. More info: CC0 summary , CC0 wiki , CC0 FAQ . Why CC0? We believe the benefits of using this license outweigh the obvious drawbacks for us as a business. Yes it's possible that unethical users can (and do) resell our work for their own profit, at the cost of unwitting customers who didn't know they ",
+   "earchers all using our assets in their work, which simply wouldn't be possible with more restrictive (even open source) licenses. We don't have anything against Copyright in general, we simply believe we can do more good in the world by providing as much freedom as possible. If you benefit from our work financially, e.g. by i"
+  ]
+ },
+ "SRC-050": {
+  "url": "https://docs.ambientcg.com/license/",
+  "code": "200",
+  "sn": [
+   " License - ambientCG Docs Skip to content ambientCG Docs License Home License Asset Types Creation Methods Patreon Rewards API Technical Updates Logo Legal/Imprint ambientCG Docs Home License License Table of",
+   "eases_rss v3 v3 Home /assets /categories /collections /rss /user Technical Updates Logo Legal/Imprint Table of contents License Details Giving credit License information ¶ All ambientCG assets are provided under the Creative Commons CC0 1.0 Universal License . This applies to the downloadable asset files and the material prev",
+   "cense . This applies to the downloadable asset files and the material preview renders shown for each asset on the site. License Details ¶ The Creative Commons CC0 license gives you near limitless freedom to use the materials, models and other assets: Creative Commons CC0 License You can copy, modify, distribute and perform th",
+   " permission. You can include the raw files in your project, for example a video game. You can read the full text on the Creative Commons website . There you can also read the full license in many languages by using the dropdown menu in the top right corner. Giving credit ¶ You don't need to give credit but I would of course appreciate",
+   "rse appreciate it, if you did it anyways. You can do so using this text: Created using <asset name> from ambientCG.com, licensed under the Creative Commons CC0 1.0 Universal License. Tip You can use the short and neat URLs to link to assets on ambientCG, like this: https://ambientcg.com/a/<id> , for example https://ambientcg."
+  ]
+ },
+ "SRC-051": {
+  "url": "https://archive.org/about/terms.php",
+  "code": "200",
+  "sn": []
+ },
+ "SRC-052": {
+  "url": "https://www.loc.gov/legal/",
+  "code": "200",
+  "sn": [
+   "erials in our collections. You should determine for yourself whether or not an item is protected by copyright or in the public domain, and then satisfy any copyright or use restrictions when publishing or distributing materials from our collections. Transmission or reproduction of protected items beyond what is allowed by fair use "
+  ]
+ },
+ "SRC-053": {
+  "url": "https://www.loc.gov/legal/",
+  "code": "200",
+  "sn": [
+   "erials in our collections. You should determine for yourself whether or not an item is protected by copyright or in the public domain, and then satisfy any copyright or use restrictions when publishing or distributing materials from our collections. Transmission or reproduction of protected items beyond what is allowed by fair use "
+  ]
+ },
+ "SRC-054": {
+  "url": "https://www.europeana.eu/en/rights",
+  "code": "FAIL",
+  "sn": []
+ },
+ "SRC-055": {
+  "url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+  "code": "200",
+  "sn": [
+   "pace Telescope Hubble Space Telescope International Space Station OSIRIS-Rex Humans in Space Why Go to Space Astronauts Commercial Space Destinations Spaceships and Rockets Living in Space Earth Explore Earth Science Climate Change Earth, Our Planet Earth Science in Action Earth Multimedia Earth Data Earth Science Researchers Th",
+   "nd Documentary NASA Art Program   Images and Media The NASA Insignia, Logotype, identifiers, and imagery are not in the public domain. The use of the Insignia, Logotype and NASA identifiers is protected by law, and imagery is made available for use consistent with Media Usage Guidelines . NASA Images and Media Usage Guidelines NASA",
+   "aterial. Those wishing to use copyright protected material of third parties must contact the copyright holder directly. NON-COMMERCIAL USE For educational or informational purposes NASA content – images, audio, video, related media and files used in the rendition of 3-dimensional models, such as texture maps and polygon data in any ",
+   "t 1, 1971. Mission commander David R. Scott is leaning to his right and is putting down the Apollo Lunar Surface drill. COMMERCIAL USE For use of NASA images clearances may be necessary for images that include any NASA logos or NASA employees to be used as cover art or in promotional content.  Otherwise, NASA imagery can be gene",
+   "ally used editorially within published works that are not promotional in nature. If the NASA material is to be used for commercial purposes, including advertisements, it must not explicitly or implicitly convey NASA’s endorsement of commercial goods or services. Commercials and promotional content cannot be filmed on NASA proper",
+   "luding Identifiable Persons If a NASA image, audio, video or media includes an identifiable person, using the media for commercial purposes may infringe that person’s right of privacy or publicity, and permission should be obtained from the person. Astronauts or employees who are currently employed by NASA cannot have their name"
+  ]
+ },
+ "SRC-056": {
+  "url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+  "code": "200",
+  "sn": [
+   "pace Telescope Hubble Space Telescope International Space Station OSIRIS-Rex Humans in Space Why Go to Space Astronauts Commercial Space Destinations Spaceships and Rockets Living in Space Earth Explore Earth Science Climate Change Earth, Our Planet Earth Science in Action Earth Multimedia Earth Data Earth Science Researchers Th",
+   "nd Documentary NASA Art Program   Images and Media The NASA Insignia, Logotype, identifiers, and imagery are not in the public domain. The use of the Insignia, Logotype and NASA identifiers is protected by law, and imagery is made available for use consistent with Media Usage Guidelines . NASA Images and Media Usage Guidelines NASA",
+   "aterial. Those wishing to use copyright protected material of third parties must contact the copyright holder directly. NON-COMMERCIAL USE For educational or informational purposes NASA content – images, audio, video, related media and files used in the rendition of 3-dimensional models, such as texture maps and polygon data in any ",
+   "t 1, 1971. Mission commander David R. Scott is leaning to his right and is putting down the Apollo Lunar Surface drill. COMMERCIAL USE For use of NASA images clearances may be necessary for images that include any NASA logos or NASA employees to be used as cover art or in promotional content.  Otherwise, NASA imagery can be gene",
+   "ally used editorially within published works that are not promotional in nature. If the NASA material is to be used for commercial purposes, including advertisements, it must not explicitly or implicitly convey NASA’s endorsement of commercial goods or services. Commercials and promotional content cannot be filmed on NASA proper",
+   "luding Identifiable Persons If a NASA image, audio, video or media includes an identifiable person, using the media for commercial purposes may infringe that person’s right of privacy or publicity, and permission should be obtained from the person. Astronauts or employees who are currently employed by NASA cannot have their name"
+  ]
+ },
+ "SRC-057": {
+  "url": "https://www.esa.int/Images_Videos_Terms",
+  "code": "OB",
+  "sn": []
+ },
+ "SRC-058": {
+  "url": "https://www.si.edu/termsofuse",
+  "code": "FAIL",
+  "sn": []
+ },
+ "SRC-059": {
+  "url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+  "code": "200",
+  "sn": [
+   "pace Telescope Hubble Space Telescope International Space Station OSIRIS-Rex Humans in Space Why Go to Space Astronauts Commercial Space Destinations Spaceships and Rockets Living in Space Earth Explore Earth Science Climate Change Earth, Our Planet Earth Science in Action Earth Multimedia Earth Data Earth Science Researchers Th",
+   "nd Documentary NASA Art Program   Images and Media The NASA Insignia, Logotype, identifiers, and imagery are not in the public domain. The use of the Insignia, Logotype and NASA identifiers is protected by law, and imagery is made available for use consistent with Media Usage Guidelines . NASA Images and Media Usage Guidelines NASA",
+   "aterial. Those wishing to use copyright protected material of third parties must contact the copyright holder directly. NON-COMMERCIAL USE For educational or informational purposes NASA content – images, audio, video, related media and files used in the rendition of 3-dimensional models, such as texture maps and polygon data in any ",
+   "t 1, 1971. Mission commander David R. Scott is leaning to his right and is putting down the Apollo Lunar Surface drill. COMMERCIAL USE For use of NASA images clearances may be necessary for images that include any NASA logos or NASA employees to be used as cover art or in promotional content.  Otherwise, NASA imagery can be gene",
+   "ally used editorially within published works that are not promotional in nature. If the NASA material is to be used for commercial purposes, including advertisements, it must not explicitly or implicitly convey NASA’s endorsement of commercial goods or services. Commercials and promotional content cannot be filmed on NASA proper",
+   "luding Identifiable Persons If a NASA image, audio, video or media includes an identifiable person, using the media for commercial purposes may infringe that person’s right of privacy or publicity, and permission should be obtained from the person. Astronauts or employees who are currently employed by NASA cannot have their name"
+  ]
+ },
+ "SRC-060": {
+  "url": "https://sound-effects.bbcrewind.co.uk/licensing",
+  "code": "200",
+  "sn": []
+ },
+ "SRC-061": {
+  "url": "https://docs.openverse.org/terms_of_service.html",
+  "code": "200",
+  "sn": [
+   "bpackages @openverse/api-client @openverse/eslint-plugin analytics-configuration no-unexplained-disabled-test openverse-attribution Projects Project Planning Template: Implementation Plan Template: Project Directory index.md Template: Project Proposal Yearly Planning Yearly Planning: Process Outline Project Themes 3D Model Suppor",
+   "in connection with your use of Openverse. If you do not agree to the Terms, you are not authorized to use Openverse. 2. Licensed Uses and Restrictions ¶ In connection with your use of Openverse: You must adhere to all rate limits, registration requirements, and comply with all requirements in Openverse documentation; You must",
+   "terms and conditions applicable to the content and metadata accessible through Openverse, including by providing proper attribution to CC-licensed works and respecting the terms and conditions of platforms hosting CC-licensed works. You must not, and any products you develop must not, encourage others to violate any laws, regulat",
+   "intellectual property rights. 3. Content and Data Available in the Catalog ¶ Openverse aggregates metadata about openly licensed content hosted on websites managed by third parties. Openverse does not own or control the content or data made available through the API or shared on the website, and does not verify its licensing ",
+   ". 5. Fees ¶ To help ensure the sustainability of the Openverse project, Openverse reserves the right to charge fees for commercial uses of Openverse and/or for heavy usage that places more of a burden on the financial supporters of the WordPress Foundation and the maintainers of its systems. 6. Changes to the Terms ¶ Openverse i",
+   "rsion Made with Sphinx and @pradyunsg 's Furo On this page Openverse Terms of Service 1. Your Agreement to the Terms 2. Licensed Uses and Restrictions 3. Content and Data Available in the Catalog 4. Openverse API Trademark Use 5. Fees 6. Changes to the Terms 7. Termination "
+  ]
+ },
+ "SRC-062": {
+  "url": "https://licensing.jamendo.com/",
+  "code": "200",
+  "sn": [
+   " Homepage - Jamendo Licensing Music In-store Pricing Resources Contact 🇬🇧 Log in Create account Log in No credit card required. Cancel anytime. Create account Log in Browse Music In-store Pricing Music Catalog In-store Radios Resources Blog Help Center Contact © 2026 Jamendo Licensing Get the app Helpful links ",
+   " Jamendo Music Legal General Terms of Use Terms of sales Privacy policy Cookies Policy Copyright Infringement Follow us Royalty-free music licensing for video, business & more Find the right track in minutes, preview instantly, and license it for YouTube, ads, films, and in-store use. Stay covered with clear usage rights and ",
+   "rod 1:01 Don't Cry Igor Pumphonia 5:24 Attakai yoru DCDProd 5:09 Circle of Life Nina Harris 3:13 Browse catalog What is Royalty-free music or Rights included? Royalty-free music licenses mean that you won’t have to pay any royalties on a per-use basis. Once you acquire the license and synchronize it with an audiovisual work o",
+   "th an audiovisual work or project, it’s yours forever no matter how many times your project is viewed. That’s what Real Royalty-free is about. How do you share the revenues with the authors? How do I get a music license at Jamendo? What kind of music can I find at Jamendo? How can I get rid of a copyright claim? Music Licensi",
+   "t Jamendo? How can I get rid of a copyright claim? Music Licensing. Rights included. For every type of use, we have the license to match. Yours forever, rights included. High-quality music. From global artists. More than 65.000 emerging artists choose to license their music with us. By giving a fair share of the revenues to t",
+   "ng to create a unique atmosphere in-store? Our 10 hand-picked radios that match a variety of genres and moods. Discover Licenses Explore Catalog View In-Store Radios Browse Catalog View Radio Latest Blog Posts November 13, 2026 Do You Need a License to Play Music in Your Business? Short answer: yes. Playing music for customer"
+  ]
+ },
+ "SRC-063": {
+  "url": "https://www.mutopiaproject.org/legal.html",
+  "code": "200",
+  "sn": [
+   " Mutopia: License details Toggle navigation Home Browse Search Licensing Contribute In-Progress Contact Advanced Search License details All music on Mutopia may be freely downloaded, printed, copied, distributed, modi",
+   "sic on Mutopia may be freely downloaded, printed, copied, distributed, modified, performed and recorded. Details of the licenses used for the music are given below. Follow the links given for more information on the licenses, and the full legal texts. All the music is available under Creative Commons licenses which designate ",
+   " music is available under Creative Commons licenses which designate the music as free cultural works . Creative Commons Attribution-ShareAlike ( 4.0 / 3.0 / 2.5 / 2.0 / 1.0 ) This license says that you are free to copy, distribute, display and perform the work, make derivative works, and make commercial use of the work. You must,",
+   " credit, and if you alter, transform, or build upon the work, you must distribute the resulting work under an identical license. For more information, use the links above to visit the appropriate areas of the Creative Commons website. Creative Commons Attribution ( 4.0 / 3.0 / 2.5 ) This license says that you are free to copy",
+   " This license says that you are free to copy, distribute, display and perform the work, make derivative works, and make commercial use of the work. You must, however, give the original author credit. For more information, use the link above to visit the appropriate area of the Creative Commons website. Public Domain The contribu",
+   " of the Creative Commons website. Public Domain The contributor of this music has dedicated their contribution into the public domain. You can do what you like with this music - print it out, sell it, change it, distribute it, record it, and perform it, etc. For more information, see the Creative Commons website at: http://creative"
+  ]
+ },
+ "SRC-064": {
+  "url": "https://imslp.org/wiki/IMSLP:Copyright_Tutorial",
+  "code": "OB",
+  "sn": [
+   "y Composers All people Nationality Time period Instrumentation/Genre Publishers Braille scores Composers Performer name Commercial recordingsContributor portal---- Recent discussionsForums---- FAQHelpPurchase from IMSLPPurchase membershipDonateSupporting IMSLPSponsored people---- Apps---- JobsAbout---- Select languageUpload pict",
+   " All people Nationality Time period Instrumentation/Genre Publishers Braille scores Recordings Composers Performer name Commercial recordings Participate Contributor portal Recent discussions Forums FAQ Help Other Purchase from IMSLP Purchase membership Donate Supporting IMSLP Sponsored people Apps Jobs About Select language Upl"
+  ]
+ },
+ "SRC-065": {
+  "url": "https://www.cpdl.org/wiki/index.php/ChoralWiki:Copyrights",
+  "code": "FAIL",
+  "sn": []
+ },
+ "SRC-066": {
+  "url": "https://www.opengoldbergvariations.org/",
+  "code": "200",
+  "sn": [
+   "ws Discover Home The Open Goldberg Variations is a project by pianist Kimiko Ishizaka , and MuseScore.com , to create a public domain recording and score of J.S. Bach's masterpiece, Die Goldberg Variationen (BWV 988) . J.S. Bach, Goldberg Variations BWV 988, Free Download You can download the Open Goldberg Variations for free from "
+  ]
+ },
+ "SRC-067": {
+  "url": "https://www.welltemperedclavier.org/",
+  "code": "200",
+  "sn": []
+ },
+ "SRC-068": {
+  "url": "https://www.serpentsoundstudios.com/",
+  "code": "200",
+  "sn": []
+ },
+ "SRC-069": {
+  "url": "https://ericskiff.com/music/",
+  "code": "200",
+  "sn": [
+   "sistor Anthems Free 8-bit (chiptune) music for use in your games, videos, and projects All songs are released under the Creative Commons Attribution 4.0 (CC-BY) license. You are free to use this 8bit music in your products free of charge, as long as you provide attribution. Just link back to this site in the credits as: Music: Eric Sk",
+   "c to be used in real games. I'm obsessed with open culture and chose to release my music under the extremely permissive Creative Commons Attribution license, essentially allowing anyone to do anything with it, so long as they said my name and linked back to this site. Over the last 10 years, these albums have exceeded my wildest dream"
+  ]
+ },
+ "SRC-070": {
+  "url": "https://freemusicarchive.org/FAQ_For_Musicians/",
+  "code": "DISC",
+  "sn": [
+   "over Genres Charts Artist shuffle Curators Netlabels Create Music Video & film Podcast OER Apps Other media About About License guide FAQ TakeNode Web monetization Contact Sign in Sign up Sign in Sign up FAQ For Musicians Your FMA Account Can I share my music on Free Music Archive? Why should I join Free Music Archive? How do",
+   "quirements to upload a track on FMA? How to monetize your FMA artist page? What information can I share with FMA users? License Your Music Which Creative Commons License should I use for my tracks? License my track under Attribution 4.0 International / CC BY? License my track under Attribution-ShareAlike 4.0 International / C",
+   "/ CC BY? License my track under Attribution-ShareAlike 4.0 International / CC BY-SA? License my track under Attribution-NonCommercial 4.0 International / CC BY-NC? License my track under Attribution-NoDerivatives 4.0 International / CC BY-ND? License my track under Attribution-NonCommercial-ShareAlike 4.0 International / CC BY-NC-S",
+   "y track under Attribution-NonCommercial-ShareAlike 4.0 International / CC BY-NC-SA? License my tracks under Attribution-NonCommercial-NoDerivatives 4.0 International / CC BY-NC-ND? License my track under Public Domain / CC0 1.0? What are the differences between \"International\" licenses and ones for specific countries like \"The Unit",
+   "for specific countries like \"The United States\"? Which Creative Commons License are most commonly used? The terms of my Creative Commons license have been violated by someone. What can I do? FMA Need To Know What should I do if my music is registered at a collecting society? What to do when an FMA user contact me with a claim issue on",
+   "cks; FMA users will add your tracks to their podcast episodes, vlogs, films, documentaries, videos, social media posts, commercials, tutorials, educational presentations and also for personal enjoyment. New Opportunities for you; FMA visitors are always looking for new music to use, sometimes, they even need FMA tracks for big p"
+  ]
+ },
+ "SRC-071": {
+  "url": "https://freemusicarchive.org/FAQ_For_Musicians/",
+  "code": "DISC",
+  "sn": [
+   "over Genres Charts Artist shuffle Curators Netlabels Create Music Video & film Podcast OER Apps Other media About About License guide FAQ TakeNode Web monetization Contact Sign in Sign up Sign in Sign up FAQ For Musicians Your FMA Account Can I share my music on Free Music Archive? Why should I join Free Music Archive? How do",
+   "quirements to upload a track on FMA? How to monetize your FMA artist page? What information can I share with FMA users? License Your Music Which Creative Commons License should I use for my tracks? License my track under Attribution 4.0 International / CC BY? License my track under Attribution-ShareAlike 4.0 International / C",
+   "/ CC BY? License my track under Attribution-ShareAlike 4.0 International / CC BY-SA? License my track under Attribution-NonCommercial 4.0 International / CC BY-NC? License my track under Attribution-NoDerivatives 4.0 International / CC BY-ND? License my track under Attribution-NonCommercial-ShareAlike 4.0 International / CC BY-NC-S",
+   "y track under Attribution-NonCommercial-ShareAlike 4.0 International / CC BY-NC-SA? License my tracks under Attribution-NonCommercial-NoDerivatives 4.0 International / CC BY-NC-ND? License my track under Public Domain / CC0 1.0? What are the differences between \"International\" licenses and ones for specific countries like \"The Unit",
+   "for specific countries like \"The United States\"? Which Creative Commons License are most commonly used? The terms of my Creative Commons license have been violated by someone. What can I do? FMA Need To Know What should I do if my music is registered at a collecting society? What to do when an FMA user contact me with a claim issue on",
+   "cks; FMA users will add your tracks to their podcast episodes, vlogs, films, documentaries, videos, social media posts, commercials, tutorials, educational presentations and also for personal enjoyment. New Opportunities for you; FMA visitors are always looking for new music to use, sometimes, they even need FMA tracks for big p"
+  ]
+ },
+ "SRC-072": {
+  "url": "https://heatleybros.com/",
+  "code": "200",
+  "sn": [
+   " HeatleyBros – Free Video Game Music since 2012 Free Music For Creators and Game Developers Just credit with a Song Link and you’re all set. Greetings Heroes! Welcome to HeatleyBros Music, free music for creators and game developers. Used by over 100,000 channels across millions of videos totaling bill",
+   "channels across millions of videos totaling billions of views, and shipping in indie games since 2012. Free to use with credit . Here at HeatleyBros Music, we believe that music should be accessible to everyone, which is why we offer a wide variety of tracks for use in your online videos and games. All you need to do is cred",
+   "today and elevate your creative projects to the next level! Game Devs REgister Your CHannel or game DOwnload Music View License Hall of Fame Some of the biggest names in YouTube use HeatleyBros music . Level Up – 4.5M Subs Aphmau – 25M Subs Nogla – 8M Subs Bbangbbang’s diary – 2.5M Subs GabaLeth – 1.65M Subs Genevieve’s Playh"
+  ]
+ },
+ "SRC-073": {
+  "url": "https://www.youtube.com/@WhiteBatAudio",
+  "code": "200",
+  "sn": []
+ },
+ "SRC-074": {
+  "url": "https://www.free-stock-music.com/buy-single-license-for-any-platform.html",
+  "code": "DISC",
+  "sn": [
+   " Buy Single Track Music License for Any Platform - TV, Podcast, Game, App, Broadcast | Affordable Prices Menu     Royalty Free Music     Free Music (Use With Credit)     Low Budget     All Budgets     Music Packs     Royalty Free M",
+   "ks     Royalty Free Music Playlists     Categories & Moods Artists     All Artists     Login Community     Articles     Copyright Claims About     About Us     FAQ     Contact Us     Terms of Use     Privacy Policy     Cookie Policy Language English Deutsch Italiano Español Français Português Български Royalty Free Music No Copyright",
+   "ertising & More – 100% Human-Made, No AI Free Music Low Budget All Budgets Music for Advertising Hold Music Music Packs Royalty Free Music Playlists Confused by a different music licenses and their usages? Below you will find music tracks that you can license for $8 and that you can use commercially (online or offline) anywhe",
+   "ice) for free. Note : You are not allowed to use the music track as background music for your own musical work. USAGE & LICENSE LICENSE $8 (no credit) YouTube & Social Media (?) ✔ Corporate Videos (?) ✔ TV / Film / Streaming (?) ✔ Podcasts / Apps / Games / Audiobooks (?) ✔ Advertising (?) ✔ Music On Hold (?) ✔ Search Options ",
+   "  Fast ( > 180 BPM)  Sort by Relevance  Sort by Popularity  Sort by Editors’ Rating  'Easy To Use' First  Newest First  Royalty Free Modern Lounge Royalty Free Music. These tracks are Copyright safe (royalty free) for streaming in commercial or public settings.    Tracks:   1 – 20 of 481 Motivate Me Mixaund corporate motivati",
+   "ettings.    Tracks:   1 – 20 of 481 Motivate Me Mixaund corporate motivational 03:19 License / $8 Buy License / $8 Read License Popularity: ★★★★★    |    Type: instrumental    |    BPM: 122    |    Duration: 03:19 Usage: TV or radio broadcast, podcasts, documentaries, movies, animations, social media videos, games, apps, soft"
+  ]
+ },
+ "SRC-075": {
+  "url": "https://www.videvo.net/",
+  "code": "OB",
+  "sn": [
+   "Black FridayUp to 62% off and gift credits on annual plans.Ends Dec 1Offer ends Dec 1 - 08:00 CET Home/Videos Free stock video footage Find stunning royalty-free footage and motion graphics Search by imageSearch Search sexy christmas nature ",
+   " Access thousands of high-quality, free videos available in a wide range of categories to fit any project. Suitable for commercial use Create stories with worry-free licensing. All videos can be used for both personal and commercial purposes. Find the perfect video clip Browse video categories and find the stock video footage an",
+   "can test out the videos in your project first. Find the right video for every project Take inspiration from millions of royalty-free videos. Animated wallpaper Glitch effect 4k videos Happy birthday videos VHS overlay Animation videos Rain videos Background videos Beach videos Green screen videos Loop videos Fire videos Frequ",
+   "ave time and money compared to shooting your custom video content. Do I have to attribute the creator? You only have to credit the author If you are using the free videos without Premium subscription. Check out this guide on the attribution practices to ensure you got it right. If you’d like to use the content without credit",
+   "ing, go Premium Can I edit the videos from Magnific? Yes, feel free to adapt the videos to suit your project needs. The license has got you covered. Can I use the videos on social media? You can use the Magnific videos on Instagram, YouTube, Facebook, TikTok... you name it. Any social media sharing is allowed. How can I get f",
+   " footage and motion graphics? Magnific provides a whole asset library full of free-to-use stock videos for personal and commercial use. Find the free video footage clips and graphic motions by enabling the free filter in the search results or click here. Remember that free videos require attribution. What video format is suitabl"
+  ]
+ },
+ "SRC-076": {
+  "url": "https://mixkit.co/license/",
+  "code": "200",
+  "sn": [
+   " Mixkit License | Mixkit google-analytics#trackClick\" data-analytics-page-type=\"license\" data-analytics-item-type=\"\" data-cookie-domains=\"[\"mixkit.co\"]\"> elements--link#setOriginalSource\" > Envato: Go unlimited! Unl",
+   "link#setOriginalSource\" > The ultimate creative subscription Unlimited stock assets Millions of premium assets Lifetime commercial licence Let's create license--modal#openModalByAnchor modalClosed@window->license--modal#modalHasBeenClosed\" data-analytics-context=\"main content\" > Mixkit License On Mixkit, we have a specific licen",
+   "tent\" > Mixkit License On Mixkit, we have a specific license for each of our item types. Be sure you are aware of which license applies to the item you have downloaded. license--modal#open\" data-license=\"videoFree\" data-analytics-click-label=\"view videoFree license\"> Stock Video Free License View License license--modal#open\" ",
+   "cense View License license--modal#open\" data-license=\"videoRestricted\" data-analytics-click-label=\"view videoRestricted license\"> Stock Video Restricted License View License license--modal#open\" data-license=\"musicFree\" data-analytics-click-label=\"view musicFree license\"> Stock Music Free License View License license--modal#o",
+   "ck Music Free License View License license--modal#open\" data-license=\"sfxFree\" data-analytics-click-label=\"view sfxFree license\"> Sound Effects Free License View License license--modal#open\" data-license=\"videoTemplateFree\" data-analytics-click-label=\"view videoTemplateFree license\"> Video Templates Free License View License ",
+   "emplates Free License View License license--modal#open\" data-license=\"artFree\" data-analytics-click-label=\"view artFree license\"> Art Free License View License elements--link#setOriginalSource\" > Unlimited creative stock assets, all in one place. Millions of premium assets Lifetime commercial licence elements--link#setOrigina"
+  ]
+ },
+ "SRC-077": {
+  "url": "https://mixkit.co/license/",
+  "code": "200",
+  "sn": [
+   " Mixkit License | Mixkit google-analytics#trackClick\" data-analytics-page-type=\"license\" data-analytics-item-type=\"\" data-cookie-domains=\"[\"mixkit.co\"]\"> elements--link#setOriginalSource\" > Envato: Go unlimited! Unl",
+   "link#setOriginalSource\" > The ultimate creative subscription Unlimited stock assets Millions of premium assets Lifetime commercial licence Let's create license--modal#openModalByAnchor modalClosed@window->license--modal#modalHasBeenClosed\" data-analytics-context=\"main content\" > Mixkit License On Mixkit, we have a specific licen",
+   "tent\" > Mixkit License On Mixkit, we have a specific license for each of our item types. Be sure you are aware of which license applies to the item you have downloaded. license--modal#open\" data-license=\"videoFree\" data-analytics-click-label=\"view videoFree license\"> Stock Video Free License View License license--modal#open\" ",
+   "cense View License license--modal#open\" data-license=\"videoRestricted\" data-analytics-click-label=\"view videoRestricted license\"> Stock Video Restricted License View License license--modal#open\" data-license=\"musicFree\" data-analytics-click-label=\"view musicFree license\"> Stock Music Free License View License license--modal#o",
+   "ck Music Free License View License license--modal#open\" data-license=\"sfxFree\" data-analytics-click-label=\"view sfxFree license\"> Sound Effects Free License View License license--modal#open\" data-license=\"videoTemplateFree\" data-analytics-click-label=\"view videoTemplateFree license\"> Video Templates Free License View License ",
+   "emplates Free License View License license--modal#open\" data-license=\"artFree\" data-analytics-click-label=\"view artFree license\"> Art Free License View License elements--link#setOriginalSource\" > Unlimited creative stock assets, all in one place. Millions of premium assets Lifetime commercial licence elements--link#setOrigina"
+  ]
+ },
+ "SRC-078": {
+  "url": "https://pixabay.com/service/license-summary/",
+  "code": "FAIL",
+  "sn": []
+ },
+ "SRC-079": {
+  "url": "https://pixabay.com/service/license-summary/",
+  "code": "FAIL",
+  "sn": []
+ },
+ "SRC-080": {
+  "url": "https://www.prosoundeffects.com/individual-end-user-license-agreement",
+  "code": "DISC",
+  "sn": [
+   " Individual End User License Agreement | Pro Sound Effects Product Solutions Tools Pricing About Us Blog Talk to an Expert Sign In Home / Individual End User License Agreement Individual End User License Agreement Download as PD",
+   "censing Department 240 Kent Avenue Brooklyn, NY 11249 (646) 706-7728 x5 licensing@prosoundeffects.com Pro Sound Effects License Agreement IMPORTANT – READ CAREFULLY: THIS IS A LEGAL AGREEMENT (THE “AGREEMENT”) BETWEEN YOU AND PRO SOUND EFFECTS (“PSE”). THIS AGREEMENT APPLIES TO LICENSES PURCHASED BY YOU AND IS APPLICABLE TO O",
+   "S AGREEMENT APPLIES TO LICENSES PURCHASED BY YOU AND IS APPLICABLE TO ONLINE, DIGITAL AND ANALOG (PHYSICAL) DELIVERY OF LICENSED AUDIO CONTENT. BY ORDERING A LICENSE, YOU AND, IF APPLICABLE, PURCHASER, ENTER(S) INTO THIS AGREEMENT WITH PSE AND CONFIRM(S) THAT YOU AND/OR IT, AS THE CASE MAY BE, HAVE AND/OR HAS, AS THE CASE MAY",
+   "MAY BE, HAVE AND/OR HAS, AS THE CASE MAY BE, THE POWER AND AUTHORITY TO DO SO. This Agreement governs Your usage of the royalty-free sounds and/or sound effect collections that You purchase from Pro Sound Effects. Individuals and single (i.e. one (1)) person entities may enter into this Agreement to purchase Licensed Audio Co",
+   "es may enter into this Agreement to purchase Licensed Audio Content. All Licensed Audio Content comes with a perpetual, royalty-free synchronization license for You, the single end user. Any use of the Licensed Audio Content by multiple individuals (even if at the same organization) or entities (i.e. two (2) or more) and/or f",
+   "f at the same organization) or entities (i.e. two (2) or more) and/or from more than one computer requires a Multi-User License. To obtain a Multi-User License, simply email licensing@prosoundeffects.com or call Pro Sound Effects at (646) 706-7728 x5. A PSE Licensing Specialist will be assigned to you to quickly and expedient"
+  ]
+ },
+ "SRC-081": {
+  "url": "https://www.freetousesounds.com/",
+  "code": "200",
+  "sn": [
+   "dable! Can I download your sounds and resell them? No, absolutely not. Reselling our sounds would be a violation of our license agreement and international copyright law. Our sounds are meant to be used in creative projects, not redistributed or sold as standalone assets. Please don't be that person. Can I use your sounds in ",
+   "se don't be that person. Can I use your sounds in commercial projects? Yes! Our sounds can be used in both personal and commercial projects . Just make sure to  review our License Agreement to ensure compliance. Do You Offer Buyouts of Your Sound Library? Yes! If you’re interested in a full buyout, please reach out to us directl",
+   "inks Home Sound Categories All in One Bundle About Us Learn with us Learn Recording Gear For Educators Contact us Legal License Agreement AI & Machine Learning Privacy Policy Cookie Policy ©2026 FREE TO USE SOUNDS. ALL RIGHTS RESERVED. Website designed by Ciel Lumiere Studio "
+  ]
+ },
+ "SRC-082": {
+  "url": "https://www.freesfx.co.uk/faq.aspx",
+  "code": "200",
+  "sn": [
+   "sounds to the site. Are the sound effects on freeSFX.co.uk really free? The sound effects we provide can be used in any commercial, non-commercial, broadcast multimedia/audio visual production. Certain restrictions are in place on how the sounds can be used which can be viewed in our End User Licence Agreement. Are there any res",
+   "ence Agreement. Are there any restrictions on how I can use the sounds? The sound effects we provide can be used in any commercial, non-commercial, broadcast multimedia/audio visual production. Certain restrictions are in place on how the sounds can be used which can be viewed in our End User Licence Agreement Free SFX / Free So",
+   "cence Agreement Free SFX / Free Sound Effects This web site provides free sound effects that you are able to use in any commercial, non-commercial, broadcast multimedia/audio visual production. What do we get in return? You must credit freesfx.co.uk if you use our sound effects or music in your project. How you do this is up to ",
+   "ts or music in your project. How you do this is up to you but please make sure that you include our website URL in your credit. What do we offer? More than 4,500 individual sound effects files, all fully catalogued so you can search or browse through our sound effect categories to find what you need. And we aren't just sitti",
+   "tracks in a variety of styles from Comedy to Patriotic. You can use these free sounds in films, television programs and commercials, radio programs and commercials, public service announcements. You can make money by using these sounds in games or apps; on web sites, in blogs or podcasts. Check out our End User License (link bel",
+   "curs offstage. That would be a perfect live performance use for our sounds. You can read all about this in our End User License. What Are Sound Effects? We think of sound effects as falling into 4 main categories: isolated sounds, specialty effects, foley sounds and background sounds. Isolated Sounds Isolated sounds include t"
+  ]
+ },
+ "SRC-083": {
+  "url": "https://github.com/chr15m/jsfxr",
+  "code": "200",
+  "sn": [
+   " sfxr.me Topics 8-bit 8bit audio game-development javascript library music retro sound sound-effects Resources Readme Unlicense Activity Stars 480 stars Watchers 6 watching Forks 57 forks Report repository master Branches Tags Go to file Code Open more actions menu Latest commit History 225 Commits 225 Commits Folders and fil",
+   "e Name Last commit message Last commit date .gitignore .gitignore .hgignore .hgignore CNAME CNAME README.md README.md UNLICENSE UNLICENSE e2e-tests.js e2e-tests.js icon.png icon.png index.html index.html jsfxr-pro-screenshot.png jsfxr-pro-screenshot.png logo.svg logo.svg package.json package.json playwright.config.js playwrig",
+   "wav sfxr-to-wav sfxr.js sfxr.js sfxr.mjs sfxr.mjs tests.js tests.js View all files Repository files navigation README Unlicense license More items Quick 'n' easy game sound effects generator. App 👉 https://sfxr.me About | Use as a library | Jsfxr Pro About A port of sfxr to HTML5 by Eric Fredricksen. Maintained by Chris McCor",
+   " sfxr.me Topics 8-bit 8bit audio game-development javascript library music retro sound sound-effects Resources Readme Unlicense Activity Stars 480 stars Watchers 6 watching Forks 57 forks Report repository Used by Contributors Languages Footer © 2026 GitHub, Inc. Footer navigation Terms Privacy Security Status Community Docs "
+  ]
+ },
+ "SRC-084": {
+  "url": "https://xeno-canto.org/about/terms",
+  "code": "200",
+  "sn": []
+ },
+ "SRC-085": {
+  "url": "https://www.macaulaylibrary.org/about-ml/terms-of-use/",
+  "code": "FAIL",
+  "sn": []
+ },
+ "SRC-086": {
+  "url": "https://zenodo.org/records/4060432",
+  "code": "200",
+  "sn": [
+   "xcept  Crash cymbal ,  Human group actions ,  Human voice ,  Respiratory sounds , and  Domestic sounds, home sounds .   LICENSE All audio clips in FSD50K are released under Creative Commons (CC) licenses. Each clip has its own license as defined by the clip uploader in Freesound, some of them requiring attribution to their or",
+   "he clip uploader in Freesound, some of them requiring attribution to their original authors and some forbidding further commercial reuse. Specifically: The development set consists of 40,966 clips with the following licenses: CC0: 14,959 CC-BY: 20,017 CC-BY-NC: 4616 CC Sampling+: 1374 The evaluation set consists of 10,231 clips ",
+   "on set consists of 10,231 clips with the following licenses: CC0: 4914 CC-BY: 3489 CC-BY-NC: 1425 CC Sampling+: 403 For attribution purposes and to facilitate attribution of these files to third parties, we include a mapping from the audio clips to their corresponding licenses. The licenses are specified in the files  dev_clips_i",
+   "al_clips_info_FSD50K.json . In addition, FSD50K as a whole is the result of a curation process and it has an additional license: FSD50K is released under  CC-BY . This license is specified in the  LICENSE-DATASET  file downloaded with the  FSD50K.doc  zip file. We note that the choice of one license for the dataset as a whole",
+   "e that the choice of one license for the dataset as a whole is not straightforward as it comprises items with different licenses (such as audio clips, annotations, or data split). The choice of a global license in these cases may warrant further investigation (e.g., by someone with a background in copyright law). Usage of FSD",
+   "y someone with a background in copyright law). Usage of FSD50K for commercial purposes: If you'd like to use FSD50K for commercial purposes, please contact Eduardo Fonseca and Frederic Font at efonseca@google.com and frederic.font@upf.edu. Also, if you are interested in using FSD50K for machine learning competitions, please cont"
+  ]
+ },
+ "SRC-087": {
+  "url": "https://github.com/karolpiczak/ESC-50#license",
+  "code": "200",
+  "sn": [
+   "About ESC-50: Dataset for Environmental Sound Classification Topics audio dataset environmental-sounds Resources Readme License Activity Stars 1.9k stars Watchers 31 watching Forks 335 forks Report repository master Branches Tags Go to file Code Open more actions menu Latest commit History 44 Commits 44 Commits Folders and fi",
+   "it message Last commit date .circleci .circleci .github .github audio audio meta meta tests tests .gitignore .gitignore LICENSE LICENSE README.md README.md esc50.gif esc50.gif pytest.ini pytest.ini requirements.txt requirements.txt View all files Repository files navigation README License More items ESC-50: Dataset for Enviro",
+   " More items ESC-50: Dataset for Environmental Sound Classification Overview | Download | Results | Repository content | License | Citing | Caveats | Changelog The ESC-50 dataset is a labeled collection of 2000 environmental audio recordings suitable for benchmarking methods of environmental sound classification. The dataset c",
+   "esc10 src_file take The esc10 column indicates if a given file belongs to the ESC-10 subset (10 selected classes, CC BY license). meta/esc50-human.xlsx Additional data pertaining to the crowdsourcing experiment (human classification accuracy). License The dataset is available under the terms of the Creative Commons Attributio",
+   "ive Commons Attribution Non-Commercial license . A smaller subset (clips tagged as ESC-10 ) is distributed under CC BY (Attribution). Attributions for each clip are available in the LICENSE file . Citing If you find this dataset useful in an academic setting please cite: K. J. Piczak. ESC: Dataset for Environmental Sound Classifi",
+   "About ESC-50: Dataset for Environmental Sound Classification Topics audio dataset environmental-sounds Resources Readme License Activity Stars 1.9k stars Watchers 31 watching Forks 335 forks Report repository Releases Packages Used by Contributors Languages Footer © 2026 GitHub, Inc. Footer navigation Terms Privacy Security S"
+  ]
+ },
+ "SRC-088": {
+  "url": "https://www.openslr.org/17/",
+  "code": "200",
+  "sn": [
+   "Language Resources Home Resources MUSAN Identifier: SLR17 Summary: A corpus of music, speech, and noise Category: Audio License: Attribution 4.0 International (CC BY 4.0) Downloads (use a mirror closer to you): musan.tar.gz [11G]   ( The corpus )   Mirrors: [EU]   [EU]   [CN]   About this resource: MUSAN is a corpus of music,"
+  ]
+ },
+ "SRC-089": {
+  "url": "https://magenta.tensorflow.org/datasets/nsynth",
+  "code": "200",
+  "sn": [
+   "ngs Instrument Sources Instrument Families Note Qualities Example Statistics Instrument Classes Qualitiy Co-occurrences License How to Cite Updates Motivation Recent breakthroughs in generative modeling of images have been predicated on the availability of high-quality and large-scale datasebts such as MNIST, CIFAR and ImageN",
+   "io dataset containing 305,979 musical notes, each with a unique pitch, timbre, and envelope. For 1,006 instruments from commercial sample libraries, we generated four second, monophonic 16kHz audio snippets, referred to as notes, by ranging over every pitch of a standard MIDI pian o (21-108) as well as five different velocities ",
+   "ble of producing all 88 pitches in this range, resulting in an average of 65.4 pitches per instrument. Furthermore, the commercial sample packs occasionally contain duplicate sounds across multiple velocities, leaving an average of 4.75 unique velocities per pitch. We also annotated each of the notes with three additional pieces",
+   "7 0.7 3.5 12.4 Tempo-Synced 2.4 1.8 5.2 0.4 6.4 9.3 2.3 1.5 0.0 Frequency 13.5 11.0 17.0 14.7 8.5 3.4 3.2 10.2 16.8 1.8 License The dataset is made available by Google Inc. under a Creative Commons Attribution 4.0 International (CC BY 4.0) license . How to Cite If you use the NSynth dataset in your work, please cite the paper"
+  ]
+ },
+ "SRC-090": {
+  "url": "https://commonvoice.mozilla.org/en/datasets",
+  "code": "200",
+  "sn": []
+ },
+ "SRC-091": {
+  "url": "https://librivox.org/pages/public-domain/",
+  "code": "200",
+  "sn": [
+   " Public Domain | LibriVox Skip to navigation Skip to front page content Skip to secondary content Skip to footer Librivox free public domain audiobooks Menu About Contact Forum Help Twitter Rss Search Librivox Adva",
+   "oks Menu About Contact Forum Help Twitter Rss Search Librivox Advanced search Public Domain page translation Copyright, Public Domain & LibriVox Copyright gives an individual or corporation exclusive rights on a text, for a limited period of time. This means no one else can reproduce the text or make derivative works (such as audio",
+   " copyright is in force. Copyrights are granted for a limited time, and eventually they expire, and the text enters the “public domain.” Meaning anyone can use that text however they wish. LibriVox records only texts that are in the public domain (in the USA – see below for why ), and all our recordings are public domain (definitely",
+   "n, book summaries, CD cover art, and any other material that goes into our catalog with the audio recordings are in the public domain. More Information Practicalities Copyright and Public Domain in the USA What Can Other People Do with LibriVox Recordings Why We Use the Laws of the USA Other Resources Practicalities The practical i",
+   "ical implications of our copyright policies are: if you record for LibriVox, all your recordings will be donated to the public domain you may do whatever you like with our recordings – you don’t need permission in general, we can only record texts published before 1923 we cannot record texts that are still under copyright in the US",
+   "not record texts that are still under copyright in the USA, but public domain in another country all our recordings are public domain in the USA, but not necessarily in other countries if you are outside the USA, we recommend that you check the copyright status of the work in your country before downloading our recording of it Copy"
+  ]
+ },
+ "SRC-092": {
+  "url": "https://www.openslr.org/resources.php",
+  "code": "200",
+  "sn": []
+ },
+ "SRC-093": {
+  "url": "https://musical-artifacts.com/",
+  "code": "FAIL",
+  "sn": []
+ },
+ "SRC-094": {
+  "url": "https://github.com/sgossner/VSCO-2-CE",
+  "code": "200",
+  "sn": [
+   " ) Star 707 ( 707 ) You must be signed in to star a repository About An open-source orchestral library Resources Readme CC0-1.0 license Activity Stars 707 stars Watchers 38 watching Forks 93 forks Report repository master Branches Tags Go to file Code Open more actions menu Latest commit History 11 Commits 11 Commits Fold",
+   "lania Raw Miscellania Raw Percussion Percussion Strings Strings VSCO 1 Percussion VSCO 1 Percussion Woodwinds Woodwinds LICENSE LICENSE README.md README.md Readme.txt Readme.txt View all files Repository files navigation README CC0-1.0 license More items VS Chamber Orchestra: Community Edition An open-source orchestral librar",
+   "load, click the green 'clone or download' button to the right. About An open-source orchestral library Resources Readme CC0-1.0 license Activity Stars 707 stars Watchers 38 watching Forks 93 forks Report repository Releases Packages Used by Contributors Footer © 2026 GitHub, Inc. Footer navigation Terms Privacy Security S"
+  ]
+ },
+ "SRC-095": {
+  "url": "https://github.com/peastman/sso",
+  "code": "200",
+  "sn": [
+   "natina Symphonic Orchestra Topics audio midi music sfz sfz-instruments synthesizer virtual-instruments Resources Readme License Activity Stars 275 stars Watchers 12 watching Forks 20 forks Report repository master Branches Tags Go to file Code Open more actions menu Latest commit History 95 Commits 95 Commits Folders and file",
+   "ders and files Name Name Last commit message Last commit date Sonatina Symphonic Orchestra Sonatina Symphonic Orchestra LICENSE LICENSE README.md README.md View all files Repository files navigation README License More items Sonatina Symphonic Orchestra Sonatina Symphonic Orchestra (SSO) is a free library of sampled orchestra",
+   "amples came from a variety of different sources, this is also important for making them sound like a unified orchestra. License SSO may be used and distributed under the terms of the Creative Commons Sampling Plus 1.0 license . Mattias Westlund included the following statement with SSO 1.0 regarding the sources and licensing ",
+   "g statement with SSO 1.0 regarding the sources and licensing of the samples: SSO was created from the following free/CC-licensed/public domain instrument samples: The University of Iowa MIS , MSLP , Philharmonia samples , OLPC project , The Complete K2000 , ldk1609 violin , stamperadam Kelon Xylophone , Corsica_S Cello Pizzic",
+   "n countless GM banks and other soundfont compilations over the last decade, I'm assuming that they are to be considered public domain or at least free to use for sampling projects. I have done my very best to avoid samples of questionable legality, but as it is impossible for me to know the exact origin of everything (i.e. I have n",
+   "t is impossible for me to know the exact origin of everything (i.e. I have no way of knowing if a soundfont labeled as \"public domain\" isn't actually sampled from a proprietary source), I would appreciate if you let me know if you find anything fishy. Related Projects SSO was the first high quality, free orchestral library. More re"
+  ]
+ },
+ "SRC-096": {
+  "url": "https://freesound.org/help/faq/",
+  "code": "200",
+  "sn": [
+   "About Freesound What is this site anyway? Wait... This is all... free? Who is behind this site? 20 years have passed... Licenses What do I need to do to legally use the files on freesound? How do I credit/attribute? License restrictions when publishing new sounds that include/modify/remix other sounds Creative Commons says Sa",
+   " Creative Commons says Sampling+ is \"retired\", why do you still use it? A Freesound sound I used in a YouTube video got copyright claimed - what should I do? I want to download large amounts of sounds from Freesound to train an Artificial Intelligence (AI) model, can I do that? Can my sounds be used to train Generative Artificial Int",
+   "eesound aims to create a huge collaborative database of audio snippets, samples, recordings, bleeps, ... released under Creative Commons licenses that allow their reuse. Freesound provides new and interesting ways of accessing these samples, allowing users to: browse the sounds in new ways using keywords, a \"sounds-like\" type of brows",
+   "keywords, a \"sounds-like\" type of browsing and more upload and download sounds to and from the database, under the same creative commons license interact with fellow sound-artists! We also aim to create an open database of sounds that can also be used for scientific research. Many audio research institutions have trouble finding corre",
+   " hasn't been a solution. Wait... This is all... free? As long as you follow the legal guidelines described below in the Licenses section, ... yup! Some sounds you cannot use commercially, and many of the sounds you need to credit the author. See one section below! Who is behind this site? Freesound was started in 2005 at the ",
+   "tat Pompeu Fabra has published a long article about Freesound and it's 20 years of history. You can check it out here . Licenses What do I need to do to legally use the files on freesound? Well, it depends on what you want to do and which files you want to use. First of all, freesound lets the user select one of three license"
+  ]
+ },
+ "SRC-097": {
+  "url": "https://studio.blender.org/about/licensing/",
+  "code": "OB",
+  "sn": []
+ },
+ "SRC-098": {
+  "url": "https://www.blender.org/about/license/",
+  "code": "FAIL",
+  "sn": []
+ },
+ "SRC-099": {
+  "url": "https://sketchfab.com/licenses",
+  "code": "200",
+  "sn": [
+   " License Agreement - Sketchfab Explore Highlights Popular Staff picks Downloadable Collections Human Created AI Generated Blog Community members Sketchfab Masters Browse by category Animals & Pets Architectur",
+   "d Reality 3D Viewer 3D eCommerce 3D Configurators Find a Partner Pricing Customer Stories / Cancel login Sign Up Upload License Agreement Simple Version You want to purchase a royalty-free license for one of the 3D assets available on the Sketchfab Website, and are wondering what you can do with it? Here are some useful tips ",
+   "at you can do with it? Here are some useful tips and answers. What is the difference between the editorial and standard license? Certain 3D assets are available under only an \"editorial\" license, which has certain restrictions. In particular, those assets (a) cannot be used for any commercial or promotional use; (b) cannot be",
+   " critical reviews, documentaries, etc.). You may edit an asset only if its editorial quality is not altered. A standard license does not have all of the restrictions that apply to an editorial license, but there are some restrictions detailed below. In both cases, others can do the same, as none of the licenses on the Sketchf",
+   " use the 3D asset in a way that allows others to use or access the 3D asset as a stand-alone file (for instance, no sub-license or sale by you to others is allowed). For similar reasons, you may not distribute the 3D asset incorporated in a derivative work if the derivative work is too similar to the 3D asset (for instance, y",
+   "right holder of a 3D asset you purchased. For a complete list of your rights and obligations, please read carefully the License Terms . License Agreement THIS IS A LEGAL AGREEMENT (THE \"AGREEMENT\") BETWEEN YOU (DEFINED BELOW) AND THE LICENSOR (DEFINED BELOW). THIS AGREEMENT APPLIES TO LICENSES ISSUED VIA THE WEB AND VIA LOCAL"
+  ]
+ },
+ "SRC-100": {
+  "url": "https://3dtextures.me/",
+  "code": "200",
+  "sn": [
+   "Pack – Vol. 1 Discord Channel SubReddit Free 3D Models @ CreativeTrio Free 3D Print models @ Makerworld F.A.Q./Textures License What are SBS/SBSAR files? Contact Show Grid Show List Align Tools – Blender Addon 20/11/2018 by Katsukagi 25% off on my 100 Textures Pack – Volume 1 Categories: Default • Tags: add-on , addon , blend",
+   "and create futuristic environments with unparalleled detail and clarity Categories: Default • Tags: archviz , blender , cc0 , gamedev , high quality , pbr , photorealistic , seamless , Substance Designer 11 Patreon Page 14/11/2017 by Katsukagi Patreon page – Any support means a lot to me! Categories: Default • Tags: blood",
+   "ion. You can use this textures in Unity, Unreal, Godot, Blender, Maya, 3DSMax. Categories: Uncategorized • Tags: base , cc0 , free , pbr , seamless , texture , walnut , Wood Wood Base Pine 001 27/10/2026 by Katsukagi Wall Stone Fluted 001 – Get high-quality free seamless PBR textures and Stylized textures including this o",
+   "ion. You can use this textures in Unity, Unreal, Godot, Blender, Maya, 3DSMax. Categories: Uncategorized • Tags: base , cc0 , free , pbr , pine , seamless , texture , Wood Wood Base Ipe 001 21/10/2026 by Katsukagi Wall Stone Fluted 001 – Get high-quality free seamless PBR textures and Stylized textures including this one ",
+   "ion. You can use this textures in Unity, Unreal, Godot, Blender, Maya, 3DSMax. Categories: Uncategorized • Tags: base , cc0 , free , ipe , pbr , seamless , texture , Wood Wood Base Beech 001 06/10/2026 by Katsukagi Wall Stone Fluted 001 – Get high-quality free seamless PBR textures and Stylized textures including this one",
+   " can use this textures in Unity, Unreal, Godot, Blender, Maya, 3DSMax. Categories: Uncategorized • Tags: base , beech , cc0 , free , pbr , seamless , texture , Wood Metal Base Scratched 001 30/09/2026 by Katsukagi Wall Stone Fluted 001 – Get high-quality free seamless PBR textures and Stylized textures including this one "
+  ]
+ },
+ "SRC-101": {
+  "url": "https://lottiefiles.com/page/license",
+  "code": "200",
+  "sn": [
+   " Lottie Simple License - LottieFiles Products Integrations Tools Customers Learn Pricing Search animations ⌘ K svg]:px-3 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transi",
+   " confetti ai arrow login error check money 404 Premium Finance Icons Gaming Business Space Health Animals Lottie Simple License (FL 9.13.21) Copyright © 2021 Design Barn Inc. Permission is hereby granted, free of charge, to any person obtaining a copy of the public animation files available for download at the LottieFiles sit",
+   "oad, reproduce, modify, publish, distribute, publicly display, and publicly digitally perform such Files, including for commercial purposes, provided that any display, publication, performance, or distribution of Files must contain (and be subject to) the same terms and conditions of this license. Modifications to Files are deem",
+   "to Files are deemed derivative works and must also be expressly distributed under the same terms and conditions of this license. You may not purport to impose any additional or different terms or conditions on, or apply any technical measures that restrict exercise of, the rights granted under this license. This license does ",
+   "op a similar or competing service. Use of Files without attributing the creator(s) of the Files is permitted under this license, though attribution is strongly encouraged. If attributions are included, such attributions should be visible to the end user. FILES ARE PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMP",
+   "ABLE ON ANY LEGAL THEORY FOR ANY SPECIAL, INCIDENTAL, CONSEQUENTIAL, PUNITIVE, OR EXEMPLARY DAMAGES ARISING OUT OF THIS LICENSE OR THE USE OF SUCH FILES. We believe motion should be accessible For enterprise Talk to us For community Get certified LottieFiles for Apple Vision Pro Products LottieFiles Platform Lottie Creator Fi"
+  ]
+ },
+ "SRC-102": {
+  "url": "https://github.com/NatronGitHub/Natron",
+  "code": "200",
+  "sn": [
+   "ilar in functionalities to Adobe After Effects and Nuke by The Foundry. NatronGitHub.github.io Resources Readme GPL-2.0 license Code of conduct Code of conduct Contributing Contributing Activity Custom properties Stars 5.8k stars Watchers 104 watching Forks 463 forks Report repository RB-2.6 Branches Tags Go to file Code Open",
+   "ALL_MACOS.md INSTALL_MACOS.md INSTALL_WINDOWS.md INSTALL_WINDOWS.md LATEST_VERSION_README.txt LATEST_VERSION_README.txt LICENSE.txt LICENSE.txt LICENSE_SHORT.txt LICENSE_SHORT.txt Natron.rc Natron.rc OpenColorIO-Configs-README.md OpenColorIO-Configs-README.md OpenColorIO-Configs.pri OpenColorIO-Configs.pri Project.pro Project",
+   "bs.pri warnings.pri warnings.pri View all files Repository files navigation README Code of conduct Contributing GPL-2.0 license More items Natron Natron is a free, open-source (GPLv2 license) video compositor, similar in functionality to Adobe After Effects, Foundry's Nuke, or Blackmagic Fusion. It is portable and cross-platf",
+   "such as: H264, DNxHR, EXR, DPX, TIFF, JPG, PNG through OpenImageIO and FFmpeg . Support for many free, open-source, and commercial OpenFX plugins. Natron implements the OpenFX 1.4 host API with the Natron and Nuke extensions; it is built with the OpenFX 1.5.1 headers, but the features added in OpenFX 1.5 are not supported yet. T",
+   "penFX plugins, including Sapphire Neat Video denoiser ...And many more! Please tell us if you successfully tested other commercial plugins. Intuitive user interface: Natron aims not to break habits by providing an intuitive and familiar user interface. It is possible to customize and separate the graphical user interface on any ",
+   "ed PyPlug. There are a few OFX plugin developers in the community. 5: Build Natron locally (on any system) 7: Compile a redistributable Natron binary (Linux is easier since we build and ship most dependencies using the build scripts) 9: Fix a simple Natron bug 10: Add new functionality to Natron (see issues) Logistics We coordina"
+  ]
+ },
+ "SRC-103": {
+  "url": "https://archive.org/about/terms.php",
+  "code": "200",
+  "sn": []
+ },
+ "SRC-104": {
+  "url": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+  "code": "ALIAS",
+  "sn": [
+   "og in Personal tools Donate Create account Log in Contents move to sidebar hide Beginning 1 How to comply with a file's license requirements Toggle How to comply with a file's license requirements subsection 1.1 Requirements of frequently-used licenses 2 How to use a file Toggle How to use a file subsection 2.1 Downloading 2.",
+   "wise. This page in a nutshell: All images on Commons should be reusable but … …each may have different requirements for crediting a photographer, linking a license, etc. The Wikimedia Foundation owns almost none of the content on Wikimedia sites —the content is owned, instead, by the individual creators of it. However, almos",
+   "tement of permission from the licensor(s) of the content unless you wish to use the work under different terms than the license states. Content under open content licenses may be reused without any need to contact the licensor(s), but just keep in mind that: some licenses require that the original creator be attributed ; some",
+   " that the specific license be identified when reusing (including, in some cases, stating or linking to the terms of the license); and some licenses require that if you modify the work, your modifications must also be similarly freely licensed . Content in the public domain may not have a strict legal requirement of attributio",
+   "lic domain may not have a strict legal requirement of attribution (depending on the jurisdiction of content reuse), but attribution is recommended to give correct provenance. While the copyright and licensing information supplied for each image is believed to be accurate, the Wikimedia Foundation does not provide any warranty reg",
+   "any other legal causes which are independent of copyright and vary greatly by jurisdiction. How to comply with a file's license requirements Clicking on an image or media file on Wikimedia Commons [ 1 ] will take you to the information page for that file. This will list information supplied by the uploader, including the copy"
+  ]
+ },
+ "SRC-105": {
+  "url": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+  "code": "ALIAS",
+  "sn": [
+   "og in Personal tools Donate Create account Log in Contents move to sidebar hide Beginning 1 How to comply with a file's license requirements Toggle How to comply with a file's license requirements subsection 1.1 Requirements of frequently-used licenses 2 How to use a file Toggle How to use a file subsection 2.1 Downloading 2.",
+   "wise. This page in a nutshell: All images on Commons should be reusable but … …each may have different requirements for crediting a photographer, linking a license, etc. The Wikimedia Foundation owns almost none of the content on Wikimedia sites —the content is owned, instead, by the individual creators of it. However, almos",
+   "tement of permission from the licensor(s) of the content unless you wish to use the work under different terms than the license states. Content under open content licenses may be reused without any need to contact the licensor(s), but just keep in mind that: some licenses require that the original creator be attributed ; some",
+   " that the specific license be identified when reusing (including, in some cases, stating or linking to the terms of the license); and some licenses require that if you modify the work, your modifications must also be similarly freely licensed . Content in the public domain may not have a strict legal requirement of attributio",
+   "lic domain may not have a strict legal requirement of attribution (depending on the jurisdiction of content reuse), but attribution is recommended to give correct provenance. While the copyright and licensing information supplied for each image is believed to be accurate, the Wikimedia Foundation does not provide any warranty reg",
+   "any other legal causes which are independent of copyright and vary greatly by jurisdiction. How to comply with a file's license requirements Clicking on an image or media file on Wikimedia Commons [ 1 ] will take you to the information page for that file. This will list information supplied by the uploader, including the copy"
+  ]
+ },
+ "SRC-106": {
+  "url": "https://www.fab.com/eula",
+  "code": "200",
+  "sn": [
+   " Fab Skip to content Discover My Library Publish Community News About Fab Standard License Note: This summary of license terms is for your convenience only and is not legally binding. Please be aware that the full text of the Fab EULA below explains the Fab Standard License and is what is ",
+   ": Use the assets commercially or privately Modify and adjust the assets in order to incorporate them into your Projects Commercially distribute your Projects with the Fab assets incorporated into it Use the assets with any compatible tools (usage is not limited to Unreal Engine) Share the asset (directly, via a private repositor",
+   "e repository or in the Project) with your collaborators that are working on the Project with you You may not: Resell or redistribute the asset for free on a standalone basis or allow others to do the same Additional notes: Both pricing tiers (Personal and Professional) grant you the same scope of rights. Reference-Only tier will ",
+   "ssional tier if you cross the revenue threshold after the purchase No warranties are given You are not required to give credit to the publisher you acquired the Fab asset from CC-BY (Creative Commons Attribution License) The usage is governed by the terms of the Creative Commons license. You will find a summary here . Get th"
+  ]
+ },
+ "SRC-107": {
+  "url": "https://getsoundly.com/",
+  "code": "200",
+  "sn": [
+   "undly AS Sagveien 23F 0459 Oslo Norway Support & Resources Support & contact Branding resources Privacy policy End-user licence agreement Soundly promo code Attributions mail@getsoundly.com Follow us on Instagram Like us on Facebook Follow us on X Follow us on LinkedIn Follow us on Bluesky Follow us on TikTok "
+  ]
+ },
+ "SRC-108": {
+  "url": "https://www.looperman.com/help/terms",
+  "code": "200",
+  "sn": [
+   " way of an embedded link on the Website. Fees And Charges Use of the website is FREE of charge unless otherwise stated. License Grant By uploading or providing Content in any way, you hereby grant to us a non-exclusive, worldwide, royalty-free, irrevocable licence to reproduce, distribute, publicly perform, publicly display, ",
+   " ”) you are granting Registered Users and Non-Registered Users the right to exploit the Loops solely as set out in the “Licence of rights in Loops” section of these Terms, below. Loops uploaded by you to the Loops Area must be 100% owned by you, 100% your own original work and free for Registered Users to use in accordance wi",
+   "our own original work and free for Registered Users to use in accordance with the terms and conditions of this section. Licence of rights in Loops: By uploading Loops to the Loops Area you grant to both Registered Users and Non-Registered Users a non-exclusive, non-transferable, royalty free licence to listen to the Loops in ",
+   "ps Area you grant to Registered Users, in addition to the rights granted in the preceding paragraph: the non-exclusive, royalty free right to copy, reproduce, edit, adapt, modify, remix, use, incorporate and otherwise exploit the specified Loops in new and original recordings of new and original musical and/or lyrical composi",
+   "ormats and media (including in combination with other works such as, but not limited to, films, videos, computer games, commercials and other audio and/or audio-visual products and media) now known or hereafter invented throughout the world and the universe, (together, the “ Registered Users’ Rights ”) in each case for the full ",
+   "loitation by Registered Users and Non-Registered Users (pursuant to these Terms) of the Loops and Derivative Works. The licences granted to Registered Users herein in respect of Loops are non-transferable, save that if you (being a Registered User) lawfully sell, transfer, assign or otherwise permit third parties to exploit D"
+  ]
+ }
+}

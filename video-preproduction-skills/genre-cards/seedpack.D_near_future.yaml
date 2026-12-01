@@ -1,0 +1,62 @@
+card_id: GDC-seedpack.D_near_future
+facet:
+  axis: era
+  value: near_future
+version: 1
+status: seed
+summary: 기존 규칙 팩 D_near_future 이관
+emphasis:
+- costume-designer
+- lighting-director
+- sound-designer
+directives:
+- id: GDC-seedpack.D_near_future.D01
+  dept: costume-designer
+  phase: P2
+  key: design.wardrobe
+  strength: should
+  rule: 투명 디스플레이, 스마트 글래스
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_near_future 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_near_future.D02
+  dept: costume-designer
+  phase: P2
+  key: design.wardrobe
+  strength: should
+  rule: 기능성 미니멀 의상
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_near_future 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_near_future.D03
+  dept: lighting-director
+  phase: P3
+  key: color.palette
+  strength: should
+  rule: 차가운 청록·화이트 톤
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_near_future 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_near_future.D04
+  dept: lighting-director
+  phase: P3
+  key: color.palette
+  strength: should
+  rule: 깨끗한 디지털 질감
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_near_future 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_near_future.D05
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: 신스 패드, 인터페이스 효과음
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_near_future 승계(concept-rules.yaml)
+  cliche_risk: medium

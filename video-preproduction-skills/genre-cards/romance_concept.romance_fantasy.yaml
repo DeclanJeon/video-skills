@@ -1,0 +1,63 @@
+card_id: GDC-romance_concept.romance_fantasy
+facet:
+  axis: romance_concept
+  value: romance_fantasy
+version: 1
+status: seed
+summary: 로맨스 판타지(로판)
+emphasis:
+- costume-designer
+- production-designer
+- performance-director
+directives:
+- id: GDC-romance_concept.romance_fantasy.D01
+  dept: costume-designer
+  phase: P2
+  key: design.wardrobe
+  strength: should
+  rule: 서양 근세풍 의상·헤어(코르셋·벨벳·레이스)로 세계를 한눈에 읽히게 한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-romance_concept.romance_fantasy.D02
+  dept: lighting-director
+  phase: P3
+  key: light.motivated_source
+  strength: should
+  rule: 촛불·벽난로·창가광 같은 동기화된 광원을 기본으로 한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-romance_concept.romance_fantasy.D03
+  dept: performance-director
+  phase: P3
+  key: performance.register
+  strength: should
+  rule: 대사는 격식체·존칭을 쓰고 감정은 시선·손 접촉으로 보여 준다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-romance_concept.romance_fantasy.D04
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 여주의 목표(자각)를 첫 비트에, 남주의 정체·집착은 후반 공개로 배치한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: high
+  variation_hint: 공개 순서를 뒤집어 여주가 먼저 진실을 아는 구성도 가능하다
+- id: GDC-romance_concept.romance_fantasy.D05
+  dept: caption-direction
+  phase: P7
+  key: caption.density
+  strength: may
+  rule: 몰아보기 AI 로판은 이중(한·영) 자막 사례가 많다 — 웨이브 1 관측은 약했다.
+  confidence: I
+  evidence:
+  - '코퍼스 웨이브 1: 로판 대사 자막 δ=+0.40, 보정 불통과'
+  cliche_risk: medium

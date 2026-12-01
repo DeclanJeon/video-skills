@@ -72,3 +72,48 @@ def test_sheet_id_cannot_be_reused_across_output_formats(tmp_path, monkeypatch, 
     with pytest.raises(ValueError, match='refusing to replace'):
         assemble(index, tmp_path, out, 1, 1, 'id')
     assert not out.with_suffix('.cells.json').exists()
+
+
+def test_cell_aspect_changes_sheet_geometry(tmp_path):
+    image = pytest.importorskip('PIL.Image')
+    images = tmp_path/'img'; images.mkdir()
+    index = tmp_path/'index.csv'
+    index.write_text('cut,panels\nS01-C01,P1;P2\n')
+    for number in (1, 2):
+        image.new('RGB', (60, 90), 'red').save(images/f'S01-C01-P{number}.png')
+    out = tmp_path/'SHT-01.png'
+    assemble(index, images, out, 2, 1, 'id', cell_aspect='9:16', cell_width=360)
+    with image.open(out) as sheet:
+        assert sheet.width == 720
+        # 셀 높이(640) + 캡션 푸터(26) = 666
+        assert sheet.height == 666
+    import json
+    data = json.loads(out.with_suffix('.cells.json').read_text())
+    assert data['cell_aspect'] == '9:16'
+
+
+def test_multiple_captions_and_geometry_sidecar(tmp_path):
+    image = pytest.importorskip('PIL.Image')
+    images = tmp_path/'img'; images.mkdir()
+    index = tmp_path/'index.csv'
+    index.write_text('cut,panels,t_start,t_end,camera\nS01-C01,P1,0,2.5,미디엄\n')
+    image.new('RGB', (580, 838), 'blue').save(images/'S01-C01-P1.png')
+    out = tmp_path/'SHT-01.png'
+    assemble(index, images, out, 1, 1, 'id', captions='id,hold,camera')
+    import json
+    cell = json.loads(out.with_suffix('.cells.json').read_text())['cells'][0]
+    assert cell['captions'] == ['S01-C01-P1', 'hold 2.5s', '미디엄']
+    assert cell['source_px'] == [580, 838]
+    assert cell['upscale_to_target_delivery'] == 1.862
+    assert 'upscale_gt_1.5x' in cell['warnings']
+
+
+def test_strict_fails_on_upscale_warning(tmp_path):
+    image = pytest.importorskip('PIL.Image')
+    images = tmp_path/'img'; images.mkdir()
+    index = tmp_path/'index.csv'
+    index.write_text('cut,panels\nS01-C01,P1\n')
+    image.new('RGB', (580, 838), 'blue').save(images/'S01-C01-P1.png')
+    out = tmp_path/'SHT-01.png'
+    with pytest.raises(ValueError, match='strict'):
+        assemble(index, images, out, 1, 1, 'id', strict=True)

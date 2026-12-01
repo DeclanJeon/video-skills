@@ -1,0 +1,100 @@
+card_id: GDC-seedpack.D_y2k
+facet:
+  axis: era
+  value: y2k
+version: 1
+status: seed
+summary: 기존 규칙 팩 D_y2k 이관
+emphasis:
+- cinematographer
+- costume-designer
+- lighting-director
+- production-designer
+- sound-designer
+directives:
+- id: GDC-seedpack.D_y2k.D01
+  dept: costume-designer
+  phase: P2
+  key: design.wardrobe
+  strength: should
+  rule: 폴더폰·MP3·디카
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_y2k 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_y2k.D02
+  dept: costume-designer
+  phase: P2
+  key: design.wardrobe
+  strength: should
+  rule: 로우라이즈, 형광 컬러, 큐빅 액세서리
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_y2k 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_y2k.D03
+  dept: production-designer
+  phase: P2
+  key: design.forbidden
+  strength: never
+  rule: 스마트폰을(를) 화면·소품·대사에 넣지 않는다.
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_y2k 승계(concept-rules.yaml)
+  cliche_risk: medium
+  basis: inherited_pack
+  terms:
+  - 스마트폰
+- id: GDC-seedpack.D_y2k.D04
+  dept: production-designer
+  phase: P2
+  key: design.forbidden
+  strength: never
+  rule: SNS 피드 UI을(를) 화면·소품·대사에 넣지 않는다.
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_y2k 승계(concept-rules.yaml)
+  cliche_risk: medium
+  basis: inherited_pack
+  terms:
+  - SNS 피드 UI
+- id: GDC-seedpack.D_y2k.D05
+  dept: lighting-director
+  phase: P3
+  key: color.palette
+  strength: should
+  rule: 채도 높은 블루/실버, 플래시 하이라이트
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_y2k 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_y2k.D06
+  dept: lighting-director
+  phase: P3
+  key: color.palette
+  strength: should
+  rule: 디지털 노이즈
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_y2k 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_y2k.D07
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: 팝 비트, 문자 수신음(폴더폰)
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_y2k 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_y2k.D08
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 점프컷, 플래시 전환
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_y2k 승계(concept-rules.yaml)
+  cliche_risk: medium

@@ -1,0 +1,40 @@
+card_id: GDC-format.short_doc
+facet:
+  axis: format
+  value: short_doc
+version: 1
+status: seed
+summary: 다큐 — 근거 화면과 서술의 분리
+emphasis:
+- story-writer
+- cinematographer
+- film-editor
+directives:
+- id: GDC-format.short_doc.D01
+  dept: story-writer
+  phase: P1
+  key: structure.act_structure
+  strength: should
+  rule: 주장·근거·질문을 번갈아 배치하고 근거가 없는 단정은 쓰지 않는다.
+  confidence: I
+  evidence: &id001
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: low
+- id: GDC-format.short_doc.D02
+  dept: cinematographer
+  phase: P3
+  key: camera.coverage
+  strength: should
+  rule: 대상·장소를 먼저 보여 주는 설정 샷을 확보하고 내레이션과 어긋나는 화면을 쓰지 않는다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: low
+- id: GDC-format.short_doc.D03
+  dept: film-editor
+  phase: P7
+  key: edit.chaptering
+  strength: should
+  rule: 주제가 바뀔 때 장 전환(자막·여백)을 넣어 시청자가 위치를 잃지 않게 한다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: medium

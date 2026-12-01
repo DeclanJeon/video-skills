@@ -1,0 +1,42 @@
+card_id: GDC-length_class.feature
+facet:
+  axis: length_class
+  value: feature
+version: 1
+status: seed
+summary: 75분 초과 장편·몰아보기 — 3막과 챕터
+emphasis:
+- story-writer
+- film-editor
+directives:
+- id: GDC-length_class.feature.D01
+  dept: story-writer
+  phase: P1
+  key: structure.act_structure
+  strength: should
+  rule: 3막 구조와 핵심 전환점(1막 끝·중간·2막 끝)을 비트시트에 명시한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+  value: 3act
+- id: GDC-length_class.feature.D02
+  dept: story-writer
+  phase: P1
+  key: structure.rehook
+  strength: should
+  rule: 10분 단위로 재훅 지점을 표로 관리한다 [I].
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-length_class.feature.D03
+  dept: film-editor
+  phase: P3
+  key: edit.chaptering
+  strength: may
+  rule: 몰아보기 합본이면 회차 경계에서 요약(리캡) 컷을 짧게 둔다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

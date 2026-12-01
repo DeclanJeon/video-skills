@@ -28,7 +28,7 @@
 
 프리셋 이름을 복사한 것으로 `.mogrt → .ectemplate` 호환을 인증하지 않는다. 기본은 허용된 스타일 어휘를 native primitives로 새 구성하고 대표 문장·짧은/긴 한국어·복수 화자·최대 폭을 실제 render 후 비교한다. 검증 전 곡선을 ‘원본과 정확히 동일’이라고 쓰지 않는다.
 
-safe guide의 alpha=0 row spans는 로컬 측정값으로 **[y0,y1), [x0,x1)**: y0–117 없음, y117–850 x0–1080, y850–1622 x0–924, y1622–1920 없음. 이는 이 파일의 투명 구간이며 여백 없는 글자 배치 허용선이 아니다. target별 추가 padding·현재 UI overlay·얼굴/행동 보호 영역과 교차해 caption bounds를 검사한다. [실측](../../qa/design/safe-area-observation.json).
+safe guide의 alpha=0 row spans는 로컬 측정값으로 **[y0,y1), [x0,x1)**: y0–117 없음, y117–850 x0–1080, y850–1622 x0–924, y1622–1920 없음. 이는 이 파일의 투명 구간이며 여백 없는 글자 배치 허용선이 아니다. target별 추가 padding·현재 UI overlay·얼굴/행동 보호 영역과 교차해 caption bounds를 검사한다(원시 측정 기록: `qa/design/safe-area-observation.json`, 과거 로그 정리됨).
 
 ## 4. 자막 원문과 시간
 

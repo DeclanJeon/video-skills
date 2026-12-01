@@ -48,8 +48,8 @@ def audio_review_fixture(root,state):
 def fixture(root,order=(1,2,3),with_audio=False,conditional_clip=None,rates=(24,24,24),loudness=None):
     prompt=pin(root,"prompt.txt","Synthetic red/green/blue rooms; no person or private media.")
     requirements=tuple(Requirement(id=f"R{i}",shot=f"SH{i}",panels=(f"P{i}",),locator=f"script#{i}",modality="audio" if with_audio and i==2 else "video") for i in (1,2,3))
-    clips=tuple(Clip(id=ClipId(f"C{i}"),shots=(f"SH{i}",),requirements=(f"R{i}",),duration_s=2,prompt=prompt,audio_required=with_audio) for i in (1,2,3))
-    joins=tuple(JoinPlan(id=f"J{i}",before=ClipId(f"C{before}"),after=ClipId(f"C{after}"),relation="angle_change" if order==(1,2,3) else "reaction",reveal_order=(f"R{before}",f"R{after}"),locator="board#cuts",exception="fixture: independent synthetic clips, no real tail frame") for i,(before,after) in enumerate(zip(order,order[1:]),1))
+    clips=tuple(Clip(id=ClipId(f"C{i}"),shots=(f"SH{i}",),requirements=(f"R{i}",),duration_s=2,prompt=prompt,audio_required=with_audio,silent_basis=None if with_audio else "user_approved_fallback") for i in (1,2,3))
+    joins=tuple(JoinPlan(id=f"J{i}",before=ClipId(f"C{before}"),after=ClipId(f"C{after}"),relation="angle_change" if order==(1,2,3) else "reaction",reveal_order=(f"R{before}",f"R{after}"),locator="board#cuts",exception="synthetic fixture: independent solid-colour rooms, no shared scene state") for i,(before,after) in enumerate(zip(order,order[1:]),1))
     batch=Batch(id="B1",scope_revision="scope-1",coverage=requirements,clips=clips,edit_order=tuple(ClipId(f"C{i}") for i in order),joins=joins)
     cov=json_pin(root,"coverage.json",{"format":"production-coverage/1","requirements":[r.model_dump() for r in requirements]})
     state=State(batch=batch,approved_coverage=requirements,coverage_source=cov)

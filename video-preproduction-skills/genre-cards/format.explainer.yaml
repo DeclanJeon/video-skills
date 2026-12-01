@@ -1,0 +1,40 @@
+card_id: GDC-format.explainer
+facet:
+  axis: format
+  value: explainer
+version: 1
+status: seed
+summary: 설명·교육 영상 — 한 화면 한 메시지
+emphasis:
+- story-writer
+- film-editor
+- sound-designer
+directives:
+- id: GDC-format.explainer.D01
+  dept: story-writer
+  phase: P1
+  key: structure.beat_density
+  strength: should
+  rule: 한 구간에는 메시지를 하나만 두고 구간마다 예시나 장면 전환으로 이해를 확인한다.
+  confidence: I
+  evidence: &id001
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: low
+- id: GDC-format.explainer.D02
+  dept: film-editor
+  phase: P7
+  key: edit.cut_rhythm
+  strength: should
+  rule: 내레이션 문장 단위로 화면을 전환하고 같은 화면을 길게 유지하지 않는다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: medium
+- id: GDC-format.explainer.D03
+  dept: sound-designer
+  phase: P2
+  key: sound.music_role
+  strength: should
+  rule: 배경음은 내레이션 아래로 낮게 깔고 핵심 문장에서는 더 낮춘다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: low

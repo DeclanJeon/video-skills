@@ -1,0 +1,52 @@
+card_id: GDC-seedpack.D_jp_pure
+facet:
+  axis: culture_style
+  value: jp_pure_romance
+version: 1
+status: seed
+summary: 기존 규칙 팩 D_jp_pure 이관
+emphasis:
+- cinematographer
+- lighting-director
+- performance-director
+directives:
+- id: GDC-seedpack.D_jp_pure.D01
+  dept: performance-director
+  phase: P3
+  key: performance.register
+  strength: should
+  rule: 말수 적고 시선·손짓으로 감정 표현
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_jp_pure 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_jp_pure.D02
+  dept: lighting-director
+  phase: P3
+  key: color.palette
+  strength: should
+  rule: 파스텔, 하이키, 역광
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_jp_pure 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_jp_pure.D03
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 롱테이크, 여백 많은 구도
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_jp_pure 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_jp_pure.D04
+  dept: performance-director
+  phase: P3
+  key: performance.intensity
+  strength: should
+  rule: 하~중
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_jp_pure 승계(concept-rules.yaml)
+  cliche_risk: medium

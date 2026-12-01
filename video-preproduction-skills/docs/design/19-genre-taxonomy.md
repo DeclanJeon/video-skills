@@ -35,7 +35,8 @@
 |---|---|---|---|---|
 | `medium_family` | ● | 1 | `live_action`, `anim_2d`, `anim_3d`, `comic`, `animatic`, `stills`, `mixed` | 경로 결정 축. `production_method`의 상위 |
 | `platform` | ● | 1(주) + 1(부) | `youtube_longform`, `youtube_shorts`, `ig_reels`, `tiktok`, `naver_clip`, `x_video`, `ott_series_style`, `festival_short`, `none` | 부 플랫폼은 리컷 계획용 |
-| `length_class` | 계산 | 1 | `micro`(≤20s), `short`(≤90s), `mid`(≤5m), `long`(≤30m), `feature`(>30m) | `duration_s`에서 파생 |
+| `length_class` | 계산 | 1 | `clip`(≤20s), `micro_ep`(≤3m, 세로 마이크로드라마 회차·쇼츠), `short_ep`(≤15m, 숯폼 드라마·웹드라마), `mid_ep`(≤35m, 미드폼), `long_ep`(≤75m, 롱폼 회차), `feature`(>75m, 장편·몰아보기) | `duration_s`(회당)에서 파생. 구간은 나무위키 「숯폼 드라마」의 롱폼≈60분·미드폼≈20~30분·숯폼≈10분·마이크로 1~2분 용법에 맞춤 [O] |
+| `target_orientation` | ○ | 1 | `male_oriented`, `female_oriented`, `mixed` | 웹소설 유래 장르의 연출 기대를 가른다(성취·먼치킨 vs 관계·로맨스를 통한 성취). 추정 기본값은 하위 장르 항목의 `default_orientation` |
 | `episode_structure` | ○ | 1 | `single`, `serial_episode`, `compilation`, `anthology` | DES-17 연결 |
 | `style_era` | ○ | 1 | `y1970s_look`, `y1980s_look`, `y1990s_kdrama_look`, `y1990s_jdrama_look`, `y1990s_us_tv_look`, `y2000s_kdrama_look`, `y2000s_jdrama_look`, `y2000s_us_tv_look`, `y2010s_kdrama_look`, `y2k_web_look`, `modern_ott_look`, `silent_film_look`, `technicolor_look` | 제작 시대 화면 관습 |
 | `audience_rating` | ○ | 1 | `all`, `teen`, `mature` | 폭력·공포 표현 강도 |
@@ -52,6 +53,7 @@
 | S1-b | 마이크로드라마 앱 카테고리(ReelShort, DramaBox, ShortMax, FlexTV, GoodShort 등) | 세로 숏드라마 트로프·태그 | 공개 웹 카테고리 페이지(`web-ai`/Obscura) | 공개 페이지만. **S1-a에 분류가 없어 S2와 함께 주 수집원** |
 | S1-c | OTT 장르 목록(Netflix, TVING, Wavve, Disney+, U-NEXT 등) | 롱폼 드라마·영화 장르 | 공개 장르 페이지 | 공개 페이지만 |
 | S1-d | 작품 DB 태그(MyDramaList, AniList, MAL, IMDb 장르, 네이버·카카오 웹툰 장르) | 문화권별 하위장르·트로프 | 공개 목록 | 공개 페이지만 |
+| S1-e | 나무위키(장르 분류 트리, 웹소설 장르 목록·태그, 숯폼 드라마) · 위키백과(영화·TV 장르) | 한국어 장르 어휘·분류 구조·길이 용어 | 본문 읽기(나무위키는 사용자 Chrome 세션) | **1차 완료** — [웹 조사 노트](../../../docs/research/2026-12-01-genre-web-survey.md) |
 | S2 | YouTube 제목 코퍼스 | 실제 AI 드라마·숏드라마 제목에 쓰인 장르 어휘 | `flucto search/discover --json` 결과 제목 n-gram 빈도 | 실행 가능 [O] |
 | S3 | 기존 분류(`concept_check`) | 시드 | 저장소 | [O] |
 | S4 | 작법서·영화학 분류 | 장르 정의·관습 | 사용자 제공 발췌(`flucto craft build --book-extracts`) | 선택 |
@@ -204,6 +206,93 @@ S2 제목 코퍼스는 "사람들이 실제로 무엇을 만드는가"의 빈도
 
 실사 룩 중 `dark_academia`(고딕·미스터리·고택)는 `visual_aesthetic`에 추가한다. 룩 대응의 근거는 [Higgsfield 조사 노트](../../../docs/research/2026-12-01-higgsfield-short-drama-genre-survey.md) §2다.
 
+### 4.7 웹소설 유래 하위 장르 (AI 드라마 어휘의 주원천)
+
+출처: 나무위키 「웹소설/장르/목록」 112개 [O]. 웹드라마·AI 드라마·마이크로드라마 제목이 이 어휘를 그대로 쓴다 [I]. §4.3과 겹치는 항목은 별칭으로 합치고, 아래는 §4.3에 없던 것만 추가한다. `orient`는 `default_orientation`.
+
+| ID | 한국어 | orient | 영상 구별 마커(검증 대상) |
+|---|---|---|---|
+| `hunter_raid` | 헌터물·레이드물 | male | 게이트·던전, 등급 판정 장면, 각성 연출 |
+| `constellation` | 성좌물 | male | 시점 밖 관찰자 채팅·메시지 오버레이 |
+| `kr_isekai` | 한국식 이세계물 | male | 상태창·시스템, 현실 지식 활용 |
+| `mission` / `tower_climb` | 미션물·탑등반물 | male | 규칙 공지 화면, 층·단계 전환 |
+| `game_possession` | 게임빙의물 | male | 게임 UI, 원작 지식 독백 |
+| `book_possession` | 책빙의물 | mixed | 원작 결말 회피, 독백 자막 |
+| `alt_history` | 대체역사물 | male | 역사 사건 갈림 설명 내레이션 |
+| `noble_house` | 명가물 | male | 가문 문장·회의, 후계 서열 |
+| `modern_fantasy_pro` | 현대 판타지·전문가물 | male | 직업 현장 사실감 + 능력 과시 |
+| `corporate` | 기업물 | male | 회의실 반전, 지분·숫자 자막 |
+| `entertainment_industry` | 연예계물·남돌물 | mixed | 무대·오디션·대기실 |
+| `streamer` | 인방물 | male | 방송 화면 오버레이·채팅 |
+| `sports_fantasy` | 스포츠 판타지 | male | 경기 중계 + 능력 시각화 |
+| `returnee` | 귀환물 | male | 귀환 첫 장면 위압 |
+| `heavenly_demon` | 천마물 | male | 무협 위압, 정파/마교 대비 |
+| `delinquent_heir` | 망나니물 | male | 무시당하던 망나니의 반전 |
+| `genius` | 천재물 | male | 능력 공개 순간 주변 반응 |
+| `academy` | 아카데미물 | mixed | 입학·시험·서열 |
+| `dungeon` / `dungeon_keeper` | 던전물·던전운영물 | male | 공간 설계 연출 |
+| `oriental_fantasy` | 동양 판타지 | mixed | 동양 신화·요괴 |
+| `fusion_martial` | 퓨전 무협·무협 로맨스 | mixed | 무협 + 현대/로맨스 |
+| `female_lead_modern_fantasy` | 여주 현판·여주판 | female | 여성 주인공 능력 성장 |
+| `villainess_possession` | 악녀 빙의물 | female | 파멸 플래그 회피 (§4.3 `villainess` 하위) |
+| `omegaverse` | 오메가버스 | female | 계급 설정 (등급 `teen` 이상, 성적 묘사 제외) |
+| `historical_romance` | 사극 로맨스 | female | 궁궐·한복·금혼 |
+| `contemporary_romance` | 현대 로맨스 | female | 도시·직장 |
+| `male_lead_centric` | 남주물 | female | 남주 시점·집착 서사(수위 조절) |
+| `angst` | 피폐물 | female | 고통 지속, 저채도 |
+| `regret` | 후회물 | mixed | §4.3 `divorce_regret` 상위 |
+| `parenting` / `baby_lead` | 육아물·아기물 | female | 아기 시점, 악당 감화 |
+| `gender_swap` | TS물·남녀역전물 | mixed | 정체성 혼란 코미디 |
+| `occult` / `quarantine_fiction` / `cosmic_horror` | 오컬트·격리 픽션·코즈믹 호러 | mixed | 규칙형 괴담, 보고서 형식 |
+| `picaresque` | 범죄물·피카레스크 | male | 악당 주인공 시점 |
+| `espionage_mercenary` | 첩보물·현대 용병물 | male | 작전 브리핑·침투 |
+| `hero` / `magical_girl` | 히어로물·마법소녀물 | mixed | 변신 시퀀스 |
+| `cyberpunk` / `steampunk` / `space_opera` / `military_sf` | SF 하위 | male | 네온·기계·함대 |
+
+과거 유행 장르(차원이동물·영지물·기갑물·드래곤물 등)는 `status: proposal`로만 둔다. 성인 웹소설은 제외한다.
+
+### 4.8 세로 숯드라마 앱 태그 대응 (DramaBox 50개 [O])
+
+| DramaBox 태그 | 대응 ID |
+|---|---|
+| CEO, Billionaire, Wealthy, Divine Tycoon | `ceo_romance`, `secret_heir`(+ 신규 `divine_tycoon`: 신급 재벌 과시) |
+| Son-in-Law | `son_in_law_revenge` |
+| Secret/Concealed Identity | `hidden_identity` |
+| Revenge, Avenge, Betrayal, Counterattack, Comeback | `revenge_betrayal` (+ `story_nature:cider`) |
+| Underdog Rise | 신규 `underdog_rise` |
+| Rebirth, Time Travel | `rebirth_revenge`, `regression`, `time_slip` |
+| Contract Marriage, Contract Lover, Marriage Before Love | `contract_marriage` (+ 신규 `marriage_first_love_later`) |
+| Werewolf(-ves), Paranormal, Super Power | `werewolf_alpha`, `supernatural`, `hero` |
+| Mafia | `mafia_romance` |
+| Cinderella | `cinderella` |
+| Second-chance Love | `second_chance` |
+| Enemies to Lovers | `enemies_to_lovers` |
+| Forbidden Love, Love Triangle, Toxic Love/Relationship, Turbulent/Bitter/Sweet/True Love, Soulmate, Destiny | `romance_concept` 값으로 매핑(기존 24종 + 신규 `toxic_love`, `fated_mates`) |
+| Strong Female Lead | 신규 특성 태그 `strong_female_lead`(장르가 아닌 **인물 축**, `relationship`에 두지 않고 `character_trait`로) |
+| Information Gaps, Misunderstanding | 서사 장치 → `narrative:dramatic_irony`(신규) |
+| Suspense, Mystery, Twisted | `thriller`, `mystery`, `narrative:twist` |
+| Comedy, Humor, Uplifting Series, Family, Urban, Marriage, Fantasy, Romance | 핵심 장르·설정 축 |
+
+### 4.9 영화·TV 하위장르 보강 (위키백과 [O])
+
+`noir_neo_noir`, `gangster_mafia`, `heist`(§4.3), `police_procedural`, `detective`, `vigilante`, `gothic`, `southern_gothic`, `dark_fantasy`, `urban_fantasy`, `high_fantasy`, `fairy_tale`, `magic_realism`, `science_fantasy`, `paranormal_romance`, `period_romance`, `romantic_thriller`, `soap_opera`, `mystery_box`, `social_thriller`, `political_thriller`, `psychological_thriller`, `techno_thriller`, `superhero`, `disaster`, `spy`, `wuxia`, `swashbuckler`, `black_comedy`, `dramedy`, `comedy_horror`, `zom_com`, `mockumentary`, `anthology`. 형식·양식 축(`style_era`/`visual_aesthetic`)에는 `silent_film_look`, `black_white`, `tokusatsu`를 둔다.
+
+### 4.10 나무위키 분류 축과의 대응
+
+| 나무위키 분류 | 이 문서의 축 |
+|---|---|
+| 주제별 장르(비극·희극·치유계·디스토피아·하드보일드·신파극 등) | `genre`, `story_nature`, `emotion_arc` |
+| 소재별/배경(시대물·유니버스) | `era`, `world`, `setting` |
+| 소재별/사건(복수·재난·전쟁·첩보·추방·착각·이혼) | `subgenre`, `story_nature` |
+| 소재별/서사(군상극·메타픽션·피폐·착각) | `narrative`, `story_nature` |
+| 소재별/연출(리미널 스페이스·스크린라이프·호러·에스테틱) | `direction.*`, `visual_aesthetic` (+ 신규 `format:screenlife`, `visual_aesthetic:liminal_space`) |
+| 소재별/인물·관계 | `relationship`, `character_trait` |
+| 소재별/문화(학원·스포츠·요리·인방·하이틴) | `setting`, `subgenre` |
+| 소재별/학문(법정·정치·역사) | `genre`(`legal`, `political`, `historical`) |
+| 문화별(Y2K·복고·뉴트로) | `style_era`, `visual_aesthetic` |
+| 젠더별 | `target_orientation` |
+| 장르별 클리셰 | DES-20 카드의 `cliche_risk`·`variation_hint` 입력 |
+
 ## 5. 항목 양식
 
 ```yaml
@@ -237,8 +326,8 @@ S2 제목 코퍼스는 "사람들이 실제로 무엇을 만드는가"의 빈도
 |---|---|---|---|---|
 | `C-PLAT-01` | warn | 가능 | `platform∈{youtube_shorts, ig_reels, tiktok}` ∧ `aspect≠r9_16` | 세로 플랫폼에 가로 화면비 |
 | `C-PLAT-02` | error | 불가 | `platform=youtube_shorts` ∧ `duration_s>180` | 쇼츠 길이 상한 초과 [I: 현행 상한은 수집 시 재확인] |
-| `C-LEN-01` | warn | 가능 | `length_class∈{micro, short}` ∧ `format=feature_film` | 장편 형식 대비 길이 짧음 |
-| `C-LEN-02` | warn | 가능 | `length_class=feature` ∧ `episode_structure=single` ∧ `format=micro_drama` | 마이크로드라마는 회차 분할 권장 |
+| `C-LEN-01` | warn | 가능 | `length_class∈{clip, micro_ep}` ∧ `format=feature_film` | 장편 형식 대비 길이 짧음 |
+| `C-LEN-02` | warn | 가능 | `length_class≠micro_ep` ∧ `format=micro_drama` | 마이크로드라마 회차는 1~3분 권장(나무위키 용법) |
 | `C-MED-01` | error | 불가 | `medium_family=anim_3d` ∧ `production_method∈{two_d_anim, stickman_method}` | 매체와 제작 방식 불일치 |
 | `C-MED-02` | warn | 가능 | `medium_family=comic` ∧ `direction.camera=one_take` | 만화 매체에 원테이크 |
 | `C-ERA-01` | info | 가능 | `style_era` 연대 ≠ `era` 연대 | 배경 시대와 화면 시대가 다름(의도 기록) |

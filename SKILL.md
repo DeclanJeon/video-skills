@@ -10,6 +10,19 @@ description: "Use when video preproduction, production, postproduction, still-on
 
 새 환경이나 첫 실행 시에는 먼저 `python3 scripts/preflight.py --mode core --json` 및 [필수 소프트웨어 사전 점검](references/prerequisites.md)으로 `python3`, `ffmpeg`(`libx264` 포함)/`ffprobe`, `Pillow`, 한글 폰트 및 경로별 필수 도구(`flucto`, `openai-whisper`) 유무를 확인한다. 누락된 도구가 있으면 공식 링크·설치 안내를 제시해 설치를 권유한 뒤 진행한다.
 YouTube 납품용 썸네일(쇼츠 `9:16` / 롱폼 `16:9`) 설계·해상도·안전영역·2MB 용량 규격은 [YouTube 썸네일 제작 설계 규격](references/youtube-thumbnail-spec.md)을 따른다.
+정보·데이터 해설형 롱폼/쇼츠의 30fps 모션그래픽, 증거 B-roll 무가림 인셋, 단일 헤드라인, 정본 자막 강제정렬 및 전수 B-roll 시각 QA 규칙은 [모션그래픽·B-roll 무가림·QA 규칙](references/motion-graphics-and-broll-qa.md)을 따른다.
+
+**S0 장르 판정(모든 제작 요청의 첫 단계).** 경로를 고르기 전에 요청에서 장르·매체·플랫폼·길이를 판정한다: `python3 video-preproduction-skills/scripts/genre_profile.py "<요청 문장>" --json`. 출력의 `route`가 아래 표의 어느 행으로 갈지 정한다. `question`이 있으면 그 질문 하나만 묻고(경로가 갈릴 때만 나온다), 없으면 `assumptions`를 한 줄로 알린 뒤 진행한다. `overlays`·`emphasis`는 감독 콜시트로 넘긴다. 단일 산출물 직행 요청은 판정만 하고 묻지 않는다. 설계 정본: [DES-18](video-preproduction-skills/docs/design/18-genre-profile-and-routing.md).
+
+| `route` | 아래 표의 행 |
+|---|---|
+| `R-REMIX-SHORTS` | 소재 없는 유튜브 짜집기 쇼츠 |
+| `R-CODE-MOTION` | 코드 기반 2D 모션그래픽 롱폼/쇼츠 (`Remotion`·프로시저럴 엔진 + 롱폼 인물 브리지) |
+| `R-ANIMATIC` | 무성 애니매틱 / 스틸 애니매틱 |
+| `R-HYBRID` | 하이브리드 AI 스토리·드라마 (Tier M) |
+| `R-STILLS` · `R-WEBTOON-SHORTS` | 스틸 전용 영상 (웹툰 쇼츠는 선택형 `webtoon-shorts` 경계) |
+| `R-LIVE` · `R-MV` · `R-NARRATION` | 프리/프로/포스트 요청 행 — 감독 표준 경로, 오버레이·강조 부서 적용 |
+| `R-MOTION-COMIC` · `R-ANIM-2D` · `R-ANIM-3D` | 전용 계약 [DES-25](video-preproduction-skills/docs/design/25-motion-comic-contract.md)·[26](video-preproduction-skills/docs/design/26-anim-2d-contract.md)·[27](video-preproduction-skills/docs/design/27-anim-3d-contract.md)가 `draft`(실행 도구 없음): 감독 표준 경로로 진행하되 계약을 읽고 부서 지시에 반영하며, `medium_gap` 경고를 콜시트에 붙이고 사용자에게 알린다 |
 
 기존 프로젝트·원장·입력과 사용자 종료점·승인 범위를 먼저 확인한다. 이미 답이 있는 질문과 단계별 “계속할까요?”는 반복하지 않는다. 단일 산출물은 필요한 부서만 읽고 요청하지 않은 프로젝트를 만들지 않는다.
 
@@ -20,6 +33,7 @@ YouTube 납품용 썸네일(쇼츠 `9:16` / 롱폼 `16:9`) 설계·해상도·�
 | 프로덕션만 | [총괄](video-production-skills/production-supervisor/SKILL.md), 실제 승인 입력 검증부터. 누락은 G0 차단으로 보고 |
 | 포스트프로덕션만 / 편집·후반 수정 | [포스트 진입점](video-postproduction-skills/SKILL.md) → 후반 총괄. 실제 production Handoff와 IntakeRequest 입력 검증부터, 누락은 정확한 수령 차단으로 보고 |
 | **소재 없는 유튜브 짜집기 쇼츠** ("핫한 주제로 쇼츠 만들어줘" 등) | [유튜브 짜집기 쇼츠 절차](references/remix-shorts-flucto.md) → `flucto` CLI 수집(기본 30초·사용자 타임라인 우선, 화면 내 출처 미표기) → 자막 크롭 → [자막·템플릿 3축 합성](video-postproduction-skills/caption-direction/SKILL.md) → 시각 QA |
+| **코드 기반 2D 모션그래픽 롱폼/쇼츠** ("모션그래픽 롱폼", "리모션 스타일", "데이터 비교 영상" 등) | [코드 모션 파이프라인](references/code-motion-pipeline.md) → `flucto` CLI 리서치 → `STYLE_BIBLE.md` + 10초 스모크 + 5가지 화풍 차별화 → 30fps 렌더 & B-roll 무가림 인셋(+ 롱폼 요청 시 `Ludyte MCP` 캐릭터 SSOT 2~3컷 인물 브리지) → [모션·B-roll QA](references/motion-graphics-and-broll-qa.md) |
 | **무성 애니매틱 / 스틸 애니매틱** ("무성 애니매틱", "곤 스타일 애니매틱" 등) | [감독](video-preproduction-skills/production-director/SKILL.md)(P1–P5 패널 이미지·`DES-15` 타이밍/AMB·SFX·QA3) → P6 AI 영상 생성 생략 → [포스트 진입점](video-postproduction-skills/SKILL.md)(Pan/Zoom/Hold·음향 합성·QA·로컬 납품) |
 | **하이브리드 AI 스토리·드라마 (Tier M)** (핵심 컷 I2V + 서사 컷 스틸 모션) | [DES-16](video-preproduction-skills/docs/design/16-hybrid-still-i2v-contract.md) (`production_tier: "hybrid_still_i2v"`) → 핵심 컷 I2V(총괄) + 서사 컷 `build_hybrid_clips.py` → [포스트 진입점](video-postproduction-skills/SKILL.md) 통합 |
 | **성경·신앙 스토리 숏폼의 기획·패키징**(시장 결정, 비트시트, 제목·썸네일·설명) | 이 저장소 범위가 아니다. 정본은 `~/Documents/Projects/Products/04_Skills/Skills-and-Automation/SNS/faith-story-shorts-playbook/SKILL.md`다. 승인된 비트시트·썸네일 시안만 받아 아래 프리프로덕션 감독으로 실행한다 |

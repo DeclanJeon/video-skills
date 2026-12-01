@@ -1,0 +1,71 @@
+card_id: GDC-genre.fantasy
+facet:
+  axis: genre
+  value: fantasy
+version: 1
+status: seed
+summary: 판타지 — 세계 규칙의 시각화
+emphasis:
+- production-designer
+- vfx-supervisor
+- cinematographer
+directives:
+- id: GDC-genre.fantasy.D01
+  dept: story-writer
+  phase: P1
+  key: design.world_rule
+  strength: should
+  rule: 세계의 핵심 규칙 1개를 첫 비트에서 시각적으로 보여 준다(설명 대사로 대체하지 않는다).
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.fantasy.D02
+  dept: vfx-supervisor
+  phase: P3
+  key: vfx.fx_use
+  strength: should
+  rule: 마법·초자연 효과는 서사적 이유가 있는 순간에만 쓰고 프레임을 가득 채우지 않는다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.fantasy.D03
+  dept: cinematographer
+  phase: P3
+  key: camera.coverage
+  strength: should
+  rule: 공간을 와이드 설정 샷으로 먼저 확립한 뒤 인물 샷으로 들어간다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.fantasy.D04
+  dept: production-designer
+  phase: P2
+  key: design.set
+  strength: should
+  rule: 세계관을 한눈에 읽히게 하는 대표 공간 1~2개에 디테일을 집중한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.fantasy.D05
+  dept: lighting-director
+  phase: P3
+  key: color.palette
+  strength: should
+  rule: 마법·이계 요소는 현실 장면과 다른 색 한 가지로 구분한다.
+  confidence: I
+  evidence: &id001
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: high
+- id: GDC-genre.fantasy.D06
+  dept: costume-designer
+  phase: P2
+  key: design.wardrobe
+  strength: should
+  rule: 세계 규칙에 맞는 의상 재질·실루엣 한 가지 문법을 정해 모든 인물에 적용한다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: medium

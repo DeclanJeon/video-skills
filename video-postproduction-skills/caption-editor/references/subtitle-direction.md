@@ -6,9 +6,9 @@
 
 | 항목 | 정본 위치 (`video-postproduction-skills/` 기준) |
 |---|---|
-| 실측 스타일 카탈로그 (숏폼 6종 · 롱폼 5종) | [`caption-direction/references/스타일_실측카탈로그.md`](../../caption-direction/references/스타일_실측카탈로그.md) |
+| 실측 스타일 카탈로그 (29종: KR 17 · US/OTT 5 · JP 4 · CN 2 · EU 1) | [`caption-direction/references/스타일_실측카탈로그.md`](../../caption-direction/references/스타일_실측카탈로그.md) |
 | 상수표·분절·강조 규칙 | `caption-direction/references/상수표.md` · `분절알고리즘.md` · `강조규칙.md` |
-| 실측 프로필 JSON (11종) | `caption-direction/profiles/*.json` |
+| 실측 프로필 JSON (29종) | `caption-direction/profiles/*.json` |
 | 공유 검증·프로필 로더 | `caption-direction/assets/caption_design/profiles.py` |
 | `CaptionCue` → `DesignRequest` 브리지 | `caption-direction/assets/caption_design/post_bridge.py` |
 | ASS / PNG 빠른 컴파일러 | `caption-direction/scripts/build_ass.py` · `render_caption_pngs.py` |

@@ -1,0 +1,82 @@
+card_id: GDC-seedpack.D_k_drama
+facet:
+  axis: culture_style
+  value: k_drama
+version: 1
+status: seed
+summary: 기존 규칙 팩 D_k_drama 이관
+emphasis:
+- cinematographer
+- performance-director
+- story-writer
+directives:
+- id: GDC-seedpack.D_k_drama.D01
+  dept: performance-director
+  phase: P3
+  key: performance.register
+  strength: should
+  rule: 감정이 고조되는 순간 클로즈업 + 정적
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_k_drama 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_k_drama.D02
+  dept: performance-director
+  phase: P3
+  key: performance.register
+  strength: should
+  rule: 핵심 대사 반복(회수)
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_k_drama 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_k_drama.D03
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 리액션 컷을 길게 유지
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_k_drama 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_k_drama.D04
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 슬로 푸시인으로 감정 강조
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_k_drama 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_k_drama.D05
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 관계의 비밀
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_k_drama 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_k_drama.D06
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 엔딩 직전 반전 훅
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_k_drama 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_k_drama.D07
+  dept: performance-director
+  phase: P3
+  key: performance.intensity
+  strength: should
+  rule: 상
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_k_drama 승계(concept-rules.yaml)
+  cliche_risk: medium

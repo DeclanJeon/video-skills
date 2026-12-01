@@ -1,0 +1,30 @@
+card_id: GDC-length_class.short_ep
+facet:
+  axis: length_class
+  value: short_ep
+version: 1
+status: seed
+summary: 15분 이하 회차 — 3막 압축
+emphasis:
+- story-writer
+directives:
+- id: GDC-length_class.short_ep.D01
+  dept: story-writer
+  phase: P1
+  key: structure.beat_density
+  strength: should
+  rule: 발단-전개-전환-결말 4~5비트로 압축하고 중간 전환을 중반부(약 40~50%)에 둔다 [I].
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-length_class.short_ep.D02
+  dept: story-writer
+  phase: P1
+  key: structure.cliffhanger_end
+  strength: should
+  rule: 연재 회차라면 마지막 30초에 다음 회 질문을 남긴다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

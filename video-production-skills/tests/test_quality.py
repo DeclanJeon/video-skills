@@ -281,6 +281,8 @@ def test_quality_rejects_unwanted_bgm_triggers_auto_fallback_after_two_strikes(s
     take2 = take.model_copy(update={"id": "TAKE-2", "attempt_id": AttemptId("ATT-1"), "fingerprint": packet2.fingerprint})
     state2 = require("quality", "accept_take")(state2_prep, take2, review_rej, take2.fingerprint, tmp_path)
     assert any(t.new_path == "separate" and "unwanted_bgm" in t.reason for t in state2.audio_history)
+    assert state2.batch.clips[0].audio_path == "separate"
+    assert len([t for t in state2.audio_history if t.new_path == "separate"]) == 1
 
 
 def test_quality_treats_dummy_silent_aac_as_silent_on_separate_cut(seed, capability, authority, tmp_path):

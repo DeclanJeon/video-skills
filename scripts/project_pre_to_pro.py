@@ -22,7 +22,7 @@ from cp2.ledger import Ledger, artifact_key  # noqa: E402
 from index_lint import is_none, lint_project  # noqa: E402
 from production.adapters import resolve_legacy  # noqa: E402
 from production.files import verified_file  # noqa: E402
-from production.models import ContractError, DeferredCue, Pin, Requirement  # noqa: E402
+from production.models import ContractError, Pin, Requirement  # noqa: E402
 from production.upstream import (  # noqa: E402
     Artifact,
     Asset,
@@ -80,18 +80,8 @@ def _bare_pin(ref: str) -> str:
     return f"{artifact_key(ref)}@v{pin.version}"
 
 
-def _resolve_pin(ledger_path: Path, book: Ledger, bare: str) -> Pin:
-    if re.fullmatch(r"[A-Z][A-Z0-9-]*@v[1-9][0-9]*", bare):
-        return resolve_legacy(ledger_path, bare)
-    aid = artifact_key(bare)
-    ver = parse_ref(bare).version
-    history = book.artifacts.get(aid, [])
-    rec = book.resolve(bare)
-    if rec is None or rec.get("status") != "current" or not history or history[-1].get("version") != ver:
-        raise ContractError("current", f"legacy artifact is missing/stale/superseded: {bare}")
-    pin = Pin(id=aid, version=str(ver), sha256=rec["sha256"], path=rec["path"])
-    verified_file(ledger_path.parent, pin)
-    return pin
+def _resolve_pin(ledger_path: Path, _book: Ledger, bare: str) -> Pin:
+    return resolve_legacy(ledger_path, bare)
 
 
 def _resolve_pin_map(

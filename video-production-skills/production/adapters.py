@@ -41,7 +41,7 @@ class LegacyLedger(Upstream):
 
 def resolve_legacy(path: Path, ref: str) -> Pin:
     ledger = LegacyLedger.model_validate_json(path.read_bytes())
-    match = re.fullmatch(r"([A-Z][A-Z0-9-]*)@v([1-9][0-9]*)", ref)
+    match = re.fullmatch(r"([A-Z][A-Za-z0-9-]*)@v([1-9][0-9]*)", ref)
     if match is None:
         raise ContractError("pin", "explicit legacy ID@vN required")
     aid, version = match.groups()

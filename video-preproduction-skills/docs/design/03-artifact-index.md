@@ -25,6 +25,8 @@
 | `ENV-nn` | 환경(시간대·날씨·계절) | production-designer | P2 | — |
 | `PRP-nn` | 소품/도구 | production-designer | P2 | `#state-a` |
 | `SND` | 사운드 바이블·큐 사용/확보 상태 | sound-designer | P2–납품 | `VOC-nn`, `AMB-nn`, `SFX-nn`, `MUS-nn`(`post_only`); 현재 소스·권리·리뷰 핀 |
+| `GPR` | 장르 프로필(판정 결과·경로·질문·가정) — 파생물, 파일 `00_brief/GPR.json`. 핀 `GPR@<sha7>` | production-director(`genre_dir.py build`) | P0 | — |
+| `DIR-<부서>` | 장르 연출 지시 묶음 — 파생물, 파일 `00_brief/DIR/<부서>.json`. 핀 `DIR-<부서>@<kb_version>`. 상세 [DES-20](20-genre-direction-rag.md) | production-director(`genre_dir.py build`) | P0 | 지시 id `GDC-<카드>.Dnn` |
 | `DNT` | 연출 노트 | production-director | P3 전 | `#Snn` 씬별 5항목 |
 | `CNT` | 콘티 | assistant-director + 부서 | P3 | `Snn-Cnn` 컷, `Snn-Cnn.bn` 하위 구간, `CAM-nn`, `LGT-nn`, `LOOK-nn`, `VFX-nn`, `CTY` 연속성 원장 |
 | `STB` | 스토리보드 + 인덱스 | storyboard-artist | P4 | `Snn-Cnn-Pn` 패널 |

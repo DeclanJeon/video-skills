@@ -20,7 +20,7 @@ for f in list((ROOT / 'docs').rglob('*.md')) + [ROOT / 'README.md']:
             tag = f'{m.group(1)}-{n:02d}'
             if tag not in (pp_def | sup_def): errs.append(('C1', f'{f.relative_to(ROOT)}: {tag} 미정의'))
 d7 = D['07-video-prompt-spec']
-lint_def = set(re.findall(r'^\| (L\d+) \|', d7, re.M)); want = {f'L{i}' for i in range(1, 23)}
+lint_def = set(re.findall(r'^\| (L\d+) \|', d7, re.M)); want = {f'L{i}' for i in range(1, 25)}
 if lint_def != want: errs.append(('C2', f'DES-07 lint 정의 차이: 누락 {sorted(want - lint_def)} 초과 {sorted(lint_def - want)}'))
 wo3 = WO['WO-03-prompt-lint.md']
 for l in sorted(lint_def, key=lambda x: int(x[1:])):
@@ -42,8 +42,8 @@ for i in range(1, 15):
 for g in ['QA2', 'QA3', 'QA4', 'QA5']:
     if f'### {g}' not in D['03-artifact-index']: errs.append(('C7', f'{g} 체크리스트 없음'))
 for w in ['WO-12-production-qa.md']:
-    for g in ['QA2', 'QA3', 'QA4', 'QA5', 'QA-F']:
-        if g not in WO[w] and g != 'QA-F': errs.append(('C7', f'{w}에 {g} 없음'))
+    for g in ['QA2', 'QA3', 'QA4', 'QA5']:
+        if g not in WO[w]: errs.append(('C7', f'{w}에 {g} 없음'))
 ex_ids = {m for p in (ROOT / 'docs/examples').rglob('*.md') for m in re.findall(r'문서 ID: `(EX-\d\d\w?)`', p.read_text())}
 for f in list((ROOT / 'docs').rglob('*.md')):
     if '/qa/' in str(f): continue

@@ -1,0 +1,40 @@
+card_id: GDC-format.cf
+facet:
+  axis: format
+  value: cf
+version: 1
+status: seed
+summary: 광고 — 첫 컷의 제품·메시지 고정
+emphasis:
+- story-writer
+- cinematographer
+- film-editor
+directives:
+- id: GDC-format.cf.D01
+  dept: story-writer
+  phase: P1
+  key: hook.first_second
+  strength: should
+  rule: 첫 장면 안에 제품과 핵심 약속을 보이고 마지막에 한 번 더 반복한다.
+  confidence: I
+  evidence: &id001
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-format.cf.D02
+  dept: cinematographer
+  phase: P3
+  key: camera.coverage
+  strength: should
+  rule: 제품 클로즈업은 형태·로고가 가려지지 않는 각도로 확보한다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: low
+- id: GDC-format.cf.D03
+  dept: film-editor
+  phase: P7
+  key: edit.cut_rhythm
+  strength: should
+  rule: 짧은 길이일수록 컷당 정보는 하나로 하고 마지막 컷에 제품명·행동 유도를 둔다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: medium

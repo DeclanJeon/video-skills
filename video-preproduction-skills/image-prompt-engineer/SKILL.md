@@ -13,6 +13,8 @@ disable-model-invocation: true
 
 STB·CHR/WRD/LOOK 핀·패널 인물 목록.
 
+콜시트에 `DIR-<부서>@<버전>` 핀이 있으면 그 지시 묶음(`DIR/<부서>.json`)을 함께 읽는다. `must`·`never`는 따르고 `should`는 근거를 두고 따른다. 설계: [DES-20](../docs/design/20-genre-direction-rag.md).
+
 ## 절차
 
 [컷 간 연결 계약](../docs/design/05-conti-collaboration.md#4-연속성-원장-cty)의 상태 기준과 현재 패널 순간을 먼저 읽고 손·소품·자세·시선 등 관찰 가능한 상태를 추출한다. CTY 컷 계약 핀을 기존 사이드카 `sources`에 기록하고, 선행 이미지의 확인·선택적 참조 입력은 이미지 명세 §2.1을 따른다. 이미지 미생성은 텍스트 설계를 막지 않는다.
@@ -36,6 +38,8 @@ IMG 프롬프트와 패널별 사이드카. [아티팩트 계약](../docs/design
 ### 실행 안전
 
 해당 부서의 스타일·단계별 참조·원본 대응·오디오 증거를 반환한다. [실행 안전 계약](../docs/design/13-execution-safety-contract.md)의 해당 게이트를 적용한다.
+
+DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `genre_conformance.deviated`에 id와 사유를 적었는가?
 
 ## 납품
 

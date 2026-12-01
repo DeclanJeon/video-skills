@@ -1,0 +1,58 @@
+card_id: GDC-genre.crime
+facet:
+  axis: genre
+  value: crime
+version: 1
+status: seed
+summary: 범죄·수사 — 단서 가독성과 정보 비대칭
+emphasis:
+- story-writer
+- cinematographer
+- lighting-director
+directives:
+- id: GDC-genre.crime.D01
+  dept: story-writer
+  phase: P1
+  key: story.reveal_timing
+  strength: should
+  rule: 단서는 관객이 같은 시점에 볼 수 있게 화면에 먼저 보여 주고, 해석(누가 알아챘는가)은 인물별로 다르게 둔다.
+  confidence: I
+  evidence: &id001
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.crime.D02
+  dept: cinematographer
+  phase: P3
+  key: camera.coverage
+  strength: should
+  rule: 핵심 단서 소품은 인물 샷과 별도로 클로즈업 컷을 확보해 관객이 놓치지 않게 한다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: medium
+- id: GDC-genre.crime.D03
+  dept: lighting-director
+  phase: P3
+  key: light.motivated_source
+  strength: should
+  rule: 수사·취조 장면은 형광등·스탠드·창문 같은 실제 광원으로 대비를 만든다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: high
+- id: GDC-genre.crime.D04
+  dept: sound-designer
+  phase: P2
+  key: sound.silence
+  strength: should
+  rule: 취조·대치 장면은 음악을 빼고 룸톤과 작은 소리(시계·펜·숨)로 긴장을 만든다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: medium
+- id: GDC-genre.crime.D05
+  dept: production-designer
+  phase: P2
+  key: design.set
+  strength: should
+  rule: 단서가 놓이는 공간(책상·현장)은 한 번 확정한 배치를 컷마다 유지해 연속성 오류가 단서로 오해되지 않게 한다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: low

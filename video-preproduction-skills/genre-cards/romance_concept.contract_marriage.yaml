@@ -1,0 +1,31 @@
+card_id: GDC-romance_concept.contract_marriage
+facet:
+  axis: romance_concept
+  value: contract_marriage
+version: 1
+status: seed
+summary: 계약 결혼
+emphasis:
+- story-writer
+- storyboard-artist
+directives:
+- id: GDC-romance_concept.contract_marriage.D01
+  dept: storyboard-artist
+  phase: P4
+  key: story.contract_scene
+  strength: should
+  rule: 계약서·규칙을 낭독하는 장면을 소품 인서트로 한 번 시각화해 이후 위반의 긴장을 만든다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-romance_concept.contract_marriage.D02
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 규칙 위반의 순간을 감정 비트의 전환점으로 둔다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

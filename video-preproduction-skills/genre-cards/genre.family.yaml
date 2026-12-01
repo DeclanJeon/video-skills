@@ -1,0 +1,58 @@
+card_id: GDC-genre.family
+facet:
+  axis: genre
+  value: family
+version: 1
+status: seed
+summary: 가족·휴먼 — 일상 공간과 작은 행동의 정서
+emphasis:
+- performance-director
+- cinematographer
+- sound-designer
+directives:
+- id: GDC-genre.family.D01
+  dept: performance-director
+  phase: P3
+  key: performance.intensity
+  strength: should
+  rule: 큰 감정 폭발보다 말을 삼키는 순간·시선 회피·손의 작은 행동으로 정서를 전한다.
+  confidence: I
+  evidence: &id001
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: high
+- id: GDC-genre.family.D02
+  dept: cinematographer
+  phase: P3
+  key: camera.coverage
+  strength: should
+  rule: 식탁·거실처럼 여러 명이 있는 장면은 와이드로 관계의 거리를 먼저 보이고 반응 클로즈업은 아껴 쓴다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: medium
+- id: GDC-genre.family.D03
+  dept: sound-designer
+  phase: P2
+  key: sound.music_role
+  strength: should
+  rule: 음악은 감정 정점 직전에 들이지 않고 정점 이후 여운에 쓴다(과잉 유도 방지).
+  confidence: I
+  evidence: *id001
+  cliche_risk: high
+- id: GDC-genre.family.D04
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 화해·고백 장면은 설명 대사 대신 구체적 사물·음식·습관 한 가지를 매개로 한다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: high
+- id: GDC-genre.family.D05
+  dept: production-designer
+  phase: P2
+  key: design.set
+  strength: should
+  rule: 생활감 있는 소품(오래 쓴 식기·가족사진·메모)을 배치하되 화면에 보이는 개수는 한정한다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: medium

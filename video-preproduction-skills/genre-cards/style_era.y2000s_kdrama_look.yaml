@@ -1,0 +1,53 @@
+card_id: GDC-style_era.y2000s_kdrama_look
+facet:
+  axis: style_era
+  value: y2000s_kdrama_look
+version: 1
+status: seed
+summary: 00년대 한국 드라마 화면
+emphasis:
+- lighting-director
+- sound-designer
+- story-writer
+directives:
+- id: GDC-style_era.y2000s_kdrama_look.D01
+  dept: lighting-director
+  phase: P3
+  key: color.palette
+  strength: should
+  rule: 고채도 피부톤과 부드러운 확산광, 약한 소프트 필터 [I].
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-style_era.y2000s_kdrama_look.D02
+  dept: film-editor
+  phase: P3
+  key: edit.cut_rhythm
+  strength: should
+  rule: 감정 정점에서 슬로모션 회상 몽타주를 쓴다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-style_era.y2000s_kdrama_look.D03
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: 발라드 OST를 감정 정점 몽타주에 얹는다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-style_era.y2000s_kdrama_look.D04
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: may
+  rule: 삼각관계·출생의 비밀 같은 당시 서사 관습을 변주해 쓴다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: high
+  variation_hint: 관습을 그대로 반복하지 말고 한 요소를 뒤집는다

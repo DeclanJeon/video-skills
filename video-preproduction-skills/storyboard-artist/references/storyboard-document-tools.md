@@ -2,6 +2,18 @@
 
 `storyboard-artist`가 텍스트 계획본(`STB.md`) 또는 조립된 시트(`SHT-nn.png`)를 검토용 PDF·HTML로 내보내거나 시트에서 개별 패널을 분할 추출할 때 사용하는 공식 도구 명세다. 모든 도구는 파생 산출물만 생성하며 `ledger.json` 원장이나 QA 판정·승인 상태를 대신 쓰지 않는다. 이미지 생성은 수행하지 않는다.
 
+## 0. 시트 기하 규격 (조립 전에 정한다)
+
+| 항목 | 규격 | 근거 |
+|---|---|---|
+| 셀 화면비 | 납품 화면비를 따른다(9:16 납품이면 `--cell-aspect 9:16`) | 가로 3:2 셀에 세로 패널을 넣으면 패널이 작게 들어가 보드가 납품 구도를 대표하지 못한다 |
+| 셀 폭 | 기본 320px, 최소 표시 폭 **240px** 이상 | 인쇄·PDF 축소 후 패널 디테일 판독 |
+| 셀 수 | 한 장 최대 8셀(현행 유지), 세로 패널은 4~6셀 권장 | 세로 패널 8개는 셀당 폭이 줄어 글자 판독 불가 |
+| 해상도 경고 | `업스케일 = 1080/원본폭`이 **1.5배 초과**면 `upscale_warning` | 실측 예: 폭 580px 웹툰 원본 → 1.86배 |
+| 출처 기록 | 크롭 패널은 `source`·`crop_box`·`text_safe`를 인덱스/STB에 남긴다 | 말풍선이 경계에서 잘리는 사고를 재현·검수하려면 크롭 상자가 필요하다 |
+
+`SHT-nn.cells.json`에는 셀별 `source_px`·`display_px`·`scale`·`upscale_to_target_delivery`·`warnings`가 기록된다. 이 값이 없거나 비어 있으면 시트 확정으로 보지 않는다.
+
 ## 1. 검색 가능한 A4 검토 문서 (`render_storyboard_document.py`)
 
 `storyboard_document.py`와 `storyboard_document_inputs.py`를 구동해 텍스트 기반 `STB.md` 또는 `storyboard_sheet.*` PNG 메타데이터를 가진 정렬된 `SHT-nn.png` 시트 묶음을 A4 검색 가능 PDF와 편집용 자체 포함 HTML(`_internal/*.html`)로 변환한다.

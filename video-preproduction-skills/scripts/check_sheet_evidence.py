@@ -36,6 +36,7 @@ def snapshot(root: Path, spec: dict) -> str:
         return data
 
     expected = []
+    sheet_warnings = []
     index = read(spec['index']).decode('utf-8-sig')
     for row in csv.DictReader(index.splitlines()):
         cut = row['cut']
@@ -51,6 +52,11 @@ def snapshot(root: Path, spec: dict) -> str:
     actual = []
     for sheet in spec['sheets']:
         read(sheet['image'], png=True)
+        sidecar_path = (root / sheet['image']).with_suffix('.cells.json')
+        if sidecar_path.is_file():
+            sidecar_data = json.loads(sidecar_path.read_text(encoding='utf-8'))
+            for item in sidecar_data.get('warnings') or []:
+                sheet_warnings.append({'sheet': sheet['image'], **item})
         cells = sheet['cells']
         if not 1 <= len(cells) <= 8:
             raise ValueError('sheet needs 1–8 cells')
@@ -70,7 +76,8 @@ def snapshot(root: Path, spec: dict) -> str:
     for reference in references:
         read(reference, png=True)
     payload = {'files': hashes, 'index': spec['index'], 'sheets': spec['sheets'],
-               'evidence_kind': spec.get('evidence_kind'), 'references': references}
+               'evidence_kind': spec.get('evidence_kind'), 'references': references,
+               'sheet_warnings': sheet_warnings}
     return sha256(json.dumps(payload, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
 

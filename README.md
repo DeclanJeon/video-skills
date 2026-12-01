@@ -125,7 +125,7 @@ cd video-skills
 | [포스트 입력 예제](video-postproduction-skills/examples/README.md) | 편집·프로파일·설치 권한 예제 |
 | [포스트 수락 사례](video-postproduction-skills/docs/acceptance-map.json) | 실제 테스트 연결과 행별 미검증 범위 |
 | [공개 저장소 범위](docs/publication-scope.md) | 게시 제외 항목·기존 내부 Git 이력 보존 |
-| [미디어 자료 목록](free_commercial_media_resources_50.csv) | 외부 자료 조사 목록. 개별 서비스의 최신 이용 조건은 별도 확인 |
+| [미디어 소스 레지스트리](media-source-registry.csv) | 외부 미디어 자료처 정본(108곳·약관 확인 상태 포함). 개별 에셋 라이선스는 별도 확인 |
 
 ## 📌 공개 범위와 권리
 

@@ -13,6 +13,8 @@ disable-model-invocation: true
 
 검수된 CNT·바이블·연기·카메라·조명.
 
+콜시트에 `DIR-<부서>@<버전>` 핀이 있으면 그 지시 묶음(`DIR/<부서>.json`)을 함께 읽는다. `must`·`never`는 따르고 `should`는 근거를 두고 따른다. 설계: [DES-20](../docs/design/20-genre-direction-rag.md).
+
 ## 절차
 
 [컷 간 연결 계약](../docs/design/05-conti-collaboration.md#4-연속성-원장-cty)와 해당 CTY 핀을 먼저 읽고 시작·정점·끝 패널을 설계한다. 패널 순간의 상태와 컷 사이 연결을 대조하고 인덱스의 기존 `continuity`에 컷별 계약 핀을 남긴다. 관련 선행 이미지가 있으면 함께 확인하며, 이미지 미생성 때는 텍스트 설계를 진행하고 시각 QA는 미검증으로 남긴다.
@@ -25,7 +27,7 @@ disable-model-invocation: true
 
 연재 회차(2화 이상)는 [연재 서사 계약](../docs/design/17-episodic-serial-contract.md) §2에 따라 컷을 설계한다. 첫 컷은 배경 단독 컷이 아니라 갈등·이상 신호(`hook_type`)를 담고, 마지막 컷은 `new_info`(독자만 얻는 정보) 1개와 `open_question`(미해결 질문) 1개를 담는다. 회차 시작 상태(`state_in`)와 끝 상태(`state_out`)가 같으면 콘티를 확정하지 않고 `REVISE`로 반환한다.
 
-[아티팩트 계약](../docs/design/03-artifact-index.md)에 따라 컷당 시작/정점/끝 중 필요한 패널을 고른다. `index.csv`는 반드시 원컷 ID(`Snn-Cnn`)만 유지하며(GEN 분할은 `VPR-nn.map.json` `split_from`에 둠), 컷별 인덱스에 대사 원문, 정본 핀, 필요 시 선택 열 `voice_ref`(`REF-CHR-*-voice`/`speech-video`/`REF-NAR-voice`)를 담고 `index-header.json`에 `audio_path`(`native`/`separate`/`hybrid`), `hybrid_strategy`, `model_facts_ref`를 기록한다. 음향 헤더 `SND`는 컷의 `voice`(`VOC`)나 `ambience`(`AMB`)를 대체하지 않으며 `MUS`는 `post_only`로 유지한다. 각각 실제 등록 핀을 쓰고, 미제공 핀은 납품의 `missing_inputs`에 남긴다. 정본 파일이 있으면 `index_lint --stage board`(`IX08`–`IX11` 포함)로 값의 형식·접두사·대상까지 검사한다. CSV 열 개수 일치만으로 통과 처리하지 않는다. 이미지가 제공되면 패널 ID와 실제 파일을 대조한 뒤 `python3 scripts/assemble_sheet.py --index INDEX --images DIR --out SHEET.png`로 조립한다. 출력과 셀 매핑 파일을 열어 확인한다. 미생성·결함 패널은 사유를 남긴다.
+[아티팩트 계약](../docs/design/03-artifact-index.md)에 따라 컷당 시작/정점/끝 중 필요한 패널을 고른다. `index.csv`는 반드시 원컷 ID(`Snn-Cnn`)만 유지하며(GEN 분할은 `VPR-nn.map.json` `split_from`에 둠), 컷별 인덱스에 대사 원문, 정본 핀, 필요 시 선택 열 `voice_ref`(`REF-CHR-*-voice`/`speech-video`/`REF-NAR-voice`)를 담고 `index-header.json`에 `audio_path`(`native`/`separate`/`hybrid`), `hybrid_strategy`, `model_facts_ref`를 기록한다. 음향 헤더 `SND`는 컷의 `voice`(`VOC`)나 `ambience`(`AMB`)를 대체하지 않으며 `MUS`는 `post_only`로 유지한다. 각각 실제 등록 핀을 쓰고, 미제공 핀은 납품의 `missing_inputs`에 남긴다. 정본 파일이 있으면 `index_lint --stage board`(`IX08`–`IX11` 포함)로 값의 형식·접두사·대상까지 검사한다. CSV 열 개수 일치만으로 통과 처리하지 않는다. 이미지가 제공되면 패널 ID와 실제 파일을 대조한 뒤 `python3 scripts/assemble_sheet.py --index INDEX --images DIR --out SHEET.png`로 조립한다. 납품이 9:16 등 세로면 `--cell-aspect 9:16`으로 셀을 납품 화면비에 맞추고, `--captions id,hold,aspect,scale`로 타이밍·해상도 정보를 시트에 남긴다. `SHT-01.cells.json`의 `warnings`(1.5배 초과 업스케일, 표시 폭 240px 미만)를 확인하고, 경고가 있으면 `upscale_warning`으로 콜시트에 올린 뒤 가독성 QA를 요청한다. `--strict`는 경고가 있을 때 시트를 남기지 않고 실패한다. 출력과 셀 매핑 파일을 열어 확인한다. 미생성·결함 패널은 사유를 남긴다.
 
 검토용 A4 PDF·HTML 변환이나 시트 분할이 필요하면 공식 도구([문서화·분할 도구 규약](references/storyboard-document-tools.md))를 쓴다. 텍스트 계획(`STB.md`) 또는 `storyboard_sheet.*` 메타데이터가 있는 시트(`SHT-nn.png`)는 `python3 scripts/render_storyboard_document.py`로 검색 가능한 PDF·HTML을 생성하고, 래스터 공유본은 `storyboard_pdf.py`, 시트에서 개별 패널과 씬 오버뷰를 분할할 때는 `python3 scripts/split_storyboard.py`를 사용한다.
 
@@ -46,6 +48,8 @@ STB 패널·컷 인덱스; 실제 이미지가 있으면 SHT 명세. 필요 시 
 ### 실행 안전
 
 콘티에서 관객이 읽어야 할 정보와 직전 상태에서 가능한 동작을 확인한다. 원본 충실도가 요구되고 판단이 안 되는 컷에만 프레임 비교나 구간 임시 편집을 붙인다. [실행 안전 계약](../docs/design/13-execution-safety-contract.md)의 해당 게이트를 적용한다.
+
+DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `genre_conformance.deviated`에 id와 사유를 적었는가?
 
 ## 납품
 

@@ -1,0 +1,32 @@
+card_id: GDC-subgenre.ceo_romance
+facet:
+  axis: subgenre
+  value: ceo_romance
+version: 1
+status: seed
+summary: 재벌·대표님 로맨스
+emphasis:
+- costume-designer
+- production-designer
+directives:
+- id: GDC-subgenre.ceo_romance.D01
+  dept: costume-designer
+  phase: P2
+  key: design.wardrobe
+  strength: should
+  rule: 정장·고급 소품으로 계급 차이를 시각화한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-subgenre.ceo_romance.D02
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 신분·자본의 비대칭이 드러나는 순간을 첫 3분(숏폼이면 첫 회) 안에 보여 준다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: high
+  variation_hint: 비대칭을 여주가 먼저 이용하는 구성으로 뒤집는다

@@ -76,12 +76,18 @@ def validate_batch(batch: Batch, *, allow_legacy: bool = False) -> None:
         if join.start_source != "panel" and not chained:
             raise ContractError("join", f"{join.id}: start_source {join.start_source} needs a reference to the previous clip")
         if join.relation in CHAIN_RELATIONS and not chained and not (join.exception or "").strip():
-            raise ContractError("join", f"{join.id}: {join.relation} continues the scene, so the next clip must reference the previous "
-                                        "accepted take (tail frame or state) or record an explicit exception")
+            raise ContractError(
+                "join",
+                f"{join.id}: {join.relation} continues the scene, so the next clip must reference the previous "
+                + "accepted take (tail frame or state) or record an explicit exception",
+            )
     for clip in batch.clips:
         if clip.cut_audio_path == "silent" and clip.silent_basis is None:
-            raise ContractError("audio", f"{clip.id}: a silent cut needs silent_basis (user_request, scripted_silence or "
-                                         "user_approved_fallback); native audio is generated in the video by default")
+            raise ContractError(
+                "audio",
+                f"{clip.id}: a silent cut needs silent_basis (user_request, scripted_silence or "
+                + "user_approved_fallback); native audio is generated in the video by default",
+            )
 
 
 def validate_state(state: State) -> None:

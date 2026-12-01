@@ -6,6 +6,8 @@ assignment: null
 inputs: []
 locked: []
 exclusions: []
-craft_refs: []
+craft_refs: []             # 장르 지시 핀(예: [DIR-cinematographer@gdk-xxxxxxx]) — index.json.call_fields에서 복사
+genre_profile: null        # GPR 핀(예: GPR@56e26aa) — genre_dir.py build의 index.json.call_fields에서 복사
+medium_gap: false          # 전용 계약이 없는 신규 경로(만화·2D·3D)로 진행할 때 true
 stop_at: null
 authority: []

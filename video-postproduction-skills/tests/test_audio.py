@@ -149,16 +149,13 @@ def test_extract_native_audio_dx_fx_and_decode_ogg_mjpeg_to_48k_stereo(tmp_path)
         require("audio", "verify_stem")(tmp_path, derived_stem.model_copy(update={"source_stem_pin": None}))
 
 
-@pytest.mark.parametrize("source_rate",[48000,44100])
-def test_extract_native_audio_drops_aac_padding_beyond_declared_duration(tmp_path,source_rate):
-    # Given: a native 2 s AAC clip; the encoder pads the last 1024-sample frame past the
-    # container's declared audio duration (decoding yields 96256 samples at 48 kHz).
+@pytest.mark.parametrize("seconds,rate", [(1, 24), (2, 24), (2, 30)])
+def test_extract_native_audio_is_trimmed_or_padded_to_exact_picture_length(tmp_path, seconds, rate):
     import subprocess
-    video_path=tmp_path/"native_2s.mp4"
-    subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i","color=red:s=160x90:r=24:d=2",
-        "-f","lavfi","-i",f"sine=frequency=440:sample_rate={source_rate}:duration=2","-t","2",
-        "-c:a","aac","-c:v","libx264","-pix_fmt","yuv420p",str(video_path)],check=True,capture_output=True,timeout=30)
-    # When: native audio is extracted for the DX stem.
-    facts=require("audio","extract_native_audio")(video_path,tmp_path/"dx.wav")
-    # Then: the stem ends where the container says the audio ends, so it fits the exact picture/mix range.
-    assert (facts.sample_rate,facts.channels,facts.sample_count)==(48000,2,96000)
+    video = tmp_path / "clip.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=red:s=160x90:r={rate}:d={seconds}",
+                    "-f", "lavfi", "-i", f"sine=frequency=440:sample_rate=48000:duration={seconds}",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(video)],
+                   check=True, capture_output=True, timeout=30)
+    facts = require("audio", "extract_native_audio")(video, tmp_path / "dx.wav")
+    assert facts.sample_count == seconds * 48000

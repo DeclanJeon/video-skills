@@ -7,8 +7,8 @@ from typing import assert_never
 from production.approval import validate_approval, validate_reuse
 from production.contracts import clip_for, fingerprint, selection_for, usable
 from production.files import verified_file
-from production.models import AudioPolicyTransition, Authority, Binding, ContractError, Phase, Pin, Review, Selection, State, Take, Verdict
-from production.revisions import replace_selection
+from production.models import Authority, Binding, ContractError, Phase, Pin, Review, Selection, State, Take, Verdict
+from production.revisions import replace_selection, transition_audio_path
 
 # Defects that can never be waived by a conditional acceptance.
 NON_CONDITIONAL_DEFECTS: frozenset[str] = frozenset(
@@ -105,6 +105,8 @@ def _apply_review(state: State, take: Take, review: Review, expected_fingerprint
         peak_db = measure_audio_peak_db(root, take.asset)
         if peak_db is None or peak_db >= -60.0:
             raise ContractError("audio", "non-silent audio stream requires listening review")
+    if "audio_path" in take.model_fields_set and take.audio_path is not None and take.audio_path != clip.audio_path:
+        raise ContractError("audio", "take audio_path differs from clip")
     if clip.cut_audio_path == "silent" and not playback.silent_narrative_watched:
         raise ContractError("playback", "silent cut requires silent_narrative_watched review (DES-14)")
     match review.verdict:
@@ -129,16 +131,12 @@ def _apply_review(state: State, take: Take, review: Review, expected_fingerprint
         acceptance_revision=previous.acceptance_revision+1 if previous else 1)
     updated=replace_selection(state,selection)
     if auto_fallback and clip.audio_path != "separate":
-        transition = AudioPolicyTransition(
-            clip_id=clip.id,
-            old_path=clip.audio_path,
-            new_path="separate",
-            reason="auto_fallback: consecutive unwanted_bgm (>=2)",
+        updated = transition_audio_path(
+            updated,
+            clip.id,
+            "separate",
+            "auto_fallback: consecutive unwanted_bgm (>=2)",
         )
-        updated = updated.model_copy(update={
-            "audio_history": (*updated.audio_history, transition),
-            "change_evidence": (*updated.change_evidence, transition.reason),
-        })
     return updated.model_copy(update={"attempts":tuple(a.model_copy(update={"phase":Phase.DOWNLOADED}) if a.id == take.attempt_id else a for a in updated.attempts)})
 
 

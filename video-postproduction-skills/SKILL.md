@@ -17,4 +17,4 @@ disable-model-invocation: true
 4. 현재 PG와 필수 deliverables가 닫힐 때 로컬 납품한다. master-only/editable, fixture/reported, 가로/세로 branch를 구별한다. global 등록·업로드·게시를 수행하지 않는다.
 
 ## 반환
-원장 revision, 실제 source→native→output 계보, 분야/coverage/fix/render/QA/delivery 별 진행, 열린 조치. 현재 CLI는 `python3 scripts/postproduction.py --help`, 외부 입력은 [schemas](schemas/)를 따른다.
+원장 revision, 실제 source→native→output 계보, 분야/coverage/fix/render/QA/delivery 별 진행, 열린 조치. 현재 CLI는 `python3 scripts/postproduction.py --help`, 외부 입력은 [schemas](schemas/)를 따른다. 마무리 연산(LUT·음량·대사 정리·보간·납품 인코딩·SSIM/PSNR)은 `python3 scripts/postproduction.py finish <project.json> <spec.json> [--attach <submission.json>]`로 실행하고 증거를 `QualitySubmission.finish_evidence`에 붙인다([04 §5-1](docs/design/04-gates-and-delivery.md), [납품 프리셋](docs/design/07-delivery-profiles.md)).

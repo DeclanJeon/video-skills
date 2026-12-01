@@ -1,0 +1,41 @@
+card_id: GDC-culture_style.us_sitcom
+facet:
+  axis: culture_style
+  value: us_sitcom
+version: 1
+status: seed
+summary: 미국 시트콤 관습
+emphasis:
+- film-editor
+- cinematographer
+directives:
+- id: GDC-culture_style.us_sitcom.D01
+  dept: cinematographer
+  phase: P3
+  key: camera.coverage
+  strength: should
+  rule: 멀티캠 정면 와이드 + 반응 클로즈업의 교차를 기본 문법으로 한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-culture_style.us_sitcom.D02
+  dept: film-editor
+  phase: P3
+  key: edit.cut_rhythm
+  strength: should
+  rule: 약 10~15초마다 펀치라인을 배치하고 직후 반응 컷을 둔다 [I].
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-culture_style.us_sitcom.D03
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: may
+  rule: 웃음 트랙·짧은 브릿지 음악으로 장면을 구분한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

@@ -1,0 +1,51 @@
+card_id: GDC-seedpack.D_comedy
+facet:
+  axis: genre
+  value: comedy
+version: 1
+status: seed
+summary: 기존 규칙 팩 D_comedy 이관
+emphasis:
+- cinematographer
+- sound-designer
+directives:
+- id: GDC-seedpack.D_comedy.D01
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 질문-답변 빠른 리버스 컷
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_comedy 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_comedy.D02
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 민망한 순간은 의도적 홀드
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_comedy 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_comedy.D03
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 코미디 폭발 시 급격한 줌
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_comedy 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_comedy.D04
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: 레코드 스크래치, 코믹 임팩트, BGM 정지
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_comedy 승계(concept-rules.yaml)
+  cliche_risk: medium

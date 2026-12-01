@@ -2342,6 +2342,44 @@
       "minLength": 1,
       "type": "string"
     },
+    "OpResult": {
+      "additionalProperties": false,
+      "description": "One executed operation: exact input/output bytes, command snapshot, measured values.",
+      "properties": {
+        "op": {
+          "$ref": "#/$defs/Nonempty"
+        },
+        "input_sha256": {
+          "$ref": "#/$defs/Digest"
+        },
+        "output_sha256": {
+          "$ref": "#/$defs/Digest"
+        },
+        "command": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Command",
+          "type": "array"
+        },
+        "measurements": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Measurements",
+          "type": "object"
+        }
+      },
+      "required": [
+        "op",
+        "input_sha256",
+        "output_sha256",
+        "command",
+        "measurements"
+      ],
+      "title": "OpResult",
+      "type": "object"
+    },
     "Phase": {
       "enum": [
         "submitting",
@@ -2840,6 +2878,14 @@
             "$ref": "#/$defs/ResolutionRecord"
           },
           "title": "Resolutions",
+          "type": "array"
+        },
+        "finish_evidence": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/OpResult"
+          },
+          "title": "Finish Evidence",
           "type": "array"
         }
       },

@@ -189,6 +189,7 @@ def test_soundcraft_mixes_native_picture_audio_with_ducked_bgm_trim_and_post_ste
                 "id": "CUE-DX",
                 "stem_id": "DX-FX-NATIVE",
                 "at_sample": 0,
+                "length_samples": 96000,
                 "gain_db": 0.0,
                 "bus": "DX",
             },

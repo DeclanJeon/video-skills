@@ -21,8 +21,10 @@ def load_ref(ref_dir):
     return terms, concepts, en, zh
 def scan_text(text, ref):
     terms, concepts, en, zh = ref; low = _norm(text); hits = []
-    # 독립된 12자 이상 16진 토큰(git/sha 해시)은 내용이 아니므로 L-A 대상에서 뺀다.
-    term_text = re.sub(r'(?<![0-9a-z])[0-9a-f]{12,}(?![0-9a-z])', ' ', low)
+    # 40자리 git SHA-1/blob 해시 안의 우연한 숫자 부분일치(예: 1950)는 제외한다.
+    low_no_sha = re.sub(r'\b[0-9a-f]{40}\b', '', low)
+    # 독립된 12자 이상 16진 토큰(git/sha 해시)도 내용이 아니므로 L-A 대상에서 뺀다.
+    term_text = re.sub(r'(?<![0-9a-z])[0-9a-f]{12,}(?![0-9a-z])', ' ', low_no_sha)
     hits += [('L-A', t) for t in terms if t in term_text]
     hits += [('L-B', c[0]) for c in concepts if any(x in low for x in c)]
     e = _en_shingles(text) & en

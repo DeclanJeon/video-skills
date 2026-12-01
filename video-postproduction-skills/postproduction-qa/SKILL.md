@@ -14,6 +14,7 @@ disable-model-invocation: true
 2. 정본/물리 source·앱·native 결과와 검수 파일 hash/범위를 고정한다. preview 검수를 재인코딩된 최종 파일에 승계하지 않는다.
 3. 실제 전구간 재생과 필요한 청취로 사건/화자/반응·공개 순서/페이싱·자막/룩/음향/가림을 대조한다. 능력이 없거나 정지 이미지만 있으면 unverified다.
    - 비언어·무성 서사 구간은 **소리·자막을 끈 무음 재생 1회**로 공간·욕구/행동·지위 변화를 먼저 확인한 뒤, 소리를 켜서 음악·효과가 서사를 보강하는지(과잉으로 덮지 않는지) 대조한다.
+   - 정보·데이터 해설 및 증거 B-roll 포함 영상은 [모션그래픽·B-roll 무가림·QA 규칙](../../references/motion-graphics-and-broll-qa.md)에 따라 **전수 B-roll 고해상도 시트**로 원본 텍스트 무가림, 좌측 상단 단일 헤드라인, 이모지 `☒` 부재, 정본 자막 무오타 및 대사-화면 1:1 싱크를 확인한다.
 4. 각 required occurrence와 `protected_speech_ranges` 보존을 모두 검사하고 원 분모를 유지한다. `mix_mode`(`soundcraft_mix` | `native_picture_audio` | `silent_master`)에 따라 PG5(`audio_required=(mix_mode != "silent_master")`, `facts.has_audio == (mix_mode != "silent_master")`)를 검증한다. conditional은 실제 적용 artifact/before-after/부작용의 현재 ResolutionRecord로만 닫는다. scheduled/applied 메모는 해소가 아니다.
 5. PG6에서는 `CueSheet` 권리·크레딧·Content ID 상태(`unknown`/`blocked` 시 차단)와 `timeline_digest` 일치, 그리고 `AttributionRecord`(`caption_style`, `audio_music`, `audio_stem`)를 확인한다. QualitySubmission으로 scope/evidence/status를 반환하고 local PG-E/PG0–PG6 계산/CAS를 받는다. reported는 보고 일치 검사이지 인간/권리 발급자 진위 인증이 아니다. fixture는 formal master가 아니다.
 

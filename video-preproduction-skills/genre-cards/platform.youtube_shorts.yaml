@@ -1,0 +1,76 @@
+card_id: GDC-platform.youtube_shorts
+facet:
+  axis: platform
+  value: youtube_shorts
+version: 1
+status: seed
+summary: 세로 숏폼(최대 3분) — 첫 3초 훅과 반복 재생
+emphasis:
+- story-writer
+- film-editor
+- cinematographer
+directives:
+- id: GDC-platform.youtube_shorts.D01
+  dept: story-writer
+  phase: P1
+  key: hook.first_second
+  strength: should
+  rule: 첫 3초 안에 영상이 약속하는 갈등·질문·충격을 제시한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: high
+  value: face_or_line
+- id: GDC-platform.youtube_shorts.D02
+  dept: cinematographer
+  phase: P3
+  key: camera.safe_area
+  strength: must
+  rule: '9:16 안전영역: 하단 설명·버튼 영역을 피해 자막·얼굴을 배치한다.'
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+  basis: platform_fact
+- id: GDC-platform.youtube_shorts.D03
+  dept: film-editor
+  phase: P3
+  key: edit.avg_shot_len
+  strength: should
+  rule: 컷 간격을 짧게 유지하되 정보 전달 컷은 2초 이상 보여 준다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-platform.youtube_shorts.D04
+  dept: sound-designer
+  phase: P3
+  key: sound.hook
+  strength: should
+  rule: 소리 없이도 이해되도록 자막을 병행하고, 소리 훅을 첫 구간에 둔다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-platform.youtube_shorts.D05
+  dept: story-writer
+  phase: P1
+  key: platform.length_cap
+  strength: must
+  rule: 길이는 3분 이내로 설계한다(상한은 수집 시 재확인). 초과하면 회차로 나눈다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+  basis: platform_fact
+  value: <=180s
+- id: GDC-platform.youtube_shorts.D06
+  dept: story-writer
+  phase: P1
+  key: platform.loop
+  strength: may
+  rule: 첫 컷과 마지막 컷을 이어 반복 재생을 유도한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

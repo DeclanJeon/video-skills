@@ -1,0 +1,41 @@
+card_id: GDC-culture_style.k_drama
+facet:
+  axis: culture_style
+  value: k_drama
+version: 1
+status: seed
+summary: 한국 드라마 관습
+emphasis:
+- performance-director
+- cinematographer
+directives:
+- id: GDC-culture_style.k_drama.D01
+  dept: performance-director
+  phase: P3
+  key: performance.reaction_hold
+  strength: should
+  rule: 감정이 고조되는 순간 클로즈업과 정적을 쓰고 리액션 컷을 길게 유지한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-culture_style.k_drama.D02
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 슬로 푸시인으로 감정 강조.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-culture_style.k_drama.D03
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 핵심 대사를 반복해 회수하고 엔딩 직전에 반전 훅을 둔다.
+  confidence: O
+  evidence:
+  - 기존 규칙 팩 D_k_drama 승계
+  cliche_risk: high

@@ -53,6 +53,26 @@ profile은 프로젝트가 정한 수치/허용치를 가진다. 모르는 규�
 
 master-only 계약과 editable-project 계약은 다르다. 편집 프로젝트에 필수 폰트/플러그인이 빠졌는데 영상만 재생된다고 전체 납품 PASS를 하지 않는다. 필수 납품물 변경은 새 승인이 필요하다. 이 패키지는 로컬 납품 패키지까지이며 외부 업로드·게시를 기본 제공/자동 실행하지 않는다.
 
+## 5-1. 실행 도구와 증거 (`postproduction/finish_ops.py`)
+
+`apply_lut`, `normalize_loudness`, `clean_dialogue`, `interpolate_fps`, `encode_delivery`는 입·출력 sha256, 명령 snapshot, 측정값을 가진 `OpResult`를 남긴다. 이는 `QualitySubmission.finish_evidence`(선택, 기본 빈 튜플)에 첨부한다. `finish_evidence.evidence_status`가 계보(입력이 현재 source/artifact이거나 앞선 op의 출력)와 기록된 측정값(음량 ±1 LU·TP 한도, OTIO 왕복 일치, 품질 측정의 임계값 검증 여부)을 판정한다. 색·음향 등 분야 op는 PG3에, encode/quality/OTIO는 PG5에 결합된다. 증거는 게이트를 **낮출 수만 있고 올리지 못한다**. 없으면 판정은 그대로다.
+
+정본 프로파일은 승인된 `edit_models.DeliveryProfile`이다. `07-delivery-profiles.md`의 `PROFILES`는 인코딩 레시피이고, `to_edit_profile(profile, fps=, channels=, tolerance_lu=)`로 *초안*만 만든다(fps·채널·허용오차는 사람이 정한다; 고정 크기 없는 프리셋은 거부). 최종 파일 검증은 기존 PG5(`verify_encoding`·`measure_loudness`)가 맡고, `has_faststart`만 별도 헬퍼다. 키프레임·비트레이트 상한은 측정하지 않으므로 unverified다. 시청·청취(PG4/PG6)는 대체하지 않는다.
+
+CLI: `postproduction.py finish <project.json> <spec.json> [--attach <submission.json>]`. 프로젝트 안에서 연산 1개를 실행해 `OpResult`를 출력하고, `--attach`면 해당 `QualitySubmission`의 `finish_evidence`에 추가한다(상태 ledger는 건드리지 않음). `measure_quality`(SSIM·PSNR, libvmaf가 있으면 VMAF)와 `min_ssim`/`min_psnr`/`min_vmaf` 임계값을 spec에 줄 수 있다. 요청한 VMAF를 측정하지 못하면 unverified이므로 실패로 처리한다. 레터박스·크롭된 출력은 원본과 직접 비교할 수 없다. VMAF 패스는 `POSTPRODUCTION_VMAF_FFMPEG`, 없으면 `~/.local/share/postproduction-ffmpeg/ffmpeg`(사용자 로컬 libvmaf 정적 빌드, johnvansickle git build, 같은 호스트 md5로 무결성만 확인), 없으면 기본 ffmpeg를 쓴다. 시스템 ffmpeg는 바꾸지 않는다.
+
+P2 연산(모두 `finish` spec으로 실행, `OpResult` 증거):
+- 음향: `dialogue_chain`(de-ess→하이패스·presence EQ→compressor→정적 게인→192 kHz 리미터, 샘플 길이 보존), `room_tone_fill`(사람이 승인한 무음 구간에만 룸톤을 루프·10 ms 경계 페이드로 깐다. 무음을 스스로 판정하지 않는다), `verify_stem_sum`(스템 합과 믹스의 잔차 ≤ −40 dB).
+- 픽처: `conform_clip`(이종 해상도·fps·SAR → 레터박스·정사각 픽셀·CFR·48k 스테레오. 오디오 없는 클립엔 무음 베드를 기록·추가), `retime_clip`(25–400 %, 슬로는 blend/mci 보간, 오디오는 피치 유지 atempo, 길이 1프레임 이내), `crossfade_join`(디졸브 overlap, `audio_lead_frames`로 J/L 컷, 5 ms 디클릭), `suggest_trims`(black·frozen·scene cut을 **제안만** 한다. `adopted: false`, `--attach` 불가).
+- 중간 파일은 `.mov`(PCM)를 쓰면 샘플 단위로 정확하다. `.mp4`(AAC)는 인코더 패딩이 생긴다.
+- 이 연산들은 클립 준비·대체 산출물을 만든다. 최종 master 채택은 native 조립과 PG 게이트를 거친다.
+
+P3 연산:
+- 색(`postproduction/color_ops.py`): `shot_match`(기준 컷 대비 채널 평균·표준편차 전이를 17³ `.cube`로 굽고 적용한다. ΔE가 줄지 않으면 실패), `color_qa`(인접 컷 평균 Lab ΔE76와 블랙/화이트 클리핑 비율 게이트. 기본 ΔE 8·클리핑 5 %는 프로젝트가 바꿀 수 있는 시작값이며 업계 표준이 아니다). 납품 인코딩은 BT.709 primaries/transfer/matrix와 tv range를 태깅한다.
+- 자막(`postproduction/subtitles.py`, `caption_master.py`): Netflix Korean TTSG(16자/줄, 라틴·공백·문장부호 0.5자, 2줄, 성인 12 CPS)와 일반 요구(5/6초–7초)로 lint한 뒤, 통과한 큐만 FilmCraft 네이티브 자막 트랙으로 SRT/VTT 사이드카(+선택 burn-in)를 내보낸다. 사이드카를 다시 파싱해 승인 프레임·문구와 일치해야 하고, 프레임 수가 그대로여야 한다. burn-in은 큐마다 글자가 있고 title-safe(가장자리 5 %) 안이며 큐 밖 프레임은 변하지 않아야 한다. 자막이 얼굴을 가리는지는 검사하지 않는다(unverified).
+
+`export_otio`: 컷 리스트 JSON(`name`, `fps`, `clips[name, media, media_frames, start_frame, frames]`)을 실제 OpenTimelineIO로 `.otio`에 쓰고 다시 읽어 완전히 일치해야 성공한다. 단일 비디오 트랙의 source range만 다루며 이펙트·오디오·마커는 없다. 패키지가 Python 3.14라 OTIO wheel이 없으므로 별도 인터프리터(기본 `~/.local/share/postproduction-otio/bin/python`, `POSTPRODUCTION_OTIO_PYTHON`으로 변경)에서 `scripts/otio_bridge.py`를 실행한다. 없으면 environment 오류다.
+
 ## 6. 진행률
 
 각 branch별 서로 다른 분모를 별도로 표시한다: 수령 필수 입력, 필수 사건/대사 보존, 승인된 편집 work order, 분야별 작업·검수, 조건부 fix 해소, 실제 렌더, 최종 전구간 QA, 필수 납품물. 작업 성공/렌더 프레임률을 품질 완료율과 합치지 않는다.

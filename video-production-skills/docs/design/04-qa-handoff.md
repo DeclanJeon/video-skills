@@ -26,7 +26,7 @@ G3는 필요한 선행 테이크와 현재 테이크가 준비되면 부분 실�
 ## 3. 판정
 검사별 pass/fail/unverified/not_applicable와 이유를 기록한다.
 - accepted: 해당 역할의 모든 필수 요구에 통과. 실제 생성 품질의 무오류 보장이 아니라 명시된 검수 범위의 채택.
-- conditional: 필수 서사/참조 속성은 충족하되 특정 후반 처리로 해소 가능한 결함. 구간·수정 방법·가능 근거·후반 담당/수락을 명시. 얼굴 변형·접촉 부재·필수 대사 누락·**`voice_drift`·`unwanted_bgm`**은 막연한 편집 가능성(conditional)으로 넘기지 않는다. `unwanted_bgm` 연속 2회 발생 시 `separate`로 자동 fallback한다.
+- conditional: 필수 서사/참조 속성은 충족하되 특정 후반 처리로 해소 가능한 결함. 구간·수정 방법·가능 근거·후반 담당/수락을 명시. 얼굴 변형·접촉 부재·필수 대사 누락·**`voice_drift`·`unwanted_bgm`·`unwanted_speech`**은 막연한 편집 가능성(conditional)으로 넘기지 않는다. `unwanted_bgm` 연속 2회 발생 시 `separate`로 자동 fallback한다.
 - rejected: 필수 요구 위반. 정확한 타임코드/프레임·문제·영향·재작업 소유자를 반환.
 - unverified: 필수 검사 능력/증거 부족. 조건부 채택으로 숨기지 않는다.
 

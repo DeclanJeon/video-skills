@@ -17,13 +17,17 @@ disable-model-invocation: true
 
 [컷 간 연결 계약](../docs/design/05-conti-collaboration.md#4-연속성-원장-cty)를 기준으로 QA2에서 선행 컷/상태 기준·진입/이탈·변화 근거를 대조한다. QA3에서는 관련 연결 패널을 함께 열어 확인하고 파일·해시와 관찰된 상태를 기록한다. 계약 누락은 영향 컷 수정 대상으로, 이미지 미생성은 시각 QA 미검증으로 구분한다.
 
-[아티팩트 계약](../docs/design/03-artifact-index.md)의 해당 QA 체크리스트를 읽는다. QA2는 인덱스(`IX08`–`IX11`)·타임라인, QA3은 [시트 파일과 검수 기록](references/qa3-sheet.md)을 대조한 후 실제 패널 가독성·연속성, QA4는 프롬프트(`L1`–`L22`)·배치(`PBG05`/`PBG06`)·모델과 의도, QA5는 테이크(`unwanted_bgm` 연속 2회 시 `separate` 자동 fallback·`voice_drift`·`separate`/`silent` 더미 AAC `volumedetect < -60 dBFS` 구분 포함)를 본다. 파일이 없거나 재생하지 않으면 시각·청취 확인을 미검증으로 표시한다. 수정 대상과 영향 범위만 다시 검사한다.
+[아티팩트 계약](../docs/design/03-artifact-index.md)의 해당 QA 체크리스트를 읽는다. QA2는 인덱스(`IX08`–`IX11`)·타임라인, QA3은 [시트 파일과 검수 기록](references/qa3-sheet.md)을 대조한 후 실제 패널 가독성·연속성, QA4는 프롬프트(`L1`–`L24`)·배치(`PBG05`/`PBG06`)·모델과 의도, QA5는 테이크(`unwanted_bgm` 연속 2회 시 `separate` 자동 fallback·`voice_drift`·`separate`/`silent` 더미 AAC `volumedetect < -60 dBFS` 구분 포함)를 본다. 파일이 없거나 재생하지 않으면 시각·청취 확인을 미검증으로 표시한다. 수정 대상과 영향 범위만 다시 검사한다.
 
 [사운드 통합 계약](../docs/design/11-sound-sourcing-integration.md)에 따라 QA2에서는 큐 설계/용도(`MUS -> post_only`)/필수성/탐색·확보 상태를, QA4에서는 실제 `generation_input`(`AMB`/`SFX`/`AP-AUD` 승인 `VOC`/음성참조 `REF-CHR-*-voice`·`speech-video`·`REF-NAR-voice`, 등록 순서 `rights -> media -> review`)의 현재 파일·권리·청취·모델 입력/승인 근거를 대조하고 `post_only` `MUS`가 `generation_input`에 섞이지 않았는지 확인한다. 소스 확보 포함 납품은 프리 필수 `AMB`/`SFX`/`VOC`/음성참조 큐의 실제 파일/해시·기술 검사·최종 청취·개별 권리/크레딧·원본 전달 조건을 별도 확인한다. 미확인 소스는 2회 상한 뒤에도 ready로 승격하지 않는다. `post_only`의 미확보는 관련 소스 납품을 막을 뿐 독립 시각 QA를 막지 않는다. `index_lint`는 직접 참조 파일만 검사하므로 소스 원장의 증빙/리뷰 핀과 현재 바이트도 대조하고, 법적 판정/청취 관측을 기계 검사라고 부르지 않는다.
+
+[보이스·음악·VFX 설계 계약](../docs/design/22-voice-music-vfx-design-contract.md)에 따라 QA2에서는 `VOC` 보이스 바이블(감정 폭·금지)과 `MUS` 모티프/스포팅/감정 곡선(`post_only`), `VFX` 필요 판정과 소싱 상태(소스 원장·개별 권리·미리보기 확인)가 있는지 설계 판정과 확보 판정을 분리해 대조한다. 캐스팅 후 보이스 청취 검수(일관성·감정 폭·구별성·가독성)는 실제 청취 없이 통과 처리하지 않는다.
 
 액션 구간이 있으면 QA2에서 `action_lint.py` 결과를 확인하고, QA3에서 실제 패널을 열어 위협 노출·일렬 타블로·인서트·공간 존 일치를 판정한다. lint 종료 0을 박진감 합격으로 기록하지 않는다([액션 연출 계약](../docs/design/12-action-direction-contract.md)).
 
 QA3(패널)·QA5(테이크)·QA-F(최종본)에서는 [비언어·무성 시각 서사 계약](../docs/design/14-nonverbal-visual-storytelling-contract.md) §4에 따라 **무음 검수(`silent_narrative_watched`: 소리·자막 끄고 1회 확인)** 로 공간·욕구/행동·지위 변화를 판정한다. 2개 이상 판독 불가이면 대사·자막 보강 대신 블로킹·스테이징·병치 수정을 지시한다.
+
+QA2에서 부서 납품마다 `python3 ../scripts/genre_dir.py lint --index <프로젝트>/00_brief/index.json --dept <부서> --dlv <DLV> --text <산출물>`을 실행해 결과를 `QAR-2`에 첨부한다. 연재·에피소드물(`DES-17`)이면 `python3 ../scripts/serial_lint.py --project <프로젝트>`도 함께 실행해 `EP01`–`EP05` 결과를 첨부한다. 오류는 수정 지시 대상이고, 경고(`never_deviated`)는 감독 승인 여부를 확인할 항목이다. 통과는 준수의 증명이 아니다(응답 완전성·핀 일치·금지어 문자열 검사만 본다).
 
 ## 산출물
 

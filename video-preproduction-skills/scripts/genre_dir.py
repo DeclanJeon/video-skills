@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""감독용 장르 지시 파이프라인: build(GPR·DIR·콜시트 핀 생성) → lint(납품 준수 검사). 외부 호출 없음.
+
+build : 요청(또는 GPR) → <out>/GPR.json, DIR/<부서>.json, index.json
+        index.json.call_fields[<부서>] 를 콜시트에 그대로 옮긴다(genre_profile·craft_refs·medium_gap).
+        질문이 남았거나 충돌이 있으면 ready=false — 사용자 답/감독 판정 전에는 DIR을 확정하지 않는다.
+lint  : 납품(DLV)이 ① 같은 핀을 받았는지 ② must/never에 모두 응답했는지 ③ 이탈에 사유가 있는지
+        ④ never 지시의 금지어(terms)가 산출물 텍스트에 없는지 검사한다.
+        통과는 준수의 증명이 아니다 — 금지어는 문자열 검사일 뿐이고 should/may는 검사하지 않는다.
+usage: genre_dir.py build (--request TEXT | --gpr FILE) --out DIR [--budget N]
+       genre_dir.py lint --index DIR/index.json --dept D --dlv DLV.yaml [--text FILE ...]
+"""
+from __future__ import annotations
+import argparse, hashlib, json, re, sys, unicodedata
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import concept_check as cc  # noqa: E402
+import gdk_build as gb  # noqa: E402
+import gdk_query as gq  # noqa: E402
+import genre_profile as gp  # noqa: E402
+
+
+def _canon(obj) -> str:
+    return json.dumps(obj, ensure_ascii=False, indent=1, sort_keys=True)
+
+
+def build(gpr: dict, out: Path, budget: int = 1200) -> dict:
+    out = Path(out); (out / "DIR").mkdir(parents=True, exist_ok=True)
+    gpr_sha = hashlib.sha256(_canon(gpr).encode("utf-8")).hexdigest()
+    gpr_pin = f"GPR@{gpr_sha[:7]}"
+    (out / "GPR.json").write_text(_canon(gpr), encoding="utf-8")
+    cards = gb.load_cards()
+    res = gq.query_all(gpr, cards=cards, budget=budget)
+    depts, conflicts, gaps = {}, [], set()
+    for dept, r in sorted(res.items()):
+        gaps.update(r["coverage_gaps"])
+        if not r["selected"]:
+            continue
+        f = out / "DIR" / f"{dept}.json"
+        f.write_text(_canon(r), encoding="utf-8")
+        hard = [x for x in r["selected"] if x["strength"] in ("must", "never")]
+        pin = f"DIR-{dept}@{r['kb_version']}"
+        depts[dept] = {"file": f"DIR/{dept}.json", "pin": pin, "n": len(r["selected"]), "hard_ids": [x["id"] for x in hard],
+                       "hard_terms": {x["id"]: x["terms"] for x in hard if x.get("terms")}, "seed_used": r["seed_used"]}
+        conflicts += [{"dept": dept, **c} for c in r["conflicts"]]
+    blockers = []
+    if gpr.get("question"):
+        blockers.append({"type": "question", "axis": gpr["question"]["axis"]})
+    if conflicts:
+        blockers.append({"type": "conflict", "n": len(conflicts)})
+    index = {"request": gpr.get("request"), "route": gpr["route"], "overlays": gpr["overlays"], "emphasis": gpr.get("emphasis", []),
+             "question": gpr.get("question"), "contract": gpr.get("contract"), "medium_gap": gpr.get("medium_gap", False),
+             "kb_version": gb.kb_version(cards), "gpr_pin": gpr_pin, "ready": not blockers, "blockers": blockers,
+             "depts": depts, "conflicts": conflicts, "coverage_gaps": sorted(gaps),
+             "call_fields": {d: {"genre_profile": gpr_pin, "craft_refs": [v["pin"]], "medium_gap": gpr.get("medium_gap", False)} for d, v in depts.items()}}
+    (out / "index.json").write_text(_canon(index), encoding="utf-8")
+    return index
+
+
+def _squash(s: str) -> str:
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", s).lower())
+
+
+def lint(index: dict, base: Path, dept: str, dlv: dict, texts: list[tuple[str, str]] | None = None) -> dict:
+    errors, warnings = [], []
+    info = index["depts"].get(dept)
+    if info is None:
+        return {"ok": True, "errors": [], "warnings": [{"code": "no_dir", "msg": f"{dept}에 배정된 DIR 없음 — 검사할 지시가 없다"}]}
+    if not isinstance(dlv, dict):
+        return {"ok": False, "errors": [{"code": "malformed_dlv", "msg": f"DLV가 매핑이 아니다({type(dlv).__name__})"}], "warnings": []}
+    if dlv.get("genre_pin") != info["pin"]:
+        errors.append({"code": "stale_pin", "msg": f"DLV genre_pin={dlv.get('genre_pin')!r} ≠ 받은 핀 {info['pin']!r}"})
+    try:
+        cur = gb.kb_version(gb.load_cards())
+        if cur != index.get("kb_version"):
+            warnings.append({"code": "kb_changed", "msg": f"카드가 build 이후 바뀜({index.get('kb_version')} → {cur}) — 지시가 달라졌을 수 있다. 재빌드 권장"})
+    except Exception:  # 카드 로드 실패는 준수 검사와 무관
+        pass
+    conf = dlv.get("genre_conformance")
+    if conf is None:
+        conf = {}
+    def _bad(msg):
+        errors.append({"code": "malformed_dlv", "msg": msg})
+    if not isinstance(conf, dict):
+        _bad(f"genre_conformance가 매핑이 아니다({type(conf).__name__})"); conf = {}
+    fl, dv = conf.get("followed") or [], conf.get("deviated") or []
+    if not isinstance(fl, list) or not all(isinstance(x, str) for x in fl):
+        _bad("followed는 id 문자열 목록이어야 한다"); fl = []
+    if not isinstance(dv, list) or not all(isinstance(x, dict) and isinstance(x.get("id"), str) for x in dv):
+        _bad("deviated는 {id, reason} 목록이어야 한다"); dv = []
+    followed = set(fl)
+    deviated = {x["id"]: (x.get("reason") if isinstance(x.get("reason"), str) else "").strip() for x in dv}
+    known = set(info["hard_ids"])
+    for i in sorted((followed | set(deviated)) - known):
+        errors.append({"code": "unknown_id", "msg": f"{i}: 이 부서 DIR의 must/never가 아니다"})
+    for i in info["hard_ids"]:
+        if i not in followed and i not in deviated:
+            errors.append({"code": "missing_conformance", "msg": f"{i}: followed/deviated 어디에도 없음"})
+    for i, reason in deviated.items():
+        if not reason:
+            errors.append({"code": "no_reason", "msg": f"{i}: 이탈 사유가 비어 있다"})
+        elif i in known and i in info["hard_terms"]:
+            warnings.append({"code": "never_deviated", "msg": f"{i}: never 지시 이탈 — 감독 승인 필요"})
+    for i, terms in info["hard_terms"].items():
+        for name, body in texts or []:
+            sq = _squash(body)
+            for t in terms:
+                if _squash(t) in sq:
+                    item = {"code": "forbidden_term", "msg": f"{i}: 금지어 {t!r} 발견({name})"}
+                    (warnings if i in deviated else errors).append(item)
+    return {"ok": not errors, "errors": errors, "warnings": warnings}
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    b = sub.add_parser("build"); g = b.add_mutually_exclusive_group(required=True)
+    g.add_argument("--request"); g.add_argument("--gpr"); b.add_argument("--out", required=True); b.add_argument("--budget", type=int, default=1200)
+    l = sub.add_parser("lint"); l.add_argument("--index", required=True); l.add_argument("--dept", required=True)
+    l.add_argument("--dlv", required=True); l.add_argument("--text", nargs="*", default=[])
+    a = ap.parse_args(argv)
+    if a.cmd == "build":
+        gpr = gp.build(a.request) if a.request else json.loads(Path(a.gpr).read_text(encoding="utf-8"))
+        idx = build(gpr, Path(a.out), a.budget)
+        print(json.dumps({"ready": idx["ready"], "route": idx["route"], "gpr_pin": idx["gpr_pin"], "kb_version": idx["kb_version"],
+                          "depts": {d: v["n"] for d, v in idx["depts"].items()}, "blockers": idx["blockers"], "medium_gap": idx["medium_gap"]}, ensure_ascii=False))
+        return 0 if idx["ready"] else 2
+    ip = Path(a.index)
+    try:
+        index = json.loads(ip.read_text(encoding="utf-8"))
+        dlv_doc = cc.load_yaml(Path(a.dlv))
+        texts = [(Path(t).name, Path(t).read_text(encoding="utf-8")) for t in a.text]
+    except (OSError, ValueError, UnicodeDecodeError, Exception) as e:  # 입력 파일 문제 → 통과·실패와 구분되는 종료 코드 2
+        print(f"입력 오류: {type(e).__name__}: {e}", file=sys.stderr)
+        return 2
+    res = lint(index, ip.parent, a.dept, dlv_doc, texts)
+    print(json.dumps(res, ensure_ascii=False, indent=1))
+    return 0 if res["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

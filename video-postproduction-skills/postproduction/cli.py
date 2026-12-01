@@ -3,6 +3,7 @@ from pydantic import ValidationError
 import typer
 
 from postproduction.cli_environment import register as environment_commands
+from postproduction.cli_finish import register as finish_commands
 from postproduction.cli_project import register as project_commands
 from postproduction.cli_support import CliError
 from postproduction.cli_work import register as work_commands
@@ -12,6 +13,7 @@ app = typer.Typer(add_completion=False,no_args_is_help=True,help="Local source-g
 environment_commands(app)
 project_commands(app)
 work_commands(app)
+finish_commands(app)
 
 
 def main() -> int:

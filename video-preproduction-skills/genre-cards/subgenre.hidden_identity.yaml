@@ -1,0 +1,32 @@
+card_id: GDC-subgenre.hidden_identity
+facet:
+  axis: subgenre
+  value: hidden_identity
+version: 1
+status: seed
+summary: 신분 숨김·정체 공개
+emphasis:
+- story-writer
+- film-editor
+directives:
+- id: GDC-subgenre.hidden_identity.D01
+  dept: story-writer
+  phase: P1
+  key: story.reveal_timing
+  strength: should
+  rule: 수모 → 공개 → 응징 3단으로 설계하고 공개 직전에 반응 컷을 누적한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: high
+  value: 3step
+- id: GDC-subgenre.hidden_identity.D02
+  dept: film-editor
+  phase: P3
+  key: edit.cut_rhythm
+  strength: should
+  rule: 공개 순간은 반응 컷(주변 인물의 표정)을 3개 이상 연속 배치한다 [I].
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

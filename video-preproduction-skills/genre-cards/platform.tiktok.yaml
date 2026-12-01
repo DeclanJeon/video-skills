@@ -1,0 +1,75 @@
+card_id: GDC-platform.tiktok
+facet:
+  axis: platform
+  value: tiktok
+version: 1
+status: seed
+summary: 세로 숏폼 — 첫 2초 훅, 짧은 컷, 안전영역
+emphasis:
+- story-writer
+- film-editor
+- cinematographer
+directives:
+- id: GDC-platform.tiktok.D01
+  dept: story-writer
+  phase: P1
+  key: hook.first_second
+  strength: should
+  rule: 첫 2초 안에 갈등·감정이 보이는 얼굴 또는 충격 대사로 시작한다. 장소·인물 소개로 시작하지 않는다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: high
+  value: face_or_line
+  variation_hint: 얼굴 대신 소리 훅·소품 이상 징후로 바꿔도 된다
+- id: GDC-platform.tiktok.D02
+  dept: film-editor
+  phase: P3
+  key: edit.avg_shot_len
+  strength: should
+  rule: 컷 간격을 짧게(평균 1.5~3초대가 흔하다 [I]) 유지하고 같은 화면을 4초 넘게 끌지 않는다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-platform.tiktok.D03
+  dept: cinematographer
+  phase: P3
+  key: camera.safe_area
+  strength: must
+  rule: '9:16 세로 안전영역: 상단·하단 약 15%는 앱 UI에 가려지므로 얼굴과 자막을 그 밖에 둔다.'
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+  basis: platform_fact
+- id: GDC-platform.tiktok.D04
+  dept: sound-designer
+  phase: P3
+  key: sound.hook
+  strength: should
+  rule: 첫 1초에 소리 훅(대사·효과음)을 둔다. 무음 시청을 가정해 핵심 정보는 자막으로도 전달한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-platform.tiktok.D05
+  dept: caption-direction
+  phase: P7
+  key: caption.density
+  strength: should
+  rule: 자막은 한 줄을 짧게(14자 안팎 [I]) 끊고 안전영역 안에 둔다. 핵심 단어만 강조색을 쓴다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-platform.tiktok.D06
+  dept: story-writer
+  phase: P1
+  key: platform.loop
+  strength: may
+  rule: 마지막 컷이 첫 컷으로 자연스럽게 이어지게 해 반복 재생을 유도한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

@@ -165,14 +165,7 @@ def test_projection_preserves_voice_ref_and_defers_post_only_bgm(tmp_path: Path)
 
     look_pin = resolve_legacy(tmp_path / "ledger.json", "LOOK-01@v1")
     sfx_pin = resolve_legacy(tmp_path / "ledger.json", "SFX-01@v1")
-    raw_ledger = json.loads((tmp_path / "ledger.json").read_text(encoding="utf-8"))
-    v_item = raw_ledger["artifacts"]["REF-CHR-01-voice"][-1]
-    voice_pin = Pin(
-        id="REF-CHR-01-voice",
-        version=str(v_item["version"]),
-        sha256=v_item["sha256"],
-        path=v_item["path"],
-    )
+    voice_pin = resolve_legacy(tmp_path / "ledger.json", "REF-CHR-01-voice@v1")
 
     board = tmp_path / "04_board"
     board.mkdir()

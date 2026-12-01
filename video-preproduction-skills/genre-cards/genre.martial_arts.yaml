@@ -1,0 +1,49 @@
+card_id: GDC-genre.martial_arts
+facet:
+  axis: genre
+  value: martial_arts
+version: 1
+status: seed
+summary: 무협·액션 — 동선 가독성과 타격 리듬
+emphasis:
+- cinematographer
+- film-editor
+- performance-director
+directives:
+- id: GDC-genre.martial_arts.D01
+  dept: cinematographer
+  phase: P3
+  key: camera.coverage
+  strength: should
+  rule: 합을 주고받는 장면은 두 인물이 한 프레임에 보이는 미디엄·와이드를 기본으로 하고 클로즈업은 타격·반응에만 쓴다.
+  confidence: I
+  evidence: &id001
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.martial_arts.D02
+  dept: film-editor
+  phase: P7
+  key: edit.cut_rhythm
+  strength: should
+  rule: 타격 직전 준비 동작은 길게, 임팩트는 짧게 끊고 결과 반응에 한 박자 머문다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: medium
+- id: GDC-genre.martial_arts.D03
+  dept: performance-director
+  phase: P3
+  key: performance.intensity
+  strength: should
+  rule: 동작은 시선이 먼저 상대를 향하고 몸이 뒤따르게 지시해 의도가 읽히게 한다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: medium
+- id: GDC-genre.martial_arts.D04
+  dept: sound-designer
+  phase: P2
+  key: sound.sting
+  strength: should
+  rule: 타격음·병장기 소리는 동작마다 구분되는 소리를 배정하고 음악은 합 사이에서 낮춘다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: medium

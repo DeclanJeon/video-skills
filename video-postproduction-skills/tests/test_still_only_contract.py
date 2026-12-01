@@ -53,7 +53,7 @@ def test_postproduction_entry_connects_still_only_and_preserves_package_contract
     assert "references/still-only-assembly.md" in entry_text
     assert "still-only" in entry_text
 
-    # 역할은 9개(`caption-direction` 포함). runtime schema drift 2건은 스키마 재생성으로 해소(#3)되어 예외 없이 통과해야 한다.
+    # 역할은 9개(`caption-direction` 포함). 스키마 drift는 2026-12-01 재생성으로 해소됐다.
     result = require("package_checks", "check_package")(ROOT)
     assert result.roles == 9
-    assert result.ok is True, result.issues
+    assert result.ok, result.issues

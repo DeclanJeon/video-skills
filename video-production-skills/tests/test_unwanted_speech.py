@@ -45,3 +45,11 @@ def test_cli_when_transcript_is_given_it_needs_no_recognizer(tmp_path, capsys):
 
 def test_cli_when_take_is_missing_is_an_input_error(tmp_path, capsys):
     assert mod.main(["--take", str(tmp_path / "none.mp4")]) == 2
+
+
+def test_judge_supports_korean_dialogue_and_unwanted_speech():
+    assert mod.judge(["잠깐만 기다려."], "잠깐만 기다려")["verdict"] == "PASS"
+    r_extra = mod.judge([], "안녕하세요 지금 아무도 말하지 말아야 합니다")
+    assert r_extra["verdict"] == "REVIEW" and "unwanted_speech" in r_extra["defects"]
+    r_mismatch = mod.judge(["잠깐만 기다려"], "완전히 다른 대사를 말했습니다")
+    assert r_mismatch["verdict"] == "REVIEW" and "unwanted_speech" in r_mismatch["defects"]

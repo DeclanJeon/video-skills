@@ -1,7 +1,7 @@
 <!-- Ported from: contents-production-skills/video-production-assets/references/korean-script-postediting-patterns.md | git blob: 3143e1469375266679ea895515b7cb54a34e5996 (HEAD fcb657ed602d1c2687640d6e9c2e77369219d4da) -->
 # 발화용 선택 패턴 KP01–KP08
 
-[실행 절차](korean-script-postediting.md#workflow)의 국소 후편집에만 사용한다. 원본 ID는 출처 대응용(`im-not-ai` `b37e0206d31fffd9149bf57168d4d62eb2086bee`, MIT)이며 전수 규칙/코퍼스 성능을 이식했다는 뜻이 아니다.
+[실행 절차](korean-script-postediting.md#실행-순서)의 국소 후편집에만 사용한다. 원본 ID는 출처 대응용(`im-not-ai` `b37e0206d31fffd9149bf57168d4d62eb2086bee`, MIT)이며 전수 규칙/코퍼스 성능을 이식했다는 뜻이 아니다.
 빈도는 같은 화자·문맥에서 검토한다. 단일 출현·카운트 0·같은 어미 자체가 수정/무수정 근거는 아니다. 예시는 정답 치환 사전이 아니다.
 
 | 패턴 | 원본 대응 | 발동·교정 | 대사 / 내레이션 예외 | 보존 반례와 예시 |

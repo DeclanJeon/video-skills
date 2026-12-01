@@ -1,0 +1,675 @@
+"""Finishing operations that actually apply color/audio/encode work and leave hash-and-measurement evidence.
+
+Evidence here is execution/technical fact for PG3/PG5; it never substitutes for PG4/PG6 viewing/listening.
+"""
+from dataclasses import dataclass
+import hashlib
+import os
+from pathlib import Path
+import re
+import struct
+import subprocess
+
+from typing import Annotated, Literal, Self
+
+from pydantic import Field, TypeAdapter, model_validator
+
+from postproduction.common import ClockRate, Digest, Frozen, Nonempty
+from postproduction.edit_models import DeliveryProfile as EditProfile
+from postproduction.errors import ContractError
+from postproduction.loudness_models import LoudnessPolicy
+
+
+class OpResult(Frozen):
+    """One executed operation: exact input/output bytes, command snapshot, measured values."""
+
+    op: Nonempty
+    input_sha256: Digest
+    output_sha256: Digest
+    command: tuple[str, ...]
+    measurements: dict[str, float]
+
+
+@dataclass(frozen=True, slots=True)
+class DeliveryProfile:
+    """Encoding defaults; None means unverified and is never judged as PASS."""
+
+    id: str
+    width: int | None
+    height: int | None
+    video_codec: str
+    crf: int | None
+    preset: str | None
+    pix_fmt: str
+    audio_codec: str
+    audio_bitrate: str | None
+    sample_rate: int
+    target_lufs: float | None
+    true_peak: float | None
+    faststart: bool
+    keyframe_seconds: float | None = None
+    max_bitrate_kbps: int | None = None
+
+
+def _vertical(pid: str, keyframe_seconds: float | None = None) -> DeliveryProfile:
+    return DeliveryProfile(pid, 1080, 1920, "libx264", 18, "slow", "yuv420p", "aac", "192k",
+                           48000, -14.0, -1.0, True, keyframe_seconds)
+
+
+PROFILES: dict[str, DeliveryProfile] = {
+    "youtube_1080p": DeliveryProfile("youtube_1080p", 1920, 1080, "libx264", 18, "slow", "yuv420p",
+                                     "aac", "192k", 48000, -14.0, -1.0, True, 0.5),
+    # YouTube upload guidance: closed GOP, GOP of half the frame rate (= 0.5 s), 2 B-frames, no required bitrate cap.
+    "shorts_vertical": _vertical("shorts_vertical", 0.5),
+    "reels_vertical": _vertical("reels_vertical"),
+    "tiktok_vertical": _vertical("tiktok_vertical"),
+    "master_prores": DeliveryProfile("master_prores", None, None, "prores_ks", None, None, "yuv422p10le",
+                                     "pcm_s24le", None, 48000, None, None, False),
+}
+
+
+def sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _run(command: list[str]) -> subprocess.CompletedProcess[str]:
+    try:
+        done = subprocess.run(command, capture_output=True, text=True, check=False, timeout=3600)  # noqa: S603
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ContractError("process", f"{command[0]} could not run: {exc}") from exc
+    if done.returncode != 0:
+        raise ContractError("process", f"{command[0]} failed ({done.returncode}): {done.stderr[-400:]}")
+    return done
+
+
+def _require_file(path: Path) -> None:
+    if not path.is_file():
+        raise ContractError("input", f"missing input file: {path}")
+
+
+def _loudnorm_json(stderr: str) -> dict[str, str]:
+    blocks: list[str] = re.findall(r"\{[^{}]*\}", stderr, flags=re.DOTALL)
+    if not blocks:
+        raise ContractError("measure", "loudnorm printed no measurement")
+    return TypeAdapter(dict[str, str]).validate_json(blocks[-1])
+
+
+def _measure(src: Path, ffmpeg: str, target: float, peak: float, lra: float) -> dict[str, str]:
+    cmd = [ffmpeg, "-hide_banner", "-nostats", "-i", str(src), "-af",
+           f"loudnorm=I={target}:TP={peak}:LRA={lra}:print_format=json", "-f", "null", "-"]
+    return _loudnorm_json(_run(cmd).stderr)
+
+
+def normalize_loudness(src: Path, dst: Path, *, target_lufs: float = -14.0, true_peak: float = -1.0,
+                       lra: float = 11.0, ffmpeg: str = "ffmpeg") -> OpResult:
+    """Two-pass loudnorm (measure, then apply linearly) and re-measure the written output."""
+    _require_file(src)
+    first = _measure(src, ffmpeg, target_lufs, true_peak, lra)
+    af = (f"loudnorm=I={target_lufs}:TP={true_peak}:LRA={lra}:linear=true"
+          f":measured_I={first['input_i']}:measured_TP={first['input_tp']}"
+          f":measured_LRA={first['input_lra']}:measured_thresh={first['input_thresh']}"
+          f":offset={first['target_offset']}")
+    cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), "-af", af, "-ar", "48000", str(dst)]
+    _ = _run(cmd)
+    after = _measure(dst, ffmpeg, target_lufs, true_peak, lra)
+    return OpResult(
+        op="normalize_loudness", input_sha256=sha256_file(src), output_sha256=sha256_file(dst),
+        command=tuple(cmd),
+        measurements={"input_i": float(first["input_i"]), "input_tp": float(first["input_tp"]),
+                      "output_i": float(after["input_i"]), "output_tp": float(after["input_tp"]),
+                      "target_i": target_lufs, "target_tp": true_peak},
+    )
+
+
+def _result(op: str, src: Path, dst: Path, cmd: list[str], measurements: dict[str, float]) -> OpResult:
+    return OpResult(op=op, input_sha256=sha256_file(src), output_sha256=sha256_file(dst),
+                    command=tuple(cmd), measurements=measurements)
+
+
+def _probe_size(path: Path, ffprobe: str = "ffprobe") -> tuple[float, float]:
+    out = _run([ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries",
+                "stream=width,height", "-of", "csv=p=0", str(path)]).stdout.strip()
+    w, h = out.split(",")
+    return float(w), float(h)
+
+
+def _duration(path: Path, ffprobe: str = "ffprobe") -> float:
+    return float(_run([ffprobe, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                       str(path)]).stdout.strip())
+
+
+def measure_keyframes(path: Path, *, ffprobe: str = "ffprobe") -> float:
+    """Largest gap in seconds between consecutive video keyframes, counting the tail up to the file end."""
+    times = sorted(float(t) for t in _run([ffprobe, "-v", "error", "-select_streams", "v:0", "-skip_frame", "nokey",
+                                           "-show_entries", "frame=pts_time", "-of", "csv=p=0",
+                                           str(path)]).stdout.replace(",", " ").split() if t != "N/A")
+    if not times:
+        raise ContractError("measure", "no video keyframes found")
+    edges = [*times, _duration(path, ffprobe)]
+    return max(b - a for a, b in zip(edges, edges[1:], strict=False))
+
+
+def measure_video_kbps(path: Path, *, ffprobe: str = "ffprobe") -> float:
+    """Average video bitrate from actual packet sizes; informational, never a pass/fail by itself."""
+    sizes = _run([ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=size",
+                  "-of", "csv=p=0", str(path)]).stdout.replace(",", " ").split()
+    return sum(int(n) for n in sizes) * 8 / _duration(path, ffprobe) / 1000
+
+
+def verify_keyframes(result: OpResult, limit_seconds: float, *, frame_tolerance: float = 1 / 24) -> None:
+    """Fail when the measured max keyframe gap exceeds the limit (plus one frame of rounding)."""
+    gap = result.measurements.get("max_keyframe_interval")
+    if gap is None:
+        raise ContractError("keyframes", "keyframe interval not measured (unverified, not a pass)")
+    if gap > limit_seconds + frame_tolerance:
+        raise ContractError("keyframes", f"max keyframe gap {gap:.3f}s exceeds {limit_seconds}s")
+
+
+def apply_lut(src: Path, lut: Path, dst: Path, *, ffmpeg: str = "ffmpeg") -> OpResult:
+    """Apply a .cube/.3dl LUT with tetrahedral interpolation to ProRes 422 HQ or the dst container codec."""
+    _require_file(src)
+    _require_file(lut)
+    if ":" in lut.name or "'" in lut.name or "," in lut.name:
+        raise ContractError("input", "LUT filename must not contain filter metacharacters")
+    codec = ["-c:v", "prores_ks", "-profile:v", "3"] if dst.suffix == ".mov" else ["-c:v", "libx264", "-crf", "16"]
+    cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), "-vf",
+           f"lut3d=file={lut}:interp=tetrahedral", *codec, "-c:a", "copy", str(dst)]
+    _ = _run(cmd)
+    return LutResult(op="apply_lut", input_sha256=sha256_file(src), output_sha256=sha256_file(dst),
+                     command=tuple(cmd), lut_sha256=sha256_file(lut),
+                     measurements={"lut_bytes": float(lut.stat().st_size)})
+
+
+class LutResult(OpResult):
+    """apply_lut evidence plus the exact LUT bytes consumed."""
+
+    lut_sha256: Digest
+
+
+def clean_dialogue(src: Path, dst: Path, *, highpass_hz: int = 80, noise_floor_db: int = -25,
+                   ffmpeg: str = "ffmpeg") -> OpResult:
+    """Gentle hum/rumble and broadband noise reduction: highpass, afftdn, adeclip."""
+    _require_file(src)
+    af = f"highpass=f={highpass_hz},afftdn=nf={noise_floor_db},adeclip"
+    cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), "-af", af, str(dst)]
+    _ = _run(cmd)
+    return _result("clean_dialogue", src, dst, cmd,
+                   {"highpass_hz": float(highpass_hz), "noise_floor_db": float(noise_floor_db)})
+
+
+def interpolate_fps(src: Path, dst: Path, *, fps: int, crf: int = 16, ffmpeg: str = "ffmpeg") -> OpResult:
+    """Motion-compensated frame-rate conversion (CPU minterpolate); audio is copied unchanged."""
+    _require_file(src)
+    vf = f"minterpolate=fps={fps}:mi_mode=mci:mc_mode=aobmc:vsbmc=1"
+    cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), "-vf", vf,
+           "-c:v", "libx264", "-crf", str(crf), "-pix_fmt", "yuv420p", "-c:a", "copy", str(dst)]
+    _ = _run(cmd)
+    return _result("interpolate_fps", src, dst, cmd, {"target_fps": float(fps)})
+
+
+_BT709 = "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv"
+
+
+def encode_delivery(src: Path, dst: Path, profile: DeliveryProfile, *, ffmpeg: str = "ffmpeg") -> OpResult:
+    """Encode per profile. Letterbox (never crop) to the profile frame; unverified (None) fields are not set."""
+    _require_file(src)
+    vf: list[str] = []
+    if profile.width and profile.height:
+        w, h = profile.width, profile.height
+        vf = ["-vf", f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:-1:-1,setsar=1,{_BT709}"]
+    else:
+        vf = ["-vf", _BT709]
+    video = ["-c:v", profile.video_codec, "-pix_fmt", profile.pix_fmt,
+             "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"]
+    if profile.video_codec == "prores_ks":
+        video += ["-profile:v", "3"]
+    elif profile.video_codec == "libx264":
+        video += ["-profile:v", "high"]
+        if profile.keyframe_seconds is not None:
+            video += ["-bf", "2", "-flags", "+cgop"]
+    if profile.crf is not None:
+        video += ["-crf", str(profile.crf)]
+    if profile.preset:
+        video += ["-preset", profile.preset]
+    if profile.keyframe_seconds is not None:
+        video += ["-force_key_frames", f"expr:gte(t,n_forced*{profile.keyframe_seconds})"]
+    if profile.max_bitrate_kbps is not None:
+        video += ["-maxrate", f"{profile.max_bitrate_kbps}k", "-bufsize", f"{2 * profile.max_bitrate_kbps}k"]
+    audio = ["-c:a", profile.audio_codec, "-ar", str(profile.sample_rate)]
+    if profile.audio_bitrate:
+        audio += ["-b:a", profile.audio_bitrate]
+    tail = ["-movflags", "+faststart"] if profile.faststart else []
+    cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), *vf, *video, *audio, *tail, str(dst)]
+    _ = _run(cmd)
+    width, height = _probe_size(dst)
+    measured = {"faststart": 1.0 if has_faststart(dst) else 0.0, "width": width, "height": height,
+                "video_kbps": measure_video_kbps(dst)}
+    if profile.keyframe_seconds is not None:
+        measured["keyframe_seconds"] = profile.keyframe_seconds
+        measured["max_keyframe_interval"] = measure_keyframes(dst)
+    result = _result("encode_delivery", src, dst, cmd, measured)
+    if profile.keyframe_seconds is not None:
+        verify_keyframes(result, profile.keyframe_seconds)
+    return result
+
+
+def has_faststart(path: Path) -> bool:
+    """True when the top-level ISO BMFF moov box precedes mdat (O(1) streaming header walk)."""
+    _require_file(path)
+    file_size = path.stat().st_size
+    with path.open("rb") as f:
+        pos = 0
+        while pos + 8 <= file_size:
+            _ = f.seek(pos)
+            header = f.read(8)
+            if len(header) < 8:
+                break
+            size, box_type = struct.unpack(">I4s", header)
+            if box_type == b"moov":
+                return True
+            if box_type == b"mdat":
+                return False
+            if size == 1:
+                ext = f.read(8)
+                if len(ext) < 8:
+                    break
+                size = struct.unpack(">Q", ext)[0]
+            elif size == 0:
+                break
+            if size < 8:
+                break
+            pos += size
+    return False
+
+
+_CONTAINERS = {"libx264": "mp4", "prores_ks": "mov"}
+_CODEC_NAMES = {"libx264": "h264", "prores_ks": "prores"}
+
+
+def to_edit_profile(profile: DeliveryProfile, *, fps: ClockRate, channels: int, tolerance_lu: float) -> EditProfile:
+    """Draft the project-authoritative DeliveryProfile; fps/channels/tolerance are human inputs, never guessed.
+
+    The result is only a proposal until the project's approved brief pins it; verification stays with
+    verify_encoding/measure_loudness in the existing PG5.
+    """
+    if profile.width is None or profile.height is None:
+        raise ContractError("profile", "source-following preset has no fixed size; project must supply a profile")
+    loudness = None
+    if profile.target_lufs is not None and profile.true_peak is not None:
+        loudness = LoudnessPolicy(integrated_lufs=profile.target_lufs, tolerance_lu=tolerance_lu,
+                                  max_true_peak_dbtp=profile.true_peak)
+    return EditProfile(id=profile.id, width=profile.width, height=profile.height, fps=fps,
+                       sample_rate=profile.sample_rate, channels=channels,
+                       container=_CONTAINERS[profile.video_codec],  # pyright: ignore[reportArgumentType]
+                       video_codec=_CODEC_NAMES[profile.video_codec], audio_codec=profile.audio_codec,
+                       loudness=loudness)
+
+
+def _filter_available(ffmpeg: str, name: str) -> bool:
+    out = _run([ffmpeg, "-hide_banner", "-filters"]).stdout
+    return re.search(rf"\s{name}\s", out) is not None
+
+
+def _size(path: Path, ffprobe: str = "ffprobe") -> tuple[int, int]:
+    w, h = _probe_size(path, ffprobe)
+    return int(w), int(h)
+
+
+def _last_float(pattern: str, text: str) -> float:
+    found: list[str] = re.findall(pattern, text)
+    if not found:
+        raise ContractError("measure", f"filter printed no value for {pattern}")
+    return float(found[-1])
+
+
+DEFAULT_VMAF_FFMPEG = Path.home() / ".local/share/postproduction-ffmpeg/ffmpeg"
+
+
+def _vmaf_ffmpeg(default: str) -> str:
+    """ffmpeg used only for the VMAF pass: POSTPRODUCTION_VMAF_FFMPEG, else the user-local static build, else default."""
+    chosen = os.environ.get("POSTPRODUCTION_VMAF_FFMPEG")
+    if chosen:
+        return chosen
+    return str(DEFAULT_VMAF_FFMPEG) if DEFAULT_VMAF_FFMPEG.is_file() else default
+
+
+def measure_quality(reference: Path, distorted: Path, *, ffmpeg: str = "ffmpeg") -> OpResult:
+    """SSIM/PSNR (and VMAF only when libvmaf exists) of distorted vs reference; distorted is scaled to reference size.
+
+    Letterboxed or cropped outputs are not comparable to the full-frame reference; thresholds, not this
+    function, decide. A missing VMAF is omitted from measurements and never reported as a pass.
+    """
+    _require_file(reference)
+    _require_file(distorted)
+    w, h = _size(reference)
+    prep = f"[0:v]scale={w}:{h}:flags=bicubic,setsar=1[d];[1:v]setsar=1[r]"
+    base = [ffmpeg, "-hide_banner", "-nostats", "-i", str(distorted), "-i", str(reference)]
+    measurements: dict[str, float] = {}
+    cmd = [*base, "-filter_complex", f"{prep};[d]split=2[d1][d2];[r]split=2[r1][r2];[d1][r1]ssim;[d2][r2]psnr",
+           "-f", "null", "-"]
+    err = _run(cmd).stderr
+    measurements["ssim"] = _last_float(r"SSIM[^\n]*All:([0-9.]+)", err)
+    measurements["psnr"] = _last_float(r"PSNR[^\n]*average:([0-9.]+|inf)", err.replace("inf", "1000"))
+    vmaf_ffmpeg = _vmaf_ffmpeg(ffmpeg)
+    if _filter_available(vmaf_ffmpeg, "libvmaf"):
+        vbase = [vmaf_ffmpeg, *base[1:]]
+        vcmd = [*vbase, "-filter_complex", f"{prep};[d][r]libvmaf", "-f", "null", "-"]
+        measurements["vmaf"] = _last_float(r"VMAF score: ([0-9.]+)", _run(vcmd).stderr)
+    return _result("measure_quality", reference, distorted, cmd, measurements)
+
+
+def verify_quality(result: OpResult, *, min_ssim: float | None = None, min_psnr: float | None = None,
+                   min_vmaf: float | None = None) -> None:
+    """Fail below a threshold; a requested VMAF that was not measured is unverified, so it also fails."""
+    m = result.measurements
+    for name, floor in (("ssim", min_ssim), ("psnr", min_psnr), ("vmaf", min_vmaf)):
+        if floor is None:
+            continue
+        if name not in m:
+            raise ContractError("quality", f"{name} requested but not measured (unverified, not a pass)")
+        if m[name] < floor:
+            raise ContractError("quality", f"{name} {m[name]:.4f} below required {floor}")
+
+
+class Cut(Frozen):
+    name: Nonempty
+    media: Nonempty
+    media_frames: Annotated[int, Field(strict=True, gt=0)]
+    start_frame: Annotated[int, Field(strict=True, ge=0)]
+    frames: Annotated[int, Field(strict=True, gt=0)]
+
+    @model_validator(mode="after")
+    def inside_media(self) -> Self:
+        if self.start_frame + self.frames > self.media_frames:
+            raise ValueError("cut extends past its media")
+        return self
+
+
+class CutList(Frozen):
+    name: Nonempty
+    fps: Annotated[int, Field(strict=True, gt=0)]
+    clips: Annotated[tuple[Cut, ...], Field(min_length=1)]
+
+
+DEFAULT_OTIO_PYTHON = Path.home() / ".local/share/postproduction-otio/bin/python"
+_BRIDGE = Path(__file__).resolve().parents[1] / "scripts/otio_bridge.py"
+
+
+def export_otio(cutlist: Path, dst: Path, *, python: Path | None = None) -> OpResult:
+    """Write a single-video-track .otio with the real OpenTimelineIO, re-read it, and require an exact match.
+
+    OTIO runs in a separate interpreter (override with POSTPRODUCTION_OTIO_PYTHON or `python`) because the
+    package targets Python 3.14, which has no OTIO wheel. Source ranges only; no effects, audio or markers.
+    """
+    _require_file(cutlist)
+    try:
+        cuts = CutList.model_validate_json(cutlist.read_bytes())
+    except ValueError as exc:
+        raise ContractError("cutlist", f"invalid cut list: {exc}") from exc
+    interpreter = python or Path(os.environ.get("POSTPRODUCTION_OTIO_PYTHON", str(DEFAULT_OTIO_PYTHON)))
+    if not interpreter.is_file():
+        raise ContractError("environment", f"OpenTimelineIO interpreter missing: {interpreter}")
+    export_cmd = [str(interpreter), str(_BRIDGE), "export", str(cutlist), str(dst)]
+    _ = _run(export_cmd)
+    again = CutList.model_validate_json(_run([str(interpreter), str(_BRIDGE), "read", str(dst)]).stdout)
+    if again != cuts:
+        raise ContractError("roundtrip", "re-imported .otio differs from the exported cut list")
+    return _result("export_otio", cutlist, dst, export_cmd,
+                   {"clips": float(len(cuts.clips)), "total_frames": float(sum(c.frames for c in cuts.clips)),
+                    "roundtrip_equal": 1.0})
+
+
+def _sample_rate(path: Path, ffprobe: str = "ffprobe") -> int:
+    out = _run([ffprobe, "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=sample_rate",
+                "-of", "csv=p=0", str(path)]).stdout.strip().rstrip(",")
+    return int(out)
+
+
+def dialogue_chain(src: Path, dst: Path, *, target_lufs: float = -16.0, true_peak: float = -1.5,
+                   highpass_hz: int = 80, ffmpeg: str = "ffmpeg") -> OpResult:
+    """AI voice polish: de-ess, rumble cut + presence, gentle compression, loudness, true-peak limit.
+
+    Pass 1 runs the shaping chain and measures loudness; pass 2 applies a static gain to the target and a
+    limiter run at 192 kHz (true-peak proxy). Length is preserved sample-exactly (no loudnorm dynamic mode).
+    """
+    _require_file(src)
+    before = _measure(src, ffmpeg, target_lufs, true_peak, 11.0)
+    shape = (f"highpass=f={highpass_hz},deesser=i=0.6:m=0.5:f=0.5,"
+             "equalizer=f=3000:t=q:w=1.2:g=2,acompressor=threshold=-18dB:ratio=3:attack=10:release=120:makeup=1")
+    mid = dst.with_name(dst.stem + ".shape.wav")
+    _ = _run([ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), "-af", shape, "-c:a", "pcm_f32le", str(mid)])
+    shaped = _measure(mid, ffmpeg, target_lufs, true_peak, 11.0)
+    gain = target_lufs - float(shaped["input_i"])
+    limit = 10 ** ((true_peak - 0.3) / 20)  # 0.3 dB margin for inter-sample peaks after resampling back
+    rate = _sample_rate(src)
+    final = (f"volume={gain:.3f}dB,aresample=192000,alimiter=limit={limit:.5f}:level=false:attack=1:release=50,"
+             f"aresample={rate}")
+    cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), "-af", f"{shape},{final}",
+           "-c:a", "pcm_s24le", str(dst)]
+    _ = _run(cmd)
+    mid.unlink(missing_ok=True)
+    after = _measure(dst, ffmpeg, target_lufs, true_peak, 11.0)
+    return _result("dialogue_chain", src, dst, cmd,
+                   {"input_i": float(before["input_i"]), "input_tp": float(before["input_tp"]),
+                    "output_i": float(after["input_i"]), "output_tp": float(after["input_tp"]),
+                    "target_i": target_lufs, "target_tp": true_peak, "gain_db": gain})
+
+
+def _duration_seconds(path: Path) -> float:
+    return _duration(path)
+
+
+def room_tone_fill(src: Path, tone: Path, dst: Path, *, gaps: tuple[tuple[float, float], ...],
+                   fade_ms: int = 10, ffmpeg: str = "ffmpeg") -> OpResult:
+    """Lay looped room tone under explicit approved gaps only; dialogue outside gaps is untouched.
+
+    Gaps are human-approved ranges in seconds; this never detects or decides silence itself.
+    """
+    _require_file(src)
+    _require_file(tone)
+    length = _duration_seconds(src)
+    if not gaps or any(not 0 <= a < b <= length + 1e-6 for a, b in gaps):
+        raise ContractError("range", "room tone gaps must be non-empty and inside the source")
+    fade = fade_ms / 1000
+    env = "+".join(f"between(t,{a},{b})*min(1,min((t-{a})/{fade},({b}-t)/{fade}))" for a, b in gaps)
+    graph = (f"[1:a]aloop=loop=-1:size=2e9,atrim=duration={length},aresample=48000,"
+             f"aformat=channel_layouts=stereo,volume='{env}':eval=frame[t];"
+             f"[0:a]aresample=48000,aformat=channel_layouts=stereo[d];"
+             f"[d][t]amix=inputs=2:normalize=0:duration=first[o]")
+    cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), "-i", str(tone), "-filter_complex", graph,
+           "-map", "[o]", "-c:a", "pcm_s24le", str(dst)]
+    _ = _run(cmd)
+    return _result("room_tone_fill", src, dst, cmd,
+                   {"gaps": float(len(gaps)), "gap_seconds": float(sum(b - a for a, b in gaps))})
+
+
+def verify_stem_sum(stems: tuple[Path, ...], mix: Path, *, max_residual_db: float = -40.0,
+                    ffmpeg: str = "ffmpeg") -> OpResult:
+    """The delivered stems must sum to the delivered mix (residual RMS relative to mix RMS)."""
+    if not stems:
+        raise ContractError("stem", "at least one stem required")
+    for s in (*stems, mix):
+        _require_file(s)
+    inputs = [arg for s in stems for arg in ("-i", str(s))]
+    n = len(stems)
+    graph = (f"{''.join(f'[{i}:a]' for i in range(n))}amix=inputs={n}:normalize=0[s];"
+             f"[{n}:a]volume=-1[m];[s][m]amix=inputs=2:normalize=0,astats=metadata=0:measure_overall=RMS_level"
+             f":measure_perchannel=none")
+    cmd = [ffmpeg, "-hide_banner", "-nostats", *inputs, "-i", str(mix), "-filter_complex", graph, "-f", "null", "-"]
+    residual = _last_float(r"RMS level dB: (-?[0-9.]+|-inf)", _run(cmd).stderr.replace("-inf", "-200"))
+    reference = _last_float(r"RMS level dB: (-?[0-9.]+|-inf)", _run(
+        [ffmpeg, "-hide_banner", "-nostats", "-i", str(mix), "-af",
+         "astats=metadata=0:measure_overall=RMS_level:measure_perchannel=none", "-f", "null", "-"]
+    ).stderr.replace("-inf", "-200"))
+    relative = residual - reference
+    if relative > max_residual_db:
+        raise ContractError("stem", f"stems do not sum to the mix (residual {relative:.1f} dB)")
+    return _result("verify_stem_sum", stems[0], mix, cmd, {"residual_db": relative, "stems": float(n)})
+
+
+def _has_audio(path: Path, ffprobe: str = "ffprobe") -> bool:
+    return bool(_run([ffprobe, "-v", "error", "-select_streams", "a", "-show_entries", "stream=index",
+                      "-of", "csv=p=0", str(path)]).stdout.strip())
+
+
+def _audio_codec(dst: Path) -> list[str]:
+    """PCM in .mov/.mkv keeps sample-exact length for intermediates; .mp4 gets AAC (adds encoder padding)."""
+    return ["-c:a", "pcm_s24le"] if dst.suffix in {".mov", ".mkv"} else ["-c:a", "aac", "-b:a", "192k"]
+
+
+def conform_clip(src: Path, dst: Path, *, width: int, height: int, fps: int, sample_rate: int = 48000,
+                 crf: int = 14, ffmpeg: str = "ffmpeg") -> OpResult:
+    """Bring a mixed-format AI clip to the sequence profile: letterbox (never crop), square pixels, CFR, stereo.
+
+    Frame count = round(duration * fps); audio is trimmed/padded to the exact picture length, and a clip
+    without audio gets a recorded silent bed so every conformed clip has identical stream layout.
+    """
+    _require_file(src)
+    target = round(_duration(src) * fps)
+    if target <= 0:
+        raise ContractError("input", "clip too short to conform")
+    samples = target * sample_rate // fps
+    vf = (f"fps={fps},scale={width}:{height}:force_original_aspect_ratio=decrease:flags=lanczos,"
+          f"pad={width}:{height}:-1:-1,setsar=1,format=yuv420p")
+    audio = _has_audio(src)
+    inputs = ["-i", str(src)]
+    if not audio:
+        inputs += ["-f", "lavfi", "-i", f"anullsrc=r={sample_rate}:cl=stereo"]
+    a_in = "0:a:0" if audio else "1:a:0"
+    graph = (f"[0:v:0]{vf}[v];[{a_in}]aresample={sample_rate},aformat=channel_layouts=stereo,"
+             f"apad=whole_len={samples},atrim=end_sample={samples}[a]")
+    cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", *inputs, "-filter_complex", graph, "-map", "[v]", "-map", "[a]",
+           "-frames:v", str(target), "-c:v", "libx264", "-crf", str(crf), *_audio_codec(dst), str(dst)]
+    _ = _run(cmd)
+    return _result("conform_clip", src, dst, cmd,
+                   {"frames": float(target), "width": float(width), "height": float(height), "fps": float(fps),
+                    "silent_audio_added": 0.0 if audio else 1.0})
+
+
+def _atempo_chain(factor: float) -> str:
+    """atempo accepts 0.5..2.0 per stage; chain stages for wider factors (pitch preserved)."""
+    stages: list[str] = []
+    while factor > 2.0:
+        stages.append("atempo=2.0")
+        factor /= 2.0
+    while factor < 0.5:
+        stages.append("atempo=0.5")
+        factor /= 0.5
+    stages.append(f"atempo={factor:.6f}")
+    return ",".join(stages)
+
+
+def retime_clip(src: Path, dst: Path, *, speed_percent: float, fps: int,
+                interpolation: str = "blend", sample_rate: int = 48000, ffmpeg: str = "ffmpeg") -> OpResult:
+    """Constant speed change (25%..400%): picture via setpts (+frame blending or motion interpolation for
+    slow motion), audio via pitch-preserving atempo, both cut to the same exact frame/sample length."""
+    _require_file(src)
+    if not 25 <= speed_percent <= 400:
+        raise ContractError("range", "speed must be 25..400 percent")
+    if interpolation not in {"blend", "mci", "none"}:
+        raise ContractError("spec", "interpolation must be blend, mci or none")
+    factor = speed_percent / 100
+    target = round(_duration(src) / factor * fps)
+    samples = target * sample_rate // fps
+    smooth = {"blend": f",minterpolate=fps={fps}:mi_mode=blend", "mci": f",minterpolate=fps={fps}:mi_mode=mci",
+              "none": ""}[interpolation] if factor < 1 else ""
+    graph = (f"[0:v:0]setpts=PTS/{factor}{smooth},fps={fps}[v];"
+             f"[0:a:0]{_atempo_chain(factor)},aresample={sample_rate},apad=whole_len={samples},"
+             f"atrim=end_sample={samples}[a]")
+    cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), "-filter_complex", graph, "-map", "[v]",
+           "-map", "[a]", "-frames:v", str(target), "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p",
+           *_audio_codec(dst), str(dst)]
+    _ = _run(cmd)
+    return _result("retime_clip", src, dst, cmd,
+                   {"speed_percent": float(speed_percent), "frames": float(target), "fps": float(fps)})
+
+
+def crossfade_join(a: Path, b: Path, dst: Path, *, overlap_frames: int, fps: int, audio_lead_frames: int = 0,
+                   sample_rate: int = 48000, ffmpeg: str = "ffmpeg") -> OpResult:
+    """Join two conformed clips with a picture dissolve (overlap_frames, 0 = hard cut) and an audio boundary
+    shifted by audio_lead_frames (>0: B's audio starts early = J-cut into B; <0: A's audio runs late = L-cut).
+
+    Total length is a+b-overlap frames; audio is cut to the identical sample length.
+    """
+    _require_file(a)
+    _require_file(b)
+    fa, fb = round(_duration(a) * fps), round(_duration(b) * fps)
+    lead = audio_lead_frames
+    if not 0 <= overlap_frames < min(fa, fb) or abs(lead) + overlap_frames >= min(fa, fb):
+        raise ContractError("range", "overlap/audio lead must be shorter than both clips")
+    total = fa + fb - overlap_frames
+    spf = sample_rate // fps
+    cut = (fa - overlap_frames) - lead            # audio boundary in frames (start of B's audio)
+    if overlap_frames:
+        offset = (fa - overlap_frames) / fps
+        video = (f"[0:v][1:v]xfade=transition=fade:duration={overlap_frames / fps}:offset={offset},"
+                 f"fps={fps}[v]")
+    else:
+        video = "[0:v][1:v]concat=n=2:v=1:a=0[v]"
+    a_end, b_start_skip = cut * spf, 0
+    if cut > fa - overlap_frames:   # A's audio runs past its picture end → take more of A, skip start of B audio
+        a_end = min(cut, fa) * spf
+        b_start_skip = (cut - (fa - overlap_frames)) * spf
+    a_len = cut * spf
+    b_len = total * spf - a_len
+    edge = sample_rate // 200  # 5 ms declick at the audio boundary
+    audio = (f"[0:a]aresample={sample_rate},atrim=end_sample={min(a_end, a_len)},apad=whole_len={a_len},"
+             f"afade=t=out:start_sample={a_len - edge}:nb_samples={edge}[aa];"
+             f"[1:a]aresample={sample_rate},atrim=start_sample={b_start_skip},apad=whole_len={b_len},"
+             f"atrim=end_sample={b_len},afade=t=in:nb_samples={edge}[bb];[aa][bb]concat=n=2:v=0:a=1[a]")
+    cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(a), "-i", str(b), "-filter_complex",
+           f"{video};{audio}", "-map", "[v]", "-map", "[a]", "-frames:v", str(total), "-c:v", "libx264",
+           "-crf", "14", "-pix_fmt", "yuv420p", *_audio_codec(dst), str(dst)]
+    _ = _run(cmd)
+    return _result("crossfade_join", a, dst, cmd,
+                   {"overlap_frames": float(overlap_frames), "audio_lead_frames": float(lead),
+                    "frames": float(total)})
+
+
+class TrimProposal(Frozen):
+    kind: Literal["black", "frozen", "scene_cut"]
+    start_frame: Annotated[int, Field(ge=0)]
+    end_frame: Annotated[int, Field(ge=0)]
+    reason: Nonempty
+
+
+class TrimReport(Frozen):
+    """Proposals only: a human approves ranges before any edit consumes them."""
+
+    source_sha256: Digest
+    fps: Annotated[int, Field(gt=0)]
+    frames: Annotated[int, Field(ge=0)]
+    proposals: tuple[TrimProposal, ...]
+    adopted: Literal[False] = False
+
+
+def suggest_trims(src: Path, *, fps: int, scene_threshold: float = 0.3, black_min_s: float = 0.2,
+                  freeze_min_s: float = 0.5, ffmpeg: str = "ffmpeg") -> TrimReport:
+    """Detect black runs, frozen runs and hard scene changes in an AI clip and report them as proposals."""
+    _require_file(src)
+    graph = (f"blackdetect=d={black_min_s}:pix_th=0.10,freezedetect=n=-60dB:d={freeze_min_s},"
+             f"select='gt(scene,{scene_threshold})',metadata=print")
+    err = _run([ffmpeg, "-hide_banner", "-nostats", "-i", str(src), "-vf", graph, "-an", "-f", "null", "-"]).stderr
+    total = round(_duration(src) * fps)
+
+    def frame(t: str) -> int:
+        return min(total, max(0, round(float(t) * fps)))
+
+    found: list[TrimProposal] = []
+    blacks: list[tuple[str, str]] = re.findall(r"black_start:([0-9.]+) black_end:([0-9.]+)", err)
+    for start, end in blacks:
+        found.append(TrimProposal(kind="black", start_frame=frame(start), end_frame=frame(end),
+                                  reason="black run; likely AI fade-in/out or empty generation"))
+    starts: list[str] = re.findall(r"freeze_start: ([0-9.]+)", err)
+    ends: list[str] = re.findall(r"freeze_end: ([0-9.]+)", err)
+    for i, start in enumerate(starts):
+        end = ends[i] if i < len(ends) else str(total / fps)
+        found.append(TrimProposal(kind="frozen", start_frame=frame(start), end_frame=frame(end),
+                                  reason="no motion; possible stalled generation or hold"))
+    cuts: list[str] = re.findall(r"pts_time:([0-9.]+)\s*\n[^\n]*lavfi\.scene_score", err)
+    for t in cuts:
+        f = frame(t)
+        found.append(TrimProposal(kind="scene_cut", start_frame=f, end_frame=f,
+                                  reason="hard visual change; check for unintended cut inside a take"))
+    found.sort(key=lambda p: (p.start_frame, p.kind))
+    return TrimReport(source_sha256=sha256_file(src), fps=fps, frames=total, proposals=tuple(found))

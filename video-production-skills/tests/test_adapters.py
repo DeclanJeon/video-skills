@@ -110,6 +110,8 @@ def test_native_fixture_when_existing_auditor_compares_exact_call(seed,capabilit
     packet,native=native_fixture(seed,capability,authority,tmp_path)
     path=tmp_path/"native.json";path.write_text(json.dumps(native))
     source=Path.home()/".pi/agent/skills/video-production-assets/scripts"
+    if not source.is_dir():
+        pytest.skip("local video-production-assets scripts not present")
     code="import json,sys;from prepare_generation_request import audit_call;p=json.load(open(sys.argv[1]));print(json.dumps(audit_call(p,{'tool':p['tool'],'arguments':p['arguments'],'transport_status':'unknown'})))"
     # When: the existing read-only auditor sees an ambiguous transport return.
     result=subprocess.run([sys.executable,"-c",code,str(path)],capture_output=True,text=True,env={**os.environ,"PYTHONPATH":str(source),"PYTHONDONTWRITEBYTECODE":"1"})

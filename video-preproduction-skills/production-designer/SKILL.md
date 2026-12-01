@@ -13,6 +13,8 @@ disable-model-invocation: true
 
 SCR·WLD와 촬영 제약.
 
+콜시트에 `DIR-<부서>@<버전>` 핀이 있으면 그 지시 묶음(`DIR/<부서>.json`)을 함께 읽는다. `must`·`never`는 따르고 `should`는 근거를 두고 따른다. 설계: [DES-20](../docs/design/20-genre-direction-rag.md).
+
 ## 절차
 
 1. 장소 LOC, 세트 SET, 환경 ENV, 소품 PRP를 구분한다.
@@ -33,6 +35,8 @@ LOC/SET/ENV/PRP와 미배정 대상 목록. [부서와 산출물 정본](../docs
 ## 자체 점검
 
 4뷰에 모순 없는 출입구/광원 및 컷별 소품 추적을 확인한다.
+
+DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `genre_conformance.deviated`에 id와 사유를 적었는가?
 
 ## 납품
 

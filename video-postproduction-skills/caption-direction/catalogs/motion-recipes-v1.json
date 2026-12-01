@@ -434,14 +434,14 @@
       "backend_evidence": [
         {
           "renderer": "ass",
-          "state": "implemented",
+          "state": "render_verified",
           "evidence_refs": [
             "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix"
           ]
         },
         {
           "renderer": "effectcraft",
-          "state": "implemented",
+          "state": "render_verified",
           "evidence_refs": [
             "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
           ]
@@ -456,7 +456,7 @@
         "ass",
         "effectcraft"
       ],
-      "evidence_state": "implemented",
+      "evidence_state": "render_verified",
       "evidence_refs": [
         "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix",
         "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
@@ -494,14 +494,14 @@
       "backend_evidence": [
         {
           "renderer": "ass",
-          "state": "implemented",
+          "state": "render_verified",
           "evidence_refs": [
             "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix"
           ]
         },
         {
           "renderer": "effectcraft",
-          "state": "implemented",
+          "state": "render_verified",
           "evidence_refs": [
             "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
           ]
@@ -516,7 +516,7 @@
         "ass",
         "effectcraft"
       ],
-      "evidence_state": "implemented",
+      "evidence_state": "render_verified",
       "evidence_refs": [
         "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix",
         "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
@@ -554,14 +554,14 @@
       "backend_evidence": [
         {
           "renderer": "ass",
-          "state": "implemented",
+          "state": "render_verified",
           "evidence_refs": [
             "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix"
           ]
         },
         {
           "renderer": "effectcraft",
-          "state": "implemented",
+          "state": "render_verified",
           "evidence_refs": [
             "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
           ]
@@ -576,7 +576,7 @@
         "ass",
         "effectcraft"
       ],
-      "evidence_state": "implemented",
+      "evidence_state": "render_verified",
       "evidence_refs": [
         "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix",
         "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
@@ -614,14 +614,14 @@
       "backend_evidence": [
         {
           "renderer": "ass",
-          "state": "implemented",
+          "state": "render_verified",
           "evidence_refs": [
             "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix"
           ]
         },
         {
           "renderer": "effectcraft",
-          "state": "implemented",
+          "state": "render_verified",
           "evidence_refs": [
             "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
           ]
@@ -636,7 +636,7 @@
         "ass",
         "effectcraft"
       ],
-      "evidence_state": "implemented",
+      "evidence_state": "render_verified",
       "evidence_refs": [
         "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix",
         "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
@@ -674,14 +674,14 @@
       "backend_evidence": [
         {
           "renderer": "ass",
-          "state": "implemented",
+          "state": "render_verified",
           "evidence_refs": [
             "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix"
           ]
         },
         {
           "renderer": "effectcraft",
-          "state": "implemented",
+          "state": "render_verified",
           "evidence_refs": [
             "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
           ]
@@ -696,7 +696,7 @@
         "ass",
         "effectcraft"
       ],
-      "evidence_state": "implemented",
+      "evidence_state": "render_verified",
       "evidence_refs": [
         "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix",
         "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
@@ -734,14 +734,14 @@
       "backend_evidence": [
         {
           "renderer": "ass",
-          "state": "implemented",
+          "state": "render_verified",
           "evidence_refs": [
             "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix"
           ]
         },
         {
           "renderer": "effectcraft",
-          "state": "implemented",
+          "state": "render_verified",
           "evidence_refs": [
             "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
           ]
@@ -757,7 +757,7 @@
         "ass",
         "effectcraft"
       ],
-      "evidence_state": "implemented",
+      "evidence_state": "render_verified",
       "evidence_refs": [
         "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix",
         "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
@@ -795,14 +795,14 @@
       "backend_evidence": [
         {
           "renderer": "ass",
-          "state": "implemented",
+          "state": "render_verified",
           "evidence_refs": [
             "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix"
           ]
         },
         {
           "renderer": "effectcraft",
-          "state": "implemented",
+          "state": "render_verified",
           "evidence_refs": [
             "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
           ]
@@ -817,7 +817,7 @@
         "ass",
         "effectcraft"
       ],
-      "evidence_state": "implemented",
+      "evidence_state": "render_verified",
       "evidence_refs": [
         "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix",
         "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
@@ -855,14 +855,14 @@
       "backend_evidence": [
         {
           "renderer": "ass",
-          "state": "implemented",
+          "state": "render_verified",
           "evidence_refs": [
             "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix"
           ]
         },
         {
           "renderer": "effectcraft",
-          "state": "implemented",
+          "state": "render_verified",
           "evidence_refs": [
             "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
           ]
@@ -877,7 +877,7 @@
         "ass",
         "effectcraft"
       ],
-      "evidence_state": "implemented",
+      "evidence_state": "render_verified",
       "evidence_refs": [
         "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix",
         "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"

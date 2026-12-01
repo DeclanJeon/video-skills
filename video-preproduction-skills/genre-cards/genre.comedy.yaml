@@ -1,0 +1,72 @@
+card_id: GDC-genre.comedy
+facet:
+  axis: genre
+  value: comedy
+version: 1
+status: seed
+summary: 코미디 — 밝은 조명과 타이밍
+emphasis:
+- film-editor
+- performance-director
+- lighting-director
+directives:
+- id: GDC-genre.comedy.D01
+  dept: lighting-director
+  phase: P3
+  key: light.base_key
+  strength: should
+  rule: 밝고 평평한 하이키 조명으로 표정과 동작이 한눈에 읽히게 한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.comedy.D02
+  dept: cinematographer
+  phase: P3
+  key: camera.coverage
+  strength: should
+  rule: 와이드로 공간·동작을 보여 주는 컷 비중을 두고 클로즈업은 반응에만 쓴다.
+  confidence: I
+  evidence:
+  - '코퍼스 웨이브 1: 코미디 클로즈업 적음 δ=−0.61 (보정 p=0.027 불통과, 시트콤·콩트 포맷 교락 가능)'
+  cliche_risk: medium
+- id: GDC-genre.comedy.D03
+  dept: film-editor
+  phase: P3
+  key: edit.cut_rhythm
+  strength: should
+  rule: 펀치라인 직전에 정적 1박을 두고 직후 반응 컷 1개를 둔다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.comedy.D04
+  dept: performance-director
+  phase: P3
+  key: performance.register
+  strength: should
+  rule: '과장은 크기가 아니라 타이밍으로: 멈춤→반응 순서를 지킨다.'
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.comedy.D05
+  dept: sound-designer
+  phase: P3
+  key: sound.sting
+  strength: may
+  rule: 펀치라인 직후 짧은 효과음으로 웃음 포인트를 강조한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.comedy.D06
+  dept: performance-director
+  phase: P3
+  key: performance.reaction_hold
+  strength: should
+  rule: 웃음 지점 직후 상대의 반응을 한 박자 길게 유지한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: high

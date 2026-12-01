@@ -32,13 +32,20 @@ def transition_audio_path(
             new_clips.append(clip)
     if not transitions:
         return state
+    while True:
+        more = {c.id for c in new_clips if any(r.source_clip in affected for r in c.references)}
+        if more <= affected:
+            break
+        affected |= more
     kept_selections = tuple(
         s.model_copy(update={"valid": False}) if s.take.clip_id in affected else s
         for s in state.selections
     )
+    affected_joins = {j.id for j in state.batch.joins if j.before in affected or j.after in affected}
     return state.model_copy(update={
         "batch": state.batch.model_copy(update={"clips": tuple(new_clips)}),
         "selections": kept_selections,
+        "join_reviews": tuple(j for j in state.join_reviews if j.join_id not in affected_joins),
         "audio_history": (*state.audio_history, *transitions),
         "change_evidence": (*state.change_evidence, reason),
     })

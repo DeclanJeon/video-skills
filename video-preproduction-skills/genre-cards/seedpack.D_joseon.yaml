@@ -1,0 +1,195 @@
+card_id: GDC-seedpack.D_joseon
+facet:
+  axis: era
+  value: joseon
+version: 1
+status: seed
+summary: 기존 규칙 팩 D_joseon 이관
+emphasis:
+- cinematographer
+- costume-designer
+- lighting-director
+- performance-director
+- production-designer
+- sound-designer
+- story-writer
+directives:
+- id: GDC-seedpack.D_joseon.D01
+  dept: costume-designer
+  phase: P2
+  key: design.wardrobe
+  strength: should
+  rule: 한복(신분별 색·소재 구분), 갓, 비녀
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_joseon 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_joseon.D02
+  dept: costume-designer
+  phase: P2
+  key: design.wardrobe
+  strength: should
+  rule: 초롱, 서책, 붓
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_joseon 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_joseon.D03
+  dept: costume-designer
+  phase: P2
+  key: design.wardrobe
+  strength: should
+  rule: 한옥 마루·창호지
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_joseon 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_joseon.D04
+  dept: production-designer
+  phase: P2
+  key: design.forbidden
+  strength: never
+  rule: 유리창을(를) 화면·소품·대사에 넣지 않는다.
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_joseon 승계(concept-rules.yaml)
+  cliche_risk: medium
+  basis: inherited_pack
+  terms:
+  - 유리창
+- id: GDC-seedpack.D_joseon.D05
+  dept: production-designer
+  phase: P2
+  key: design.forbidden
+  strength: never
+  rule: 전기 조명을(를) 화면·소품·대사에 넣지 않는다.
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_joseon 승계(concept-rules.yaml)
+  cliche_risk: medium
+  basis: inherited_pack
+  terms:
+  - 전기 조명
+- id: GDC-seedpack.D_joseon.D06
+  dept: production-designer
+  phase: P2
+  key: design.forbidden
+  strength: never
+  rule: 현대 문자 간판을(를) 화면·소품·대사에 넣지 않는다.
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_joseon 승계(concept-rules.yaml)
+  cliche_risk: medium
+  basis: inherited_pack
+  terms:
+  - 현대 문자 간판
+- id: GDC-seedpack.D_joseon.D07
+  dept: performance-director
+  phase: P3
+  key: performance.register
+  strength: should
+  rule: 사극 어투(하오체·하게체)
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_joseon 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_joseon.D08
+  dept: performance-director
+  phase: P3
+  key: performance.register
+  strength: should
+  rule: 신분 차이에 따른 시선 처리
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_joseon 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_joseon.D09
+  dept: lighting-director
+  phase: P3
+  key: color.palette
+  strength: should
+  rule: 자연광·촛불 톤
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_joseon 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_joseon.D10
+  dept: lighting-director
+  phase: P3
+  key: color.palette
+  strength: should
+  rule: 채도 낮은 흙색·쪽빛
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_joseon 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_joseon.D11
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: 국악기(대금·가야금) 테마
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_joseon 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_joseon.D12
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: 바람·풍경 소리
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_joseon 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_joseon.D13
+  dept: performance-director
+  phase: P3
+  key: performance.intensity
+  strength: should
+  rule: 중 — 절제
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_joseon 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_joseon.D14
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 정적인 와이드 구도
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_joseon 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_joseon.D15
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 느린 패닝
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_joseon 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_joseon.D16
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 신분 차이
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_joseon 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_joseon.D17
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 궁중 음모
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_joseon 승계(concept-rules.yaml)
+  cliche_risk: medium

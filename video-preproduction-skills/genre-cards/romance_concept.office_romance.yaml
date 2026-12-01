@@ -1,0 +1,41 @@
+card_id: GDC-romance_concept.office_romance
+facet:
+  axis: romance_concept
+  value: office_romance
+version: 1
+status: seed
+summary: 사내 연애
+emphasis:
+- production-designer
+- cinematographer
+directives:
+- id: GDC-romance_concept.office_romance.D01
+  dept: production-designer
+  phase: P2
+  key: design.set
+  strength: should
+  rule: 유리 파티션·엘리베이터·회의실처럼 사무 공간의 정체성이 보이는 공간 3곳을 먼저 정한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-romance_concept.office_romance.D02
+  dept: cinematographer
+  phase: P3
+  key: camera.coverage
+  strength: should
+  rule: 엘리베이터·복도 같은 닫힌 공간의 투샷으로 거리감을 만든다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-romance_concept.office_romance.D03
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 비밀 유지의 긴장을 제3자 시선 컷(동료의 눈치)으로 쌓는다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

@@ -1,0 +1,66 @@
+_note: 추천안이다. 승인이 아니다. 사람이 읽고 reviewer를 적고 필요한 항목을 고친 뒤 `gdk_review.py apply`로 반영한다. reviewer가 비어 있으면 apply는 거부한다.
+reviewer: ''
+decisions:
+  GDC-length_class.micro_ep.D02:
+    decision: approve
+    note: 근거 O(코퍼스·관측). 승인 권장.
+  GDC-medium_family.anim_2d.D01:
+    decision: approve
+    note: 모델 시트 없이는 일관성이 성립하지 않는 제작 필연.
+  GDC-medium_family.anim_2d.D02:
+    decision: approve
+    note: 스타일 줄 반복은 생성 일관성의 전제.
+  GDC-medium_family.anim_3d.D02:
+    decision: approve
+    note: 룩데브 리그 재사용은 일관성 전제.
+  GDC-medium_family.anim_3d.D03:
+    decision: approve
+    note: 렌더 스타일 줄 반복.
+  GDC-medium_family.anim_3d.D04:
+    decision: approve
+    note: 모델 시트 선확정.
+  GDC-medium_family.comic.D01:
+    decision: approve
+    note: 칸 단위 설계는 만화 매체의 정의에 가깝다.
+  GDC-medium_family.comic.D04:
+    decision: approve
+    note: 같은 선화·톤 규칙 반복.
+  GDC-platform.ig_reels.D02:
+    decision: revise
+    note: 안전영역 비율은 플랫폼 UI 변경에 민감. 수치를 현재 앱 기준으로 재확인 후 승인.
+  GDC-platform.tiktok.D03:
+    decision: revise
+    note: '''상하단 약 15%''는 수치 근거가 없다. 현재 앱 UI를 확인해 수치 확정 후 승인.'
+  GDC-platform.youtube_shorts.D02:
+    decision: revise
+    note: 안전영역 수치 재확인 필요.
+  GDC-platform.youtube_shorts.D05:
+    decision: revise
+    note: 쇼츠 길이 상한(3분)은 정책이 바뀐 이력이 있어 공식 도움말로 재확인 후 승인.
+  GDC-seedpack.D_joseon.D04:
+    decision: approve
+    note: 정통 사극 기준. 퓨전·판타지 사극은 deviated 경로로 이탈 가능.
+  GDC-seedpack.D_joseon.D05:
+    decision: approve
+    note: 정통 사극 기준. 같은 이유로 이탈 경로 있음.
+  GDC-seedpack.D_joseon.D06:
+    decision: approve
+    note: 현대 문자 간판 금지.
+  GDC-seedpack.D_kr_melo_1990s.D04:
+    decision: approve
+    note: 90년대 배경에서 시대착오.
+  GDC-seedpack.D_kr_melo_1990s.D05:
+    decision: approve
+    note: 시대착오.
+  GDC-seedpack.D_kr_melo_1990s.D06:
+    decision: approve
+    note: 시대착오(연도별 예외가 있을 수 있어 확인 권장).
+  GDC-seedpack.D_kr_melo_1990s.D07:
+    decision: approve
+    note: 시대착오.
+  GDC-seedpack.D_y2k.D03:
+    decision: revise
+    note: '''y2k''는 2000년대 초반인데 스마트폰 보급 시점(2009~) 이후와 어긋난다. 연대 범위를 명시해 승인.'
+  GDC-seedpack.D_y2k.D04:
+    decision: revise
+    note: SNS 피드 UI 금지도 연대 범위 명시 후 승인.

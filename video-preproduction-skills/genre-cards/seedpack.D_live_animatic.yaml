@@ -1,0 +1,41 @@
+card_id: GDC-seedpack.D_live_animatic
+facet:
+  axis: production_method
+  value: live_animatic_method
+version: 1
+status: seed
+summary: 기존 규칙 팩 D_live_animatic 이관
+emphasis:
+- cinematographer
+- sound-designer
+directives:
+- id: GDC-seedpack.D_live_animatic.D01
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 실사 스틸 + 패럴랙스/줌 무빙
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_live_animatic 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_live_animatic.D02
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 컷당 1~3초
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_live_animatic 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_live_animatic.D03
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: 효과음으로 움직임 보강
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_live_animatic 승계(concept-rules.yaml)
+  cliche_risk: medium

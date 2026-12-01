@@ -1,0 +1,32 @@
+card_id: GDC-length_class.clip
+facet:
+  axis: length_class
+  value: clip
+version: 1
+status: seed
+summary: 20초 이하 클립 — 비트 1개
+emphasis:
+- story-writer
+- film-editor
+directives:
+- id: GDC-length_class.clip.D01
+  dept: story-writer
+  phase: P1
+  key: structure.beat_density
+  strength: should
+  rule: 비트는 1개다. 설정·소개 컷을 두지 않고 감정 한 번으로 끝낸다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+  value: 1beat
+- id: GDC-length_class.clip.D02
+  dept: film-editor
+  phase: P3
+  key: edit.avg_shot_len
+  strength: should
+  rule: 컷 수를 최소화하고 한 컷을 1~3초로 쓴다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

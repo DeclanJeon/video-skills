@@ -22,13 +22,13 @@
 | 레코드 | 필수 내용 |
 |---|---|
 | batch | batch_id/version, project_id, 입력 스냅샷 해시, clip 목록, 편집 순서, 의존 edge, 요구/권한 참조, 출력 정책 |
-| clip | clip_id, scene/shot/panel ID, prompt artifact/version/hash, 계획 길이, in/out 계획 상태, 요구 ID, 필수 여부, `audio_path` (`native`\|`separate`\|`hybrid`), `hybrid_strategy` (`sfx_native`\|`cut_level`), `cut_audio_path` (`native`\|`separate`\|`silent`), `has_speech`, `character_voice_refs`, `post_deferred_cues` |
+| clip | clip_id, scene/shot/panel ID, prompt artifact/version/hash, 계획 길이, in/out 계획 상태, 요구 ID, 필수 여부, `audio_path` (`native`\|`separate`\|`hybrid`), `hybrid_strategy` (`sfx_native`\|`cut_level`), `cut_audio_path` (`native`\|`separate`\|`silent`), `silent_basis`, `has_speech`, `character_voice_refs`, `post_deferred_cues` |
 | asset_pin | asset ID/version/hash/path, 역할, 장면별 유효 범위, 권위 원본/파생 구분 |
 | reference_binding | source asset/채택 take, 정확한 source range, imports/excludes, 필수/선택, 실제 native ID/role/readiness, 변환 계보 (Flow 슬롯 초과 시 시각 정체성 > 주화자 1인 `speech_video_reference` > `cut_level` `separate` fallback) |
 | capability | provider/transport/account 식별자(비밀 제외), model, 실제 schema/관찰 근거와 확인 시각, 한도/음향(`audio`, `voice_reference`, `speech_video_reference`, `dialogue_languages`, `mode_reference_caps`)/비용 정책 |
 | attempt | 고유 attempt_id, clip_id, 최종 payload/참조/권한 핀, idempotency 지원 여부, lifecycle 상태, job ID, 실제 결과 |
 | take | take_id, attempt_id, 원본 hash/path, 실측 frame/FPS/길이/음향(`has_audio`, `external_audio_stems`), 사용 구간, QA와 채택 revision |
-| review | 요구 ID, 실제 파일/해시/구간, 관측(`audio_listened`, `silent_narrative_watched`), pass/fail/unverified/N/A 사유, reviewer와 evidence, 수정·재검 (`voice_drift`·`unwanted_bgm`은 conditional 금지) |
+| review | 요구 ID, 실제 파일/해시/구간, 관측(`audio_listened`, `silent_narrative_watched`), pass/fail/unverified/N/A 사유, reviewer와 evidence, 수정·재검 (`voice_drift`·`unwanted_bgm`·`unwanted_speech`는 conditional 금지) |
 | join | 앞뒤 clip 및 take/range revision, relation, state_out/in, allowed_changes와 설계 근거, 경계 검수 |
 | handoff | 채택 파일/구간/해시, 접합·전체 검수, `audio_path`, 음향·`post_deferred_cues`·권리·조건부 작업, 실제 handle, 소비자 수령 상태 |
 

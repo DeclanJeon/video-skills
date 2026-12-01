@@ -1,0 +1,62 @@
+card_id: GDC-seedpack.D_us_sitcom
+facet:
+  axis: culture_style
+  value: us_sitcom
+version: 1
+status: seed
+summary: 기존 규칙 팩 D_us_sitcom 이관
+emphasis:
+- cinematographer
+- performance-director
+- sound-designer
+directives:
+- id: GDC-seedpack.D_us_sitcom.D01
+  dept: performance-director
+  phase: P3
+  key: performance.register
+  strength: should
+  rule: 셋업-펀치라인 리듬
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_us_sitcom 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_us_sitcom.D02
+  dept: performance-director
+  phase: P3
+  key: performance.register
+  strength: should
+  rule: 타이밍 정적
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_us_sitcom 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_us_sitcom.D03
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 멀티캠 느낌의 정면 미디엄샷
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_us_sitcom 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_us_sitcom.D04
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 빠른 리액션 컷
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_us_sitcom 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_us_sitcom.D05
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: 짧은 브릿지 음악, (선택) 웃음소리
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_us_sitcom 승계(concept-rules.yaml)
+  cliche_risk: medium

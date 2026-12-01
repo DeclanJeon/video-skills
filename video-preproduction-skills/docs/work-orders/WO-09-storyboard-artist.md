@@ -10,7 +10,7 @@
 - 장비: v1 `split_storyboard.py`는 사용하지 않는다(v2는 패널 개별 생성 → 조립 방향)
 
 ## Interfaces
-- `assemble_sheet.py --index index.csv --images DIR --out SHT-01.png [--cols 4 --rows 2] [--caption {id,time,dialogue,camera}]` → 셀 순서 = 인덱스 패널 순서, 캡션은 조립 단계 텍스트 레이어, `SHT-01.cells.json`(셀→패널 ID) 출력. Pillow가 없으면 HTML 시트(`SHT-01.html`)로 대체하고 그 사실을 출력에 표기
+- `assemble_sheet.py --index index.csv --images DIR --out SHT-01.png [--cols 4 --rows 2] [--caption {id,time,dialogue,camera}] [--captions id,hold,aspect,scale] [--cell-aspect {3:2,9:16,1:1,16:9,auto}] [--cell-width 320] [--strict]` → 셀 순서 = 인덱스 패널 순서, 캡션은 조립 단계 텍스트 레이어, `SHT-01.cells.json`(셀→패널 ID + `source_px`·`display_px`·`scale`·`upscale_to_target_delivery`·`warnings`) 출력. `--strict`는 업스케일·표시 폭 경고가 있으면 시트를 남기지 않고 실패한다. Pillow가 없으면 HTML 시트(`SHT-01.html`)로 대체하고 그 사실을 출력에 표기
 
 ## Steps
 - [ ] **1. 실패 테스트** — `test_cell_order_matches_index`, `test_max_8_cells_paginates`(9패널 → SHT-01, SHT-02), `test_missing_image_marked_blocked`(셀에 `blocked` 표시, exit 0 + 경고), `test_html_fallback_without_pillow`

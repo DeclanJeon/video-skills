@@ -1,0 +1,53 @@
+card_id: GDC-length_class.micro_ep
+facet:
+  axis: length_class
+  value: micro_ep
+version: 1
+status: seed
+summary: 3분 이하 회차 — 사건 1개·감정 1단계·클리프행어
+emphasis:
+- story-writer
+- film-editor
+directives:
+- id: GDC-length_class.micro_ep.D01
+  dept: story-writer
+  phase: P1
+  key: structure.beat_density
+  strength: should
+  rule: 한 회에 사건 1개와 감정 1단계만 다룬다. 서브플롯을 넣지 않는다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+  value: 1event
+- id: GDC-length_class.micro_ep.D02
+  dept: story-writer
+  phase: P1
+  key: structure.cliffhanger_end
+  strength: must
+  rule: 매 회 마지막은 다음 회로 이어지는 미해결 질문이나 폭로로 끝낸다.
+  confidence: O
+  evidence:
+  - '나무위키 「숏폼 드라마」: 짧은 분량 안에 다음 회차 연속 재생을 유도하기 위해 매회 클리프행어로 끝난다(2026-12-01 열람)'
+  cliche_risk: high
+  variation_hint: 질문형·폭로형·시각형 클리프행어를 회차마다 번갈아 쓴다
+- id: GDC-length_class.micro_ep.D03
+  dept: story-writer
+  phase: P1
+  key: story.cast_size
+  strength: should
+  rule: 등장인물은 3~4명 이내로 제한한다(회차 길이상 인물 소개 비용을 줄인다).
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-length_class.micro_ep.D04
+  dept: film-editor
+  phase: P3
+  key: edit.avg_shot_len
+  strength: should
+  rule: 컷 전환이 빠른 편이 관행이다. 정서 정점 컷만 길게 쓴다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

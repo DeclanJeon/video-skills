@@ -1,0 +1,64 @@
+card_id: GDC-medium_family.comic
+facet:
+  axis: medium_family
+  value: comic
+version: 1
+status: seed
+summary: 만화·모션코믹 — 칸 단위 연출
+emphasis:
+- storyboard-artist
+- image-prompt-engineer
+- film-editor
+directives:
+- id: GDC-medium_family.comic.D01
+  dept: storyboard-artist
+  phase: P4
+  key: comic.panel_flow
+  strength: must
+  rule: 컷이 아니라 칸 단위로 설계하고 칸 사이 전환 유형(순간→순간, 동작→동작, 장면→장면)을 콘티에 기록한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: low
+  basis: production_necessity
+- id: GDC-medium_family.comic.D02
+  dept: storyboard-artist
+  phase: P4
+  key: comic.bubble
+  strength: should
+  rule: 대사는 말풍선으로 처리하고 얼굴·핵심 소품을 가리지 않는다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-medium_family.comic.D03
+  dept: film-editor
+  phase: P3
+  key: edit.cut_rhythm
+  strength: should
+  rule: 칸 전환은 영상 컷보다 느린 리듬(칸당 2~4초 [I])으로 읽히게 한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-medium_family.comic.D04
+  dept: image-prompt-engineer
+  phase: P5
+  key: prompt.style_lock
+  strength: must
+  rule: 칸 이미지마다 같은 선화·톤 규칙을 고정 문구로 반복한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+  basis: production_necessity
+- id: GDC-medium_family.comic.D05
+  dept: caption-direction
+  phase: P7
+  key: caption.bubble
+  strength: may
+  rule: 효과음 의성어는 글자 연출(크기·기울기)로 처리한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

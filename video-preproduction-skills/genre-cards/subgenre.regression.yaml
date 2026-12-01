@@ -1,0 +1,32 @@
+card_id: GDC-subgenre.regression
+facet:
+  axis: subgenre
+  value: regression
+version: 1
+status: seed
+summary: 회귀
+emphasis:
+- story-writer
+- film-editor
+directives:
+- id: GDC-subgenre.regression.D01
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 죽음·실패 직후 같은 장소에서 깨어나는 장면으로 회귀를 시각화한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-subgenre.regression.D02
+  dept: film-editor
+  phase: P3
+  key: edit.cut_rhythm
+  strength: should
+  rule: 회귀 전후를 같은 구도의 매치 컷으로 연결해 갈림을 보여 준다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+  variation_hint: 매치 대상을 소품·소리로 바꾼다

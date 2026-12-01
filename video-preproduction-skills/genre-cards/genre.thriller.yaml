@@ -1,0 +1,41 @@
+card_id: GDC-genre.thriller
+facet:
+  axis: genre
+  value: thriller
+version: 1
+status: seed
+summary: 스릴러 — 정보 비대칭
+emphasis:
+- story-writer
+- lighting-director
+directives:
+- id: GDC-genre.thriller.D01
+  dept: story-writer
+  phase: P1
+  key: story.reveal_timing
+  strength: should
+  rule: 관객이 인물보다 한 가지 더 알도록 정보 비대칭을 유지하고 공개는 마지막 비트로 미룬다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.thriller.D02
+  dept: lighting-director
+  phase: P3
+  key: light.base_key
+  strength: should
+  rule: 중간~저조도 키로 명암 대비를 쓰되 표정은 읽히게 한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.thriller.D03
+  dept: film-editor
+  phase: P3
+  key: edit.cut_rhythm
+  strength: should
+  rule: 긴장 구간은 컷 길이를 점차 줄여 가속한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

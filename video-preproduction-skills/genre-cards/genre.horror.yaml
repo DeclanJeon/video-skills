@@ -1,0 +1,73 @@
+card_id: GDC-genre.horror
+facet:
+  axis: genre
+  value: horror
+version: 1
+status: seed
+summary: 공포 — 저조도·소리·부분 노출
+emphasis:
+- lighting-director
+- sound-designer
+- cinematographer
+directives:
+- id: GDC-genre.horror.D01
+  dept: lighting-director
+  phase: P3
+  key: light.base_key
+  strength: should
+  rule: 저조도 키로 명암비를 높이고 광원은 동기화된 소스(촛불·창·손전등) 한두 개로 제한한다.
+  confidence: O
+  evidence:
+  - '코퍼스 웨이브 1: 호러 저조도 δ=+0.70, 하이키 δ=−0.72 (호러 11편 vs 나머지 34편, 4개 장르 보정 p<0.0125). 양성 대조 성격 — docs/research/2026-12-01-genre-corpus-wave1.md'
+  cliche_risk: medium
+- id: GDC-genre.horror.D02
+  dept: lighting-director
+  phase: P3
+  key: color.palette
+  strength: should
+  rule: 차가운 톤·낮은 채도를 기본으로 하고 포인트 컬러는 한 가지만 쓴다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.horror.D03
+  dept: cinematographer
+  phase: P3
+  key: camera.coverage
+  strength: should
+  rule: 인물이 없는 공간·사물 샷의 비율을 확보해 불안을 만든다.
+  confidence: O
+  evidence:
+  - '코퍼스 웨이브 1: 호러 인물 없음 샷 δ=+0.63 (보정 p=0.018, 4개 장르 기준 불통과)'
+  cliche_risk: medium
+- id: GDC-genre.horror.D04
+  dept: sound-designer
+  phase: P3
+  key: sound.silence
+  strength: should
+  rule: 충격음 전에 무음 구간을 3~6초 확보하고 충격음은 장면당 1회로 제한한다 [I].
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: high
+  variation_hint: 충격음 대신 소리의 부재(정적)로 놀람을 만든다
+- id: GDC-genre.horror.D05
+  dept: performance-director
+  phase: P3
+  key: performance.register
+  strength: should
+  rule: 비명보다 억눌린 호흡·시선 회피로 공포를 표현한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.horror.D06
+  dept: story-writer
+  phase: P1
+  key: story.reveal_timing
+  strength: should
+  rule: 괴이는 부분만 보여 주고 전체 노출은 마지막 비트로 미룬다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

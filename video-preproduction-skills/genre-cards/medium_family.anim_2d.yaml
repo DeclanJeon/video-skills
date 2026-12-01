@@ -1,0 +1,64 @@
+card_id: GDC-medium_family.anim_2d
+facet:
+  axis: medium_family
+  value: anim_2d
+version: 1
+status: seed
+summary: 2D 애니메이션 — 모델 시트와 작화 타이밍
+emphasis:
+- character-designer
+- performance-director
+- film-editor
+directives:
+- id: GDC-medium_family.anim_2d.D01
+  dept: character-designer
+  phase: P2
+  key: anim.model_sheet
+  strength: must
+  rule: 주요 캐릭터마다 턴어라운드(정면·측면·후면)와 표정 시트를 P2에서 먼저 확정하고 이후 모든 컷의 기준으로 잠근다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: low
+  basis: production_necessity
+- id: GDC-medium_family.anim_2d.D02
+  dept: image-prompt-engineer
+  phase: P5
+  key: prompt.style_lock
+  strength: must
+  rule: 모든 이미지·영상 프롬프트 앞에 스타일 줄(선화 굵기·채색 방식·질감)을 고정 문구로 반복한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: low
+  basis: production_necessity
+- id: GDC-medium_family.anim_2d.D03
+  dept: performance-director
+  phase: P3
+  key: anim.timing
+  strength: should
+  rule: 대사 컷은 한 동작을 2~3프레임 단위로 홀드하는 리미티드 타이밍을 기본으로 하고, 강조 동작에만 프레임을 늘린다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-medium_family.anim_2d.D04
+  dept: film-editor
+  phase: P3
+  key: anim.impact_frame
+  strength: may
+  rule: 충격 순간에 임팩트 프레임(1~2프레임의 단색·집중선)을 쓴다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-medium_family.anim_2d.D05
+  dept: cinematographer
+  phase: P3
+  key: camera.coverage
+  strength: should
+  rule: 카메라 이동은 패럴랙스(배경 레이어 속도차)로 표현해 평면감을 줄인다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

@@ -1,0 +1,103 @@
+card_id: GDC-seedpack.D_kr_makjang
+facet:
+  axis: culture_style
+  value: kr_makjang
+version: 1
+status: seed
+summary: 기존 규칙 팩 D_kr_makjang 이관
+emphasis:
+- cinematographer
+- performance-director
+- sound-designer
+- story-writer
+directives:
+- id: GDC-seedpack.D_kr_makjang.D01
+  dept: performance-director
+  phase: P3
+  key: performance.register
+  strength: should
+  rule: 과장된 리액션(물 뿌리기·뺨)
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_makjang 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_kr_makjang.D02
+  dept: performance-director
+  phase: P3
+  key: performance.register
+  strength: should
+  rule: 폭로형 대사
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_makjang 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_kr_makjang.D03
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 급격한 줌 인 + 효과음
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_makjang 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_kr_makjang.D04
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 3단 리액션 컷
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_makjang 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_kr_makjang.D05
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: 긴장 현악 스팅어
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_makjang 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_kr_makjang.D06
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 출생의 비밀
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_makjang 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_kr_makjang.D07
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 재벌가 갈등
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_makjang 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_kr_makjang.D08
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 복수
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_makjang 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_kr_makjang.D09
+  dept: performance-director
+  phase: P3
+  key: performance.intensity
+  strength: should
+  rule: 최상
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_makjang 승계(concept-rules.yaml)
+  cliche_risk: medium

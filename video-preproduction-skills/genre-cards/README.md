@@ -1,0 +1,16 @@
+# genre-cards — 장르별 연출 카드 (DES-20)
+
+장르·플랫폼·길이·매체·연대·문화권별 **부서 지시**. 한 카드 = 분류 값 1개(`facet`), 한 지시 = 부서·단계·`key` 1개.
+`scripts/gdk_query.py`가 장르 프로필(GPR)에서 부서별 지시 묶음(DIR)을 만들고, 감독이 콜시트에 핀으로 붙인다.
+
+## 근거 수준 (과장 금지)
+- `confidence: I` — 관행 기반(공개 연출 상식). **대부분이 여기에 속한다.** 영상 분석으로 검증한 것이 아니다.
+- `confidence: O` — 출처가 있는 관측·문서(코퍼스 분석 결과, 나무위키 서술, 기존 규칙 팩). `evidence`에 출처를 적는다.
+- `status: seed` — 기존 규칙 팩을 옮긴 것(`gdk_import_packs.py`). 문장은 원문 그대로다.
+- `must/never` — `confidence: O` 이거나 `basis`(platform_fact·production_necessity·inherited_pack)가 있어야 한다. 아니면 `should`로 쓴다.
+
+## 운영
+- 검증: `python3 scripts/gdk_build.py` (오류 0이어야 한다). 새 `key`는 `keys.yaml`에 먼저 등록한다.
+- 사용: `python3 scripts/gdk_query.py --request "틱톡 40초 호러 숏드라마" --all-depts`
+- 같은 입력이면 같은 DIR이 나온다. `kb_version`이 카드 내용을 핀한다.
+- 코퍼스 분석(웨이브 1)에서 확정된 새 연출 규칙은 **없다**. 호러 저조도 등 일부 관측만 `O`로 표기했고 `must`로 올리지 않았다.

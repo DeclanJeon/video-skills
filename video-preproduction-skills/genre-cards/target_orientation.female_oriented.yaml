@@ -1,0 +1,31 @@
+card_id: GDC-target_orientation.female_oriented
+facet:
+  axis: target_orientation
+  value: female_oriented
+version: 1
+status: seed
+summary: 여성향
+emphasis:
+- performance-director
+- story-writer
+directives:
+- id: GDC-target_orientation.female_oriented.D01
+  dept: performance-director
+  phase: P3
+  key: performance.reaction_hold
+  strength: should
+  rule: 관계·감정 클로즈업과 반응 컷 비중을 높인다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-target_orientation.female_oriented.D02
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 관계의 진전을 인물의 성취·성장과 연결한다(웹소설 여성향 문법).
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

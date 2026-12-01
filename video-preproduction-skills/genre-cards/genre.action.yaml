@@ -1,0 +1,52 @@
+card_id: GDC-genre.action
+facet:
+  axis: genre
+  value: action
+version: 1
+status: seed
+summary: 액션 — 공간 지리와 임팩트
+emphasis:
+- cinematographer
+- film-editor
+- sound-designer
+directives:
+- id: GDC-genre.action.D01
+  dept: cinematographer
+  phase: P3
+  key: camera.coverage
+  strength: should
+  rule: 와이드로 위치 관계를 먼저 확립하고 타이트로 들어간다. 180도 규칙으로 방향을 유지한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.action.D02
+  dept: film-editor
+  phase: P3
+  key: edit.avg_shot_len
+  strength: should
+  rule: 시퀀스 평균 컷을 줄이되 공간 지리가 무너지지 않게 정보 컷을 섞는다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.action.D03
+  dept: sound-designer
+  phase: P3
+  key: sound.sting
+  strength: should
+  rule: 타격·충돌 순간에 효과음과 컷을 동기화한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.action.D04
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: may
+  rule: 핸드헬드로 긴장을 높이되 핵심 타격 컷은 흔들림을 줄여 읽히게 한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

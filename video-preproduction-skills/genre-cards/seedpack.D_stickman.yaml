@@ -1,0 +1,53 @@
+card_id: GDC-seedpack.D_stickman
+facet:
+  axis: production_method
+  value: stickman_method
+version: 1
+status: seed
+summary: 기존 규칙 팩 D_stickman 이관
+emphasis:
+- cinematographer
+- costume-designer
+- performance-director
+- sound-designer
+directives:
+- id: GDC-seedpack.D_stickman.D01
+  dept: costume-designer
+  phase: P2
+  key: design.wardrobe
+  strength: should
+  rule: 소품은 실루엣으로 구분 가능한 단순 아이콘
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_stickman 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_stickman.D02
+  dept: performance-director
+  phase: P3
+  key: performance.register
+  strength: should
+  rule: 몸짓·자세로 감정 전달(얼굴 없음)
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_stickman 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_stickman.D03
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 정면 2D 평면 구도, 컷 대신 팝 전환
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_stickman 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_stickman.D04
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: 코믹 효과음 중심
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_stickman 승계(concept-rules.yaml)
+  cliche_risk: medium

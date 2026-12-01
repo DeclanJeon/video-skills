@@ -1,0 +1,42 @@
+card_id: GDC-seedpack.D_horror
+facet:
+  axis: genre
+  value: horror
+version: 1
+status: seed
+summary: 기존 규칙 팩 D_horror 이관
+emphasis:
+- cinematographer
+- lighting-director
+- sound-designer
+directives:
+- id: GDC-seedpack.D_horror.D01
+  dept: lighting-director
+  phase: P3
+  key: color.palette
+  strength: should
+  rule: 로우키, 차가운 그린/블루
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_horror 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_horror.D02
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 느린 푸시인, 프레임 가장자리 여백(무언가 나타날 공간)
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_horror 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_horror.D03
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: 저역 드론, 정적 후 스팅어
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_horror 승계(concept-rules.yaml)
+  cliche_risk: medium

@@ -1,0 +1,52 @@
+card_id: GDC-style_era.y1990s_kdrama_look
+facet:
+  axis: style_era
+  value: y1990s_kdrama_look
+version: 1
+status: seed
+summary: 90년대 한국 드라마 화면
+emphasis:
+- lighting-director
+- cinematographer
+- sound-designer
+directives:
+- id: GDC-style_era.y1990s_kdrama_look.D01
+  dept: lighting-director
+  phase: P3
+  key: color.palette
+  strength: should
+  rule: 따뜻한 황색 톤, 약한 할레이션, 필름 그레인 정도의 가벼운 VHS 질감 [I].
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-style_era.y1990s_kdrama_look.D02
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 줌 인/아웃으로 감정을 강조하고 디졸브 전환·느린 컷을 쓴다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-style_era.y1990s_kdrama_look.D03
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: 어쿠스틱 발라드·피아노 테마, 삐삐·공중전화 같은 시대 효과음.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-style_era.y1990s_kdrama_look.D04
+  dept: production-designer
+  phase: P2
+  key: design.forbidden
+  strength: never
+  rule: 스마트폰·무선 이어폰·LED 간판·QR코드 등 시대착오 소품을 화면에 넣지 않는다.
+  confidence: O
+  evidence:
+  - 기존 규칙 팩 D_kr_melo_1990s 승계
+  cliche_risk: medium

@@ -1,0 +1,63 @@
+card_id: GDC-seedpack.D_nordic_noir
+facet:
+  axis: culture_style
+  value: nordic_noir
+version: 1
+status: seed
+summary: 기존 규칙 팩 D_nordic_noir 이관
+emphasis:
+- cinematographer
+- lighting-director
+- sound-designer
+- story-writer
+directives:
+- id: GDC-seedpack.D_nordic_noir.D01
+  dept: lighting-director
+  phase: P3
+  key: color.palette
+  strength: should
+  rule: 저채도 청회색, 로우키
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_nordic_noir 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_nordic_noir.D02
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: 앰비언트 드론, 바람
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_nordic_noir 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_nordic_noir.D03
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 고정 와이드, 느린 컷
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_nordic_noir 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_nordic_noir.D04
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 숨겨진 과거
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_nordic_noir 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_nordic_noir.D05
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 공동체의 침묵
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_nordic_noir 승계(concept-rules.yaml)
+  cliche_risk: medium

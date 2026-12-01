@@ -1,0 +1,51 @@
+card_id: GDC-genre.romance
+facet:
+  axis: genre
+  value: romance
+version: 1
+status: seed
+summary: 로맨스 — 교차 클로즈업과 반응
+emphasis:
+- cinematographer
+- performance-director
+directives:
+- id: GDC-genre.romance.D01
+  dept: cinematographer
+  phase: P3
+  key: camera.coverage
+  strength: should
+  rule: 두 인물의 클로즈업과 어깨너머(OTS)를 교차해 감정을 쌓는다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.romance.D02
+  dept: performance-director
+  phase: P3
+  key: performance.reaction_hold
+  strength: should
+  rule: 대사 뒤 반응 컷을 1~2초 유지해 말하지 않은 감정을 읽히게 한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.romance.D03
+  dept: lighting-director
+  phase: P3
+  key: color.temp
+  strength: should
+  rule: 따뜻한 톤과 부드러운 대비를 기본으로 한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.romance.D04
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 접근→어긋남→접촉 순으로 감정 비트를 쌓고 첫 접촉은 시각적 인서트(손·시선)로 처리한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

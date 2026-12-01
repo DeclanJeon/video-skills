@@ -1,0 +1,64 @@
+card_id: GDC-platform.ig_reels
+facet:
+  axis: platform
+  value: ig_reels
+version: 1
+status: seed
+summary: 세로 숏폼 — 시각 완성도와 음악 리듬
+emphasis:
+- film-editor
+- sound-designer
+- cinematographer
+directives:
+- id: GDC-platform.ig_reels.D01
+  dept: story-writer
+  phase: P1
+  key: hook.first_second
+  strength: should
+  rule: 첫 2~3초 안에 시선을 붙잡는 시각 훅(인물·색·동작)을 둔다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: high
+  value: face_or_line
+- id: GDC-platform.ig_reels.D02
+  dept: cinematographer
+  phase: P3
+  key: camera.safe_area
+  strength: must
+  rule: 9:16 안전영역을 지켜 하단 캡션·상단 UI 영역을 피한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+  basis: platform_fact
+- id: GDC-platform.ig_reels.D03
+  dept: film-editor
+  phase: P3
+  key: edit.cut_rhythm
+  strength: should
+  rule: 음악 박자에 컷을 맞추는 편집을 기본으로 한다(박자 동기 편집은 포스트에서 음원 확정 후 [I]).
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-platform.ig_reels.D04
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: 음악이 장면 리듬을 이끄는 구성을 우선하고 대사는 자막으로 보강한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-platform.ig_reels.D05
+  dept: cinematographer
+  phase: P3
+  key: color.palette
+  strength: may
+  rule: 색 통일감(팔레트 2~3색)으로 피드 썸네일에서 눈에 띄게 한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

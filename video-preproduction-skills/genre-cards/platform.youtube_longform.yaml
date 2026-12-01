@@ -1,0 +1,62 @@
+card_id: GDC-platform.youtube_longform
+facet:
+  axis: platform
+  value: youtube_longform
+version: 1
+status: seed
+summary: 가로 롱폼 — 약속과 재훅, 유지율 구조
+emphasis:
+- story-writer
+- film-editor
+directives:
+- id: GDC-platform.youtube_longform.D01
+  dept: story-writer
+  phase: P1
+  key: hook.first_second
+  strength: should
+  rule: 첫 30초 안에 영상이 다룰 질문·갈등과 시청 이유를 제시한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+  value: promise
+- id: GDC-platform.youtube_longform.D02
+  dept: story-writer
+  phase: P1
+  key: structure.rehook
+  strength: should
+  rule: 2~3분 간격으로 새 질문·반전·감정 전환을 넣어 이탈 구간을 만들지 않는다 [I].
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-platform.youtube_longform.D03
+  dept: cinematographer
+  phase: P3
+  key: camera.coverage
+  strength: should
+  rule: 16:9 와이드 설정 샷으로 공간을 먼저 보여 준 뒤 타이트로 들어간다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-platform.youtube_longform.D04
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: 배경음악은 대사 아래로 깔고 장면 전환·정점에서만 올린다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-platform.youtube_longform.D05
+  dept: caption-direction
+  phase: P7
+  key: caption.density
+  strength: may
+  rule: 해외 시청을 고려해 이중 자막을 검토한다(대사 자막은 선택).
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

@@ -1,0 +1,200 @@
+card_id: GDC-seedpack.D_kr_melo_1990s
+facet:
+  axis: era
+  value: y1990s
+version: 1
+status: seed
+summary: 기존 규칙 팩 D_kr_melo_1990s 이관
+emphasis:
+- cinematographer
+- costume-designer
+- lighting-director
+- performance-director
+- production-designer
+- sound-designer
+- story-writer
+directives:
+- id: GDC-seedpack.D_kr_melo_1990s.D01
+  dept: costume-designer
+  phase: P2
+  key: design.wardrobe
+  strength: should
+  rule: 삐삐·공중전화·카세트 워크맨·필름 카메라
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_melo_1990s 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_kr_melo_1990s.D02
+  dept: costume-designer
+  phase: P2
+  key: design.wardrobe
+  strength: should
+  rule: 통 넓은 청바지, 니트 조끼, 헤어밴드
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_melo_1990s 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_kr_melo_1990s.D03
+  dept: costume-designer
+  phase: P2
+  key: design.wardrobe
+  strength: should
+  rule: 브라운관 TV, 다이얼 전화
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_melo_1990s 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_kr_melo_1990s.D04
+  dept: production-designer
+  phase: P2
+  key: design.forbidden
+  strength: never
+  rule: 스마트폰을(를) 화면·소품·대사에 넣지 않는다.
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_melo_1990s 승계(concept-rules.yaml)
+  cliche_risk: medium
+  basis: inherited_pack
+- id: GDC-seedpack.D_kr_melo_1990s.D05
+  dept: production-designer
+  phase: P2
+  key: design.forbidden
+  strength: never
+  rule: 무선 이어폰을(를) 화면·소품·대사에 넣지 않는다.
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_melo_1990s 승계(concept-rules.yaml)
+  cliche_risk: medium
+  basis: inherited_pack
+- id: GDC-seedpack.D_kr_melo_1990s.D06
+  dept: production-designer
+  phase: P2
+  key: design.forbidden
+  strength: never
+  rule: LED 간판을(를) 화면·소품·대사에 넣지 않는다.
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_melo_1990s 승계(concept-rules.yaml)
+  cliche_risk: medium
+  basis: inherited_pack
+- id: GDC-seedpack.D_kr_melo_1990s.D07
+  dept: production-designer
+  phase: P2
+  key: design.forbidden
+  strength: never
+  rule: QR코드을(를) 화면·소품·대사에 넣지 않는다.
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_melo_1990s 승계(concept-rules.yaml)
+  cliche_risk: medium
+  basis: inherited_pack
+- id: GDC-seedpack.D_kr_melo_1990s.D08
+  dept: performance-director
+  phase: P3
+  key: performance.register
+  strength: should
+  rule: 존댓말·반말 전환이 감정의 신호
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_melo_1990s 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_kr_melo_1990s.D09
+  dept: performance-director
+  phase: P3
+  key: performance.register
+  strength: should
+  rule: 직설적 고백보다 머뭇거림
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_melo_1990s 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_kr_melo_1990s.D10
+  dept: lighting-director
+  phase: P3
+  key: color.palette
+  strength: should
+  rule: 따뜻한 황색 톤, 약한 할레이션
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_melo_1990s 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_kr_melo_1990s.D11
+  dept: lighting-director
+  phase: P3
+  key: color.palette
+  strength: should
+  rule: 필름 그레인, 가벼운 VHS 노이즈
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_melo_1990s 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_kr_melo_1990s.D12
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: 어쿠스틱 발라드/피아노 테마
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_melo_1990s 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_kr_melo_1990s.D13
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: 삐삐 수신음, 동전 떨어지는 소리, 빗소리
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_melo_1990s 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_kr_melo_1990s.D14
+  dept: performance-director
+  phase: P3
+  key: performance.intensity
+  strength: should
+  rule: 중상 — 눈물은 참는 쪽
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_melo_1990s 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_kr_melo_1990s.D15
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 줌 인/아웃을 감정 강조에 사용
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_melo_1990s 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_kr_melo_1990s.D16
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 디졸브 전환, 느린 컷
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_melo_1990s 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_kr_melo_1990s.D17
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 엇갈림(연락이 닿지 않음)
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_melo_1990s 승계(concept-rules.yaml)
+  cliche_risk: medium
+- id: GDC-seedpack.D_kr_melo_1990s.D18
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 말하지 못한 진심
+  confidence: I
+  evidence:
+  - 기존 규칙 팩 D_kr_melo_1990s 승계(concept-rules.yaml)
+  cliche_risk: medium

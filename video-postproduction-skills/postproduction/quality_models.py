@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import Field
 
 from postproduction.common import Digest, Frozen, Nonempty, Pin, Positive, SourceRange
+from postproduction.finish_ops import OpResult
 from postproduction.intake_models import SourceRef
 from postproduction.loudness_models import LoudnessMeasurement
 
@@ -76,6 +77,7 @@ class QualitySubmission(Frozen):
     checks: tuple[SemanticCheck, ...]
     coverage: tuple[ReportedCoverage, ...]
     resolutions: tuple[ResolutionRecord, ...] = ()
+    finish_evidence: tuple[OpResult, ...] = ()
 
 
 class QualityGate(Frozen):

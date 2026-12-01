@@ -53,6 +53,14 @@ profile은 프로젝트가 정한 수치/허용치를 가진다. 모르는 규�
 
 master-only 계약과 editable-project 계약은 다르다. 편집 프로젝트에 필수 폰트/플러그인이 빠졌는데 영상만 재생된다고 전체 납품 PASS를 하지 않는다. 필수 납품물 변경은 새 승인이 필요하다. 이 패키지는 로컬 납품 패키지까지이며 외부 업로드·게시를 기본 제공/자동 실행하지 않는다.
 
+## 5-1. 실행 도구와 증거 (`postproduction/finish_ops.py`)
+
+`apply_lut`, `normalize_loudness`, `clean_dialogue`, `interpolate_fps`, `encode_delivery`는 입·출력 sha256, 명령 snapshot, 측정값을 가진 `OpResult`를 남긴다. 이는 `QualitySubmission.finish_evidence`(선택, 기본 빈 튜플)에 첨부하는 감사 증거이며 PG3/PG5 판정 자체를 바꾸지 않는다.
+
+정본 프로파일은 승인된 `edit_models.DeliveryProfile`이다. `07-delivery-profiles.md`의 `PROFILES`는 인코딩 레시피이고, `to_edit_profile(profile, fps=, channels=, tolerance_lu=)`로 *초안*만 만든다(fps·채널·허용오차는 사람이 정한다; 고정 크기 없는 프리셋은 거부). 최종 파일 검증은 기존 PG5(`verify_encoding`·`measure_loudness`)가 맡고, `has_faststart`만 별도 헬퍼다. 키프레임·비트레이트 상한은 측정하지 않으므로 unverified다. 시청·청취(PG4/PG6)는 대체하지 않는다.
+
+CLI: `postproduction.py finish <project.json> <spec.json> [--attach <submission.json>]`. 프로젝트 안에서 연산 1개를 실행해 `OpResult`를 출력하고, `--attach`면 해당 `QualitySubmission`의 `finish_evidence`에 추가한다(상태 ledger는 건드리지 않음). `measure_quality`(SSIM·PSNR, libvmaf가 있으면 VMAF)와 `min_ssim`/`min_psnr`/`min_vmaf` 임계값을 spec에 줄 수 있다. 요청한 VMAF를 측정하지 못하면 unverified이므로 실패로 처리한다. 레터박스·크롭된 출력은 원본과 직접 비교할 수 없다.
+
 ## 6. 진행률
 
 각 branch별 서로 다른 분모를 별도로 표시한다: 수령 필수 입력, 필수 사건/대사 보존, 승인된 편집 work order, 분야별 작업·검수, 조건부 fix 해소, 실제 렌더, 최종 전구간 QA, 필수 납품물. 작업 성공/렌더 프레임률을 품질 완료율과 합치지 않는다.

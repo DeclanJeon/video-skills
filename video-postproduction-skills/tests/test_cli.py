@@ -169,3 +169,19 @@ def test_cli_finish_export_otio_roundtrip_or_environment_error(tmp_path):
         assert json.loads(result.stdout)['measurements']['roundtrip_equal']==1.0
     else:
         assert result.returncode==1 and json.loads(result.stderr)['stage']=='environment'
+
+
+def test_cli_finish_conform_then_suggest_trims_proposals_only(tmp_path):
+    path=tmp_path/'project.json';path.write_text('{}')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=black:s=160x120:r=24:d=0.5','-f','lavfi','-i','testsrc2=s=160x120:r=24:d=1',
+                    '-filter_complex','[0][1]concat=n=2:v=1:a=0','-c:v','libx264','-pix_fmt','yuv420p',str(tmp_path/'raw.mp4')],check=True)
+    (tmp_path/'c.json').write_text(json.dumps({'op':'conform_clip','source':'raw.mp4','output':'c.mov','width':320,'height':240,'fps':24}))
+    result=call('finish',path,tmp_path/'c.json')
+    assert result.returncode==0,result.stderr
+    (tmp_path/'s.json').write_text(json.dumps({'op':'suggest_trims','source':'c.mov','output':'unused','fps':24}))
+    result=call('finish',path,tmp_path/'s.json')
+    assert result.returncode==0,result.stderr
+    data=json.loads(result.stdout)
+    assert data['adopted'] is False and any(p['kind']=='black' for p in data['proposals'])
+    result=call('finish',path,tmp_path/'s.json','--attach','qa.json')
+    assert result.returncode!=0 and 'Traceback' not in result.stderr

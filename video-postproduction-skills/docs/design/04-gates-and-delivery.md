@@ -61,6 +61,12 @@ master-only 계약과 editable-project 계약은 다르다. 편집 프로젝트�
 
 CLI: `postproduction.py finish <project.json> <spec.json> [--attach <submission.json>]`. 프로젝트 안에서 연산 1개를 실행해 `OpResult`를 출력하고, `--attach`면 해당 `QualitySubmission`의 `finish_evidence`에 추가한다(상태 ledger는 건드리지 않음). `measure_quality`(SSIM·PSNR, libvmaf가 있으면 VMAF)와 `min_ssim`/`min_psnr`/`min_vmaf` 임계값을 spec에 줄 수 있다. 요청한 VMAF를 측정하지 못하면 unverified이므로 실패로 처리한다. 레터박스·크롭된 출력은 원본과 직접 비교할 수 없다. VMAF 패스는 `POSTPRODUCTION_VMAF_FFMPEG`, 없으면 `~/.local/share/postproduction-ffmpeg/ffmpeg`(사용자 로컬 libvmaf 정적 빌드, johnvansickle git build, 같은 호스트 md5로 무결성만 확인), 없으면 기본 ffmpeg를 쓴다. 시스템 ffmpeg는 바꾸지 않는다.
 
+P2 연산(모두 `finish` spec으로 실행, `OpResult` 증거):
+- 음향: `dialogue_chain`(de-ess→하이패스·presence EQ→compressor→정적 게인→192 kHz 리미터, 샘플 길이 보존), `room_tone_fill`(사람이 승인한 무음 구간에만 룸톤을 루프·10 ms 경계 페이드로 깐다. 무음을 스스로 판정하지 않는다), `verify_stem_sum`(스템 합과 믹스의 잔차 ≤ −40 dB).
+- 픽처: `conform_clip`(이종 해상도·fps·SAR → 레터박스·정사각 픽셀·CFR·48k 스테레오. 오디오 없는 클립엔 무음 베드를 기록·추가), `retime_clip`(25–400 %, 슬로는 blend/mci 보간, 오디오는 피치 유지 atempo, 길이 1프레임 이내), `crossfade_join`(디졸브 overlap, `audio_lead_frames`로 J/L 컷, 5 ms 디클릭), `suggest_trims`(black·frozen·scene cut을 **제안만** 한다. `adopted: false`, `--attach` 불가).
+- 중간 파일은 `.mov`(PCM)를 쓰면 샘플 단위로 정확하다. `.mp4`(AAC)는 인코더 패딩이 생긴다.
+- 이 연산들은 클립 준비·대체 산출물을 만든다. 최종 master 채택은 native 조립과 PG 게이트를 거친다.
+
 `export_otio`: 컷 리스트 JSON(`name`, `fps`, `clips[name, media, media_frames, start_frame, frames]`)을 실제 OpenTimelineIO로 `.otio`에 쓰고 다시 읽어 완전히 일치해야 성공한다. 단일 비디오 트랙의 source range만 다루며 이펙트·오디오·마커는 없다. 패키지가 Python 3.14라 OTIO wheel이 없으므로 별도 인터프리터(기본 `~/.local/share/postproduction-otio/bin/python`, `POSTPRODUCTION_OTIO_PYTHON`으로 변경)에서 `scripts/otio_bridge.py`를 실행한다. 없으면 environment 오류다.
 
 ## 6. 진행률

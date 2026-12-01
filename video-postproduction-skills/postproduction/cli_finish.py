@@ -14,14 +14,17 @@ from postproduction.common import Frozen, Nonempty, Pin
 from postproduction.errors import ContractError
 from postproduction.files import confined_path
 from postproduction.finish_ops import (
-    PROFILES, OpResult, apply_lut, clean_dialogue, encode_delivery, export_otio, interpolate_fps, measure_quality,
+    PROFILES, OpResult, TrimReport, apply_lut, clean_dialogue, conform_clip, crossfade_join, dialogue_chain,
+    encode_delivery, export_otio, retime_clip, room_tone_fill, suggest_trims, verify_stem_sum, interpolate_fps, measure_quality,
     normalize_loudness, verify_quality,
 )
 from postproduction.quality_models import QualitySubmission
 
 
 class FinishSpec(Frozen):
-    op: Literal["apply_lut", "normalize_loudness", "clean_dialogue", "interpolate_fps", "encode_delivery", "measure_quality", "export_otio"]
+    op: Literal["apply_lut", "normalize_loudness", "clean_dialogue", "interpolate_fps", "encode_delivery", "measure_quality", "export_otio",
+                "dialogue_chain", "room_tone_fill", "verify_stem_sum", "conform_clip", "retime_clip",
+                "crossfade_join", "suggest_trims"]
     source: Nonempty
     output: Nonempty
     lut: Nonempty | None = None
@@ -32,6 +35,16 @@ class FinishSpec(Frozen):
     min_ssim: float | None = None
     min_psnr: float | None = None
     min_vmaf: float | None = None
+    tone: Nonempty | None = None
+    gaps: tuple[tuple[float, float], ...] = ()
+    stems: tuple[Nonempty, ...] = ()
+    second: Nonempty | None = None
+    width: int | None = None
+    height: int | None = None
+    speed_percent: float | None = None
+    interpolation: Literal["blend", "mci", "none"] = "blend"
+    overlap_frames: int = 0
+    audio_lead_frames: int = 0
 
 
 def _run_op(root: Path, value: FinishSpec) -> OpResult:
@@ -44,6 +57,8 @@ def _run_op(root: Path, value: FinishSpec) -> OpResult:
         if not floors:
             return result
         return result.model_copy(update={"measurements": {**result.measurements, **floors, "verified": 1.0}})
+    if value.op == "verify_stem_sum":  # output names the existing mix under test
+        return verify_stem_sum(tuple(confined_path(root, s) for s in value.stems), dst)
     if dst.exists():
         raise ContractError("output", "refusing to overwrite an existing file; choose a new output path")
     if not dst.parent.is_dir():
@@ -63,6 +78,28 @@ def _run_op(root: Path, value: FinishSpec) -> OpResult:
             return interpolate_fps(src, dst, fps=value.fps)
         case "export_otio":
             return export_otio(src, dst)
+        case "dialogue_chain":
+            return dialogue_chain(src, dst, target_lufs=value.target_lufs, true_peak=value.true_peak)
+        case "room_tone_fill":
+            if value.tone is None:
+                raise ContractError("spec", "room_tone_fill requires tone and gaps")
+            return room_tone_fill(src, confined_path(root, value.tone), dst, gaps=value.gaps)
+        case "conform_clip":
+            if value.width is None or value.height is None or value.fps is None:
+                raise ContractError("spec", "conform_clip requires width, height and fps")
+            return conform_clip(src, dst, width=value.width, height=value.height, fps=value.fps)
+        case "retime_clip":
+            if value.speed_percent is None or value.fps is None:
+                raise ContractError("spec", "retime_clip requires speed_percent and fps")
+            return retime_clip(src, dst, speed_percent=value.speed_percent, fps=value.fps,
+                               interpolation=value.interpolation)
+        case "crossfade_join":
+            if value.second is None or value.fps is None:
+                raise ContractError("spec", "crossfade_join requires second and fps")
+            return crossfade_join(src, confined_path(root, value.second), dst, overlap_frames=value.overlap_frames,
+                                  fps=value.fps, audio_lead_frames=value.audio_lead_frames)
+        case "suggest_trims":
+            raise ContractError("spec", "suggest_trims returns proposals, not an OpResult")
         case "encode_delivery":
             profile = PROFILES.get(value.profile or "")
             if profile is None:
@@ -82,7 +119,14 @@ def _attach(root: Path, submission: Path, result: OpResult) -> None:
 def finish(project: Path, spec: Path,
            attach: Annotated[Path | None, typer.Option(help="QualitySubmission JSON (project-relative) to append the evidence to")] = None) -> None:
     root = project.absolute().parent
-    result = _run_op(root, input_model(spec, root, FinishSpec))
+    value = input_model(spec, root, FinishSpec)
+    if value.op == "suggest_trims":
+        if attach is not None or value.fps is None:
+            raise ContractError("spec", "suggest_trims needs fps and returns proposals only (no --attach)")
+        report: TrimReport = suggest_trims(confined_path(root, value.source), fps=value.fps)
+        emit(report)
+        return
+    result = _run_op(root, value)
     if attach is not None:
         _attach(root, attach, result)
     emit(result)

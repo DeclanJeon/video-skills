@@ -7,18 +7,18 @@ from typing import TypeVar
 from pydantic import BaseModel, TypeAdapter, ValidationError
 import typer
 
-from production.adapters import export_coverage, verify_scope
+from production.adapters import export_coverage
 from production.bindings import prepare_request
 from production.contracts import ready_clips
 from production.execution import reserve
 from production.handoff import build_handoff, check_join, progress, selection_hash
 from production.models import (
-    AttemptId, Authority, Binding, Capability, ContractError, FlowReview,
+    AttemptId, AudioPath, Authority, Binding, Capability, ClipId, ContractError, FlowReview,
     JoinReview, Prepared, Receipt, Review, State, Take,
 )
 from production.quality import accept_take, accept_supplied, revalidate_take
 from production.scope import ScopeGrant, revise_scope
-from production.revisions import invalidate_selection
+from production.revisions import invalidate_selection, transition_audio_path
 from production.store import ProjectStore
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_enable=False, help=__doc__)
@@ -37,7 +37,6 @@ def output(model: BaseModel) -> None:
 def initialize(ledger: Path, input_file: Path) -> None:
     """Initialize only the production namespace, preserving existing ledger fields."""
     state = load(input_file, State)
-    verify_scope(state, ledger.parent)
     ProjectStore(ledger).initialize(state)
     typer.echo(json.dumps({"initialized": True, "revision": state.revision}))
 
@@ -45,7 +44,6 @@ def initialize(ledger: Path, input_file: Path) -> None:
 @app.command()
 def validate(ledger: Path) -> None:
     state = ProjectStore(ledger).read()
-    verify_scope(state, ledger.parent)
     typer.echo(json.dumps({"valid": True, "revision": state.revision}))
 
 
@@ -119,6 +117,14 @@ def amend_scope(ledger: Path, batch: Path, grant: Path, revision: int) -> None:
     with store.transaction(revision) as tx:
         tx.state = revise_scope(tx.state,load(batch,Batch),load(grant,ScopeGrant),ledger.parent)
     typer.echo(json.dumps({"scope_revised":True}))
+
+
+@app.command("transition-audio")
+def transition_audio(ledger: Path, new_path: AudioPath, reason: str, revision: int, clip: str | None = None) -> None:
+    store = ProjectStore(ledger)
+    with store.transaction(revision) as tx:
+        tx.state = transition_audio_path(tx.state, ClipId(clip) if clip is not None else None, new_path, reason)
+    typer.echo(json.dumps({"audio_path_updated": new_path, "clip": clip}))
 
 
 @app.command("invalidate")

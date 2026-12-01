@@ -86,22 +86,8 @@ def make_motion_filter(camera: str, transition_out: str, frames: int, ink_contra
 
 
 def make_audio_filter(sfx: str, ambience: str, dur: float) -> str:
-    s = f"{sfx} {ambience}".lower()
-    if "none-hold" in s or ("hold" in s and "silence" in s):
-        return f"anullsrc=r=48000:cl=stereo:d={dur}"
-    if "breach" in s or "impact" in s:
-        return f"anoisesrc=d={dur}:c=brown:r=48000,lowpass=f=280,afade=t=out:st=0.04:d={max(0.1, dur-0.04):.3f},volume=0.75"
-    if "electric" in s:
-        return f"anoisesrc=d={dur}:c=white:r=48000,highpass=f=1800,lowpass=f=5000,volume=0.14"
-    if "power-down" in s:
-        return f"anoisesrc=d={dur}:c=brown:r=48000,lowpass=f=220,afade=t=out:st=0.05:d=0.35,volume=0.28"
-    if "inhale" in s or "sting" in s:
-        return f"anoisesrc=d={dur}:c=pink:r=48000,bandpass=f=900:w=400,afade=t=in:st=0:d=0.08,afade=t=out:st=0.15:d={max(0.1, dur-0.15):.3f},volume=0.22"
-    if "sunlit" in s or "warm" in s:
-        return f"anoisesrc=d={dur}:c=pink:r=48000,bandpass=f=450:w=300,volume=0.07"
-    if "corridor" in s or "hum" in s:
-        return f"anoisesrc=d={dur}:c=brown:r=48000,lowpass=f=170,volume=0.18"
-    return f"anoisesrc=d={dur}:c=brown:r=48000,lowpass=f=140,volume=0.05"
+    """무성 애니매틱용 무음 트랙을 생성한다(실제 AMB/SFX 믹싱은 포스트프로덕션 전담)."""
+    return f"anullsrc=r=48000:cl=stereo:d={dur}"
 
 
 def build_animatic(project_dir: Path, out_name: str, ink_contrast: bool, aspect: str | None = None) -> Path:

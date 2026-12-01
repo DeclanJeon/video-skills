@@ -2,12 +2,12 @@
 
 - **대상 저장소:** `/home/declan/orca/workspaces/video-skills/t11-tech` (branch `DeclanJeon/t11-tech`, base `5b0c88b`)
 - **원본 저장소 (읽기 전용):** `/home/declan/Documents/Projects/Products/04_Skills/Skills-and-Automation/contents-production-skills` (`HEAD` = `fcb657ed602d1c2687640d6e9c2e77369219d4da`)
-- **검증 로그 파일:**
-  - [t11-preproduction-tests.txt](t11-preproduction-tests.txt)
-  - [t11-production-tests.txt](t11-production-tests.txt)
-  - [t11-postproduction-tests.txt](t11-postproduction-tests.txt)
-  - [t11-routing-boundary.txt](t11-routing-boundary.txt)
-  - [t11-source-integrity.txt](t11-source-integrity.txt)
+- **검증 로그 파일 (과거 로그 파일은 정리됨, 현행 테스트는 각 패키지 `pytest`로 재실행):**
+  - `t11-preproduction-tests.txt`
+  - `t11-production-tests.txt`
+  - `t11-postproduction-tests.txt`
+  - `t11-routing-boundary.txt`
+  - `t11-source-integrity.txt`
 
 ---
 

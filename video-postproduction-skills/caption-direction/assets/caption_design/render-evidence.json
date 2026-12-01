@@ -2,8 +2,8 @@
   "renderers": [
     {
       "renderer": "ass",
-      "fingerprint": "63738eec822dac6e6c7536c0b20a9eadfa4a49fd4851d340eab1a5766ce13848",
-      "runtime_signature": "5a48c55cd68f3dda7112d18312f971ae0315c00f79c4db541f9b80080733448512.1.1|2.5.4|2.14.13.14.4",
+      "fingerprint": "102ba1e8c65f14b9575c87e8685fdb9e31e867c4b115ce8ab8a5cb58a99eecc3",
+      "runtime_signature": "0c703cfe7f52c5993ab8f027bef604474a2aae6a9bf58cd4be088fa2f732b0c612.1.1|2.5.4|2.14.13.14.4",
       "recipes": [
         "fade",
         "slide",
@@ -15,13 +15,13 @@
         "blur_focus"
       ],
       "evidence_refs": [
-        "04_검증/caption-motion-expansion/outputs/run-004/results.json"
+        "assets/tests/test_motion_ass.py::test_actual_ass_motion_matrix"
       ]
     },
     {
       "renderer": "effectcraft",
-      "fingerprint": "07a8d9aa3b630dd8ca7e6cfa858fb1d5272c570c6da090858e617bb6c521c1b3",
-      "runtime_signature": "e4a9fdca00860b3b781152e53e26edf37d3e6756f17ee9e15619190492a08b9112.1.1|2.5.4|2.14.13.14.4",
+      "fingerprint": "f97fdbefed010248017ab8b20ef0c37ed30b2baa55ea7da1a44e6c5658330f48",
+      "runtime_signature": "800fe9f639d79ff73918c332c86b1ff90a74e3a6ed260b04753397c3e7ee079712.1.1|2.5.4|2.14.13.14.4",
       "recipes": [
         "fade",
         "slide",
@@ -33,7 +33,7 @@
         "blur_focus"
       ],
       "evidence_refs": [
-        "04_검증/caption-motion-expansion/outputs/run-004/results.json"
+        "assets/tests/test_motion_native.py::test_actual_native_motion_matrix"
       ]
     }
   ]

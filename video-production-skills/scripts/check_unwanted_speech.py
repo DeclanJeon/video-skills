@@ -23,7 +23,7 @@ MAX_EXTRA_WORDS = 2
 
 
 def words(text: str) -> list[str]:
-    return re.sub(r"[^a-z0-9' ]", " ", text.lower()).split()
+    return re.findall(r"[^\W_']+(?:'[^\W_']+)?", text.lower())
 
 
 def judge(expected: list[str], heard: str, *, min_ratio: float = MIN_RATIO, max_extra: int = MAX_EXTRA_WORDS) -> dict:
@@ -85,7 +85,7 @@ def main(argv: list[str] | None = None) -> int:
         if heard is None:
             print(json.dumps({"verdict": "UNVERIFIED", "reasons": ["no speech recognizer (whisper) installed"]}))
             return 3
-    result = judge(args.expect, heard)
+    result = judge(args.expect, heard, max_extra=0 if args.silent else MAX_EXTRA_WORDS)
     result["heard"] = heard
     print(json.dumps(result, ensure_ascii=False))
     return 1 if result["verdict"] != "PASS" else 0

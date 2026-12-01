@@ -84,14 +84,18 @@ def query(gpr: dict, dept: str, cards: list[dict] | None = None, budget: int = 1
         ds.sort(key=lambda d: (d["layer"], gb.STRENGTH[d["strength"]], gb.CONF[d["confidence"]], d["id"]))
         hard = [d for d in ds if d["strength"] in HARD]
         soft = [d for d in ds if d["strength"] not in HARD]
-        # 약한 지시(should/may/avoid): 같은 key는 가장 강한 층만 남긴다. 같은 층끼리는 장르 혼합으로 보고 모두 남긴다.
+        # 약한 지시(should/may/avoid): 같은 key는 가장 강한 층만 남긴다. 같은 층끼리는 장르 혼합으로 보고 모두 남기되,
+        # 동일 패싯에 큐레이션 카드와 seedpack 이관 카드가 겹치면 큐레이션 카드를 우선해 중복 발행을 막는다.
         if soft:
             top = soft[0]["layer"]
+            curated_facets = {d["facet"] for d in soft if d["layer"] == top and not d["card"].startswith("GDC-seedpack.")}
             for d in soft:
-                if d["layer"] == top:
-                    selected.append(d)
-                else:
+                if d["layer"] != top:
                     suppressed.append({"id": d["id"], "key": key, "reason": f"층 우선순위: {soft[0]['facet']}(층{top}) > {d['facet']}(층{d['layer']})"})
+                elif d["card"].startswith("GDC-seedpack.") and d["facet"] in curated_facets:
+                    suppressed.append({"id": d["id"], "key": key, "reason": f"동일 패싯 큐레이션 카드 우선: {d['facet']}"})
+                else:
+                    selected.append(d)
         # 강한 지시(must/never)는 억제하지 않는다. 서로 다른 value를 요구할 때만 해소한다:
         #   다른 층 → 강한 층이 이기고 약한 층은 억제 / 같은 층 → 충돌로 보고(감독 RUL)
         valued = [d for d in hard if d.get("value") is not None]
@@ -123,7 +127,6 @@ def query(gpr: dict, dept: str, cards: list[dict] | None = None, budget: int = 1
             truncated.append(d["id"]); continue
         packed.append(d); used += tokens(d); area_n[a] = area_n.get(a, 0) + 1
     overflow = sum(tokens(d) for d in hard) > eff_budget
-    present = {f for f in fs}
     have_cards = {(c["facet"]["axis"], c["facet"]["value"]) for c in cards}
     gaps = [f"{a}:{v}" for a, v in fs if a in GAP_AXES and (a, v) not in have_cards]
     def out(d):

@@ -344,7 +344,7 @@ def test_e2e_scenario_1_native_dialogue_sfx_and_post_bgm_cuesheet(tmp_path: Path
         "format": "post-sound/1", "sample_rate": 48000, "channels": 2, "sample_count": 96000,
         "picture": vid_pin.model_dump(), "picture_fps": {"num": 24, "den": 1}, "allow_picture_audio": True,
         "cues": [
-            {"id": "DX1", "stem_id": "dx-c1", "at_sample": 0, "gain_db": 0, "bus": "DX"},
+            {"id": "DX1", "stem_id": "dx-c1", "at_sample": 0, "length_samples": 96000, "gain_db": 0, "bus": "DX"},
             {"id": "BGM1", "stem_id": "bgm-main", "at_sample": 0, "gain_db": -6, "bus": "MX",
              "source_in_sample": 0, "length_samples": 96000, "fade_in_samples": 4800, "fade_out_samples": 4800,
              "gain_envelope": [{"at_sample": 0, "gain_db": -6.0}, {"at_sample": 48000, "gain_db": -16.0}]},
@@ -430,9 +430,9 @@ def test_e2e_scenario_2_hybrid_cut_level_mixed_voiced_silent_and_offscreen(tmp_p
     pr = _pin_bytes(tmp_path, "p.txt", "mixed")
     reqs = (Requirement(id="R1", shot="S1", panels=("P1",), modality="audio", locator="b#1"), Requirement(id="R2", shot="S2", panels=("P2",), modality="video", locator="b#2"))
     c1 = Clip(id=ClipId("C1"), shots=("S1",), requirements=("R1",), duration_s=2.0, prompt=pr, audio_path="hybrid", hybrid_strategy="cut_level", cut_audio_path="native", has_speech=True)
-    c2 = Clip(id=ClipId("C2"), shots=("S2",), requirements=("R2",), duration_s=2.0, prompt=pr, audio_path="hybrid", hybrid_strategy="cut_level", cut_audio_path="silent", has_speech=False)
+    c2 = Clip(id=ClipId("C2"), shots=("S2",), requirements=("R2",), duration_s=2.0, prompt=pr, audio_path="hybrid", hybrid_strategy="cut_level", cut_audio_path="silent", silent_basis="scripted_silence", has_speech=False)
     cov_pin = _pin_json(tmp_path, "cov.json", {"requirements": [r.model_dump() for r in reqs]})
-    batch = Batch(id="B2", scope_revision="s1", coverage=reqs, clips=(c1, c2), edit_order=(ClipId("C1"), ClipId("C2")), joins=(JoinPlan(id="J1", before=ClipId("C1"), after=ClipId("C2"), relation="cut", reveal_order=("R1", "R2"), locator="b#j"),))
+    batch = Batch(id="B2", scope_revision="s1", coverage=reqs, clips=(c1, c2), edit_order=(ClipId("C1"), ClipId("C2")), joins=(JoinPlan(id="J1", before=ClipId("C1"), after=ClipId("C2"), relation="cross_cut", reveal_order=("R1", "R2"), locator="b#j"),))
     state = State(batch=batch, approved_coverage=reqs, coverage_source=cov_pin)
     ev = _pin_bytes(tmp_path, "ev.txt", "reuse")
     sr = SourceRange(start=0, end=48)

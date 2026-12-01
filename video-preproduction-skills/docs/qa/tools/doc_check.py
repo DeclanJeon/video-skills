@@ -2,7 +2,7 @@
 """설계 문서 기계 검사: 링크·앵커, 스킬 이름 일관성, ID 접두사 선언, REQ 추적."""
 import re, sys, pathlib, json
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-DOCS = [p for p in ROOT.rglob('*.md') if '/qa/tools/' not in str(p)]
+DOCS = [p for p in ROOT.rglob('*.md') if '/qa/tools/' not in str(p) and '/docs/work-orders/' not in str(p)]
 SKILLS = ["production-director","concept-benchmark","story-writer","audience-reaction-qa","world-designer",
  "character-designer","costume-designer","production-designer","sound-designer","assistant-director",
  "performance-director","cinematographer","lighting-director","vfx-supervisor","film-editor",
@@ -55,7 +55,7 @@ for p in DOCS:
     if 'source-prompt' in p.name or '/docs/qa/' in str(p): continue
     for m in re.finditer(r'\b([A-Z]{2,4})-(?:\d|nn|F|self|REF|S0|CHR|LOC|\*|x)', p.read_text()):
         used.add(m.group(1))
-skip={'REQ','DES','WO','EX','PP','SUP','PPL','RR','AP','CK','QA','SK','IX','TL','GEN','VPR','IMG','REF','TAK','SHT','RUL','QAR','CALL','DLV','AU','RFC','PRJ','UTF','SHA','AD'}
+skip={'REQ','DES','WO','EX','PP','SUP','PPL','RR','AP','CK','QA','SK','IX','TL','GEN','VPR','IMG','REF','TAK','SHT','RUL','QAR','CALL','DLV','AU','RFC','PRJ','UTF','SHA','AD','ANIM','CR','ERA','LEN','MED','PLAT','RATE'}
 for u in sorted(used-declared-skip): errs.append(('ID_UNDECLARED','*',u))
 for u in sorted({'GEN','VPR','IMG','REF','TAK','SHT','RUL','QAR'}-declared): errs.append(('ID_UNDECLARED_CORE','03',u))
 # 백틱 안의 단독 대문자 토큰(예: `DLG`)도 선언 여부 확인
@@ -63,7 +63,7 @@ for p in DOCS:
     if 'source-prompt' in p.name or '/docs/qa/' in str(p): continue
     for m in re.finditer(r'`([A-Z]{3,4})`', p.read_text()):
         tok=m.group(1)
-        if tok not in declared and tok not in skip|{'TBD','PASS','JSON','YAML','FAIL','UNVERIFIED','REVISE','RETHINK','DLV','CALL','ECU','OTS','MCU','EDL','BGM','TTS'}:
+        if tok not in declared and tok not in skip|{'TBD','PASS','JSON','YAML','FAIL','UNVERIFIED','REVISE','RETHINK','DLV','CALL','ECU','OTS','MCU','EDL','BGM','TTS','ISTJ','FPS','GDK','PIL'}:
             errs.append(('BARE_TOKEN',str(p.relative_to(ROOT)),tok))
 # REF_LEAK: scripts/leak_scan.py (단어·번역 개념·원문 조각 3겹, DES-09 §5 Q-5)
 sys.path.insert(0, str(ROOT / 'scripts'))

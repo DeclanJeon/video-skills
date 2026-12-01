@@ -7,6 +7,7 @@ import hashlib
 import os
 from pathlib import Path
 import re
+import struct
 import subprocess
 
 from typing import Annotated, Self
@@ -235,20 +236,44 @@ def encode_delivery(src: Path, dst: Path, profile: DeliveryProfile, *, ffmpeg: s
     cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), *vf, *video, *audio, *tail, str(dst)]
     _ = _run(cmd)
     width, height = _probe_size(dst)
-    measured = {"faststart": 1.0 if profile.faststart else 0.0, "width": width, "height": height,
+    measured = {"faststart": 1.0 if has_faststart(dst) else 0.0, "width": width, "height": height,
                 "video_kbps": measure_video_kbps(dst)}
     if profile.keyframe_seconds is not None:
         measured["keyframe_seconds"] = profile.keyframe_seconds
         measured["max_keyframe_interval"] = measure_keyframes(dst)
-    return _result("encode_delivery", src, dst, cmd, measured)
+    result = _result("encode_delivery", src, dst, cmd, measured)
+    if profile.keyframe_seconds is not None:
+        verify_keyframes(result, profile.keyframe_seconds)
+    return result
 
 
 def has_faststart(path: Path) -> bool:
-    """True when the moov atom precedes mdat, so the file streams before fully downloading."""
+    """True when the top-level ISO BMFF moov box precedes mdat (O(1) streaming header walk)."""
     _require_file(path)
-    head = path.read_bytes()
-    moov, mdat = head.find(b"moov"), head.find(b"mdat")
-    return moov != -1 and (mdat == -1 or moov < mdat)
+    file_size = path.stat().st_size
+    with path.open("rb") as f:
+        pos = 0
+        while pos + 8 <= file_size:
+            _ = f.seek(pos)
+            header = f.read(8)
+            if len(header) < 8:
+                break
+            size, box_type = struct.unpack(">I4s", header)
+            if box_type == b"moov":
+                return True
+            if box_type == b"mdat":
+                return False
+            if size == 1:
+                ext = f.read(8)
+                if len(ext) < 8:
+                    break
+                size = struct.unpack(">Q", ext)[0]
+            elif size == 0:
+                break
+            if size < 8:
+                break
+            pos += size
+    return False
 
 
 _CONTAINERS = {"libx264": "mp4", "prores_ks": "mov"}

@@ -1,7 +1,7 @@
 """Bridge approved postproduction CaptionCue records into caption_design without altering text."""
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from .events import Reveal, TextEvent
 from .models import AnalysisReport, DesignRequest, FPS, FontRef
@@ -9,6 +9,9 @@ from .profiles import CaptionStyleProfile
 from .values import InputError, RecipeId
 
 
+def audio_mode_for_speech(has_speech: bool) -> Literal["vo", "silent"]:
+    """Map pipeline-agnostic speech presence to caption-direction audio_mode."""
+    return "vo" if has_speech else "silent"
 def cues_to_events(
     cues: list[dict[str, Any]],
     *,
@@ -79,8 +82,10 @@ def cues_to_design_request(
     height: int | None = None,
     renderer: str = "ass",
     recipe: RecipeId = "fade",
+    has_speech: bool | None = None,
 ) -> DesignRequest:
     """Create a caption_design DesignRequest from approved postproduction CaptionCues."""
+    _ = None if has_speech is None else audio_mode_for_speech(has_speech)
     w, h = width or profile.canvas[0], height or profile.canvas[1]
     events = cues_to_events(cues, recipe=recipe)
     report = AnalysisReport(
@@ -104,6 +109,7 @@ def cues_to_quick_pages(
     *,
     fps: FPS,
     profile: CaptionStyleProfile,
+    has_speech: bool | None = None,
 ) -> dict[str, Any]:
     """Convert approved CaptionCues to quick cues.json format for build_ass / render_caption_pngs."""
     pages = []
@@ -117,7 +123,7 @@ def cues_to_quick_pages(
             "speaker": cue.get("speaker"),
             "kind": cue.get("kind", "dialogue"),
         })
-    return {
+    out: dict[str, Any] = {
         "profile": profile.name,
         "pages": pages,
         "style": {
@@ -126,3 +132,7 @@ def cues_to_quick_pages(
             "accent": profile.palette.accent,
         },
     }
+    if has_speech is not None:
+        out["has_speech"] = has_speech
+        out["audio_mode"] = audio_mode_for_speech(has_speech)
+    return out

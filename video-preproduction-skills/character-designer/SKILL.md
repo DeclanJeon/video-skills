@@ -22,6 +22,8 @@ disable-model-invocation: true
 3. persona에는 욕망·회피·결정 규칙, voice-identity에는 음역·질감, expression-habits에는 관찰 가능한 습관을 쓴다. 7뷰의 불변 요소를 적는다.
    - **조건부 행동 렌즈 (선택):** `typology_mode`가 명시되거나 새 허구 인물의 페르소나 설계에 해당 렌즈가 위임된 경우에만 조건부로 읽는다(`mbti`/`both` → [MBTI 행동 렌즈](references/mbti-lens.md), `enneagram`/`both` → [에니어그램 행동 렌즈](references/enneagram-lens.md)). 미지정 또는 `none`이면 생략한다. 성격 라벨이나 심리 진단이 아니라 **압박 상황에서의 선택·관찰 가능한 행동·예외 조건**을 구체화하는 데만 쓰며, 외형(`#anchor`)이나 음역·음색(`#voice-identity`)으로 매핑하거나 실존 인물·미위임 기존 인물을 유형화하지 않는다. `SCR`의 승인된 행동과 충돌하면 행동이 우선한다.
 
+`#voice-identity`는 음역·질감까지만 적고, 보이스 바이블(속도·말버릇·감정 폭·금지)은 sound-designer의 [보이스 디자인](../sound-designer/references/voice-design.md)이 이를 읽어 `VOC-nn`에 구체화한다.
+
 ## 산출물
 
 양식: [CHR](assets/CHR-template.md).
@@ -36,8 +38,8 @@ CHR 바이블과 뷰 가이드. [부서와 산출물 정본](../docs/design/02-c
 
 뷰·씬마다 정체성 기준이 동일하며 패션·광원 지시가 anchor를 덮지 않는지 확인한다. 선택적 행동 렌즈를 사용한 경우 유형 라벨만 남기지 않고 압박 시 관찰 가능한 행동·예외 조건으로 풀었으며 `#anchor`/`#voice-identity`로 매핑하지 않았는지 확인한다.
 
-## 납품
-
 DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `genre_conformance.deviated`에 id와 사유를 적었는가?
+
+## 납품
 
 [납품 패킷](../production-director/assets/DLV-template.yaml)으로 입력 핀, 산출물, 점검, 미확인 사항을 감독에게 반환한다. 원장을 직접 쓰지 않는다.

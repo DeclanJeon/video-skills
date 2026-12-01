@@ -16,7 +16,7 @@ import taxonomy_v2 as tv  # noqa: E402
 
 CARDS = Path(__file__).resolve().parent.parent / "genre-cards"
 MANIFEST = Path(__file__).resolve().parent.parent / "manifest.json"
-EXTRA_DEPTS = {"caption-direction", "picture-editor"}               # 포스트 부서
+EXTRA_DEPTS = {"caption-direction"}                              # 포스트 부서
 PHASES = {"P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "any"}
 STRENGTH = {"never": 0, "must": 1, "avoid": 2, "should": 3, "may": 4}
 CONF = {"O": 0, "I": 1}

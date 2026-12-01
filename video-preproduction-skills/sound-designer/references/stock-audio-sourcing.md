@@ -2,9 +2,7 @@
 
 ## 입력과 정본
 
-[자료처 CSV](/home/declan/Documents/Projects/Products/04_Skills/Skills-and-Automation/video-skills/free_commercial_media_resources_50.csv)는 검색 출발점이다. 원본 하나를 읽고 복제 목록을 만들지 않는다. 이 링크는 정본의 절대 경로다. 등록된 패키지 별칭 위로 `../`를 넘기면 파일 도구가 symlink 해석 전에 정규화할 수 있으므로 원본 절대 경로를 사용한다. 원본이 이동했다면 실제 entry를 `readlink -f` 등 현재 지원 도구로 먼저 해결하거나, 현재 에이전트의 `<skills-root>/video-skills/free_commercial_media_resources_50.csv` 경로로 같은 원본을 읽는다. 경로가 없으면 추측한 목록 대신 원본 위치를 확인한다. BGM·OST와 SFX·효과음·폴리 범주부터 작업에 맞춰 고른다. 추천 순위는 탐색 힌트일 뿐 품질·현재 무료 여부·권리 보증이 아니다. 50개 사이트를 모두 방문하거나 라이브러리를 일괄 수집할 필요는 없다.
-
-[소스 레지스트리](/home/declan/Documents/Projects/Products/04_Skills/Skills-and-Automation/video-skills/media-source-registry.csv)는 위 목록의 확장판(108곳; 라이선스 모델·상업 이용·크레딧·Content ID 위험·약관 확인일 필터, 스키마는 같은 폴더 `media-source-registry.schema.md`)이다. 큐 브리프의 카테고리·태그로 후보 사이트를 좁히되, `terms_status`가 `verified`/`partial`이어도 곡·소리 단위 권리 확인은 여전히 필요하고 `unverified`/`closed`/NC 행은 수익화 산출물의 후보에서 제외한다.
+루트 `media-source-registry.csv`([소스 레지스트리](../../../media-source-registry.csv), 스키마: `media-source-registry.schema.md`)가 검색 출발점 정본이다(108곳; 기존 50곳 통합·확장, 라이선스 모델·상업 이용·크레딧·Content ID 위험·약관 확인일 포함). 원본 하나를 읽고 복제 목록을 만들지 않는다. 큐 브리프의 카테고리·태그로 후보 사이트를 좁히되, `terms_status`가 `verified`/`partial`이어도 곡·소리 단위 권리 확인은 여전히 필요하고 `unverified`/`closed`/NC 행은 수익화 산출물의 후보에서 제외한다. 모든 사이트를 방문하거나 라이브러리를 일괄 수집할 필요는 없다.
 
 실제 작품의 SCR/SND, 컷·대사·시간, 요청 플랫폼·수익화·유료광고·고객사 납품 범위, 음악/소스 예산과 권한을 사용한다. 이미 정해진 값은 재질문하지 않는다. 확인되지 않은 이용 범위는 미확인으로 기록하고 필요한 권리 판정을 차단한다.
 

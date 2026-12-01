@@ -1,17 +1,21 @@
 """Typed project JSON and atomic post-only publication, using the existing production lock inode."""
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 import fcntl
 import json
 import os
 from pathlib import Path
 import tempfile
+from typing import TypeVar
 
 from production.store import ProjectStore
 from pydantic import JsonValue, TypeAdapter, ValidationError
 
 from postproduction.errors import ContractError
 from postproduction.state_models import PostState
+from postproduction.store_port import WriterPort
+
+T = TypeVar("T")
 
 
 def check_paths(path: Path) -> Path:
@@ -70,3 +74,23 @@ def publish(path: Path, source: dict[str,JsonValue], state: PostState) -> bytes:
     finally:
         if temp is not None:
             temp.unlink(missing_ok=True)
+
+
+def cas_commit(
+    store: WriterPort,
+    expected_revision: int,
+    error_label: str,
+    fn: Callable[[PostState], tuple[PostState, T]],
+) -> T:
+    """Shared lock + CAS + reparse transaction helper for postproduction recorders."""
+    with shared_lock(store.path):
+        before = store.path.read_bytes()
+        raw = document(store.path)
+        state = store.read_recorded()
+        if state.revision != expected_revision:
+            raise ContractError("revision", error_label)
+        next_state, result = fn(state)
+        updated = store.reparse(next_state.model_copy(update={"revision": state.revision + 1}))
+        store.cas_bytes(before)
+        _ = publish(store.path, raw, updated)
+        return result

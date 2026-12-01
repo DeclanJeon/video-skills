@@ -202,3 +202,9 @@ def test_post_bridge_preserves_literal_text_and_blocks_fabricated_word_timings()
     bad = [{**cues[0], "word_highlight": True, "words": []}]
     with pytest.raises(InputError, match="word_timestamps_required"):
         cues_to_design_request(bad, profile=prof, font=font, fps=FPS(num=24, den=1), duration_frames=72)
+
+    from caption_design.post_bridge import audio_mode_for_speech
+    assert audio_mode_for_speech(True) == "vo"
+    assert audio_mode_for_speech(False) == "silent"
+    q_silent = cues_to_quick_pages(cues, fps=FPS(num=24, den=1), profile=prof, has_speech=False)
+    assert q_silent["audio_mode"] == "silent" and q_silent["has_speech"] is False

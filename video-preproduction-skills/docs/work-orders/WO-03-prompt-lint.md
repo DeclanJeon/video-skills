@@ -56,3 +56,5 @@
 ## 개정 추가 (L21–L22)
 - `L21`: 전 경로(`native`/`separate`/`hybrid`) B1–B8에서 BGM/OST 생성 지시 차단, `diegetic` 예외만 사이드카 `diegetic_music` + `"no background score/BGM"` 병기 시 허용 (`tests/test_prompt_lint.py`).
 - `L22`: `native`/`hybrid` 발화 패킷의 사이드카 `voice_references` 전 패킷 동일 해시 결속 검사 (`tests/test_prompt_lint.py`).
+- `L23`: `voice_reference`/`speech_video_reference` 파일과 `REF-CHR-*-voice`/`speech-video` 레퍼런스 일치 검사 (`tests/test_prompt_lint.py`).
+- `L24`: `post_only` BGM(`MUS-*`)의 영상 생성 프롬프트/입력 혼입 차단 검사 (`tests/test_prompt_lint.py`).

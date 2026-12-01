@@ -12,7 +12,7 @@
 
 ## voice-identity
 
-음역·질감
+음역·질감 (보이스 바이블의 속도·말버릇·감정 폭·금지는 sound-designer `VOC-nn`에서 구체화)
 
 ## expression-habits
 

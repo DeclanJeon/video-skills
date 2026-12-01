@@ -83,6 +83,10 @@ def test_selector_routes_diverse_genres_and_rejects_conflicts():
     k_silent = select_kit(format_kind="shorts", genre="info", audio_mode="silent")
     assert k_silent.profile.name == "shorts-ko-silent-story"
 
+    # Explicit has_speech=False maps audio_mode -> silent automatically
+    k_no_speech = select_kit(format_kind="shorts", genre="info", has_speech=False)
+    assert k_no_speech.profile.name == "shorts-ko-silent-story"
+
     # EffectCraft + explainer picks data-explainer
     k_data = select_kit(format_kind="longform", genre="explainer", renderer="effectcraft")
     assert k_data.template.id == "longform-clean-16x9"

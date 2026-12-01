@@ -13,6 +13,8 @@ disable-model-invocation: true
 
 CNT·LOC 평면·DNT·연기 레이어.
 
+콜시트에 `DIR-<부서>@<버전>` 핀이 있으면 그 지시 묶음(`DIR/<부서>.json`)을 함께 읽는다. `must`·`never`는 따르고 `should`는 근거를 두고 따른다. 설계: [DES-20](../docs/design/20-genre-direction-rag.md).
+
 ## 절차
 
 [컷 간 연결 계약](../docs/design/05-conti-collaboration.md#4-연속성-원장-cty)에서 상태 기준과 연결 의도를 먼저 읽고 카메라를 설계한다. 인물·소품의 세계 공간 상태를 계승하되 리버스숏의 화면 투영은 새 CAM에서 검토한다. 선행 구도 복제 대신 축·시선·동작 연결을 확인하고 충돌을 반환한다.
@@ -34,6 +36,8 @@ CAM 셋업과 컷별 카메라 레이어. [아티팩트 계약](../docs/design/0
 ## 자체 점검
 
 반대 쇼트의 시선이 만나고 카메라 위치·가시성이 공간에서 가능한가?
+
+DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `genre_conformance.deviated`에 id와 사유를 적었는가?
 
 ## 납품
 

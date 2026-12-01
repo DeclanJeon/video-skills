@@ -21,7 +21,7 @@ CNT·사운드·예상 길이, P7 실제 테이크(선택: 승인된 스틸·보
 
 모든 컷에 진입/이탈, 홀드, 시간 근거를 정한다. 소리가 교차하면 대사 ID와 J/L컷 구간을 표시한다. 생성 경계(및 P6 `split_from` 분할 경계)는 불안정한 연속 동작과 진행 중인 `Dnnn` 대사 구간을 피해 무발화 틈(`>= 0.3s`) 또는 문장 종결부에만 제안한다(`PBG06`). `post_only` `MUS`(BGM/OST)는 컷별 진입/퇴장·덕킹 의도만 표시한다. P7에 실제 테이크 인/아웃(`protected_speech_ranges` 보호), `CueSheet`, 슬롯, 자막, 버전을 별도 기록한다.
 
-**선택 — 애니매틱 시간화·로컬 프리뷰:** 승인된 스틸·보드(`STB`·`SHT-nn`·`REF-*`)로 타이밍·홀드 확인이나 로컬 프리뷰 조립이 요청되면 [애니매틱 연출 및 시간 배치](references/animatic-direction.md)를 적용한다. 생성 모델 호출 없이 기존 등록 소스를 `scripts/validate_sequence.py --phase edit`로 사전 검증한 뒤 `scripts/render_sequence.py`로 로컬 프리뷰를 출력하며, 실제 재생·청취 전까지 리듬과 결과 파일(`quality: unverified`)은 미검증으로 남긴다.
+**선택 — 애니매틱 시간화·로컬 프리뷰:** 승인된 스틸·보드(`STB`·`SHT-nn`·`REF-*`)로 타이밍·홀드 확인이나 로컬 프리뷰 조립이 요청되면 [애니매틱 연출 및 시간 배치](references/animatic-direction.md)를 적용한다. v2 보드는 `scripts/index_lint.py` + `scripts/build_animatic.py`(또는 포스트 `still-only` 경로)로 처리하며, 구형 v1 `project.json` 매니페스트에 한해 `scripts/validate_sequence.py --phase edit` + `scripts/render_sequence.py`를 사용한다. 실제 재생·청취 전까지 리듬과 결과 파일(`quality: unverified`)은 미검증으로 남긴다. (참고: 실제 P7 후반 편집·마스터 납품 소유권은 `video-postproduction-skills`에 있다.)
 
 **선택 — 컷 리듬 계측 및 타임라인 대조:** `storyboard.rhythm` 곡선, 계획 타임라인, 실측 영상(`--media`) 또는 컷 CSV(`--cuts`) 대조가 필요하면 [컷 리듬 계측](references/cut-rhythm-measurement.md)에 따라 `scripts/measure_cut_rhythm.py`를 실행한다. 보고서(`aesthetics: not_judged`, 단조 구간·동일 샷 크기 연속·핸들 부족·계획 대비 편차)를 `EDL`과 타임라인 검토 근거에 연결하며, 계측 수치를 미적 합격 판정으로 쓰지 않는다.
 

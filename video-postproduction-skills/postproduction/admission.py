@@ -5,6 +5,7 @@ from typing import assert_never
 from production.approval import requested_audio, validate_approval, validate_reuse
 from production.contracts import clip_for, fingerprint, selection_for, usable
 from production.models import Binding, DeferredCue as ProductionDeferredCue, Phase, Pin as ProductionPin, Selection, State, Verdict
+from production.quality import NON_CONDITIONAL_DEFECTS, measure_audio_peak_db
 
 from postproduction.common import Pin, SourceRange
 from postproduction.errors import ContractError
@@ -71,7 +72,7 @@ def source_approval(state: State, selected: Selection, root: Path) -> None:
     assert_never(take.origin)
 
 
-def reviewed(state: State, selected: Selection) -> None:
+def reviewed(state: State, selected: Selection, root: Path | None = None) -> None:
     """Reported source viewing remains distinct from current post-master viewing."""
     take, review = selected.take, selected.review
     playback = review.playback
@@ -79,8 +80,14 @@ def reviewed(state: State, selected: Selection) -> None:
         or not playback.video_watched or playback.asset_hash != take.asset.sha256
         or playback.source_range != take.source_range):
         raise ContractError("playback", "selected source review is not current and bound")
-    if (requested_audio(state,take.clip_id) and not take.has_audio) or (take.has_audio and not playback.audio_listened):
-        raise ContractError("audio", "required source audio or listening report missing")
+    req_audio = requested_audio(state,take.clip_id)
+    if req_audio:
+        if not take.has_audio or not playback.audio_listened:
+            raise ContractError("audio", "required source audio or listening report missing")
+    elif take.has_audio and not playback.audio_listened:
+        peak_db = None if root is None else measure_audio_peak_db(root, take.asset)
+        if peak_db is None or peak_db >= -60.0:
+            raise ContractError("audio", "required source audio or listening report missing")
     if set(review.fulfilled) != set(clip_for(state,take.clip_id).requirements):
         raise ContractError("coverage", "required source events are not fulfilled")
     match review.verdict:
@@ -90,7 +97,7 @@ def reviewed(state: State, selected: Selection) -> None:
             return
         case Verdict.CONDITIONAL:
             if (not review.post_fix or not review.post_receiver or not review.conditional_policy
-                or set(review.defects) & {"identity","contact","dialogue","required_action"}):
+                or set(review.defects) & NON_CONDITIONAL_DEFECTS):
                 raise ContractError("conditional", "conditional source has no admissible repair contract")
             return
         case Verdict.REJECTED:
@@ -101,7 +108,7 @@ def reviewed(state: State, selected: Selection) -> None:
 def admit_source(state: State, selected: Selection, root: Path) -> SourceCaps:
     """Observe exact media properties; do not revise or reseal the production selection."""
     source_approval(state,selected,root)
-    reviewed(state,selected)
+    reviewed(state,selected,root)
     take = selected.take
     pin = local_pin(take.asset)
     facts = probe_video(root,pin)

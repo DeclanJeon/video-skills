@@ -1,9 +1,9 @@
 """Check actual native item/clip/range/timebase linkage rather than assuming predictable resource IDs."""
-import json
 import os
 from pathlib import Path
+from typing import cast
 
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from postproduction.backends.base import NativeMapping
 from postproduction.backends.film_models import FilmPlan, FilmProject, NativeItem
@@ -14,17 +14,26 @@ from postproduction.intake_models import SourceRef
 from postproduction.timeline_map import FILM_CLOCK
 
 
+def _as_dict(value: object) -> dict[str, object] | None:
+    return cast(dict[str, object], value) if isinstance(value, dict) else None
+
+
 def _absolutize_media_paths(data: object, base: Path) -> None:
     """FilmCraft schema 19 stores media paths relative to the project file; resolve them for comparison."""
-    items = data.get("project", {}).get("items") if isinstance(data, dict) else None
-    if not isinstance(items, dict):
+    root_map = _as_dict(data)
+    project = _as_dict(root_map.get("project") if root_map else None)
+    items = _as_dict(project.get("items") if project else None)
+    if items is None:
         return
     for item in items.values():
-        try:
-            file = item["kind"]["Media"]["media"]["File"]
-            raw = file["path"]
-        except (KeyError, TypeError):
+        item_map = _as_dict(item)
+        kind = _as_dict(item_map.get("kind") if item_map else None)
+        media_wrap = _as_dict(kind.get("Media") if kind else None)
+        media = _as_dict(media_wrap.get("media") if media_wrap else None)
+        file = _as_dict(media.get("File") if media else None)
+        if file is None:
             continue
+        raw = file.get("path")
         if isinstance(raw, str) and not os.path.isabs(raw):
             file["path"] = os.path.normpath(base / raw)
 
@@ -32,7 +41,7 @@ def _absolutize_media_paths(data: object, base: Path) -> None:
 def read_project(path: Path) -> FilmProject:
     """Parse only the actual verified native schema, preserving the original file as evidence."""
     try:
-        data = json.loads(path.read_bytes())
+        data = TypeAdapter(object).validate_json(path.read_bytes())
         _absolutize_media_paths(data, path.parent)
         return FilmProject.model_validate(data)
     except (ValidationError,OSError,ValueError) as exc:

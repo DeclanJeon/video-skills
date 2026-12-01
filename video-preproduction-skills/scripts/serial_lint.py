@@ -27,7 +27,6 @@ from pathlib import Path
 EMPTY = {'', '—', '-', 'none', 'n/a', 'na'}
 HOOKS = {'H1', 'H2', 'H3', 'H4', 'H5'}
 LEAK = re.compile(r'(유튜브|핫소재|벤치마크|레퍼런스|소재\s*출처|\d+화는\s*(아침|저녁|밤|곧|내일))')
-SKIP = {'none', 'n/a', 'na', ''}
 
 
 def has(value: str | None) -> bool:
@@ -69,7 +68,7 @@ def check_board(index: Path) -> list[dict]:
         if not has(hook):
             findings.append({'code': 'EP01', 'entity': f'{ep}.{first.get("cut", "?")}',
                              'message': 'episode first cut has no hook_type (opens on scenery)'})
-        elif hook.upper() not in HOOKS and hook.lower() not in SKIP:
+        elif hook.upper() not in HOOKS:
             findings.append({'code': 'EP01', 'entity': f'{ep}.{first.get("cut", "?")}',
                              'message': f'hook_type "{hook}" is not one of H1-H5'})
 

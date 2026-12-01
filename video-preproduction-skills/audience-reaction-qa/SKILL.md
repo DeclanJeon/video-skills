@@ -13,8 +13,6 @@ disable-model-invocation: true
 
 SCR 초안·PLT·BRF, 가능한 BMK·BOR.
 
-콜시트에 `DIR-<부서>@<버전>` 핀이 있으면 그 지시 묶음(`DIR/<부서>.json`)을 함께 읽는다. `must`·`never`는 따르고 `should`는 근거를 두고 따른다. 설계: [DES-20](../docs/design/20-genre-direction-rag.md).
-
 ## 절차
 
 1. [개발·QA1 정본](../docs/design/04-qa1-audience-reaction.md)의 레인 A/B/C를 별도로 작성한다. 비교 불가 시 A/C는 unknown 및 최소 조사, 목표 대상 3–5명의 반응은 `hypothesis`로만 기록한다. 가설을 실제 수요와 합산하지 않는다.
@@ -34,8 +32,6 @@ QAR-1: A/B/C, 루브릭, 수정 지시, `reviewer_mode`, 잔여 위험. [부서�
 ## 자체 점검
 
 가상 반응에 관측 라벨이 없고, 조회수·유지율·확률 숫자 예측도 없어야 한다.
-
-DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `genre_conformance.deviated`에 id와 사유를 적었는가?
 
 ## 납품
 

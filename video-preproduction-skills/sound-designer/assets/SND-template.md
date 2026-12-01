@@ -21,11 +21,19 @@ VOC / AMB / SFX / MUS / 컷·대사·시간·공간
 
 use_stage: `generation_input` / `post_only` / `design_only`. **`MUS-nn`(BGM/OST) 큐는 전 경로에서 `use_stage = "post_only"`로 강제하며 `generation_input` 승격·업로드를 금지한다(`IX09`).** `rights_ref`·`review_ref` 및 소스 원장의 현재 등록 핀도 기록한다(`REF-CHR-*-voice`/`REF-CHR-*-speech-video`/`REF-NAR-voice` 포함, 등록 순서 `rights -> media -> review`). `generation_input`만 해당 제출의 실제 오디오 입력이며 `post_only`는 포스트프로덕션 배치·최종 선곡·`CueSheet`·믹싱 대상이다.
 
+## 보이스 바이블 (VOC-nn마다)
+
+[보이스 디자인](../references/voice-design.md)의 항목(화자 연결·음역/질감·속도/리듬·말버릇/발음·감정 폭과 넘으면 안 되는 선·비언어 발성·관계별 변조·금지)과 대표 시험 대사 3개, 캐스팅 경로(`AP-AUD` 승인 별도 실행 / 권리 확인된 `REF-*-voice`)와 청취 검수 결과를 적는다. 청취하지 않은 파일은 통과로 적지 않는다.
+
+## 음악 설계 (MUS-nn, post_only)
+
+[음악 설계](../references/music-design.md)의 음악 철학·모티프/테마 맵·스포팅(진입/퇴장/무음)·감정 곡선·팔레트 스펙·금지와 인계 표를 적는다. 후보 메모는 청취 전 후보이며 확보 완료가 아니다. 전 항목 `use_stage = "post_only"`.
+
 ## 탐색·후보 비교
 
 - 실제 소스 확보 / 텍스트 전용 / 다운로드 금지의 요청 범위:
 - 플랫폼·수익화·유료광고·고객사/수령자 이용 범위와 승인 근거:
-- 자료처 정본: [자료처 CSV](/home/declan/Documents/Projects/Products/04_Skills/Skills-and-Automation/video-skills/free_commercial_media_resources_50.csv) (작품 사본에서는 실제 정본 위치/버전 기록). 별칭에서 `../`로 탈출하지 않고 이 절대 경로 또는 `<skills-root>/video-skills/free_commercial_media_resources_50.csv`로 읽는다.
+- 자료처 정본: 루트 `media-source-registry.csv`(108곳; 라이선스 모델·상업 이용·크레딧·Content ID 위험·약관 확인일; 증명 아님, 작품 사본에서는 실제 정본 위치/버전 기록). 곡·소리 단위 권리는 여전히 아래 소스 원장에서 확인한다.
 - 작품의 검색 기록 파일·버전: [검색 기록 양식](audio-search-log-template.csv)
 - 필요 유형별 실제 검색한 사이트·검색어·필터·접근 차단·미탐색 범위:
 - 큐별 후보 비교·선정/탈락 이유 (제목/태그가 아니라 실제 청취와 요구 적합성 근거):

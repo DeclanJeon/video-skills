@@ -19,8 +19,6 @@ REF = Path(__file__).resolve().parent.parent / "concept-benchmark" / "references
 NEG_AFTER = ("말고", "빼고", "제외", "아닌", "아니라", "말구", "없이는")
 STYLE_AFTER = ("느낌", "풍", "스타일", "감성", "st", "룩", "look", "분위기", "같은")
 CARD = {"genre": 2, "subgenre": 3, "platform": 2}   # 그 밖의 축은 1개. platform 2: 동시 업로드(쇼츠+틱톡)를 조용히 버리지 않는다
-SPECIFICITY = {"subgenre": 3, "romance_concept": 3, "anim_style": 3, "style_era": 3, "platform": 3, "medium_family": 3,
-               "production_method": 3, "format": 2, "culture_style": 2, "genre": 2}
 MEDIUM_TO_METHOD = {"live_action": "live_action_ai", "anim_2d": "two_d_anim", "anim_3d": "three_d_anim", "comic": "motion_comic_method",
                     "animatic": "live_animatic_method", "stills": "stills_only"}
 ANIM_STYLE_MEDIUM = {"stylized_family_3d": "anim_3d", "cel_shaded_3d": "anim_3d", "anthropomorphic_3d": "anim_3d", "painterly_3d": "anim_3d",
@@ -114,7 +112,7 @@ def parse_aspect(text: str) -> str | None:
     return None
 
 
-def parse_era(text: str, hits: list[dict], language_ko: bool) -> tuple[str, str, str, str] | None:
+def parse_era(text: str, hits: list[dict]) -> tuple[str, str, str, str] | None:
     """연대 표현 → ('style_era'|'era', 값, 근거, 신뢰). 제작 느낌이면 style_era, 이야기 배경이면 era."""
     s = norm(text)
     m = re.search(r"(?<!\d)(19)?(70|80|90)\s*(?:년대|s\b|년대의)|(?<!\d)(20)?(00|10)\s*년대|(?<!\d)(2000|2010)\s*s\b|y2k|와이투케이", s)
@@ -155,7 +153,7 @@ def build(text: str) -> dict:
     axes: dict[str, dict] = {}
     notes: list[str] = []
 
-    def put(axis, value, source, conf, evidence, **extra):
+    def put(axis, value, source, conf, evidence):
         slot = axes.setdefault(axis, {"values": [], "source": source, "confidence": conf, "evidence": [], "alternatives": []})
         if value in slot["values"]:
             return
@@ -176,12 +174,12 @@ def build(text: str) -> dict:
             live.remove(h)
             if h["value"] == "comic":
                 put("anim_style", "korean_webtoon_digital", "explicit", 1.0, f"{h['alias']} 스타일 참조")
-            style_refs = []
+        style_refs = []
     # 1) 별칭 적중: 길이(구체성) 우선, 그다음 문장 앞쪽
     for h in sorted([h for h in live if h not in style_refs], key=lambda h: (-len(squash(h["alias"])), h["space"], h["pos"])):
         if (h["axis"], h["value"]) in ex:
             continue
-        put(h["axis"] if "." not in h["axis"] else h["axis"], h["value"], "explicit", 1.0, h["alias"])
+        put(h["axis"], h["value"], "explicit", 1.0, h["alias"])
     # direction.sound 같은 점 축은 direction 하위로 이동
     if "direction.sound" in axes:
         axes.setdefault("direction", {"values": [], "source": "explicit", "confidence": 1.0, "evidence": [], "alternatives": []})
@@ -207,7 +205,7 @@ def build(text: str) -> dict:
     if asp:
         put("aspect", asp, "explicit", 1.0, "화면비 표현")
     ko = bool(re.search(r"[가-힣]", text))
-    era = parse_era(text, live, ko)
+    era = parse_era(text, live)
     if era:
         put(era[0], era[1], "explicit" if era[3] == "1.0" else "inferred", float(era[3]), era[2])
     if re.search(r"짜집기|짜깁기|리믹스|핫한\s*주제|트렌드\s*(?:로|를)?\s*쇼츠|remix", norm(text)):

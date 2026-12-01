@@ -7,7 +7,7 @@
 
 ## 명령
 패키지 루트에서 `python3 scripts/production.py --help`로 실제 인수를 확인한다.
-- coverage: 실제 project의 shot/panel/beat/speech/cue coverage와 필수 자산 의존성 closure·origin 핀을 함께 도출한다. `Cue`의 `cue_kind == "bgm"` / `use_stage == "post_only"` / `post_deferred is True` 또는 레거시 `MUS-*` 접두사 큐는 영상 생성 `modality="audio"` 요구에서 제외해 `CoverageEnvelope.deferred_post_cues`(`post_deferred_cues`)로 분리하며, `shot_id=None, start_s=None, end_s=None` 전역 큐가 전 샷 `AssetUse`로 자동 방출되지 않게 차단한다. `Character.voice_reference_asset_id`/`speech_video_reference_asset_id`는 `native`/`hybrid` 발화 샷의 `AssetUse`(`role="voice_sample" | "speech_video"`)로 도출한다. 출력 envelope는 같은 작품 루트에 저장하고 원본 origin 파일도 보존한다.
+- coverage: 실제 project의 shot/panel/beat/speech/cue coverage와 필수 자산 의존성 closure·origin 핀을 함께 도출한다. `Cue`의 `cue_kind == "bgm"` / `use_stage == "post_only"` / `post_deferred is True` 또는 레거시 `MUS-*` 접두사 큐는 영상 생성 `modality="audio"` 요구에서 제외해 `CoverageEnvelope.deferred_post_cues`(`post_deferred_cues`)로 분리하며, `shot_id=None, start_s=None, end_s=None` 전역 큐가 전 샷 `AssetUse`로 자동 방출되지 않게 차단한다. `Character.voice_reference_asset_id`/`speech_video_reference_asset_id`는 `audio_path != "separate"`인 샷의 `AssetUse(shot, pin)`로 도출한다. 출력 envelope는 같은 작품 루트에 저장하고 원본 origin 파일도 보존한다.
 - init: State JSON으로 기존 프로젝트 namespace 초기화. 이미 있으면 중단한다.
 - validate/ready/progress: 현재 입력·필수 coverage·상태와 생성 가능 노드를 읽는다. 현재 scope 파일이 손상되면 새 작업의 준비/실행을 차단한다.
 - status: 현재 준비 파일이 없어도 모델 검증된 기존 job ID·phase·예약과 scope 입력 진단을 읽는다. inputs_ready는 scope 구조/파일 검사 결과일 뿐 실행 승인·native 지원·지각 검수 통과가 아니다.

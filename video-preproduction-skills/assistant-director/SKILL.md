@@ -13,8 +13,6 @@ disable-model-invocation: true
 
 SCR, DNT, 바이블, 목표 러닝타임.
 
-콜시트에 `DIR-<부서>@<버전>` 핀이 있으면 그 지시 묶음(`DIR/<부서>.json`)을 함께 읽는다. `must`·`never`는 따르고 `should`는 근거를 두고 따른다. 설계: [DES-20](../docs/design/20-genre-direction-rag.md).
-
 ## 절차
 
 컷마다 `join_relation`(8종)·`start_source`·구조화된 `end_state`(position·posture·gaze·hands·props)를 채운다. 같은 장면에서 이어지는 컷은 체이닝 관계와 `prev_tail`/`prev_ref`가 기본이고, 장면이 다르면 체이닝 관계를 쓰지 않는다. `end_state`는 지문을 옮겨 적지 않고 컷이 끝나는 순간의 관찰 가능한 상태로 쓴다(`index_lint` IX12–IX14).
@@ -40,8 +38,6 @@ CNT 초안·CTY 상태표·충돌 목록. [아티팩트 계약](../docs/design/0
 ## 자체 점검
 
 컷 끝=다음 컷 시작, 모든 씬·대사에 배정이 있고 추정 시간은 실측으로 둔갑하지 않는가?
-
-DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `genre_conformance.deviated`에 id와 사유를 적었는가?
 
 ## 납품
 

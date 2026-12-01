@@ -59,6 +59,3 @@ def key(name: str, path: str, pair: tuple[float,JsonValue]) -> NativeCommand:
 
 def prop(name: str, path: str, value: JsonValue) -> NativeCommand:
     return NativeCommand(command="prop.set",params={"layer":name,"path":path,"value":value})
-
-def bounds_tuple(box: Bounds) -> list[float]:
-    return [box.x,box.y,box.width,box.height]

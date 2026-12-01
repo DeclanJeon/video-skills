@@ -21,7 +21,9 @@ def load_ref(ref_dir):
     return terms, concepts, en, zh
 def scan_text(text, ref):
     terms, concepts, en, zh = ref; low = _norm(text); hits = []
-    hits += [('L-A', t) for t in terms if t in low]
+    # 40자리 git SHA-1/blob 해시 안의 우연한 숫자 부분일치(예: 1950)는 제외한다.
+    low_no_sha = re.sub(r'\b[0-9a-f]{40}\b', '', low)
+    hits += [('L-A', t) for t in terms if t in low_no_sha]
     hits += [('L-B', c[0]) for c in concepts if any(x in low for x in c)]
     e = _en_shingles(text) & en
     if len(e) >= 2: hits.append(('L-C', f'en shingles x{len(e)}: {sorted(e)[0]!r}'))

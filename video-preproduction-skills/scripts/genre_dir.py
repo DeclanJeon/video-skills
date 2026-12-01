@@ -67,11 +67,30 @@ def lint(index: dict, base: Path, dept: str, dlv: dict, texts: list[tuple[str, s
     info = index["depts"].get(dept)
     if info is None:
         return {"ok": True, "errors": [], "warnings": [{"code": "no_dir", "msg": f"{dept}에 배정된 DIR 없음 — 검사할 지시가 없다"}]}
+    if not isinstance(dlv, dict):
+        return {"ok": False, "errors": [{"code": "malformed_dlv", "msg": f"DLV가 매핑이 아니다({type(dlv).__name__})"}], "warnings": []}
     if dlv.get("genre_pin") != info["pin"]:
         errors.append({"code": "stale_pin", "msg": f"DLV genre_pin={dlv.get('genre_pin')!r} ≠ 받은 핀 {info['pin']!r}"})
-    conf = dlv.get("genre_conformance") or {}
-    followed = set(conf.get("followed") or [])
-    deviated = {x.get("id"): (x.get("reason") or "").strip() for x in (conf.get("deviated") or []) if isinstance(x, dict)}
+    try:
+        cur = gb.kb_version(gb.load_cards())
+        if cur != index.get("kb_version"):
+            warnings.append({"code": "kb_changed", "msg": f"카드가 build 이후 바뀜({index.get('kb_version')} → {cur}) — 지시가 달라졌을 수 있다. 재빌드 권장"})
+    except Exception:  # 카드 로드 실패는 준수 검사와 무관
+        pass
+    conf = dlv.get("genre_conformance")
+    if conf is None:
+        conf = {}
+    def _bad(msg):
+        errors.append({"code": "malformed_dlv", "msg": msg})
+    if not isinstance(conf, dict):
+        _bad(f"genre_conformance가 매핑이 아니다({type(conf).__name__})"); conf = {}
+    fl, dv = conf.get("followed") or [], conf.get("deviated") or []
+    if not isinstance(fl, list) or not all(isinstance(x, str) for x in fl):
+        _bad("followed는 id 문자열 목록이어야 한다"); fl = []
+    if not isinstance(dv, list) or not all(isinstance(x, dict) and isinstance(x.get("id"), str) for x in dv):
+        _bad("deviated는 {id, reason} 목록이어야 한다"); dv = []
+    followed = set(fl)
+    deviated = {x["id"]: (x.get("reason") if isinstance(x.get("reason"), str) else "").strip() for x in dv}
     known = set(info["hard_ids"])
     for i in sorted((followed | set(deviated)) - known):
         errors.append({"code": "unknown_id", "msg": f"{i}: 이 부서 DIR의 must/never가 아니다"})
@@ -108,8 +127,14 @@ def main(argv=None) -> int:
                           "depts": {d: v["n"] for d, v in idx["depts"].items()}, "blockers": idx["blockers"], "medium_gap": idx["medium_gap"]}, ensure_ascii=False))
         return 0 if idx["ready"] else 2
     ip = Path(a.index)
-    res = lint(json.loads(ip.read_text(encoding="utf-8")), ip.parent, a.dept, cc.load_yaml(Path(a.dlv)),
-               [(Path(t).name, Path(t).read_text(encoding="utf-8")) for t in a.text])
+    try:
+        index = json.loads(ip.read_text(encoding="utf-8"))
+        dlv_doc = cc.load_yaml(Path(a.dlv))
+        texts = [(Path(t).name, Path(t).read_text(encoding="utf-8")) for t in a.text]
+    except (OSError, ValueError, UnicodeDecodeError, Exception) as e:  # 입력 파일 문제 → 통과·실패와 구분되는 종료 코드 2
+        print(f"입력 오류: {type(e).__name__}: {e}", file=sys.stderr)
+        return 2
+    res = lint(index, ip.parent, a.dept, dlv_doc, texts)
     print(json.dumps(res, ensure_ascii=False, indent=1))
     return 0 if res["ok"] else 1
 

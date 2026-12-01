@@ -186,3 +186,42 @@ def test_apply_rejects_bad_input(cards_copy):
         gr.apply({"reviewer": "x", "decisions": {"GDC-genre.horror.D01": {"decision": "maybe"}}}, cards_copy)
     with pytest.raises(ValueError, match="카드에 없는 지시"):
         gr.apply({"reviewer": "x", "decisions": {"GDC-nope.D01": {"decision": "approve"}}}, cards_copy)
+
+
+# ───── QA 보강: 깨진 납품·입력 파일에도 게이트가 죽지 않는다 ─────
+@pytest.mark.parametrize("bad", [None, [], "ok", {"genre_pin": "x", "genre_conformance": "ok"},
+                                 {"genre_conformance": {"followed": [1, None], "deviated": []}},
+                                 {"genre_conformance": {"followed": "abc", "deviated": []}},
+                                 {"genre_conformance": {"followed": [], "deviated": ["x"]}},
+                                 {"genre_conformance": {"followed": [], "deviated": [{"id": "x", "reason": 5}]}}])
+def test_lint_never_crashes_on_malformed_dlv(built, bad):
+    out, idx = built
+    r = gd.lint(idx, out, "production-designer", bad, [])
+    assert r["ok"] is False and r["errors"]
+
+
+def test_cli_input_problems_exit_2_not_traceback(built, tmp_path, capsys):
+    out, _ = built
+    broken = tmp_path / "b.yaml"; broken.write_text("a: b\n  c: [", encoding="utf-8")
+    assert gd.main(["lint", "--index", str(out / "index.json"), "--dept", "production-designer", "--dlv", str(broken)]) == 2
+    assert gd.main(["lint", "--index", str(tmp_path / "none.json"), "--dept", "x", "--dlv", str(broken)]) == 2
+    assert "입력 오류" in capsys.readouterr().err
+
+
+def test_lint_warns_when_cards_changed_since_build(built, monkeypatch):
+    out, idx = built
+    monkeypatch.setitem(idx, "kb_version", "gdk-0000000")
+    r = gd.lint(idx, out, "production-designer", dlv(idx, "production-designer"), [])
+    assert any(w["code"] == "kb_changed" for w in r["warnings"]) and r["ok"]
+
+
+def test_hard_directives_survive_tiny_budget():
+    g = gp.build("로맨스 판타지 쇼츠 1분 틱톡"); cards = gb.load_cards()
+    hard = lambda b: {x["id"] for r in gq.query_all(g, cards=cards, budget=b).values() for x in r["selected"] if x["strength"] in ("must", "never")}
+    assert hard(10**6) == hard(30) and hard(30)
+
+
+def test_artifact_index_and_pipeline_register_genre_pins():
+    assert "`GPR`" in (ROOT / "docs/design/03-artifact-index.md").read_text(encoding="utf-8")
+    assert "genre_dir.py build" in (ROOT / "production-director/SKILL.md").read_text(encoding="utf-8")
+    assert "장르 핀" in (ROOT / "docs/design/01-pipeline-and-gates.md").read_text(encoding="utf-8")

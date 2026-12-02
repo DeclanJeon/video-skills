@@ -30,7 +30,13 @@ def test_tracked_test_dirs_and_uncovered(tmp_path: Path) -> None:
     _git_repo(tmp_path, ["a/tests/test_x.py", "b/tests/sub/test_y.py", "c/z_test.py", "d/qa.test.mjs", "e/readme.md", "top_test.py"])
     dirs = tracked_test_dirs(tmp_path)
     assert dirs == {"a/tests", "b/tests/sub", "c", "d", "."}
-    assert uncovered(tmp_path, (_gate(["a/tests", "b/tests"]),), {"c": "reason"}) == [".", "d"]
+    assert uncovered(tmp_path, (_gate(["a/tests", "b/tests"]),), {"c": "reason"}) == [".", "b/tests/sub", "d"]
+    assert uncovered(tmp_path, (_gate(["a/tests", "b/tests/**"]),), {"c": "reason"}) == [".", "d"]
+
+
+def test_a_parent_directory_gate_does_not_cover_a_nested_test_directory(tmp_path: Path) -> None:
+    _git_repo(tmp_path, ["assets/test_a.py", "assets/tests/test_b.py"])
+    assert uncovered(tmp_path, (_gate(["assets"]),), {}) == ["assets/tests"]
 
 
 def test_excluded_requires_a_reason(tmp_path: Path) -> None:

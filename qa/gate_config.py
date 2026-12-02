@@ -47,7 +47,11 @@ def tracked_test_dirs(root: Path) -> set[str]:
 
 
 def _inside(directory: str, base: str) -> bool:
-    return directory == base or (base != "." and directory.startswith(base + "/"))
+    """`base` covers exactly that directory; `base/**` also covers everything below it (explicit, never implicit)."""
+    if base.endswith("/**"):
+        stem = base[:-3]
+        return directory == stem or directory.startswith(stem + "/")
+    return directory == base
 
 
 def uncovered(root: Path, gates: tuple[Gate, ...], excluded: dict[str, str]) -> list[str]:

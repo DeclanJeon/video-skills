@@ -211,6 +211,8 @@ def build(text: str) -> dict:
         put(era[0], era[1], "explicit" if era[3] == "1.0" else "inferred", float(era[3]), era[2])
     if re.search(r"짜집기|짜깁기|리믹스|핫한\s*주제|트렌드\s*(?:로|를)?\s*쇼츠|remix", norm(text)):
         notes.append("remix_shorts")
+    if re.search(r"숏\s*폼|숏\s*드라마|short[\s-]*form", norm(text)):
+        notes.append("vertical_hint")
     if re.search(r"하이브리드|hybrid", norm(text)):
         notes.append("hybrid")
     if re.search(r"모션\s*그래픽|리모션|remotion|코드\s*모션|데이터\s*비교\s*영상|인포그래픽\s*(?:롱폼|쇼츠|영상)", norm(text)):
@@ -307,7 +309,35 @@ def build(text: str) -> dict:
            "concept_check": {"blocking": report["blocking"], "issues": [{"rule": i["rule"], "severity": i["severity"]} for i in issues],
                              "unknown_values": report["unknown_values"]}}
     gpr.update(decide(gpr))
+    apply_delivery(gpr)
     return gpr
+
+
+# ───────────────────────── 세로 납품 (DES-18 §delivery) ─────────────────────────
+LETTERBOX_ROUTES = {"R-LIVE", "R-HYBRID"}
+NATIVE_VERTICAL_ROUTES = {"R-WEBTOON-SHORTS", "R-MOTION-COMIC", "R-ANIMATIC", "R-STILLS"}
+LETTERBOX_NOTICE = "delivery: 16:9로 생성하고 9:16 캔버스에 레터박스로 납품합니다(세로 네이티브가 필요하면 말씀해 주세요)"
+
+
+def apply_delivery(g: dict) -> None:
+    """GPR 최상위 `delivery` 블록을 채운다. `aspect` 축은 생성 화면비로 유지하고, 레터박스일 때만 기본값에서 16:9로 되돌린다."""
+    axes = g["axes"]; asp = axes.get("aspect", {}); aspect = (asp.get("values") or [None])[0]
+    explicit = asp.get("source") == "explicit"
+    plats = set(axes.get("platform", {}).get("values", []))
+    vertical_signal = bool(plats & VERTICAL) or "vertical_hint" in g["notes"]
+    delivery: dict = {"delivery_aspect": None, "vertical_mode": None}
+    if explicit and aspect == "r9_16":
+        delivery = {"delivery_aspect": "r9_16", "vertical_mode": "native_9x16"}
+    elif {"youtube_longform", "youtube_shorts"} <= plats or "funnel_pair" in g["notes"]:
+        delivery = {"delivery_aspect": ["r16_9", "r9_16"], "vertical_mode": "dual"}
+    elif g["route"] in NATIVE_VERTICAL_ROUTES and aspect == "r9_16":
+        delivery = {"delivery_aspect": "r9_16", "vertical_mode": "native_9x16"}
+    elif g["route"] in LETTERBOX_ROUTES and vertical_signal and not (explicit and aspect == "r16_9"):
+        delivery = {"delivery_aspect": "r9_16", "vertical_mode": "letterbox_16x9"}
+        if aspect != "r16_9":
+            axes["aspect"] = {"values": ["r16_9"], "source": "derived", "confidence": 0.7, "evidence": ["letterbox_16x9: 생성 16:9, 납품 9:16"], "alternatives": ["r9_16"]}
+        g["assumptions"].append(LETTERBOX_NOTICE)
+    g["delivery"] = delivery
 
 
 # ───────────────────────── 경로·게이트 ─────────────────────────
@@ -394,6 +424,8 @@ def main(argv=None) -> int:
         for k, v in g["axes"].items():
             if isinstance(v, dict) and v.get("values"):
                 print(f"  {k:18} {','.join(v['values']):32} [{v['source']} {v['confidence']}]")
+        if g.get("delivery", {}).get("vertical_mode"):
+            print(f"  delivery           {g['delivery']['delivery_aspect']} / {g['delivery']['vertical_mode']}")
         if g["question"]:
             print("질문:", json.dumps(g["question"], ensure_ascii=False))
     return 0

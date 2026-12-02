@@ -14,7 +14,8 @@ import taxonomy_v2 as tv  # noqa: E402
 # (요청, route, 축 기대{축:값 또는 [값…]}, 질문 축|None, 오버레이 포함)
 GOLD = [
  ("로판 웹드라마 1화 유튜브 롱폼 12분 2000년대 한드 느낌으로", "R-LIVE", {"platform": "youtube_longform", "length_class": "short_ep", "romance_concept": "romance_fantasy", "style_era": "y2000s_kdrama_look", "episode_structure": "serial_episode", "format": "web_drama"}, None, ["O-SERIAL"]),
- ("틱톡용 15초 로맨스 쇼츠", "R-LIVE", {"platform": "tiktok", "length_class": "clip", "aspect": "r9_16", "genre": ["romance"]}, None, []),
+ # DES-18 D2: 드라마 쇼츠는 16:9 생성 + 9:16 레터박스 납품(2026-12-02 설계)
+ ("틱톡용 15초 로맨스 쇼츠", "R-LIVE", {"platform": "tiktok", "length_class": "clip", "aspect": "r16_9", "genre": ["romance"]}, None, []),
  ("유튜브 쇼츠 60초 호러 숏드라마", "R-LIVE", {"platform": "youtube_shorts", "length_class": "micro_ep", "genre": ["horror"], "format": "short_drama"}, None, []),
  ("인스타 릴스 30초 코미디 콩트", "R-LIVE", {"platform": "ig_reels", "format": "sketch_comedy", "genre": ["comedy"]}, None, []),
  ("3D 애니메이션 3분 단편", "R-ANIM-3D", {"medium_family": "anim_3d", "format": "short_film", "length_class": "micro_ep"}, None, []),
@@ -196,3 +197,29 @@ def test_webtoon_shorts_alias_implies_shorts_platform():
     g = gp.build("회귀물 웹툰 쇼츠")
     assert g["axes"]["platform"]["values"] == ["youtube_shorts"]
     assert gp.build("웹툰 영상 사연")["axes"]["platform"]["values"] == ["none"]
+
+
+DELIVERY = [
+ ("로판 숏폼", "r16_9", "r9_16", "letterbox_16x9", True),
+ ("숏폼 드라마", "r16_9", "r9_16", "letterbox_16x9", True),
+ ("1분 숏폼 로맨스", "r16_9", "r9_16", "letterbox_16x9", True),
+ ("회귀물 쇼츠", "r16_9", "r9_16", "letterbox_16x9", True),
+ ("세로 드라마 숏폼", "r9_16", "r9_16", "native_9x16", False),
+ ("9:16 숏폼 드라마", "r9_16", "r9_16", "native_9x16", False),
+ ("웹툰 쇼츠", "r9_16", "r9_16", "native_9x16", False),
+ ("유튜브 롱폼과 쇼츠 같이 올릴 시리즈", "r16_9", ["r16_9", "r9_16"], "dual", False),
+ ("시네마틱 단편영화 15분 SF", "r16_9", None, None, False),
+ ("가로 숏폼 드라마", "r16_9", None, None, False),
+]
+
+
+@pytest.mark.parametrize("req,aspect,delivery,mode,notice", DELIVERY)
+def test_vertical_delivery(req, aspect, delivery, mode, notice):
+    g = gp.build(req)
+    assert g["axes"]["aspect"]["values"] == [aspect]
+    assert g["delivery"] == {"delivery_aspect": delivery, "vertical_mode": mode}
+    assert any("레터박스" in a for a in g["assumptions"]) is notice
+
+
+def test_shorthand_platform_requests_do_not_mark_platform():
+    assert gp.build("로판 숏폼")["axes"]["platform"]["values"] == ["none"]

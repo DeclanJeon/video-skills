@@ -158,3 +158,10 @@ def test_no_gap_when_stage_matches_or_is_s0(tmp_path: Path) -> None:
 
 def test_stage_gap_keeps_exit_code_zero(tmp_path: Path) -> None:
     assert stage_bridge.main(["--project", str(tmp_path), "--stage", "P7", "--goal", "post", "--json"]) == 0
+
+
+def test_stage_gap_lists_unpassed_qars_and_empty_board(tmp_path: Path) -> None:
+    payload = stage_bridge.build_bridge_payload(project=tmp_path, stage="P7", goal="post", genre=None)
+    gap = payload["stage_gap"][0]
+    assert "board_cuts" in gap            # 0컷도 부재로 표시
+    assert "qar_not_passed=['QAR-1'" in gap

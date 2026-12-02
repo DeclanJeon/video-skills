@@ -50,7 +50,7 @@ def convert(pack: dict) -> dict | None:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=((__doc__ or " ").splitlines() or [""])[0])
     ap.add_argument("--out", default=str(Path(__file__).resolve().parent.parent / "genre-cards"))
     a = ap.parse_args(argv)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)

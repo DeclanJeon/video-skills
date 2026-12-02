@@ -616,8 +616,9 @@ def build_bridge_payload(
         elif goal == "post" and STAGES.index(detected) < STAGES.index("P7"):
             bridge_warnings.append(f"goal='post' requested while detected_stage='{detected}' (upstream production incomplete)")
         if resolved_stage in STAGES and STAGES.index(resolved_stage) > STAGES.index(detected) and resolved_stage != "S0":
-            missing = sorted(k for k, v in inspection["artifacts"].items() if v is False)
-            gap = f"requested={resolved_stage} detected={detected} missing={missing}"
+            missing = sorted(k for k, v in inspection["artifacts"].items() if not v)       # False 또는 0(board_cuts=0)
+            pending = sorted(k for k, v in inspection["qar_status"].items() if v != "pass")
+            gap = f"requested={resolved_stage} detected={detected} missing={missing} qar_not_passed={pending}"
             stage_gap.append(gap)
             bridge_warnings.append(f"stage_gap: {gap}")
 

@@ -23,7 +23,7 @@
 
 단독 Handoff나 임의 MP4 목록만으로 수령을 통과시키지 않는다. 현재 초기 경로가 지원하지 않는 exterior handle/retime/format/세로 reframe 등을 지원으로 꾸미지 않는다. 예제 fixture의 승인·소스·QA를 작품 데이터로 복사하지 않는다.
 
-**세로 납품(`vertical_mode`).** 인계에 `letterbox_16x9`가 있으면 후반 총괄은 `shorts_vertical`(`scale + pad`, 크롭 없음) 납품 프로파일과 `caption-direction`의 `source_aspect=16:9` 리퍼포즈 경로(상단 훅 바, 하단 자막 영역 62px 이상)를 기본 후보로 검토한다. `native_9x16`이면 자막은 `source_aspect=9:16`, `dual`이면 16:9 본편과 9:16 피더를 독립 연출한다. 이는 프로파일 선택 규칙이며 임의 9:16 재구도(크롭) 지원을 뜻하지 않는다. 재구도는 picture 단계 승인 사항이고 레터박스 결과도 실제 시청 QA 대상이다.
+**세로 납품(`vertical_mode`).** 인계에 `letterbox_16x9`가 있으면 후반 총괄은 `shorts_vertical`(`scale + pad`, 크롭 없음) 납품 프로파일과 `caption-direction`의 `source_aspect=16:9` 리퍼포즈 경로(상단 훅 바, 하단 자막 영역 62px 이상)를 기본 후보로 검토한다. `native_9x16`이면 자막은 `source_aspect=9:16`, `dual`이면 16:9 본편과 9:16 피더를 독립 연출한다. 선택 도구: 납품 프로파일은 `finish_ops.delivery_profile_ids(vertical_mode, platform)`(letterbox/native → `shorts_vertical`·`reels_vertical`·`tiktok_vertical`, dual → `youtube_1080p`+세로), 자막 키트는 `compose_kit.py --vertical-mode <값>`(내부적으로 `source_aspect`로 변환, `--source-aspect`와 충돌하면 오류), 쇼츠 썸네일 QA는 `scripts/thumb_benchmark.py qa --delivery-aspect <r9_16|r16_9>`다. 이는 프로파일 선택 규칙이며 임의 9:16 재구도(크롭) 지원을 뜻하지 않는다. 재구도는 picture 단계 승인 사항이고 레터박스 결과도 실제 시청 QA 대상이다.
 
 프리는 ledger.json, 프로는 별도 production-ledger.json을 유지한다. 포스트는 기존 프로젝트 JSON의 postproduction namespace만 후반 총괄이 단일 writer로 commit하며 production/foreign 필드를 보존한다. 실제 프로젝트 상태 위치는 기존 작품 링크에서 확인한다. intake용 snapshot은 mutable 상태 파일과 분리된 불변 핀으로 준비하고, 프로젝트와 snapshot 경계는 실제 intake 검증을 따른다. 같은 내용을 담은 병렬 상태 원장을 새로 만들지 않는다. 프리 writer를 프로/포스트 정본에 적용하지 않는다.
 

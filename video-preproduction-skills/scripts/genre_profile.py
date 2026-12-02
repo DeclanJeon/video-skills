@@ -113,8 +113,10 @@ def parse_aspect(text: str) -> str | None:
     s = norm(text)
     # '가로챈'·'가로등' 같은 단어 안의 가로/세로는 화면비가 아니다. 부정("세로 말고")된 표현도 제외한다
     word = r"(?<![가-힣])(?:{})(?:형|로)?(?![가-힣])"
-    if _positive(r"9\s*:\s*16|" + word.format("세로"), s): return "r9_16"
-    if _positive(r"16\s*:\s*9|" + word.format("가로"), s): return "r16_9"
+    v, h = _positive(r"9\s*:\s*16|" + word.format("세로"), s), _positive(r"16\s*:\s*9|" + word.format("가로"), s)
+    if v and h: return None          # 둘 다 말했다 = 본편/납품이 다르다는 뜻일 수 있어 첫 일치로 정하지 않는다(dual 규칙이 판단)
+    if v: return "r9_16"
+    if h: return "r16_9"
     if _positive(r"1\s*:\s*1|정사각", s): return "r1_1"
     if re.search(r"4\s*:\s*5", s): return "r4_5"
     return None
@@ -224,7 +226,8 @@ def build(text: str) -> dict:
         notes.append("hybrid")
     if re.search(r"모션\s*그래픽|리모션|remotion|코드\s*모션|데이터\s*비교\s*영상|인포그래픽\s*(?:롱폼|쇼츠|영상)", norm(text)):
         notes.append("code_motion")
-    if re.search(r"피더\s*쇼츠|관련\s*동영상\s*연결|유입\s*쇼츠|롱폼.{0,12}쇼츠|쇼츠.{0,12}롱폼", norm(text)):
+    funnel_text = re.sub(r"(?:롱폼|쇼츠)\s*(?:말고|빼고|제외|말구|없이는?)", " ", norm(text))   # 부정된 쪽은 짝으로 세지 않는다
+    if re.search(r"피더\s*쇼츠|관련\s*동영상\s*연결|유입\s*쇼츠|롱폼.{0,12}쇼츠|쇼츠.{0,12}롱폼", funnel_text):
         notes.append("funnel_pair")
     # 3a) 국가명과 문화권 별칭의 국가가 다르면 국가명을 따른다("일본 … 청춘 드라마"가 한국 청춘물로 가지 않게)
     country_of = lambda v: ("한국" if v.startswith(("kr_", "k_")) else "일본" if v.startswith("jp_") else "중국" if v.startswith("cn_") else
@@ -323,7 +326,7 @@ def build(text: str) -> dict:
 
 
 # ───────────────────────── 세로 납품 (DES-18 §delivery) ─────────────────────────
-LETTERBOX_ROUTES = {"R-LIVE", "R-HYBRID"}
+LETTERBOX_ROUTES = {"R-LIVE", "R-HYBRID", "R-ANIM-2D", "R-ANIM-3D", "R-MV"}   # 16:9로 생성하는 경로. 세로 명시가 없으면 레터박스가 기본
 NATIVE_VERTICAL_ROUTES = {"R-WEBTOON-SHORTS", "R-MOTION-COMIC", "R-ANIMATIC", "R-STILLS"}
 LETTERBOX_NOTICE = "delivery: 16:9로 생성하고 9:16 캔버스에 레터박스로 납품합니다(세로 네이티브가 필요하면 말씀해 주세요)"
 
@@ -432,7 +435,7 @@ def decide(g: dict) -> dict:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=((__doc__ or " ").splitlines() or [""])[0])
     ap.add_argument("request"); ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     g = build(a.request)

@@ -12,8 +12,9 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote
 
-LINK = re.compile(r"\]\(<?([^)>\s]+)>?\)")
-FENCE = re.compile(r"```.*?```", re.S)
+LINK = re.compile(r"\]\((?:<([^>]+)>|((?:[^()\s]|\([^()\s]*\))+))(?:\s+\"[^\"]*\")?\)")
+REF_DEF = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s+.*)?$", re.M)
+FENCE = re.compile(r"```.*?```|~~~.*?~~~", re.S)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
 SKIP = re.compile(r"^(https?:|mailto:|#)")
 
@@ -27,9 +28,11 @@ def find_broken_links(root: Path) -> list[tuple[str, str]]:
     tracked = _tracked(root)
     broken: list[tuple[str, str]] = []
     for rel in sorted(p for p in tracked if p.endswith(".md")):
+        if not (root / rel).is_file():
+            continue
         text = INLINE_CODE.sub("", FENCE.sub("", (root / rel).read_text(encoding="utf-8")))
-        for match in LINK.finditer(text):
-            url = match.group(1)
+        urls = [m.group(1) or m.group(2) for m in LINK.finditer(text)] + [m.group(1) for m in REF_DEF.finditer(text)]
+        for url in urls:
             if SKIP.match(url):
                 continue
             path = url.split("#")[0]

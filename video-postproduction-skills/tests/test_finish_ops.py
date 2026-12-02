@@ -298,3 +298,22 @@ def test_encode_delivery_records_video_bitrate_without_gating(tmp_path):
     result = encode(clip(tmp_path / "in.mp4"), tmp_path / "o.mp4", profiles["reels_vertical"])
     assert result.measurements["video_kbps"] > 0
     assert "max_keyframe_interval" not in result.measurements
+
+
+@pytest.mark.parametrize("mode,platform,expected", [
+    ("letterbox_16x9", None, ("shorts_vertical",)),
+    ("native_9x16", "youtube_shorts", ("shorts_vertical",)),
+    ("native_9x16", "ig_reels", ("reels_vertical",)),
+    ("letterbox_16x9", "tiktok", ("tiktok_vertical",)),
+    ("dual", None, ("youtube_1080p", "shorts_vertical")),
+    (None, None, ()),
+])
+def test_delivery_profile_ids_follow_vertical_mode(mode, platform, expected):
+    fn = require("finish_ops", "delivery_profile_ids")
+    assert fn(mode, platform) == expected
+    assert all(pid in require("finish_ops", "PROFILES") for pid in expected)
+
+
+def test_delivery_profile_ids_reject_unknown_mode():
+    with pytest.raises(ValueError):
+        require("finish_ops", "delivery_profile_ids")("crop", None)

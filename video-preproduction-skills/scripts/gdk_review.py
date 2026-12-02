@@ -77,7 +77,7 @@ def apply(decisions: dict, cards_dir: Path, date: str | None = None) -> dict:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=((__doc__ or " ").splitlines() or [""])[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     e = sub.add_parser("export"); e.add_argument("--out"); e.add_argument("--only-hard", action="store_true"); e.add_argument("--cards", default=str(gb.CARDS))
     a_ = sub.add_parser("apply"); a_.add_argument("decisions"); a_.add_argument("--cards", default=str(gb.CARDS)); a_.add_argument("--date")

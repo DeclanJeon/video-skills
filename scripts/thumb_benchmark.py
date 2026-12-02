@@ -385,6 +385,16 @@ def cmd_validate_cards(args: argparse.Namespace) -> int:
     return 0 if res["ok"] else 1
 
 
+def aspect_for_delivery(delivery_aspect: str | None) -> str | None:
+    """Preproduction `delivery_aspect` (DES-18 §5.0) -> thumbnail QA aspect. A vertical Shorts delivery needs the 9:16 thumbnail spec."""
+    if delivery_aspect is None:
+        return None
+    mapping = {"r9_16": "9:16", "r16_9": "16:9"}
+    if delivery_aspect not in mapping:
+        raise ValueError(f"unsupported delivery_aspect for thumbnails: {delivery_aspect}")
+    return mapping[delivery_aspect]
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=((__doc__ or " ").splitlines() or [""])[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -412,7 +422,9 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--image", required=True)
     q.add_argument("--out", required=True)
     q.add_argument("--timestamp", default="08:37")
-    q.add_argument("--aspect", choices=("16:9", "9:16"), default="16:9")
+    q.add_argument("--aspect", choices=("16:9", "9:16"), default=None, help="기본 16:9")
+    q.add_argument("--delivery-aspect", choices=("r9_16", "r16_9"), default=None,
+                   help="프리프로덕션 delivery_aspect(DES-18 §5.0). --aspect와 충돌하면 오류")
     q.add_argument("--title", default="")
     q.add_argument("--thumb-text", default="")
 
@@ -422,7 +434,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.cmd == "qa":
+        mapped = aspect_for_delivery(args.delivery_aspect)
+        if mapped and args.aspect and args.aspect != mapped:
+            parser.error(f"--delivery-aspect {args.delivery_aspect} (= {mapped}) conflicts with --aspect {args.aspect}")
+        args.aspect = mapped or args.aspect or "16:9"
     if args.cmd == "collect":
         return cmd_collect(args)
     if args.cmd == "sheet":

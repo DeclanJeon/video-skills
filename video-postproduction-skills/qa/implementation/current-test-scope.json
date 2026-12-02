@@ -483,7 +483,7 @@
     },
     {
       "path": "postproduction/finish_ops.py",
-      "sha256": "2c640b8cdc80aad6d42d59ddf409b3d8799d85b13c3368c42cea62443a8bae02"
+      "sha256": "0c013ddf52ed79460053f34ea40ca7987c62b6c93882e0f6a2eb5b68cc9b8e9e"
     },
     {
       "path": "postproduction/finishing.py",
@@ -887,7 +887,7 @@
     },
     {
       "path": "tests/test_finish_ops.py",
-      "sha256": "1848aa6fc3aa800f036958e677d3bf54288aeff919deb01a2e8d4911fc2c4982"
+      "sha256": "e53ae011af6f5faaca89397427554d6cd9f9a509a6ab34629c5e272ad5fd1419"
     },
     {
       "path": "tests/test_finish_ops_p2.py",

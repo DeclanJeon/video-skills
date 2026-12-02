@@ -22,7 +22,7 @@ for p in (ASSETS, HERE):
 from build_ass import build_ass_text  # noqa: E402
 from caption_design.motion_presets import list_motion_presets  # noqa: E402
 from caption_design.profiles import list_profiles, load_profile, resolve_caption_placement  # noqa: E402
-from caption_design.selector import select_kit  # noqa: E402
+from caption_design.selector import select_kit, source_aspect_for_vertical_mode  # noqa: E402
 from caption_design.templates import (  # noqa: E402
     FrameTemplate,
     inspect_external_frame,
@@ -106,6 +106,8 @@ def main() -> None:
     ap.add_argument("--genre", default="info")
     ap.add_argument("--region", choices=("kr", "us_global", "jp", "cn_tw", "eu_broadcast"), default="kr")
     ap.add_argument("--source-aspect", choices=("9:16", "16:9", "4:5", "dual"), default=None)
+    ap.add_argument("--vertical-mode", choices=("native_9x16", "letterbox_16x9", "dual"), default=None,
+                    help="전달받은 프리프로덕션 vertical_mode(DES-18 §5.0). --source-aspect와 같은 뜻이며 둘이 충돌하면 오류")
     ap.add_argument("--audio-mode", choices=("vo", "silent"), default="vo")
     ap.add_argument("--has-speech", action="store_true", help="사람이 직접 말하는 발화 영상 여부")
     ap.add_argument("--audience", choices=("kr", "global"), default="kr", help="타깃 시청자 (kr=한+영 2줄, global=영어 단독)")
@@ -121,6 +123,11 @@ def main() -> None:
     ap.add_argument("--cues", default=None, help="cues.json 입력 (지정 시 ASS+compose.sh 생성)")
     ap.add_argument("--out", default=None, help="출력 디렉터리")
     args = ap.parse_args()
+    if args.vertical_mode:
+        mapped = source_aspect_for_vertical_mode(args.vertical_mode)
+        if args.source_aspect and args.source_aspect != mapped:
+            ap.error(f"--vertical-mode {args.vertical_mode} (= source-aspect {mapped}) conflicts with --source-aspect {args.source_aspect}")
+        args.source_aspect = mapped
 
     if args.list_all:
         templates = list_templates()

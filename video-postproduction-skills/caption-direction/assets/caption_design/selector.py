@@ -145,6 +145,18 @@ def validate_kit_compatibility(
     return warnings
 
 
+_VERTICAL_MODE_ASPECT = {"letterbox_16x9": "16:9", "native_9x16": "9:16", "dual": "dual"}
+
+
+def source_aspect_for_vertical_mode(vertical_mode: str | None) -> Literal["9:16", "16:9", "dual"] | None:
+    """Preproduction `vertical_mode` (DES-18 §5.0) -> caption `source_aspect` (letterbox is a 16:9 source repurposed to 9:16)."""
+    if vertical_mode is None:
+        return None
+    if vertical_mode not in _VERTICAL_MODE_ASPECT:
+        raise ValueError(f"unknown vertical_mode: {vertical_mode}")
+    return _VERTICAL_MODE_ASPECT[vertical_mode]  # type: ignore[return-value]
+
+
 def select_kit(
     *,
     format_kind: Literal["shorts", "longform"],

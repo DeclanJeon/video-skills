@@ -218,7 +218,7 @@ AutoClip `commits/main`을 별도 확인해 위 SHA와 일치했다. latest rele
 [C3]: https://chordtube.net/ai-model
 [D1]: https://developer.adobe.com/premiere-pro/uxp/
 [D2]: https://helpx.adobe.com/after-effects/using/scripts.html
-[P1]: /home/declan/Documents/Projects/Products/04_Skills/Skills-and-Automation/video-production-skills/docs/design/04-qa-handoff.md
+[P1]: ../../../video-production-skills/docs/design/04-qa-handoff.md
 
 - AutoClip main 확인: https://api.github.com/repos/zhouxiaoka/autoclip/commits/main
 - AutoClip 릴리스 고정 페이지: https://github.com/zhouxiaoka/autoclip/releases/tag/v1.6.1

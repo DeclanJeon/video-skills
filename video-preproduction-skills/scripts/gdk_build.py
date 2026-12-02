@@ -78,7 +78,7 @@ def validate(cards: list[dict], keys: dict | None = None) -> list[str]:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0]); ap.add_argument("--check", action="store_true")
+    ap = argparse.ArgumentParser(description=((__doc__ or " ").splitlines() or [""])[0]); ap.add_argument("--check", action="store_true")
     ap.parse_args(argv)
     cards = load_cards(); errs = validate(cards)
     n = sum(len(c["directives"]) for c in cards)

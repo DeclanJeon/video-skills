@@ -148,12 +148,32 @@ def _visual_width_units(text: str) -> float:
     return round(total, 2)
 
 
+def _check_orphan_last_line(lines: list[str]) -> str | None:
+    """Detect awkward 1-token orphan wraps on the final line (e.g. '마.', '와요?', '거예요?')."""
+    if len(lines) < 2:
+        return None
+    last = str(lines[-1]).strip()
+    prev = str(lines[-2]).strip()
+    tokens = last.split()
+    if len(tokens) != 1:
+        return None
+    core = "".join(ch for ch in tokens[0] if ch.isalnum())
+    if not core:
+        return None
+    core_units = _visual_width_units(core)
+    prev_units = _visual_width_units("".join(ch for ch in prev if ch.isalnum()))
+    if core_units <= 2.0 or (core_units <= 3.0 and len(prev.split()) >= 2 and prev_units >= core_units * 3.0):
+        return f"고아 단어 줄바꿈('{last}'): 앞 줄과 균형을 맞추거나 1줄로 병합하세요"
+    return None
+
+
 def validate_pages(
     pages: list[dict[str, Any]],
     profile: CaptionStyleProfile,
     *,
     mode: Literal["auto", "silent", "vo"] = "auto",
     check_ass_syntax: bool = False,
+    strict_orphan_guard: bool = False,
 ) -> tuple[list[str], list[str]]:
     """Validate cue pages against a measured CaptionStyleProfile.
 
@@ -201,6 +221,13 @@ def validate_pages(
                 errors.append(f"p{idx}: '{ln}' 줄당 {ln_chars:g}자 환산 (프로필 최대 {profile.max_chars_per_line})")
             if check_ass_syntax and any(ch in ln for ch in "{}\\"):
                 errors.append(f"p{idx}: ASS 예약 문자({{, }}, \\) 포함 — '{ln}'")
+
+        orphan_msg = _check_orphan_last_line(lines)
+        if orphan_msg:
+            if strict_orphan_guard:
+                errors.append(f"p{idx}: {orphan_msg}")
+            else:
+                warns.append(f"p{idx}: {orphan_msg}")
 
         start = float(page["start"])
         end = float(page["end"])

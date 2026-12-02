@@ -169,9 +169,16 @@ def build_ass_text(
     *,
     mode: Literal["auto", "silent", "vo"] = "auto",
     motion: MotionPreset | None = None,
+    strict_orphan_guard: bool = False,
 ) -> tuple[str, list[str]]:
     pages = cues.get("pages", [])
-    errors, warns = validate_pages(pages, prof, mode=mode, check_ass_syntax=True)
+    errors, warns = validate_pages(
+        pages,
+        prof,
+        mode=mode,
+        check_ass_syntax=True,
+        strict_orphan_guard=strict_orphan_guard,
+    )
     if errors:
         raise ValueError("\n  ".join(errors))
 
@@ -181,6 +188,8 @@ def build_ass_text(
     outline_hex = style.get("outline", prof.palette.outline)
     accent_hex = style.get("accent", prof.palette.accent)
     backing_hex = style.get("backing", prof.backing_color)
+    radio_hex = style.get("radio_color", "#FFD580")
+    monologue_hex = style.get("monologue_color", "#E6E6F2")
 
     fill_style = hex_to_ass_style(fill_hex)
     outline_style = hex_to_ass_style(outline_hex)
@@ -188,6 +197,8 @@ def build_ass_text(
     back_style = hex_to_ass_style(backing_hex if prof.backing_mode != "none" else "#000000", back_alpha)
     fill_tag = hex_to_ass_tag(fill_hex)
     accent_tag = hex_to_ass_tag(accent_hex)
+    radio_tag = hex_to_ass_tag(radio_hex)
+    monologue_tag = hex_to_ass_tag(monologue_hex)
 
     w, h = prof.canvas
     cy = int(round(h * prof.band_center_y))
@@ -240,7 +251,17 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             )
             events.append(f"Dialogue: 0,{start_s},{end_s},{style_name},,0,0,0,,{drawing}")
 
-        rendered_lines = [apply_emphasis(ln, emphs, accent_tag, fill_tag) for ln in p["lines"]]
+        variant = str(p.get("style_variant") or "default").strip().lower()
+        page_fill_tag = fill_tag
+        variant_prefix = ""
+        if variant in ("radio", "offscreen"):
+            page_fill_tag = radio_tag
+            variant_prefix = f"\\i1\\c{radio_tag}"
+        elif variant == "monologue":
+            page_fill_tag = monologue_tag
+            variant_prefix = f"\\i1\\c{monologue_tag}"
+
+        rendered_lines = [apply_emphasis(ln, emphs, accent_tag, page_fill_tag) for ln in p["lines"]]
         if prof.name == "shorts-ko-clean-bilingual" and len(rendered_lines) == 2:
             sec_px = max(24, int(round(prof.font_px * 0.79)))
             rendered_lines[1] = f"{{\\fs{sec_px}\\c&H00E8E8E8&}}{rendered_lines[1]}"
@@ -255,7 +276,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             fade_ms=fade,
             band_range=prof.band_range,
         )
-        events.append(f"Dialogue: 1,{start_s},{end_s},{style_name},,0,0,0,,{{{pos_tags}}}{body}")
+        events.append(f"Dialogue: 1,{start_s},{end_s},{style_name},,0,0,0,,{{{pos_tags}{variant_prefix}}}{body}")
 
     return header + "\n".join(events) + "\n", warns
 
@@ -267,9 +288,16 @@ def build(
     *,
     mode: Literal["auto", "silent", "vo"] = "auto",
     motion: MotionPreset | None = None,
+    strict_orphan_guard: bool = False,
 ) -> None:
     try:
-        ass_text, warns = build_ass_text(cues, prof, mode=mode, motion=motion)
+        ass_text, warns = build_ass_text(
+            cues,
+            prof,
+            mode=mode,
+            motion=motion,
+            strict_orphan_guard=strict_orphan_guard,
+        )
     except ValueError as exc:
         print(f"실패:\n  {exc}", file=sys.stderr)
         sys.exit(1)
@@ -293,6 +321,7 @@ def main() -> None:
     ap.add_argument("--profile", default=None, help="프로필 ID, 별칭 또는 JSON 경로")
     ap.add_argument("--motion", default=None, help="모션 프리셋 ID 또는 JSON 경로")
     ap.add_argument("--mode", choices=("auto", "silent", "vo"), default="auto", help="CPS 검증 모드")
+    ap.add_argument("--strict-orphan", action="store_true", help="고아 단어 2줄째 단독 배치 시 에러로 차단")
     ap.add_argument("--list-profiles", action="store_true", help="사용 가능한 실측 프로필 목록 출력")
     args = ap.parse_args()
 
@@ -309,7 +338,7 @@ def main() -> None:
     prof = load_profile(prof_arg)
     mot_arg = args.motion or cues.get("motion")
     mot = load_motion_preset(mot_arg) if mot_arg else None
-    build(cues, args.out, prof, mode=args.mode, motion=mot)
+    build(cues, args.out, prof, mode=args.mode, motion=mot, strict_orphan_guard=args.strict_orphan)
 
 
 if __name__ == "__main__":

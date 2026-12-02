@@ -1,0 +1,136 @@
+"""Unit and CLI-flag smoke tests for orchestrator stage_bridge.py."""
+from __future__ import annotations
+
+import csv
+import json
+from pathlib import Path
+import re
+import shlex
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import stage_bridge  # noqa: E402
+
+
+def test_stage_s0_without_project() -> None:
+    payload = stage_bridge.build_bridge_payload(project=None, stage="S0", goal="final", genre=None)
+    assert payload["stage"] == "S0"
+    assert payload["phase_owner"] == "orchestrator"
+    assert any("preflight.py" in cmd for cmd in payload["mandatory_commands"])
+    assert any("genre_profile.py" in cmd for cmd in payload["mandatory_commands"])
+
+
+def test_canonical_dirs_and_failed_qar_block_advancement(tmp_path: Path) -> None:
+    brief = tmp_path / "00_brief"
+    brief.mkdir()
+    (brief / "index.json").write_text(json.dumps({"genre": "drama", "ready": True}), encoding="utf-8")
+    (tmp_path / "01_story").mkdir()
+    (tmp_path / "01_story/SCR.md").write_text("# SCR\n", encoding="utf-8")
+    (tmp_path / "02_bible").mkdir()
+    (tmp_path / "02_bible/CHR-01.md").write_text("# CHR\n", encoding="utf-8")
+    (tmp_path / "03_conti").mkdir()
+    (tmp_path / "03_conti/CNT.md").write_text("# CNT\n", encoding="utf-8")
+    board = tmp_path / "04_board"
+    board.mkdir()
+    (board / "index-header.json").write_text(
+        json.dumps({"audio_path": "native", "production_tier": "studio_full"}),
+        encoding="utf-8",
+    )
+    with (board / "index.csv").open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=["cut", "t_start", "t_end", "dialogue", "speakers_onscreen", "speakers_offscreen"])
+        writer.writeheader()
+        writer.writerow({"cut": "S01-C01", "t_start": "0", "t_end": "3", "dialogue": "D001", "speakers_onscreen": "CHR-01@v1", "speakers_offscreen": "none"})
+
+    # Failed QAR-2 must keep detected_stage at QA2 instead of advancing to P5
+    qa_dir = tmp_path / "qa"
+    qa_dir.mkdir()
+    (qa_dir / "QAR-2.md").write_text("# QAR-2\nverdict: REVISE\n", encoding="utf-8")
+
+    payload = stage_bridge.build_bridge_payload(project=tmp_path, stage="auto", goal="final", genre=None)
+    assert payload["inspection"]["artifacts"]["script"] is True
+    assert payload["inspection"]["artifacts"]["assets"] is True
+    assert payload["stage"] == "QA2"
+
+    # Once QAR-2 is PASS, stage advances to P5
+    (qa_dir / "QAR-2.md").write_text("# QAR-2\nverdict: PASS\n", encoding="utf-8")
+    payload_pass = stage_bridge.build_bridge_payload(project=tmp_path, stage="auto", goal="final", genre=None)
+    assert payload_pass["stage"] == "P5"
+
+
+def test_detects_drama_and_voice_lock_warning(tmp_path: Path) -> None:
+    brief = tmp_path / "00_brief"
+    brief.mkdir()
+    (brief / "index.json").write_text(json.dumps({"genre": "drama"}), encoding="utf-8")
+
+    prompt_dir = tmp_path / "06_prompt"
+    prompt_dir.mkdir()
+    (prompt_dir / "model-facts.json").write_text(
+        json.dumps({"facts": {"voice_reference": {"value": {"custom_audio_clone": False}}}}),
+        encoding="utf-8",
+    )
+
+    board = tmp_path / "04_board"
+    board.mkdir()
+    (board / "index-header.json").write_text(
+        json.dumps({"audio_path": "native", "model_facts_ref": "06_prompt/model-facts.json", "production_tier": "studio_full"}),
+        encoding="utf-8",
+    )
+    with (board / "index.csv").open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=["cut", "t_start", "t_end", "dialogue", "speakers_onscreen", "speakers_offscreen"])
+        writer.writeheader()
+        writer.writerow({"cut": "S01-C01", "t_start": "0", "t_end": "3", "dialogue": "D001", "speakers_onscreen": "CHR-01@v1", "speakers_offscreen": "none"})
+        writer.writerow({"cut": "S01-C02", "t_start": "3", "t_end": "6", "dialogue": "D002", "speakers_onscreen": "CHR-01@v1", "speakers_offscreen": "none"})
+
+    payload = stage_bridge.build_bridge_payload(project=tmp_path, stage="auto", goal="final", genre=None)
+    assert payload["stage"] == "QA2"
+    assert payload["is_drama"] is True
+    assert payload["recommended_bridge_stage"] == "P5B_VOICE"
+    assert any("drama_rhythm_lint.py" in cmd for cmd in payload["mandatory_commands"])
+    assert any("custom_audio_clone=false" in w for w in payload["bridge_warnings"])
+
+
+def test_goal_pre_caps_qa4_next_stage() -> None:
+    payload = stage_bridge.build_bridge_payload(project=None, stage="QA4", goal="pre", genre="drama")
+    assert payload["next_stage"] == "DONE"
+
+
+def test_all_stage_mandatory_skill_paths_exist() -> None:
+    for stage in stage_bridge.STAGES:
+        payload = stage_bridge.build_bridge_payload(project=None, stage=stage, goal="final", genre="drama")
+        for rel in payload["mandatory_read_skills"]:
+            assert (ROOT / rel).is_file(), f"Missing {rel} in stage {stage}"
+
+
+def test_all_stage_mandatory_command_flags_exist_in_help() -> None:
+    help_cache: dict[tuple[str, ...], str] = {}
+    for stage in stage_bridge.STAGES:
+        payload = stage_bridge.build_bridge_payload(project=None, stage=stage, goal="final", genre="drama")
+        for cmd in payload["mandatory_commands"]:
+            tokens = shlex.split(cmd)
+            assert tokens[0] == "python3", f"Expected python3 command: {cmd}"
+            script_rel = tokens[1]
+            script_path = ROOT / script_rel
+            assert script_path.is_file(), f"Missing script {script_rel} in stage {stage}"
+
+            # Check subcommand if first arg after script is a bare word (e.g. build/lint/validate/ready/inspect-env/finish)
+            subcmd: list[str] = []
+            if len(tokens) > 2 and not tokens[2].startswith("-") and not tokens[2].startswith("<"):
+                subcmd = [tokens[2]]
+
+            cache_key = (script_rel, *subcmd)
+            if cache_key not in help_cache:
+                proc = subprocess.run(
+                    ["python3", str(script_path), *subcmd, "--help"],
+                    cwd=str(ROOT),
+                    capture_output=True,
+                    text=True,
+                )
+                assert proc.returncode == 0, f"--help failed for {cache_key}: {proc.stderr}"
+                help_cache[cache_key] = proc.stdout + "\n" + proc.stderr
+
+            help_text = help_cache[cache_key]
+            for flag in re.findall(r"--[a-z0-9-]+", cmd):
+                assert flag in help_text, f"Flag {flag} not in --help of {cache_key} (stage {stage})"

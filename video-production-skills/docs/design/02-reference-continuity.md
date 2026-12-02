@@ -20,6 +20,8 @@
 4. 현재 모델의 실제 역할·모달리티·개수·길이·오디오 한도(`voice_reference`, `speech_video_reference`, `dialogue_languages`, `mode_reference_caps`)를 확인한다. 외부 전송 권한과 정확한 바이트를 대조한다.
 5. native asset/reference ID, role, ready 상태를 확인하고 최종 선택 목록·프롬프트와 결속한다. 업로드됨 ≠ 현재 요청에서 선택됨. **Flow 슬롯 배분 우선순위(`len(bindings) > mode_cap`)**: ① `CHR`/`WRD`/`LOC` 시각 정체성 이미지 앵커 슬롯 최우선 → ② 잔여 슬롯과 `videos` 캡 내에서 주화자 1인 `speech_video_reference` 배정 → ③ 다중 발화·초과분은 화자별 단일 화자 컷 분할, 부화자 오프스크린 처리, 또는 `hybrid`(`hybrid_strategy="cut_level"`, `cut_audio_path="separate"`) fallback(`ContractError("slot_cap", ...)`, `ContractError("voice_ref", ...)`).
 6. 동일 `character_id`를 참조하는 모든 클립의 `character_voice_refs`(`voice_sample`/`speech_video`) 핀과 `sha256`은 전 클립 동일해야 하며(`ContractError("reference", ...)`), 미승인 음성 클론과 무단 정지화면+오디오 MP4 래핑 우회는 금지한다. 필요한 video/audio 역할이 없으면 blocked이며 이미지나 텍스트로 조용히 바꾸지 않는다. 지원되는 대안과 차이를 제시하고 필수 계약/권한 변경 승인을 받는다.
+7. **필터 폴백 패널 이탈 금지(Filter-Fallback Panel-Drop Ban)**: 공급자 안전 필터(`PUBLIC_ERROR_*` 등)로 스토리보드 패널이 거절되었을 때, 원래 패널을 빼고 `REF-LOC`만으로 조용히 재생성하지 않는다. 반드시 프리 `P5` 패널 재설계·수동 수정으로 회귀하거나 차단(`blocked`)으로 남긴다.
+8. **공급자 보이스 미결속 경고 무시 금지(Silent-Ignore Ban)**: `character_voice_set_without_reply` 등 보이스 결속 경고가 반환되면 즉시 `BLOCKED` 처리하고 진행하지 않는다. 재등장 화자(`>= 2`컷)가 있는 드라마에서 `custom_audio_clone=false`인 모델은 `Voice-First Hybrid`(`separate` 대사 + 무대사 `sfx_native`)를 기본으로 한다.
 
 **체이닝 기본값.** 접합 관계가 `continuous_action`, `angle_change`, `reaction`, `spatial_move`(같은 장소·같은 서사 시간에서 이어지는 컷)이면 후행 클립은 선행 클립의 **채택 테이크를 상태 참조로 가진다**: 끝 프레임을 `first_frame`으로 쓰거나(`start_source=prev_tail`), 끝 구간을 상태 참조로 첨부한다(`prev_ref`). 보드 패널로 시작(`panel`)하려면 사유(`JoinPlan.exception`)를 기록해야 하며, 사유와 참조가 모두 없으면 `validate_batch`가 `ContractError("join")`로 차단한다. 효과: 후행 클립은 선행 클립이 채택된 뒤에만 `ready`가 되어 같은 장면은 순차, 서로 다른 장면은 병렬로 생성된다.
 

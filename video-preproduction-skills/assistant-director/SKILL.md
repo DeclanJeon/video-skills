@@ -15,7 +15,9 @@ SCR, DNT, 바이블, 목표 러닝타임.
 
 ## 절차
 
-컷마다 `join_relation`(8종)·`start_source`·구조화된 `end_state`(position·posture·gaze·hands·props)를 채운다. 같은 장면에서 이어지는 컷은 체이닝 관계와 `prev_tail`/`prev_ref`가 기본이고, 장면이 다르면 체이닝 관계를 쓰지 않는다. `end_state`는 지문을 옮겨 적지 않고 컷이 끝나는 순간의 관찰 가능한 상태로 쓴다(`index_lint` IX12–IX14).
+컷마다 `join_relation`(8종)·`start_source`·구조화된 `end_state`(position·posture·gaze·hands·props)를 채운다. 같은 장면에서 이어지는 컷은 체이닝 관계와 `prev_tail`/`prev_ref`가 기본이고, 장면이 다르면 체이닝 관계를 쓰지 않는다. 동일 씬 체이닝 컷에서 `start_source="panel"` + `join_exception` 우회가 40%를 넘지 않도록 한다(`DR07`). `end_state`는 지문을 옮겨 적지 않고 컷이 끝나는 순간의 관찰 가능한 상태로 쓴다(`index_lint` IX12–IX14).
+
+내러티브 드라마는 [DES-31 드라마 리듬·SRS 계약](../docs/design/31-narrative-drama-rhythm-contract.md)을 적용해 `short_drama` `ASL <= 3.2s`, `<2.5s` 단컷 `>= 35%`, 1컷 1발화 SRS(2인 이상 `>4.0s` 정적 투샷 분할), J/L-컷 `>= 25%`를 설계하고 QA2 전 `python3 scripts/drama_rhythm_lint.py --board <프로젝트>/04_board/index.csv --json`을 통과시킨다.
 
 [컷 간 연결 계약](../docs/design/05-conti-collaboration.md#4-연속성-원장-cty)에 따라 R0에서 컷 분해 전에 편집상 선행 컷과 서사적 상태 기준을 구분하고, CTY의 대상별 진입·이탈 상태와 유지·변경 근거를 채운다. R7에서 부서 레이어와 대조하여 필요한 미정·변화 근거 누락이 있으면 영향 컷 확정을 보류한다.
 

@@ -183,3 +183,16 @@ def test_gpr_has_no_blocking_conflicts_for_normal_requests():
     for req, route, *_ in GOLD:
         if route and "10분짜리" not in req:
             assert not gp.build(req)["concept_check"]["blocking"], req
+
+
+@pytest.mark.parametrize("req", ["회귀물 웹툰 쇼츠", "웹툰 쇼츠", "웹툰 영상 사연"])
+def test_webtoon_video_is_vertical_by_definition(req):
+    g = gp.build(req)
+    assert g["route"] == "R-WEBTOON-SHORTS"
+    assert g["axes"]["aspect"]["values"] == ["r9_16"]
+
+
+def test_webtoon_shorts_alias_implies_shorts_platform():
+    g = gp.build("회귀물 웹툰 쇼츠")
+    assert g["axes"]["platform"]["values"] == ["youtube_shorts"]
+    assert gp.build("웹툰 영상 사연")["axes"]["platform"]["values"] == ["none"]

@@ -272,6 +272,12 @@ def build(text: str) -> dict:
     mf = axes["medium_family"]["values"][0]
     if "production_method" not in axes:
         put("production_method", MEDIUM_TO_METHOD.get(mf, "live_action_ai"), "default", 0.6, f"medium_family={mf} 기본")
+    # 웹툰 영상은 정의상 세로 패널 조립(DES-18 R-WEBTOON-SHORTS) → 화면비 미명시면 9:16. '웹툰 쇼츠' 별칭은 쇼츠 플랫폼도 함의한다
+    if "webtoon_video" in axes.get("format", {}).get("values", []):
+        if "aspect" not in axes:
+            put("aspect", "r9_16", "derived", 0.9, "format=webtoon_video")
+        if "platform" not in axes and any(h["axis"] == "format" and h["value"] == "webtoon_video" and "쇼츠" in h["alias"] for h in live):
+            put("platform", "youtube_shorts", "inferred", 0.8, "웹툰 쇼츠 별칭")
     plat = axes.get("platform", {}).get("values", [None])[0]
     if "aspect" not in axes:
         put("aspect", "r9_16" if plat in VERTICAL else "r16_9", "default", 0.6, "플랫폼 기본")

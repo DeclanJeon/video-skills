@@ -1,0 +1,107 @@
+# Declarative gates for qa/run_gates.py. Every tracked test directory must be under some `covers` (or `[[excluded]]` with a reason).
+# Gates never include commands that rewrite tracked files (check_acceptance --snapshot, production check_acceptance).
+
+[[gate]]
+name = "pre-pytest"
+tier = "quick"
+cwd = "video-preproduction-skills"
+cmd = ["python3", "-m", "pytest", "-q", "--no-header", "-p", "no:cacheprovider"]
+covers = ["video-preproduction-skills/tests"]
+
+[[gate]]
+name = "prod-pytest"
+tier = "quick"
+cwd = "video-production-skills"
+cmd = ["python3", "-m", "pytest", "-q", "--no-header", "-p", "no:cacheprovider"]
+covers = ["video-production-skills/tests"]
+
+[[gate]]
+name = "root-pytest"
+tier = "quick"
+cwd = "."
+cmd = ["python3", "-m", "pytest", "-q", "--no-header", "-p", "no:cacheprovider", "qa", "tests"]
+covers = ["qa", "tests"]
+
+[[gate]]
+name = "genre-kb-pytest"
+tier = "quick"
+cwd = "genre-kb"
+cmd = ["python3", "-m", "pytest", "-q", "--no-header", "-p", "no:cacheprovider", "tests"]
+covers = ["genre-kb/tests"]
+
+[[gate]]
+name = "routing-contract"
+tier = "quick"
+cwd = "."
+cmd = ["node", "--test", "qa/routing-contract.test.mjs"]
+covers = ["qa"]
+
+[[gate]]
+name = "caption-standalone"
+tier = "quick"
+cwd = "video-postproduction-skills/caption-direction/assets"
+cmd = ["sh", "-c", "python3 test_orchestrator.py && python3 test_paginator.py"]
+covers = ["video-postproduction-skills/caption-direction/assets"]
+
+[[gate]]
+name = "check-skills"
+tier = "quick"
+cwd = "."
+cmd = ["python3", "qa/gate_checks.py", "check-skills", "video-preproduction-skills"]
+covers = []
+
+[[gate]]
+name = "check-package-prod"
+tier = "quick"
+cwd = "."
+cmd = ["python3", "qa/gate_checks.py", "check-package", "video-production-skills"]
+covers = []
+
+[[gate]]
+name = "check-package-post"
+tier = "quick"
+cwd = "."
+cmd = ["python3", "qa/gate_checks.py", "check-package", "video-postproduction-skills"]
+covers = []
+
+[[gate]]
+name = "md-links"
+tier = "quick"
+cwd = "."
+cmd = ["python3", "qa/check_md_links.py"]
+covers = []
+
+[[gate]]
+name = "source-registry"
+tier = "quick"
+cwd = "."
+cmd = ["python3", "scripts/check_source_registry.py"]
+covers = []
+
+[[gate]]
+name = "render-evidence"
+tier = "quick"
+cwd = "video-postproduction-skills/caption-direction/assets"
+cmd = ["python3", "record_render_evidence.py", "--check"]
+covers = []
+
+[[gate]]
+name = "caption-pytest"
+tier = "full"
+cwd = "video-postproduction-skills/caption-direction/assets"
+cmd = ["python3", "-m", "pytest", "-q", "--no-header", "-p", "no:cacheprovider", "tests"]
+covers = ["video-postproduction-skills/caption-direction/assets/tests"]
+
+[[gate]]
+name = "post-pytest"
+tier = "full"
+cwd = "video-postproduction-skills"
+cmd = ["python3", "-m", "pytest", "-q", "--no-header", "-p", "no:cacheprovider"]
+covers = ["video-postproduction-skills/tests"]
+
+[[gate]]
+name = "post-acceptance"
+tier = "full"
+cwd = "."
+cmd = ["python3", "qa/gate_checks.py", "check-acceptance", "video-postproduction-skills"]
+covers = []

@@ -134,3 +134,27 @@ def test_all_stage_mandatory_command_flags_exist_in_help() -> None:
             help_text = help_cache[cache_key]
             for flag in re.findall(r"--[a-z0-9-]+", cmd):
                 assert flag in help_text, f"Flag {flag} not in --help of {cache_key} (stage {stage})"
+
+
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize("stage,goal", [("P7", "post"), ("QAF", "final"), ("GEN", "pro")])
+def test_forced_stage_ahead_of_detected_reports_stage_gap(tmp_path: Path, stage: str, goal: str) -> None:
+    payload = stage_bridge.build_bridge_payload(project=tmp_path, stage=stage, goal=goal, genre=None)
+    assert payload["stage_gap"] and payload["stage_gap"][0].startswith(f"requested={stage} detected=P0")
+    assert any(w.startswith("stage_gap:") for w in payload["bridge_warnings"])
+
+
+def test_goal_warning_uses_detected_stage_when_stage_forced(tmp_path: Path) -> None:
+    payload = stage_bridge.build_bridge_payload(project=tmp_path, stage="P7", goal="post", genre=None)
+    assert any("detected_stage='P0'" in w for w in payload["bridge_warnings"])
+
+
+def test_no_gap_when_stage_matches_or_is_s0(tmp_path: Path) -> None:
+    assert stage_bridge.build_bridge_payload(project=tmp_path, stage="auto", goal="final", genre=None)["stage_gap"] == []
+    assert stage_bridge.build_bridge_payload(project=None, stage="S0", goal="final", genre=None)["stage_gap"] == []
+
+
+def test_stage_gap_keeps_exit_code_zero(tmp_path: Path) -> None:
+    assert stage_bridge.main(["--project", str(tmp_path), "--stage", "P7", "--goal", "post", "--json"]) == 0

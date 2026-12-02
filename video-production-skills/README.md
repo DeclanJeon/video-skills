@@ -1,6 +1,6 @@
 # video-production-skills — AI 영상 프로덕션 설계
 
-상태: **로컬 구현 · 미릴리스 · 미설치**. [설계 1차 지적](docs/reviews/independent-review-01.md) 4건을 보완하고 [2차 재검수](docs/reviews/independent-review-02.md)에서 문서 수준 통과했다. 현재는 5개 역할 스킬과 로컬 배치/참조/복구/QA/인계 CLI를 구현했다. 실제 공급자 전송·생성·컨디셔닝·예술적 품질은 검증하지 않았다. 구현 최종 검수와 진행 상태는 [활성 목표](.ultragoal/goals/active/implement-production-design/goal.md)에 기록한다.
+상태: **로컬 구현 · 미릴리스 · 미설치**. [설계 1차 지적](docs/reviews/independent-review-01.md) 4건을 보완하고 [2차 재검수](docs/reviews/independent-review-02.md)에서 문서 수준 통과했다. 현재는 5개 역할 스킬과 로컬 배치/참조/복구/QA/인계 CLI를 구현했다. 실제 공급자 전송·생성·컨디셔닝·예술적 품질은 검증하지 않았다. 구현 최종 검수와 진행 상태는 활성 목표(`.ultragoal/goals/active/implement-production-design/goal.md`, 로컬 작업 기록)에 기록한다.
 
 프리프로덕션의 승인된 캐릭터·에셋·보드·영상 프롬프트를 받아, 여러 클립을 참조 의존성에 맞게 생성하고 검수·채택하여 포스트프로덕션에 인계한다.
 

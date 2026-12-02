@@ -1,8 +1,13 @@
 import pathlib, sys, shutil
+import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 import leak_scan
-REF = leak_scan.load_ref(ROOT / 'docs/examples/ref-prompt-01')
+REF_DIR = ROOT / 'docs/examples/ref-prompt-01'
+# 레퍼런스 원문은 .gitignore로 공개 저장소에서 제외된다. 원문이 있는 작업 트리에서만 누출 검사를 실행한다.
+pytestmark = pytest.mark.skipif(not (REF_DIR / 'leak-terms.txt').exists(),
+                                reason='private reference docs/examples/ref-prompt-01 is not in this checkout (.gitignore)')
+REF = leak_scan.load_ref(REF_DIR)
 def layers(text): return {l for l, _ in leak_scan.scan_text(text, REF)}
 
 def test_real_tree_is_clean():
@@ -26,3 +31,8 @@ def test_planted_leak_in_tree_detected(tmp_path):
 
 def test_masked_skeleton_has_no_leak():                # 폴더 안이지만 골격은 "내용 제거"가 계약이다
     assert layers((ROOT / 'docs/examples/ref-prompt-01/masked-skeleton.md').read_text()) == set()
+def test_hash_tokens_are_not_term_leaks():             # 출처 주석의 git/sha 해시 안 숫자열은 누출이 아니다 (과탐 방지)
+    assert layers('# Provenance: x.py (blob 1455c92786d1950c1125d947089cd4423d20fd6d)') == set()
+def test_term_still_detected_next_to_hash_and_korean():
+    assert 'L-A' in layers('1950년대 배경 (blob 1455c92786d1950c1125d947089cd4423d20fd6d)')
+    assert 'L-A' in layers('the porches of Troy')

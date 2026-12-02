@@ -28,9 +28,9 @@ P0 접수·벤치마크 → P1 시놉·플롯·각본 초안 → [QA1 수요·�
 | [08 v1 이관](docs/design/08-v1-migration.md) | v1 스킬·모듈 → v2 부서 매핑 |
 | [09 레퍼런스 프롬프트 학습](docs/design/09-reference-prompt-learning.md) | **구조·패턴만** 학습: 배울 패턴 25개(PP), 보완 19개(SUP), 패턴 원장 절차, 내용 격리 규칙 |
 | [11 사운드 소스 통합](docs/design/11-sound-sourcing-integration.md) | 단계별 설계/확보·사용 준비, 소스/권리/리뷰 등록, 큐 시간표·변경 영향, QA와 인계 |
-| [내용 제거 골격](docs/examples/ref-prompt-01/masked-skeleton.md) | 레퍼런스 프롬프트에서 내용을 지우고 구조·패턴 ID만 남긴 것 |
+| 내용 제거 골격 — `docs/examples/ref-prompt-01/masked-skeleton.md` (비공개·로컬 전용) | 레퍼런스 프롬프트에서 내용을 지우고 구조·패턴 ID만 남긴 것 |
 | [합성 픽스처 EX-02](docs/examples/synthetic-laundromat-34s/fixture.md) | 예시·테스트·평가용 원작 장면(구조만 동형), 결함판/보정판 시간표 |
-| [레퍼런스 분석(분석 전용)](docs/examples/ref-prompt-01/slot-map.md) | 원문 블록 분해·결함 분석. 내용은 이 폴더 밖으로 내보내지 않음 |
+| 레퍼런스 분석(분석 전용) — `docs/examples/ref-prompt-01/slot-map.md` (비공개·로컬 전용) | 원문 블록 분해·결함 분석. 내용은 이 폴더 밖으로 내보내지 않음 |
 | [작업지시서](docs/work-orders/WO-00-index.md) | WO-01–WO-14 |
 | [QA 보고](docs/qa/2026-11-25-design-qa.md) | 설계 QA 결과와 보완 기록 |
 

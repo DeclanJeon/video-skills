@@ -8,7 +8,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.14%2B-3776AB?logo=python&logoColor=white)](video-postproduction-skills/pyproject.toml)
 [![Stages](https://img.shields.io/badge/Pipeline-3_Stages-0F766E)](#-제작-파이프라인)
-[![Post checks](https://img.shields.io/badge/Post-455_Tests_Passed-22863A)](qa/full-qa-2026-12-01.md)
+[![Post checks](https://img.shields.io/badge/Post-538_Tests_Passed-22863A)](qa/full-qa-2026-12-02.md)
 [![Post review](https://img.shields.io/badge/Post_Review-Approved-22863A)](video-postproduction-skills/docs/reviews/postproduction-implementation-final-review-03.md)
 
 [🚀 시작하기](#-시작하기) · [🧩 패키지](#-패키지-구성) · [✅ 검증](#-검증과-지원-범위) · [📚 문서](#-문서-지도)
@@ -91,10 +91,10 @@ cd video-skills
 
 | 확인 항목 | 기록된 결과 | 기준 |
 | :--- | :--- | :--- |
-| 🧪 전체 회귀 | **455 passed**, 실패·오류·건너뜀 0 | 2026-12-01 재실행 ([QA 기록](qa/full-qa-2026-12-01.md)) |
-| 🧷 타입 검사 | basedpyright 오류·경고 0 | 2026-12-01 재실행 |
-| 🧩 패키지 구조 | 9개 역할 및 15개 공개 입력 스키마 | 2026-12-01 `check_package` |
-| 🗂️ 수락 사례 추적 | 52개 ID → 실제 실행된 PASS 사례 334개 | 2026-12-01 `check_acceptance` |
+| 🧪 전체 회귀 | **538 passed**, 실패·오류·건너뜀 0 | 2026-12-02 재실행 ([QA 기록](qa/full-qa-2026-12-02.md)) |
+| 🧷 타입 검사 | basedpyright 오류·경고 0 | 2026-12-02 재실행 |
+| 🧩 패키지 구조 | 9개 역할 및 15개 공개 입력 스키마 | 2026-12-02 `check_package` |
+| 🗂️ 수락 사례 추적 | 52개 ID → 실제 실행된 PASS 사례 334개 | 2026-12-02 `check_acceptance` |
 | 🔒 보호 입력 | 기존 216개 파일 해시 유지 | [review03](video-postproduction-skills/docs/reviews/postproduction-implementation-final-review-03.md) 기록, 이후 재검증 안 함 |
 | 👁️ 독립 검수 | **APPROVED**, 미해결 Critical / Important / Minor 0 | review03 기록, 이후 변경분은 독립 검수 대상 아님 |
 

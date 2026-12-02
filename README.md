@@ -98,7 +98,7 @@ cd video-skills
 | 🔒 보호 입력 | 기존 216개 파일 해시 유지 | [review03](video-postproduction-skills/docs/reviews/postproduction-implementation-final-review-03.md) 기록, 이후 재검증 안 함 |
 | 👁️ 독립 검수 | **APPROVED**, 미해결 Critical / Important / Minor 0 | review03 기록, 이후 변경분은 독립 검수 대상 아님 |
 
-근거: [전체 테스트 기록](video-postproduction-skills/qa/implementation/review02-full-checkpoint.txt) · [독립 검수](video-postproduction-skills/docs/reviews/postproduction-implementation-final-review-03.md) · [완료 기록](video-postproduction-skills/docs/reviews/implementation-closeout-03.md)
+근거: [2026-12-02 QA 기록](qa/full-qa-2026-12-02.md) · [review02 전체 테스트 기록(이전 체크포인트)](video-postproduction-skills/qa/implementation/review02-full-checkpoint.txt) · [독립 검수](video-postproduction-skills/docs/reviews/postproduction-implementation-final-review-03.md) · [완료 기록](video-postproduction-skills/docs/reviews/implementation-closeout-03.md)
 
 > [!WARNING]
 > 위 결과는 **로컬 기술 구현과 synthetic fixture 범위**입니다. 실제 인간의 전구간 시청·청취, 법적 권리나 동의 발급자 진위, 신규 벤더 설치, 모든 OS·코덱·폰트·플러그인 호환성, 임의 9:16 변환·MOGRT 재현·색보정을 인증하지 않습니다. 공급자 생성·업로드·게시 역시 별도 승인과 실제 실행 검증이 필요합니다. Ruff lint 통과는 주장하지 않습니다.

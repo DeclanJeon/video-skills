@@ -223,3 +223,57 @@ def test_vertical_delivery(req, aspect, delivery, mode, notice):
 
 def test_shorthand_platform_requests_do_not_mark_platform():
     assert gp.build("로판 숏폼")["axes"]["platform"]["values"] == ["none"]
+
+
+# ── 독립 검수(2026-12-02) 반영 회귀 ──
+def test_youtube_webtoon_shorts_platform_is_shorts():
+    g = gp.build("유튜브 웹툰 쇼츠")
+    assert g["axes"]["platform"]["values"] == ["youtube_shorts"]
+    assert not g["concept_check"]["blocking"]
+
+
+@pytest.mark.parametrize("req,aspect", [("1:1 쇼츠 드라마", "r1_1"), ("4:5 릴스 드라마", "r4_5")])
+def test_explicit_non_16x9_aspect_is_never_overwritten(req, aspect):
+    g = gp.build(req)
+    assert g["axes"]["aspect"]["values"] == [aspect]
+    assert g["delivery"]["vertical_mode"] is None
+    assert not any("레터박스" in a for a in g["assumptions"])
+
+
+@pytest.mark.parametrize("req", ["숏폼 말고 롱폼 드라마", "숏폼 빼고 롱폼 드라마"])
+def test_negated_shortform_gives_no_vertical_delivery(req):
+    g = gp.build(req)
+    assert g["delivery"] == {"delivery_aspect": None, "vertical_mode": None}
+
+
+def test_negated_aspect_does_not_win():
+    g = gp.build("세로 말고 가로 숏폼 드라마")
+    assert g["axes"]["aspect"]["values"] == ["r16_9"]
+    assert g["delivery"]["vertical_mode"] is None
+
+
+@pytest.mark.parametrize("req", ["약혼자를 가로챈 로판 쇼츠", "가로등 아래 로맨스 숏폼"])
+def test_garo_inside_a_word_is_not_an_aspect(req):
+    g = gp.build(req)
+    assert g["axes"]["aspect"]["source"] != "explicit"
+    assert g["delivery"]["vertical_mode"] == "letterbox_16x9"
+
+
+def test_assumptions_do_not_contradict_final_aspect():
+    g = gp.build("회귀물 쇼츠")
+    assert g["axes"]["aspect"]["values"] == ["r16_9"]
+    assert not any(a.startswith("aspect: r9_16") for a in g["assumptions"])
+
+
+@pytest.mark.parametrize("req", ["쇼츠와 롱폼 같이 올릴 시리즈", "피더 쇼츠 만들어줘"])
+def test_dual_normalises_generation_aspect_to_16x9(req):
+    g = gp.build(req)
+    assert g["delivery"]["vertical_mode"] == "dual"
+    assert g["axes"]["aspect"]["values"] == ["r16_9"]
+
+
+@pytest.mark.parametrize("req", ["모션코믹 숏폼", "무성 애니매틱 숏폼"])
+def test_panel_assembly_routes_with_shortform_are_native_vertical(req):
+    g = gp.build(req)
+    assert g["axes"]["aspect"]["values"] == ["r9_16"]
+    assert g["delivery"] == {"delivery_aspect": "r9_16", "vertical_mode": "native_9x16"}

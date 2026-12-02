@@ -38,3 +38,6 @@ cookies.json
 *.lock
 *.tmp
 *~
+
+# Gate run logs
+qa/.gate-logs/

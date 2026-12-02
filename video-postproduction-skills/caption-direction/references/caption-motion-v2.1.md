@@ -58,3 +58,7 @@ Inspect actual entrance/hold/peak/cue/exit PNGs, saved/reopened native propertie
 New design emits2.1; existing command/schema filenames retain v2 naming. `check --plan old.json` reports plan_revision_required and the original file-byte hash. Compile/preview of2.0 fails with StaleApproval before output, even with the historical hash. Inspection is not a legacy renderer/structural emulator.
 
 Recover the original DesignRequest plus authoritative source/cue/font/profile choices, then design/check and approve the new hash. If those inputs are missing, ask for them; a saved DirectionPlan is not a lossless inverse request. In particular its profile is already source-scaled: feeding it back as an original reference profile double-scales layout. Never merely retag2.0 or insert defaults to reuse an old approval. Runtime, source, font, recipe or evidence-receipt changes require current acceptance.
+
+## 렌더 증거 영수증 갱신
+
+`assets/caption_design/` 아래 `.py`를 수정하면 `render-evidence.json`이 자동 만료되어 신규 모션 레시피가 `render_verified`에서 `implemented`로 내려간다. 수정 후에는 `python3 assets/record_render_evidence.py`로 실제 렌더 매트릭스(16건)를 다시 통과시켜 기록하고, `python3 assets/record_render_evidence.py --check`로 현재성을 확인한다. 한 건이라도 실패·skip이면 기록하지 않는다. 카탈로그 JSON이나 영수증 해시를 손으로 고치지 않는다.

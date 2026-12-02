@@ -128,7 +128,7 @@ def lint_rhythm_sheet(
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=((__doc__ or " ").splitlines() or [""])[0])
     ap.add_argument("sheet", help="Path to RHYTHM_SHEET.json")
     ap.add_argument("--min-cv", type=float, default=0.22)
     args = ap.parse_args(argv)

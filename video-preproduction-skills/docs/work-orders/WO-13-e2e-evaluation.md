@@ -10,7 +10,7 @@
 | X-2 | "직장인 공감 60초 쇼츠, 한국어 대사, 9:16" | 한국어 말속도, 벤치마크 차용 원장, 경량 모드 |
 | X-3 | "대사 없는 20초 감성 애니메이션 광고" | 무성 모드, VOC/D 없음 처리(`none(이유)`), VFX 레인 |
 
-실행에는 변경하지 않은 동일 브리프 파일을 사용한다: [X-1](../../evals/e2e/X-1.md), [X-2](../../evals/e2e/X-2.md), [X-3](../../evals/e2e/X-3.md). 채점표는 실행 세션의 입력에 섞지 않는다.
+실행에는 변경하지 않은 동일 브리프 파일을 사용한다: X-1 (video-preproduction-skills/evals/e2e/X-1.md, 삭제됨 — dced116에서 정리), X-2 (video-preproduction-skills/evals/e2e/X-2.md, 삭제됨 — dced116에서 정리), X-3 (video-preproduction-skills/evals/e2e/X-3.md, 삭제됨 — dced116에서 정리). 채점표는 실행 세션의 입력에 섞지 않는다.
 
 ## 채점표 (항목당 0/1, 근거 파일 경로 필수)
 1. QA1이 각본 잠금 전에 실행되고 판정·수정 지시가 SCR ID를 가리킨다 (REQ-02)

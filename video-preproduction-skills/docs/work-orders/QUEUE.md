@@ -8,8 +8,8 @@
 |---|---|---|
 | WO-03 | 로컬 검증: 등록된 단어 구간의 끝과 반응 시작 대조 | 실제 단어 타이밍·모델 근거 및 자유 서술 판단 |
 | WO-04 | 부분 구현 | 독립 세션 감독 평가, 실제 공급자 연결 |
-| WO-05 | 지침·양식·[평가 입력](../../evals/development/cases.md) 작성 | 깨끗한 세션 행동 검증 |
-| WO-06 | 지침·양식·[평가 입력](../../evals/qa1/fixtures/compact-cases.md) 작성 | 실제 반복 행동 검증; 기대값은 입력과 분리 |
+| WO-05 | 지침·양식·평가 입력 (video-preproduction-skills/evals/development/cases.md, 삭제됨 — dced116에서 정리) 작성 | 깨끗한 세션 행동 검증 |
+| WO-06 | 지침·양식·평가 입력 (video-preproduction-skills/evals/qa1/fixtures/compact-cases.md, 삭제됨 — dced116에서 정리) 작성 | 실제 반복 행동 검증; 기대값은 입력과 분리 |
 | WO-07 | 지침·양식·로컬 에셋 인계 확인 | 전체 에셋 창작 품질·행동 평가 |
 | WO-08 | 지침·레이어 양식·콘티 핀/타임라인 인계 확인 | 실제 여러 크루의 라운드·충돌 판정 행동 평가 |
 | WO-09 | PNG·HTML 대체 출력 및 합성 패널 인계 확인 | 브라우저/시각 검수와 실제 패널 |

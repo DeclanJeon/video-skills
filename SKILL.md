@@ -15,7 +15,7 @@ YouTube 납품용 썸네일(쇼츠 `9:16` / 롱폼 `16:9`) 설계·해상도·�
 
 **단계 브릿지(Stage Bridge) 의무 실행.** 모든 단계 진입·전환(`S0`→`P0`..`P7`→`QAF`) 직전에 `python3 scripts/stage_bridge.py --project <ROOT> --json`(신규 요청은 `--stage S0`)을 실행해 현재 단계, 필수 부서 `SKILL.md`·설계 문서(`mandatory_read_skills`), 필수 검사 명령(`mandatory_commands`), 종료 게이트(`exit_gates`) 및 금지 우회(`forbidden_shortcuts`)를 확인하고 그대로 브릿지한다. 임의로 단계 도구나 게이트를 건너뛰지 않는다.
 
-**S0 장르 판정(모든 제작 요청의 첫 단계).** 경로를 고르기 전에 요청에서 장르·매체·플랫폼·길이를 판정한다: `python3 video-preproduction-skills/scripts/genre_profile.py "<요청 문장>" --json`. 출력의 `route`가 아래 표의 어느 행으로 갈지 정한다. `question`이 있으면 그 질문 하나만 묻고(경로가 갈릴 때만 나온다), 없으면 `assumptions`를 한 줄로 알린 뒤 진행한다. `overlays`·`emphasis`는 감독 콜시트로 넘긴다. 단일 산출물 직행 요청은 판정만 하고 묻지 않는다. 설계 정본: [DES-18](video-preproduction-skills/docs/design/18-genre-profile-and-routing.md).
+**S0 장르 판정(모든 제작 요청의 첫 단계).** 경로를 고르기 전에 요청에서 장르·매체·플랫폼·길이를 판정한다: `python3 video-preproduction-skills/scripts/genre_profile.py "<요청 문장>" --json`. 출력의 `route`가 아래 표의 어느 행으로 갈지 정한다. `question`이 있으면 그 질문 하나만 묻고(경로가 갈릴 때만 나온다), 없으면 `assumptions`를 한 줄로 알린 뒤 진행한다. `overlays`·`emphasis`는 감독 콜시트로 넘긴다. 출력의 `delivery`(`delivery_aspect`·`vertical_mode`)는 세로 납품 방식이며 [DES-18 §5.1](video-preproduction-skills/docs/design/18-genre-profile-and-routing.md)을 따른다. 드라마 쇼츠·숏폼의 `letterbox_16x9` 가정은 `assumptions`로 사용자에게 알린다. 단일 산출물 직행 요청은 판정만 하고 묻지 않는다. 설계 정본: [DES-18](video-preproduction-skills/docs/design/18-genre-profile-and-routing.md).
 
 | `route` | 아래 표의 행 |
 |---|---|

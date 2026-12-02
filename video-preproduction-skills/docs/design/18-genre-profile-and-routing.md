@@ -88,7 +88,7 @@ kb_version: null          # DIR 생성 시 채움
 |---|---|---|
 | 길이 | `(\d+)\s*(초|sec|s)`, `(\d+)\s*(분|min)`, `(\d+)시간`, "1분 미만" | `duration_s`, 범위면 상한 |
 | 화수 | `(\d+)\s*(화|부|ep|episode)`, "시즌", "몰아보기", "합본" | `episode_structure`: `serial_episode` / `compilation` |
-| 화면비 | "세로", "가로", "9:16", "16:9", "정사각" | `aspect` |
+| 화면비 | "세로", "가로", "9:16", "16:9", "정사각" | `aspect` (생성·촬영 화면비). 납품 캔버스는 아래 §5.1 `delivery` |
 | 플랫폼 | "쇼츠", "유튜브", "릴스", "틱톡", "네이버 클립", "넷플릭스식" | `platform`(넷플릭스식은 `style_reference`로) |
 | 연대 | `(\d{2})년대`, `(19|20)\d0s`, "Y2K", "90s" | `style_era`(제작 느낌) 또는 `era`(배경) → §3.3 규칙 |
 | 무성 | "대사 없이", "무성", "silent" | `direction.sound=silent`, `constraints: no_speech` |
@@ -156,6 +156,27 @@ else: 진행
 | `O-SILENT` | `direction.sound=silent` 또는 `no_speech` | [DES-14](14-nonverbal-visual-storytelling-contract.md) 무음 검수, `story-writer` 무성 서사 참조 |
 | `O-ACTION` | `genre=action` 또는 장르 카드에 액션 시퀀스 | [DES-12](12-action-direction-contract.md) |
 | `O-STYLE-ERA:<id>` | `style_era` | 화면비(4:3 등)·질감(VHS·필름)·줌 습관·자막 서체·OST 관습 |
+
+### 5.1 세로 납품 `delivery` (2026-12-02)
+
+`aspect`는 **생성·촬영 화면비**로 유지한다. 세로(쇼츠·릴스·틱톡·숏폼) 납품 여부는 GPR 최상위 `delivery`로 따로 적는다. 모든 필드는 선택이며 없으면 `aspect`와 같다.
+
+| 필드 | 값 | 의미 |
+|---|---|---|
+| `delivery_aspect` | `r9_16` · `r16_9` · 둘의 리스트 | 납품 캔버스 |
+| `vertical_mode` | `native_9x16` · `letterbox_16x9` · `dual` | 세로 납품 방식 |
+
+판정 순서(첫 일치):
+
+1. `aspect`가 명시된 `r9_16`(“세로”, “9:16”) → `native_9x16`. 안내 없음.
+2. `platform`에 `youtube_longform`+`youtube_shorts`가 함께 있거나 피더 쇼츠 표기 → `dual`(`O-FUNNEL-PAIR`와 연결).
+3. 경로가 `R-WEBTOON-SHORTS`·`R-MOTION-COMIC`·`R-ANIMATIC`·`R-STILLS`이고 `aspect=r9_16` → `native_9x16`.
+4. 경로가 `R-LIVE`·`R-HYBRID`이고 세로 단서(`youtube_shorts`·`ig_reels`·`tiktok` 또는 “숏폼”·“숏드라마”)가 있으며 화면비를 가로로 명시하지 않음 → `aspect=r16_9`, `delivery_aspect=r9_16`, `letterbox_16x9`. 감독은 “16:9로 생성하고 9:16 캔버스에 레터박스로 납품합니다(세로 네이티브가 필요하면 말씀해 주세요)”를 알린다.
+5. 그 밖 → 둘 다 비움.
+
+`숏폼`은 플랫폼으로 단정하지 않는다(`platform`은 `none` 유지). 웹툰 영상은 정의상 세로 패널 조립이므로 화면비 미명시면 `aspect=r9_16`이고, `웹툰 쇼츠` 별칭은 `platform=youtube_shorts`도 채운다.
+
+레터박스는 그림이 9:16 캔버스의 약 32%(1080×608)만 차지한다. 컷 설계는 DES-31 샷 스케일 기준(CU/MCU/ECU ≥ 35%)을 유지하고 훅·자막은 위아래 여백에 둔다. `native_9x16`이면 DES-28 D3 세로 샷 설계를 따른다. 헤더 검증은 `index_lint` `IX15`.
 
 **신규 경로 3개**(`R-MOTION-COMIC`, `R-ANIM-2D`, `R-ANIM-3D`)는 구현 시 각각 계약 문서(DES-25~27)를 따로 쓴다. 이 문서는 진입 조건과 변형 요약만 정한다. 계약이 생기기 전 요청이 오면 `R-LIVE` 또는 `R-HYBRID`로 처리하되 해당 부서 지시에 `medium_gap` 경고를 붙이고 사용자에게 알린다.
 

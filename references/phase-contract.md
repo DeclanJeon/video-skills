@@ -18,6 +18,8 @@
 
 video-preproduction-skills/docs/design/07-video-prompt-spec.md §9의 `audio_path`(`native` | `separate` | `hybrid`, `hybrid` 시 `hybrid_strategy`: `sfx_native` | `cut_level`)를 유지한다. 모델 지원·언어·음성 참조 결속(`voice_reference`, `speech_video_reference`)을 검증하는 `native` 경로는 `custom_audio_clone=true`이거나 `check_voice_consistency.py` 파일럿 F0 일관성(`<= 25–30Hz`)을 통과한 경우에만 확정하며, 재등장 다중 컷 드라마 화자(`>= 2`컷)에서 커스텀 음성 복제가 미지원이면 **`Voice-First Hybrid`(`hybrid`/`separate` 대사 + 무대사 `sfx_native`)** 로 선행 전환한다(공급자 보이스 미결속 경고 무시 금지). fallback(`separate` 또는 `hybrid`)으로 전이된 경우 오케스트레이터가 다음 한정 작업의 책임자다: sound-designer의 실제 APR → 필요한 음성/SFX 실행자에 승인된 콜시트 배정(유료 TTS·음성 클론은 `AP-AUD` 사용자 승인 필수; BGM/OST 음악 생성은 제외) → 실제 파일·발화 실측·청취 근거 수령 → assistant-director에게 실측 시간 보정 배정 → 인덱스/의존 핀 갱신과 timeline 재검사 → video-prompt-engineer의 VPR → QA4. 실제 도구·전송·비용 승인이 없으면 해당 선행 작업에서 차단한다.
 
+**세로 납품 인계.** 프로젝트 헤더의 선택 필드 `delivery_aspect`·`vertical_mode`([DES-18 §5.1](../video-preproduction-skills/docs/design/18-genre-profile-and-routing.md))를 인계 항목에 포함한다. `aspect`는 생성 화면비이고 두 필드는 납품 캔버스·방식이다. 값이 없으면 `aspect`를 따른다. 프로덕션은 `aspect` 기준으로 생성하고, 납품 방식은 포스트가 수령 시 읽는다.
+
 이 음성 생성은 프리 설계에 필요한 prerequisite이며 전체 영상 배치 init/G0/QA4 통과를 꾸미지 않는다. 실제 출력·job/attempt·승인·실측 근거는 기존 작품 이력/프리 원장에 기록하고 이후 프로 projection에 자산·핀·음성 coverage로 인계한다. 감독은 프리 설계 소유권을 유지하고 장비 결과가 돌아온 뒤 보정된 설계부터 재개한다. 별도 포스트 구현이나 legacy P7을 호출하지 않는다. 텍스트 전용 요청에서는 추정/미실측임을 표시하고 실제 음성을 생성하지 않는다.
 
 ## 프리 사운드 소스 확보 → 인계

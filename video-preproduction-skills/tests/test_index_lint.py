@@ -211,3 +211,17 @@ def test_index_requires_voice_ref_when_native_model_supports_it_IX10(board):
     book.register('REF-CHR-01-voice', vref, 1, [])
     row['voice_ref'] = 'REF-CHR-01-voice@v1'
     assert 'IX10' not in run(board)
+
+
+@pytest.mark.parametrize('field,value,bad', [
+    ('delivery_aspect', 'r9_16', False), ('delivery_aspect', ['r16_9', 'r9_16'], False), ('delivery_aspect', '4:3', True),
+    ('delivery_aspect', ['r9_16', 'x'], True),
+    ('vertical_mode', 'letterbox_16x9', False), ('vertical_mode', 'crop', True),
+])
+def test_index_delivery_fields_IX15(board, field, value, bad):
+    board[-2][field] = value
+    assert ('IX15' in run(board)) is bad
+
+
+def test_index_without_delivery_fields_still_passes(board):
+    assert 'IX15' not in run(board)

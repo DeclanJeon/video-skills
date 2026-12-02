@@ -601,6 +601,7 @@ def build_bridge_payload(
         spec["next_stage"] = "DONE"
 
     bridge_warnings: list[str] = []
+    stage_gap: list[str] = []
     recommended_bridge_stage: str | None = None
     if inspection:
         bridge_warnings.extend(inspection["audio_path_audit"]["warnings"])
@@ -609,10 +610,16 @@ def build_bridge_payload(
             audit.get("audio_path") == "native" and audit.get("recurring_speakers") and audit.get("custom_audio_clone") is False
         ):
             recommended_bridge_stage = "P5B_VOICE"
-        if goal == "pro" and STAGES.index(resolved_stage) < STAGES.index("GEN"):
-            bridge_warnings.append(f"goal='pro' requested while detected_stage='{resolved_stage}' (upstream preproduction incomplete)")
-        elif goal == "post" and STAGES.index(resolved_stage) < STAGES.index("P7"):
-            bridge_warnings.append(f"goal='post' requested while detected_stage='{resolved_stage}' (upstream production incomplete)")
+        detected = inspection["detected_stage"]
+        if goal == "pro" and STAGES.index(detected) < STAGES.index("GEN"):
+            bridge_warnings.append(f"goal='pro' requested while detected_stage='{detected}' (upstream preproduction incomplete)")
+        elif goal == "post" and STAGES.index(detected) < STAGES.index("P7"):
+            bridge_warnings.append(f"goal='post' requested while detected_stage='{detected}' (upstream production incomplete)")
+        if resolved_stage in STAGES and STAGES.index(resolved_stage) > STAGES.index(detected) and resolved_stage != "S0":
+            missing = sorted(k for k, v in inspection["artifacts"].items() if v is False)
+            gap = f"requested={resolved_stage} detected={detected} missing={missing}"
+            stage_gap.append(gap)
+            bridge_warnings.append(f"stage_gap: {gap}")
 
     return {
         "stage": resolved_stage,
@@ -632,6 +639,7 @@ def build_bridge_payload(
             else None
         ),
         "bridge_warnings": bridge_warnings,
+        "stage_gap": stage_gap,
         **spec,
     }
 

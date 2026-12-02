@@ -386,7 +386,7 @@ def cmd_validate_cards(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=((__doc__ or " ").splitlines() or [""])[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     c = sub.add_parser("collect", help="Collect YouTube thumbnails via flucto CLI")

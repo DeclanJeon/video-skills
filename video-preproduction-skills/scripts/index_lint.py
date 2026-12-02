@@ -16,6 +16,8 @@ from timeline_check import DIALOGUE, LCUT
 STAGES = ('bible', 'board', 'sheet', 'prompt')
 AUDIO_PATHS = ('native', 'separate', 'hybrid')
 HYBRID_STRATEGIES = ('sfx_native', 'cut_level')
+DELIVERY_ASPECTS = ('r9_16', 'r16_9')
+VERTICAL_MODES = ('native_9x16', 'letterbox_16x9', 'dual')
 PRODUCTION_TIERS = ('studio_full', 'hybrid_still_i2v', 'silent_animatic')
 RENDER_MODES = ('i2v', 'still_motion')
 HEADER_SINGLE = 'BRF BOR SYN PLT SCR DNT WLD SND'.split()
@@ -185,6 +187,14 @@ def lint_project(project: Path, stage: str) -> list[dict]:
     for key in ('runtime_s', 'aspect', 'fps', 'audio_path'):
         if not header.get(key):
             add('IX07', key, 'missing header field')
+    delivery_aspect = header.get('delivery_aspect')
+    if delivery_aspect is not None:
+        items = delivery_aspect if isinstance(delivery_aspect, list) else [delivery_aspect]
+        if not items or any(item not in DELIVERY_ASPECTS for item in items):
+            add('IX15', 'delivery_aspect', f'delivery_aspect must be one of {sorted(DELIVERY_ASPECTS)} (or a list of them)')
+    vertical_mode = header.get('vertical_mode')
+    if vertical_mode is not None and vertical_mode not in VERTICAL_MODES:
+        add('IX15', 'vertical_mode', f'vertical_mode must be one of {sorted(VERTICAL_MODES)}')
     audio_path = header.get('audio_path')
     hybrid_strategy = header.get('hybrid_strategy')
     if audio_path and audio_path not in AUDIO_PATHS:

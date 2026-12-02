@@ -14,7 +14,8 @@ import taxonomy_v2 as tv  # noqa: E402
 # (요청, route, 축 기대{축:값 또는 [값…]}, 질문 축|None, 오버레이 포함)
 GOLD = [
  ("로판 웹드라마 1화 유튜브 롱폼 12분 2000년대 한드 느낌으로", "R-LIVE", {"platform": "youtube_longform", "length_class": "short_ep", "romance_concept": "romance_fantasy", "style_era": "y2000s_kdrama_look", "episode_structure": "serial_episode", "format": "web_drama"}, None, ["O-SERIAL"]),
- ("틱톡용 15초 로맨스 쇼츠", "R-LIVE", {"platform": "tiktok", "length_class": "clip", "aspect": "r9_16", "genre": ["romance"]}, None, []),
+ # DES-18 D2: 드라마 쇼츠는 16:9 생성 + 9:16 레터박스 납품(2026-12-02 설계)
+ ("틱톡용 15초 로맨스 쇼츠", "R-LIVE", {"platform": "tiktok", "length_class": "clip", "aspect": "r16_9", "genre": ["romance"]}, None, []),
  ("유튜브 쇼츠 60초 호러 숏드라마", "R-LIVE", {"platform": "youtube_shorts", "length_class": "micro_ep", "genre": ["horror"], "format": "short_drama"}, None, []),
  ("인스타 릴스 30초 코미디 콩트", "R-LIVE", {"platform": "ig_reels", "format": "sketch_comedy", "genre": ["comedy"]}, None, []),
  ("3D 애니메이션 3분 단편", "R-ANIM-3D", {"medium_family": "anim_3d", "format": "short_film", "length_class": "micro_ep"}, None, []),
@@ -183,3 +184,96 @@ def test_gpr_has_no_blocking_conflicts_for_normal_requests():
     for req, route, *_ in GOLD:
         if route and "10분짜리" not in req:
             assert not gp.build(req)["concept_check"]["blocking"], req
+
+
+@pytest.mark.parametrize("req", ["회귀물 웹툰 쇼츠", "웹툰 쇼츠", "웹툰 영상 사연"])
+def test_webtoon_video_is_vertical_by_definition(req):
+    g = gp.build(req)
+    assert g["route"] == "R-WEBTOON-SHORTS"
+    assert g["axes"]["aspect"]["values"] == ["r9_16"]
+
+
+def test_webtoon_shorts_alias_implies_shorts_platform():
+    g = gp.build("회귀물 웹툰 쇼츠")
+    assert g["axes"]["platform"]["values"] == ["youtube_shorts"]
+    assert gp.build("웹툰 영상 사연")["axes"]["platform"]["values"] == ["none"]
+
+
+DELIVERY = [
+ ("로판 숏폼", "r16_9", "r9_16", "letterbox_16x9", True),
+ ("숏폼 드라마", "r16_9", "r9_16", "letterbox_16x9", True),
+ ("1분 숏폼 로맨스", "r16_9", "r9_16", "letterbox_16x9", True),
+ ("회귀물 쇼츠", "r16_9", "r9_16", "letterbox_16x9", True),
+ ("세로 드라마 숏폼", "r9_16", "r9_16", "native_9x16", False),
+ ("9:16 숏폼 드라마", "r9_16", "r9_16", "native_9x16", False),
+ ("웹툰 쇼츠", "r9_16", "r9_16", "native_9x16", False),
+ ("유튜브 롱폼과 쇼츠 같이 올릴 시리즈", "r16_9", ["r16_9", "r9_16"], "dual", False),
+ ("시네마틱 단편영화 15분 SF", "r16_9", None, None, False),
+ ("가로 숏폼 드라마", "r16_9", None, None, False),
+]
+
+
+@pytest.mark.parametrize("req,aspect,delivery,mode,notice", DELIVERY)
+def test_vertical_delivery(req, aspect, delivery, mode, notice):
+    g = gp.build(req)
+    assert g["axes"]["aspect"]["values"] == [aspect]
+    assert g["delivery"] == {"delivery_aspect": delivery, "vertical_mode": mode}
+    assert any("레터박스" in a for a in g["assumptions"]) is notice
+
+
+def test_shorthand_platform_requests_do_not_mark_platform():
+    assert gp.build("로판 숏폼")["axes"]["platform"]["values"] == ["none"]
+
+
+# ── 독립 검수(2026-12-02) 반영 회귀 ──
+def test_youtube_webtoon_shorts_platform_is_shorts():
+    g = gp.build("유튜브 웹툰 쇼츠")
+    assert g["axes"]["platform"]["values"] == ["youtube_shorts"]
+    assert not g["concept_check"]["blocking"]
+
+
+@pytest.mark.parametrize("req,aspect", [("1:1 쇼츠 드라마", "r1_1"), ("4:5 릴스 드라마", "r4_5")])
+def test_explicit_non_16x9_aspect_is_never_overwritten(req, aspect):
+    g = gp.build(req)
+    assert g["axes"]["aspect"]["values"] == [aspect]
+    assert g["delivery"]["vertical_mode"] is None
+    assert not any("레터박스" in a for a in g["assumptions"])
+
+
+@pytest.mark.parametrize("req", ["숏폼 말고 롱폼 드라마", "숏폼 빼고 롱폼 드라마"])
+def test_negated_shortform_gives_no_vertical_delivery(req):
+    g = gp.build(req)
+    assert g["delivery"] == {"delivery_aspect": None, "vertical_mode": None}
+
+
+def test_negated_aspect_does_not_win():
+    g = gp.build("세로 말고 가로 숏폼 드라마")
+    assert g["axes"]["aspect"]["values"] == ["r16_9"]
+    assert g["delivery"]["vertical_mode"] is None
+
+
+@pytest.mark.parametrize("req", ["약혼자를 가로챈 로판 쇼츠", "가로등 아래 로맨스 숏폼"])
+def test_garo_inside_a_word_is_not_an_aspect(req):
+    g = gp.build(req)
+    assert g["axes"]["aspect"]["source"] != "explicit"
+    assert g["delivery"]["vertical_mode"] == "letterbox_16x9"
+
+
+def test_assumptions_do_not_contradict_final_aspect():
+    g = gp.build("회귀물 쇼츠")
+    assert g["axes"]["aspect"]["values"] == ["r16_9"]
+    assert not any(a.startswith("aspect: r9_16") for a in g["assumptions"])
+
+
+@pytest.mark.parametrize("req", ["쇼츠와 롱폼 같이 올릴 시리즈", "피더 쇼츠 만들어줘"])
+def test_dual_normalises_generation_aspect_to_16x9(req):
+    g = gp.build(req)
+    assert g["delivery"]["vertical_mode"] == "dual"
+    assert g["axes"]["aspect"]["values"] == ["r16_9"]
+
+
+@pytest.mark.parametrize("req", ["모션코믹 숏폼", "무성 애니매틱 숏폼"])
+def test_panel_assembly_routes_with_shortform_are_native_vertical(req):
+    g = gp.build(req)
+    assert g["axes"]["aspect"]["values"] == ["r9_16"]
+    assert g["delivery"] == {"delivery_aspect": "r9_16", "vertical_mode": "native_9x16"}

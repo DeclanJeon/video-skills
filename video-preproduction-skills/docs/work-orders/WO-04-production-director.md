@@ -8,7 +8,7 @@
 - Create: `production-director/references/phase-table.md` (DES-01 §2 표의 실행본), `call-sheet.md` (콜시트·납품 패킷 스키마), `rulings.md` (충돌 우선순위·RUL 형식), `approvals.md` (v1 policy.md에서 승인 분리만 이관, `source:` 표기), `direct-routes.md` (DES-01 §6), `equipment.md` (공급자 어댑터 목록과 호출 조건 — v1 `explicit-video-execution.md`, `workspace-integration.md` 요약)
 - Create: `production-director/references/execution-modes.md` (DES-01 §9 인라인/서브에이전트, 새로 읽기 규칙), `production-director/references/director-notes.md` (DNT 5항목 작성법)
 - Create: `production-director/assets/CALL-template.yaml`, `DLV-template.yaml`, `RUL-template.yaml`, `DNT-template.md`
-- Evaluation: [감독 사례 E-01–E-10](../../evals/director/cases.md) (정의됨, 실행 미검증)
+- Evaluation: 감독 사례 E-01–E-10 (video-preproduction-skills/evals/director/cases.md, 삭제됨 — dced116에서 정리) (정의됨, 실행 미검증)
 - QA4 제출 경로: [배치·제출 규약](../../production-director/references/qa4-submit.md)
 
 ## SKILL.md 본문 요구 (≤150줄)

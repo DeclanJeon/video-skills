@@ -104,11 +104,18 @@ def parse_episodes(text: str) -> int | None:
     return None
 
 
+def _positive(pattern: str, s: str) -> bool:
+    """패턴이 부정("말고"·"빼고" 등)이 뒤따르지 않는 곳에서 한 번이라도 맞으면 True."""
+    return any(not squash(s[m.end():m.end() + 8]).startswith(NEG_AFTER) for m in re.finditer(pattern, s))
+
+
 def parse_aspect(text: str) -> str | None:
     s = norm(text)
-    if re.search(r"9\s*:\s*16|세로", s): return "r9_16"
-    if re.search(r"16\s*:\s*9|가로", s): return "r16_9"
-    if re.search(r"1\s*:\s*1|정사각", s): return "r1_1"
+    # '가로챈'·'가로등' 같은 단어 안의 가로/세로는 화면비가 아니다. 부정("세로 말고")된 표현도 제외한다
+    word = r"(?<![가-힣])(?:{})(?:형|로)?(?![가-힣])"
+    if _positive(r"9\s*:\s*16|" + word.format("세로"), s): return "r9_16"
+    if _positive(r"16\s*:\s*9|" + word.format("가로"), s): return "r16_9"
+    if _positive(r"1\s*:\s*1|정사각", s): return "r1_1"
     if re.search(r"4\s*:\s*5", s): return "r4_5"
     return None
 
@@ -211,6 +218,8 @@ def build(text: str) -> dict:
         put(era[0], era[1], "explicit" if era[3] == "1.0" else "inferred", float(era[3]), era[2])
     if re.search(r"짜집기|짜깁기|리믹스|핫한\s*주제|트렌드\s*(?:로|를)?\s*쇼츠|remix", norm(text)):
         notes.append("remix_shorts")
+    if _positive(r"숏\s*폼|숏\s*드라마|short[\s-]*form", norm(text)):
+        notes.append("vertical_hint")
     if re.search(r"하이브리드|hybrid", norm(text)):
         notes.append("hybrid")
     if re.search(r"모션\s*그래픽|리모션|remotion|코드\s*모션|데이터\s*비교\s*영상|인포그래픽\s*(?:롱폼|쇼츠|영상)", norm(text)):
@@ -272,6 +281,14 @@ def build(text: str) -> dict:
     mf = axes["medium_family"]["values"][0]
     if "production_method" not in axes:
         put("production_method", MEDIUM_TO_METHOD.get(mf, "live_action_ai"), "default", 0.6, f"medium_family={mf} 기본")
+    # 웹툰 영상은 정의상 세로 패널 조립(DES-18 R-WEBTOON-SHORTS) → 화면비 미명시면 9:16. '웹툰 쇼츠' 별칭은 쇼츠 플랫폼도 함의한다
+    if "webtoon_video" in axes.get("format", {}).get("values", []):
+        if "aspect" not in axes:
+            put("aspect", "r9_16", "derived", 0.9, "format=webtoon_video")
+        if any(h["axis"] == "format" and h["value"] == "webtoon_video" and "쇼츠" in h["alias"] for h in live) and \
+                (("platform" not in axes) or axes["platform"]["source"] == "inferred"):
+            axes.pop("platform", None)                       # '유튜브' 단독 추정(longform)보다 '웹툰 쇼츠' 별칭이 구체적이다
+            put("platform", "youtube_shorts", "inferred", 0.8, "웹툰 쇼츠 별칭")
     plat = axes.get("platform", {}).get("values", [None])[0]
     if "aspect" not in axes:
         put("aspect", "r9_16" if plat in VERTICAL else "r16_9", "default", 0.6, "플랫폼 기본")
@@ -301,7 +318,45 @@ def build(text: str) -> dict:
            "concept_check": {"blocking": report["blocking"], "issues": [{"rule": i["rule"], "severity": i["severity"]} for i in issues],
                              "unknown_values": report["unknown_values"]}}
     gpr.update(decide(gpr))
+    apply_delivery(gpr)
     return gpr
+
+
+# ───────────────────────── 세로 납품 (DES-18 §delivery) ─────────────────────────
+LETTERBOX_ROUTES = {"R-LIVE", "R-HYBRID"}
+NATIVE_VERTICAL_ROUTES = {"R-WEBTOON-SHORTS", "R-MOTION-COMIC", "R-ANIMATIC", "R-STILLS"}
+LETTERBOX_NOTICE = "delivery: 16:9로 생성하고 9:16 캔버스에 레터박스로 납품합니다(세로 네이티브가 필요하면 말씀해 주세요)"
+
+
+def _set_aspect(g: dict, value: str, why: str) -> None:
+    """생성 화면비를 바꾸고, 바뀌기 전 값을 말하던 `aspect:` 가정 문구를 제거해 사용자에게 모순된 안내가 나가지 않게 한다."""
+    g["axes"]["aspect"] = {"values": [value], "source": "derived", "confidence": 0.7, "evidence": [why], "alternatives": []}
+    g["assumptions"] = [a for a in g["assumptions"] if not a.startswith("aspect:")]
+
+
+def apply_delivery(g: dict) -> None:
+    """GPR 최상위 `delivery` 블록을 채운다. `aspect`는 생성 화면비이며, 명시된 화면비는 절대 덮어쓰지 않는다."""
+    axes = g["axes"]; asp = axes.get("aspect", {}); aspect = (asp.get("values") or [None])[0]
+    explicit = asp.get("source") == "explicit"
+    plats = set(axes.get("platform", {}).get("values", []))
+    vertical_signal = bool(plats & VERTICAL) or "vertical_hint" in g["notes"]
+    delivery: dict = {"delivery_aspect": None, "vertical_mode": None}
+    if explicit and aspect == "r9_16":
+        delivery = {"delivery_aspect": "r9_16", "vertical_mode": "native_9x16"}
+    elif {"youtube_longform", "youtube_shorts"} <= plats or "funnel_pair" in g["notes"]:
+        delivery = {"delivery_aspect": ["r16_9", "r9_16"], "vertical_mode": "dual"}
+        if not explicit and aspect != "r16_9":
+            _set_aspect(g, "r16_9", "dual: 본편 16:9 생성(피더 쇼츠는 9:16 독립 연출)")
+    elif g["route"] in NATIVE_VERTICAL_ROUTES and (aspect == "r9_16" or (vertical_signal and not explicit)):
+        delivery = {"delivery_aspect": "r9_16", "vertical_mode": "native_9x16"}
+        if aspect != "r9_16":
+            _set_aspect(g, "r9_16", "패널 조립형 경로 + 세로 단서 → 9:16 네이티브")
+    elif g["route"] in LETTERBOX_ROUTES and vertical_signal and not explicit:
+        delivery = {"delivery_aspect": "r9_16", "vertical_mode": "letterbox_16x9"}
+        if aspect != "r16_9":
+            _set_aspect(g, "r16_9", "letterbox_16x9: 생성 16:9, 납품 9:16")
+        g["assumptions"].append(LETTERBOX_NOTICE)
+    g["delivery"] = delivery
 
 
 # ───────────────────────── 경로·게이트 ─────────────────────────
@@ -388,6 +443,8 @@ def main(argv=None) -> int:
         for k, v in g["axes"].items():
             if isinstance(v, dict) and v.get("values"):
                 print(f"  {k:18} {','.join(v['values']):32} [{v['source']} {v['confidence']}]")
+        if g.get("delivery", {}).get("vertical_mode"):
+            print(f"  delivery           {g['delivery']['delivery_aspect']} / {g['delivery']['vertical_mode']}")
         if g["question"]:
             print("질문:", json.dumps(g["question"], ensure_ascii=False))
     return 0

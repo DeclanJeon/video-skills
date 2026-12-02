@@ -2,7 +2,7 @@
 
 영상 생성 AI 과금이나 GUI 편집기 노가다 없이 **코드 기반 2D 모션그래픽(`Remotion` 또는 로컬 30fps `PyCairo/PIL + FFmpeg`)**으로 정보·데이터 분석·스토리텔링 롱폼(`16:9`, 3~10분)과 연동 유입 쇼츠(`9:16`, 55~75초)를 제작할 때 적용하는 실행 계약이다.
 
-세부 화면 가림 방지·헤더·자막·QA 규격은 [모션그래픽·B-roll 무가림·QA 규칙](motion-graphics-and-broll-qa.md)을, **장르별 리듬 곡선·모션↔SFX 결합·듀얼 포맷(`O-FUNNEL-PAIR`) 계약**은 [DES-30](video-preproduction-skills/docs/design/30-rhythm-dual-format-and-motion-sfx-contract.md)를 함께 적용한다.
+세부 화면 가림 방지·헤더·자막·QA 규격은 [모션그래픽·B-roll 무가림·QA 규칙](motion-graphics-and-broll-qa.md)을, **장르별 리듬 곡선·모션↔SFX 결합·듀얼 포맷(`O-FUNNEL-PAIR`) 계약**은 [DES-30](../video-preproduction-skills/docs/design/30-rhythm-dual-format-and-motion-sfx-contract.md)를 함께 적용한다.
 
 ---
 

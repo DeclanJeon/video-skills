@@ -205,7 +205,7 @@ def build_bgm_silence_filter(windows: list[tuple[float, float]], floor_db: float
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=((__doc__ or " ").splitlines() or [""])[0])
     ap.add_argument("--events-json", required=True, help="JSON list of [ts, kind] or {ts, kind}")
     ap.add_argument("--duration", type=float, required=True)
     ap.add_argument("--pack", default="tech_editorial", choices=("tech_editorial", "investigative_docu", "cultural_essay"))

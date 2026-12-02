@@ -168,7 +168,7 @@ def export_ass(
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=((__doc__ or " ").splitlines() or [""])[0])
     ap.add_argument("--wav", required=True)
     ap.add_argument("--script-json", required=True, help="JSON list of clause strings")
     ap.add_argument("--out-json", required=True)

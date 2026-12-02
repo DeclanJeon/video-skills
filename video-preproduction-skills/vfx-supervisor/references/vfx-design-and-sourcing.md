@@ -14,6 +14,12 @@
 | 사운드 연동 | 대응 `SFX`/`AMB` 큐(`SND`)와 시간 정렬 |
 | 수정 범위 | 이 효과가 바꿀 수 있는 화면 범위와 바꾸면 안 되는 요소 |
 
+### 1.1 드라마 VFX 표준 프리셋 (`DES-22` 연동)
+- **정전 플리커(Blackout Flicker)**: 5800K 형광등 2~3프레임 급감쇠·재점등 후 완전 소등(`LGT-01 -> LGT-02` 동기화).
+- **붉은 비상등 펄스(Emergency Red Pulse)**: 출입구/벽면 `#D92B2B` 주기 펄스 및 바닥/유리 엣지 반사.
+- **LED/지시등 글로우·블룸(Indicator Bloom)**: 무전기/목걸이(`S-017` 등) 초소형 적색 LED 국소 할레이션·반사광 강화.
+- **유리창 빗줄기·필름 할레이션(Rain & Halation)**: 35mm 필름 그레인, 하이라이트 적색 할레이션, 유리창 결로/빗물 굴절 레이어.
+
 ## 2. 소싱 절차 (소스가 필요한 효과만)
 1. 효과별 **큐 브리프**: 종류, 길이, 알파 필요 여부, 해상도/FPS, 톤, 금지(로고·상표·식별 가능 인물).
 2. [레지스트리](../../../media-source-registry.csv)에서 `category`(VFX/PLATE/3D/TEXTURE)와 태그로 후보 사이트를 고른다. `terms_status`가 `verified`/`partial`이며 `commercial_use`가 허용인 곳 우선. `unverified`/`closed`/NC는 수익화 산출물에서 제외.

@@ -92,7 +92,13 @@ def draw_page(page: dict[str, Any], out_png: Path, style: dict[str, Any], prof: 
     draw = ImageDraw.Draw(img)
     font = ImageFont.truetype(font_file, font_px)
 
-    fill = hex_rgba(style.get("fill", prof.palette.base))
+    variant = str(page.get("style_variant") or "default").strip().lower()
+    base_fill_hex = style.get("fill", prof.palette.base)
+    if variant in ("radio", "offscreen"):
+        base_fill_hex = style.get("radio_color", "#FFD580")
+    elif variant == "monologue":
+        base_fill_hex = style.get("monologue_color", "#E6E6F2")
+    fill = hex_rgba(base_fill_hex)
     accent = hex_rgba(style.get("accent", prof.palette.accent))
     outline = hex_rgba(style.get("outline", prof.palette.outline))
     backing_alpha = max(0, min(255, round(prof.backing_opacity * 255)))
@@ -163,9 +169,16 @@ def render_pngs(
     prof: CaptionStyleProfile,
     *,
     mode: Literal["auto", "silent", "vo"] = "auto",
+    strict_orphan_guard: bool = False,
 ) -> None:
     pages = cues.get("pages", [])
-    errors, warns = validate_pages(pages, prof, mode=mode, check_ass_syntax=False)
+    errors, warns = validate_pages(
+        pages,
+        prof,
+        mode=mode,
+        check_ass_syntax=False,
+        strict_orphan_guard=strict_orphan_guard,
+    )
     if errors:
         print("실패:\n  " + "\n  ".join(errors), file=sys.stderr)
         sys.exit(1)
@@ -224,6 +237,7 @@ def main() -> None:
     ap.add_argument("outdir", nargs="?", help="출력 디렉터리")
     ap.add_argument("--profile", default=None, help="프로필 ID, 별칭 또는 JSON 경로")
     ap.add_argument("--mode", choices=("auto", "silent", "vo"), default="auto", help="CPS 검증 모드")
+    ap.add_argument("--strict-orphan", action="store_true", help="고아 단어 2줄째 단독 배치 시 에러로 차단")
     ap.add_argument("--list-profiles", action="store_true", help="사용 가능한 실측 프로필 목록 출력")
     args = ap.parse_args()
 
@@ -238,7 +252,7 @@ def main() -> None:
     cues = json.loads(Path(args.cues).read_text(encoding="utf-8"))
     prof_arg = args.profile or cues.get("profile")
     prof = load_profile(prof_arg)
-    render_pngs(cues, args.outdir, prof, mode=args.mode)
+    render_pngs(cues, args.outdir, prof, mode=args.mode, strict_orphan_guard=args.strict_orphan)
 
 
 if __name__ == "__main__":

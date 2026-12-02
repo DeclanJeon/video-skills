@@ -22,6 +22,7 @@
 - 후보 확보는 두 경로뿐: ① 승인된 별도 실행의 TTS/캐스팅(`AP-AUD`) ② 권리가 확인된 음성 참조(`REF-CHR-*-voice`, 등록 순서 `rights → media → review`). 스톡 `VOC`는 [레지스트리](../../../media-source-registry.csv)의 `VOC` 카테고리에서 찾되 개별 권리 확인이 필요하다.
 - 음성 데이터셋(Common Voice, LibriVox 등)은 저작권과 별개로 화자 동의·클론 문제가 있으므로 참조 음성으로 쓰기 전에 `*-rights` 동의 핀이 있어야 한다.
 - 인계 시 보이스 바이블 + 대표 대사 3개(평정/감정 고점/속삭임 또는 외침)의 시험 대본을 같이 준다.
+- **2단계 보이스 락(Voice-Lock)**: 재등장 화자(`>= 2`컷)가 있는 드라마에서 영상 생성 모델의 `custom_audio_clone=false`이면 `native` 단일 의존을 피하고 `Voice-First Hybrid`(`separate` 고정 화자 음성 + 무대사 `sfx_native`)를 기본으로 설계한다. 화자별 목표 `F0` 대역(예: 남성 바리톤 `100–160Hz`, 여성 `180–240Hz`, 아동 `240–320Hz`)을 명시해 후속 `check_voice_consistency.py` 검수 기준으로 삼는다.
 
 ## 4. 청취 검수 (캐스팅 후, 사람/에이전트 청취)
 1. 일관성: 같은 `VOC`의 다른 컷이 같은 사람으로 들리는가.

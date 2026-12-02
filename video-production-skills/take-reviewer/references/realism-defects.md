@@ -13,13 +13,15 @@
 | `rlm_skin_plastic` | 왁스 질감, 모공 소실, 하이라이트 번짐 | conditional(그레인·텍스처 후반 처리 근거가 있을 때만) |
 | `rlm_motion_smear` | 빠른 무빙에서 사지·배경 늘어짐, 프레임 간 형태 붕괴 | **재생성 우선**, 후반 대체 불가 |
 | `rlm_expression_frozen` | 대사·사건 중 미세표정 정지, 시선 고정 | 감정 비트가 걸린 컷은 **reject** |
+| `rlm_expression_mismatch` | 표정 극성이 씬 감정·강도(`intensity >= 3`, 공포·위협·분노)와 정반대(예: 공성전 중 따뜻한 미소) | **reject** (conditional 허용 금지) |
+| `rlm_headroom_cropped` | 인물 대사·감정 컷에서 머리 상단 또는 목 위 전체가 프레임 밖으로 잘림 | **reject** (conditional 허용 금지) |
 | `rlm_light_flip` | 인접 컷에서 키라이트 방향·색온도 반전 | **reject** (연속성 결함으로 승격) |
 | `rlm_bg_artifact` | 배경 인물 융합, 원근 붕괴, 반복 패턴, 잘못된 그림자 | 주제 집중 컷이면 conditional |
 
 ## 사용 규칙
 
 1. 결함은 요구 ID와 프레임 locator에 묶어 `reported_defects`에 코드로 적는다. "AI 같음" 같은 서술만으로 반환하지 않는다.
-2. face/hand 주제 컷의 `rlm_form_break`·`rlm_expression_frozen`·`rlm_light_flip`은 **conditional 허용 금지**다(가림·재생성·구도 변경만 인정).
+2. face/hand 주제 컷의 `rlm_form_break`·`rlm_expression_frozen`·`rlm_expression_mismatch`·`rlm_headroom_cropped`·`rlm_light_flip`은 **conditional 허용 금지**다(가림·재생성·구도 변경만 인정).
 3. `rlm_skin_plastic`·`rlm_bg_artifact`는 후반 수정 근거(담당·방법·수락)가 있으면 conditional로 넘길 수 있다.
 4. 같은 코드가 **연속 2테이크**에서 반복되면 프롬프트 수정이 아니라 참조 시트·구도·길이 예산을 바꾸도록 총괄에 보고한다.
 5. 코드 판정에는 전구간 재생 증거가 필요하다. 프레임 1장 판독으로 reject를 확정하지 않는다.

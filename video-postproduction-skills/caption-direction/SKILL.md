@@ -48,6 +48,7 @@ python3 caption-direction/scripts/render_caption_pngs.py cues.json outdir --prof
 ```
 
 - 기본은 `libass` 기반 ASS 경로다. `render_caption_pngs.py`는 `libass`가 없는 빌드 전용 폴백이다.
+- **드라마 자막 폴리시(`orphan_word_guard` & 화자/무전 분리)**: `build_ass.py --strict-orphan`으로 2줄째 1어절 고아 단어(`"마."`, `"와요?"`, `"거예요?"`) 단독 배치를 차단하고, 페이지별 `style_variant`(`"radio"` / `"offscreen"` / `"monologue"`)로 무전·오프스크린·독백 색/이탤릭을 구분한다.
 - 상세 연동·검수 기준은 [자막 연출 연동 계약](../caption-editor/references/subtitle-direction.md)을 따른다.
 
 ## 3. 독립 부분 요청

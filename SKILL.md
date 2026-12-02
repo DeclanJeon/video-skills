@@ -11,6 +11,9 @@ description: "Use when video preproduction, production, postproduction, still-on
 새 환경이나 첫 실행 시에는 먼저 `python3 scripts/preflight.py --mode core --json` 및 [필수 소프트웨어 사전 점검](references/prerequisites.md)으로 `python3`, `ffmpeg`(`libx264` 포함)/`ffprobe`, `Pillow`, 한글 폰트 및 경로별 필수 도구(`flucto`, `openai-whisper`) 유무를 확인한다. 누락된 도구가 있으면 공식 링크·설치 안내를 제시해 설치를 권유한 뒤 진행한다.
 YouTube 납품용 썸네일(쇼츠 `9:16` / 롱폼 `16:9`) 설계·해상도·안전영역·2MB 용량 규격과 장르별 아키타입·`168×94` 모바일 QA는 [YouTube 썸네일 제작 설계 규격](references/youtube-thumbnail-spec.md) 및 [DES-29](video-preproduction-skills/docs/design/29-thumbnail-corpus-and-archetype-contract.md)을 따른다.
 정보·데이터 해설·다큐·에세이형 롱폼/쇼츠의 30fps 모션그래픽, 증거 B-roll 무가림 인셋, 반-메트로놈 리듬 곡선, 모션↔마이크로 SFX 결합 및 정본 자막 강제정렬 규칙은 [모션그래픽·B-roll 무가림·QA 규칙](references/motion-graphics-and-broll-qa.md) 및 [DES-30](video-preproduction-skills/docs/design/30-rhythm-dual-format-and-motion-sfx-contract.md)을 따른다.
+내러티브 드라마·스토리 숏폼/롱폼의 컷 리듬(`ASL <= 3.2s`, `<2.5s >= 35%`), 샷 스케일(`WS <= 30%`, `CU/MCU/ECU >= 35%`), 1컷 1발화 SRS 및 컷 전환 오버랩 기준은 [DES-31](video-preproduction-skills/docs/design/31-narrative-drama-rhythm-contract.md)을 따른다.
+
+**단계 브릿지(Stage Bridge) 의무 실행.** 모든 단계 진입·전환(`S0`→`P0`..`P7`→`QAF`) 직전에 `python3 scripts/stage_bridge.py --project <ROOT> --json`(신규 요청은 `--stage S0`)을 실행해 현재 단계, 필수 부서 `SKILL.md`·설계 문서(`mandatory_read_skills`), 필수 검사 명령(`mandatory_commands`), 종료 게이트(`exit_gates`) 및 금지 우회(`forbidden_shortcuts`)를 확인하고 그대로 브릿지한다. 임의로 단계 도구나 게이트를 건너뛰지 않는다.
 
 **S0 장르 판정(모든 제작 요청의 첫 단계).** 경로를 고르기 전에 요청에서 장르·매체·플랫폼·길이를 판정한다: `python3 video-preproduction-skills/scripts/genre_profile.py "<요청 문장>" --json`. 출력의 `route`가 아래 표의 어느 행으로 갈지 정한다. `question`이 있으면 그 질문 하나만 묻고(경로가 갈릴 때만 나온다), 없으면 `assumptions`를 한 줄로 알린 뒤 진행한다. `overlays`·`emphasis`는 감독 콜시트로 넘긴다. 단일 산출물 직행 요청은 판정만 하고 묻지 않는다. 설계 정본: [DES-18](video-preproduction-skills/docs/design/18-genre-profile-and-routing.md).
 
@@ -49,7 +52,7 @@ YouTube 납품용 썸네일(쇼츠 `9:16` / 롱폼 `16:9`) 설계·해상도·�
 ## 단계 경계 — 배정할 때 함께 전달
 
 실행 전 [단계·인계 계약](references/phase-contract.md)을 읽는다. 이 오케스트레이터의 배정 범위가 기존 부서의 넓은 라우팅 설명보다 우선한다.
-- 감독: 프리프로덕션 설계·에셋·보드·프롬프트·QA4까지. 오디오는 **`native` 우선(캐릭터·내레이터 음성/발화영상 참조 결속)** → 미지원·실패 시 **`separate` 또는 `hybrid`(`sfx_native`/`cut_level`) fallback**, **BGM/OST(`MUS`)는 전 경로 영상·이미지 생성 금지 및 포스트프로덕션 전담** 3원칙을 따른다.
+- 감독: 프리프로덕션 설계·에셋·보드·프롬프트·QA4까지. 오디오는 **2단계 보이스 락(Voice-Lock)** 3원칙을 따른다: ① `model_facts.voice_reference.custom_audio_clone=true` 또는 파일럿 `F0` 편차 `<= 25–30Hz` 검증 시 **`native` 우선**, ② 재등장 다중 컷 화자(`>= 2`컷)에서 커스텀 음성 복제 미지원/파일럿 실패 시 **`Voice-First Hybrid`(`separate` 고정 화자 음성 + 무대사 `sfx_native`) 또는 `separate` 기본 전환**(공급자 보이스 미결속 경고 무시 금지), ③ **BGM/OST(`MUS`)는 전 경로 영상·이미지 생성 금지 및 포스트프로덕션 전담**.
 - 프로 총괄: 실제 영상 생성·테이크/연속성 검수·프로덕션 상태·G5 인계.
 - 후반 총괄: 실제 포스트 수령·편집/모션/컬러/음향/자막·피니싱·현재 QA·로컬 납품.
 

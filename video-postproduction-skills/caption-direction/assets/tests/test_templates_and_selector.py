@@ -333,3 +333,16 @@ def test_bilingual_visual_width_and_no_crop_framed_compose(tmp_path: Path):
     assert "force_original_aspect_ratio=decrease" in sh_text
     assert "pad=" in sh_text
     assert "crop=" not in sh_text
+
+
+def test_vertical_mode_maps_to_source_aspect_and_kit():
+    from caption_design.selector import select_kit, source_aspect_for_vertical_mode
+    assert source_aspect_for_vertical_mode("letterbox_16x9") == "16:9"
+    assert source_aspect_for_vertical_mode("native_9x16") == "9:16"
+    assert source_aspect_for_vertical_mode("dual") == "dual"
+    assert source_aspect_for_vertical_mode(None) is None
+    kit = select_kit(format_kind="shorts", genre="info", source_aspect=source_aspect_for_vertical_mode("letterbox_16x9"))
+    assert kit.template.id == "shorts-top-hook-bar"
+    import pytest as _pt
+    with _pt.raises(ValueError):
+        source_aspect_for_vertical_mode("crop")

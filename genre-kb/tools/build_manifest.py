@@ -48,7 +48,7 @@ def build(jobs: list[dict], prior: dict) -> dict:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=((__doc__ or " ").splitlines() or [""])[0])
     ap.add_argument("--jobs", required=True); ap.add_argument("--prior"); ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     jobs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(Path(a.jobs).glob("*.json"))]

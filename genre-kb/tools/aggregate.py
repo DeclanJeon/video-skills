@@ -112,7 +112,7 @@ def compare(manifest: dict, genre_a: str, genre_b: str, min_videos: int = 6, n_p
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=((__doc__ or " ").splitlines() or [""])[0])
     ap.add_argument("manifest"); ap.add_argument("genre_a"); ap.add_argument("genre_b")
     ap.add_argument("--min-videos", type=int, default=6); ap.add_argument("--perm", type=int, default=2000)
     a = ap.parse_args(argv)

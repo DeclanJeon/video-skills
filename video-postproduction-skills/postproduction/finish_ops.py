@@ -68,6 +68,25 @@ PROFILES: dict[str, DeliveryProfile] = {
 }
 
 
+_PLATFORM_VERTICAL_PROFILE = {"ig_reels": "reels_vertical", "tiktok": "tiktok_vertical"}
+
+
+def delivery_profile_ids(vertical_mode: str | None, platform: str | None = None) -> tuple[str, ...]:
+    """Map the preproduction `vertical_mode` (DES-18 §5.0) to delivery profile ids.
+
+    Letterbox and native both deliver on a 1080x1920 canvas (`scale + pad`, never a crop); `dual` delivers the 16:9 master plus the
+    vertical feeder. The caller still encodes each id explicitly; this only selects, it never reframes.
+    """
+    if vertical_mode is None:
+        return ()
+    vertical = _PLATFORM_VERTICAL_PROFILE.get(platform or "", "shorts_vertical")
+    if vertical_mode in ("letterbox_16x9", "native_9x16"):
+        return (vertical,)
+    if vertical_mode == "dual":
+        return ("youtube_1080p", vertical)
+    raise ValueError(f"unknown vertical_mode: {vertical_mode}")
+
+
 def sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 

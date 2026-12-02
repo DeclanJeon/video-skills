@@ -89,7 +89,7 @@ def run(video: str, vid: str, outdir: Path, shots_per: int) -> dict:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=((__doc__ or " ").splitlines() or [""])[0])
     ap.add_argument("video"); ap.add_argument("--id", required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--shots", type=int, default=10)
     a = ap.parse_args(argv)

@@ -1,6 +1,7 @@
 from pathlib import Path
 import sys
 from PIL import Image
+import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
@@ -62,3 +63,12 @@ def test_validate_real_thumbnail_cards():
     res = tb.validate_thumbnail_cards()
     assert res["ok"] is True, res["errors"]
     assert res["count"] >= 3
+
+
+def test_delivery_aspect_maps_to_thumbnail_aspect():
+    import thumb_benchmark as tb
+    assert tb.aspect_for_delivery("r9_16") == "9:16"
+    assert tb.aspect_for_delivery("r16_9") == "16:9"
+    assert tb.aspect_for_delivery(None) is None
+    with pytest.raises(ValueError):
+        tb.aspect_for_delivery("r1_1")

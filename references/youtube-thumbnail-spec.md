@@ -41,7 +41,7 @@ YouTube에 게시하는 영상(롱폼 `16:9` / 쇼츠 `9:16`)의 썸네일 제�
 
 ## 3. 장르별 썸네일 코퍼스 & 아키타입 카드 (`DES-29`)
 
-기술 규격(해상도·안전영역·2MB)은 모든 장르 공통이지만, **구도·타이포 두께·색상·인물 유무는 장르별로 달라야 한다.** 세부 계약은 [DES-29 썸네일 코퍼스·아키타입 계약](../video-preproduction-skills/docs/design/29-thumbnail-corpus-and-archetype-contract.md)을 따른다.
+기술 규격(해상도·안전영역·2MB)은 모든 장르 공통이지만, **구도·타이포 두께·색상·인물 유무는 장르별로 달라야 한다.** 납품 화면비는 프리프로덕션 `delivery_aspect`를 따른다(`thumb_benchmark.py qa --delivery-aspect r9_16`; 레터박스 쇼츠도 썸네일은 9:16 규격). 세부 계약은 [DES-29 썸네일 코퍼스·아키타입 계약](../video-preproduction-skills/docs/design/29-thumbnail-corpus-and-archetype-contract.md)을 따른다.
 
 1. **코퍼스 수집 & 시트 생성**: `scripts/thumb_benchmark.py collect` (`flucto search` 기반 50~100종) → `sheet`로 Top-24 시각 패턴을 추출한다.
 2. **장르 아키타입 카드 로드**: `video-preproduction-skills/thumbnail-cards/thumb.<genre>.yaml`을 참조해 **2~3개 구도 슬롯(Slot A/B/C)** 중 직전 3편과 겹치지 않는 슬롯을 선택한다(단일 템플릿 복제 금지).

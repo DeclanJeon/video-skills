@@ -121,7 +121,7 @@ def validate(jobs: list[dict]) -> dict:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=((__doc__ or " ").splitlines() or [""])[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("plan"); p.add_argument("windows", nargs="+"); p.add_argument("--jobs", required=True); p.add_argument("--results", required=True)
     for name in ("dry-run", "run", "validate"):

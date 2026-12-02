@@ -147,7 +147,7 @@ def query_all(gpr: dict, **kw) -> dict[str, dict]:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=((__doc__ or " ").splitlines() or [""])[0])
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("--gpr"); src.add_argument("--request")
     ap.add_argument("--dept"); ap.add_argument("--all-depts", action="store_true")

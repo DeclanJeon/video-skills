@@ -130,7 +130,7 @@ def lint(index: dict, base: Path, dept: str, dlv: dict, texts: list[tuple[str, s
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=((__doc__ or " ").splitlines() or [""])[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build"); g = b.add_mutually_exclusive_group(required=True)
     g.add_argument("--request"); g.add_argument("--gpr"); b.add_argument("--out", required=True); b.add_argument("--budget", type=int, default=1200)

@@ -206,7 +206,7 @@ def check(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=((__doc__ or " ").splitlines() or [""])[0])
     parser.add_argument("selection")
     parser.add_argument("--taxonomy", default=None, help="Optional YAML taxonomy override")
     parser.add_argument("--rules", default=None, help="Optional YAML rules override")

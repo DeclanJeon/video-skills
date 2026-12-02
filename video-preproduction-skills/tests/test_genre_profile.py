@@ -277,3 +277,31 @@ def test_panel_assembly_routes_with_shortform_are_native_vertical(req):
     g = gp.build(req)
     assert g["axes"]["aspect"]["values"] == ["r9_16"]
     assert g["delivery"] == {"delivery_aspect": "r9_16", "vertical_mode": "native_9x16"}
+
+
+# ── 후속(2026-12-03) ──
+@pytest.mark.parametrize("req,route", [("3D 애니메이션 숏폼", "R-ANIM-3D"), ("2D 애니메이션 쇼츠", "R-ANIM-2D"), ("뮤직비디오 숏폼", "R-MV")])
+def test_generated_media_routes_with_vertical_signal_letterbox_by_default(req, route):
+    g = gp.build(req)
+    assert g["route"] == route
+    assert g["axes"]["aspect"]["values"] == ["r16_9"]
+    assert g["delivery"] == {"delivery_aspect": "r9_16", "vertical_mode": "letterbox_16x9"}
+    assert any("레터박스" in a for a in g["assumptions"])
+
+
+def test_explicit_vertical_anim_stays_native():
+    g = gp.build("세로 3D 애니메이션 숏폼")
+    assert g["axes"]["aspect"]["values"] == ["r9_16"] and g["delivery"]["vertical_mode"] == "native_9x16"
+
+
+@pytest.mark.parametrize("req", ["롱폼 말고 쇼츠", "쇼츠 말고 롱폼 로맨스"])
+def test_negated_funnel_is_not_dual(req):
+    g = gp.build(req)
+    assert g["delivery"]["vertical_mode"] != "dual"
+    assert "O-FUNNEL-PAIR" not in g["overlays"]
+
+
+def test_both_ratios_stated_is_not_resolved_to_the_first_match():
+    g = gp.build("유튜브 롱폼 16:9 본편과 9:16 쇼츠 같이")
+    assert g["delivery"]["vertical_mode"] == "dual"
+    assert g["axes"]["aspect"]["values"] == ["r16_9"]

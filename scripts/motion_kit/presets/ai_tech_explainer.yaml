@@ -1,0 +1,20 @@
+name: ai_tech_explainer
+genre: explainer
+sfx_pack: tech_editorial
+easing: ease_out_expo
+target_cut_cv_min: 0.25
+palette:
+  bg: "#0A0E17"
+  surface: "#121928"
+  text: "#F8FAFC"
+  muted: "#94A3B8"
+  accent_primary: "#38BDF8"
+  accent_secondary: "#FBBF24"
+  danger: "#EF4444"
+typography:
+  headline_size: 46
+  body_size: 28
+  caption_size: 52
+safe_zones:
+  landscape_inset: [272, 144, 1376, 750]
+  portrait_caption_y: [1260, 1490]

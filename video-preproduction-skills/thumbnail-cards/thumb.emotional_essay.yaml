@@ -1,0 +1,36 @@
+card_id: THUMB-emotional_essay
+genre_key: emotional_essay
+aspect: "16:9"
+version: 1
+status: seed
+confidence: I
+sample_size: 0
+evidence_source: "문화사·감성 에세이·스토리 롱폼 공개 연출 관습 시드 (추후 flucto 100종 수집 후 verified 승격)"
+slots:
+  - id: slot_a_film_still_margin
+    name: "여백 넓은 필름 스틸 + 정갈한 1줄"
+    layout: "35~45% 비워둔 여백이 있는 시네마틱 스틸/일러스트 + 좌/우 여백에 1줄 단정한 타이포"
+    when_to_use: "인물·시대의 분위기나 감정을 먼저 건네는 에세이"
+  - id: slot_b_archival_editorial
+    name: "매거진 커버형 아카이브 오브제"
+    layout: "따뜻한 미색/에스프레소 톤 배경 위 상징적 사물 1개 + 얇은 구분선 + 짧은 에디토리얼 헤드라인"
+    when_to_use: "브랜드/취향/역사 비하인드 스토리"
+typography:
+  max_lines: 1
+  syllables_per_line: "4~10음절"
+  colors: "크림 화이트(#FAF6EE) 또는 딥 차콜(#1E1B18)"
+  outline: "12px 이상 두꺼운 검정 스트로크 금지 — 부드러운 배경 딤/그라데이션으로 가독성 확보"
+color_rules:
+  background: "필름 그레인·따뜻한 앰버/세피아/에스프레소 또는 맑은 자연광 톤"
+  accent_discipline: "원색 네온(형광 노랑/형광 빨강) 사용 금지"
+cliche_risks:
+  - pattern: "수익화/어그로형 두꺼운 노랑+검정 외곽선 타이포"
+    cliche_risk: high
+  - pattern: "화면 가득 글자·배지·화살표를 채워 여백 파괴"
+    cliche_risk: high
+qa_checks:
+  - "제목-썸네일 토큰 중복률 < 0.50"
+  - "시선 앵커 <= 2개 (주 피사체 + 짧은 텍스트 1줄)"
+  - "우하단 타임스탬프 배지 침범 0%"
+  - "168x94 모바일 축소 시 분위기·피사체·1줄 문구 명료"
+  - "1280x720 JPG/PNG, 용량 <= 2MB"

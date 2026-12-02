@@ -9,8 +9,8 @@ description: "Use when video preproduction, production, postproduction, still-on
 ## 접수와 라우팅
 
 새 환경이나 첫 실행 시에는 먼저 `python3 scripts/preflight.py --mode core --json` 및 [필수 소프트웨어 사전 점검](references/prerequisites.md)으로 `python3`, `ffmpeg`(`libx264` 포함)/`ffprobe`, `Pillow`, 한글 폰트 및 경로별 필수 도구(`flucto`, `openai-whisper`) 유무를 확인한다. 누락된 도구가 있으면 공식 링크·설치 안내를 제시해 설치를 권유한 뒤 진행한다.
-YouTube 납품용 썸네일(쇼츠 `9:16` / 롱폼 `16:9`) 설계·해상도·안전영역·2MB 용량 규격은 [YouTube 썸네일 제작 설계 규격](references/youtube-thumbnail-spec.md)을 따른다.
-정보·데이터 해설형 롱폼/쇼츠의 30fps 모션그래픽, 증거 B-roll 무가림 인셋, 단일 헤드라인, 정본 자막 강제정렬 및 전수 B-roll 시각 QA 규칙은 [모션그래픽·B-roll 무가림·QA 규칙](references/motion-graphics-and-broll-qa.md)을 따른다.
+YouTube 납품용 썸네일(쇼츠 `9:16` / 롱폼 `16:9`) 설계·해상도·안전영역·2MB 용량 규격과 장르별 아키타입·`168×94` 모바일 QA는 [YouTube 썸네일 제작 설계 규격](references/youtube-thumbnail-spec.md) 및 [DES-29](video-preproduction-skills/docs/design/29-thumbnail-corpus-and-archetype-contract.md)을 따른다.
+정보·데이터 해설·다큐·에세이형 롱폼/쇼츠의 30fps 모션그래픽, 증거 B-roll 무가림 인셋, 반-메트로놈 리듬 곡선, 모션↔마이크로 SFX 결합 및 정본 자막 강제정렬 규칙은 [모션그래픽·B-roll 무가림·QA 규칙](references/motion-graphics-and-broll-qa.md) 및 [DES-30](video-preproduction-skills/docs/design/30-rhythm-dual-format-and-motion-sfx-contract.md)을 따른다.
 
 **S0 장르 판정(모든 제작 요청의 첫 단계).** 경로를 고르기 전에 요청에서 장르·매체·플랫폼·길이를 판정한다: `python3 video-preproduction-skills/scripts/genre_profile.py "<요청 문장>" --json`. 출력의 `route`가 아래 표의 어느 행으로 갈지 정한다. `question`이 있으면 그 질문 하나만 묻고(경로가 갈릴 때만 나온다), 없으면 `assumptions`를 한 줄로 알린 뒤 진행한다. `overlays`·`emphasis`는 감독 콜시트로 넘긴다. 단일 산출물 직행 요청은 판정만 하고 묻지 않는다. 설계 정본: [DES-18](video-preproduction-skills/docs/design/18-genre-profile-and-routing.md).
 

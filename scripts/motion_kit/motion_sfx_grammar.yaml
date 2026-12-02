@@ -1,0 +1,46 @@
+version: 1
+budget:
+  max_accents_per_5s: 2
+  headroom_db_range: [-22, -16]
+  act_hit_max_db: -14
+  min_micro_silence_ms: 250
+techniques:
+  counter_roll:
+    tech_editorial: tick
+    investigative_docu: tick
+    cultural_essay: chime
+  chart_draw:
+    tech_editorial: swell
+    investigative_docu: sub_riser
+    cultural_essay: swell
+  card_slam:
+    tech_editorial: pop
+    investigative_docu: thud
+    cultural_essay: wood_tap
+  terminal_type:
+    tech_editorial: key_tap
+    investigative_docu: key_tap
+    cultural_essay: paper_sweep
+  warning_thud:
+    tech_editorial: thud
+    investigative_docu: thud
+    cultural_essay: silence_duck
+  highlight_sweep:
+    tech_editorial: pop_hi
+    investigative_docu: paper_sweep
+    cultural_essay: paper_sweep
+  act_transition:
+    tech_editorial: whoosh
+    investigative_docu: sub_riser
+    cultural_essay: silence_duck
+  micro_silence:
+    tech_editorial: silence_duck
+    investigative_docu: silence_duck
+    cultural_essay: silence_duck
+packs:
+  tech_editorial:
+    gain_scale: 1.0
+  investigative_docu:
+    gain_scale: 0.92
+  cultural_essay:
+    gain_scale: 0.78

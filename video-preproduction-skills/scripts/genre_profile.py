@@ -27,6 +27,7 @@ VERTICAL = {"youtube_shorts", "ig_reels", "tiktok"}
 EMPHASIS = {"R-ANIM-2D": ["character-designer", "performance-director", "film-editor"], "R-ANIM-3D": ["cinematographer", "lighting-director", "vfx-supervisor"],
             "R-MOTION-COMIC": ["storyboard-artist", "image-prompt-engineer"], "R-MV": ["sound-designer", "film-editor"],
             "R-LIVE": ["performance-director", "cinematographer"], "R-NARRATION": ["story-writer", "sound-designer"],
+            "R-CODE-MOTION": ["story-writer", "film-editor", "sound-designer"],
             "R-WEBTOON-SHORTS": ["storyboard-artist", "story-writer"], "R-ANIMATIC": ["storyboard-artist", "film-editor"], "R-STILLS": ["image-prompt-engineer", "film-editor"]}
 GENRE_EMPHASIS = {"horror": ["lighting-director", "sound-designer"], "action": ["cinematographer", "film-editor"], "fantasy": ["production-designer", "vfx-supervisor"],
                   "comedy": ["film-editor", "performance-director"], "romance": ["performance-director", "cinematographer"], "historical": ["costume-designer", "production-designer"]}
@@ -212,6 +213,10 @@ def build(text: str) -> dict:
         notes.append("remix_shorts")
     if re.search(r"하이브리드|hybrid", norm(text)):
         notes.append("hybrid")
+    if re.search(r"모션\s*그래픽|리모션|remotion|코드\s*모션|데이터\s*비교\s*영상|인포그래픽\s*(?:롱폼|쇼츠|영상)", norm(text)):
+        notes.append("code_motion")
+    if re.search(r"피더\s*쇼츠|관련\s*동영상\s*연결|유입\s*쇼츠|롱폼.{0,12}쇼츠|쇼츠.{0,12}롱폼", norm(text)):
+        notes.append("funnel_pair")
     # 3a) 국가명과 문화권 별칭의 국가가 다르면 국가명을 따른다("일본 … 청춘 드라마"가 한국 청춘물로 가지 않게)
     country_of = lambda v: ("한국" if v.startswith(("kr_", "k_")) else "일본" if v.startswith("jp_") else "중국" if v.startswith("cn_") else
                             "미국" if v.startswith("us_") else "태국" if v.startswith(("th_", "thai")) else None)
@@ -277,12 +282,12 @@ def build(text: str) -> dict:
     # 유튜브 단독 + 짧은 길이 → 쇼츠 후보(길이 충돌은 게이트가 처리)
     if "format" not in axes:
         lc = axes.get("length_class", {}).get("values", [None])[0]
-        if lc == "feature": f = "feature_film"
-        elif plat in VERTICAL or lc in ("micro_ep",) and axes["aspect"]["values"][0] == "r9_16": f = "micro_drama" if lc in ("micro_ep", "clip") else "short_drama"
-        elif lc in ("short_ep", "mid_ep"): f = "web_drama"
-        elif lc == "long_ep": f = "short_film"
-        else: f = "short_drama"
-        put("format", f, "default", 0.4, "형식 표기 없음 → 길이·플랫폼으로 추정")
+        if "code_motion" in notes: put("format", "explainer", "inferred", 0.8, "모션그래픽/리모션 요청 → explainer")
+        elif lc == "feature": put("format", "feature_film", "default", 0.4, "형식 표기 없음 → 길이·플랫폼으로 추정")
+        elif plat in VERTICAL or lc in ("micro_ep",) and axes["aspect"]["values"][0] == "r9_16": put("format", "micro_drama" if lc in ("micro_ep", "clip") else "short_drama", "default", 0.4, "형식 표기 없음 → 길이·플랫폼으로 추정")
+        elif lc in ("short_ep", "mid_ep"): put("format", "web_drama", "default", 0.4, "형식 표기 없음 → 길이·플랫폼으로 추정")
+        elif lc == "long_ep": put("format", "short_film", "default", 0.4, "형식 표기 없음 → 길이·플랫폼으로 추정")
+        else: put("format", "short_drama", "default", 0.4, "형식 표기 없음 → 길이·플랫폼으로 추정")
     # 7) 검증
     sel = {k: (v["values"] if k in CARD else v["values"][0]) for k, v in axes.items()
            if isinstance(v, dict) and v.get("values") and k not in ("duration_s", "length_class")}
@@ -310,6 +315,7 @@ def route_of(g: dict, medium: str | None = None) -> str:
     sound = g["axes"].get("direction", {}).get("sound")
     if "remix_shorts" in notes: return "R-REMIX-SHORTS"
     if "hybrid" in notes: return "R-HYBRID"
+    if "code_motion" in notes: return "R-CODE-MOTION"
     if mf == "animatic" or pm == "live_animatic_method": return "R-ANIMATIC"
     if pm == "stills_only" or mf == "stills": return "R-WEBTOON-SHORTS" if fmt == "webtoon_video" else "R-STILLS"
     if fmt == "webtoon_video": return "R-WEBTOON-SHORTS"
@@ -324,7 +330,8 @@ def route_of(g: dict, medium: str | None = None) -> str:
 # 신규 경로의 전용 계약 문서와 상태. status가 implemented가 아니면 medium_gap=true 로 나간다.
 ROUTE_CONTRACT = {"R-MOTION-COMIC": ("docs/design/25-motion-comic-contract.md", "draft"),
                   "R-ANIM-2D": ("docs/design/26-anim-2d-contract.md", "draft"),
-                  "R-ANIM-3D": ("docs/design/27-anim-3d-contract.md", "draft")}
+                  "R-ANIM-3D": ("docs/design/27-anim-3d-contract.md", "draft"),
+                  "R-CODE-MOTION": ("docs/design/30-rhythm-dual-format-and-motion-sfx-contract.md", "implemented")}
 EFFECT = {"live_action": "실사 AI 영상 — 촬영·조명·연기 중심", "anim_2d": "2D 애니 — 모델 시트·작화 타이밍 중심", "anim_3d": "3D 애니 — 프리비즈·룩데브 중심",
           "comic": "만화/모션코믹 — 칸 연출·말풍선 중심"}
 
@@ -335,6 +342,9 @@ def decide(g: dict) -> dict:
     plat = val(g, "platform"); lc = val(g, "length_class")
     if plat and plat != "none": overlays.append(f"O-PLATFORM:{plat}")
     if lc: overlays.append(f"O-LENGTH:{lc}")
+    pv_all = set(g["axes"].get("platform", {}).get("values", []))
+    if "funnel_pair" in g["notes"] or {"youtube_longform", "youtube_shorts"}.issubset(pv_all):
+        overlays.append("O-FUNNEL-PAIR")
     if val(g, "episode_structure") in ("serial_episode", "compilation"): overlays.append("O-SERIAL")
     if g["axes"].get("direction", {}).get("sound") == "silent": overlays.append("O-SILENT")
     genres = g["axes"].get("genre", {}).get("values", []); subs = g["axes"].get("subgenre", {}).get("values", [])

@@ -1,0 +1,59 @@
+card_id: GDC-format.emotional_essay
+facet:
+  axis: format
+  value: emotional_essay
+version: 1
+status: seed
+summary: 문화사·감성 에세이 — 여백과 호흡의 리듬
+emphasis:
+- story-writer
+- film-editor
+- sound-designer
+directives:
+- id: GDC-format.emotional_essay.D01
+  dept: film-editor
+  phase: P3
+  key: edit.rhythm_variance
+  strength: should
+  rule: 빠른 컷 남발을 피하고 10~16초의 여유로운 확장(Expand)과 문장 끝 0.4초 여백(Breath)으로 여운을 남긴다.
+  confidence: I
+  evidence: &id001
+  - DES-30 에세이·문화사 리듬 계약
+  cliche_risk: low
+- id: GDC-format.emotional_essay.D02
+  dept: sound-designer
+  phase: P2
+  key: sound.motion_sfx
+  strength: should
+  rule: 디지털 클릭이나 후쉬 대신 종이·만년필·우드 탭·어쿠스틱 스웰 등 유기적 폴리를 절제해 배치한다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: low
+- id: GDC-format.emotional_essay.D03
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 차가운 네온 다크 대신 따뜻한 미색·에스프레소·필름 톤 팔레트와 단정한 세리프/에디토리얼 타이포를 우선한다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: low
+- id: GDC-format.emotional_essay.D04
+  dept: sound-designer
+  phase: P2
+  key: sound.silence
+  strength: should
+  rule: 감정 전환이나 핵심 비유 직전에는 효과음을 비우고 룸톤만 0.4초 유지해 목소리의 여운을 살린다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: low
+- id: GDC-format.emotional_essay.D05
+  dept: concept-benchmark
+  phase: P0
+  key: thumbnail.archetype
+  strength: should
+  rule: 여백이 살아있는 필름 스틸·아카이브 1줄 구도를 쓰며 두꺼운 노랑+검정 어그로 외곽선을 피한다.
+  confidence: I
+  evidence:
+  - DES-29 에세이 썸네일 카드
+  cliche_risk: high

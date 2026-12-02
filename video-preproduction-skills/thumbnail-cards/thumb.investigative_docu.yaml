@@ -1,0 +1,40 @@
+card_id: THUMB-investigative_docu
+genre_key: investigative_docu
+aspect: "16:9"
+version: 1
+status: seed
+confidence: I
+sample_size: 0
+evidence_source: "미스터리·탐사 다큐멘터리 공개 연출 관습 시드 (추후 flucto 100종 수집 후 verified 승격)"
+slots:
+  - id: slot_a_moody_object
+    name: "저조도 단일 오브제 + 3단어 질문"
+    layout: "깊은 그림자 속 핵심 증거물/장소 단독 배치, 여백에 2~4단어 고대비 질문형 타이포"
+    when_to_use: "사건·비밀·미스터리 구조를 여는 도입/단독 에피소드"
+  - id: slot_b_redacted_document
+    name: "기밀 문서·레드액션 스플릿"
+    layout: "종이 문서/아카이브 사진 위 검정 검열 막대 또는 붉은 연결선, 1개의 핵심 연도/금액만 노출"
+    when_to_use: "실제 기록·타임라인·은폐 정황을 파헤치는 편"
+  - id: slot_c_silhouette_rim
+    name: "역광 실루엣 + 사실 단서 1개"
+    layout: "얼굴을 완전히 드러내지 않은 역광 실루엣(림라이트) + 상단 또는 측면에 1개 단서"
+    when_to_use: "인물 중심 추적이나 익명 제보/내부자 서사"
+typography:
+  max_lines: 2
+  syllables_per_line: "3~8음절"
+  colors: "오프화이트(#F5F5F0) + 붉은 경고(#DC2626) 또는 스틸 블루"
+  outline: "과도한 두꺼운 만화 외곽선 지양, 다크 비네팅/그라데이션 스크림으로 대비 확보"
+color_rules:
+  background: "저조도 차콜/딥 네이비, 채도 억제 + 1개 포인트 색만 허용"
+  accent_discipline: "형광 노랑·네온 그린 남용 금지"
+cliche_risks:
+  - pattern: "유튜버식 과장된 입 벌린 놀람 표정 + 원색 화살표 난무"
+    cliche_risk: high
+  - pattern: "글자 15자 이상의 장문 설명 텍스트"
+    cliche_risk: high
+qa_checks:
+  - "제목-썸네일 토큰 중복률 < 0.50"
+  - "시선 앵커 <= 2~3개 (절제된 여백 유지)"
+  - "우하단 타임스탬프 배지 침범 0%"
+  - "168x94 모바일 축소 시 주제 오브제와 핵심 1줄 판독"
+  - "1280x720 JPG/PNG, 용량 <= 2MB"

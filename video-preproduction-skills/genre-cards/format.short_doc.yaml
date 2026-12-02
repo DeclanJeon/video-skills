@@ -38,3 +38,32 @@ directives:
   confidence: I
   evidence: *id001
   cliche_risk: medium
+- id: GDC-format.short_doc.D04
+  dept: film-editor
+  phase: P3
+  key: edit.rhythm_variance
+  strength: should
+  rule: 초반에는 호흡이 긴 설정·아카이브 빌드로 긴장을 쌓고 폭로 직전 0.45초 의도적 정적 후 증거 컷을 꽂는다.
+  confidence: I
+  evidence: &id002
+  - DES-30 탐사·다큐 리듬 계약
+  cliche_risk: low
+- id: GDC-format.short_doc.D05
+  dept: sound-designer
+  phase: P2
+  key: sound.motion_sfx
+  strength: should
+  rule: 경쾌한 테크 팝 대신 저역 서브 라이저·아카이브 폴리·문서 질감 SFX를 쓰고 폭로 전 무음을 보호한다.
+  confidence: I
+  evidence: *id002
+  cliche_risk: medium
+- id: GDC-format.short_doc.D06
+  dept: concept-benchmark
+  phase: P0
+  key: thumbnail.archetype
+  strength: should
+  rule: 저조도 단일 오브제나 기밀 문서 아키타입을 우선 사용하고 과장된 놀람 표정·네온 색 남용을 피한다.
+  confidence: I
+  evidence:
+  - DES-29 탐사 다큐 썸네일 카드
+  cliche_risk: high

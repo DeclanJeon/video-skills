@@ -39,6 +39,9 @@
 | `TAK-nn-tk` | 테이크 파일 | (실행 결과) | 생성 | `tk` 테이크 번호 |
 | `EDL` | 편집 결정 목록 | film-editor | P7 | — |
 | `RUL-nn` | 감독 판정 기록 | production-director | 전 단계 | — |
+| `THUMB-<장르>` | 장르별 썸네일 아키타입 카드·모바일 QA ([DES-29](29-thumbnail-corpus-and-archetype-contract.md)) | concept-benchmark | P0–납품 | `slot_a/b/c`, `168x94` QA 시트 |
+| `STYLE_BIBLE` | 프로젝트 테마·이징·팔레트 규격 ([DES-30](30-rhythm-dual-format-and-motion-sfx-contract.md)) | production-designer | P2 | `scripts/motion_kit/presets/*.yaml` |
+| `RHYTHM_SHEET` | 반-메트로놈 비트·무음·SFX 밀도 설계도 ([DES-30](30-rhythm-dual-format-and-motion-sfx-contract.md)) | film-editor / sound-designer | P3–P7 | `hit`/`proof`/`expand`/`breath`, `rhythm_linter` |
 | `CALL-…` / `DLV` | 콜시트 / 납품 패킷 ([01 §4](01-pipeline-and-gates.md#4-콜시트와-납품-패킷)) | director / 크루 | 전 단계 | 원장에만 보관, 산출물 아님 |
 
 **대본과 각본.** v2에서 `SCR`(각본)이 정본이다: 씬헤딩·지문·대사·화자·전달 지시가 모두 들어간다. "대본"(대사·내레이션만 모은 낭독용 원고)은 `SCR`에서 `D` 항목만 추출한 **파생 보기**이며 따로 편집하지 않는다. 내레이션도 화자 `NAR`의 `D` 항목이며 오프스크린 내레이터 음성 참조 `REF-NAR-voice`를 허용한다.

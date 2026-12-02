@@ -25,6 +25,8 @@ CNT·LOC 평면·DNT·연기 레이어.
 
 대사 없이 감정·관계·서브텍스트를 전달해야 하는 구간은 [비언어·무성 시각 서사 계약](../docs/design/14-nonverbal-visual-storytelling-contract.md)에 따라 전/중/배경 깊이 평면, 블로킹과 가림(occlusion), 프레임 내 갇힘, 샷 스케일·앵글의 지위 근거, 시각 구조 대비를 컷 설계에 반영한다. 배경이 인물을 이기지 않도록 인물 중심 컷에서는 심도·대비를 조절한다. 무성 애니매틱(`DES-15`) 구간은 [무성 애니매틱 계약](../docs/design/15-silent-animatic-contract.md)에 따라 로우 앵글 지위 역전, 컷 간 아이 트레이스(Eye-trace) 좌표, Pan 리빌·Crash Zoom 앵커를 함께 지정한다.
 
+화면비가 `9:16`인 컷은 [세로 샷 설계](references/vertical-916.md)를 적용하고, 컷 표에 `aspect`·`safe_zone_ok`를 적는다. 상단 12%·하단 20% 안전영역과 상하 축 이동은 가로 기준 설계로 대체되지 않는다.
+
 ## 산출물
 
 CAM 셋업과 컷별 카메라 레이어. [아티팩트 계약](../docs/design/03-artifact-index.md)의 ID를 쓴다.

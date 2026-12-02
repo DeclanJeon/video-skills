@@ -25,6 +25,22 @@ def _canon(obj) -> str:
     return json.dumps(obj, ensure_ascii=False, indent=1, sort_keys=True)
 
 
+_KIT_BY_FORMAT = {
+    "explainer": {"thumbnail_card": "thumbnail-cards/thumb.kr_ai_money_explainer.yaml", "motion_preset": "scripts/motion_kit/presets/ai_tech_explainer.yaml"},
+    "short_doc": {"thumbnail_card": "thumbnail-cards/thumb.investigative_docu.yaml", "motion_preset": "scripts/motion_kit/presets/investigative_docu.yaml"},
+    "emotional_essay": {"thumbnail_card": "thumbnail-cards/thumb.emotional_essay.yaml", "motion_preset": "scripts/motion_kit/presets/cultural_essay.yaml"},
+}
+
+
+def _recommended_kits(gpr: dict) -> dict | None:
+    fmt = (gpr.get("axes", {}).get("format", {}).get("values") or [None])[0]
+    if fmt in _KIT_BY_FORMAT:
+        return dict(_KIT_BY_FORMAT[fmt])
+    if gpr.get("route") == "R-CODE-MOTION":
+        return dict(_KIT_BY_FORMAT["explainer"])
+    return None
+
+
 def build(gpr: dict, out: Path, budget: int = 1200) -> dict:
     out = Path(out); (out / "DIR").mkdir(parents=True, exist_ok=True)
     gpr_sha = hashlib.sha256(_canon(gpr).encode("utf-8")).hexdigest()
@@ -53,6 +69,7 @@ def build(gpr: dict, out: Path, budget: int = 1200) -> dict:
              "question": gpr.get("question"), "contract": gpr.get("contract"), "medium_gap": gpr.get("medium_gap", False),
              "kb_version": gb.kb_version(cards), "gpr_pin": gpr_pin, "ready": not blockers, "blockers": blockers,
              "depts": depts, "conflicts": conflicts, "coverage_gaps": sorted(gaps),
+             "recommended_kits": _recommended_kits(gpr),
              "call_fields": {d: {"genre_profile": gpr_pin, "craft_refs": [v["pin"]], "medium_gap": gpr.get("medium_gap", False)} for d, v in depts.items()}}
     (out / "index.json").write_text(_canon(index), encoding="utf-8")
     return index

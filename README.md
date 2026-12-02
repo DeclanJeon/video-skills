@@ -121,6 +121,7 @@ cd video-skills
 | [스틸 조립 계약](video-postproduction-skills/references/still-only-assembly.md) | `still-only` 스틸+오디오 로컬 MP4 조립 및 `webtoon-shorts` 경계 |
 | [T11 통합 검증 요약](qa/t11-integration-summary.md) | `contents-production-skills` 1~3차 이식 기준·파일·테스트 근거 |
 | [오케스트레이터 설계](docs/design.md) | 공용 계층의 설계와 책임 |
+| [생성 결과물 제약(DES-28)](video-preproduction-skills/docs/design/28-generation-output-constraints.md) | 리얼리즘 결함 코드·시트 REF 락·세로 9:16 |
 | [프로덕션 입력 예제](video-production-skills/examples/README.md) | 로컬 계약 예제·미승인 입력 구분 |
 | [포스트 입력 예제](video-postproduction-skills/examples/README.md) | 편집·프로파일·설치 권한 예제 |
 | [포스트 수락 사례](video-postproduction-skills/docs/acceptance-map.json) | 실제 테스트 연결과 행별 미검증 범위 |

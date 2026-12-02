@@ -1,0 +1,30 @@
+# AI 생성 리얼리즘 결함 목록 (RLM)
+
+테이크 검수에서 **AI 생성 특유의 결함**을 같은 코드로 부르기 위한 목록이다. 연속성·연기·음향 결함은 [QA 계약](../../docs/design/04-qa-handoff.md)의 기존 항목을 쓰고, 이 문서는 그 위에 얹는다.
+
+근거 등급: 아래 판정 기준은 제작 실무자들의 공개 사례를 정리한 **2차 주장**이며, 자체 실험(`EXP-*`)으로 검증되기 전에는 QA4에서 `warn` 등급으로 적용한다.
+
+## 코드
+
+| 코드 | 관측 | 판정 |
+|---|---|---|
+| `rlm_form_break` | 손가락 수·관절 이상, 소품 융합·관통, 옷자락·머리카락 접힘 붕괴 | 얼굴·손이 화면 주제면 **reject**. 배경 소품이면 conditional(가림·크롭 근거 필요) |
+| `rlm_text_garbled` | 간판·문서·화면 속 글자 변형·중복 | 서사 정보를 담으면 **reject**. 비정보 배경이면 conditional |
+| `rlm_skin_plastic` | 왁스 질감, 모공 소실, 하이라이트 번짐 | conditional(그레인·텍스처 후반 처리 근거가 있을 때만) |
+| `rlm_motion_smear` | 빠른 무빙에서 사지·배경 늘어짐, 프레임 간 형태 붕괴 | **재생성 우선**, 후반 대체 불가 |
+| `rlm_expression_frozen` | 대사·사건 중 미세표정 정지, 시선 고정 | 감정 비트가 걸린 컷은 **reject** |
+| `rlm_light_flip` | 인접 컷에서 키라이트 방향·색온도 반전 | **reject** (연속성 결함으로 승격) |
+| `rlm_bg_artifact` | 배경 인물 융합, 원근 붕괴, 반복 패턴, 잘못된 그림자 | 주제 집중 컷이면 conditional |
+
+## 사용 규칙
+
+1. 결함은 요구 ID와 프레임 locator에 묶어 `reported_defects`에 코드로 적는다. "AI 같음" 같은 서술만으로 반환하지 않는다.
+2. face/hand 주제 컷의 `rlm_form_break`·`rlm_expression_frozen`·`rlm_light_flip`은 **conditional 허용 금지**다(가림·재생성·구도 변경만 인정).
+3. `rlm_skin_plastic`·`rlm_bg_artifact`는 후반 수정 근거(담당·방법·수락)가 있으면 conditional로 넘길 수 있다.
+4. 같은 코드가 **연속 2테이크**에서 반복되면 프롬프트 수정이 아니라 참조 시트·구도·길이 예산을 바꾸도록 총괄에 보고한다.
+5. 코드 판정에는 전구간 재생 증거가 필요하다. 프레임 1장 판독으로 reject를 확정하지 않는다.
+
+## 다른 문서와의 경계
+
+- 음향 결함(`voice_drift`·`unwanted_bgm`·`unwanted_speech`)은 QA 계약이 정본이다.
+- 컷 간 상태 계승(위치·자세·소품)은 `continuity-reviewer`가 판정한다. 이 목록은 **한 컷 안의 생성 아티팩트**만 다룬다.

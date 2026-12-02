@@ -38,3 +38,41 @@ directives:
   confidence: I
   evidence: *id001
   cliche_risk: low
+- id: GDC-format.explainer.D04
+  dept: film-editor
+  phase: P3
+  key: edit.rhythm_variance
+  strength: should
+  rule: 모든 씬을 균등 길이로 자르지 말고 Hit(2~4s)·Proof(5~8s)·Expand(10~18s)·Breath(무음/카메오)를 교차해 파형 리듬을 만든다.
+  confidence: I
+  evidence: &id002
+  - DES-30 반-메트로놈 리듬 계약
+  cliche_risk: low
+- id: GDC-format.explainer.D05
+  dept: sound-designer
+  phase: P2
+  key: sound.motion_sfx
+  strength: should
+  rule: 카운터·차트·카드·타이핑 모션에 -16~-22dB 마이크로 SFX를 결합하되 5초당 2개 이하 예산을 지키고 반전 직전 0.3초 무음을 확보한다.
+  confidence: I
+  evidence: *id002
+  cliche_risk: medium
+- id: GDC-format.explainer.D06
+  dept: story-writer
+  phase: P1
+  key: platform.funnel_pair
+  strength: should
+  rule: 16:9 롱폼과 9:16 피더 쇼츠 페어 요청 시 단순 크롭을 피하고 쇼츠는 오픈루프로 끊어 관련 동영상으로 롱폼에 연결한다.
+  confidence: I
+  evidence: *id002
+  cliche_risk: low
+- id: GDC-format.explainer.D07
+  dept: concept-benchmark
+  phase: P0
+  key: thumbnail.archetype
+  strength: should
+  rule: 장르 썸네일 카드의 2~3개 슬롯을 교차 사용하고 제목 중복률 50% 미만과 168x94 모바일 가독성을 검증한다.
+  confidence: I
+  evidence:
+  - DES-29 썸네일 코퍼스·아키타입 계약
+  cliche_risk: medium

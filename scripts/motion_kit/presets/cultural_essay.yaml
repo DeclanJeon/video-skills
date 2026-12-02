@@ -1,0 +1,20 @@
+name: cultural_essay
+genre: emotional_essay
+sfx_pack: cultural_essay
+easing: ease_out_quart
+target_cut_cv_min: 0.22
+palette:
+  bg: "#191512"
+  surface: "#241E1A"
+  text: "#FAF6EE"
+  muted: "#B8AEA2"
+  accent_primary: "#D97706"
+  accent_secondary: "#E7DFD3"
+  danger: "#DC2626"
+typography:
+  headline_size: 42
+  body_size: 26
+  caption_size: 48
+safe_zones:
+  landscape_inset: [272, 144, 1376, 750]
+  portrait_caption_y: [1260, 1490]

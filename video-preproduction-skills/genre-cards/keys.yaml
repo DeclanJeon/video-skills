@@ -15,6 +15,7 @@ areas:
 - sound
 - story
 - structure
+- thumbnail
 - vfx
 keys:
 - anim.impact_frame
@@ -37,6 +38,7 @@ keys:
 - edit.avg_shot_len
 - edit.chaptering
 - edit.cut_rhythm
+- edit.rhythm_variance
 - hook.first_second
 - light.base_key
 - light.motivated_source
@@ -44,10 +46,12 @@ keys:
 - performance.intensity
 - performance.reaction_hold
 - performance.register
+- platform.funnel_pair
 - platform.length_cap
 - platform.loop
 - prompt.style_lock
 - sound.hook
+- sound.motion_sfx
 - sound.music_role
 - sound.silence
 - sound.sting
@@ -60,4 +64,5 @@ keys:
 - structure.cliffhanger_end
 - structure.rehook
 - structure.subplot
+- thumbnail.archetype
 - vfx.fx_use

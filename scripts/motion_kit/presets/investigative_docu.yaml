@@ -1,0 +1,20 @@
+name: investigative_docu
+genre: short_doc
+sfx_pack: investigative_docu
+easing: ease_in_out_cubic
+target_cut_cv_min: 0.28
+palette:
+  bg: "#0B0C10"
+  surface: "#15171E"
+  text: "#F5F5F0"
+  muted: "#8B93A1"
+  accent_primary: "#DC2626"
+  accent_secondary: "#64748B"
+  danger: "#B91C1C"
+typography:
+  headline_size: 44
+  body_size: 26
+  caption_size: 50
+safe_zones:
+  landscape_inset: [272, 144, 1376, 750]
+  portrait_caption_y: [1260, 1490]

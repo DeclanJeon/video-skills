@@ -1,0 +1,48 @@
+card_id: THUMB-kr_ai_money_explainer
+genre_key: kr_ai_money_explainer
+aspect: "16:9"
+version: 1
+status: verified
+confidence: O
+sample_size: 100
+evidence_source: "flucto CLI 한국어 AI 유튜브 수익화 롱폼(>=180s) 100종 벤치마크 (2026-12-02, Top-24 11만~210만 뷰 시각 분석)"
+observed_metrics:
+  human_portrait_eye_contact_pct: 87.5
+  bottom_two_line_heavy_stroke_pct: 79.0
+  top_corner_curiosity_quote_pct: 46.0
+  median_views: 34556
+  max_views: 2095549
+slots:
+  - id: slot_a_portrait_proof_typo
+    name: "인물 아이컨택 + 상단 증거카드 + 하단 2줄 대자보"
+    layout: "좌측 또는 우측 35~45%에 실사/캐릭터 반신 클로즈업(아이컨택), 상단 여백에 틸트된 수익 대시보드·툴 아이콘, 하단 전체 또는 반쪽에 2줄 극대 타이포"
+    when_to_use: "특정 호스트/캐릭터가 등장하거나 신뢰·분석 톤을 전면에 세울 때 (연속 2편 초과 동일 색상 금지)"
+  - id: slot_b_split_comparison
+    name: "좌우 극단 대비 Split (A vs B)"
+    layout: "화면 좌/우 50:50 대비 배경(예: 레드 vs 시안/골드), 각 진영 상단 핵심 숫자 배지, 하단 1줄 결론 펀치라인"
+    when_to_use: "두 방법·비용·수익을 정면 비교하는 편 (Slot A 직후 교차 배치 권장)"
+  - id: slot_c_hero_evidence_focus
+    name: "단일 충격 증거물 확대 + 상단 의문 훅"
+    layout: "실제 애널리틱스/화면/차트 카드를 중앙 55%로 키우고 인물은 작게 또는 배제, 상단 코너 말풍선 훅 + 우측/하단 짧은 숫자"
+    when_to_use: "인물보다 실제 숫자·화면 증거가 훨씬 압도적일 때"
+typography:
+  max_lines: 2
+  syllables_per_line: "6~11음절"
+  colors: "순백(#FFFFFF) + 번쩍이는 노랑(#FFD400) 또는 시안(#38BDF8) 2색 대비"
+  outline: "12~15px 검정 외곽선 + 짙은 드롭섀도 (168x94 모바일 축소 가독성 확보)"
+color_rules:
+  background: "다크 에디토리얼(#0A0E17) 또는 인물 배경 딥 블러 + 피사체 림라이트"
+  accent_discipline: "한 썸네일에 강조색 최대 2종 (예: 노랑+시안 또는 노랑+레드)"
+cliche_risks:
+  - pattern: "제목 문장을 썸네일에 그대로 복붙 (중복률 >= 50%)"
+    cliche_risk: high
+  - pattern: "우하단 재생시간 배지(08:37 등) 위치에 핵심 숫자/글자 배치"
+    cliche_risk: high
+  - pattern: "직전 3편과 동일한 인물 포즈+동일 노랑/검정 박스 연속 복제"
+    cliche_risk: medium
+qa_checks:
+  - "제목-썸네일 토큰 중복률 < 0.50"
+  - "시선 앵커 <= 3개 (인물 + 증거/아이콘 + 텍스트 블록)"
+  - "우하단 타임스탬프 배지(15%x18%) 침범 0%"
+  - "168x94 모바일 피드 축소 시 0.5초 내 텍스트 판독"
+  - "1280x720 JPG/PNG, 용량 <= 2MB"

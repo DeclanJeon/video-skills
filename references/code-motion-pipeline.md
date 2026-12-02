@@ -2,7 +2,18 @@
 
 영상 생성 AI 과금이나 GUI 편집기 노가다 없이 **코드 기반 2D 모션그래픽(`Remotion` 또는 로컬 30fps `PyCairo/PIL + FFmpeg`)**으로 정보·데이터 분석·스토리텔링 롱폼(`16:9`, 3~10분)과 연동 유입 쇼츠(`9:16`, 55~75초)를 제작할 때 적용하는 실행 계약이다.
 
-세부 화면 가림 방지·헤더·자막·QA 규격은 [모션그래픽·B-roll 무가림·QA 규칙](motion-graphics-and-broll-qa.md)을 함께 적용한다.
+세부 화면 가림 방지·헤더·자막·QA 규격은 [모션그래픽·B-roll 무가림·QA 규칙](motion-graphics-and-broll-qa.md)을, **장르별 리듬 곡선·모션↔SFX 결합·듀얼 포맷(`O-FUNNEL-PAIR`) 계약**은 [DES-30](video-preproduction-skills/docs/design/30-rhythm-dual-format-and-motion-sfx-contract.md)를 함께 적용한다.
+
+---
+
+## 0. 로봇 템포 탈피 & 재사용 엔진 (`scripts/motion_kit/`)
+
+장르가 다른데도 같은 팔레트·같은 5초 균등 컷·같은 후쉬 효과음을 반복하지 않기 위해 **불변 가드(B-roll 무가림·자막 정본 정렬·`-14 LUFS`)** 와 **장르 가변 문법(`STYLE_BIBLE.yaml` · `RHYTHM_SHEET.json`)** 을 분리한다.
+
+- **테마·이징·팔레트**: `scripts/motion_kit/presets/*.yaml` (`ai_tech_explainer`, `investigative_docu`, `cultural_essay`) 중 장르에 맞는 프리셋을 복사해 프로젝트 `STYLE_BIBLE.yaml`로 커스터마이즈한다.
+- **반-메트로놈 리듬 검증**: 렌더링 전 `RHYTHM_SHEET.json`(Hit/Proof/Expand/Breath 4종 비트 교차 + 반전 직전 `0.25~0.45s` 의도적 무음)을 작성하고 `scripts/motion_kit/rhythm_linter.py`로 컷 길이 편차와 SFX 밀도를 사전 검증한다.
+- **모션↔SFX 결합**: `scripts/motion_kit/sfx_engine.py`가 `motion_sfx_grammar.yaml` 기반으로 장르별 마이크로 SFX(오도미터 틱·서브 라이저·우드 탭 등)를 `-16~-22 dB` 헤드룸과 5초당 2개 이하 밀도 예산에 맞춰 합성한다.
+- **듀얼 포맷 페어 (`O-FUNNEL-PAIR`)**: `16:9` 본편 롱폼과 `9:16` 피더 쇼츠는 단순 크롭이 아니라 **롱폼(파형 리듬 + 선택 카메오 2~3컷) / 쇼츠(0–3s 훅 + 오픈루프, 기본 카메오 미사용)** 로 독립 연출한다. 발행은 항상 **롱폼 먼저 → 피더 쇼츠 나중(관련 동영상 연결)** 순서를 지킨다.
 
 ---
 

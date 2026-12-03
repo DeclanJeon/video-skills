@@ -19,11 +19,15 @@ class Gate:
     cwd: str             # relative to the repo root
     cmd: tuple[str, ...]
     covers: tuple[str, ...]
+    parallel: int = 1        # >1: run `cmd` as that many file shards (needs shard_glob); see qa/parallel_pytest.py
+    shard_glob: str = ""     # files (relative to cwd) to shard, e.g. "tests/test_*.py"
+    weights: str = ""        # repo-relative JSON of per-file seconds used to balance shards
 
 
 def load_gates(path: Path = DEFAULT) -> tuple[Gate, ...]:
     data = tomllib.loads(path.read_text(encoding="utf-8"))
-    return tuple(Gate(g["name"], g["tier"], g["cwd"], tuple(g["cmd"]), tuple(g.get("covers", ()))) for g in data.get("gate", ()))
+    return tuple(Gate(g["name"], g["tier"], g["cwd"], tuple(g["cmd"]), tuple(g.get("covers", ())),
+                      int(g.get("parallel", 1)), g.get("shard_glob", ""), g.get("weights", "")) for g in data.get("gate", ()))
 
 
 def load_excluded(path: Path = DEFAULT) -> dict[str, str]:

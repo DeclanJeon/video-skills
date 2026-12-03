@@ -98,6 +98,9 @@ tier = "full"
 cwd = "video-postproduction-skills"
 cmd = ["python3", "-m", "pytest", "-q", "--no-header", "-p", "no:cacheprovider"]
 covers = ["video-postproduction-skills/tests"]
+parallel = 4
+shard_glob = "tests/test_*.py"
+weights = "qa/post-test-weights.json"
 
 [[gate]]
 name = "post-acceptance"

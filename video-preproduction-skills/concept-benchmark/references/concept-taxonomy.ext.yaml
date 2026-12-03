@@ -10,6 +10,8 @@ selection_order_append:
 - target_orientation
 - anim_style
 - locale
+- content_kind
+- device
 new_axes:
 - id: medium_family
   select: one
@@ -143,6 +145,89 @@ new_axes:
     - id: zh
     - id: es
     - id: other
+# [library-expansion] content_kind/device
+- id: content_kind
+  select: one
+  required: false
+  groups:
+  - id: ad_type
+    items:
+    - id: perfume_beauty
+    - id: auto
+    - id: food_bev
+    - id: tech_launch
+    - id: fashion
+    - id: comedic_bigspot
+    - id: ugc_creator
+    - id: app_service
+    - id: local_business
+    - id: public_campaign
+  - id: mv_type
+    items:
+    - id: performance
+    - id: live_session
+    - id: kpop_concept
+    - id: story_mv
+    - id: ai_mv
+    - id: lyric
+    - id: indie_lofi
+    - id: visualizer
+  - id: doc_type
+    items:
+    - id: history
+    - id: true_crime
+    - id: science
+    - id: nature
+    - id: human
+    - id: mystery
+    - id: economy
+    - id: investigative
+    - id: culture_history
+  - id: creator_type
+    items:
+    - id: movie_recap
+    - id: storytime
+    - id: video_essay
+    - id: reaction
+    - id: countdown
+    - id: how_to
+    - id: asmr
+    - id: challenge
+    - id: mukbang
+- id: device
+  select: many
+  max: 2
+  required: false
+  groups:
+  - id: device
+    items:
+    - id: cold_open
+    - id: twist_end
+    - id: pov_first_person
+    - id: found_cctv
+    - id: one_take
+    - id: serial_cliff
+    - id: split_screen
+    - id: before_after
+    - id: problem_solution
+    - id: testimonial
+    - id: macro_hero
+    - id: sensory_asmr
+    - id: comedic_escalate
+    - id: mini_drama_wrap
+    - id: performance_cut
+    - id: choreo_wide
+    - id: lyric_typo
+    - id: concept_world
+    - id: ai_morph
+    - id: archival_recon
+    - id: map_data_anim
+    - id: interview_led
+    - id: observational
+    - id: timeline_invest
+    - id: countdown_list
+    - id: reaction_frame
+    - id: cinematic_grade
 add_items:
 - axis: format
   group: drama_film

@@ -18,7 +18,7 @@ import taxonomy_v2 as tv  # noqa: E402
 REF = Path(__file__).resolve().parent.parent / "concept-benchmark" / "references"
 NEG_AFTER = ("말고", "빼고", "제외", "아닌", "아니라", "말구", "없이는")
 STYLE_AFTER = ("느낌", "풍", "스타일", "감성", "st", "룩", "look", "분위기", "같은")
-CARD = {"genre": 2, "subgenre": 3, "platform": 2}   # 그 밖의 축은 1개. platform 2: 동시 업로드(쇼츠+틱톡)를 조용히 버리지 않는다
+CARD = {"genre": 2, "subgenre": 3, "platform": 2, "device": 2}   # 그 밖의 축은 1개. platform 2: 동시 업로드(쇼츠+틱톡)를 조용히 버리지 않는다
 MEDIUM_TO_METHOD = {"live_action": "live_action_ai", "anim_2d": "two_d_anim", "anim_3d": "three_d_anim", "comic": "motion_comic_method",
                     "animatic": "live_animatic_method", "stills": "stills_only"}
 ANIM_STYLE_MEDIUM = {"stylized_family_3d": "anim_3d", "cel_shaded_3d": "anim_3d", "anthropomorphic_3d": "anim_3d", "painterly_3d": "anim_3d",

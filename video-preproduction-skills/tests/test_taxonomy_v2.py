@@ -32,7 +32,7 @@ def test_merge_is_superset_and_ids_unique_per_axis():
         dup = [k for k, v in Counter(ids(a["id"])).items() if v > 1]
         assert not dup, (a["id"], dup)
     assert {"medium_family", "platform", "length_class", "style_era", "target_orientation", "anim_style"} <= set(AXES)
-    assert len(TAX["axes"]) == 27 and set(TAX["selection_order"]) == {a["id"] for a in TAX["axes"]}
+    assert len(TAX["axes"]) == 29 and set(TAX["selection_order"]) == {a["id"] for a in TAX["axes"]}
 
 
 def test_ext_rules_reference_known_axes_and_items():

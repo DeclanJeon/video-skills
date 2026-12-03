@@ -186,3 +186,15 @@ skip은 "이 환경에 원본 패키지가 없다"는 사실만 기록하며, �
 - 주의: 대상이 `_archive`(은퇴 사본)이므로 원본이 다시 살아나면 링크를 그쪽으로 옮긴다. skip 가드(§11)는 그대로 둔다.
 - 되돌리기: `ln -sfn <옛 대상> compat/video-production-assets/scripts` (옛 대상은 존재하지 않던 `contents-production-skills/...`).
 - 미실행: `--full` 게이트, 실제 영상 렌더.
+
+## 13. 후속: `--full` 게이트 실행과 acceptance 스냅샷 갱신 (2026-12-04)
+
+| 단계 | 결과 |
+|---|---|
+| `--full` 최초 실행 | 14/15 PASS. `post-acceptance`만 FAIL (`source/spec/schema scope missing or changed since execution snapshot`) |
+| 원인 | caption-only 커밋(`8b9017b`·`7776e49`)이 소스·스키마·manifest를 바꿔 `current-test-scope.json`이 낡음. 코드 결함 아님 |
+| 조치 | `docs/operations.md` 절차 그대로: `check_package` → `--snapshot` 재생성 → 현재 소스에서 전체 pytest + JUnit (598 passed) → `check_acceptance` |
+| 결과 | `post-acceptance` PASS, md-links PASS. `--full` 15/15 |
+
+- 스냅샷은 pytest 전에 만들고 JUnit은 그 소스 상태에서 새로 돌렸다. 예전 결과를 새 실행으로 가장하지 않았다.
+- 여전히 미실행: 실제 영상 렌더(`docs/operations.md`가 명시한 52개 완전한 실영상 시나리오 아님), CLI 0.6.30 재시작 후 확인.

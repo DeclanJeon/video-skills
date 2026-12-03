@@ -15,7 +15,7 @@ flucto analyze merge  <작업폴더> --export action-shots,prompt-blocks
 - 이미지를 읽을 수 없는 모델이면 라벨 단계에서 멈추고 사유를 보고한다. 신호 전용 결과(`prepare`+`merge`)만으로 컷 길이·타임코드는 얻는다. 서사·연출 필드를 지어내지 않는다.
 - URL은 다운로드 권한을 확인한 뒤에만 `--allow-download`를 쓴다.
 - 빠른 액션처럼 컷 안의 순간이 중요한 구간은 `--detail 시작-끝`으로 그 구간 시트를 4fps로 추가한다.
-- 카메라 움직임 측정(`cameraMotionMeasured`)은 vidstab이 들어 있는 ffmpeg가 필요하다. 없으면 비어 있고 에이전트 라벨 `cameraMotion`만 남는다.
+- 카메라 움직임 측정(`cameraMotionMeasured`)은 1.29.0부터 vid.stab 없이도 나온다. vidstab이 든 ffmpeg가 있으면(`FLUCTO_VIDSTAB_FFMPEG` 또는 PATH) 그 측정을 쓰고 `method: "vidstabdetect"`, 없으면 같은 ffmpeg에서 작은 그레이스케일 프레임만 받아 직접 매칭해 `method: "frame-estimate"`로 채운다. 프레임 추정은 더 러프하다(느린 이동은 조금 낮게, 큰 피사체 움직임에 더 흔들린다). 둘 다 실패한 샷만 비어 있고 에이전트 라벨 `cameraMotion`만 남는다. 보고서에는 어느 method였는지 적는다.
 
 ## 2. 결과 ↔ video-skills 산출물
 

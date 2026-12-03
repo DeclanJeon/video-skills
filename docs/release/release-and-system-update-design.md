@@ -1,0 +1,131 @@
+# REL-01. 릴리스 · 시스템 배포 안전 설계
+
+작성: 2026-12-03. 대상: 이 저장소의 커밋 → `main` 병합 → `origin` push → 설치 시스템(에이전트 런타임 스킬 + CLI) 갱신.
+
+이 문서는 "무엇을 하면 되는가"가 아니라 **무엇을 해도 깨지지 않는가**를 정한다. 절차 체크리스트는 [작업지시서](../plans/2026-12-03-release-and-system-update-work-order.md)에 있다.
+
+## 1. 범위
+
+| 포함 | 제외 |
+|---|---|
+| 작업 트리 → 커밋 → `main` → `origin/main` 반영 | 새 스킬 계약·엔진 설계 |
+| 설치된 스킬(심볼릭 링크·복사본) 최신화 검증 | 외부 생성·업로드·게시·유료 실행 |
+| CLI(free-pi) 버전 갱신과 재시작 안내 | 원본 레퍼런스 자료·비공개 아카이브 게시 |
+
+## 2. 현재 구조 (2026-12-03 실측)
+
+| 사실 | 값 | 확인 방법 |
+|---|---|---|
+| 정본 저장소 | `/home/declan/Documents/Projects/Products/04_Skills/Skills-and-Automation/video-skills` | `git remote -v` |
+| 원격 | `https://github.com/DeclanJeon/video-skills.git` (public, `main`) | 같은 명령 |
+| 작업 트리 | 수정 11 · 미추적 11 = 21 경로 | `git status --porcelain -uall` |
+| 지역/원격 차이 | `main`이 `origin/main`보다 **1 커밋 앞** (`8b9017b`) | `git rev-list --left-right --count origin/main...main` |
+| 스킬 설치 방식 | 6개 런타임의 스킬 5종이 모두 **절대경로 심볼릭 링크** → 이 저장소 | `ls -la ~/.agents/skills` 등 |
+| 복사 배포 스킬 | `second-brain`만 9개 런타임에 **실제 복사본**(`scripts/install.py`) | `install.py` `build_runtimes()` |
+| CLI | `free-pi-cli@0.6.29` (npm prefix `~/.local/opt/flucto-cli`), 최신 0.6.30 | `npm view free-pi-cli version` |
+| 게이트 | `python3 qa/run_gates.py --quick`(12개) / `--full` | `qa/gates.toml` |
+
+핵심 성질 두 가지. 첫째, 스킬은 링크라서 **push만으로 시스템이 최신이 된다**(복사 단계 불필요, stale 사본이 생길 수 없음). 둘째, 커밋되지 않은 파일은 `qa/check_md_links.py`가 **git-tracked 파일만** 대상으로 삼기 때문에 "링크 깨짐"으로 보고된다 — 즉 `md-links` 실패는 작업 내용의 결함이 아니라 **커밋 전 상태의 정상 신호**일 수 있다.
+
+## 3. 불변 조건 (깨지면 중단)
+
+| ID | 조건 | 깨졌을 때 |
+|---|---|---|
+| I1 | `origin/main`에 들어가는 커밋은 게이트를 통과한 트리다 | 커밋 전 `run_gates --quick` 재실행 |
+| I2 | push는 **fast-forward**만. `--force`, `--force-with-lease` 금지 | 거부되면 병합 방식 재검토(§6) |
+| I3 | 기존 커밋·이력 재작성 금지(`rebase -i`, `commit --amend`로 원격 커밋 수정 금지) | 되돌리기는 `git revert`(§7) |
+| I4 | 보호 대상(원본 레퍼런스, 비공개 아카이브, 자격증명, 로컬 agent state)은 스테이징·게시하지 않는다 | `git status`로 경로 확인 후 해제 |
+| I5 | 설치는 **이미 있는 도구를 재사용**한다. 새 설치·전역 등록 변경은 이 릴리스 범위가 아니다 | 범위를 벗어나면 사용자 승인 |
+| I6 | 시스템 갱신은 되돌릴 수 있어야 한다(링크 재지정·CLI 버전 핀) | 되돌리기 경로 없는 변경은 하지 않는다 |
+
+## 4. 위험과 방어
+
+| # | 위험 | 발생 조건 | 방어 |
+|---|---|---|---|
+| R1 | 남의 미커밋 변경을 내 작업으로 오인 | 병렬 세션이 같은 트리를 씀 | `git status -uall`로 **경로 단위** 확인 후 `git add <경로>`만. `git add -A`/`-a` 금지 |
+| R2 | 미추적 신규 파일 누락 | `git add`에 디렉터리만 지정 | 신규 파일은 경로를 명시해 개별 추가, `git diff --cached --stat`로 개수 대조 |
+| R3 | 링크 검사 오탐 | 신규 `.md`가 추적 전 | 커밋 후 `md-links` 재실행으로 확인(추적 전 실패는 정상) |
+| R4 | 게이트 실패를 새 결함으로 오진 | 환경 의존 테스트(외부 설치 패키지) | 실패 테스트가 바꾼 파일을 참조하는지 확인. 아니면 **기존 환경 공백**으로 분리 기록 |
+| R5 | 원격 거부(비-fast-forward) | 원격이 앞서 있음 | `git fetch` → 로컬 `main`에 `merge --ff-only` 또는 원격 작업을 먼저 병합. force 금지 |
+| R6 | 배포 후에도 낡은 스킬 사용 | 링크가 아닌 복사본·캐시 | 링크 해석 경로(`readlink -f`)와 mtime 확인, 세션 재시작 |
+| R7 | CLI 갱신이 진행 중 작업을 끊음 | 세션 중 바이너리 교체 | CLI 갱신은 **커밋·push 뒤 마지막 단계**에서만. 재시작 필요성을 먼저 알린다 |
+| R8 | 증거 없는 "완료" 주장 | 실행하지 않은 테스트를 통과로 서술 | 결과 표·로그 경로를 그대로 인용. 미실행은 미실행으로 쓴다 |
+
+## 5. 단계 설계
+
+각 단계는 **선행 조건 → 실행 → 사후 조건**을 갖는다. 사후 조건이 거짓이면 다음 단계로 넘어가지 않는다.
+
+### S0. 사전 점검 (읽기 전용)
+
+- 선행: 없음.
+- 실행: `git status -uall`, `git rev-list --left-right --count origin/main...main`, `git fetch --dry-run`, 브랜치·worktree 목록, 게이트 1회.
+- 사후: 변경 경로가 **전부 이번 작업의 것**이고, 원격이 앞서 있지 않으며, 실패 게이트의 원인이 분류돼 있다.
+
+### S1. 커밋 (경로 단위)
+
+- 선행: S0 통과.
+- 실행: 경로 명시 `git add` → `git diff --cached --stat`로 스테이징 목록 검토 → 한 주제 한 커밋으로 커밋 메시지 작성(무엇·왜, 검증 근거 포함).
+- 사후: 스테이징된 경로 집합 == S0에서 승인한 집합. 커밋 후 `git show --stat HEAD`가 그 집합과 일치.
+
+### S2. 검증 (커밋 트리 기준)
+
+- 선행: S1 완료(추적 상태가 확정됨).
+- 실행: `python3 qa/run_gates.py --quick`, 필요 시 `--full`.
+- 사후: 모든 실패가 **(a) 해결됨 · (b) 환경 공백으로 분류됨** 중 하나. (b)는 실패 테스트 경로와 이번 커밋 경로의 교집합이 0임을 근거로 적는다.
+
+### S3. 병합·push (`main`)
+
+- 선행: S2 통과.
+- 실행: 현재 브랜치가 `main`이 아니면 `main`으로 병합(fast-forward 가능하면 ff-only) → `git fetch` → `git push origin main`.
+- 사후: `git rev-list --left-right --count origin/main...main` == `0 0`.
+
+### S4. 시스템 배포 (스킬)
+
+- 선행: S3 완료(원격이 정본).
+- 실행: 6개 런타임의 5개 스킬 링크가 존재·해석 가능한지 확인, 끊긴 링크만 재생성. 복사 배포 스킬(`second-brain`)은 `python3 scripts/install.py`로 재동기화(내용 동일하면 아무것도 하지 않음), 지침 규칙은 `--refresh-rules`.
+- 사후: 모든 링크가 같은 정본을 가리키고, 복사본과 원본의 파일 해시가 일치한다.
+
+### S5. 시스템 배포 (CLI) + 기록
+
+- 선행: S4 완료.
+- 실행: `npm install -g free-pi-cli@latest`(prefix `~/.local/opt/flucto-cli`) → `free-pi --version` 확인 → 재시작 필요 안내. 이어서 두 번째 뇌에 원장·세션 노트 기록(`log_agent_run.py --build`).
+- 사후: 버전 출력이 최신과 일치하고, 원장 1행 + 세션 노트 1건이 생성됐다.
+
+## 6. 원격이 앞서 있을 때
+
+1. `git fetch origin` → `git log --oneline HEAD..origin/main`으로 원격 추가분 확인.
+2. 로컬 `main`에서 `git merge --ff-only origin/main`이 되면 그대로 진행.
+3. ff-only가 불가능하면 `git merge origin/main`으로 병합 커밋을 만든 뒤 S2를 **다시** 돌린다.
+4. 충돌 해소는 사람이 판단한다. 자동 해소·force push·이력 재작성 금지.
+
+## 7. 되돌리기
+
+| 대상 | 방법 | 금지 |
+|---|---|---|
+| 원격 커밋 | `git revert <sha>` → S2 → push | `push --force` |
+| 스킬 링크 | 끊긴 링크 삭제 후 정본 경로로 재생성 | 디렉터리 재귀 삭제 |
+| 복사 배포 스킬 | `scripts/install.py` 재실행(원본 기준 동기화) | 대상 폴더 수동 편집 |
+| CLI | `npm install -g free-pi-cli@<이전 버전>` | 세션 중 강제 재시작 |
+
+## 8. 이번 릴리스의 실패 분류 (S0 결과)
+
+| 게이트 | 결과 | 분류 | 근거 |
+|---|---|---|---|
+| pre-pytest | PASS (649 passed) | — | `qa/.gate-logs/pre-pytest.log` |
+| genre-kb-pytest | PASS (29) | — | `genre-kb-pytest.log` |
+| routing-contract | PASS | — | `routing-contract.log` |
+| caption-standalone | PASS (10/10) | — | `caption-standalone.log` |
+| check-skills / check-package ×2 / source-registry / render-evidence | PASS | — | 각 로그 |
+| md-links | FAIL (4) | **R3 오탐** | 신규 `.md` 2개가 추적 전. 검사기는 tracked-only |
+| prod-pytest | FAIL (1) | **R4 환경 공백** | `ModuleNotFoundError: project_index` — 저장소에 해당 모듈 없음(grep 0), upstream 설치 경로 `~/.pi/agent/skills/video-production-assets`에 부재. 이번 커밋 경로(video-postproduction·video-preproduction)와 교집합 0 |
+| root-pytest | FAIL (1) | **R3 오탐** | 실패 항목이 `qa/test_check_md_links.py`로 md-links와 동일 원인 |
+
+## 9. 결정 기록
+
+| 결정 | 대안 | 이유 |
+|---|---|---|
+| `main` 직접 커밋(임시 브랜치 미사용) | feature 브랜치 + PR | 작업 트리가 `main`이고 미푸시 커밋 1개가 이미 `main`에 있다. 브랜치를 새로 파면 이력을 재작성하거나 두 갈래를 만든다(I3) |
+| push 전 `--quick` 게이트 | CI 대기 | 원격 CI는 이 환경에서 강제 장치가 아니다. 로컬 게이트가 유일한 실측 근거 |
+| 스킬은 심볼릭 링크 유지 | 런타임별 복사본 | 복사본은 갱신 누락(stale)을 만든다. 링크는 push 즉시 반영 |
+| `second-brain`만 복사 배포 | 링크로 통일 | 지침 파일(`AGENTS.md`·`CLAUDE.md`)에 규칙을 써야 해서 각 런타임이 실체 파일을 요구한다 |
+| CLI 갱신을 마지막에 | 먼저 갱신 | 세션 중 바이너리 교체는 진행 중 검증을 흔든다(R7) |

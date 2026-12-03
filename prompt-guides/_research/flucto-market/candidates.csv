@@ -1,0 +1,621 @@
+rank,id,out_family,src_family,content,structure,length,title,length_ko,score,content_median_views,content_measured,structure_measured,pair_median,cross,router_ready,plausibility
+1,long.mv-performance.comedic_escalate,long,mv,performance,comedic_escalate,shorts_vertical,퍼포먼스 MV × 코믹 과장 에스컬레이션 → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),9.246,7960124,True,True,0,True,False,0.83
+2,long.mv-performance.pov_first_person,long,mv,performance,pov_first_person,shorts_vertical,퍼포먼스 MV × 1인칭 POV → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),9.221,7960124,True,True,0,True,False,0.75
+3,mv.mv-performance.pov_first_person,mv,mv,performance,pov_first_person,shorts_vertical,퍼포먼스 MV × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),9.206,7960124,True,True,0,False,False,0.84
+4,mv.mv-performance.cinematic_grade,mv,mv,performance,cinematic_grade,mid_horizontal,퍼포먼스 MV × 시네마틱 아나모픽 룩,미드폼 16:9 (3–10분),9.203,7960124,True,True,8540259,False,False,0.89
+5,mv.mv-performance.one_take,mv,mv,performance,one_take,mid_horizontal,퍼포먼스 MV × 원테이크 롱테이크,미드폼 16:9 (3–10분),9.2,7960124,True,False,0,False,False,0.91
+6,mv.mv-performance.choreo_wide,mv,mv,performance,choreo_wide,shorts_vertical,퍼포먼스 MV × 안무 와이드 원샷,쇼츠·릴스 9:16 (≤60초),9.17,7960124,True,False,0,False,False,0.89
+7,long.mv-performance.compilation,long,mv,performance,compilation,long_horizontal,퍼포먼스 MV × 몰아보기·합본 → 롱폼/크리에이터,롱폼 16:9 (10분+),9.168,7960124,True,True,0,True,False,0.78
+8,mv.mv-performance.split_screen,mv,mv,performance,split_screen,shorts_vertical,퍼포먼스 MV × 분할 화면 대비,쇼츠·릴스 9:16 (≤60초),9.155,7960124,True,False,0,False,False,0.88
+9,long.mv-performance.reaction_frame,long,mv,performance,reaction_frame,shorts_vertical,퍼포먼스 MV × 리액션 프레임 삽입 → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),9.13,7960124,True,True,0,True,False,0.72
+10,long.mv-performance.before_after,long,mv,performance,before_after,shorts_vertical,퍼포먼스 MV × 비포·애프터 대비 → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),9.12,7960124,True,False,0,True,False,0.78
+11,mv.mv-performance.lyric_typo,mv,mv,performance,lyric_typo,shorts_vertical,퍼포먼스 MV × 가사 키네틱 타이포,쇼츠·릴스 9:16 (≤60초),9.11,7960124,True,False,0,False,False,0.85
+12,mv.mv-performance.concept_world,mv,mv,performance,concept_world,mid_horizontal,퍼포먼스 MV × 콘셉트 세계관 비주얼,미드폼 16:9 (3–10분),9.095,7960124,True,False,0,False,False,0.84
+13,long.mv-performance.split_screen,long,mv,performance,split_screen,shorts_vertical,퍼포먼스 MV × 분할 화면 대비 → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),9.09,7960124,True,False,0,True,False,0.76
+14,mv.mv-kpop_concept.performance_cut,mv,mv,kpop_concept,performance_cut,mid_horizontal,K-POP 콘셉트 MV × 퍼포먼스 컷 리듬 편집,미드폼 16:9 (3–10분),9.088,2529149,True,True,0,False,False,0.91
+15,mv.mv-performance.silent_no_dialog,mv,mv,performance,silent_no_dialog,shorts_vertical,퍼포먼스 MV × 대사 없는 무성 연출,쇼츠·릴스 9:16 (≤60초),9.05,7960124,True,False,0,False,False,0.81
+16,long.mv-performance.problem_solution,long,mv,performance,problem_solution,shorts_vertical,퍼포먼스 MV × 문제→해결 → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),9.0,7960124,True,False,0,True,False,0.7
+17,mv.mv-live_session.performance_cut,mv,mv,live_session,performance_cut,mid_horizontal,라이브 세션 × 퍼포먼스 컷 리듬 편집,미드폼 16:9 (3–10분),8.975,2754226,True,True,0,False,False,0.81
+18,ad.long-mukbang.sensory_asmr,ad,long,mukbang,sensory_asmr,shorts_vertical,먹방 × 감각 ASMR 사운드 중심 → 광고,쇼츠·릴스 9:16 (≤60초),8.923,1604608,True,True,4911378,True,False,0.83
+19,long.mv-performance.observational,long,mv,performance,observational,long_horizontal,퍼포먼스 MV × 관찰형 플라이온더월 → 롱폼/크리에이터,롱폼 16:9 (10분+),8.91,7960124,True,False,0,True,False,0.64
+20,long.mv-performance.twist_end,long,mv,performance,twist_end,shorts_vertical,퍼포먼스 MV × 마지막 반전 → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),8.892,7960124,True,True,0,True,False,0.72
+21,ad.long-mukbang.performance_cut,ad,long,mukbang,performance_cut,shorts_vertical,먹방 × 퍼포먼스 컷 리듬 편집 → 광고,쇼츠·릴스 9:16 (≤60초),8.876,1604608,True,True,0,True,False,0.8
+22,mv.mv-performance.ai_morph,mv,mv,performance,ai_morph,shorts_vertical,퍼포먼스 MV × AI 모핑 전환,쇼츠·릴스 9:16 (≤60초),8.873,7960124,True,True,0,False,False,0.82
+23,long.mv-performance.ai_morph,long,mv,performance,ai_morph,shorts_vertical,퍼포먼스 MV × AI 모핑 전환 → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),8.873,7960124,True,True,0,True,False,0.72
+24,long.mv-live_session.pov_first_person,long,mv,live_session,pov_first_person,shorts_vertical,라이브 세션 × 1인칭 POV → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),8.865,2754226,True,True,0,True,False,0.82
+25,long.long-mukbang.sensory_asmr,long,long,mukbang,sensory_asmr,shorts_vertical,먹방 × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),8.863,1604608,True,True,4911378,False,True,0.89
+26,long.mv-live_session.compilation,long,mv,live_session,compilation,long_horizontal,라이브 세션 × 몰아보기·합본 → 롱폼/크리에이터,롱폼 16:9 (10분+),8.857,2754226,True,True,0,True,False,0.88
+27,long.mv-live_session.sensory_asmr,long,mv,live_session,sensory_asmr,shorts_vertical,라이브 세션 × 감각 ASMR 사운드 중심 → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),8.853,2754226,True,True,0,True,False,0.76
+28,long.mv-performance.countdown_list,long,mv,performance,countdown_list,long_horizontal,퍼포먼스 MV × 순위 카운트다운 구성 → 롱폼/크리에이터,롱폼 16:9 (10분+),8.85,7960124,True,True,0,True,False,0.66
+29,long.mv-live_session.reaction_frame,long,mv,live_session,reaction_frame,shorts_vertical,라이브 세션 × 리액션 프레임 삽입 → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),8.849,2754226,True,True,0,True,False,0.84
+30,mv.mv-performance.twist_end,mv,mv,performance,twist_end,shorts_vertical,퍼포먼스 MV × 마지막 반전,쇼츠·릴스 9:16 (≤60초),8.847,7960124,True,True,0,False,False,0.79
+31,ad.long-challenge.performance_cut,ad,long,challenge,performance_cut,shorts_vertical,챌린지 × 퍼포먼스 컷 리듬 편집 → 광고,쇼츠·릴스 9:16 (≤60초),8.825,1427394,True,True,0,True,False,0.8
+32,mv.mv-live_session.pov_first_person,mv,mv,live_session,pov_first_person,shorts_vertical,라이브 세션 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),8.82,2754226,True,True,0,False,False,0.89
+33,long.mv-live_session.comedic_escalate,long,mv,live_session,comedic_escalate,shorts_vertical,라이브 세션 × 코믹 과장 에스컬레이션 → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),8.815,2754226,True,True,0,True,False,0.85
+34,mv.mv-kpop_concept.pov_first_person,mv,mv,kpop_concept,pov_first_person,shorts_vertical,K-POP 콘셉트 MV × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),8.783,2529149,True,True,0,False,False,0.89
+35,long.mv-live_session.split_screen,long,mv,live_session,split_screen,shorts_vertical,라이브 세션 × 분할 화면 대비 → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),8.779,2754226,True,False,0,True,False,0.86
+36,long.mv-performance.serial_cliff,long,mv,performance,serial_cliff,long_horizontal,퍼포먼스 MV × 회차형 클리프행어 → 롱폼/크리에이터,롱폼 16:9 (10분+),8.766,7960124,True,True,0,True,False,0.65
+37,long.mv-live_session.before_after,long,mv,live_session,before_after,shorts_vertical,라이브 세션 × 비포·애프터 대비 → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),8.749,2754226,True,False,0,True,False,0.84
+38,long.mv-kpop_concept.comedic_escalate,long,mv,kpop_concept,comedic_escalate,shorts_vertical,K-POP 콘셉트 MV × 코믹 과장 에스컬레이션 → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),8.733,2529149,True,True,0,True,False,0.82
+39,ad.long-asmr.pov_first_person,ad,long,asmr,pov_first_person,shorts_vertical,ASMR × 1인칭 POV → 광고,쇼츠·릴스 9:16 (≤60초),8.713,1748264,True,True,0,True,False,0.85
+40,ad.long-mukbang.pov_first_person,ad,long,mukbang,pov_first_person,shorts_vertical,먹방 × 1인칭 POV → 광고,쇼츠·릴스 9:16 (≤60초),8.705,1604608,True,True,0,True,False,0.87
+41,mv.mv-live_session.sensory_asmr,mv,mv,live_session,sensory_asmr,shorts_vertical,라이브 세션 × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),8.703,2754226,True,True,0,False,False,0.76
+42,long.mv-kpop_concept.pov_first_person,long,mv,kpop_concept,pov_first_person,shorts_vertical,K-POP 콘셉트 MV × 1인칭 POV → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),8.693,2529149,True,True,0,True,False,0.73
+43,long.mv-kpop_concept.reaction_frame,long,mv,kpop_concept,reaction_frame,shorts_vertical,K-POP 콘셉트 MV × 리액션 프레임 삽입 → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),8.692,2529149,True,True,0,True,False,0.76
+44,ad.long-asmr.performance_cut,ad,long,asmr,performance_cut,shorts_vertical,ASMR × 퍼포먼스 컷 리듬 편집 → 광고,쇼츠·릴스 9:16 (≤60초),8.688,1748264,True,True,0,True,False,0.65
+45,mv.mv-kpop_concept.split_screen,mv,mv,kpop_concept,split_screen,shorts_vertical,K-POP 콘셉트 MV × 분할 화면 대비,쇼츠·릴스 9:16 (≤60초),8.687,2529149,True,False,0,False,False,0.9
+46,mv.mv-kpop_concept.choreo_wide,mv,mv,kpop_concept,choreo_wide,shorts_vertical,K-POP 콘셉트 MV × 안무 와이드 원샷,쇼츠·릴스 9:16 (≤60초),8.687,2529149,True,False,0,False,False,0.9
+47,long.mv-kpop_concept.compilation,long,mv,kpop_concept,compilation,long_horizontal,K-POP 콘셉트 MV × 몰아보기·합본 → 롱폼/크리에이터,롱폼 16:9 (10분+),8.685,2529149,True,True,0,True,False,0.79
+48,mv.mv-live_session.split_screen,mv,mv,live_session,split_screen,shorts_vertical,라이브 세션 × 분할 화면 대비,쇼츠·릴스 9:16 (≤60초),8.679,2754226,True,False,0,False,False,0.87
+49,long.long-asmr.pov_first_person,long,long,asmr,pov_first_person,shorts_vertical,ASMR × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),8.668,1748264,True,True,0,False,False,0.92
+50,mv.mv-live_session.one_take,mv,mv,live_session,one_take,mid_horizontal,라이브 세션 × 원테이크 롱테이크,미드폼 16:9 (3–10분),8.664,2754226,True,False,0,False,False,0.86
+51,mv.mv-kpop_concept.mini_drama_wrap,mv,mv,kpop_concept,mini_drama_wrap,mid_horizontal,K-POP 콘셉트 MV × 미니 드라마로 포장,미드폼 16:9 (3–10분),8.657,2529149,True,False,0,False,False,0.88
+52,mv.mv-kpop_concept.lyric_typo,mv,mv,kpop_concept,lyric_typo,shorts_vertical,K-POP 콘셉트 MV × 가사 키네틱 타이포,쇼츠·릴스 9:16 (≤60초),8.657,2529149,True,False,0,False,False,0.88
+53,ad.ad-comedic_bigspot.performance_cut,ad,ad,comedic_bigspot,performance_cut,shorts_vertical,슈퍼볼형 코믹 대형 광고 × 퍼포먼스 컷 리듬 편집,쇼츠·릴스 9:16 (≤60초),8.653,1727813,True,True,0,False,False,0.73
+54,mv.mv-live_session.compilation,mv,mv,live_session,compilation,long_horizontal,라이브 세션 × 몰아보기·합본,롱폼 16:9 (10분+),8.647,2754226,True,True,0,False,False,0.84
+55,long.drama-urban_legend.pov_first_person,long,drama,urban_legend,pov_first_person,shorts_vertical,괴담·도시전설 공포 × 1인칭 POV → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),8.623,1078567,True,True,0,True,False,0.93
+56,long.long-mukbang.pov_first_person,long,long,mukbang,pov_first_person,shorts_vertical,먹방 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),8.615,1604608,True,True,0,False,True,0.91
+57,ad.long-challenge.pov_first_person,ad,long,challenge,pov_first_person,shorts_vertical,챌린지 × 1인칭 POV → 광고,쇼츠·릴스 9:16 (≤60초),8.61,1427394,True,True,0,True,False,0.84
+58,long.mv-kpop_concept.before_after,long,mv,kpop_concept,before_after,shorts_vertical,K-POP 콘셉트 MV × 비포·애프터 대비 → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),8.592,2529149,True,False,0,True,False,0.76
+59,long.mv-kpop_concept.split_screen,long,mv,kpop_concept,split_screen,shorts_vertical,K-POP 콘셉트 MV × 분할 화면 대비 → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),8.577,2529149,True,False,0,True,False,0.75
+60,ad.long-mukbang.comedic_escalate,ad,long,mukbang,comedic_escalate,shorts_vertical,먹방 × 코믹 과장 에스컬레이션 → 광고,쇼츠·릴스 9:16 (≤60초),8.565,1604608,True,True,0,True,False,0.84
+61,mv.drama-action.performance_cut,mv,drama,action,performance_cut,mid_horizontal,액션 × 퍼포먼스 컷 리듬 편집 → 뮤직비디오,미드폼 16:9 (3–10분),8.563,680610,True,True,0,True,False,0.84
+62,long.long-challenge.pov_first_person,long,long,challenge,pov_first_person,shorts_vertical,챌린지 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),8.55,1427394,True,True,0,False,False,0.9
+63,long.mv-live_session.serial_cliff,long,mv,live_session,serial_cliff,long_horizontal,라이브 세션 × 회차형 클리프행어 → 롱폼/크리에이터,롱폼 16:9 (10분+),8.545,2754226,True,True,0,True,False,0.81
+64,mv.mv-live_session.choreo_wide,mv,mv,live_session,choreo_wide,shorts_vertical,라이브 세션 × 안무 와이드 원샷,쇼츠·릴스 9:16 (≤60초),8.544,2754226,True,False,0,False,False,0.78
+65,long.mv-kpop_concept.webtoon_motion,long,mv,kpop_concept,webtoon_motion,shorts_vertical,K-POP 콘셉트 MV × 웹툰·모션코믹 매체 → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),8.521,2529149,True,True,0,True,False,0.7
+66,long.long-mukbang.compilation,long,long,mukbang,compilation,long_horizontal,먹방 × 몰아보기·합본,롱폼 16:9 (10분+),8.517,1604608,True,True,0,False,True,0.91
+67,ad.long-mukbang.reaction_frame,ad,long,mukbang,reaction_frame,shorts_vertical,먹방 × 리액션 프레임 삽입 → 광고,쇼츠·릴스 9:16 (≤60초),8.509,1604608,True,True,0,True,False,0.77
+68,mv.mv-kpop_concept.silent_no_dialog,mv,mv,kpop_concept,silent_no_dialog,shorts_vertical,K-POP 콘셉트 MV × 대사 없는 무성 연출,쇼츠·릴스 9:16 (≤60초),8.507,2529149,True,False,0,False,False,0.78
+69,long.drama-urban_legend.sensory_asmr,long,drama,urban_legend,sensory_asmr,shorts_vertical,괴담·도시전설 공포 × 감각 ASMR 사운드 중심 → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),8.506,1078567,True,True,0,True,False,0.8
+70,long.long-mukbang.comedic_escalate,long,long,mukbang,comedic_escalate,shorts_vertical,먹방 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),8.505,1604608,True,True,0,False,True,0.9
+71,long.drama-urban_legend.reaction_frame,long,drama,urban_legend,reaction_frame,shorts_vertical,괴담·도시전설 공포 × 리액션 프레임 삽입 → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),8.502,1078567,True,True,0,True,False,0.88
+72,ad.long-challenge.comedic_escalate,ad,long,challenge,comedic_escalate,shorts_vertical,챌린지 × 코믹 과장 에스컬레이션 → 광고,쇼츠·릴스 9:16 (≤60초),8.499,1427394,True,True,0,True,False,0.83
+73,long.drama-urban_legend.compilation,long,drama,urban_legend,compilation,long_horizontal,괴담·도시전설 공포 × 몰아보기·합본 → 롱폼/크리에이터,롱폼 16:9 (10분+),8.495,1078567,True,True,142809,True,False,0.91
+74,long.long-mukbang.reaction_frame,long,long,mukbang,reaction_frame,shorts_vertical,먹방 × 리액션 프레임 삽입,쇼츠·릴스 9:16 (≤60초),8.494,1604608,True,True,0,False,True,0.86
+75,long.drama-urban_legend.archival_recon,long,drama,urban_legend,archival_recon,long_horizontal,괴담·도시전설 공포 × 자료화면+재연 → 롱폼/크리에이터,롱폼 16:9 (10분+),8.492,1078567,True,False,0,True,False,0.94
+76,mv.mv-kpop_concept.concept_world,mv,mv,kpop_concept,concept_world,mid_horizontal,K-POP 콘셉트 MV × 콘셉트 세계관 비주얼,미드폼 16:9 (3–10분),8.492,2529149,True,False,0,False,False,0.77
+77,long.mv-live_session.twist_end,long,mv,live_session,twist_end,shorts_vertical,라이브 세션 × 마지막 반전 → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),8.491,2754226,True,True,0,True,False,0.76
+78,drama.drama-urban_legend.pov_first_person,drama,drama,urban_legend,pov_first_person,shorts_vertical,괴담·도시전설 공포 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),8.488,1078567,True,True,0,False,True,0.94
+79,long.doc-science.compilation,long,doc,science,compilation,long_horizontal,과학·우주 다큐 × 몰아보기·합본 → 롱폼/크리에이터,롱폼 16:9 (10분+),8.487,742260,True,True,796152,True,False,0.88
+80,mv.mv-live_session.concept_world,mv,mv,live_session,concept_world,mid_horizontal,라이브 세션 × 콘셉트 세계관 비주얼,미드폼 16:9 (3–10분),8.454,2754226,True,False,0,False,False,0.72
+81,ad.ad-comedic_bigspot.pov_first_person,ad,ad,comedic_bigspot,pov_first_person,shorts_vertical,슈퍼볼형 코믹 대형 광고 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),8.453,1727813,True,True,0,False,False,0.78
+82,ad.long-mukbang.testimonial,ad,long,mukbang,testimonial,shorts_vertical,먹방 × 증언·후기형 → 광고,쇼츠·릴스 9:16 (≤60초),8.452,1604608,True,False,0,True,False,0.88
+83,ad.long-challenge.ai_morph,ad,long,challenge,ai_morph,shorts_vertical,챌린지 × AI 모핑 전환 → 광고,쇼츠·릴스 9:16 (≤60초),8.447,1427394,True,True,7195636,True,False,0.8
+84,long.drama-urban_legend.narration_stills,long,drama,urban_legend,narration_stills,shorts_vertical,괴담·도시전설 공포 × 내레이션+스틸 모션 → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),8.447,1078567,True,False,0,True,False,0.91
+85,ad.long-challenge.reaction_frame,ad,long,challenge,reaction_frame,shorts_vertical,챌린지 × 리액션 프레임 삽입 → 광고,쇼츠·릴스 9:16 (≤60초),8.444,1427394,True,True,0,True,False,0.76
+86,long.long-challenge.comedic_escalate,long,long,challenge,comedic_escalate,shorts_vertical,챌린지 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),8.439,1427394,True,True,0,False,False,0.89
+87,ad.ad-comedic_bigspot.comedic_escalate,ad,ad,comedic_bigspot,comedic_escalate,shorts_vertical,슈퍼볼형 코믹 대형 광고 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),8.432,1727813,True,True,0,False,False,0.83
+88,long.long-challenge.reaction_frame,long,long,challenge,reaction_frame,shorts_vertical,챌린지 × 리액션 프레임 삽입,쇼츠·릴스 9:16 (≤60초),8.429,1427394,True,True,0,False,False,0.85
+89,ad.long-reaction.performance_cut,ad,long,reaction,performance_cut,shorts_vertical,리액션 × 퍼포먼스 컷 리듬 편집 → 광고,쇼츠·릴스 9:16 (≤60초),8.425,676426,True,True,0,True,False,0.75
+90,mv.mv-kpop_concept.twist_end,mv,mv,kpop_concept,twist_end,shorts_vertical,K-POP 콘셉트 MV × 마지막 반전,쇼츠·릴스 9:16 (≤60초),8.424,2529149,True,True,0,False,False,0.84
+91,long.doc-history.compilation,long,doc,history,compilation,long_horizontal,역사 다큐 × 몰아보기·합본 → 롱폼/크리에이터,롱폼 16:9 (10분+),8.422,638590,True,True,794078,True,False,0.88
+92,long.long-challenge.compilation,long,long,challenge,compilation,long_horizontal,챌린지 × 몰아보기·합본,롱폼 16:9 (10분+),8.421,1427394,True,True,1019475,False,False,0.88
+93,long.drama-urban_legend.timeline_invest,long,drama,urban_legend,timeline_invest,long_horizontal,괴담·도시전설 공포 × 타임라인 추적 수사 구성 → 롱폼/크리에이터,롱폼 16:9 (10분+),8.417,1078567,True,False,0,True,False,0.89
+94,ad.long-challenge.before_after,ad,long,challenge,before_after,shorts_vertical,챌린지 × 비포·애프터 대비 → 광고,쇼츠·릴스 9:16 (≤60초),8.416,1427394,True,False,0,True,False,0.89
+95,long.long-mukbang.split_screen,long,long,mukbang,split_screen,shorts_vertical,먹방 × 분할 화면 대비,쇼츠·릴스 9:16 (≤60초),8.41,1604608,True,False,0,False,True,0.87
+96,long.doc-true_crime.compilation,long,doc,true_crime,compilation,long_horizontal,범죄 다큐 × 몰아보기·합본 → 롱폼/크리에이터,롱폼 16:9 (10분+),8.407,684795,True,True,892034,True,False,0.85
+97,long.mv-live_session.observational,long,mv,live_session,observational,long_horizontal,라이브 세션 × 관찰형 플라이온더월 → 롱폼/크리에이터,롱폼 16:9 (10분+),8.404,2754226,True,False,0,True,False,0.61
+98,long.long-challenge.sensory_asmr,long,long,challenge,sensory_asmr,shorts_vertical,챌린지 × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),8.402,1427394,True,True,0,False,False,0.75
+99,long.long-challenge.before_after,long,long,challenge,before_after,shorts_vertical,챌린지 × 비포·애프터 대비,쇼츠·릴스 9:16 (≤60초),8.389,1427394,True,False,0,False,False,0.89
+100,long.mv-kpop_concept.serial_cliff,long,mv,kpop_concept,serial_cliff,long_horizontal,K-POP 콘셉트 MV × 회차형 클리프행어 → 롱폼/크리에이터,롱폼 16:9 (10분+),8.388,2529149,True,True,0,True,False,0.73
+101,ad.ad-comedic_bigspot.reaction_frame,ad,ad,comedic_bigspot,reaction_frame,shorts_vertical,슈퍼볼형 코믹 대형 광고 × 리액션 프레임 삽입,쇼츠·릴스 9:16 (≤60초),8.377,1727813,True,True,0,False,False,0.76
+102,ad.ad-comedic_bigspot.anim_3d,ad,ad,comedic_bigspot,anim_3d,shorts_vertical,슈퍼볼형 코믹 대형 광고 × 3D 애니 매체,쇼츠·릴스 9:16 (≤60초),8.37,1727813,True,True,0,False,False,0.79
+103,ad.long-asmr.reaction_frame,ad,long,asmr,reaction_frame,shorts_vertical,ASMR × 리액션 프레임 삽입 → 광고,쇼츠·릴스 9:16 (≤60초),8.367,1748264,True,True,0,True,False,0.65
+104,long.long-mukbang.cold_open,long,long,mukbang,cold_open,mid_horizontal,먹방 × 결말 먼저 콜드오픈,미드폼 16:9 (3–10분),8.365,1604608,True,False,0,False,True,0.84
+105,ad.long-asmr.testimonial,ad,long,asmr,testimonial,shorts_vertical,ASMR × 증언·후기형 → 광고,쇼츠·릴스 9:16 (≤60초),8.354,1748264,True,False,0,True,False,0.79
+106,doc.doc-science.compilation,doc,doc,science,compilation,long_horizontal,과학·우주 다큐 × 몰아보기·합본,롱폼 16:9 (10분+),8.352,742260,True,True,796152,False,False,0.89
+107,long.long-challenge.ai_morph,long,long,challenge,ai_morph,shorts_vertical,챌린지 × AI 모핑 전환,쇼츠·릴스 9:16 (≤60초),8.342,1427394,True,True,7195636,False,False,0.83
+108,doc.doc-true_crime.interview_led,doc,doc,true_crime,interview_led,long_horizontal,범죄 다큐 × 인터뷰 중심 구성,롱폼 16:9 (10분+),8.339,684795,True,True,1184774,False,True,0.93
+109,ad.drama-romcom.performance_cut,ad,drama,romcom,performance_cut,shorts_vertical,로맨틱 코미디 × 퍼포먼스 컷 리듬 편집 → 광고,쇼츠·릴스 9:16 (≤60초),8.337,778981,True,True,0,True,False,0.65
+110,ad.drama-workplace_relatable.performance_cut,ad,drama,workplace_relatable,performance_cut,shorts_vertical,직장인 공감 상황극 × 퍼포먼스 컷 리듬 편집 → 광고,쇼츠·릴스 9:16 (≤60초),8.336,403263,True,True,0,True,False,0.84
+111,long.doc-nature.compilation,long,doc,nature,compilation,long_horizontal,자연·동물 다큐 × 몰아보기·합본 → 롱폼/크리에이터,롱폼 16:9 (10분+),8.335,504794,True,True,2410122,True,False,0.89
+112,long.long-asmr.compilation,long,long,asmr,compilation,long_horizontal,ASMR × 몰아보기·합본,롱폼 16:9 (10분+),8.314,1748264,True,True,1015996,False,False,0.75
+113,ad.long-asmr.mini_drama_wrap,ad,long,asmr,mini_drama_wrap,shorts_vertical,ASMR × 미니 드라마로 포장 → 광고,쇼츠·릴스 9:16 (≤60초),8.309,1748264,True,False,0,True,False,0.76
+114,long.long-asmr.reaction_frame,long,long,asmr,reaction_frame,shorts_vertical,ASMR × 리액션 프레임 삽입,쇼츠·릴스 9:16 (≤60초),8.307,1748264,True,True,0,False,False,0.71
+115,ad.long-mukbang.silent_no_dialog,ad,long,mukbang,silent_no_dialog,shorts_vertical,먹방 × 대사 없는 무성 연출 → 광고,쇼츠·릴스 9:16 (≤60초),8.302,1604608,True,False,0,True,False,0.78
+116,drama.drama-urban_legend.compilation,drama,drama,urban_legend,compilation,long_horizontal,괴담·도시전설 공포 × 몰아보기·합본,롱폼 16:9 (10분+),8.3,1078567,True,True,142809,False,True,0.88
+117,long.doc-true_crime.countdown_list,long,doc,true_crime,countdown_list,long_horizontal,범죄 다큐 × 순위 카운트다운 구성 → 롱폼/크리에이터,롱폼 16:9 (10분+),8.3,684795,True,True,862340,True,False,0.87
+118,long.doc-science.archival_recon,long,doc,science,archival_recon,long_horizontal,과학·우주 다큐 × 자료화면+재연 → 롱폼/크리에이터,롱폼 16:9 (10분+),8.3,742260,True,False,0,True,False,0.92
+119,mv.drama-joseon_historical.performance_cut,mv,drama,joseon_historical,performance_cut,mid_horizontal,조선 사극 × 퍼포먼스 컷 리듬 편집 → 뮤직비디오,미드폼 16:9 (3–10분),8.297,538838,True,True,0,True,False,0.73
+120,long.doc-science.pov_first_person,long,doc,science,pov_first_person,shorts_vertical,과학·우주 다큐 × 1인칭 POV → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),8.296,742260,True,True,0,True,False,0.82
+121,ad.ad-comedic_bigspot.ai_morph,ad,ad,comedic_bigspot,ai_morph,shorts_vertical,슈퍼볼형 코믹 대형 광고 × AI 모핑 전환,쇼츠·릴스 9:16 (≤60초),8.29,1727813,True,True,2782960,False,False,0.74
+122,drama.drama-action.pov_first_person,drama,drama,action,pov_first_person,shorts_vertical,액션 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),8.288,680610,True,True,0,False,True,0.94
+123,mv.drama-action.pov_first_person,mv,drama,action,pov_first_person,shorts_vertical,액션 × 1인칭 POV → 뮤직비디오,쇼츠·릴스 9:16 (≤60초),8.288,680610,True,True,0,True,False,0.84
+124,long.doc-science.anim_3d,long,doc,science,anim_3d,mid_horizontal,과학·우주 다큐 × 3D 애니 매체 → 롱폼/크리에이터,미드폼 16:9 (3–10분),8.288,742260,True,True,0,True,False,0.88
+125,ad.long-asmr.comedic_escalate,ad,long,asmr,comedic_escalate,shorts_vertical,ASMR × 코믹 과장 에스컬레이션 → 광고,쇼츠·릴스 9:16 (≤60초),8.287,1748264,True,True,0,True,False,0.63
+126,doc.doc-history.compilation,doc,doc,history,compilation,long_horizontal,역사 다큐 × 몰아보기·합본,롱폼 16:9 (10분+),8.287,638590,True,True,794078,False,False,0.89
+127,drama.drama-urban_legend.anim_3d,drama,drama,urban_legend,anim_3d,mid_horizontal,괴담·도시전설 공포 × 3D 애니 매체,미드폼 16:9 (3–10분),8.285,1078567,True,True,0,False,True,0.87
+128,drama.drama-urban_legend.sensory_asmr,drama,drama,urban_legend,sensory_asmr,shorts_vertical,괴담·도시전설 공포 × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),8.281,1078567,True,True,0,False,True,0.75
+129,mv.drama-revenge_cider.performance_cut,mv,drama,revenge_cider,performance_cut,mid_horizontal,사이다 복수극 × 퍼포먼스 컷 리듬 편집 → 뮤직비디오,미드폼 16:9 (3–10분),8.279,450094,True,True,0,True,False,0.77
+130,drama.drama-romcom.pov_first_person,drama,drama,romcom,pov_first_person,shorts_vertical,로맨틱 코미디 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),8.272,778981,True,True,0,False,True,0.89
+131,drama.drama-urban_legend.webtoon_motion,drama,drama,urban_legend,webtoon_motion,shorts_vertical,괴담·도시전설 공포 × 웹툰·모션코믹 매체,쇼츠·릴스 9:16 (≤60초),8.271,1078567,True,True,0,False,True,0.88
+132,long.doc-science.problem_solution,long,doc,science,problem_solution,shorts_vertical,과학·우주 다큐 × 문제→해결 → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),8.27,742260,True,False,0,True,False,0.9
+133,long.doc-science.map_data_anim,long,doc,science,map_data_anim,mid_horizontal,과학·우주 다큐 × 지도·데이터 애니메이션 → 롱폼/크리에이터,미드폼 16:9 (3–10분),8.27,742260,True,False,0,True,False,0.9
+134,ad.long-challenge.silent_no_dialog,ad,long,challenge,silent_no_dialog,shorts_vertical,챌린지 × 대사 없는 무성 연출 → 광고,쇼츠·릴스 9:16 (≤60초),8.266,1427394,True,False,0,True,False,0.79
+135,ad.long-asmr.macro_hero,ad,long,asmr,macro_hero,shorts_vertical,ASMR × 매크로 제품 히어로샷 → 광고,쇼츠·릴스 9:16 (≤60초),8.264,1748264,True,False,0,True,False,0.73
+136,mv.drama-romcom.performance_cut,mv,drama,romcom,performance_cut,mid_horizontal,로맨틱 코미디 × 퍼포먼스 컷 리듬 편집 → 뮤직비디오,미드폼 16:9 (3–10분),8.262,778981,True,True,0,True,False,0.6
+137,long.doc-true_crime.pov_first_person,long,doc,true_crime,pov_first_person,shorts_vertical,범죄 다큐 × 1인칭 POV → 롱폼/크리에이터,쇼츠·릴스 9:16 (≤60초),8.261,684795,True,True,0,True,False,0.82
+138,mv.drama-crush.performance_cut,mv,drama,crush,performance_cut,mid_horizontal,짝사랑 × 퍼포먼스 컷 리듬 편집 → 뮤직비디오,미드폼 16:9 (3–10분),8.26,338243,True,True,0,True,False,0.84
+139,ad.long-mukbang.macro_hero,ad,long,mukbang,macro_hero,shorts_vertical,먹방 × 매크로 제품 히어로샷 → 광고,쇼츠·릴스 9:16 (≤60초),8.257,1604608,True,False,0,True,False,0.75
+140,doc.doc-science.archival_recon,doc,doc,science,archival_recon,long_horizontal,과학·우주 다큐 × 자료화면+재연,롱폼 16:9 (10분+),8.256,742260,True,False,0,False,False,0.96
+141,long.long-asmr.before_after,long,long,asmr,before_after,shorts_vertical,ASMR × 비포·애프터 대비,쇼츠·릴스 9:16 (≤60초),8.252,1748264,True,False,0,False,False,0.74
+142,doc.doc-true_crime.compilation,doc,doc,true_crime,compilation,long_horizontal,범죄 다큐 × 몰아보기·합본,롱폼 16:9 (10분+),8.242,684795,True,True,892034,False,True,0.84
+143,mv.drama-first_love.performance_cut,mv,drama,first_love,performance_cut,mid_horizontal,첫사랑 멜로 × 퍼포먼스 컷 리듬 편집 → 뮤직비디오,미드폼 16:9 (3–10분),8.24,323544,True,True,0,True,False,0.84
+144,mv.mv-indie_lofi.performance_cut,mv,mv,indie_lofi,performance_cut,mid_horizontal,인디·로파이 무드 MV × 퍼포먼스 컷 리듬 편집,미드폼 16:9 (3–10분),8.239,410965,False,True,0,False,False,0.87
+145,drama.drama-urban_legend.found_cctv,drama,drama,urban_legend,found_cctv,shorts_vertical,괴담·도시전설 공포 × CCTV·블랙박스·바디캠 화면,쇼츠·릴스 9:16 (≤60초),8.234,1078567,True,False,0,False,True,0.92
+146,long.long-asmr.problem_solution,long,long,asmr,problem_solution,shorts_vertical,ASMR × 문제→해결,쇼츠·릴스 9:16 (≤60초),8.222,1748264,True,False,0,False,False,0.72
+147,drama.drama-romcom.comedic_escalate,drama,drama,romcom,comedic_escalate,shorts_vertical,로맨틱 코미디 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),8.221,778981,True,True,0,False,True,0.92
+148,mv.drama-campus_youth.performance_cut,mv,drama,campus_youth,performance_cut,mid_horizontal,학원·청춘물 × 퍼포먼스 컷 리듬 편집 → 뮤직비디오,미드폼 16:9 (3–10분),8.215,338937,True,True,0,True,False,0.81
+149,doc.doc-nature.compilation,doc,doc,nature,compilation,long_horizontal,자연·동물 다큐 × 몰아보기·합본,롱폼 16:9 (10분+),8.215,504794,True,True,2410122,False,False,0.91
+150,ad.drama-romcom.pov_first_person,ad,drama,romcom,pov_first_person,shorts_vertical,로맨틱 코미디 × 1인칭 POV → 광고,쇼츠·릴스 9:16 (≤60초),8.212,778981,True,True,0,True,False,0.75
+151,ad.long-reaction.pov_first_person,ad,long,reaction,pov_first_person,shorts_vertical,리액션 × 1인칭 POV → 광고,쇼츠·릴스 9:16 (≤60초),8.21,676426,True,True,0,True,False,0.79
+152,long.long-asmr.split_screen,long,long,asmr,split_screen,shorts_vertical,ASMR × 분할 화면 대비,쇼츠·릴스 9:16 (≤60초),8.207,1748264,True,False,0,False,False,0.71
+153,doc.doc-true_crime.archival_recon,doc,doc,true_crime,archival_recon,long_horizontal,범죄 다큐 × 자료화면+재연,롱폼 16:9 (10분+),8.206,684795,True,False,0,False,True,0.95
+154,ad.long-reaction.comedic_escalate,ad,long,reaction,comedic_escalate,shorts_vertical,리액션 × 코믹 과장 에스컬레이션 → 광고,쇼츠·릴스 9:16 (≤60초),8.205,676426,True,True,0,True,False,0.85
+155,ad.drama-revenge_cider.performance_cut,ad,drama,revenge_cider,performance_cut,shorts_vertical,사이다 복수극 × 퍼포먼스 컷 리듬 편집 → 광고,쇼츠·릴스 9:16 (≤60초),8.204,450094,True,True,0,True,False,0.72
+156,ad.drama-sketch_comedy.performance_cut,ad,drama,sketch_comedy,performance_cut,shorts_vertical,콩트·스킷 × 퍼포먼스 컷 리듬 편집 → 광고,쇼츠·릴스 9:16 (≤60초),8.201,403263,True,True,0,True,False,0.75
+157,doc.doc-science.narration_stills,doc,doc,science,narration_stills,shorts_vertical,과학·우주 다큐 × 내레이션+스틸 모션,쇼츠·릴스 9:16 (≤60초),8.196,742260,True,False,0,False,False,0.92
+158,doc.doc-science.map_data_anim,doc,doc,science,map_data_anim,mid_horizontal,과학·우주 다큐 × 지도·데이터 애니메이션,미드폼 16:9 (3–10분),8.196,742260,True,False,0,False,False,0.92
+159,mv.drama-action.split_screen,mv,drama,action,split_screen,shorts_vertical,액션 × 분할 화면 대비 → 뮤직비디오,쇼츠·릴스 9:16 (≤60초),8.192,680610,True,False,0,True,False,0.85
+160,ad.drama-romcom.comedic_escalate,ad,drama,romcom,comedic_escalate,shorts_vertical,로맨틱 코미디 × 코믹 과장 에스컬레이션 → 광고,쇼츠·릴스 9:16 (≤60초),8.191,778981,True,True,0,True,False,0.8
+161,doc.doc-history.archival_recon,doc,doc,history,archival_recon,long_horizontal,역사 다큐 × 자료화면+재연,롱폼 16:9 (10분+),8.191,638590,True,False,0,False,False,0.96
+162,drama.drama-romcom.anim_3d,drama,drama,romcom,anim_3d,mid_horizontal,로맨틱 코미디 × 3D 애니 매체,미드폼 16:9 (3–10분),8.189,778981,True,True,0,False,True,0.9
+163,doc.doc-true_crime.found_cctv,doc,doc,true_crime,found_cctv,shorts_vertical,범죄 다큐 × CCTV·블랙박스·바디캠 화면,쇼츠·릴스 9:16 (≤60초),8.176,684795,True,False,0,False,True,0.93
+164,doc.doc-true_crime.timeline_invest,doc,doc,true_crime,timeline_invest,long_horizontal,범죄 다큐 × 타임라인 추적 수사 구성,롱폼 16:9 (10분+),8.176,684795,True,False,0,False,True,0.93
+165,ad.drama-romcom.anim_3d,ad,drama,romcom,anim_3d,shorts_vertical,로맨틱 코미디 × 3D 애니 매체 → 광고,쇼츠·릴스 9:16 (≤60초),8.174,778981,True,True,0,True,False,0.79
+166,mv.drama-action.lyric_typo,mv,drama,action,lyric_typo,shorts_vertical,액션 × 가사 키네틱 타이포 → 뮤직비디오,쇼츠·릴스 9:16 (≤60초),8.162,680610,True,False,0,True,False,0.83
+167,mv.drama-action.animation_2d,mv,drama,action,animation_2d,mid_horizontal,액션 × 2D 애니 매체 → 뮤직비디오,미드폼 16:9 (3–10분),8.162,680610,True,False,0,True,False,0.83
+168,doc.doc-history.map_data_anim,doc,doc,history,map_data_anim,mid_horizontal,역사 다큐 × 지도·데이터 애니메이션,미드폼 16:9 (3–10분),8.161,638590,True,False,0,False,False,0.94
+169,doc.doc-true_crime.narration_stills,doc,doc,true_crime,narration_stills,shorts_vertical,범죄 다큐 × 내레이션+스틸 모션,쇼츠·릴스 9:16 (≤60초),8.161,684795,True,False,0,False,True,0.92
+170,doc.doc-true_crime.map_data_anim,doc,doc,true_crime,map_data_anim,mid_horizontal,범죄 다큐 × 지도·데이터 애니메이션,미드폼 16:9 (3–10분),8.161,684795,True,False,0,False,True,0.92
+171,mv.drama-action.anim_3d,mv,drama,action,anim_3d,mid_horizontal,액션 × 3D 애니 매체 → 뮤직비디오,미드폼 16:9 (3–10분),8.16,680610,True,True,0,True,False,0.82
+172,ad.drama-workplace_relatable.pov_first_person,ad,drama,workplace_relatable,pov_first_person,shorts_vertical,직장인 공감 상황극 × 1인칭 POV → 광고,쇼츠·릴스 9:16 (≤60초),8.151,403263,True,True,0,True,False,0.9
+173,long.long-asmr.webtoon_motion,long,long,asmr,webtoon_motion,shorts_vertical,ASMR × 웹툰·모션코믹 매체,쇼츠·릴스 9:16 (≤60초),8.151,1748264,True,True,0,False,False,0.66
+174,mv.drama-action.choreo_wide,mv,drama,action,choreo_wide,shorts_vertical,액션 × 안무 와이드 원샷 → 뮤직비디오,쇼츠·릴스 9:16 (≤60초),8.147,680610,True,False,0,True,False,0.82
+175,doc.doc-history.narration_stills,doc,doc,history,narration_stills,shorts_vertical,역사 다큐 × 내레이션+스틸 모션,쇼츠·릴스 9:16 (≤60초),8.146,638590,True,False,0,False,False,0.93
+176,doc.doc-true_crime.cold_open,doc,doc,true_crime,cold_open,mid_horizontal,범죄 다큐 × 결말 먼저 콜드오픈,미드폼 16:9 (3–10분),8.146,684795,True,False,0,False,True,0.91
+177,doc.doc-science.interview_led,doc,doc,science,interview_led,long_horizontal,과학·우주 다큐 × 인터뷰 중심 구성,롱폼 16:9 (10분+),8.144,742260,True,True,0,False,False,0.91
+178,doc.doc-true_crime.countdown_list,doc,doc,true_crime,countdown_list,long_horizontal,범죄 다큐 × 순위 카운트다운 구성,롱폼 16:9 (10분+),8.135,684795,True,True,862340,False,True,0.86
+179,long.long-reaction.pov_first_person,long,long,reaction,pov_first_person,shorts_vertical,리액션 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),8.135,676426,True,True,0,False,False,0.84
+180,doc.doc-true_crime.testimonial,doc,doc,true_crime,testimonial,mid_horizontal,범죄 다큐 × 증언·후기형,미드폼 16:9 (3–10분),8.131,684795,True,False,0,False,True,0.9
+181,drama.drama-romcom.webtoon_motion,drama,drama,romcom,webtoon_motion,shorts_vertical,로맨틱 코미디 × 웹툰·모션코믹 매체,쇼츠·릴스 9:16 (≤60초),8.13,778981,True,True,0,False,True,0.88
+182,drama.drama-action.anim_3d,drama,drama,action,anim_3d,mid_horizontal,액션 × 3D 애니 매체,미드폼 16:9 (3–10분),8.13,680610,True,True,0,False,True,0.9
+183,long.long-reaction.comedic_escalate,long,long,reaction,comedic_escalate,shorts_vertical,리액션 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),8.13,676426,True,True,0,False,False,0.9
+184,ad.long-interview.performance_cut,ad,long,interview,performance_cut,shorts_vertical,인터뷰·토크 × 퍼포먼스 컷 리듬 편집 → 광고,쇼츠·릴스 9:16 (≤60초),8.122,336347,True,True,0,True,False,0.75
+185,drama.drama-action.comedic_escalate,drama,drama,action,comedic_escalate,shorts_vertical,액션 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),8.118,680610,True,True,0,False,True,0.89
+186,drama.doc-history.pov_first_person,drama,doc,history,pov_first_person,shorts_vertical,역사 다큐 × 1인칭 POV → 드라마,쇼츠·릴스 9:16 (≤60초),8.11,638590,True,True,0,True,False,0.74
+187,drama.drama-romcom.animation_2d,drama,drama,romcom,animation_2d,mid_horizontal,로맨틱 코미디 × 2D 애니 매체,미드폼 16:9 (3–10분),8.108,778981,True,False,0,False,True,0.93
+188,doc.doc-science.cold_open,doc,doc,science,cold_open,mid_horizontal,과학·우주 다큐 × 결말 먼저 콜드오픈,미드폼 16:9 (3–10분),8.106,742260,True,False,0,False,False,0.86
+189,doc.doc-science.animation_2d,doc,doc,science,animation_2d,mid_horizontal,과학·우주 다큐 × 2D 애니 매체,미드폼 16:9 (3–10분),8.106,742260,True,False,0,False,False,0.86
+190,mv.drama-romcom.animation_2d,mv,drama,romcom,animation_2d,mid_horizontal,로맨틱 코미디 × 2D 애니 매체 → 뮤직비디오,미드폼 16:9 (3–10분),8.101,778981,True,False,0,True,False,0.75
+191,doc.doc-history.testimonial,doc,doc,history,testimonial,mid_horizontal,역사 다큐 × 증언·후기형,미드폼 16:9 (3–10분),8.101,638590,True,False,0,False,False,0.9
+192,doc.doc-true_crime.serial_cliff,doc,doc,true_crime,serial_cliff,long_horizontal,범죄 다큐 × 회차형 클리프행어,롱폼 16:9 (10분+),8.096,684795,True,True,1252462,False,True,0.88
+193,ad.drama-crush.performance_cut,ad,drama,crush,performance_cut,shorts_vertical,짝사랑 × 퍼포먼스 컷 리듬 편집 → 광고,쇼츠·릴스 9:16 (≤60초),8.095,338243,True,True,0,True,False,0.73
+194,doc.doc-history.interview_led,doc,doc,history,interview_led,long_horizontal,역사 다큐 × 인터뷰 중심 구성,롱폼 16:9 (10분+),8.093,638590,True,True,0,False,False,0.92
+195,ad.long-reaction.before_after,ad,long,reaction,before_after,shorts_vertical,리액션 × 비포·애프터 대비 → 광고,쇼츠·릴스 9:16 (≤60초),8.092,676426,True,False,0,True,False,0.89
+196,mv.mv-story_mv.performance_cut,mv,mv,story_mv,performance_cut,mid_horizontal,스토리 MV × 퍼포먼스 컷 리듬 편집,미드폼 16:9 (3–10분),8.091,347429,True,True,0,False,False,0.82
+197,doc.doc-history.animation_2d,doc,doc,history,animation_2d,mid_horizontal,역사 다큐 × 2D 애니 매체,미드폼 16:9 (3–10분),8.086,638590,True,False,0,False,False,0.89
+198,ad.long-reaction.sensory_asmr,ad,long,reaction,sensory_asmr,shorts_vertical,리액션 × 감각 ASMR 사운드 중심 → 광고,쇼츠·릴스 9:16 (≤60초),8.078,676426,True,True,0,True,False,0.65
+199,long.long-reaction.sensory_asmr,long,long,reaction,sensory_asmr,shorts_vertical,리액션 × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),8.078,676426,True,True,0,False,False,0.75
+200,ad.drama-first_love.performance_cut,ad,drama,first_love,performance_cut,shorts_vertical,첫사랑 멜로 × 퍼포먼스 컷 리듬 편집 → 광고,쇼츠·릴스 9:16 (≤60초),8.075,323544,True,True,0,True,False,0.73
+201,mv.drama-romcom.concept_world,mv,drama,romcom,concept_world,mid_horizontal,로맨틱 코미디 × 콘셉트 세계관 비주얼 → 뮤직비디오,미드폼 16:9 (3–10분),8.071,778981,True,False,0,True,False,0.73
+202,doc.doc-history.cold_open,doc,doc,history,cold_open,mid_horizontal,역사 다큐 × 결말 먼저 콜드오픈,미드폼 16:9 (3–10분),8.071,638590,True,False,0,False,False,0.88
+203,drama.drama-joseon_historical.pov_first_person,drama,drama,joseon_historical,pov_first_person,shorts_vertical,조선 사극 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),8.067,538838,True,True,0,False,True,0.86
+204,long.long-reaction.compilation,long,long,reaction,compilation,long_horizontal,리액션 × 몰아보기·합본,롱폼 16:9 (10분+),8.067,676426,True,True,0,False,False,0.86
+205,long.long-reaction.split_screen,long,long,reaction,split_screen,shorts_vertical,리액션 × 분할 화면 대비,쇼츠·릴스 9:16 (≤60초),8.065,676426,True,False,0,False,False,0.89
+206,ad.long-reaction.split_screen,ad,long,reaction,split_screen,shorts_vertical,리액션 × 분할 화면 대비 → 광고,쇼츠·릴스 9:16 (≤60초),8.062,676426,True,False,0,True,False,0.87
+207,doc.doc-science.countdown_list,doc,doc,science,countdown_list,long_horizontal,과학·우주 다큐 × 순위 카운트다운 구성,롱폼 16:9 (10분+),8.06,742260,True,True,0,False,False,0.92
+208,doc.doc-history.found_cctv,doc,doc,history,found_cctv,shorts_vertical,역사 다큐 × CCTV·블랙박스·바디캠 화면,쇼츠·릴스 9:16 (≤60초),8.056,638590,True,False,0,False,False,0.87
+209,drama.drama-action.compilation,drama,drama,action,compilation,long_horizontal,액션 × 몰아보기·합본,롱폼 16:9 (10분+),8.055,680610,True,True,0,False,True,0.85
+210,ad.drama-romcom.animation_2d,ad,drama,romcom,animation_2d,shorts_vertical,로맨틱 코미디 × 2D 애니 매체 → 광고,쇼츠·릴스 9:16 (≤60초),8.048,778981,True,False,0,True,False,0.82
+211,doc.doc-science.testimonial,doc,doc,science,testimonial,mid_horizontal,과학·우주 다큐 × 증언·후기형,미드폼 16:9 (3–10분),8.046,742260,True,False,0,False,False,0.82
+212,drama.drama-action.webtoon_motion,drama,drama,action,webtoon_motion,shorts_vertical,액션 × 웹툰·모션코믹 매체,쇼츠·릴스 9:16 (≤60초),8.041,680610,True,True,0,False,True,0.86
+213,doc.doc-true_crime.animation_2d,doc,doc,true_crime,animation_2d,mid_horizontal,범죄 다큐 × 2D 애니 매체,미드폼 16:9 (3–10분),8.041,684795,True,False,0,False,True,0.84
+214,ad.drama-workplace_relatable.comedic_escalate,ad,drama,workplace_relatable,comedic_escalate,shorts_vertical,직장인 공감 상황극 × 코믹 과장 에스컬레이션 → 광고,쇼츠·릴스 9:16 (≤60초),8.04,403263,True,True,403263,True,False,0.89
+215,drama.doc-true_crime.pov_first_person,drama,doc,true_crime,pov_first_person,shorts_vertical,범죄 다큐 × 1인칭 POV → 드라마,쇼츠·릴스 9:16 (≤60초),8.036,684795,True,True,0,True,False,0.67
+216,long.long-reaction.before_after,long,long,reaction,before_after,shorts_vertical,리액션 × 비포·애프터 대비,쇼츠·릴스 9:16 (≤60초),8.035,676426,True,False,0,False,False,0.87
+217,drama.drama-romcom.split_screen,drama,drama,romcom,split_screen,shorts_vertical,로맨틱 코미디 × 분할 화면 대비,쇼츠·릴스 9:16 (≤60초),8.033,778981,True,False,0,False,True,0.88
+218,ad.drama-romcom.split_screen,ad,drama,romcom,split_screen,shorts_vertical,로맨틱 코미디 × 분할 화면 대비 → 광고,쇼츠·릴스 9:16 (≤60초),8.033,778981,True,False,0,True,False,0.81
+219,drama.drama-workplace_relatable.pov_first_person,drama,drama,workplace_relatable,pov_first_person,shorts_vertical,직장인 공감 상황극 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),8.031,403263,True,True,0,False,True,0.92
+220,mv.drama-crush.pov_first_person,mv,drama,crush,pov_first_person,shorts_vertical,짝사랑 × 1인칭 POV → 뮤직비디오,쇼츠·릴스 9:16 (≤60초),8.029,338243,True,True,0,True,False,0.87
+221,doc.doc-history.mini_drama_wrap,doc,doc,history,mini_drama_wrap,mid_horizontal,역사 다큐 × 미니 드라마로 포장,미드폼 16:9 (3–10분),8.026,638590,True,False,0,False,False,0.85
+222,mv.mv-indie_lofi.pov_first_person,mv,mv,indie_lofi,pov_first_person,shorts_vertical,인디·로파이 무드 MV × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),8.024,410965,False,True,0,False,False,0.91
+223,mv.drama-romcom.anim_3d,mv,drama,romcom,anim_3d,mid_horizontal,로맨틱 코미디 × 3D 애니 매체 → 뮤직비디오,미드폼 16:9 (3–10분),8.024,778981,True,True,0,True,False,0.69
+224,drama.drama-action.one_take,drama,drama,action,one_take,mid_horizontal,액션 × 원테이크 롱테이크,미드폼 16:9 (3–10분),8.019,680610,True,False,0,False,True,0.91
+225,mv.drama-fantasy.performance_cut,mv,drama,fantasy,performance_cut,mid_horizontal,판타지 × 퍼포먼스 컷 리듬 편집 → 뮤직비디오,미드폼 16:9 (3–10분),8.019,163470,True,True,0,True,False,0.89
+226,drama.doc-history.compilation,drama,doc,history,compilation,long_horizontal,역사 다큐 × 몰아보기·합본 → 드라마,롱폼 16:9 (10분+),8.017,638590,True,True,794078,True,False,0.61
+227,doc.doc-science.mini_drama_wrap,doc,doc,science,mini_drama_wrap,mid_horizontal,과학·우주 다큐 × 미니 드라마로 포장,미드폼 16:9 (3–10분),8.016,742260,True,False,0,False,False,0.8
+228,ad.drama-workplace_relatable.reaction_frame,ad,drama,workplace_relatable,reaction_frame,shorts_vertical,직장인 공감 상황극 × 리액션 프레임 삽입 → 광고,쇼츠·릴스 9:16 (≤60초),8.015,403263,True,True,0,True,False,0.84
+229,mv.drama-sf_near_future.performance_cut,mv,drama,sf_near_future,performance_cut,mid_horizontal,근미래 SF × 퍼포먼스 컷 리듬 편집 → 뮤직비디오,미드폼 16:9 (3–10분),8.015,179816,True,True,0,True,False,0.86
+230,drama.doc-history.cold_open,drama,doc,history,cold_open,mid_horizontal,역사 다큐 × 결말 먼저 콜드오픈 → 드라마,미드폼 16:9 (3–10분),8.007,638590,True,False,0,True,False,0.82
+231,ad.ad-comedic_bigspot.macro_hero,ad,ad,comedic_bigspot,macro_hero,shorts_vertical,슈퍼볼형 코믹 대형 광고 × 매크로 제품 히어로샷,쇼츠·릴스 9:16 (≤60초),8.004,1727813,True,False,0,False,False,0.66
+232,doc.doc-science.cinematic_grade,doc,doc,science,cinematic_grade,mid_horizontal,과학·우주 다큐 × 시네마틱 아나모픽 룩,미드폼 16:9 (3–10분),8.003,742260,True,True,0,False,False,0.91
+233,long.long-movie_recap.compilation,long,long,movie_recap,compilation,long_horizontal,영화·드라마 요약 × 몰아보기·합본,롱폼 16:9 (10분+),8.003,453146,True,True,470471,False,False,0.8
+234,ad.drama-sketch_comedy.pov_first_person,ad,drama,sketch_comedy,pov_first_person,shorts_vertical,콩트·스킷 × 1인칭 POV → 광고,쇼츠·릴스 9:16 (≤60초),8.001,403263,True,True,0,True,False,0.8
+235,mv.drama-romcom.lyric_typo,mv,drama,romcom,lyric_typo,shorts_vertical,로맨틱 코미디 × 가사 키네틱 타이포 → 뮤직비디오,쇼츠·릴스 9:16 (≤60초),7.996,778981,True,False,0,True,False,0.68
+236,doc.doc-history.timeline_invest,doc,doc,history,timeline_invest,long_horizontal,역사 다큐 × 타임라인 추적 수사 구성,롱폼 16:9 (10분+),7.996,638590,True,False,0,False,False,0.83
+237,doc.doc-history.ink_storybook,doc,doc,history,ink_storybook,shorts_vertical,역사 다큐 × 수묵·그림동화 화풍,쇼츠·릴스 9:16 (≤60초),7.996,638590,True,False,0,False,False,0.83
+238,mv.drama-first_love.pov_first_person,mv,drama,first_love,pov_first_person,shorts_vertical,첫사랑 멜로 × 1인칭 POV → 뮤직비디오,쇼츠·릴스 9:16 (≤60초),7.995,323544,True,True,0,True,False,0.86
+239,doc.doc-mystery.compilation,doc,doc,mystery,compilation,long_horizontal,미스터리·미해결 다큐 × 몰아보기·합본,롱폼 16:9 (10분+),7.991,358212,True,True,453146,False,False,0.86
+240,drama.drama-sketch_comedy.pov_first_person,drama,drama,sketch_comedy,pov_first_person,shorts_vertical,콩트·스킷 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.986,403263,True,True,0,False,True,0.89
+241,drama.drama-revenge_cider.compilation,drama,drama,revenge_cider,compilation,long_horizontal,사이다 복수극 × 몰아보기·합본,롱폼 16:9 (10분+),7.985,450094,True,True,453146,False,True,0.79
+242,ad.ad-auto.performance_cut,ad,ad,auto,performance_cut,shorts_vertical,자동차 광고 × 퍼포먼스 컷 리듬 편집,쇼츠·릴스 9:16 (≤60초),7.983,227928,True,True,0,False,False,0.87
+243,long.long-animation_story.pov_first_person,long,long,animation_story,pov_first_person,shorts_vertical,애니메이션 스토리 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.982,414032,True,True,0,False,True,0.88
+244,mv.drama-romcom.ink_storybook,mv,drama,romcom,ink_storybook,shorts_vertical,로맨틱 코미디 × 수묵·그림동화 화풍 → 뮤직비디오,쇼츠·릴스 9:16 (≤60초),7.981,778981,True,False,0,True,False,0.67
+245,doc.doc-science.observational,doc,doc,science,observational,long_horizontal,과학·우주 다큐 × 관찰형 플라이온더월,롱폼 16:9 (10분+),7.971,742260,True,False,0,False,False,0.77
+246,ad.drama-sketch_comedy.comedic_escalate,ad,drama,sketch_comedy,comedic_escalate,shorts_vertical,콩트·스킷 × 코믹 과장 에스컬레이션 → 광고,쇼츠·릴스 9:16 (≤60초),7.965,403263,True,True,403263,True,False,0.84
+247,doc.doc-culture_history.archival_recon,doc,doc,culture_history,archival_recon,long_horizontal,문화사·브랜드 비하인드 × 자료화면+재연,롱폼 16:9 (10분+),7.964,449708,False,False,0,False,False,0.91
+248,long.long-reaction.webtoon_motion,long,long,reaction,webtoon_motion,shorts_vertical,리액션 × 웹툰·모션코믹 매체,쇼츠·릴스 9:16 (≤60초),7.964,676426,True,True,0,False,False,0.81
+249,long.long-animation_story.compilation,long,long,animation_story,compilation,long_horizontal,애니메이션 스토리 × 몰아보기·합본,롱폼 16:9 (10분+),7.964,414032,True,True,1036336,False,True,0.8
+250,doc.doc-human.testimonial,doc,doc,human,testimonial,mid_horizontal,인물 휴먼 다큐 × 증언·후기형,미드폼 16:9 (3–10분),7.957,399080,True,False,0,False,False,0.94
+251,doc.doc-human.archival_recon,doc,doc,human,archival_recon,long_horizontal,인물 휴먼 다큐 × 자료화면+재연,롱폼 16:9 (10분+),7.957,399080,True,False,0,False,False,0.94
+252,drama.drama-campus_youth.pov_first_person,drama,drama,campus_youth,pov_first_person,shorts_vertical,학원·청춘물 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.955,338937,True,True,0,False,True,0.92
+253,ad.drama-sf_near_future.performance_cut,ad,drama,sf_near_future,performance_cut,shorts_vertical,근미래 SF × 퍼포먼스 컷 리듬 편집 → 광고,쇼츠·릴스 9:16 (≤60초),7.955,179816,True,True,0,True,False,0.82
+254,drama.drama-crush.pov_first_person,drama,drama,crush,pov_first_person,shorts_vertical,짝사랑 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.954,338243,True,True,0,False,True,0.92
+255,doc.doc-nature.narration_stills,doc,doc,nature,narration_stills,shorts_vertical,자연·동물 다큐 × 내레이션+스틸 모션,쇼츠·릴스 9:16 (≤60초),7.954,504794,True,False,0,False,False,0.87
+256,drama.drama-first_love.pov_first_person,drama,drama,first_love,pov_first_person,shorts_vertical,첫사랑 멜로 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.95,323544,True,True,0,False,True,0.93
+257,doc.doc-culture_history.narration_stills,doc,doc,culture_history,narration_stills,shorts_vertical,문화사·브랜드 비하인드 × 내레이션+스틸 모션,쇼츠·릴스 9:16 (≤60초),7.949,449708,False,False,0,False,False,0.9
+258,mv.mv-story_mv.pov_first_person,mv,mv,story_mv,pov_first_person,shorts_vertical,스토리 MV × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.936,347429,True,True,0,False,False,0.9
+259,long.long-movie_recap.narration_stills,long,long,movie_recap,narration_stills,shorts_vertical,영화·드라마 요약 × 내레이션+스틸 모션,쇼츠·릴스 9:16 (≤60초),7.936,453146,True,False,0,False,False,0.92
+260,drama.drama-true_crime_drama.pov_first_person,drama,drama,true_crime_drama,pov_first_person,shorts_vertical,실화 범죄 재연 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.933,369682,True,True,0,False,True,0.88
+261,mv.drama-crush.split_screen,mv,drama,crush,split_screen,shorts_vertical,짝사랑 × 분할 화면 대비 → 뮤직비디오,쇼츠·릴스 9:16 (≤60초),7.933,338243,True,False,0,True,False,0.88
+262,mv.drama-crush.animation_2d,mv,drama,crush,animation_2d,mid_horizontal,짝사랑 × 2D 애니 매체 → 뮤직비디오,미드폼 16:9 (3–10분),7.933,338243,True,False,0,True,False,0.88
+263,drama.doc-true_crime.cold_open,drama,doc,true_crime,cold_open,mid_horizontal,범죄 다큐 × 결말 먼저 콜드오픈 → 드라마,미드폼 16:9 (3–10분),7.932,684795,True,False,0,True,False,0.75
+264,mv.drama-joseon_historical.pov_first_person,mv,drama,joseon_historical,pov_first_person,shorts_vertical,조선 사극 × 1인칭 POV → 뮤직비디오,쇼츠·릴스 9:16 (≤60초),7.932,538838,True,True,0,True,False,0.67
+265,long.long-movie_recap.reaction_frame,long,long,movie_recap,reaction_frame,shorts_vertical,영화·드라마 요약 × 리액션 프레임 삽입,쇼츠·릴스 9:16 (≤60초),7.93,453146,True,True,0,False,False,0.85
+266,drama.drama-joseon_historical.comedic_escalate,drama,drama,joseon_historical,comedic_escalate,shorts_vertical,조선 사극 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.926,538838,True,True,0,False,True,0.83
+267,doc.doc-nature.cold_open,doc,doc,nature,cold_open,mid_horizontal,자연·동물 다큐 × 결말 먼저 콜드오픈,미드폼 16:9 (3–10분),7.924,504794,True,False,0,False,False,0.85
+268,drama.doc-true_crime.anim_3d,drama,doc,true_crime,anim_3d,mid_horizontal,범죄 다큐 × 3D 애니 매체 → 드라마,미드폼 16:9 (3–10분),7.923,684795,True,True,0,True,False,0.66
+269,mv.drama-revenge_cider.animation_2d,mv,drama,revenge_cider,animation_2d,mid_horizontal,사이다 복수극 × 2D 애니 매체 → 뮤직비디오,미드폼 16:9 (3–10분),7.922,450094,True,False,0,True,False,0.79
+270,drama.drama-workplace_relatable.comedic_escalate,drama,drama,workplace_relatable,comedic_escalate,shorts_vertical,직장인 공감 상황극 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.92,403263,True,True,403263,False,True,0.91
+271,drama.drama-sketch_comedy.comedic_escalate,drama,drama,sketch_comedy,comedic_escalate,shorts_vertical,콩트·스킷 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.92,403263,True,True,403263,False,True,0.91
+272,mv.drama-crush.anim_3d,mv,drama,crush,anim_3d,mid_horizontal,짝사랑 × 3D 애니 매체 → 뮤직비디오,미드폼 16:9 (3–10분),7.916,338243,True,True,0,True,False,0.86
+273,doc.doc-human.observational,doc,doc,human,observational,long_horizontal,인물 휴먼 다큐 × 관찰형 플라이온더월,롱폼 16:9 (10분+),7.912,399080,True,False,0,False,False,0.91
+274,doc.doc-mystery.archival_recon,doc,doc,mystery,archival_recon,long_horizontal,미스터리·미해결 다큐 × 자료화면+재연,롱폼 16:9 (10분+),7.91,358212,True,False,0,False,False,0.94
+275,doc.doc-nature.map_data_anim,doc,doc,nature,map_data_anim,mid_horizontal,자연·동물 다큐 × 지도·데이터 애니메이션,미드폼 16:9 (3–10분),7.909,504794,True,False,0,False,False,0.84
+276,drama.drama-campus_youth.compilation,drama,drama,campus_youth,compilation,long_horizontal,학원·청춘물 × 몰아보기·합본,롱폼 16:9 (10분+),7.907,338937,True,True,1071711,False,True,0.82
+277,mv.drama-revenge_cider.split_screen,mv,drama,revenge_cider,split_screen,shorts_vertical,사이다 복수극 × 분할 화면 대비 → 뮤직비디오,쇼츠·릴스 9:16 (≤60초),7.907,450094,True,False,0,True,False,0.78
+278,mv.drama-revenge_cider.lyric_typo,mv,drama,revenge_cider,lyric_typo,shorts_vertical,사이다 복수극 × 가사 키네틱 타이포 → 뮤직비디오,쇼츠·릴스 9:16 (≤60초),7.907,450094,True,False,0,True,False,0.78
+279,doc.doc-human.interview_led,doc,doc,human,interview_led,long_horizontal,인물 휴먼 다큐 × 인터뷰 중심 구성,롱폼 16:9 (10분+),7.904,399080,True,True,0,False,False,0.93
+280,drama.drama-revenge_cider.pov_first_person,drama,drama,revenge_cider,pov_first_person,shorts_vertical,사이다 복수극 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.898,450094,True,True,0,False,True,0.8
+281,drama.long-movie_recap.compilation,drama,long,movie_recap,compilation,long_horizontal,영화·드라마 요약 × 몰아보기·합본 → 드라마,롱폼 16:9 (10분+),7.898,453146,True,True,470471,True,False,0.63
+282,doc.doc-culture_history.compilation,doc,doc,culture_history,compilation,long_horizontal,문화사·브랜드 비하인드 × 몰아보기·합본,롱폼 16:9 (10분+),7.89,449708,False,True,0,False,False,0.86
+283,long.long-animation_story.comedic_escalate,long,long,animation_story,comedic_escalate,shorts_vertical,애니메이션 스토리 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.887,414032,True,True,0,False,True,0.88
+284,drama.doc-history.anim_3d,drama,doc,history,anim_3d,mid_horizontal,역사 다큐 × 3D 애니 매체 → 드라마,미드폼 16:9 (3–10분),7.877,638590,True,True,0,True,False,0.65
+285,drama.doc-history.animation_2d,drama,doc,history,animation_2d,mid_horizontal,역사 다큐 × 2D 애니 매체 → 드라마,미드폼 16:9 (3–10분),7.872,638590,True,False,0,True,False,0.73
+286,doc.doc-human.narration_stills,doc,doc,human,narration_stills,shorts_vertical,인물 휴먼 다큐 × 내레이션+스틸 모션,쇼츠·릴스 9:16 (≤60초),7.867,399080,True,False,0,False,False,0.88
+287,doc.doc-culture_history.interview_led,doc,doc,culture_history,interview_led,long_horizontal,문화사·브랜드 비하인드 × 인터뷰 중심 구성,롱폼 16:9 (10분+),7.866,449708,False,True,0,False,False,0.87
+288,doc.doc-mystery.narration_stills,doc,doc,mystery,narration_stills,shorts_vertical,미스터리·미해결 다큐 × 내레이션+스틸 모션,쇼츠·릴스 9:16 (≤60초),7.865,358212,True,False,0,False,False,0.91
+289,long.long-movie_recap.archival_recon,long,long,movie_recap,archival_recon,long_horizontal,영화·드라마 요약 × 자료화면+재연,롱폼 16:9 (10분+),7.861,453146,True,False,0,False,False,0.87
+290,doc.doc-culture_history.testimonial,doc,doc,culture_history,testimonial,mid_horizontal,문화사·브랜드 비하인드 × 증언·후기형,미드폼 16:9 (3–10분),7.859,449708,False,False,0,False,False,0.84
+291,doc.doc-culture_history.animation_2d,doc,doc,culture_history,animation_2d,mid_horizontal,문화사·브랜드 비하인드 × 2D 애니 매체,미드폼 16:9 (3–10분),7.859,449708,False,False,0,False,False,0.84
+292,drama.drama-joseon_historical.one_take,drama,drama,joseon_historical,one_take,mid_horizontal,조선 사극 × 원테이크 롱테이크,미드폼 16:9 (3–10분),7.858,538838,True,False,0,False,True,0.87
+293,mv.mv-story_mv.cinematic_grade,mv,mv,story_mv,cinematic_grade,mid_horizontal,스토리 MV × 시네마틱 아나모픽 룩,미드폼 16:9 (3–10분),7.858,347429,True,True,554811,False,False,0.9
+294,drama.drama-workplace_relatable.compilation,drama,drama,workplace_relatable,compilation,long_horizontal,직장인 공감 상황극 × 몰아보기·합본,롱폼 16:9 (10분+),7.857,403263,True,True,0,False,True,0.87
+295,mv.mv-indie_lofi.one_take,mv,mv,indie_lofi,one_take,mid_horizontal,인디·로파이 무드 MV × 원테이크 롱테이크,미드폼 16:9 (3–10분),7.853,410965,False,False,0,False,False,0.87
+296,mv.mv-indie_lofi.split_screen,mv,mv,indie_lofi,split_screen,shorts_vertical,인디·로파이 무드 MV × 분할 화면 대비,쇼츠·릴스 9:16 (≤60초),7.853,410965,False,False,0,False,False,0.87
+297,doc.doc-human.compilation,doc,doc,human,compilation,long_horizontal,인물 휴먼 다큐 × 몰아보기·합본,롱폼 16:9 (10분+),7.853,399080,True,True,0,False,False,0.87
+298,doc.doc-human.cold_open,doc,doc,human,cold_open,mid_horizontal,인물 휴먼 다큐 × 결말 먼저 콜드오픈,미드폼 16:9 (3–10분),7.852,399080,True,False,0,False,False,0.87
+299,long.long-animation_story.before_after,long,long,animation_story,before_after,shorts_vertical,애니메이션 스토리 × 비포·애프터 대비,쇼츠·릴스 9:16 (≤60초),7.852,414032,True,False,0,False,True,0.89
+300,long.long-animation_story.problem_solution,long,long,animation_story,problem_solution,shorts_vertical,애니메이션 스토리 × 문제→해결,쇼츠·릴스 9:16 (≤60초),7.852,414032,True,False,0,False,True,0.89
+301,doc.doc-nature.cinematic_grade,doc,doc,nature,cinematic_grade,mid_horizontal,자연·동물 다큐 × 시네마틱 아나모픽 룩,미드폼 16:9 (3–10분),7.85,504794,True,True,0,False,False,0.92
+302,long.long-interview.reaction_frame,long,long,interview,reaction_frame,shorts_vertical,인터뷰·토크 × 리액션 프레임 삽입,쇼츠·릴스 9:16 (≤60초),7.846,336347,True,True,0,False,True,0.88
+303,drama.drama-campus_youth.comedic_escalate,drama,drama,campus_youth,comedic_escalate,shorts_vertical,학원·청춘물 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.845,338937,True,True,0,False,True,0.91
+304,long.long-animation_story.anim_3d,long,long,animation_story,anim_3d,mid_horizontal,애니메이션 스토리 × 3D 애니 매체,미드폼 16:9 (3–10분),7.844,414032,True,True,454436,False,True,0.72
+305,drama.drama-joseon_historical.cold_open,drama,drama,joseon_historical,cold_open,mid_horizontal,조선 사극 × 결말 먼저 콜드오픈,미드폼 16:9 (3–10분),7.843,538838,True,False,0,False,True,0.86
+306,doc.doc-mystery.interview_led,doc,doc,mystery,interview_led,long_horizontal,미스터리·미해결 다큐 × 인터뷰 중심 구성,롱폼 16:9 (10분+),7.842,358212,True,True,0,False,False,0.92
+307,long.long-interview.compilation,long,long,interview,compilation,long_horizontal,인터뷰·토크 × 몰아보기·합본,롱폼 16:9 (10분+),7.839,336347,True,True,0,False,True,0.91
+308,mv.mv-indie_lofi.lyric_typo,mv,mv,indie_lofi,lyric_typo,shorts_vertical,인디·로파이 무드 MV × 가사 키네틱 타이포,쇼츠·릴스 9:16 (≤60초),7.838,410965,False,False,0,False,False,0.86
+309,mv.drama-joseon_historical.choreo_wide,mv,drama,joseon_historical,choreo_wide,shorts_vertical,조선 사극 × 안무 와이드 원샷 → 뮤직비디오,쇼츠·릴스 9:16 (≤60초),7.836,538838,True,False,0,True,False,0.68
+310,doc.doc-mystery.found_cctv,doc,doc,mystery,found_cctv,shorts_vertical,미스터리·미해결 다큐 × CCTV·블랙박스·바디캠 화면,쇼츠·릴스 9:16 (≤60초),7.835,358212,True,False,0,False,False,0.89
+311,doc.doc-mystery.map_data_anim,doc,doc,mystery,map_data_anim,mid_horizontal,미스터리·미해결 다큐 × 지도·데이터 애니메이션,미드폼 16:9 (3–10분),7.835,358212,True,False,0,False,False,0.89
+312,doc.doc-mystery.timeline_invest,doc,doc,mystery,timeline_invest,long_horizontal,미스터리·미해결 다큐 × 타임라인 추적 수사 구성,롱폼 16:9 (10분+),7.835,358212,True,False,0,False,False,0.89
+313,doc.doc-nature.archival_recon,doc,doc,nature,archival_recon,long_horizontal,자연·동물 다큐 × 자료화면+재연,롱폼 16:9 (10분+),7.834,504794,True,False,0,False,False,0.79
+314,doc.doc-nature.countdown_list,doc,doc,nature,countdown_list,long_horizontal,자연·동물 다큐 × 순위 카운트다운 구성,롱폼 16:9 (10분+),7.832,504794,True,True,0,False,False,0.88
+315,drama.drama-crush.comedic_escalate,drama,drama,crush,comedic_escalate,shorts_vertical,짝사랑 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.829,338243,True,True,0,False,True,0.9
+316,doc.doc-culture_history.cold_open,doc,doc,culture_history,cold_open,mid_horizontal,문화사·브랜드 비하인드 × 결말 먼저 콜드오픈,미드폼 16:9 (3–10분),7.829,449708,False,False,0,False,False,0.82
+317,doc.doc-culture_history.mini_drama_wrap,doc,doc,culture_history,mini_drama_wrap,mid_horizontal,문화사·브랜드 비하인드 × 미니 드라마로 포장,미드폼 16:9 (3–10분),7.829,449708,False,False,0,False,False,0.82
+318,drama.drama-joseon_historical.narration_stills,drama,drama,joseon_historical,narration_stills,shorts_vertical,조선 사극 × 내레이션+스틸 모션,쇼츠·릴스 9:16 (≤60초),7.828,538838,True,False,0,False,True,0.85
+319,drama.doc-true_crime.serial_cliff,drama,doc,true_crime,serial_cliff,long_horizontal,범죄 다큐 × 회차형 클리프행어 → 드라마,롱폼 16:9 (10분+),7.826,684795,True,True,1252462,True,False,0.6
+320,long.long-movie_recap.pov_first_person,long,long,movie_recap,pov_first_person,shorts_vertical,영화·드라마 요약 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.826,453146,True,True,0,False,False,0.75
+321,long.long-animation_story.split_screen,long,long,animation_story,split_screen,shorts_vertical,애니메이션 스토리 × 분할 화면 대비,쇼츠·릴스 9:16 (≤60초),7.822,414032,True,False,0,False,True,0.87
+322,long.long-movie_recap.comedic_escalate,long,long,movie_recap,comedic_escalate,shorts_vertical,영화·드라마 요약 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.821,453146,True,True,0,False,False,0.81
+323,mv.mv-indie_lofi.sensory_asmr,mv,mv,indie_lofi,sensory_asmr,shorts_vertical,인디·로파이 무드 MV × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),7.817,410965,False,True,0,False,False,0.72
+324,long.long-movie_recap.before_after,long,long,movie_recap,before_after,shorts_vertical,영화·드라마 요약 × 비포·애프터 대비,쇼츠·릴스 9:16 (≤60초),7.816,453146,True,False,0,False,False,0.84
+325,ad.ad-food_bev.performance_cut,ad,ad,food_bev,performance_cut,shorts_vertical,식음료 광고 × 퍼포먼스 컷 리듬 편집,쇼츠·릴스 9:16 (≤60초),7.813,143742,True,True,0,False,False,0.89
+326,drama.doc-history.found_cctv,drama,doc,history,found_cctv,shorts_vertical,역사 다큐 × CCTV·블랙박스·바디캠 화면 → 드라마,쇼츠·릴스 9:16 (≤60초),7.812,638590,True,False,0,True,False,0.69
+327,mv.mv-story_mv.split_screen,mv,mv,story_mv,split_screen,shorts_vertical,스토리 MV × 분할 화면 대비,쇼츠·릴스 9:16 (≤60초),7.81,347429,True,False,0,False,False,0.89
+328,mv.mv-indie_lofi.choreo_wide,mv,mv,indie_lofi,choreo_wide,shorts_vertical,인디·로파이 무드 MV × 안무 와이드 원샷,쇼츠·릴스 9:16 (≤60초),7.808,410965,False,False,0,False,False,0.84
+329,drama.drama-joseon_historical.serial_cliff,drama,drama,joseon_historical,serial_cliff,long_horizontal,조선 사극 × 회차형 클리프행어,롱폼 16:9 (10분+),7.807,538838,True,True,0,False,True,0.89
+330,long.long-interview.archival_recon,long,long,interview,archival_recon,long_horizontal,인터뷰·토크 × 자료화면+재연,롱폼 16:9 (10분+),7.806,336347,True,False,0,False,True,0.92
+331,doc.doc-mystery.testimonial,doc,doc,mystery,testimonial,mid_horizontal,미스터리·미해결 다큐 × 증언·후기형,미드폼 16:9 (3–10분),7.805,358212,True,False,0,False,False,0.87
+332,doc.doc-mystery.animation_2d,doc,doc,mystery,animation_2d,mid_horizontal,미스터리·미해결 다큐 × 2D 애니 매체,미드폼 16:9 (3–10분),7.805,358212,True,False,0,False,False,0.87
+333,doc.doc-nature.observational,doc,doc,nature,observational,long_horizontal,자연·동물 다큐 × 관찰형 플라이온더월,롱폼 16:9 (10분+),7.804,504794,True,False,0,False,False,0.77
+334,drama.drama-revenge_cider.comedic_escalate,drama,drama,revenge_cider,comedic_escalate,shorts_vertical,사이다 복수극 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.803,450094,True,True,0,False,True,0.8
+335,long.long-interview.pov_first_person,long,long,interview,pov_first_person,shorts_vertical,인터뷰·토크 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.802,336347,True,True,0,False,True,0.82
+336,drama.drama-workplace_relatable.webtoon_motion,drama,drama,workplace_relatable,webtoon_motion,shorts_vertical,직장인 공감 상황극 × 웹툰·모션코믹 매체,쇼츠·릴스 9:16 (≤60초),7.799,403263,True,True,0,False,True,0.85
+337,doc.doc-culture_history.timeline_invest,doc,doc,culture_history,timeline_invest,long_horizontal,문화사·브랜드 비하인드 × 타임라인 추적 수사 구성,롱폼 16:9 (10분+),7.799,449708,False,False,0,False,False,0.8
+338,drama.drama-sketch_comedy.compilation,drama,drama,sketch_comedy,compilation,long_horizontal,콩트·스킷 × 몰아보기·합본,롱폼 16:9 (10분+),7.797,403263,True,True,0,False,True,0.83
+339,long.long-interview.comedic_escalate,long,long,interview,comedic_escalate,shorts_vertical,인터뷰·토크 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.797,336347,True,True,0,False,True,0.88
+340,drama.drama-workplace_relatable.before_after,drama,drama,workplace_relatable,before_after,shorts_vertical,직장인 공감 상황극 × 비포·애프터 대비,쇼츠·릴스 9:16 (≤60초),7.792,403263,True,False,0,False,True,0.91
+341,doc.doc-human.found_cctv,doc,doc,human,found_cctv,shorts_vertical,인물 휴먼 다큐 × CCTV·블랙박스·바디캠 화면,쇼츠·릴스 9:16 (≤60초),7.792,399080,True,False,0,False,False,0.83
+342,doc.doc-human.map_data_anim,doc,doc,human,map_data_anim,mid_horizontal,인물 휴먼 다큐 × 지도·데이터 애니메이션,미드폼 16:9 (3–10분),7.792,399080,True,False,0,False,False,0.83
+343,long.long-interview.split_screen,long,long,interview,split_screen,shorts_vertical,인터뷰·토크 × 분할 화면 대비,쇼츠·릴스 9:16 (≤60초),7.791,336347,True,False,0,False,True,0.91
+344,drama.drama-psych_horror.pov_first_person,drama,drama,psych_horror,pov_first_person,shorts_vertical,심리 공포 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.79,208893,True,True,0,False,True,0.95
+345,doc.doc-nature.mini_drama_wrap,doc,doc,nature,mini_drama_wrap,mid_horizontal,자연·동물 다큐 × 미니 드라마로 포장,미드폼 16:9 (3–10분),7.789,504794,True,False,0,False,False,0.76
+346,mv.mv-visualizer.pov_first_person,mv,mv,visualizer,pov_first_person,shorts_vertical,비주얼라이저·루프 영상 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.784,410965,False,True,0,False,False,0.75
+347,drama.drama-crush.webtoon_motion,drama,drama,crush,webtoon_motion,shorts_vertical,짝사랑 × 웹툰·모션코믹 매체,쇼츠·릴스 9:16 (≤60초),7.783,338243,True,True,0,False,True,0.89
+348,drama.doc-true_crime.found_cctv,drama,doc,true_crime,found_cctv,shorts_vertical,범죄 다큐 × CCTV·블랙박스·바디캠 화면 → 드라마,쇼츠·릴스 9:16 (≤60초),7.782,684795,True,False,0,True,False,0.65
+349,mv.mv-story_mv.one_take,mv,mv,story_mv,one_take,mid_horizontal,스토리 MV × 원테이크 롱테이크,미드폼 16:9 (3–10분),7.78,347429,True,False,0,False,False,0.87
+350,mv.mv-story_mv.ink_storybook,mv,mv,story_mv,ink_storybook,shorts_vertical,스토리 MV × 수묵·그림동화 화풍,쇼츠·릴스 9:16 (≤60초),7.78,347429,True,False,0,False,False,0.87
+351,mv.mv-visualizer.ink_storybook,mv,mv,visualizer,ink_storybook,shorts_vertical,비주얼라이저·루프 영상 × 수묵·그림동화 화풍,쇼츠·릴스 9:16 (≤60초),7.778,410965,False,False,0,False,False,0.82
+352,drama.drama-first_love.anim_3d,drama,drama,first_love,anim_3d,mid_horizontal,첫사랑 멜로 × 3D 애니 매체,미드폼 16:9 (3–10분),7.777,323544,True,True,0,False,True,0.88
+353,drama.drama-workplace_relatable.animation_2d,drama,drama,workplace_relatable,animation_2d,mid_horizontal,직장인 공감 상황극 × 2D 애니 매체,미드폼 16:9 (3–10분),7.777,403263,True,False,0,False,True,0.9
+354,drama.drama-sketch_comedy.before_after,drama,drama,sketch_comedy,before_after,shorts_vertical,콩트·스킷 × 비포·애프터 대비,쇼츠·릴스 9:16 (≤60초),7.777,403263,True,False,0,False,True,0.9
+355,doc.doc-nature.ink_storybook,doc,doc,nature,ink_storybook,shorts_vertical,자연·동물 다큐 × 수묵·그림동화 화풍,쇼츠·릴스 9:16 (≤60초),7.774,504794,True,False,0,False,False,0.75
+356,drama.drama-sketch_comedy.anim_3d,drama,drama,sketch_comedy,anim_3d,mid_horizontal,콩트·스킷 × 3D 애니 매체,미드폼 16:9 (3–10분),7.768,403263,True,True,0,False,True,0.81
+357,ad.ad-auto.pov_first_person,ad,ad,auto,pov_first_person,shorts_vertical,자동차 광고 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.768,227928,True,True,0,False,False,0.91
+358,drama.long-storytime.pov_first_person,drama,long,storytime,pov_first_person,shorts_vertical,썰·사연 낭독 × 1인칭 POV → 드라마,쇼츠·릴스 9:16 (≤60초),7.761,231993,True,True,0,True,False,0.8
+359,mv.mv-visualizer.anim_3d,mv,mv,visualizer,anim_3d,mid_horizontal,비주얼라이저·루프 영상 × 3D 애니 매체,미드폼 16:9 (3–10분),7.761,410965,False,True,0,False,False,0.8
+360,long.long-interview.problem_solution,long,long,interview,problem_solution,shorts_vertical,인터뷰·토크 × 문제→해결,쇼츠·릴스 9:16 (≤60초),7.761,336347,True,False,0,False,True,0.89
+361,doc.doc-culture_history.observational,doc,doc,culture_history,observational,long_horizontal,문화사·브랜드 비하인드 × 관찰형 플라이온더월,롱폼 16:9 (10분+),7.754,449708,False,False,0,False,False,0.77
+362,doc.doc-culture_history.ink_storybook,doc,doc,culture_history,ink_storybook,shorts_vertical,문화사·브랜드 비하인드 × 수묵·그림동화 화풍,쇼츠·릴스 9:16 (≤60초),7.754,449708,False,False,0,False,False,0.77
+363,drama.drama-first_love.webtoon_motion,drama,drama,first_love,webtoon_motion,shorts_vertical,첫사랑 멜로 × 웹툰·모션코믹 매체,쇼츠·릴스 9:16 (≤60초),7.748,323544,True,True,0,False,True,0.88
+364,drama.drama-sf_near_future.sensory_asmr,drama,drama,sf_near_future,sensory_asmr,shorts_vertical,근미래 SF × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),7.748,179816,True,True,24805211,False,True,0.78
+365,doc.doc-human.cinematic_grade,doc,doc,human,cinematic_grade,mid_horizontal,인물 휴먼 다큐 × 시네마틱 아나모픽 룩,미드폼 16:9 (3–10분),7.748,399080,True,True,0,False,False,0.92
+366,drama.drama-true_crime_drama.compilation,drama,drama,true_crime_drama,compilation,long_horizontal,실화 범죄 재연 × 몰아보기·합본,롱폼 16:9 (10분+),7.745,369682,True,True,0,False,True,0.82
+367,ad.ad-app_service.performance_cut,ad,ad,app_service,performance_cut,shorts_vertical,앱·서비스 광고 × 퍼포먼스 컷 리듬 편집,쇼츠·릴스 9:16 (≤60초),7.744,122580,False,True,0,False,False,0.89
+368,doc.doc-nature.found_cctv,doc,doc,nature,found_cctv,shorts_vertical,자연·동물 다큐 × CCTV·블랙박스·바디캠 화면,쇼츠·릴스 9:16 (≤60초),7.744,504794,True,False,0,False,False,0.73
+369,drama.drama-first_love.sensory_asmr,drama,drama,first_love,sensory_asmr,shorts_vertical,첫사랑 멜로 × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),7.743,323544,True,True,0,False,True,0.74
+370,drama.drama-true_crime_drama.narration_stills,drama,drama,true_crime_drama,narration_stills,shorts_vertical,실화 범죄 재연 × 내레이션+스틸 모션,쇼츠·릴스 9:16 (≤60초),7.739,369682,True,False,0,False,True,0.9
+371,drama.drama-true_crime_drama.timeline_invest,drama,drama,true_crime_drama,timeline_invest,long_horizontal,실화 범죄 재연 × 타임라인 추적 수사 구성,롱폼 16:9 (10분+),7.739,369682,True,False,0,False,True,0.9
+372,doc.doc-culture_history.map_data_anim,doc,doc,culture_history,map_data_anim,mid_horizontal,문화사·브랜드 비하인드 × 지도·데이터 애니메이션,미드폼 16:9 (3–10분),7.739,449708,False,False,0,False,False,0.76
+373,drama.doc-true_crime.animation_2d,drama,doc,true_crime,animation_2d,mid_horizontal,범죄 다큐 × 2D 애니 매체 → 드라마,미드폼 16:9 (3–10분),7.737,684795,True,False,0,True,False,0.62
+374,drama.drama-revenge_cider.animation_2d,drama,drama,revenge_cider,animation_2d,mid_horizontal,사이다 복수극 × 2D 애니 매체,미드폼 16:9 (3–10분),7.735,450094,True,False,0,False,True,0.84
+375,drama.drama-first_love.comedic_escalate,drama,drama,first_love,comedic_escalate,shorts_vertical,첫사랑 멜로 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.735,323544,True,True,0,False,True,0.85
+376,mv.mv-visualizer.silent_no_dialog,mv,mv,visualizer,silent_no_dialog,shorts_vertical,비주얼라이저·루프 영상 × 대사 없는 무성 연출,쇼츠·릴스 9:16 (≤60초),7.733,410965,False,False,0,False,False,0.79
+377,doc.doc-human.mini_drama_wrap,doc,doc,human,mini_drama_wrap,mid_horizontal,인물 휴먼 다큐 × 미니 드라마로 포장,미드폼 16:9 (3–10분),7.732,399080,True,False,0,False,False,0.79
+378,drama.drama-sketch_comedy.twist_end,drama,drama,sketch_comedy,twist_end,shorts_vertical,콩트·스킷 × 마지막 반전,쇼츠·릴스 9:16 (≤60초),7.731,403263,True,True,0,False,True,0.91
+379,drama.drama-revenge_cider.webtoon_motion,drama,drama,revenge_cider,webtoon_motion,shorts_vertical,사이다 복수극 × 웹툰·모션코믹 매체,쇼츠·릴스 9:16 (≤60초),7.727,450094,True,True,0,False,True,0.77
+380,drama.drama-revenge_cider.anim_3d,drama,drama,revenge_cider,anim_3d,mid_horizontal,사이다 복수극 × 3D 애니 매체,미드폼 16:9 (3–10분),7.726,450094,True,True,0,False,True,0.75
+381,drama.doc-mystery.pov_first_person,drama,doc,mystery,pov_first_person,shorts_vertical,미스터리·미해결 다큐 × 1인칭 POV → 드라마,쇼츠·릴스 9:16 (≤60초),7.724,358212,True,True,0,True,False,0.65
+382,drama.drama-crush.anim_3d,drama,drama,crush,anim_3d,mid_horizontal,짝사랑 × 3D 애니 매체,미드폼 16:9 (3–10분),7.721,338243,True,True,0,False,True,0.83
+383,drama.drama-crush.sensory_asmr,drama,drama,crush,sensory_asmr,shorts_vertical,짝사랑 × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),7.717,338243,True,True,0,False,True,0.71
+384,mv.mv-visualizer.sensory_asmr,mv,mv,visualizer,sensory_asmr,shorts_vertical,비주얼라이저·루프 영상 × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),7.712,410965,False,True,0,False,False,0.65
+385,drama.drama-first_love.animation_2d,drama,drama,first_love,animation_2d,mid_horizontal,첫사랑 멜로 × 2D 애니 매체,미드폼 16:9 (3–10분),7.711,323544,True,False,0,False,True,0.92
+386,drama.drama-sf_near_future.pov_first_person,drama,drama,sf_near_future,pov_first_person,shorts_vertical,근미래 SF × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.71,179816,True,True,0,False,True,0.94
+387,drama.drama-zombie.pov_first_person,drama,drama,zombie,pov_first_person,shorts_vertical,좀비 생존 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.708,173015,False,True,0,False,True,0.95
+388,drama.drama-sf_near_future.anim_3d,drama,drama,sf_near_future,anim_3d,mid_horizontal,근미래 SF × 3D 애니 매체,미드폼 16:9 (3–10분),7.707,179816,True,True,855540,False,True,0.87
+389,mv.mv-visualizer.split_screen,mv,mv,visualizer,split_screen,shorts_vertical,비주얼라이저·루프 영상 × 분할 화면 대비,쇼츠·릴스 9:16 (≤60초),7.703,410965,False,False,0,False,False,0.77
+390,drama.drama-campus_youth.before_after,drama,drama,campus_youth,before_after,shorts_vertical,학원·청춘물 × 비포·애프터 대비,쇼츠·릴스 9:16 (≤60초),7.702,338937,True,False,0,False,True,0.9
+391,drama.drama-campus_youth.animation_2d,drama,drama,campus_youth,animation_2d,mid_horizontal,학원·청춘물 × 2D 애니 매체,미드폼 16:9 (3–10분),7.702,338937,True,False,0,False,True,0.9
+392,long.long-storytime.pov_first_person,long,long,storytime,pov_first_person,shorts_vertical,썰·사연 낭독 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.701,231993,True,True,0,False,False,0.86
+393,ad.ad-public_campaign.performance_cut,ad,ad,public_campaign,performance_cut,shorts_vertical,공익·캠페인 광고 × 퍼포먼스 컷 리듬 편집,쇼츠·릴스 9:16 (≤60초),7.699,122580,False,True,0,False,False,0.86
+394,doc.doc-nature.animation_2d,doc,doc,nature,animation_2d,mid_horizontal,자연·동물 다큐 × 2D 애니 매체,미드폼 16:9 (3–10분),7.699,504794,True,False,0,False,False,0.7
+395,doc.doc-mystery.countdown_list,doc,doc,mystery,countdown_list,long_horizontal,미스터리·미해결 다큐 × 순위 카운트다운 구성,롱폼 16:9 (10분+),7.698,358212,True,True,0,False,False,0.89
+396,drama.doc-human.cold_open,drama,doc,human,cold_open,mid_horizontal,인물 휴먼 다큐 × 결말 먼저 콜드오픈 → 드라마,미드폼 16:9 (3–10분),7.697,399080,True,False,0,True,False,0.75
+397,drama.drama-true_crime_drama.cold_open,drama,drama,true_crime_drama,cold_open,mid_horizontal,실화 범죄 재연 × 결말 먼저 콜드오픈,미드폼 16:9 (3–10분),7.694,369682,True,False,0,False,True,0.87
+398,drama.drama-true_crime_drama.split_screen,drama,drama,true_crime_drama,split_screen,shorts_vertical,실화 범죄 재연 × 분할 화면 대비,쇼츠·릴스 9:16 (≤60초),7.694,369682,True,False,0,False,True,0.87
+399,drama.drama-campus_youth.webtoon_motion,drama,drama,campus_youth,webtoon_motion,shorts_vertical,학원·청춘물 × 웹툰·모션코믹 매체,쇼츠·릴스 9:16 (≤60초),7.694,338937,True,True,0,False,True,0.83
+400,doc.doc-economy.archival_recon,doc,doc,economy,archival_recon,long_horizontal,경제·돈 다큐 × 자료화면+재연,롱폼 16:9 (10분+),7.693,217159,True,False,0,False,False,0.94
+401,drama.drama-crush.compilation,drama,drama,crush,compilation,long_horizontal,짝사랑 × 몰아보기·합본,롱폼 16:9 (10분+),7.691,338243,True,True,0,False,True,0.81
+402,ad.ad-auto.anim_3d,ad,ad,auto,anim_3d,shorts_vertical,자동차 광고 × 3D 애니 매체,쇼츠·릴스 9:16 (≤60초),7.685,227928,True,True,0,False,False,0.92
+403,long.long-storytime.archival_recon,long,long,storytime,archival_recon,long_horizontal,썰·사연 낭독 × 자료화면+재연,롱폼 16:9 (10분+),7.675,231993,True,False,0,False,False,0.94
+404,doc.doc-mystery.mini_drama_wrap,doc,doc,mystery,mini_drama_wrap,mid_horizontal,미스터리·미해결 다큐 × 미니 드라마로 포장,미드폼 16:9 (3–10분),7.67,358212,True,False,0,False,False,0.78
+405,long.long-storytime.reaction_frame,long,long,storytime,reaction_frame,shorts_vertical,썰·사연 낭독 × 리액션 프레임 삽입,쇼츠·릴스 9:16 (≤60초),7.67,231993,True,True,0,False,False,0.87
+406,ad.ad-local_business.performance_cut,ad,ad,local_business,performance_cut,shorts_vertical,동네 가게·소상공인 광고 × 퍼포먼스 컷 리듬 편집,쇼츠·릴스 9:16 (≤60초),7.669,122580,False,True,0,False,False,0.84
+407,doc.doc-economy.narration_stills,doc,doc,economy,narration_stills,shorts_vertical,경제·돈 다큐 × 내레이션+스틸 모션,쇼츠·릴스 9:16 (≤60초),7.663,217159,True,False,0,False,False,0.92
+408,doc.doc-mystery.cinematic_grade,doc,doc,mystery,cinematic_grade,mid_horizontal,미스터리·미해결 다큐 × 시네마틱 아나모픽 룩,미드폼 16:9 (3–10분),7.656,358212,True,True,0,False,False,0.89
+409,drama.drama-occult.pov_first_person,drama,drama,occult,pov_first_person,shorts_vertical,오컬트 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.648,173015,False,True,0,False,True,0.91
+410,drama.drama-black_comedy.pov_first_person,drama,drama,black_comedy,pov_first_person,shorts_vertical,블랙 코미디 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.648,173015,False,True,0,False,True,0.91
+411,doc.doc-economy.map_data_anim,doc,doc,economy,map_data_anim,mid_horizontal,경제·돈 다큐 × 지도·데이터 애니메이션,미드폼 16:9 (3–10분),7.648,217159,True,False,0,False,False,0.91
+412,long.long-storytime.compilation,long,long,storytime,compilation,long_horizontal,썰·사연 낭독 × 몰아보기·합본,롱폼 16:9 (10분+),7.647,231993,True,True,130902,False,False,0.89
+413,ad.ad-food_bev.sensory_asmr,ad,ad,food_bev,sensory_asmr,shorts_vertical,식음료 광고 × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),7.645,143742,True,True,0,False,False,0.91
+414,doc.doc-human.ink_storybook,doc,doc,human,ink_storybook,shorts_vertical,인물 휴먼 다큐 × 수묵·그림동화 화풍,쇼츠·릴스 9:16 (≤60초),7.642,399080,True,False,0,False,False,0.73
+415,doc.doc-economy.interview_led,doc,doc,economy,interview_led,long_horizontal,경제·돈 다큐 × 인터뷰 중심 구성,롱폼 16:9 (10분+),7.64,217159,True,True,0,False,False,0.93
+416,drama.drama-fantasy.pov_first_person,drama,drama,fantasy,pov_first_person,shorts_vertical,판타지 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.639,163470,True,True,0,False,True,0.92
+417,long.long-storytime.comedic_escalate,long,long,storytime,comedic_escalate,shorts_vertical,썰·사연 낭독 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.635,231993,True,True,0,False,False,0.88
+418,drama.drama-time_loop.pov_first_person,drama,drama,time_loop,pov_first_person,shorts_vertical,타임루프 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.633,173015,False,True,0,False,True,0.9
+419,drama.long-movie_recap.cold_open,drama,long,movie_recap,cold_open,mid_horizontal,영화·드라마 요약 × 결말 먼저 콜드오픈 → 드라마,미드폼 16:9 (3–10분),7.633,453146,True,False,0,True,False,0.67
+420,doc.doc-economy.testimonial,doc,doc,economy,testimonial,mid_horizontal,경제·돈 다큐 × 증언·후기형,미드폼 16:9 (3–10분),7.633,217159,True,False,0,False,False,0.9
+421,drama.doc-mystery.cold_open,drama,doc,mystery,cold_open,mid_horizontal,미스터리·미해결 다큐 × 결말 먼저 콜드오픈 → 드라마,미드폼 16:9 (3–10분),7.621,358212,True,False,0,True,False,0.73
+422,drama.drama-divorce_regret.pov_first_person,drama,drama,divorce_regret,pov_first_person,shorts_vertical,이혼 후회물 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.618,173015,False,True,0,False,True,0.89
+423,drama.long-movie_recap.narration_stills,drama,long,movie_recap,narration_stills,shorts_vertical,영화·드라마 요약 × 내레이션+스틸 모션 → 드라마,쇼츠·릴스 9:16 (≤60초),7.618,453146,True,False,0,True,False,0.66
+424,drama.drama-sf_near_future.compilation,drama,drama,sf_near_future,compilation,long_horizontal,근미래 SF × 몰아보기·합본,롱폼 16:9 (10분+),7.617,179816,True,True,7191433,False,True,0.81
+425,doc.doc-economy.compilation,doc,doc,economy,compilation,long_horizontal,경제·돈 다큐 × 몰아보기·합본,롱폼 16:9 (10분+),7.604,217159,True,True,0,False,False,0.88
+426,drama.drama-regression.pov_first_person,drama,drama,regression,pov_first_person,shorts_vertical,회귀물 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.603,173015,False,True,0,False,True,0.88
+427,drama.drama-heist.pov_first_person,drama,drama,heist,pov_first_person,shorts_vertical,하이스트·케이퍼 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.603,173015,False,True,0,False,True,0.88
+428,drama.drama-psych_horror.anim_3d,drama,drama,psych_horror,anim_3d,mid_horizontal,심리 공포 × 3D 애니 매체,미드폼 16:9 (3–10분),7.602,208893,True,True,0,False,True,0.89
+429,long.long-storytime.narration_stills,long,long,storytime,narration_stills,shorts_vertical,썰·사연 낭독 × 내레이션+스틸 모션,쇼츠·릴스 9:16 (≤60초),7.6,231993,True,False,0,False,False,0.89
+430,long.long-storytime.animation_2d,long,long,storytime,animation_2d,mid_horizontal,썰·사연 낭독 × 2D 애니 매체,미드폼 16:9 (3–10분),7.6,231993,True,False,0,False,False,0.89
+431,ad.ad-auto.comedic_escalate,ad,ad,auto,comedic_escalate,shorts_vertical,자동차 광고 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.598,227928,True,True,0,False,False,0.86
+432,ad.ad-food_bev.pov_first_person,ad,ad,food_bev,pov_first_person,shorts_vertical,식음료 광고 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.598,143742,True,True,0,False,False,0.93
+433,drama.long-storytime.cold_open,drama,long,storytime,cold_open,mid_horizontal,썰·사연 낭독 × 결말 먼저 콜드오픈 → 드라마,미드폼 16:9 (3–10분),7.597,231993,True,False,0,True,False,0.84
+434,drama.doc-mystery.anim_3d,drama,doc,mystery,anim_3d,mid_horizontal,미스터리·미해결 다큐 × 3D 애니 매체 → 드라마,미드폼 16:9 (3–10분),7.596,358212,True,True,0,True,False,0.63
+435,drama.doc-mystery.found_cctv,drama,doc,mystery,found_cctv,shorts_vertical,미스터리·미해결 다큐 × CCTV·블랙박스·바디캠 화면 → 드라마,쇼츠·릴스 9:16 (≤60초),7.576,358212,True,False,0,True,False,0.7
+436,drama.drama-fantasy.compilation,drama,drama,fantasy,compilation,long_horizontal,판타지 × 몰아보기·합본,롱폼 16:9 (10분+),7.575,163470,True,True,189804,False,True,0.81
+437,drama.drama-hidden_identity.pov_first_person,drama,drama,hidden_identity,pov_first_person,shorts_vertical,신분 숨김·정체 공개 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.573,173015,False,True,0,False,True,0.86
+438,drama.drama-death_game.pov_first_person,drama,drama,death_game,pov_first_person,shorts_vertical,데스게임 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.573,173015,False,True,0,False,True,0.86
+439,drama.drama-office_romance.pov_first_person,drama,drama,office_romance,pov_first_person,shorts_vertical,사내 연애 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.573,173015,False,True,0,False,True,0.86
+440,drama.drama-sf_near_future.cinematic_grade,drama,drama,sf_near_future,cinematic_grade,mid_horizontal,근미래 SF × 시네마틱 아나모픽 룩,미드폼 16:9 (3–10분),7.572,179816,True,True,554811,False,True,0.9
+441,drama.drama-psych_horror.sensory_asmr,drama,drama,psych_horror,sensory_asmr,shorts_vertical,심리 공포 × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),7.568,208893,True,True,0,False,True,0.75
+442,drama.long-movie_recap.before_after,drama,long,movie_recap,before_after,shorts_vertical,영화·드라마 요약 × 비포·애프터 대비 → 드라마,쇼츠·릴스 9:16 (≤60초),7.558,453146,True,False,0,True,False,0.62
+443,drama.drama-found_footage.pov_first_person,drama,drama,found_footage,pov_first_person,shorts_vertical,파운드 푸티지 공포 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.558,173015,False,True,0,False,True,0.85
+444,drama.drama-school_bully.pov_first_person,drama,drama,school_bully,pov_first_person,shorts_vertical,학폭 복수 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.558,173015,False,True,0,False,True,0.85
+445,ad.ad-auto.problem_solution,ad,ad,auto,problem_solution,shorts_vertical,자동차 광고 × 문제→해결,쇼츠·릴스 9:16 (≤60초),7.544,227928,True,False,0,False,False,0.94
+446,drama.drama-psych_horror.webtoon_motion,drama,drama,psych_horror,webtoon_motion,shorts_vertical,심리 공포 × 웹툰·모션코믹 매체,쇼츠·릴스 9:16 (≤60초),7.543,208893,True,True,0,False,True,0.87
+447,drama.long-storytime.anim_3d,drama,long,storytime,anim_3d,mid_horizontal,썰·사연 낭독 × 3D 애니 매체 → 드라마,미드폼 16:9 (3–10분),7.543,231993,True,True,0,True,False,0.72
+448,drama.long-movie_recap.timeline_invest,drama,long,movie_recap,timeline_invest,long_horizontal,영화·드라마 요약 × 타임라인 추적 수사 구성 → 드라마,롱폼 16:9 (10분+),7.543,453146,True,False,0,True,False,0.61
+449,drama.drama-palace_intrigue.pov_first_person,drama,drama,palace_intrigue,pov_first_person,shorts_vertical,궁중 암투 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.543,173015,False,True,0,False,True,0.84
+450,drama.drama-black_comedy.comedic_escalate,drama,drama,black_comedy,comedic_escalate,shorts_vertical,블랙 코미디 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.538,173015,False,True,0,False,True,0.9
+451,mv.mv-visualizer.macro_hero,mv,mv,visualizer,macro_hero,shorts_vertical,비주얼라이저·루프 영상 × 매크로 제품 히어로샷,쇼츠·릴스 9:16 (≤60초),7.538,410965,False,False,0,False,False,0.66
+452,drama.long-storytime.split_screen,drama,long,storytime,split_screen,shorts_vertical,썰·사연 낭독 × 분할 화면 대비 → 드라마,쇼츠·릴스 9:16 (≤60초),7.537,231993,True,False,0,True,False,0.8
+453,drama.doc-human.before_after,drama,doc,human,before_after,shorts_vertical,인물 휴먼 다큐 × 비포·애프터 대비 → 드라마,쇼츠·릴스 9:16 (≤60초),7.532,399080,True,False,0,True,False,0.64
+454,ad.ad-app_service.pov_first_person,ad,ad,app_service,pov_first_person,shorts_vertical,앱·서비스 광고 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.529,122580,False,True,0,False,False,0.93
+455,drama.long-movie_recap.split_screen,drama,long,movie_recap,split_screen,shorts_vertical,영화·드라마 요약 × 분할 화면 대비 → 드라마,쇼츠·릴스 9:16 (≤60초),7.528,453146,True,False,0,True,False,0.6
+456,drama.long-storytime.compilation,drama,long,storytime,compilation,long_horizontal,썰·사연 낭독 × 몰아보기·합본 → 드라마,롱폼 16:9 (10분+),7.527,231993,True,True,130902,True,False,0.71
+457,drama.drama-sf_near_future.comedic_escalate,drama,drama,sf_near_future,comedic_escalate,shorts_vertical,근미래 SF × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.525,179816,True,True,0,False,True,0.88
+458,drama.drama-zombie.comedic_escalate,drama,drama,zombie,comedic_escalate,shorts_vertical,좀비 생존 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.523,173015,False,True,0,False,True,0.89
+459,drama.drama-heist.comedic_escalate,drama,drama,heist,comedic_escalate,shorts_vertical,하이스트·케이퍼 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.523,173015,False,True,0,False,True,0.89
+460,drama.drama-office_romance.comedic_escalate,drama,drama,office_romance,comedic_escalate,shorts_vertical,사내 연애 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.523,173015,False,True,0,False,True,0.89
+461,drama.long-storytime.twist_end,drama,long,storytime,twist_end,shorts_vertical,썰·사연 낭독 × 마지막 반전 → 드라마,쇼츠·릴스 9:16 (≤60초),7.521,231993,True,True,68494,True,False,0.83
+462,drama.drama-black_comedy.anim_3d,drama,drama,black_comedy,anim_3d,mid_horizontal,블랙 코미디 × 3D 애니 매체,미드폼 16:9 (3–10분),7.52,173015,False,True,0,False,True,0.89
+463,ad.ad-auto.cinematic_grade,ad,ad,auto,cinematic_grade,shorts_vertical,자동차 광고 × 시네마틱 아나모픽 룩,쇼츠·릴스 9:16 (≤60초),7.52,227928,True,True,36070,False,False,0.93
+464,ad.ad-local_business.pov_first_person,ad,ad,local_business,pov_first_person,shorts_vertical,동네 가게·소상공인 광고 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.514,122580,False,True,0,False,False,0.92
+465,ad.ad-public_campaign.pov_first_person,ad,ad,public_campaign,pov_first_person,shorts_vertical,공익·캠페인 광고 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.514,122580,False,True,0,False,False,0.92
+466,ad.ad-tech_launch.performance_cut,ad,ad,tech_launch,performance_cut,shorts_vertical,테크 제품 런칭 × 퍼포먼스 컷 리듬 편집,쇼츠·릴스 9:16 (≤60초),7.513,74667,True,True,0,False,False,0.88
+467,drama.drama-secret_heir.pov_first_person,drama,drama,secret_heir,pov_first_person,shorts_vertical,숨겨진 후계자 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.513,173015,False,True,0,False,True,0.82
+468,drama.drama-hidden_identity.comedic_escalate,drama,drama,hidden_identity,comedic_escalate,shorts_vertical,신분 숨김·정체 공개 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.508,173015,False,True,0,False,True,0.88
+469,drama.drama-time_loop.comedic_escalate,drama,drama,time_loop,comedic_escalate,shorts_vertical,타임루프 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.508,173015,False,True,0,False,True,0.88
+470,mv.mv-indie_lofi.macro_hero,mv,mv,indie_lofi,macro_hero,shorts_vertical,인디·로파이 무드 MV × 매크로 제품 히어로샷,쇼츠·릴스 9:16 (≤60초),7.508,410965,False,False,0,False,False,0.64
+471,drama.drama-psych_horror.found_cctv,drama,drama,psych_horror,found_cctv,shorts_vertical,심리 공포 × CCTV·블랙박스·바디캠 화면,쇼츠·릴스 9:16 (≤60초),7.491,208893,True,False,0,False,True,0.9
+472,drama.drama-psych_horror.one_take,drama,drama,psych_horror,one_take,mid_horizontal,심리 공포 × 원테이크 롱테이크,미드폼 16:9 (3–10분),7.491,208893,True,False,0,False,True,0.9
+473,ad.ad-food_bev.comedic_escalate,ad,ad,food_bev,comedic_escalate,shorts_vertical,식음료 광고 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.487,143742,True,True,0,False,False,0.92
+474,drama.drama-occult.sensory_asmr,drama,drama,occult,sensory_asmr,shorts_vertical,오컬트 × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),7.486,173015,False,True,0,False,True,0.75
+475,drama.doc-mystery.timeline_invest,drama,doc,mystery,timeline_invest,long_horizontal,미스터리·미해결 다큐 × 타임라인 추적 수사 구성 → 드라마,롱폼 16:9 (10분+),7.486,358212,True,False,0,True,False,0.64
+476,drama.doc-mystery.animation_2d,drama,doc,mystery,animation_2d,mid_horizontal,미스터리·미해결 다큐 × 2D 애니 매체 → 드라마,미드폼 16:9 (3–10분),7.486,358212,True,False,0,True,False,0.64
+477,ad.ad-food_bev.anim_3d,ad,ad,food_bev,anim_3d,shorts_vertical,식음료 광고 × 3D 애니 매체,쇼츠·릴스 9:16 (≤60초),7.485,143742,True,True,0,False,False,0.92
+478,drama.drama-fantasy.comedic_escalate,drama,drama,fantasy,comedic_escalate,shorts_vertical,판타지 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.483,163470,True,True,0,False,True,0.88
+479,drama.drama-regression.comedic_escalate,drama,drama,regression,comedic_escalate,shorts_vertical,회귀물 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.478,173015,False,True,0,False,True,0.86
+480,ad.drama-workplace_relatable.macro_hero,ad,drama,workplace_relatable,macro_hero,shorts_vertical,직장인 공감 상황극 × 매크로 제품 히어로샷 → 광고,쇼츠·릴스 9:16 (≤60초),7.477,403263,True,False,0,True,False,0.63
+481,drama.drama-black_comedy.webtoon_motion,drama,drama,black_comedy,webtoon_motion,shorts_vertical,블랙 코미디 × 웹툰·모션코믹 매체,쇼츠·릴스 9:16 (≤60초),7.476,173015,False,True,0,False,True,0.88
+482,drama.drama-time_loop.anim_3d,drama,drama,time_loop,anim_3d,mid_horizontal,타임루프 × 3D 애니 매체,미드폼 16:9 (3–10분),7.475,173015,False,True,0,False,True,0.86
+483,drama.doc-human.found_cctv,drama,doc,human,found_cctv,shorts_vertical,인물 휴먼 다큐 × CCTV·블랙박스·바디캠 화면 → 드라마,쇼츠·릴스 9:16 (≤60초),7.472,399080,True,False,0,True,False,0.6
+484,ad.ad-food_bev.reaction_frame,ad,ad,food_bev,reaction_frame,shorts_vertical,식음료 광고 × 리액션 프레임 삽입,쇼츠·릴스 9:16 (≤60초),7.462,143742,True,True,0,False,False,0.87
+485,drama.drama-fantasy.sensory_asmr,drama,drama,fantasy,sensory_asmr,shorts_vertical,판타지 × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),7.461,163470,True,True,0,False,True,0.75
+486,drama.drama-occult.compilation,drama,drama,occult,compilation,long_horizontal,오컬트 × 몰아보기·합본,롱폼 16:9 (10분+),7.46,173015,False,True,0,False,True,0.85
+487,drama.drama-heist.anim_3d,drama,drama,heist,anim_3d,mid_horizontal,하이스트·케이퍼 × 3D 애니 매체,미드폼 16:9 (3–10분),7.46,173015,False,True,0,False,True,0.85
+488,ad.ad-local_business.sensory_asmr,ad,ad,local_business,sensory_asmr,shorts_vertical,동네 가게·소상공인 광고 × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),7.456,122580,False,True,0,False,False,0.83
+489,drama.drama-occult.webtoon_motion,drama,drama,occult,webtoon_motion,shorts_vertical,오컬트 × 웹툰·모션코믹 매체,쇼츠·릴스 9:16 (≤60초),7.446,173015,False,True,0,False,True,0.86
+490,drama.drama-found_footage.compilation,drama,drama,found_footage,compilation,long_horizontal,파운드 푸티지 공포 × 몰아보기·합본,롱폼 16:9 (10분+),7.445,173015,False,True,0,False,True,0.84
+491,drama.drama-black_comedy.animation_2d,drama,drama,black_comedy,animation_2d,mid_horizontal,블랙 코미디 × 2D 애니 매체,미드폼 16:9 (3–10분),7.44,173015,False,False,0,False,True,0.92
+492,drama.drama-makeover.pov_first_person,drama,drama,makeover,pov_first_person,shorts_vertical,외모 역변 반전 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.438,173015,False,True,0,False,True,0.77
+493,drama.drama-fantasy.webtoon_motion,drama,drama,fantasy,webtoon_motion,shorts_vertical,판타지 × 웹툰·모션코믹 매체,쇼츠·릴스 9:16 (≤60초),7.437,163470,True,True,0,False,True,0.87
+494,drama.drama-fantasy.anim_3d,drama,drama,fantasy,anim_3d,mid_horizontal,판타지 × 3D 애니 매체,미드폼 16:9 (3–10분),7.436,163470,True,True,0,False,True,0.85
+495,drama.drama-secret_heir.comedic_escalate,drama,drama,secret_heir,comedic_escalate,shorts_vertical,숨겨진 후계자 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.433,173015,False,True,0,False,True,0.83
+496,long.long-vlog.sensory_asmr,long,long,vlog,sensory_asmr,shorts_vertical,브이로그 × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),7.433,78534,True,True,2963687,False,True,0.81
+497,drama.drama-hidden_identity.webtoon_motion,drama,drama,hidden_identity,webtoon_motion,shorts_vertical,신분 숨김·정체 공개 × 웹툰·모션코믹 매체,쇼츠·릴스 9:16 (≤60초),7.431,173015,False,True,0,False,True,0.85
+498,drama.drama-divorce_regret.webtoon_motion,drama,drama,divorce_regret,webtoon_motion,shorts_vertical,이혼 후회물 × 웹툰·모션코믹 매체,쇼츠·릴스 9:16 (≤60초),7.431,173015,False,True,0,False,True,0.85
+499,drama.drama-zombie.webtoon_motion,drama,drama,zombie,webtoon_motion,shorts_vertical,좀비 생존 × 웹툰·모션코믹 매체,쇼츠·릴스 9:16 (≤60초),7.431,173015,False,True,0,False,True,0.85
+500,ad.ad-app_service.anim_3d,ad,ad,app_service,anim_3d,shorts_vertical,앱·서비스 광고 × 3D 애니 매체,쇼츠·릴스 9:16 (≤60초),7.431,122580,False,True,0,False,False,0.93
+501,ad.ad-public_campaign.anim_3d,ad,ad,public_campaign,anim_3d,shorts_vertical,공익·캠페인 광고 × 3D 애니 매체,쇼츠·릴스 9:16 (≤60초),7.431,122580,False,True,0,False,False,0.93
+502,drama.drama-zombie.compilation,drama,drama,zombie,compilation,long_horizontal,좀비 생존 × 몰아보기·합본,롱폼 16:9 (10분+),7.43,173015,False,True,0,False,True,0.83
+503,drama.drama-zombie.anim_3d,drama,drama,zombie,anim_3d,mid_horizontal,좀비 생존 × 3D 애니 매체,미드폼 16:9 (3–10분),7.43,173015,False,True,0,False,True,0.83
+504,drama.drama-palace_intrigue.compilation,drama,drama,palace_intrigue,compilation,long_horizontal,궁중 암투 × 몰아보기·합본,롱폼 16:9 (10분+),7.43,173015,False,True,0,False,True,0.83
+505,ad.ad-app_service.comedic_escalate,ad,ad,app_service,comedic_escalate,shorts_vertical,앱·서비스 광고 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.418,122580,False,True,0,False,False,0.92
+506,long.long-countdown.narration_stills,long,long,countdown,narration_stills,shorts_vertical,순위·TOP N × 내레이션+스틸 모션,쇼츠·릴스 9:16 (≤60초),7.417,157466,True,False,0,False,False,0.88
+507,drama.drama-regression.webtoon_motion,drama,drama,regression,webtoon_motion,shorts_vertical,회귀물 × 웹툰·모션코믹 매체,쇼츠·릴스 9:16 (≤60초),7.416,173015,False,True,0,False,True,0.84
+508,drama.drama-hidden_identity.anim_3d,drama,drama,hidden_identity,anim_3d,mid_horizontal,신분 숨김·정체 공개 × 3D 애니 매체,미드폼 16:9 (3–10분),7.415,173015,False,True,0,False,True,0.82
+509,drama.drama-secret_heir.anim_3d,drama,drama,secret_heir,anim_3d,mid_horizontal,숨겨진 후계자 × 3D 애니 매체,미드폼 16:9 (3–10분),7.415,173015,False,True,0,False,True,0.82
+510,drama.drama-occult.anim_3d,drama,drama,occult,anim_3d,mid_horizontal,오컬트 × 3D 애니 매체,미드폼 16:9 (3–10분),7.415,173015,False,True,0,False,True,0.82
+511,drama.drama-time_loop.sensory_asmr,drama,drama,time_loop,sensory_asmr,shorts_vertical,타임루프 × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),7.411,173015,False,True,0,False,True,0.7
+512,ad.ad-app_service.reaction_frame,ad,ad,app_service,reaction_frame,shorts_vertical,앱·서비스 광고 × 리액션 프레임 삽입,쇼츠·릴스 9:16 (≤60초),7.407,122580,False,True,0,False,False,0.88
+513,long.long-countdown.comedic_escalate,long,long,countdown,comedic_escalate,shorts_vertical,순위·TOP N × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.407,157466,True,True,0,False,False,0.84
+514,drama.drama-makeover.comedic_escalate,drama,drama,makeover,comedic_escalate,shorts_vertical,외모 역변 반전 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.403,173015,False,True,0,False,True,0.81
+515,drama.drama-occult.comedic_escalate,drama,drama,occult,comedic_escalate,shorts_vertical,오컬트 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.403,173015,False,True,0,False,True,0.81
+516,drama.drama-palace_intrigue.comedic_escalate,drama,drama,palace_intrigue,comedic_escalate,shorts_vertical,궁중 암투 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.403,173015,False,True,0,False,True,0.81
+517,ad.ad-local_business.comedic_escalate,ad,ad,local_business,comedic_escalate,shorts_vertical,동네 가게·소상공인 광고 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.403,122580,False,True,0,False,False,0.91
+518,drama.drama-office_romance.webtoon_motion,drama,drama,office_romance,webtoon_motion,shorts_vertical,사내 연애 × 웹툰·모션코믹 매체,쇼츠·릴스 9:16 (≤60초),7.401,173015,False,True,0,False,True,0.83
+519,drama.drama-regression.anim_3d,drama,drama,regression,anim_3d,mid_horizontal,회귀물 × 3D 애니 매체,미드폼 16:9 (3–10분),7.4,173015,False,True,0,False,True,0.81
+520,long.long-countdown.reaction_frame,long,long,countdown,reaction_frame,shorts_vertical,순위·TOP N × 리액션 프레임 삽입,쇼츠·릴스 9:16 (≤60초),7.396,157466,True,True,0,False,False,0.8
+521,drama.drama-divorce_regret.animation_2d,drama,drama,divorce_regret,animation_2d,mid_horizontal,이혼 후회물 × 2D 애니 매체,미드폼 16:9 (3–10분),7.395,173015,False,False,0,False,True,0.89
+522,drama.drama-detective.pov_first_person,drama,drama,detective,pov_first_person,shorts_vertical,탐정 추리 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.395,87105,True,True,0,False,True,0.94
+523,ad.ad-public_campaign.interview_led,ad,ad,public_campaign,interview_led,long_horizontal,공익·캠페인 광고 × 인터뷰 중심 구성,롱폼 16:9 (10분+),7.391,122580,False,True,0,False,False,0.93
+524,drama.drama-ceo_romance.compilation,drama,drama,ceo_romance,compilation,long_horizontal,재벌·대표님 로맨스 × 몰아보기·합본,롱폼 16:9 (10분+),7.39,118225,True,True,123880,False,True,0.78
+525,drama.drama-school_bully.webtoon_motion,drama,drama,school_bully,webtoon_motion,shorts_vertical,학폭 복수 × 웹툰·모션코믹 매체,쇼츠·릴스 9:16 (≤60초),7.386,173015,False,True,0,False,True,0.82
+526,drama.drama-death_game.anim_3d,drama,drama,death_game,anim_3d,mid_horizontal,데스게임 × 3D 애니 매체,미드폼 16:9 (3–10분),7.385,173015,False,True,0,False,True,0.8
+527,drama.drama-makeover.anim_3d,drama,drama,makeover,anim_3d,mid_horizontal,외모 역변 반전 × 3D 애니 매체,미드폼 16:9 (3–10분),7.385,173015,False,True,0,False,True,0.8
+528,ad.ad-local_business.interview_led,ad,ad,local_business,interview_led,long_horizontal,동네 가게·소상공인 광고 × 인터뷰 중심 구성,롱폼 16:9 (10분+),7.376,122580,False,True,0,False,False,0.92
+529,drama.drama-death_game.comedic_escalate,drama,drama,death_game,comedic_escalate,shorts_vertical,데스게임 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.373,173015,False,True,0,False,True,0.79
+530,long.long-countdown.archival_recon,long,long,countdown,archival_recon,long_horizontal,순위·TOP N × 자료화면+재연,롱폼 16:9 (10분+),7.372,157466,True,False,0,False,False,0.85
+531,long.long-countdown.map_data_anim,long,long,countdown,map_data_anim,mid_horizontal,순위·TOP N × 지도·데이터 애니메이션,미드폼 16:9 (3–10분),7.372,157466,True,False,0,False,False,0.85
+532,ad.ad-local_business.reaction_frame,ad,ad,local_business,reaction_frame,shorts_vertical,동네 가게·소상공인 광고 × 리액션 프레임 삽입,쇼츠·릴스 9:16 (≤60초),7.362,122580,False,True,0,False,False,0.85
+533,ad.ad-app_service.sensory_asmr,ad,ad,app_service,sensory_asmr,shorts_vertical,앱·서비스 광고 × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),7.351,122580,False,True,0,False,False,0.76
+534,drama.drama-found_footage.timeline_invest,drama,drama,found_footage,timeline_invest,long_horizontal,파운드 푸티지 공포 × 타임라인 추적 수사 구성,롱폼 16:9 (10분+),7.35,173015,False,False,0,False,True,0.86
+535,long.long-countdown.compilation,long,long,countdown,compilation,long_horizontal,순위·TOP N × 몰아보기·합본,롱폼 16:9 (10분+),7.344,157466,True,True,0,False,False,0.8
+536,ad.ad-public_campaign.comedic_escalate,ad,ad,public_campaign,comedic_escalate,shorts_vertical,공익·캠페인 광고 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.343,122580,False,True,0,False,False,0.87
+537,ad.ad-public_campaign.sensory_asmr,ad,ad,public_campaign,sensory_asmr,shorts_vertical,공익·캠페인 광고 × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),7.336,122580,False,True,0,False,False,0.75
+538,drama.drama-school_bully.cold_open,drama,drama,school_bully,cold_open,mid_horizontal,학폭 복수 × 결말 먼저 콜드오픈,미드폼 16:9 (3–10분),7.335,173015,False,False,0,False,True,0.85
+539,drama.drama-body_swap.pov_first_person,drama,drama,body_swap,pov_first_person,shorts_vertical,영혼 체인지 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.333,173015,False,True,0,False,True,0.7
+540,drama.drama-ceo_romance.pov_first_person,drama,drama,ceo_romance,pov_first_person,shorts_vertical,재벌·대표님 로맨스 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.333,118225,True,True,0,False,True,0.81
+541,ad.ad-anti_ad.performance_cut,ad,ad,anti_ad,performance_cut,shorts_vertical,반광고 날것 광고 × 퍼포먼스 컷 리듬 편집,쇼츠·릴스 9:16 (≤60초),7.324,122580,False,True,0,False,True,0.61
+542,long.long-countdown.anim_3d,long,long,countdown,anim_3d,mid_horizontal,순위·TOP N × 3D 애니 매체,미드폼 16:9 (3–10분),7.299,157466,True,True,0,False,False,0.77
+543,long.long-how_to.pov_first_person,long,long,how_to,pov_first_person,shorts_vertical,하우투·튜토리얼 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.288,70536,True,True,0,False,False,0.93
+544,ad.ad-tech_launch.pov_first_person,ad,ad,tech_launch,pov_first_person,shorts_vertical,테크 제품 런칭 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.253,74667,True,True,0,False,False,0.89
+545,drama.drama-body_swap.anim_3d,drama,drama,body_swap,anim_3d,mid_horizontal,영혼 체인지 × 3D 애니 매체,미드폼 16:9 (3–10분),7.25,173015,False,True,0,False,True,0.71
+546,ad.ad-anti_ad.pov_first_person,ad,ad,anti_ad,pov_first_person,shorts_vertical,반광고 날것 광고 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.244,122580,False,True,0,False,True,0.74
+547,drama.drama-body_swap.webtoon_motion,drama,drama,body_swap,webtoon_motion,shorts_vertical,영혼 체인지 × 웹툰·모션코믹 매체,쇼츠·릴스 9:16 (≤60초),7.236,173015,False,True,0,False,True,0.72
+548,long.long-vlog.pov_first_person,long,long,vlog,pov_first_person,shorts_vertical,브이로그 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.23,78534,True,True,0,False,True,0.86
+549,long.long-vlog.compilation,long,long,vlog,compilation,long_horizontal,브이로그 × 몰아보기·합본,롱폼 16:9 (10분+),7.222,78534,True,True,0,False,True,0.92
+550,drama.drama-ceo_romance.comedic_escalate,drama,drama,ceo_romance,comedic_escalate,shorts_vertical,재벌·대표님 로맨스 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.222,118225,True,True,0,False,True,0.8
+551,drama.drama-detective.comedic_escalate,drama,drama,detective,comedic_escalate,shorts_vertical,탐정 추리 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.21,87105,True,True,0,False,True,0.88
+552,long.long-vlog.reaction_frame,long,long,vlog,reaction_frame,shorts_vertical,브이로그 × 리액션 프레임 삽입,쇼츠·릴스 9:16 (≤60초),7.199,78534,True,True,0,False,True,0.87
+553,long.long-vlog.comedic_escalate,long,long,vlog,comedic_escalate,shorts_vertical,브이로그 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.195,78534,True,True,0,False,True,0.9
+554,drama.drama-detective.webtoon_motion,drama,drama,detective,webtoon_motion,shorts_vertical,탐정 추리 × 웹툰·모션코믹 매체,쇼츠·릴스 9:16 (≤60초),7.193,87105,True,True,0,False,True,0.89
+555,long.long-vlog.before_after,long,long,vlog,before_after,shorts_vertical,브이로그 × 비포·애프터 대비,쇼츠·릴스 9:16 (≤60초),7.19,78534,True,False,0,False,True,0.93
+556,ad.ad-tech_launch.anim_3d,ad,ad,tech_launch,anim_3d,shorts_vertical,테크 제품 런칭 × 3D 애니 매체,쇼츠·릴스 9:16 (≤60초),7.185,74667,True,True,0,False,False,0.91
+557,long.long-vlog.problem_solution,long,long,vlog,problem_solution,shorts_vertical,브이로그 × 문제→해결,쇼츠·릴스 9:16 (≤60초),7.175,78534,True,False,0,False,True,0.92
+558,long.long-how_to.before_after,long,long,how_to,before_after,shorts_vertical,하우투·튜토리얼 × 비포·애프터 대비,쇼츠·릴스 9:16 (≤60초),7.173,70536,True,False,0,False,False,0.95
+559,ad.ad-tech_launch.reaction_frame,ad,ad,tech_launch,reaction_frame,shorts_vertical,테크 제품 런칭 × 리액션 프레임 삽입,쇼츠·릴스 9:16 (≤60초),7.147,74667,True,True,0,False,False,0.85
+560,long.long-how_to.reaction_frame,long,long,how_to,reaction_frame,shorts_vertical,하우투·튜토리얼 × 리액션 프레임 삽입,쇼츠·릴스 9:16 (≤60초),7.137,70536,True,True,0,False,False,0.86
+561,ad.ad-tech_launch.comedic_escalate,ad,ad,tech_launch,comedic_escalate,shorts_vertical,테크 제품 런칭 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.113,74667,True,True,0,False,False,0.86
+562,ad.ad-anti_ad.comedic_escalate,ad,ad,anti_ad,comedic_escalate,shorts_vertical,반광고 날것 광고 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),7.103,122580,False,True,0,False,True,0.71
+563,ad.ad-fashion.pov_first_person,ad,ad,fashion,pov_first_person,shorts_vertical,패션 필름 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.099,50550,True,True,0,False,False,0.9
+564,ad.ad-tech_launch.sensory_asmr,ad,ad,tech_launch,sensory_asmr,shorts_vertical,테크 제품 런칭 × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),7.091,74667,True,True,0,False,False,0.73
+565,ad.ad-fashion.cinematic_grade,ad,ad,fashion,cinematic_grade,shorts_vertical,패션 필름 × 시네마틱 아나모픽 룩,쇼츠·릴스 9:16 (≤60초),7.051,50550,True,True,88421,False,False,0.92
+566,ad.ad-anti_ad.reaction_frame,ad,ad,anti_ad,reaction_frame,shorts_vertical,반광고 날것 광고 × 리액션 프레임 삽입,쇼츠·릴스 9:16 (≤60초),7.032,122580,False,True,0,False,True,0.63
+567,ad.ad-game_trailer.pov_first_person,ad,ad,game_trailer,pov_first_person,shorts_vertical,게임 트레일러 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.032,40464,True,True,0,False,True,0.92
+568,drama.drama-family_healing.pov_first_person,drama,drama,family_healing,pov_first_person,shorts_vertical,가족·힐링 드라마 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),7.028,46034,True,True,0,False,True,0.88
+569,ad.ad-fashion.sensory_asmr,ad,ad,fashion,sensory_asmr,shorts_vertical,패션 필름 × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),6.997,50550,True,True,0,False,False,0.78
+570,long.long-video_essay.pov_first_person,long,long,video_essay,pov_first_person,shorts_vertical,비디오 에세이 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),6.976,36769,True,True,0,False,True,0.91
+571,mv.mv-ai_mv.pov_first_person,mv,mv,ai_mv,pov_first_person,shorts_vertical,AI 생성 MV × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),6.942,49744,True,True,0,False,False,0.8
+572,ad.ad-fashion.comedic_escalate,ad,ad,fashion,comedic_escalate,shorts_vertical,패션 필름 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),6.913,50550,True,True,0,False,False,0.84
+573,ad.ad-anti_ad.interview_led,ad,ad,anti_ad,interview_led,long_horizontal,반광고 날것 광고 × 인터뷰 중심 구성,롱폼 16:9 (10분+),6.896,122580,False,True,0,False,True,0.6
+574,ad.ad-anti_ad.found_cctv,ad,ad,anti_ad,found_cctv,shorts_vertical,반광고 날것 광고 × CCTV·블랙박스·바디캠 화면,쇼츠·릴스 9:16 (≤60초),6.885,122580,False,False,0,False,True,0.68
+575,ad.ad-game_trailer.comedic_escalate,ad,ad,game_trailer,comedic_escalate,shorts_vertical,게임 트레일러 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),6.877,40464,True,True,0,False,True,0.88
+576,mv.mv-ai_mv.ink_storybook,mv,mv,ai_mv,ink_storybook,shorts_vertical,AI 생성 MV × 수묵·그림동화 화풍,쇼츠·릴스 9:16 (≤60초),6.876,49744,True,False,0,False,False,0.83
+577,ad.ad-game_trailer.anim_3d,ad,ad,game_trailer,anim_3d,shorts_vertical,게임 트레일러 × 3D 애니 매체,쇼츠·릴스 9:16 (≤60초),6.874,40464,True,True,0,False,True,0.88
+578,mv.mv-ai_mv.lyric_typo,mv,mv,ai_mv,lyric_typo,shorts_vertical,AI 생성 MV × 가사 키네틱 타이포,쇼츠·릴스 9:16 (≤60초),6.861,49744,True,False,0,False,False,0.82
+579,ad.ad-fashion.one_take,ad,ad,fashion,one_take,shorts_vertical,패션 필름 × 원테이크 롱테이크,쇼츠·릴스 9:16 (≤60초),6.86,50550,True,False,0,False,False,0.92
+580,long.long-video_essay.archival_recon,long,long,video_essay,archival_recon,long_horizontal,비디오 에세이 × 자료화면+재연,롱폼 16:9 (10분+),6.86,36769,True,False,0,False,True,0.93
+581,mv.mv-ai_mv.split_screen,mv,mv,ai_mv,split_screen,shorts_vertical,AI 생성 MV × 분할 화면 대비,쇼츠·릴스 9:16 (≤60초),6.846,49744,True,False,0,False,False,0.81
+582,ad.ad-fashion.silent_no_dialog,ad,ad,fashion,silent_no_dialog,shorts_vertical,패션 필름 × 대사 없는 무성 연출,쇼츠·릴스 9:16 (≤60초),6.845,50550,True,False,0,False,False,0.91
+583,mv.mv-ai_mv.concept_world,mv,mv,ai_mv,concept_world,mid_horizontal,AI 생성 MV × 콘셉트 세계관 비주얼,미드폼 16:9 (3–10분),6.831,49744,True,False,0,False,False,0.8
+584,long.long-video_essay.split_screen,long,long,video_essay,split_screen,shorts_vertical,비디오 에세이 × 분할 화면 대비,쇼츠·릴스 9:16 (≤60초),6.83,36769,True,False,0,False,True,0.91
+585,ad.ad-game_trailer.ai_morph,ad,ad,game_trailer,ai_morph,shorts_vertical,게임 트레일러 × AI 모핑 전환,쇼츠·릴스 9:16 (≤60초),6.825,40464,True,True,54628,False,True,0.85
+586,mv.mv-ai_mv.sensory_asmr,mv,mv,ai_mv,sensory_asmr,shorts_vertical,AI 생성 MV × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),6.825,49744,True,True,0,False,False,0.67
+587,drama.drama-family_healing.before_after,drama,drama,family_healing,before_after,shorts_vertical,가족·힐링 드라마 × 비포·애프터 대비,쇼츠·릴스 9:16 (≤60초),6.82,46034,True,False,0,False,True,0.89
+588,drama.drama-family_healing.compilation,drama,drama,family_healing,compilation,long_horizontal,가족·힐링 드라마 × 몰아보기·합본,롱폼 16:9 (10분+),6.78,46034,True,True,0,False,True,0.78
+589,ad.ad-brand_film.pov_first_person,ad,ad,brand_film,pov_first_person,shorts_vertical,브랜드 필름 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),6.753,22039,True,True,0,False,True,0.91
+590,ad.ad-game_trailer.cinematic_grade,ad,ad,game_trailer,cinematic_grade,shorts_vertical,게임 트레일러 × 시네마틱 아나모픽 룩,쇼츠·릴스 9:16 (≤60초),6.724,40464,True,True,0,False,True,0.9
+591,ad.ad-game_trailer.reaction_frame,ad,ad,game_trailer,reaction_frame,shorts_vertical,게임 트레일러 × 리액션 프레임 삽입,쇼츠·릴스 9:16 (≤60초),6.716,40464,True,True,0,False,True,0.74
+592,ad.ad-brand_film.anim_3d,ad,ad,brand_film,anim_3d,shorts_vertical,브랜드 필름 × 3D 애니 매체,쇼츠·릴스 9:16 (≤60초),6.64,22039,True,True,0,False,True,0.9
+593,ad.ad-brand_film.interview_led,ad,ad,brand_film,interview_led,long_horizontal,브랜드 필름 × 인터뷰 중심 구성,롱폼 16:9 (10분+),6.631,22039,True,True,0,False,True,0.92
+594,ad.ad-perfume_beauty.sensory_asmr,ad,ad,perfume_beauty,sensory_asmr,shorts_vertical,향수·뷰티 광고 × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),6.63,17063,True,True,0,False,False,0.85
+595,ad.ad-perfume_beauty.pov_first_person,ad,ad,perfume_beauty,pov_first_person,shorts_vertical,향수·뷰티 광고 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),6.627,17063,True,True,0,False,False,0.9
+596,ad.ad-brand_film.sensory_asmr,ad,ad,brand_film,sensory_asmr,shorts_vertical,브랜드 필름 × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),6.591,22039,True,True,0,False,True,0.75
+597,ad.ad-brand_film.comedic_escalate,ad,ad,brand_film,comedic_escalate,shorts_vertical,브랜드 필름 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),6.568,22039,True,True,0,False,True,0.85
+598,ad.ad-perfume_beauty.cinematic_grade,ad,ad,perfume_beauty,cinematic_grade,shorts_vertical,향수·뷰티 광고 × 시네마틱 아나모픽 룩,쇼츠·릴스 9:16 (≤60초),6.564,17063,True,True,79191,False,False,0.91
+599,ad.ad-brand_film.problem_solution,ad,ad,brand_film,problem_solution,shorts_vertical,브랜드 필름 × 문제→해결,쇼츠·릴스 9:16 (≤60초),6.53,22039,True,False,0,False,True,0.94
+600,ad.ad-perfume_beauty.reaction_frame,ad,ad,perfume_beauty,reaction_frame,shorts_vertical,향수·뷰티 광고 × 리액션 프레임 삽입,쇼츠·릴스 9:16 (≤60초),6.491,17063,True,True,0,False,False,0.84
+601,ad.ad-perfume_beauty.anim_3d,ad,ad,perfume_beauty,anim_3d,shorts_vertical,향수·뷰티 광고 × 3D 애니 매체,쇼츠·릴스 9:16 (≤60초),6.484,17063,True,True,0,False,False,0.87
+602,ad.ad-perfume_beauty.comedic_escalate,ad,ad,perfume_beauty,comedic_escalate,shorts_vertical,향수·뷰티 광고 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),6.442,17063,True,True,0,False,False,0.84
+603,doc.doc-investigative.archival_recon,doc,doc,investigative,archival_recon,long_horizontal,탐사·고발 다큐 × 자료화면+재연,롱폼 16:9 (10분+),6.212,7186,True,False,0,False,False,0.94
+604,doc.doc-investigative.map_data_anim,doc,doc,investigative,map_data_anim,mid_horizontal,탐사·고발 다큐 × 지도·데이터 애니메이션,미드폼 16:9 (3–10분),6.182,7186,True,False,0,False,False,0.92
+605,doc.doc-investigative.narration_stills,doc,doc,investigative,narration_stills,shorts_vertical,탐사·고발 다큐 × 내레이션+스틸 모션,쇼츠·릴스 9:16 (≤60초),6.167,7186,True,False,0,False,False,0.91
+606,drama.drama-noir.pov_first_person,drama,drama,noir,pov_first_person,shorts_vertical,누아르 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),5.856,2992,True,True,0,False,True,0.89
+607,drama.drama-noir.anim_3d,drama,drama,noir,anim_3d,mid_horizontal,누아르 × 3D 애니 매체,미드폼 16:9 (3–10분),5.698,2992,True,True,0,False,True,0.85
+608,drama.drama-noir.timeline_invest,drama,drama,noir,timeline_invest,long_horizontal,누아르 × 타임라인 추적 수사 구성,롱폼 16:9 (10분+),5.632,2992,True,False,0,False,True,0.89
+609,ad.ad-ugc_creator.pov_first_person,ad,ad,ugc_creator,pov_first_person,shorts_vertical,UGC·크리에이터형 광고 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),5.534,1241,True,True,0,False,False,0.93
+610,mv.mv-lyric.pov_first_person,mv,mv,lyric,pov_first_person,shorts_vertical,리릭 비디오 × 1인칭 POV,쇼츠·릴스 9:16 (≤60초),5.491,1336,True,True,0,False,False,0.88
+611,mv.mv-lyric.lyric_typo,mv,mv,lyric,lyric_typo,shorts_vertical,리릭 비디오 × 가사 키네틱 타이포,쇼츠·릴스 9:16 (≤60초),5.44,1336,True,False,0,False,False,0.92
+612,ad.ad-ugc_creator.sensory_asmr,ad,ad,ugc_creator,sensory_asmr,shorts_vertical,UGC·크리에이터형 광고 × 감각 ASMR 사운드 중심,쇼츠·릴스 9:16 (≤60초),5.432,1241,True,True,0,False,False,0.81
+613,ad.ad-ugc_creator.reaction_frame,ad,ad,ugc_creator,reaction_frame,shorts_vertical,UGC·크리에이터형 광고 × 리액션 프레임 삽입,쇼츠·릴스 9:16 (≤60초),5.413,1241,True,True,0,False,False,0.88
+614,ad.ad-ugc_creator.comedic_escalate,ad,ad,ugc_creator,comedic_escalate,shorts_vertical,UGC·크리에이터형 광고 × 코믹 과장 에스컬레이션,쇼츠·릴스 9:16 (≤60초),5.409,1241,True,True,0,False,False,0.91
+615,mv.mv-lyric.split_screen,mv,mv,lyric,split_screen,shorts_vertical,리릭 비디오 × 분할 화면 대비,쇼츠·릴스 9:16 (≤60초),5.395,1336,True,False,0,False,False,0.89
+616,mv.mv-lyric.anim_3d,mv,mv,lyric,anim_3d,mid_horizontal,리릭 비디오 × 3D 애니 매체,미드폼 16:9 (3–10분),5.393,1336,True,True,0,False,False,0.88
+617,mv.mv-lyric.animation_2d,mv,mv,lyric,animation_2d,mid_horizontal,리릭 비디오 × 2D 애니 매체,미드폼 16:9 (3–10분),5.38,1336,True,False,0,False,False,0.88
+618,mv.mv-lyric.concept_world,mv,mv,lyric,concept_world,mid_horizontal,리릭 비디오 × 콘셉트 세계관 비주얼,미드폼 16:9 (3–10분),5.365,1336,True,False,0,False,False,0.87
+619,ad.ad-ugc_creator.before_after,ad,ad,ugc_creator,before_after,shorts_vertical,UGC·크리에이터형 광고 × 비포·애프터 대비,쇼츠·릴스 9:16 (≤60초),5.28,1241,True,False,0,False,False,0.94
+620,ad.ad-ugc_creator.problem_solution,ad,ad,ugc_creator,problem_solution,shorts_vertical,UGC·크리에이터형 광고 × 문제→해결,쇼츠·릴스 9:16 (≤60초),5.28,1241,True,False,0,False,False,0.94

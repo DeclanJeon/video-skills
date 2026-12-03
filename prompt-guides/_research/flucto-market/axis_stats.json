@@ -1,0 +1,847 @@
+{
+"culture_style.jp_drama": {
+"n": 1,
+"med": 209329,
+"p75": 0
+},
+"len.long>10m": {
+"n": 2037,
+"med": 317660,
+"p75": 1199766
+},
+"cat.doc": {
+"n": 571,
+"med": 449708,
+"p75": 1320523
+},
+"doc_type.nature": {
+"n": 38,
+"med": 504794,
+"p75": 956236
+},
+"format.short_doc": {
+"n": 226,
+"med": 424006,
+"p75": 1212195
+},
+"device.ai": {
+"n": 726,
+"med": 94428,
+"p75": 380839
+},
+"device.compilation": {
+"n": 282,
+"med": 518017,
+"p75": 1621248
+},
+"device.recap": {
+"n": 181,
+"med": 453146,
+"p75": 1407755
+},
+"doc_type.investigative": {
+"n": 30,
+"med": 7186,
+"p75": 244885
+},
+"episode_structure.compilation": {
+"n": 208,
+"med": 453146,
+"p75": 1410830
+},
+"doc_type.mystery": {
+"n": 115,
+"med": 358212,
+"p75": 1257476
+},
+"doc_type.science": {
+"n": 85,
+"med": 742260,
+"p75": 2538641
+},
+"genre.mystery": {
+"n": 104,
+"med": 173914,
+"p75": 980069
+},
+"episode_structure.serial_episode": {
+"n": 74,
+"med": 92692,
+"p75": 484305
+},
+"doc_type.human": {
+"n": 50,
+"med": 399080,
+"p75": 2152585
+},
+"device.cinematic": {
+"n": 195,
+"med": 114213,
+"p75": 513322
+},
+"device.how_to": {
+"n": 220,
+"med": 70536,
+"p75": 236386
+},
+"subgenre.healing": {
+"n": 9,
+"med": 180072,
+"p75": 723336
+},
+"subgenre.survival": {
+"n": 3,
+"med": 679168,
+"p75": 0
+},
+"genre.horror": {
+"n": 217,
+"med": 374899,
+"p75": 1104841
+},
+"format.short_film": {
+"n": 441,
+"med": 171786,
+"p75": 752821
+},
+"len.mid<=10m": {
+"n": 1198,
+"med": 210267,
+"p75": 1808545
+},
+"cat.drama": {
+"n": 875,
+"med": 173015,
+"p75": 795405
+},
+"doc_type.history": {
+"n": 153,
+"med": 638590,
+"p75": 1567170
+},
+"genre.thriller": {
+"n": 63,
+"med": 98665,
+"p75": 507871
+},
+"genre.sf": {
+"n": 239,
+"med": 179816,
+"p75": 934267
+},
+"subgenre.psychological_thriller": {
+"n": 3,
+"med": 97359,
+"p75": 0
+},
+"format.trailer_teaser": {
+"n": 15,
+"med": 40464,
+"p75": 541362
+},
+"genre.comedy": {
+"n": 53,
+"med": 330719,
+"p75": 1335556
+},
+"subgenre.romcom": {
+"n": 9,
+"med": 778981,
+"p75": 4004427
+},
+"device.twist": {
+"n": 50,
+"med": 108597,
+"p75": 896207
+},
+"doc_type.true_crime": {
+"n": 131,
+"med": 684795,
+"p75": 1410830
+},
+"device.vertical": {
+"n": 164,
+"med": 65457,
+"p75": 538733
+},
+"platform.youtube_shorts": {
+"n": 161,
+"med": 65869,
+"p75": 530189
+},
+"device.countdown": {
+"n": 34,
+"med": 157466,
+"p75": 1651192
+},
+"format.feature_film": {
+"n": 9,
+"med": 589216,
+"p75": 2487517
+},
+"genre.action": {
+"n": 71,
+"med": 680610,
+"p75": 2204023
+},
+"subgenre.revenge_betrayal": {
+"n": 50,
+"med": 450094,
+"p75": 2196858
+},
+"cat.long": {
+"n": 713,
+"med": 314970,
+"p75": 1341225
+},
+"subgenre.disaster": {
+"n": 2,
+"med": 674808,
+"p75": 0
+},
+"subgenre.noir_neo_noir": {
+"n": 72,
+"med": 2992,
+"p75": 138541
+},
+"genre.crime": {
+"n": 69,
+"med": 572849,
+"p75": 1346187
+},
+"story_nature.cider": {
+"n": 63,
+"med": 437667,
+"p75": 1474778
+},
+"subgenre.ceo_romance": {
+"n": 39,
+"med": 118225,
+"p75": 474987
+},
+"device.storytime": {
+"n": 78,
+"med": 231993,
+"p75": 1011344
+},
+"subgenre.gangster_mafia": {
+"n": 6,
+"med": 2107410,
+"p75": 4175117
+},
+"culture_style.us_tv_drama": {
+"n": 2,
+"med": 850769,
+"p75": 0
+},
+"doc_type.economy": {
+"n": 48,
+"med": 217159,
+"p75": 1139572
+},
+"device.asmr": {
+"n": 92,
+"med": 1748264,
+"p75": 7168293
+},
+"device.mukbang": {
+"n": 25,
+"med": 1604608,
+"p75": 7004112
+},
+"format.vlog": {
+"n": 67,
+"med": 78534,
+"p75": 747807
+},
+"subgenre.spy": {
+"n": 1,
+"med": 7353538,
+"p75": 0
+},
+"device.challenge": {
+"n": 25,
+"med": 1427394,
+"p75": 7396544
+},
+"ad_type.fashion": {
+"n": 106,
+"med": 50550,
+"p75": 763718
+},
+"len.short<=90s": {
+"n": 577,
+"med": 165645,
+"p75": 1892039
+},
+"cat.ad": {
+"n": 658,
+"med": 122580,
+"p75": 1274331
+},
+"ad_type.perfume_beauty": {
+"n": 75,
+"med": 17063,
+"p75": 283344
+},
+"format.cf": {
+"n": 287,
+"med": 66153,
+"p75": 678654
+},
+"genre.adventure": {
+"n": 7,
+"med": 78250,
+"p75": 1330293
+},
+"subgenre.suspense": {
+"n": 9,
+"med": 94271,
+"p75": 747240
+},
+"subgenre.detective": {
+"n": 11,
+"med": 87105,
+"p75": 217602
+},
+"culture_style.kr_makjang": {
+"n": 6,
+"med": 619075,
+"p75": 1041917
+},
+"medium_family.comic": {
+"n": 10,
+"med": 364181,
+"p75": 1470006
+},
+"subgenre.police_procedural": {
+"n": 1,
+"med": 30732,
+"p75": 0
+},
+"genre.legal": {
+"n": 1,
+"med": 68780,
+"p75": 0
+},
+"format.music_video": {
+"n": 242,
+"med": 205458,
+"p75": 1858644
+},
+"mv_type.kpop": {
+"n": 115,
+"med": 2529149,
+"p75": 13764990
+},
+"cat.mv": {
+"n": 423,
+"med": 410965,
+"p75": 8568372
+},
+"mv_type.lyric": {
+"n": 56,
+"med": 1336,
+"p75": 103881
+},
+"mv_type.live_session": {
+"n": 35,
+"med": 2754226,
+"p75": 20855774
+},
+"mv_type.performance": {
+"n": 59,
+"med": 7960124,
+"p75": 18613073
+},
+"ad_type.auto": {
+"n": 77,
+"med": 227928,
+"p75": 1180151
+},
+"ad_type.ai_ad": {
+"n": 35,
+"med": 17577,
+"p75": 114904
+},
+"device.animation": {
+"n": 122,
+"med": 414032,
+"p75": 1283647
+},
+"medium_family.anim_3d": {
+"n": 15,
+"med": 454436,
+"p75": 1397372
+},
+"format.brand_film": {
+"n": 58,
+"med": 22039,
+"p75": 768181
+},
+"era.joseon": {
+"n": 12,
+"med": 538838,
+"p75": 1307129
+},
+"era.ancient_china": {
+"n": 3,
+"med": 651137,
+"p75": 0
+},
+"format.short_drama": {
+"n": 29,
+"med": 62576,
+"p75": 255172
+},
+"platform.youtube_longform": {
+"n": 25,
+"med": 2330,
+"p75": 14696
+},
+"subgenre.fairy_tale": {
+"n": 20,
+"med": 34251,
+"p75": 219894
+},
+"genre.romance": {
+"n": 48,
+"med": 203738,
+"p75": 469813
+},
+"subgenre.historical_biography": {
+"n": 4,
+"med": 13080,
+"p75": 303160
+},
+"mv_type.ai_mv": {
+"n": 43,
+"med": 49744,
+"p75": 336555
+},
+"mv_type.story_mv": {
+"n": 86,
+"med": 347429,
+"p75": 932226
+},
+"device.reaction": {
+"n": 57,
+"med": 676426,
+"p75": 1725520
+},
+"subgenre.cyberpunk": {
+"n": 2,
+"med": 635752,
+"p75": 0
+},
+"genre.fantasy": {
+"n": 33,
+"med": 163470,
+"p75": 412901
+},
+"genre.family": {
+"n": 21,
+"med": 46034,
+"p75": 774922
+},
+"subgenre.crush": {
+"n": 11,
+"med": 338243,
+"p75": 493598
+},
+"romance_concept.contract_marriage": {
+"n": 7,
+"med": 51115,
+"p75": 493598
+},
+"format.ai_drama_series": {
+"n": 28,
+"med": 80162,
+"p75": 217353
+},
+"subgenre.rebirth_revenge": {
+"n": 9,
+"med": 28571,
+"p75": 77165
+},
+"romance_concept.timeslip_romance": {
+"n": 5,
+"med": 16144,
+"p75": 477148
+},
+"subgenre.dungeon": {
+"n": 2,
+"med": 1949054,
+"p75": 0
+},
+"subgenre.medical_genius": {
+"n": 2,
+"med": 28172,
+"p75": 0
+},
+"subgenre.first_love": {
+"n": 10,
+"med": 323544,
+"p75": 729488
+},
+"romance_concept.romance_fantasy": {
+"n": 3,
+"med": 271888,
+"p75": 0
+},
+"subgenre.villainess": {
+"n": 3,
+"med": 271888,
+"p75": 0
+},
+"culture_style.k_drama": {
+"n": 18,
+"med": 528172,
+"p75": 1591920
+},
+"genre.medical": {
+"n": 2,
+"med": 237036,
+"p75": 0
+},
+"subgenre.murim": {
+"n": 4,
+"med": 349562,
+"p75": 810931
+},
+"romance_concept.obsession_romance": {
+"n": 6,
+"med": 434694,
+"p75": 1165508
+},
+"subgenre.transmigration": {
+"n": 2,
+"med": 611747,
+"p75": 0
+},
+"subgenre.gothic": {
+"n": 2,
+"med": 18644,
+"p75": 0
+},
+"device.pov": {
+"n": 10,
+"med": 962951,
+"p75": 4768606
+},
+"genre.psychological": {
+"n": 16,
+"med": 208893,
+"p75": 864319
+},
+"genre.historical": {
+"n": 19,
+"med": 75471,
+"p75": 132979
+},
+"format.micro_drama": {
+"n": 43,
+"med": 23318,
+"p75": 76078
+},
+"subgenre.hidden_identity": {
+"n": 1,
+"med": 8288,
+"p75": 0
+},
+"subgenre.mafia_romance": {
+"n": 3,
+"med": 2445287,
+"p75": 0
+},
+"ad_type.tech": {
+"n": 51,
+"med": 74667,
+"p75": 343480
+},
+"format.explainer": {
+"n": 37,
+"med": 36769,
+"p75": 91624
+},
+"subgenre.urban_legend_horror": {
+"n": 23,
+"med": 1078567,
+"p75": 1756098
+},
+"device.interview": {
+"n": 44,
+"med": 336347,
+"p75": 866107
+},
+"format.interview": {
+"n": 44,
+"med": 336347,
+"p75": 866107
+},
+"ad_type.food_bev": {
+"n": 35,
+"med": 143742,
+"p75": 1615167
+},
+"direction.sound.silent": {
+"n": 4,
+"med": 260986,
+"p75": 464950
+},
+"device.sketch": {
+"n": 30,
+"med": 463212,
+"p75": 2454127
+},
+"format.sketch_comedy": {
+"n": 25,
+"med": 403263,
+"p75": 3098162
+},
+"ad_type.ugc": {
+"n": 12,
+"med": 1241,
+"p75": 2440
+},
+"medium_family.live_action": {
+"n": 4,
+"med": 121788,
+"p75": 1930720
+},
+"subgenre.black_comedy": {
+"n": 1,
+"med": 391,
+"p75": 0
+},
+"subgenre.occult": {
+"n": 1,
+"med": 391,
+"p75": 0
+},
+"platform.tiktok": {
+"n": 49,
+"med": 144604,
+"p75": 486003
+},
+"subgenre.hunter_raid": {
+"n": 2,
+"med": 14211909,
+"p75": 0
+},
+"format.web_drama": {
+"n": 22,
+"med": 338937,
+"p75": 1115139
+},
+"subgenre.campus_romance": {
+"n": 1,
+"med": 203738,
+"p75": 0
+},
+"culture_style.cn_drama": {
+"n": 7,
+"med": 92043,
+"p75": 297368
+},
+"subgenre.kr_isekai": {
+"n": 2,
+"med": 133705,
+"p75": 0
+},
+"device.found_footage": {
+"n": 1,
+"med": 4280770,
+"p75": 0
+},
+"subgenre.true_crime_style": {
+"n": 22,
+"med": 369682,
+"p75": 1299558
+},
+"subgenre.son_in_law_revenge": {
+"n": 1,
+"med": 8667649,
+"p75": 0
+},
+"medium_family.anim_2d": {
+"n": 6,
+"med": 67866,
+"p75": 112807
+},
+"romance_concept.love_triangle": {
+"n": 1,
+"med": 234663,
+"p75": 0
+},
+"anim_style.stylized_family_3d": {
+"n": 1,
+"med": 30142143,
+"p75": 0
+},
+"subgenre.dystopia": {
+"n": 4,
+"med": 242305,
+"p75": 862200
+},
+"device.silent": {
+"n": 3,
+"med": 265188,
+"p75": 0
+},
+"genre.slice_of_life": {
+"n": 1,
+"med": 1664651,
+"p75": 0
+},
+"platform.ig_reels": {
+"n": 26,
+"med": 183164,
+"p75": 608980
+},
+"subgenre.regression": {
+"n": 4,
+"med": 41354,
+"p75": 931178
+},
+"subgenre.secret_heir": {
+"n": 3,
+"med": 840980,
+"p75": 0
+},
+"subgenre.zombie": {
+"n": 3,
+"med": 1587400,
+"p75": 0
+},
+"platform.festival_short": {
+"n": 1,
+"med": 303385,
+"p75": 0
+},
+"subgenre.parallel_world": {
+"n": 1,
+"med": 34,
+"p75": 0
+},
+"ad_type.superbowl": {
+"n": 55,
+"med": 1727813,
+"p75": 3388921
+},
+"len.unknown": {
+"n": 85,
+"med": 28408156,
+"p75": 0
+},
+"genre.musical": {
+"n": 3,
+"med": 35412,
+"p75": 0
+},
+"subgenre.palace_intrigue": {
+"n": 1,
+"med": 31196,
+"p75": 0
+},
+"subgenre.historical_romance": {
+"n": 3,
+"med": 11570,
+"p75": 0
+},
+"subgenre.reunion": {
+"n": 1,
+"med": 38116119,
+"p75": 0
+},
+"genre.satire": {
+"n": 1,
+"med": 493,
+"p75": 0
+},
+"platform.ott_series_style": {
+"n": 1,
+"med": 7258771,
+"p75": 0
+},
+"genre.melodrama": {
+"n": 1,
+"med": 2554867,
+"p75": 0
+},
+"subgenre.noble_house": {
+"n": 1,
+"med": 7781,
+"p75": 0
+},
+"subgenre.time_loop": {
+"n": 1,
+"med": 901280,
+"p75": 0
+},
+"subgenre.hero": {
+"n": 1,
+"med": 83,
+"p75": 0
+},
+"episode_structure.anthology": {
+"n": 2,
+"med": 12733,
+"p75": 0
+},
+"subgenre.breakup": {
+"n": 1,
+"med": 166,
+"p75": 0
+},
+"cat.short": {
+"n": 657,
+"med": 347429,
+"p75": 1565764
+},
+"subgenre.werewolf_alpha": {
+"n": 1,
+"med": 1221716,
+"p75": 0
+},
+"subgenre.apocalypse_survival": {
+"n": 1,
+"med": 389617,
+"p75": 0
+},
+"genre.western": {
+"n": 1,
+"med": 1257053,
+"p75": 0
+},
+"anim_style.hand_painted_pastoral": {
+"n": 1,
+"med": 183925361,
+"p75": 0
+},
+"subgenre.slapstick": {
+"n": 1,
+"med": 156043,
+"p75": 0
+},
+"culture_style.bollywood": {
+"n": 1,
+"med": 90085,
+"p75": 0
+},
+"genre.martial_arts": {
+"n": 1,
+"med": 305877,
+"p75": 0
+},
+"format.miniseries": {
+"n": 1,
+"med": 0,
+"p75": 0
+},
+"format.fan_film": {
+"n": 1,
+"med": 2705538,
+"p75": 0
+}
+}

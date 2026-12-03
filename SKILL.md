@@ -8,6 +8,8 @@ description: "Use when video preproduction, production, postproduction, still-on
 
 ## 접수와 라우팅
 
+사용자가 "어떻게 요청해야 하나"를 물으면 [프롬프트 가이드](prompt-guides/README.md)의 결과 유형별 요청 카드를 안내한다(예시 문장은 `prompt-guides/verify.py`로 라우터와 대조된다).
+
 새 환경이나 첫 실행 시에는 먼저 `python3 scripts/preflight.py --mode core --json` 및 [필수 소프트웨어 사전 점검](references/prerequisites.md)으로 `python3`, `ffmpeg`(`libx264` 포함)/`ffprobe`, `Pillow`, 한글 폰트 및 경로별 필수 도구(`flucto`, `openai-whisper`) 유무를 확인한다. 누락된 도구가 있으면 공식 링크·설치 안내를 제시해 설치를 권유한 뒤 진행한다.
 YouTube 납품용 썸네일(쇼츠 `9:16` / 롱폼 `16:9`) 설계·해상도·안전영역·2MB 용량 규격과 장르별 아키타입·`168×94` 모바일 QA는 [YouTube 썸네일 제작 설계 규격](references/youtube-thumbnail-spec.md) 및 [DES-29](video-preproduction-skills/docs/design/29-thumbnail-corpus-and-archetype-contract.md)을 따른다.
 정보·데이터 해설·다큐·에세이형 롱폼/쇼츠의 30fps 모션그래픽, 증거 B-roll 무가림 인셋, 반-메트로놈 리듬 곡선, 모션↔마이크로 SFX 결합 및 정본 자막 강제정렬 규칙은 [모션그래픽·B-roll 무가림·QA 규칙](references/motion-graphics-and-broll-qa.md) 및 [DES-30](video-preproduction-skills/docs/design/30-rhythm-dual-format-and-motion-sfx-contract.md)을 따른다.

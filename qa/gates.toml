@@ -65,6 +65,13 @@ cmd = ["python3", "qa/gate_checks.py", "check-package", "video-postproduction-sk
 covers = []
 
 [[gate]]
+name = "prompt-cards"
+tier = "quick"
+cwd = "prompt-guides"
+cmd = ["python3", "verify.py", "-q"]
+covers = ["prompt-guides"]
+
+[[gate]]
 name = "md-links"
 tier = "quick"
 cwd = "."

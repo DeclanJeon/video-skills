@@ -1,0 +1,16 @@
+# 데스게임 × 1인칭 POV
+
+`drama.drama-death_game.pov_first_person` · 드라마 · 길이: 쇼츠·릴스 세로 (≤60초) · 대장 No.438
+
+**복붙 문장**
+> {한 줄 소재}로 데스게임 1인칭 시점 숏드라마 유튜브 쇼츠 세로 네이티브 9:16 60초 만들어줘 (기획까지)
+
+**연출 포인트**: 규칙 낭독→참가자 군상→첫 탈락의 충격. 룰의 허점이 반전 장치. 카메라=주인공 눈. 손·시야 가장자리·숨소리로 몰입.
+
+**수요 근거**: 소재 수요 중앙 조회수 약 173,015회 (표본 부족 — 계열 중앙값 대체, 추정). 점수 7.573
+
+**기대 결과**: route `R-LIVE` · `O-PLATFORM:youtube_shorts` · subgenre=death_game, device=pov_first_person
+
+<!-- verify: {"phrases": ["소재로 데스게임 1인칭 시점 숏드라마 유튜브 쇼츠 세로 네이티브 9:16 60초 만들어줘 (기획까지)"], "overlays_include": ["O-PLATFORM:youtube_shorts"], "axes_include": {"subgenre": ["death_game"], "device": ["pov_first_person"]}, "route": "R-LIVE", "id": "drama.drama-death_game.pov_first_person"} -->
+
+<!-- generated-sha: f5b301af0eb7 -->

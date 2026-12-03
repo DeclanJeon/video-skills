@@ -1,0 +1,148 @@
+# 카드 라이브러리 축 정의 (후보 생성용 초안)
+# content: 무엇을 (형식 계열별 소재 유형). tag = analyze.py 수요 태그(없으면 null → 수요 미측정)
+# structure: 어떻게 (연출 구조). fits = 붙을 수 있는 형식 계열. tag = 수요 태그(없으면 null)
+# length: 길이·플랫폼 슬롯
+# router: genre_profile.py 가 이미 인식하는 값이면 true. false = 카드 전에 별칭 추가 필요
+families: [drama, ad, mv, doc, long]
+
+content:
+  drama:
+    revenge_cider:      {ko: 사이다 복수극, tag: subgenre.revenge_betrayal, router: true}
+    urban_legend:       {ko: 괴담·도시전설 공포, tag: subgenre.urban_legend_horror, router: true}
+    romcom:             {ko: 로맨틱 코미디, tag: subgenre.romcom, router: true}
+    first_love:         {ko: 첫사랑 멜로, tag: subgenre.first_love, router: true}
+    crush:              {ko: 짝사랑, tag: subgenre.crush, router: true}
+    ceo_romance:        {ko: 재벌·대표님 로맨스, tag: subgenre.ceo_romance, router: true}
+    hidden_identity:    {ko: 신분 숨김·정체 공개, tag: null, router: true}
+    secret_heir:        {ko: 숨겨진 후계자, tag: null, router: true}
+    divorce_regret:     {ko: 이혼 후회물, tag: null, router: true}
+    school_bully:       {ko: 학폭 복수, tag: null, router: true}
+    makeover:           {ko: 외모 역변 반전, tag: null, router: true}
+    regression:         {ko: 회귀물, tag: null, router: true}
+    time_loop:          {ko: 타임루프, tag: null, router: true}
+    body_swap:          {ko: 영혼 체인지, tag: null, router: true}
+    zombie:             {ko: 좀비 생존, tag: null, router: true}
+    death_game:         {ko: 데스게임, tag: null, router: true}
+    occult:             {ko: 오컬트, tag: null, router: true}
+    psych_horror:       {ko: 심리 공포, tag: genre.psychological, router: true}
+    found_footage:      {ko: 파운드 푸티지 공포, tag: null, router: true}
+    true_crime_drama:   {ko: 실화 범죄 재연, tag: subgenre.true_crime_style, router: true}
+    detective:          {ko: 탐정 추리, tag: subgenre.detective, router: true}
+    heist:              {ko: 하이스트·케이퍼, tag: null, router: true}
+    action:             {ko: 액션, tag: genre.action, router: true}
+    sf_near_future:     {ko: 근미래 SF, tag: genre.sf, router: true}
+    fantasy:            {ko: 판타지, tag: genre.fantasy, router: true}
+    joseon_historical:  {ko: 조선 사극, tag: era.joseon, router: true}
+    palace_intrigue:    {ko: 궁중 암투, tag: null, router: true}
+    office_romance:     {ko: 사내 연애, tag: null, router: true}
+    campus_youth:       {ko: 학원·청춘물, tag: format.web_drama, router: true}
+    workplace_relatable: {ko: 직장인 공감 상황극, tag: format.sketch_comedy, router: true}
+    sketch_comedy:      {ko: 콩트·스킷, tag: format.sketch_comedy, router: true}
+    black_comedy:       {ko: 블랙 코미디, tag: null, router: true}
+    family_healing:     {ko: 가족·힐링 드라마, tag: genre.family, router: true}
+    noir:               {ko: 누아르, tag: subgenre.noir_neo_noir, router: true}
+  ad:
+    perfume_beauty:     {ko: 향수·뷰티 광고, tag: ad_type.perfume_beauty, router: false}
+    auto:               {ko: 자동차 광고, tag: ad_type.auto, router: false}
+    food_bev:           {ko: 식음료 광고, tag: ad_type.food_bev, router: false}
+    tech_launch:        {ko: 테크 제품 런칭, tag: ad_type.tech, router: false}
+    fashion:            {ko: 패션 필름, tag: ad_type.fashion, router: false}
+    comedic_bigspot:    {ko: 슈퍼볼형 코믹 대형 광고, tag: ad_type.superbowl, router: false}
+    ugc_creator:        {ko: UGC·크리에이터형 광고, tag: ad_type.ugc, router: false}
+    anti_ad:            {ko: 반광고 날것 광고, tag: null, router: true}
+    brand_film:         {ko: 브랜드 필름, tag: format.brand_film, router: true}
+    app_service:        {ko: 앱·서비스 광고, tag: null, router: false}
+    local_business:     {ko: 동네 가게·소상공인 광고, tag: null, router: false}
+    public_campaign:    {ko: 공익·캠페인 광고, tag: null, router: false}
+    game_trailer:       {ko: 게임 트레일러, tag: format.trailer_teaser, router: true}
+  mv:
+    performance:        {ko: 퍼포먼스 MV, tag: mv_type.performance, router: false}
+    live_session:       {ko: 라이브 세션, tag: mv_type.live_session, router: false}
+    kpop_concept:       {ko: K-POP 콘셉트 MV, tag: mv_type.kpop, router: false}
+    story_mv:           {ko: 스토리 MV, tag: mv_type.story_mv, router: false}
+    ai_mv:              {ko: AI 생성 MV, tag: mv_type.ai_mv, router: false}
+    lyric:              {ko: 리릭 비디오, tag: mv_type.lyric, router: false}
+    indie_lofi:         {ko: 인디·로파이 무드 MV, tag: null, router: false}
+    visualizer:         {ko: 비주얼라이저·루프 영상, tag: null, router: false}
+  doc:
+    history:            {ko: 역사 다큐, tag: doc_type.history, router: false}
+    true_crime:         {ko: 범죄 다큐, tag: doc_type.true_crime, router: true}
+    science:            {ko: 과학·우주 다큐, tag: doc_type.science, router: false}
+    nature:             {ko: 자연·동물 다큐, tag: doc_type.nature, router: false}
+    human:              {ko: 인물 휴먼 다큐, tag: doc_type.human, router: false}
+    mystery:            {ko: 미스터리·미해결 다큐, tag: doc_type.mystery, router: false}
+    economy:            {ko: 경제·돈 다큐, tag: doc_type.economy, router: false}
+    investigative:      {ko: 탐사·고발 다큐, tag: doc_type.investigative, router: false}
+    culture_history:    {ko: 문화사·브랜드 비하인드, tag: null, router: false}
+  long:
+    movie_recap:        {ko: 영화·드라마 요약, tag: device.recap, router: false}
+    storytime:          {ko: 썰·사연 낭독, tag: device.storytime, router: false}
+    video_essay:        {ko: 비디오 에세이, tag: format.explainer, router: true}
+    reaction:           {ko: 리액션, tag: device.reaction, router: false}
+    countdown:          {ko: 순위·TOP N, tag: device.countdown, router: false}
+    how_to:             {ko: 하우투·튜토리얼, tag: device.how_to, router: false}
+    asmr:               {ko: ASMR, tag: device.asmr, router: false}
+    mukbang:            {ko: 먹방, tag: device.mukbang, router: true}
+    vlog:               {ko: 브이로그, tag: format.vlog, router: true}
+    interview:          {ko: 인터뷰·토크, tag: format.interview, router: true}
+    challenge:          {ko: 챌린지, tag: device.challenge, router: false}
+    animation_story:    {ko: 애니메이션 스토리, tag: device.animation, router: true}
+
+structure:
+  cold_open:        {ko: 결말 먼저 콜드오픈, fits: [drama, doc, long, ad], tag: null}
+  twist_end:        {ko: 마지막 반전, fits: [drama, ad, mv, long], tag: device.twist}
+  pov_first_person: {ko: 1인칭 POV, fits: [drama, ad, mv, long], tag: device.pov}
+  found_cctv:       {ko: CCTV·블랙박스·바디캠 화면, fits: [drama, doc, ad], tag: null}
+  one_take:         {ko: 원테이크 롱테이크, fits: [drama, ad, mv], tag: null}
+  silent_no_dialog: {ko: 대사 없는 무성 연출, fits: [drama, ad, mv], tag: device.silent}
+  narration_stills: {ko: 내레이션+스틸 모션, fits: [drama, doc, long, ad], tag: null}
+  serial_cliff:     {ko: 회차형 클리프행어, fits: [drama, doc, long], tag: episode_structure.serial_episode}
+  compilation:      {ko: 몰아보기·합본, fits: [drama, doc, long, mv], tag: episode_structure.compilation}
+  split_screen:     {ko: 분할 화면 대비, fits: [drama, ad, mv, long], tag: null}
+  before_after:     {ko: 비포·애프터 대비, fits: [ad, long, drama], tag: null}
+  problem_solution: {ko: 문제→해결, fits: [ad, long], tag: null}
+  testimonial:      {ko: 증언·후기형, fits: [ad, doc], tag: null}
+  macro_hero:       {ko: 매크로 제품 히어로샷, fits: [ad, mv], tag: null}
+  sensory_asmr:     {ko: 감각 ASMR 사운드 중심, fits: [ad, mv, long, drama], tag: device.asmr}
+  comedic_escalate: {ko: 코믹 과장 에스컬레이션, fits: [ad, drama, long], tag: device.sketch}
+  mini_drama_wrap:  {ko: 미니 드라마로 포장, fits: [ad, mv, doc], tag: null}
+  performance_cut:  {ko: 퍼포먼스 컷 리듬 편집, fits: [mv, ad], tag: mv_type.performance}
+  choreo_wide:      {ko: 안무 와이드 원샷, fits: [mv], tag: null}
+  lyric_typo:       {ko: 가사 키네틱 타이포, fits: [mv, ad], tag: null}
+  concept_world:    {ko: 콘셉트 세계관 비주얼, fits: [mv, ad, drama], tag: null}
+  ai_morph:         {ko: AI 모핑 전환, fits: [mv, ad, long], tag: device.ai}
+  archival_recon:   {ko: 자료화면+재연, fits: [doc, long], tag: null}
+  map_data_anim:    {ko: 지도·데이터 애니메이션, fits: [doc, long, ad], tag: null}
+  interview_led:    {ko: 인터뷰 중심 구성, fits: [doc, ad, mv], tag: device.interview}
+  observational:    {ko: 관찰형 플라이온더월, fits: [doc, long], tag: null}
+  timeline_invest:  {ko: 타임라인 추적 수사 구성, fits: [doc, drama, long], tag: null}
+  countdown_list:   {ko: 순위 카운트다운 구성, fits: [long, doc, ad], tag: device.countdown}
+  reaction_frame:   {ko: 리액션 프레임 삽입, fits: [long, ad], tag: device.reaction}
+  cinematic_grade:  {ko: 시네마틱 아나모픽 룩, fits: [drama, ad, mv, doc], tag: device.cinematic}
+  animation_2d:     {ko: 2D 애니 매체, fits: [drama, ad, mv, doc, long], tag: null}
+  anim_3d:          {ko: 3D 애니 매체, fits: [drama, ad, mv, long], tag: medium_family.anim_3d}
+  webtoon_motion:   {ko: 웹툰·모션코믹 매체, fits: [drama, long], tag: medium_family.comic}
+  ink_storybook:    {ko: 수묵·그림동화 화풍, fits: [drama, doc, mv], tag: null}
+
+length:
+  shorts_vertical:  {ko: "쇼츠·릴스 9:16 (≤60초)", tag: len.short<=90s}
+  mid_horizontal:   {ko: "미드폼 16:9 (3–10분)", tag: len.mid<=10m}
+  long_horizontal:  {ko: "롱폼 16:9 (10분+)", tag: len.long>10m}
+
+# 형식 간 교차(교집합): from 계열 소재를 to 계열 형식으로. contents = 허용 소재(말이 되는 것만)
+cross:
+  - {from: drama, to: ad, contents: [revenge_cider, romcom, first_love, crush, office_romance, workplace_relatable, sketch_comedy, black_comedy, family_healing, makeover, time_loop, body_swap, heist, detective, zombie, sf_near_future]}
+  - {from: drama, to: mv, contents: [first_love, crush, romcom, revenge_cider, sf_near_future, fantasy, action, noir, campus_youth, family_healing, time_loop, zombie, joseon_historical]}
+  - {from: doc, to: drama, contents: [true_crime, history, mystery, human, investigative]}
+  - {from: long, to: drama, contents: [storytime, movie_recap]}
+  - {from: long, to: ad, contents: [asmr, challenge, how_to, mukbang, reaction, countdown, vlog, interview]}
+  - {from: doc, to: long, contents: [history, true_crime, science, mystery, economy, culture_history, nature]}
+  - {from: mv, to: long, contents: [live_session, performance, kpop_concept]}
+  - {from: drama, to: long, contents: [urban_legend, true_crime_drama, revenge_cider, divorce_regret]}
+
+# 길이 배정 규칙(조회수로 길이를 고르지 않는다: 표본상 롱폼 편향)
+length_rule:
+  shorts_vertical: [twist_end, pov_first_person, comedic_escalate, sensory_asmr, before_after, ai_morph, lyric_typo, macro_hero, silent_no_dialog, split_screen, choreo_wide, problem_solution, reaction_frame, found_cctv, webtoon_motion, ink_storybook, narration_stills]
+  long_horizontal: [compilation, archival_recon, observational, timeline_invest, countdown_list, interview_led, serial_cliff]
+  # 나머지 = mid_horizontal. 계열 기본: mv는 mid(3–5분), ad는 shorts(15–60초) 우선
+quota: {drama: 160, ad: 120, mv: 80, doc: 90, long: 110}

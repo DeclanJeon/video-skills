@@ -1,0 +1,16 @@
+# 미스터리·미해결 다큐 × 증언·후기형
+
+`doc.doc-mystery.testimonial` · 다큐 · 길이: 미드폼 (3–10분) · 대장 No.331
+
+**복붙 문장**
+> {한 줄 소재}로 미스터리 다큐 후기 증언형 유튜브 롱폼 8분 만들어줘 (기획까지)
+
+**연출 포인트**: 미해결의 질문을 유지. 가설별 증거 강도를 구분해 제시. 실제 말투의 카메라 응시 증언과 사용 장면 인서트.
+
+**수요 근거**: 소재 수요 중앙 조회수 약 358,212회 (YouTube 검색 표본 실측). 점수 7.805
+
+**기대 결과**: route `R-NARRATION` · `O-PLATFORM:youtube_longform` · content_kind=mystery, device=testimonial
+
+<!-- verify: {"phrases": ["소재로 미스터리 다큐 후기 증언형 유튜브 롱폼 8분 만들어줘 (기획까지)"], "overlays_include": ["O-PLATFORM:youtube_longform"], "axes_include": {"content_kind": ["mystery"], "device": ["testimonial"]}, "route": "R-NARRATION", "id": "doc.doc-mystery.testimonial"} -->
+
+<!-- generated-sha: d2b7d39cc4ff -->

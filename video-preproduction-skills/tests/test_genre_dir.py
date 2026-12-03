@@ -247,3 +247,37 @@ def test_every_live_action_request_reaches_prompt_engineer_and_core_depts(req, t
     idx = gd.build(gp.build(req), tmp_path)
     assert "video-prompt-engineer" in idx["depts"] and "story-writer" in idx["depts"]
     assert idx["ready"] and not idx["conflicts"]
+
+
+# ───── 카드 핀(DES-18 §8-2a, T18-11) ─────
+CARD_REQ = "괴담 1인칭 시점 쇼츠"
+CARD_ID = "drama.drama-urban_legend.pov_first_person"
+
+
+def test_card_pin_written_and_propagated(tmp_path):
+    idx = gd.build(gp.build(CARD_REQ), tmp_path, card_id=CARD_ID)
+    card = idx["card"]
+    assert card["id"] == CARD_ID and card["pin"].startswith(f"CARD-{CARD_ID}@") and len(card["pin"].split("@")[1]) == 7
+    assert card["note"] and (tmp_path / "CARD.json").exists()
+    body = json.loads((tmp_path / "CARD.json").read_text(encoding="utf-8"))
+    assert body["id"] == CARD_ID and body["structure"] == "pov_first_person" and body["content"] == "urban_legend"
+    assert idx["call_fields"] and all(cf["card_ref"] == card["pin"] for cf in idx["call_fields"].values())
+
+
+def test_card_pin_is_byte_deterministic(tmp_path):
+    gd.build(gp.build(CARD_REQ), tmp_path / "a", card_id=CARD_ID); gd.build(gp.build(CARD_REQ), tmp_path / "b", card_id=CARD_ID)
+    for f in ("index.json", "CARD.json"):
+        assert (tmp_path / "a" / f).read_bytes() == (tmp_path / "b" / f).read_bytes()
+
+
+def test_without_card_no_card_keys(built):
+    out, idx = built
+    assert "card" not in idx and not (out / "CARD.json").exists()
+    assert all("card_ref" not in cf for cf in idx["call_fields"].values())
+
+
+def test_unknown_card_id_fails(tmp_path, capsys):
+    with pytest.raises(ValueError):
+        gd.build(gp.build(CARD_REQ), tmp_path / "x", card_id="nope.nope-nope.nope")
+    assert gd.main(["build", "--request", CARD_REQ, "--card", "nope.nope-nope.nope", "--out", str(tmp_path / "y")]) == 2
+    assert gd.main(["build", "--request", CARD_REQ, "--card", CARD_ID, "--out", str(tmp_path / "z")]) == 0

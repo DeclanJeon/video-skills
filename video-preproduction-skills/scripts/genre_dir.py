@@ -3,11 +3,12 @@
 
 build : 요청(또는 GPR) → <out>/GPR.json, DIR/<부서>.json, index.json
         index.json.call_fields[<부서>] 를 콜시트에 그대로 옮긴다(genre_profile·craft_refs·medium_gap).
+        --card <카드ID>: 채택한 프롬프트 카드(DES-18 §5.2)를 CARD.json 으로 고정하고 index.card·call_fields[*].card_ref 에 핀.
         질문이 남았거나 충돌이 있으면 ready=false — 사용자 답/감독 판정 전에는 DIR을 확정하지 않는다.
 lint  : 납품(DLV)이 ① 같은 핀을 받았는지 ② must/never에 모두 응답했는지 ③ 이탈에 사유가 있는지
         ④ never 지시의 금지어(terms)가 산출물 텍스트에 없는지 검사한다.
         통과는 준수의 증명이 아니다 — 금지어는 문자열 검사일 뿐이고 should/may는 검사하지 않는다.
-usage: genre_dir.py build (--request TEXT | --gpr FILE) --out DIR [--budget N]
+usage: genre_dir.py build (--request TEXT | --gpr FILE) --out DIR [--budget N] [--card ID]
        genre_dir.py lint --index DIR/index.json --dept D --dlv DLV.yaml [--text FILE ...]
 """
 from __future__ import annotations
@@ -19,6 +20,7 @@ import concept_check as cc  # noqa: E402
 import gdk_build as gb  # noqa: E402
 import gdk_query as gq  # noqa: E402
 import genre_profile as gp  # noqa: E402
+import suggest_cards as sc  # noqa: E402
 
 
 def _canon(obj) -> str:
@@ -41,7 +43,20 @@ def _recommended_kits(gpr: dict) -> dict | None:
     return None
 
 
-def build(gpr: dict, out: Path, budget: int = 1200) -> dict:
+CARD_FIELDS = ("id", "title", "family", "content", "structure", "note", "phrase")
+
+
+def _card(card_id: str) -> tuple[dict, str]:
+    """카드 ID → (고정 본문, 핀). 모르는 ID는 ValueError."""
+    hit = next((c for c in sc.load_cards() if c["id"] == card_id), None)
+    if hit is None:
+        raise ValueError(f"unknown card id: {card_id}")
+    body = {k: hit[k] for k in CARD_FIELDS}
+    return body, f"CARD-{card_id}@{hashlib.sha256(_canon(body).encode('utf-8')).hexdigest()[:7]}"
+
+
+def build(gpr: dict, out: Path, budget: int = 1200, card_id: str | None = None) -> dict:
+    card_body, card_pin = _card(card_id) if card_id else (None, None)      # 파일을 쓰기 전에 ID를 검증한다
     out = Path(out); (out / "DIR").mkdir(parents=True, exist_ok=True)
     gpr_sha = hashlib.sha256(_canon(gpr).encode("utf-8")).hexdigest()
     gpr_pin = f"GPR@{gpr_sha[:7]}"
@@ -71,6 +86,11 @@ def build(gpr: dict, out: Path, budget: int = 1200) -> dict:
              "depts": depts, "conflicts": conflicts, "coverage_gaps": sorted(gaps),
              "recommended_kits": _recommended_kits(gpr),
              "call_fields": {d: {"genre_profile": gpr_pin, "craft_refs": [v["pin"]], "medium_gap": gpr.get("medium_gap", False)} for d, v in depts.items()}}
+    if card_body:
+        (out / "CARD.json").write_text(_canon(card_body), encoding="utf-8")
+        index["card"] = {"id": card_body["id"], "pin": card_pin, "note": card_body["note"]}
+        for cf in index["call_fields"].values():
+            cf["card_ref"] = card_pin
     (out / "index.json").write_text(_canon(index), encoding="utf-8")
     return index
 
@@ -134,14 +154,20 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build"); g = b.add_mutually_exclusive_group(required=True)
     g.add_argument("--request"); g.add_argument("--gpr"); b.add_argument("--out", required=True); b.add_argument("--budget", type=int, default=1200)
+    b.add_argument("--card", help="채택한 프롬프트 카드 ID(DES-18 §5.2)")
     l = sub.add_parser("lint"); l.add_argument("--index", required=True); l.add_argument("--dept", required=True)
     l.add_argument("--dlv", required=True); l.add_argument("--text", nargs="*", default=[])
     a = ap.parse_args(argv)
     if a.cmd == "build":
         gpr = gp.build(a.request) if a.request else json.loads(Path(a.gpr).read_text(encoding="utf-8"))
-        idx = build(gpr, Path(a.out), a.budget)
+        try:
+            idx = build(gpr, Path(a.out), a.budget, a.card)
+        except ValueError as e:
+            print(f"입력 오류: {e}", file=sys.stderr)
+            return 2
         print(json.dumps({"ready": idx["ready"], "route": idx["route"], "gpr_pin": idx["gpr_pin"], "kb_version": idx["kb_version"],
-                          "depts": {d: v["n"] for d, v in idx["depts"].items()}, "blockers": idx["blockers"], "medium_gap": idx["medium_gap"]}, ensure_ascii=False))
+                          "depts": {d: v["n"] for d, v in idx["depts"].items()}, "blockers": idx["blockers"], "medium_gap": idx["medium_gap"],
+                          **({"card": idx["card"]["pin"]} if "card" in idx else {})}, ensure_ascii=False))
         return 0 if idx["ready"] else 2
     ip = Path(a.index)
     try:

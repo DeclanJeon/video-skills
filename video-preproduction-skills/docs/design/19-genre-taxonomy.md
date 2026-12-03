@@ -42,6 +42,8 @@
 | `audience_rating` | ○ | 1 | `all`, `teen`, `mature` | 폭력·공포 표현 강도 |
 | `locale` | ○ | 1 | `ko`, `en`, `ja`, `zh`, `es`, … | 대사·자막 언어 |
 | `anim_style` | ○ | 1 | §4.6 | `medium_family∈{anim_2d, anim_3d, comic}`일 때만 |
+| `content_kind` | ○ | 1 | `ad_type`: `perfume_beauty`, `auto`, `food_bev`, `tech_launch`, `fashion`, `comedic_bigspot`, `ugc_creator`, `app_service`, `local_business`, `public_campaign` · `mv_type`: `performance`, `live_session`, `kpop_concept`, `story_mv`, `ai_mv`, `lyric`, `indie_lofi`, `visualizer` · `doc_type`: `history`, `true_crime`, `science`, `nature`, `human`, `mystery`, `economy`, `investigative`, `culture_history` · `creator_type`: `movie_recap`, `storytime`, `video_essay`, `reaction`, `countdown`, `how_to`, `asmr`, `challenge`, `mukbang` | 비드라마 소재 유형(2026-12-04). 함의: `ad_type`→`format.cf`, `mv_type`→`format.music_video`, `doc_type`→`format.short_doc`, `video_essay`·`movie_recap`·`how_to`·`countdown`→`format.explainer`. 드라마 소재는 기존 `subgenre`/`genre`를 쓴다. 근거: `prompt-guides/_research/flucto-market/REPORT.md` |
+| `device` | ○ | 2 | `cold_open`, `twist_end`, `pov_first_person`, `found_cctv`, `one_take`, `serial_cliff`, `split_screen`, `before_after`, `problem_solution`, `testimonial`, `macro_hero`, `sensory_asmr`, `comedic_escalate`, `mini_drama_wrap`, `performance_cut`, `choreo_wide`, `lyric_typo`, `concept_world`, `ai_morph`, `archival_recon`, `map_data_anim`, `interview_led`, `observational`, `timeline_invest`, `countdown_list`, `reaction_frame`, `cinematic_grade` | 연출 구조(2026-12-04). **경로를 바꾸지 않는다** — 프롬프트 카드 선택과 콜시트 연출 지시(DES-18 §5.2·§8)에만 쓴다. 매체·사운드로 표현되는 구조(2D/3D 애니, 모션코믹, 스틸 내레이션, 무성, 수묵)는 기존 `medium_family`·`direction.sound`·`visual_aesthetic`를 재사용한다 |
 
 ## 3. 수집원과 수집 절차 (장르 전수 파악)
 

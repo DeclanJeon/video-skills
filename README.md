@@ -87,7 +87,7 @@ cd video-skills
 
 ## ✅ 검증과 지원 범위
 
-전체 게이트는 한 명령으로 실행합니다: `python3 qa/run_gates.py --quick`(약 6분) 또는 `--full`(포스트 pytest 포함 약 40~60분). 게이트 목록과 테스트 폴더 포함 검사는 `qa/gates.toml`, `qa/test_gate_coverage.py`입니다.
+전체 게이트는 한 명령으로 실행합니다: `python3 qa/run_gates.py --quick`(약 6분) 또는 `--full`(포스트 pytest를 4개 프로세스로 나눠 실행, 약 15분). 게이트 목록과 테스트 폴더 포함 검사는 `qa/gates.toml`, `qa/test_gate_coverage.py`입니다.
 
 포스트프로덕션의 **기록된 최종 로컬 검증**은 다음과 같습니다. 배지는 실시간 GitHub Actions 결과가 아닙니다.
 

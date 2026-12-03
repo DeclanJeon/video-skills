@@ -5,6 +5,11 @@
   python3 qa/run_gates.py --full           every gate (post pytest alone is ~25-45 min)
   python3 qa/run_gates.py --full --only post-pytest caption-pytest
   python3 qa/run_gates.py --list
+  python3 qa/run_gates.py --full --serial  one process per gate (debugging); --jobs N overrides the shard count
+
+Sharded gates (post-pytest) run N pytest processes over file shards with a dedicated TMPDIR (default ~/.cache/video-skills-gates,
+override with VIDEO_SKILLS_GATE_TMP) and fail if the merged test count differs from `--collect-only`. The merged JUnit is kept at
+qa/.gate-logs/<name>.junit.xml for the acceptance snapshot procedure.
 
 All gates run even after a failure; exit code is 1 if any failed. Logs go to qa/.gate-logs/<name>.log.
 Gates never rewrite tracked files.
@@ -12,6 +17,7 @@ Gates never rewrite tracked files.
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 import time
@@ -20,6 +26,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gate_config import DEFAULT, ROOT, Gate, load_gates  # noqa: E402
+import parallel_pytest  # noqa: E402
+
+DEFAULT_GATE_TMP = Path.home() / ".cache" / "video-skills-gates"
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,8 +40,23 @@ class GateResult:
     summary: str
 
 
-def run_gate(gate: Gate, root: Path, log_dir: Path) -> GateResult:
+def run_gate_parallel(gate: Gate, root: Path, log_dir: Path, jobs: int) -> GateResult:
+    started = time.monotonic()
+    cwd = root / gate.cwd
+    files = sorted(str(p.relative_to(cwd)) for p in cwd.glob(gate.shard_glob))
+    weights, default = parallel_pytest.load_weights(root / gate.weights) if gate.weights else ({}, 4.0)
+    tmp_root = Path(os.environ.get("VIDEO_SKILLS_GATE_TMP", DEFAULT_GATE_TMP))
+    res = parallel_pytest.run_parallel(cwd, files, gate.cmd, jobs, weights, default, tmp_root, log_dir, gate.name, collect_all=True)
+    log = log_dir / f"{gate.name}.log"
+    log.write_text(res.summary + "\n", encoding="utf-8")
+    return GateResult(gate.name, res.ok, time.monotonic() - started, log, res.summary[:120])
+
+
+def run_gate(gate: Gate, root: Path, log_dir: Path, jobs: int | None = None) -> GateResult:
     log_dir.mkdir(parents=True, exist_ok=True)
+    shards = gate.parallel if jobs is None else jobs
+    if shards > 1 and gate.shard_glob:
+        return run_gate_parallel(gate, root, log_dir, shards)
     log = log_dir / f"{gate.name}.log"
     started = time.monotonic()
     try:
@@ -63,6 +87,8 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--full", action="store_true")
     mode.add_argument("--list", action="store_true")
     ap.add_argument("--only", nargs="+")
+    ap.add_argument("--serial", action="store_true", help="run every gate as a single process (no sharding)")
+    ap.add_argument("--jobs", type=int, help="override the shard count of sharded gates")
     ap.add_argument("--config", type=Path, default=DEFAULT)
     ap.add_argument("--root", type=Path, default=ROOT)
     ap.add_argument("--log-dir", type=Path, default=ROOT / "qa" / ".gate-logs")
@@ -72,7 +98,8 @@ def main(argv: list[str] | None = None) -> int:
         for g in gates:
             print(f"{g.name:22} {g.tier:6} {g.cwd}")
         return 0
-    results = [run_gate(g, args.root, args.log_dir) for g in select(gates, "full" if args.full else "quick", args.only)]
+    jobs = 1 if args.serial else args.jobs
+    results = [run_gate(g, args.root, args.log_dir, jobs) for g in select(gates, "full" if args.full else "quick", args.only)]
     width = max((len(r.name) for r in results), default=4)
     for r in results:
         print(f"{'PASS' if r.ok else 'FAIL'}  {r.name:{width}}  {r.seconds:7.1f}s  {r.summary}")

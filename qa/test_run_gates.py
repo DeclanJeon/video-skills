@@ -68,3 +68,31 @@ def test_gate_checks_judge_json(tmp_path: Path, kind: str, good: dict, bad: dict
 def test_real_gate_commands_are_runnable_executables() -> None:
     for gate in load_gates():
         assert shutil.which(gate.cmd[0]), (gate.name, gate.cmd[0])
+
+
+def test_parallel_gate_runs_sharded_and_serial_flag_disables_it(tmp_path: Path) -> None:
+    proj = tmp_path / "proj" / "tests"
+    proj.mkdir(parents=True)
+    for c in "abc":
+        (proj / f"test_{c}.py").write_text(f"def test_{c}():\n    pass\n", encoding="utf-8")
+    cfg = tmp_path / "gates.toml"
+    py = f'"{sys.executable}","-m","pytest","-q","--no-header","-p","no:cacheprovider"'
+    cfg.write_text(f'[[gate]]\nname="p"\ntier="full"\ncwd="proj"\ncmd=[{py}]\ncovers=[]\nparallel=3\nshard_glob="tests/test_*.py"\n', encoding="utf-8")
+    common = ["--full", "--config", str(cfg), "--root", str(tmp_path), "--log-dir", str(tmp_path / "l")]
+    env_tmp = str(tmp_path / "gt")
+    import os
+    os.environ["VIDEO_SKILLS_GATE_TMP"] = env_tmp
+    try:
+        assert run_gates.main(common) == 0
+        assert (tmp_path / "l" / "p.junit.xml").is_file() and (tmp_path / "l" / "p.shard0.log").is_file()
+        (tmp_path / "l" / "p.junit.xml").unlink()
+        assert run_gates.main([*common, "--serial"]) == 0
+        assert not (tmp_path / "l" / "p.junit.xml").exists()      # serial path does not shard
+    finally:
+        del os.environ["VIDEO_SKILLS_GATE_TMP"]
+
+
+def test_real_post_gate_is_declared_parallel_with_existing_weights() -> None:
+    post = next(g for g in load_gates() if g.name == "post-pytest")
+    assert post.parallel >= 2 and post.shard_glob == "tests/test_*.py"
+    assert (ROOT / post.weights).is_file()

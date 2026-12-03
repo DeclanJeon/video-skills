@@ -120,6 +120,19 @@
 | prod-pytest | FAIL (1) | **R4 환경 공백** | `ModuleNotFoundError: project_index` — 저장소에 해당 모듈 없음(grep 0), upstream 설치 경로 `~/.pi/agent/skills/video-production-assets`에 부재. 이번 커밋 경로(video-postproduction·video-preproduction)와 교집합 0 |
 | root-pytest | FAIL (1) | **R3 오탐** | 실패 항목이 `qa/test_check_md_links.py`로 md-links와 동일 원인 |
 
+## 8-1. 커밋 후 재검증 결과 (S2)
+
+커밋 트리에서 `python3 qa/run_gates.py --quick`을 다시 돌린 결과 **11/12 PASS**. 예측이 그대로 확인됐다.
+
+| 게이트 | 커밋 전 | 커밋 후 | 판정 |
+|---|---|---|---|
+| md-links | FAIL (4) | **PASS** (0 broken) | R3 오탐 확정 — 추적 전 신규 `.md` 때문이었다 |
+| root-pytest | FAIL (1) | **PASS** (73 passed) | md-links와 동일 원인 |
+| prod-pytest | FAIL (1) | FAIL (1, 200 passed·1 skipped) | R4 환경 공백 확정 — 동일 `project_index` 누락 |
+| 나머지 9개 | PASS | PASS | 회귀 0 |
+
+prod-pytest 단일 실패는 `video-production-skills/tests/test_review_regressions.py::test_scope_projection_when_existing_upstream_closure_agrees`이며, 외부 upstream 설치(`~/.pi/agent/skills/video-production-assets`)에 `project_index.py`가 없어서 난다. 이번 커밋은 `video-production-skills/` 아래 파일을 하나도 바꾸지 않았으므로 교집합 0이다. 별도 작업으로 upstream 부재 시 skip하도록 다루는 것이 맞고, 이번 릴리스에서 손대지 않는다.
+
 ## 9. 결정 기록
 
 | 결정 | 대안 | 이유 |
@@ -129,3 +142,16 @@
 | 스킬은 심볼릭 링크 유지 | 런타임별 복사본 | 복사본은 갱신 누락(stale)을 만든다. 링크는 push 즉시 반영 |
 | `second-brain`만 복사 배포 | 링크로 통일 | 지침 파일(`AGENTS.md`·`CLAUDE.md`)에 규칙을 써야 해서 각 런타임이 실체 파일을 요구한다 |
 | CLI 갱신을 마지막에 | 먼저 갱신 | 세션 중 바이너리 교체는 진행 중 검증을 흔든다(R7) |
+
+## 10. 이번 릴리스 실행 결과 (2026-12-03)
+
+| 단계 | 결과 | 증거 |
+|---|---|---|
+| S1 커밋 | `7776e49` 기능 · `45264d6` 문서 | `git log --oneline` |
+| S2 재검증 | 11/12 PASS (위 §8-1) | `qa/.gate-logs/*.log` |
+| S3 push | `8cff5bb..45264d6`, `origin/main...main` = `0 0` | `git rev-list --left-right --count` |
+| S4 스킬 | 30/30 링크 해석 정상, `second-brain` 9개 런타임 "설치 정상(원본과 동일)" | `readlink -f`, `scripts/install.py` |
+| S5 CLI | `free-pi-cli 0.6.30` (직전 0.6.29) | `free-pi-cli --version` |
+| 기록 | 원장 1행 + 세션 노트 1건 | `06_Agents/00_Ledger/agent-worklog.csv` |
+
+한 번도 실행하지 않은 `--full` 게이트와 실제 영상 렌더는 이 결과에 포함되지 않는다. CLI 0.6.30은 **다음 재시작**부터 적용된다(진행 중 세션은 0.6.29 프로세스).

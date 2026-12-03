@@ -119,6 +119,7 @@ score     = 0.35·z(outlier) + 0.15·recency + 0.2·fit_len + 0.3·fit_genre
 flucto analyze <video.mp4> --craft <craft_dir> -o analyze/<vid> --json        # 비전 API 끔
 ```
 
+- 컷 안의 시간축·연출 라벨(샷 크기·앵글·비트·대사)이 필요하면 에이전트 비전 분석 [절차](../../concept-benchmark/references/flucto-shot-analysis.md)(`flucto analyze prepare|merge`)를 쓴다. 이 경로의 라벨은 추정이며 위 신호 기반 검증 규칙은 그대로 적용한다.
 - `craft_dir`: `flucto craft build --skills <이 저장소 부서 SKILL 폴더 복사본> -o craft/`로 만든다(기존 실행 방식 [O]).
 - **검증 규칙** (하나라도 걸리면 재측정):
   - `manifest.segmentationMode.mode == "sampled"`

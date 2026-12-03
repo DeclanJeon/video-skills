@@ -1,0 +1,5 @@
+﻿cut,t_start,t_end,segment,zone,screen_dir,shot_size,angle,camera_move,threat_in_frame,beat_role,cause_chain,lineup
+S001,0,1.2,action,Z1 엄폐,L>R,ws,high,track,shadow,setup,인물이 엄폐물 뒤에서 몸을 낮춘다,no
+S002,1.2,2.2,action,Z2 개방,R>L,ecu,low,handheld,part,attack,위협이 팔을 뒤로 당긴다 > 팔이 내리꽂힌다 > 바닥에 닿는다 > 먼지가 번진다,no
+S003,2.2,3.6,action,Z2 개방,L>R,ms,pov,whip,full,counter,주인공이 몸을 틀어 피한다 > 도구를 휘두른다 > 위협의 다리에 맞는다 > 위협이 휘청인다,no
+S004,3.6,5.2,release,UNKNOWN,UNKNOWN,cu,eye,static,none,emotion,숨을 고르며 상대를 바라본다,no

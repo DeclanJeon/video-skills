@@ -24,6 +24,8 @@ disable-model-invocation: true
 5. WAV/cue native session/bounce 후 전체 독립 waveform·sync·length·gain·silence를 계획과 대조한다. Mono-center 실제 -3dB 경로와 미검증 resample/AAF를 구별한다.
 6. 발화·호흡/잔향·접합·clipping/phase·수치 목표와 실제 청취를 구분한다. 새 voice/music(`suno-music`)/clone/separation/model은 별도 사용자 명시 승인과 검증을 요청한다.
    - 비언어·감정 피크 구간은 공간층(룸톤·호흡·사물 마찰음)과 침묵을 보존하고 음악이 비언어 연기를 덮지 않게 덕킹·믹스한다(`DES-14`). AV 동기는 소리 앞섬 `+45ms` 금지, 지연 `−125ms` 이내를 유지한다. 무성 애니매틱(`DES-15`)의 데드팬 정지 홀드(`Deadpan Hold`) 구간은 BGM을 순간 컷 또는 `-24dB` 이하로 급감쇠해 만화 여백의 정적을 살린다.
+   - `O-POV-MASTERY` / `O-ANTI-AD` 프리셋(`diegetic_asmr_only`, `DES-32`): BGM 트랙을 **0%**로 비우고 현장 폴리/작업음(`DX_FX`/`SFX`)을 `-14 LUFS`(트루피크 `<= -1.5 dBFS`) 주연 오디오로 유지한다. 4~7kHz 금속성 치찰음만 미세 디에서 처리하고, 인간적 멈칫/리커버리 구간의 `0.3~0.5s` 룸톤 여백을 보존한다.
+   - `O-HIST-STORYBOOK` 프리셋(`DES-33`): `DES-30` 1.5x 과속을 면제하고 `5.0~6.2음절/초` 낭독 + 전환 직전 `0.28~0.45s` 정적 구간을 보존하며 `-14 LUFS` · `LRA <= 4.0 LU`로 마스터링한다.
 
 7. 음량·납품 수치는 [라우드니스 목표](references/loudness-targets.md)의 확인 출처 값만 목표로 쓴다. 미확인 플랫폼(YouTube/SNS/OTT 등)은 임의 수치 대신 수령자 사양서·사용자 지시를 받고, 없으면 "목표 미정"으로 기록한다(`finish_ops.PROFILES`의 SNS `-14.0 LUFS`는 명시 지시 시 쓰는 편의 기본값일 뿐 공식 보증이 아니다).
 

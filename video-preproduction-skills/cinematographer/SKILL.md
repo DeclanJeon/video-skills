@@ -27,6 +27,10 @@ CNT·LOC 평면·DNT·연기 레이어.
 
 내러티브 드라마는 [DES-31 드라마 리듬·SRS 계약](../docs/design/31-narrative-drama-rhythm-contract.md)에 따라 `WS/EWS <= 30%`, `CU/MCU/ECU >= 35%`(대화 씬 내 인물 `CU/MCU` 최소 10초당 1회)를 배분하고, 의도된 공포 정적이 아니면 연속 3컷 이상 `static` 카메라를 금지한다. 모든 인물 대사·감정 컷에서 머리 상단·목 위가 잘리지 않는 headroom 안전 프레이밍을 유지한다.
 
+`O-POV-MASTERY` / `O-ANTI-AD` 활성 시에는 [DES-32 AI 1인칭 숙련 POV 계약](../docs/design/32-ai-pov-mastery-and-anti-ad-contract.md)을 우선 적용한다: 45° 작업대 하향 POV를 유지하고, 장갑·도구 우선(`AI-POV-H1`) 및 컷당 조작 소품 2개 이하로 `rlm_form_break`를 방지하며, `POV_HAND/CU/ECU >= 60%`·`WS <= 15%`로 배분한다(얼굴 CU 강제 면제).
+
+`O-HIST-STORYBOOK` 활성 시에는 [DES-33 역사·인물 그림동화 계약](../docs/design/33-historical-storybook-i2v-contract.md)을 따른다: 건축 포털 관통·소품 전경 와이프·매체 일치 모핑(연기 ≤3회/60초)과 매크로↔거대 와이드 교차를 설계하고, `WS <= 55%`·`CU/ECU >= 25%`를 유지한다(얼굴 CU 강제 면제).
+
 화면비가 `9:16`인 컷은 [세로 샷 설계](references/vertical-916.md)를 적용하고, 컷 표에 `aspect`·`safe_zone_ok`를 적는다. 상단 12%·하단 20% 안전영역과 상하 축 이동은 가로 기준 설계로 대체되지 않는다.
 
 ## 산출물

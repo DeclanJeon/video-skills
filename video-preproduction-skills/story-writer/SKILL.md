@@ -47,3 +47,6 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 ## 납품
 
 [납품 패킷](../production-director/assets/DLV-template.yaml)으로 입력 핀, 산출물, 점검, 미확인 사항을 감독에게 반환한다. 원장을 직접 쓰지 않는다.
+
+- `O-POV-MASTERY` / `O-ANTI-AD` 활성 시 [DES-32](../docs/design/32-ai-pov-mastery-and-anti-ad-contract.md) §2(사칭 금지)·§5(5대 비트: 0~3초 작업 진입, 3~5사이클 에스컬레이션, `MCE >= 1`, 인간적 멈칫 1회, 내부자 진실+열린 결말)를 따른다.
+- `O-HIST-STORYBOOK` 활성 시 [DES-33](../docs/design/33-historical-storybook-i2v-contract.md) §5(80~90% 지점 지연 제목 공개, 연도 닻 3~4개, 전승 사료 추정 어미 `~전해집니다`, 3초 서술/1.4초 단문 교차)를 따른다.

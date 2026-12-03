@@ -1,0 +1,49 @@
+{
+  "name": "longform-ko-insider-dry",
+  "format_kind": "longform",
+  "archetype": "1인칭 숙련 POV·반광고 무가공 내부자 속마음 자막",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "band_center_y": 0.87,
+  "band_range": [
+    0.845,
+    0.895
+  ],
+  "font_px": 46,
+  "font_style_hint": "Noto Sans CJK KR Medium-Bold / NanumGothic Bold (500-700)",
+  "outline_px": 4,
+  "shadow_px": 2,
+  "backing_mode": "none",
+  "backing_color": "#000000",
+  "backing_opacity": 0.0,
+  "alignment": "center",
+  "max_chars_per_line": 24,
+  "max_chars_per_page": 34,
+  "max_lines": 2,
+  "cps_silent": [
+    4.0,
+    9.0
+  ],
+  "cps_vo": [
+    8.0,
+    15.0
+  ],
+  "default_mode": "silent",
+  "max_emphasis_per_page": 0,
+  "fade_in_ms": 0,
+  "margin_side_px": 160,
+  "face_avoid_y": null,
+  "punctuation_policy": "expressive",
+  "palette": {
+    "base": "#FFFFFF",
+    "accent": "#FFFFFF",
+    "backing": "#000000",
+    "outline": "#000000",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": null,
+  "source": "YouTube 실측 usDNtljdgMI (1920x1080, 1인칭 알바생 시점 무가공 하단 자막)",
+  "verified": true
+}

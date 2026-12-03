@@ -303,6 +303,7 @@ def build(text: str) -> dict:
     if "format" not in axes:
         lc = axes.get("length_class", {}).get("values", [None])[0]
         if "code_motion" in notes: put("format", "explainer", "inferred", 0.8, "모션그래픽/리모션 요청 → explainer")
+        elif "competence_pov" in axes.get("subgenre", {}).get("values", []): put("format", "vlog", "inferred", 0.7, "competence_pov → 1인칭 기록형")
         elif lc == "feature": put("format", "feature_film", "default", 0.4, "형식 표기 없음 → 길이·플랫폼으로 추정")
         elif plat in VERTICAL or lc in ("micro_ep",) and axes["aspect"]["values"][0] == "r9_16": put("format", "micro_drama" if lc in ("micro_ep", "clip") else "short_drama", "default", 0.4, "형식 표기 없음 → 길이·플랫폼으로 추정")
         elif lc in ("short_ep", "mid_ep"): put("format", "web_drama", "default", 0.4, "형식 표기 없음 → 길이·플랫폼으로 추정")
@@ -409,9 +410,34 @@ def decide(g: dict) -> dict:
     if "action" in genres or {"murim", "superhero", "hero", "heist"} & set(subs): overlays.append("O-ACTION")
     se = val(g, "style_era")
     if se: overlays.append(f"O-STYLE-ERA:{se}")
+    fmts = set(g["axes"].get("format", {}).get("values", []))
+    req_norm = norm(g.get("request", ""))
+    if "competence_pov" in subs or (
+        ("pov_story" in subs or re.search(r"1인칭", req_norm))
+        and re.search(r"고인물|알바|숙련|작업|타이쿤|반\s*-?\s*광고|안티\s*광고", req_norm)
+    ):
+        overlays.append("O-POV-MASTERY")
+    if "anti_ad_pov" in subs or (
+        bool(fmts & {"cf", "brand_film"})
+        and ("competence_pov" in subs or re.search(r"반\s*-?\s*광고|안티\s*광고|광고\s*같지\s*않|날것|anti[\s-]*ad", req_norm))
+    ):
+        overlays.append("O-ANTI-AD")
+    va = set(g["axes"].get("visual_aesthetic", {}).get("values", []))
+    has_era = bool(g["axes"].get("era", {}).get("values"))
+    if "historical_biography" in subs or (
+        ("historical" in genres or has_era)
+        and ("east_asian_ink_wash" in va or re.search(r"그림\s*동화|동화|수묵|담채|인물|위인|전기|스토리텔링", req_norm))
+    ):
+        overlays.append("O-HIST-STORYBOOK")
     emphasis = list(EMPHASIS.get(route, []))
     for gn in genres:
         for d in GENRE_EMPHASIS.get(gn, []):
+            if d not in emphasis: emphasis.append(d)
+    if "O-POV-MASTERY" in overlays or "O-ANTI-AD" in overlays:
+        for d in ("cinematographer", "production-designer", "sound-designer", "film-editor"):
+            if d not in emphasis: emphasis.append(d)
+    if "O-HIST-STORYBOOK" in overlays:
+        for d in ("production-designer", "costume-designer", "cinematographer", "story-writer", "sound-designer", "film-editor"):
             if d not in emphasis: emphasis.append(d)
     # 모호성 게이트: 경로가 갈릴 때만, 질문은 1개
     question = None

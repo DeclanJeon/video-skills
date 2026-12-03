@@ -1,0 +1,61 @@
+bmk_id: BMK-HIST-01
+title: "허준 동의보감 14년 편찬 (역사 인물 수묵 그림동화 쇼츠)"
+url: "https://www.threads.com/@watchpick_lab/post/DgcZdthiKGN"
+share_url: "https://www.threads.com/share/BAgl_pvfnn"
+channel: "@watchpick_lab"
+collected_datetime_kst: "2026-12-03T09:56:00+09:00"
+format: historical_storybook_i2v_shorts
+
+technical_specs:
+  label: observed
+  resolution: "720x1280"
+  aspect: "9:16 full-bleed"
+  fps: 24
+  duration_s: 60.04
+  integrated_lufs: -14.1
+  loudness_range_lu: 3.0
+  total_cuts: 16
+  asl_s: 3.75
+  cut_duration_range_s: "2.0-7.0"
+  hard_cuts: 2
+  seamless_in_camera_transitions: 14
+  narration_sentences: 19
+  speech_rate_syllables_per_sec: 5.5
+  intentional_silences_count: 6
+  intentional_silence_timestamps_s: [3.71, 20.33, 41.80, 48.60, 57.09, 59.59]
+  intentional_silence_duration_range_s: "0.28-0.46"
+
+visual_grammar:
+  label: observed
+  art_style: "Desaturated East Asian ink-line & muted watercolor/wash storybook illustration"
+  base_neutral_palette_pct: 90
+  base_hexes: ["#C3C3B5", "#D2D6D3", "#515349", "#666357", "#20251E"]
+  narrative_accent_colors:
+    - "Royal Crimson & Gold (#8B1E1E / #C8A45D) for King Seonjo"
+    - "Warm Candlelight Amber (#E7CFA0) for exile persistence"
+    - "Pale-Pink Cherry Blossoms for pardon & spring"
+    - "Golden Volumetric God-Rays for archive legacy"
+  seamless_transition_families:
+    - "Architectural portal push-in (00s palace gate, 32s exile window, 39s study door)"
+    - "Diegetic foreground wipe (04s sleeve, 21s pillar, 28s mourner silhouette, 38s gatepost, 50s hanji)"
+    - "Medium-matched ink/smoke/mist morph (07s, 11s, 17s, 25s, 31s, 35s)"
+  ambient_particles: ["ash flakes", "flying papers", "snowfall", "sunlit dust motes"]
+
+narrative_and_caption_grammar:
+  label: observed
+  delayed_title_reveal_s: 53
+  delayed_title_reveal_pct: 88
+  year_anchors: ["1596년", "1608년", "1610년 (14년 / 25권)", "2009년 (유네스코)"]
+  uncertainty_phrasing: ["~전해집니다", "~했다고 하고"]
+  subtitle_position_y_pct: 63.9
+  subtitle_style: "Single-line 3-15 Korean chars, bold sans white (#FFFFFF) + black outline (3-4px), no box, 0 keyword highlight"
+  subtitle_free_pauses_s: ["07s", "20s-21s", "38s"]
+
+defects_to_avoid:
+  label: observed
+  - "53-54s Western Gutenberg screw press anachronism in Joseon print scene"
+  - "48-49s Garbled pseudo-Hanja in book close-up despite Hangul narration"
+  - "02s Duplicate red-robed King in foreground and background simultaneously"
+  - "6x repetitive smoke/mist dissolves across 60s"
+  - "46-47s Generic AI cyan magic sparkles breaking grounded documentary tone"
+  - "63.9% subtitle overlapping focal ink splatter (17s) and book text (48-49s)"

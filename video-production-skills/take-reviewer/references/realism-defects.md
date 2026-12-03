@@ -17,11 +17,16 @@
 | `rlm_headroom_cropped` | 인물 대사·감정 컷에서 머리 상단 또는 목 위 전체가 프레임 밖으로 잘림 | **reject** (conditional 허용 금지) |
 | `rlm_light_flip` | 인접 컷에서 키라이트 방향·색온도 반전 | **reject** (연속성 결함으로 승격) |
 | `rlm_bg_artifact` | 배경 인물 융합, 원근 붕괴, 반복 패턴, 잘못된 그림자 | 주제 집중 컷이면 conditional |
+| `rlm_hand_tool_fusion` | 손가락·장갑과 도구/소품이 융합되거나 파지 위치가 컷 도중 점프 | POV 주제 컷이면 **reject** (conditional 금지) |
+| `rlm_commercial_gloss` | `O-POV-MASTERY`/`O-ANTI-AD` 요청인데 스튜디오 림라이트·과광택·CF 모델 미소·슬로모션 혼입 | **reject** (`warn` 등급) |
+| `rlm_slop_generic` | 작업 인과와 무관한 추상 B-roll·의미 없는 시네마틱 팬·과장 AI 나레이션 혼입 | **reject** (`warn` 등급) |
+| `rlm_anachronism` | 시대 고증 위반 타 문화권·현대 소품/건축(예: 조선 인쇄 장면에 서양 나사 압착기, 고딕 대성당) 또는 역사 다큐 내 유치한 마법 반짝이 혼입 | `O-HIST-STORYBOOK`/`historical` **reject** (`warn` 등급) |
+| `rlm_duplicate_actor` | 동일 인물이 한 프레임의 전경과 배경에 중복 출현 | **reject** (conditional 금지, `warn` 등급) |
 
 ## 사용 규칙
 
 1. 결함은 요구 ID와 프레임 locator에 묶어 `reported_defects`에 코드로 적는다. "AI 같음" 같은 서술만으로 반환하지 않는다.
-2. face/hand 주제 컷의 `rlm_form_break`·`rlm_expression_frozen`·`rlm_expression_mismatch`·`rlm_headroom_cropped`·`rlm_light_flip`은 **conditional 허용 금지**다(가림·재생성·구도 변경만 인정).
+2. face/hand 주제 컷의 `rlm_form_break`·`rlm_hand_tool_fusion`·`rlm_duplicate_actor`·`rlm_expression_frozen`·`rlm_expression_mismatch`·`rlm_headroom_cropped`·`rlm_light_flip`은 **conditional 허용 금지**다(가림·재생성·구도 변경만 인정).
 3. `rlm_skin_plastic`·`rlm_bg_artifact`는 후반 수정 근거(담당·방법·수락)가 있으면 conditional로 넘길 수 있다.
 4. 같은 코드가 **연속 2테이크**에서 반복되면 프롬프트 수정이 아니라 참조 시트·구도·길이 예산을 바꾸도록 총괄에 보고한다.
 5. 코드 판정에는 전구간 재생 증거가 필요하다. 프레임 1장 판독으로 reject를 확정하지 않는다.

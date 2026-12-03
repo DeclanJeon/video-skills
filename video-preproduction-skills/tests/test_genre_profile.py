@@ -305,3 +305,25 @@ def test_both_ratios_stated_is_not_resolved_to_the_first_match():
     g = gp.build("유튜브 롱폼 16:9 본편과 9:16 쇼츠 같이")
     assert g["delivery"]["vertical_mode"] == "dual"
     assert g["axes"]["aspect"]["values"] == ["r16_9"]
+
+
+def test_pov_mastery_and_anti_ad_overlays():
+    g1 = gp.build("조선시대 주막 4년 차 고인물 1인칭 알바생 시점")
+    assert "O-POV-MASTERY" in g1["overlays"]
+    assert {"cinematographer", "production-designer", "sound-designer", "film-editor"} <= set(g1["emphasis"])
+
+    g2 = gp.build("광고 같지 않은 커피머신 1인칭 반광고 쇼츠")
+    assert "O-ANTI-AD" in g2["overlays"]
+    assert "O-POV-MASTERY" in g2["overlays"]
+
+
+def test_historical_storybook_overlay():
+    g1 = gp.build("조선 허준 역사 인물 그림동화 스토리텔링 쇼츠 60초")
+    assert "O-HIST-STORYBOOK" in g1["overlays"]
+    assert g1["route"] == "R-LIVE"
+    assert g1["concept_check"]["blocking"] == []
+    assert {"production-designer", "costume-designer", "cinematographer"} <= set(g1["emphasis"])
+
+    g2 = gp.build("수묵담채 이순신 위인전 유튜브 롱폼")
+    assert "O-HIST-STORYBOOK" in g2["overlays"]
+    assert "east_asian_ink_wash" in g2["axes"]["visual_aesthetic"]["values"]

@@ -46,3 +46,6 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 ## 납품
 
 [납품 패킷](../production-director/assets/DLV-template.yaml)으로 핀·파일·검사 결과·미식별 항목을 반환한다. 원장을 직접 쓰지 않는다.
+
+- `O-POV-MASTERY` / `O-ANTI-AD` 활성 시 [DES-32](../docs/design/32-ai-pov-mastery-and-anti-ad-contract.md) §3(3.5~6.0초 단일 축 액션, 장갑/도구 우선, 45° 작업대 `REF-LOC` 락, 무대사·무BGM `sfx_native` 및 Anti-Commercial 금지 블록)를 프롬프트에 적용한다.
+- `O-HIST-STORYBOOK` 활성 시 [DES-33](../docs/design/33-historical-storybook-i2v-contract.md) §3·§5(Start-End 키프레임 체이닝·포털/소품 와이프·연기 모핑 ≤3회/60초, 환경 입자, 서양 고증/마법 반짝이/중복 인물 금지)를 적용한다.

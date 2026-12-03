@@ -1,0 +1,86 @@
+bmk_id: BMK-POV-01
+title: "이삭토스트 1인칭 알바생 시점"
+url: "https://www.youtube.com/watch?v=usDNtljdgMI"
+channel: "이순채 (@이순채-o2x)"
+channel_joined_date: "2026-11-24"
+upload_datetime_kst: "2026-11-25T18:00:09+09:00"
+collected_datetime_kst: "2026-12-03T08:53:00+09:00"
+elapsed_days: 7.61
+format: vlog_pov_longform
+duration_s: 894
+
+metrics:
+  label: observed
+  view_count: 7950338
+  like_count: 68438
+  comment_count: 9287
+  channel_subscribers: 25100
+  like_rate_pct: 0.86
+  comment_rate_pct: 0.117
+  comment_to_like_ratio_pct: 13.6
+  sub_conversion_pct: 0.32
+  korean_language_purity_pct: 99.53
+  benchmark_multiple_vs_pov_peers: "12x~1400x (peer range 5,552~680,987)"
+
+double_peak_timeline:
+  label: observed
+  dormant_0_48h_comments: 0
+  phase1_ignition_4_5d_ago_comments: 1207
+  phase2_algo_peak1_2_3d_ago_comments: 3906
+  phase3_brand_press_1d_ago_comments: 1474
+  phase4_official_news_peak2_24h_comments: 2700
+  notable_official_entries:
+    - "@workman (17,000 likes, 2d ago)"
+    - "@isaactoast.official (13,000 likes, 161 replies, 21h ago)"
+    - "@HanwhaLifeEsports (3,500 likes, 1d ago)"
+    - "@channelA-news (1,000 likes, 1d ago)"
+
+comment_clusters_full_9287:
+  label: observed
+  mastery_skill_admiration_pct: 18.4
+  workload_solo_empathy_pct: 15.1
+  purchase_intent_ad_effect_pct: 14.6
+  fair_reward_headquarters_demand_pct: 11.7
+  anti_ai_authenticity_pct: 10.5
+  algo_news_meta_pct: 8.9
+  game_vr_tycoon_flow_pct: 8.7
+  attitude_caption_charm_pct: 5.5
+  hygiene_glove_detail_pct: 3.0
+  sequel_privacy_pct: 2.9
+  criticism_spam_pct: 1.1
+  phase_shift_purchase_discourse: "8.4% (P1) -> 19.4% (P4)"
+  direct_order_declarations: 298
+  celebrity_ad_superiority_mentions: 73
+
+structural_timestamps:
+  - time: "0:00-0:07"
+    label: observed
+    event: "Zero intro; instant 1st-person rush entry & egg-container toss"
+  - time: "4:12-4:15"
+    label: observed
+    event: "Micro-Competence Easter Egg: gripping spatula base with gloved hand to prevent cross-contamination"
+  - time: "5:16-5:23"
+    label: observed
+    event: "Mental order tracking + candid packaging checklist complaint"
+  - time: "6:38-7:16"
+    label: observed
+    event: "Candid discontinued-menu complaint (135 petition comments)"
+  - time: "8:57"
+    label: observed
+    event: "Insider genuine menu recommendations"
+  - time: "9:02"
+    label: observed
+    event: "Human 3-second freeze during rush then tongs-click recovery"
+  - time: "14:40"
+    label: observed
+    event: "Open ending: 'Better turn off the camera and really focus now'"
+
+hook_and_thumbnail:
+  label: observed
+  thumbnail_formula: "1st-person raw griddle motion-blur + central B-grade meme + 1-line colloquial challenge ('다 쳐내줄게 얼마든지ㅋ')"
+  audio_formula: "0% BGM, pure diegetic griddle/tongs/wrapper ASMR foley"
+  caption_formula: "Bottom-center unboxed white text with dark outline, candid insider dry humor"
+
+ai_adaptation_inference:
+  label: inference
+  note: "Do not impersonate real unconsented stores/staff with AI. Transfer structure via 3.5-6.0s micro-cycles, glove/tool-first hand safety, BGM 0% diegetic foley, MCE details, and worldbuilt or honest anti-ad POV."

@@ -1,0 +1,60 @@
+card_id: GDC-subgenre.anti_ad_pov
+facet:
+  axis: subgenre
+  value: anti_ad_pov
+version: 1
+status: active
+summary: 반-광고(Anti-Ad) 현장 POV — 사칭 금지, 초반 광고 톤 제거, 솔직한 단점 선행 후 진심 추천
+emphasis:
+- story-writer
+- production-designer
+- caption-direction
+directives:
+- id: GDC-subgenre.anti_ad_pov.D01
+  dept: story-writer
+  phase: P0
+  key: story.anti_ad_truth
+  strength: never
+  basis: production_necessity
+  terms:
+  - 실존 매장 사칭
+  - 무동의 일반인 사칭
+  - 가짜 알바 후기
+  rule: 실존 기업·매장·일반인을 동의 없이 AI로 사칭해 진짜 UGC인 척 위장하지 않는다(명시적 브랜드 공정 시연 또는 세계관 창작만 허용).
+  confidence: I
+  evidence:
+  - DES-04 R8 권리·신뢰 리스크 및 BMK-POV-01 반AI 진정성 여론(10.5%)
+  cliche_risk: high
+- id: GDC-subgenre.anti_ad_pov.D02
+  dept: story-writer
+  phase: P1
+  key: story.anti_ad_truth
+  strength: should
+  rule: 첫 10초에 브랜드 로고·슬로건·구매 권유를 넣지 말고, 제품이나 공정이 실제로 작동하는 1인칭 물리 동작으로 시작해 현실 고충·단점 1줄을 먼저 밝힌 뒤 추천 1줄을 둔다.
+  confidence: O
+  confidence: O
+  evidence:
+  - BMK-POV-01 코퍼스 (연예인 광고 대비 우월성 73건·좋아요 26,379, 실제 주문 298건)
+  cliche_risk: low
+- id: GDC-subgenre.anti_ad_pov.D03
+  dept: production-designer
+  phase: P2
+  key: design.forbidden
+  strength: avoid
+  rule: 스튜디오 림라이트, 과광택 하이라이트, 광고 모델의 인위적 미소, 히어로 슬로모션을 금지하고 현장 생활광과 미세 모션블러를 유지한다.
+  confidence: O
+  confidence: O
+  evidence:
+  - BMK-POV-01 코퍼스 무보정 현장 룩 및 DES-32 rlm_commercial_gloss 방지
+  cliche_risk: low
+- id: GDC-subgenre.anti_ad_pov.D04
+  dept: story-writer
+  phase: P1
+  key: structure.cliffhanger_end
+  strength: should
+  rule: 마지막 컷에 "지금 구매하세요" 대신 작업 이어가기·개선 요청·메뉴/옵션 질문을 남기는 열린 여백으로 댓글 참여를 유도한다.
+  confidence: O
+  confidence: O
+  evidence:
+  - BMK-POV-01 코퍼스 (14:40 열린 결말, 4단계 구매 담론 19.4% 역전)
+  cliche_risk: low

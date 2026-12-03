@@ -24,15 +24,20 @@ RENDER_PNGS = SKILL_ROOT / "scripts" / "render_caption_pngs.py"
 
 def test_all_29_measured_profiles_load_are_verified_and_distinct():
     profiles = list_profiles()
-    assert len(profiles) == 29
+    assert len(profiles) == 33
     shorts = [p for p in profiles if p.format_kind == "shorts"]
     longform = [p for p in profiles if p.format_kind == "longform"]
-    assert len(shorts) == 15 and len(longform) == 14
+    assert len(shorts) == 17 and len(longform) == 16
     assert all(p.verified for p in profiles)
-    assert len({p.archetype for p in profiles}) == 29
+    assert len({p.archetype for p in profiles}) == 33
     assert {p.region for p in profiles} == {"kr", "us_global", "jp", "cn_tw", "eu_broadcast"}
     # All native 9:16 profiles protect the 78-100% bottom UI dead zone.
     assert all(p.band_range[1] <= 0.77 for p in shorts)
+    # Insider-dry & historical-storybook profiles load cleanly.
+    assert load_profile("longform-ko-insider-dry").backing_mode == "none"
+    assert load_profile("shorts-ko-insider-dry").backing_mode == "none"
+    assert load_profile("shorts-ko-storybook-singleline").max_lines == 1
+    assert load_profile("longform-ko-storybook-singleline").max_lines == 1
     # Backward-compatible aliases resolve cleanly.
     assert load_profile("shorts-ko-1080x1920").name == "shorts-ko-impact-vo"
     assert load_profile("longform-ko-1920x1080").name == "longform-ko-tech-scrim"

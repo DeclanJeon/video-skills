@@ -165,3 +165,39 @@ def test_stage_gap_lists_unpassed_qars_and_empty_board(tmp_path: Path) -> None:
     gap = payload["stage_gap"][0]
     assert "board_cuts" in gap            # 0컷도 부재로 표시
     assert "qar_not_passed=['QAR-1'" in gap
+
+
+def test_pov_mastery_cli_and_stage_skills() -> None:
+    for st in ("P1", "QA1", "P2", "P3", "P4", "QA2", "P6", "QA5", "P7"):
+        payload = stage_bridge.build_bridge_payload(project=None, stage=st, goal="final", genre="pov_mastery")
+        assert payload["is_pov_mastery"] is True
+        assert any("32-ai-pov-mastery-and-anti-ad-contract.md" in p for p in payload["mandatory_read_skills"]), st
+        for rel in payload["mandatory_read_skills"]:
+            assert (ROOT / rel).is_file(), f"Missing {rel} in stage {st}"
+    p4 = stage_bridge.build_bridge_payload(project=None, stage="P4", goal="final", genre="pov_mastery")
+    assert any("--profile pov_mastery" in cmd for cmd in p4["mandatory_commands"])
+
+    r = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "stage_bridge.py"), "--stage", "S0", "--genre", "pov_mastery", "--json"],
+        capture_output=True, text=True,
+    )
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout)["is_pov_mastery"] is True
+
+
+def test_hist_storybook_cli_and_stage_skills() -> None:
+    for st in ("P1", "QA1", "P2", "P3", "P4", "QA2", "P6", "QA5", "P7"):
+        payload = stage_bridge.build_bridge_payload(project=None, stage=st, goal="final", genre="historical_storybook")
+        assert payload["is_hist_storybook"] is True
+        assert any("33-historical-storybook-i2v-contract.md" in p for p in payload["mandatory_read_skills"]), st
+        for rel in payload["mandatory_read_skills"]:
+            assert (ROOT / rel).is_file(), f"Missing {rel} in stage {st}"
+    p4 = stage_bridge.build_bridge_payload(project=None, stage="P4", goal="final", genre="historical_storybook")
+    assert any("--profile historical_storybook" in cmd for cmd in p4["mandatory_commands"])
+
+    r = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "stage_bridge.py"), "--stage", "S0", "--genre", "historical_storybook", "--json"],
+        capture_output=True, text=True,
+    )
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout)["is_hist_storybook"] is True

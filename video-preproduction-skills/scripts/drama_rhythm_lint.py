@@ -56,6 +56,36 @@ PROFILES: dict[str, dict[str, float]] = {
         "max_panel_bypass_ratio": 0.40,
         "min_jl_ratio": 0.25,
     },
+    "pov_mastery": {
+        "min_asl_s": 3.5,
+        "max_asl_s": 6.0,
+        "min_short_ratio": 0.0,
+        "short_threshold_s": 2.5,
+        "warn_long_ratio": 0.10,
+        "max_long_ratio": 0.15,
+        "long_threshold_s": 7.5,
+        "min_cv": 0.25,
+        "max_panel_bypass_ratio": 0.40,
+        "min_jl_ratio": 0.0,
+        "max_ws_ratio": 0.15,
+        "min_cu_ratio": 0.60,
+        "require_human_face_cu": False,
+    },
+    "historical_storybook": {
+        "min_asl_s": 2.8,
+        "max_asl_s": 4.8,
+        "min_short_ratio": 0.0,
+        "short_threshold_s": 2.5,
+        "warn_long_ratio": 0.15,
+        "max_long_ratio": 0.25,
+        "long_threshold_s": 6.5,
+        "min_cv": 0.25,
+        "max_panel_bypass_ratio": 0.30,
+        "min_jl_ratio": 0.0,
+        "max_ws_ratio": 0.55,
+        "min_cu_ratio": 0.25,
+        "require_human_face_cu": False,
+    },
 }
 
 _STATIC_RE = re.compile(r"(고정|정적|락오프|\bstatic\b|\blocked\b)", re.I)
@@ -285,6 +315,12 @@ def lint_board(
             "target": "board",
             "message": f"ASL {asl:.2f}s exceeds {profile_name} limit {cfg['max_asl_s']:.2f}s",
         })
+    elif cfg.get("min_asl_s") and asl < cfg["min_asl_s"]:
+        errors.append({
+            "code": "DR01",
+            "target": "board",
+            "message": f"ASL {asl:.2f}s below {profile_name} minimum {cfg['min_asl_s']:.2f}s (over-cutting breaks mastery flow)",
+        })
     if short_ratio < cfg["min_short_ratio"]:
         errors.append({
             "code": "DR02",
@@ -345,32 +381,35 @@ def lint_board(
         scale_stats["ws_ratio"] = round(ws_ratio, 4)
         scale_stats["cu_ratio"] = round(cu_ratio, 4)
         scale_stats["dialogue_human_cu_mcu"] = dialogue_human_close
-        if ws_ratio > 0.30:
+        max_ws = cfg.get("max_ws_ratio", 0.30)
+        min_cu = cfg.get("min_cu_ratio", 0.35)
+        if ws_ratio > max_ws:
             errors.append({
                 "code": "DR06",
                 "target": "board",
-                "message": f"Wide-shot (WS/EWS) ratio {ws_ratio*100:.1f}% > max 30%",
+                "message": f"Wide-shot (WS/EWS) ratio {ws_ratio*100:.1f}% > max {max_ws*100:.0f}%",
             })
-        if cu_ratio < 0.35:
+        if cu_ratio < min_cu:
             errors.append({
                 "code": "DR06",
                 "target": "board",
-                "message": f"Close-up (CU/MCU/ECU) ratio {cu_ratio*100:.1f}% < min 35%",
+                "message": f"Close-up (CU/MCU/ECU) ratio {cu_ratio*100:.1f}% < min {min_cu*100:.0f}%",
             })
-        if dialogue_cut_count > 0 and dialogue_human_close == 0:
-            errors.append({
-                "code": "DR06",
-                "target": "board",
-                "message": "0 human CU/MCU cuts in dialogue scenes (DR06 hard fail)",
-            })
-        elif dialogue_total_s >= 20.0:
-            needed = max(1, int(dialogue_total_s // 15.0))
-            if dialogue_human_close < needed:
-                warnings.append({
+        if cfg.get("require_human_face_cu", True):
+            if dialogue_cut_count > 0 and dialogue_human_close == 0:
+                errors.append({
                     "code": "DR06",
                     "target": "board",
-                    "message": f"Dialogue human CU/MCU count {dialogue_human_close} < recommended {needed} (>=1 per 15s)",
+                    "message": "0 human CU/MCU cuts in dialogue scenes (DR06 hard fail)",
                 })
+            elif dialogue_total_s >= 20.0:
+                needed = max(1, int(dialogue_total_s // 15.0))
+                if dialogue_human_close < needed:
+                    warnings.append({
+                        "code": "DR06",
+                        "target": "board",
+                        "message": f"Dialogue human CU/MCU count {dialogue_human_close} < recommended {needed} (>=1 per 15s)",
+                    })
 
     # DR08: Consecutive >=3 non-silent static camera cuts
     known_motions = sum(1 for _, m, _ in motions if m is not None)

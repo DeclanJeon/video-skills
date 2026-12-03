@@ -38,3 +38,13 @@ directives:
   confidence: I
   evidence: *id001
   cliche_risk: medium
+- id: GDC-format.cf.D04
+  dept: story-writer
+  phase: P1
+  key: story.anti_ad_truth
+  strength: should
+  rule: O-ANTI-AD 오버레이 활성 시 초반 로고·슬로건과 억지 CTA 대신 1인칭 기능/공정 시연 + 솔직한 내부자 고충 1줄 + 열린 댓글 여백으로 광고 방어막을 해제한다.
+  confidence: O
+  evidence:
+  - BMK-POV-01 코퍼스 (usDNtljdgMI 댓글 9,287건, 연예인 광고 대비 우월성 평균 좋아요 361)
+  cliche_risk: low

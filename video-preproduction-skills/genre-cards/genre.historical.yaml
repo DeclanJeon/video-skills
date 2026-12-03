@@ -47,3 +47,13 @@ directives:
   confidence: I
   evidence: *id001
   cliche_risk: medium
+- id: GDC-genre.historical.D05
+  dept: production-designer
+  phase: P2
+  key: design.forbidden
+  strength: avoid
+  rule: 동양 사극에 서양 나사 인쇄기·고딕 대성당 등 타 문화권 기계/건축과 읽히는 AI 가짜 한자·한글 생성을 피하고, 문자 인서트는 빈 한지/목판 생성 후 포스트 합성으로 처리한다.
+  confidence: O
+  evidence:
+  - BMK-HIST-01 코퍼스 (53s 서양 인쇄기·48s 깨진 한자 고증 오류)
+  cliche_risk: high

@@ -36,3 +36,6 @@ QAR-1: A/B/C, 루브릭, 수정 지시, `reviewer_mode`, 잔여 위험. [부서�
 ## 납품
 
 [납품 패킷](../production-director/assets/DLV-template.yaml)으로 입력 핀, 산출물, 점검, 미확인 사항을 감독에게 반환한다. 원장을 직접 쓰지 않는다.
+
+- `O-POV-MASTERY` / `O-ANTI-AD` 활성 시 [DES-04](../docs/design/04-qa1-audience-reaction.md) `R6` 3축(숨은 프로 디테일·고충/보상 여백·구체적 추천/비교)과 `R8`(무동의 실존 매장·일반인 AI 사칭 금지)을 필수 검수한다.
+- `O-HIST-STORYBOOK` 활성 시 [DES-04](../docs/design/04-qa1-audience-reaction.md) `R5`(지연 제목 공개·연도 닻·전승 추정 어미)와 `R8`(시대 고증 오류·AI 가짜 문자 노출 차단)을 필수 검수한다.

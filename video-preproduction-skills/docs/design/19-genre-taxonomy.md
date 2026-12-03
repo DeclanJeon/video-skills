@@ -164,6 +164,9 @@ S2 제목 코퍼스는 "사람들이 실제로 무엇을 만드는가"의 빈도
 | `underdog_sports` | 언더독 스포츠 | 훈련 몽타주, 결승 |
 | `what_if_history` | 만약 역사 | 대체 역사 내레이션 |
 | `pov_story` | POV 상황극 | 1인칭 카메라, 시청자 호칭 |
+| `competence_pov` | 1인칭 숙련 POV | 45° 작업대 POV, 장갑/도구, 마이크로 사이클, BGM 0% 폴리 |
+| `anti_ad_pov` | 반-광고 현장 POV | 초반 로고·찬양 제거, 공정 시연, 솔직한 단점+추천, 열린 여백 |
+| `historical_biography` | 역사·인물 그림동화 | 90% 저채도 수묵+4색 포인트, 심리스 전환, 지연 제목 공개, 고증/문자 가드 (`east_asian_ink_wash` 시각 미학 연계) |
 
 ### 4.4 시대·문화권 스타일 (`style_era` × `culture_style`) — 사용자가 직접 언급한 범위
 

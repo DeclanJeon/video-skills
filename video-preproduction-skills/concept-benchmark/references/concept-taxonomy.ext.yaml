@@ -288,6 +288,9 @@ add_items:
   - id: comedy_horror
   - id: zom_com
   - id: dramedy
+  - id: competence_pov
+  - id: anti_ad_pov
+  - id: historical_biography
 - axis: production_method
   group: method_ext2
   items:
@@ -316,3 +319,4 @@ add_items:
   - id: candlelit_gothic
   - id: pastel_romcom
   - id: neon_noir
+  - id: east_asian_ink_wash

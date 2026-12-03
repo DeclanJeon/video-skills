@@ -62,7 +62,7 @@ def test_build_contact_sheet_and_qa(tmp_path: Path):
 def test_validate_real_thumbnail_cards():
     res = tb.validate_thumbnail_cards()
     assert res["ok"] is True, res["errors"]
-    assert res["count"] >= 3
+    assert res["count"] >= 5
 
 
 def test_delivery_aspect_maps_to_thumbnail_aspect():

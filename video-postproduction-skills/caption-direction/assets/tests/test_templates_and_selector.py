@@ -346,3 +346,19 @@ def test_vertical_mode_maps_to_source_aspect_and_kit():
     import pytest as _pt
     with _pt.raises(ValueError):
         source_aspect_for_vertical_mode("crop")
+
+
+def test_selector_routes_pov_mastery_and_anti_ad_to_insider_dry():
+    from caption_design.selector import select_kit
+    k_short = select_kit(format_kind="shorts", genre="pov_mastery", audio_mode="silent")
+    assert k_short.profile.name == "shorts-ko-insider-dry"
+    k_long = select_kit(format_kind="longform", genre="anti_ad", audio_mode="silent")
+    assert k_long.profile.name == "longform-ko-insider-dry"
+
+
+def test_selector_routes_historical_storybook_to_singleline():
+    from caption_design.selector import select_kit
+    k_short = select_kit(format_kind="shorts", genre="historical_storybook", audio_mode="vo")
+    assert k_short.profile.name == "shorts-ko-storybook-singleline"
+    k_long = select_kit(format_kind="longform", genre="historical_storybook", audio_mode="vo")
+    assert k_long.profile.name == "longform-ko-storybook-singleline"

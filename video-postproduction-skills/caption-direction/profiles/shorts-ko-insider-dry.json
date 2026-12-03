@@ -1,0 +1,52 @@
+{
+  "name": "shorts-ko-insider-dry",
+  "format_kind": "shorts",
+  "archetype": "세로 1인칭 숙련 POV·반광고 무가공 내부자 속마음 자막",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "band_center_y": 0.72,
+  "band_range": [
+    0.695,
+    0.745
+  ],
+  "font_px": 76,
+  "font_style_hint": "Noto Sans CJK KR Bold / NanumSquare Neo Bold (700)",
+  "outline_px": 7,
+  "shadow_px": 3,
+  "backing_mode": "none",
+  "backing_color": "#000000",
+  "backing_opacity": 0.0,
+  "alignment": "center",
+  "max_chars_per_line": 12,
+  "max_chars_per_page": 22,
+  "max_lines": 2,
+  "cps_silent": [
+    4.0,
+    8.0
+  ],
+  "cps_vo": [
+    10.0,
+    16.0
+  ],
+  "default_mode": "silent",
+  "max_emphasis_per_page": 0,
+  "fade_in_ms": 0,
+  "margin_side_px": 110,
+  "face_avoid_y": [
+    600,
+    800
+  ],
+  "punctuation_policy": "expressive",
+  "palette": {
+    "base": "#FFFFFF",
+    "accent": "#FFFFFF",
+    "backing": "#000000",
+    "outline": "#000000",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": null,
+  "source": "YouTube 실측 usDNtljdgMI 세로 9:16 안전영역 변환 규격 (DES-32)",
+  "verified": true
+}

@@ -1,0 +1,45 @@
+card_id: THUMB-historical_storybook
+genre_key: historical_storybook
+aspect: "16:9"
+version: 1
+status: seed
+confidence: I
+sample_size: 1
+evidence_source: "Threads 역사 그림동화 쇼츠 실측(DgcZdthiKGN, 60초 16컷, 2026-12-03) 기반 seed 카드 — 추후 scripts/thumb_benchmark.py collect 50~100편 수집 후 verified(O) 승격 예정"
+observed_metrics:
+  base_neutral_palette_pct: 90.0
+  accent_color_count: 1
+slots:
+  - id: slot_a_monochrome_single_accent
+    name: "90% 저채도 수묵 인물/궁궐 + 단 1개 서사 원색 포인트"
+    layout: "수묵담채 한지 톤 배경·인물 위에 권력·계절·운명을 상징하는 단 1색(곤룡포 적색, 등잔 호박광, 또는 봄꽃 분홍)만 배치하고 하단/측면 안전영역에 1줄 핵심 질문 훅 배치"
+    when_to_use: "인물의 고독·사명·역사적 전환점을 한눈에 대비시킬 때 (연속 3편 동일 색 금지)"
+  - id: slot_b_portal_silhouette_mystery
+    name: "문틀/포털 실루엣 진입 + 연도 숫자 훅"
+    layout: "어두운 궁궐 문틀이나 한옥 창틀 너머로 극적인 빛·연기가 보이는 포털 구도 + 상단/측면 짧은 연도·숫자 훅"
+    when_to_use: "시대적 위기(전쟁·유배·비밀)와 미스터리로 호기심을 끌 때"
+  - id: slot_c_macro_artifact_era
+    name: "역사 소품 매크로(고서·붓·약초) + 시대 대비 1줄"
+    layout: "실제 고증된 붓·약주머니·빈 한지/고서 클로즈업(가짜 한자 배제)과 짧은 반전 질문 1줄"
+    when_to_use: "인물 얼굴보다 상징적 유물·업적의 탄생 과정을 강조할 때"
+typography:
+  max_lines: 1
+  syllables_per_line: "6~11음절"
+  colors: "순백(#FFFFFF) + 연도/핵심어 1단어만 고전 금색(#E7CFA0)"
+  outline: "10~12px 먹색 외곽선(#20251E) + 부드러운 그림자"
+color_rules:
+  background: "저채도 한지·수묵(#C3C3B5 / #515349 / #20251E) 90% 유지, 네온·형광색 금지"
+  accent_discipline: "서사 포인트 색 최대 1종(적·호박·봄꽃·금빛 중 택1)"
+cliche_risks:
+  - pattern: "가짜 깨진 한자나 서양 중세 소품이 썸네일에 노출됨"
+    cliche_risk: high
+  - pattern: "제목 문장을 썸네일에 그대로 복붙 (중복률 >= 50%)"
+    cliche_risk: high
+  - pattern: "우하단 재생시간 배지(15%x18%) 침범"
+    cliche_risk: high
+qa_checks:
+  - "제목-썸네일 토큰 중복률 < 0.50"
+  - "시선 앵커 <= 3개 (인물/오브제 + 포인트 색 + 1줄 훅)"
+  - "우하단 타임스탬프 배지(15%x18%) 침범 0%"
+  - "168x94 모바일 피드 축소 시 0.5초 내 텍스트·실루엣 판독"
+  - "1280x720 JPG/PNG, 용량 <= 2MB"

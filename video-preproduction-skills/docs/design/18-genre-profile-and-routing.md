@@ -156,6 +156,9 @@ else: 진행
 | `O-SILENT` | `direction.sound=silent` 또는 `no_speech` | [DES-14](14-nonverbal-visual-storytelling-contract.md) 무음 검수, `story-writer` 무성 서사 참조 |
 | `O-ACTION` | `genre=action` 또는 장르 카드에 액션 시퀀스 | [DES-12](12-action-direction-contract.md) |
 | `O-STYLE-ERA:<id>` | `style_era` | 화면비(4:3 등)·질감(VHS·필름)·줌 습관·자막 서체·OST 관습 |
+| `O-POV-MASTERY` | `subgenre=competence_pov` 등 1인칭 숙련 단서 | [DES-32](32-ai-pov-mastery-and-anti-ad-contract.md) 3.5~6.0s 마이크로 사이클, 장갑/도구 우선, BGM 0% 폴리, `pov_mastery` 리듬 린트 |
+| `O-ANTI-AD` | `subgenre=anti_ad_pov` 또는 `format∈{cf, brand_film}` + 반-광고 단서 | [DES-32](32-ai-pov-mastery-and-anti-ad-contract.md) 사칭 금지, 초반 로고/찬양 금지, 솔직한 고충+추천, 열린 댓글 여백 |
+| `O-HIST-STORYBOOK` | `subgenre=historical_biography` 또는 `historical`/`era` + 그림동화·수묵 단서 | [DES-33](33-historical-storybook-i2v-contract.md) 90% 저채도+4색 포인트, 심리스 전환, 지연 제목, 5.5음절/초, 고증/문자 가드 |
 
 ### 5.0 세로 납품 `delivery` (2026-12-02)
 

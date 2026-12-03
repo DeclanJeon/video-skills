@@ -12,6 +12,8 @@ description: "Use when video preproduction, production, postproduction, still-on
 YouTube 납품용 썸네일(쇼츠 `9:16` / 롱폼 `16:9`) 설계·해상도·안전영역·2MB 용량 규격과 장르별 아키타입·`168×94` 모바일 QA는 [YouTube 썸네일 제작 설계 규격](references/youtube-thumbnail-spec.md) 및 [DES-29](video-preproduction-skills/docs/design/29-thumbnail-corpus-and-archetype-contract.md)을 따른다.
 정보·데이터 해설·다큐·에세이형 롱폼/쇼츠의 30fps 모션그래픽, 증거 B-roll 무가림 인셋, 반-메트로놈 리듬 곡선, 모션↔마이크로 SFX 결합 및 정본 자막 강제정렬 규칙은 [모션그래픽·B-roll 무가림·QA 규칙](references/motion-graphics-and-broll-qa.md) 및 [DES-30](video-preproduction-skills/docs/design/30-rhythm-dual-format-and-motion-sfx-contract.md)을 따른다.
 내러티브 드라마·스토리 숏폼/롱폼의 컷 리듬(`ASL <= 3.2s`, `<2.5s >= 35%`), 샷 스케일(`WS <= 30%`, `CU/MCU/ECU >= 35%`), 1컷 1발화 SRS 및 컷 전환 오버랩 기준은 [DES-31](video-preproduction-skills/docs/design/31-narrative-drama-rhythm-contract.md)을 따른다.
+AI 1인칭 숙련 POV(`O-POV-MASTERY`) 및 반-광고(`O-ANTI-AD`) 3.5~6.0초 마이크로 사이클·장갑/도구 우선·`pov_mastery` 리듬 린트·무음악 폴리·내부자 자막·반-보정 썸네일 계약은 [DES-32](video-preproduction-skills/docs/design/32-ai-pov-mastery-and-anti-ad-contract.md)를 따른다.
+시대·역사·인물 수묵/그림동화 I2V 스토리텔링(`O-HIST-STORYBOOK`)의 90% 저채도+4색 포인트, 인카메라 심리스 전환, 지연 제목 공개, 5.0~6.2음절/초 완속 호흡, 고증·문자 가드는 [DES-33](video-preproduction-skills/docs/design/33-historical-storybook-i2v-contract.md)을 따른다.
 
 **단계 브릿지(Stage Bridge) 의무 실행.** 모든 단계 진입·전환(`S0`→`P0`..`P7`→`QAF`) 직전에 `python3 scripts/stage_bridge.py --project <ROOT> --json`(신규 요청은 `--stage S0`)을 실행해 현재 단계, 필수 부서 `SKILL.md`·설계 문서(`mandatory_read_skills`), 필수 검사 명령(`mandatory_commands`), 종료 게이트(`exit_gates`) 및 금지 우회(`forbidden_shortcuts`)를 확인하고 그대로 브릿지한다. 임의로 단계 도구나 게이트를 건너뛰지 않는다. 출력의 `stage_gap`(지정 단계가 감지 단계보다 앞섬)은 종료 코드 0이어도 통과가 아니며, 빠진 산출물을 먼저 만들거나 원장에 기록된 사용자/감독 결정이 있어야 진행한다.
 

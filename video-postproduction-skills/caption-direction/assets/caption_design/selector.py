@@ -30,6 +30,9 @@ Genre = Literal[
     "docu",
     "tsukkomi",
     "huazi",
+    "pov_mastery",
+    "anti_ad",
+    "historical_storybook",
 ]
 Region = Literal["kr", "us_global", "jp", "cn_tw", "eu_broadcast"]
 Audience = Literal["kr", "global"]
@@ -68,6 +71,9 @@ SHORTS_ROUTING: dict[str, tuple[str, str, str]] = {
     "docu": ("shorts-cardnews-editorial", "shorts-ko-pill-per-line", "motion-typewriter-docu"),
     "tsukkomi": ("shorts-clean-fullbleed", "shorts-ko-variety-speaker", "motion-tsukkomi-slam"),
     "huazi": ("shorts-clean-fullbleed", "shorts-ko-dual-pop", "motion-huazi-pop-sticker"),
+    "pov_mastery": ("shorts-clean-fullbleed", "shorts-ko-insider-dry", "motion-minimal-fade"),
+    "anti_ad": ("shorts-clean-fullbleed", "shorts-ko-insider-dry", "motion-minimal-fade"),
+    "historical_storybook": ("shorts-clean-fullbleed", "shorts-ko-storybook-singleline", "motion-minimal-fade"),
 }
 
 LONGFORM_ROUTING: dict[str, tuple[str, str, str]] = {
@@ -87,6 +93,9 @@ LONGFORM_ROUTING: dict[str, tuple[str, str, str]] = {
     "docu": ("longform-vox-paper", "longform-en-vox-paper", "motion-highlighter-wipe"),
     "tsukkomi": ("longform-clean-16x9", "longform-jp-tsukkomi-plate", "motion-tsukkomi-slam"),
     "huazi": ("longform-clean-16x9", "longform-cn-huazi-variety", "motion-huazi-pop-sticker"),
+    "pov_mastery": ("longform-clean-16x9", "longform-ko-insider-dry", "motion-minimal-fade"),
+    "anti_ad": ("longform-clean-16x9", "longform-ko-insider-dry", "motion-minimal-fade"),
+    "historical_storybook": ("longform-clean-16x9", "longform-ko-storybook-singleline", "motion-minimal-fade"),
 }
 
 REGION_OVERRIDES: dict[tuple[str, str], tuple[str | None, str | None, str | None]] = {

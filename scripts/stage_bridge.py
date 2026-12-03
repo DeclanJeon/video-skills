@@ -133,6 +133,48 @@ def _detect_is_drama(genre_arg: str | None, project: Path | None, header: dict[s
     return False
 
 
+POV_MASTERY_KEYWORDS = (
+    "o-pov-mastery", "o-anti-ad", "competence_pov", "anti_ad_pov",
+    "1인칭 알바", "고인물 시점", "반광고", "반-광고", "pov_mastery",
+)
+
+
+def _detect_is_pov_mastery(genre_arg: str | None, project: Path | None, header: dict[str, Any] | None) -> bool:
+    if genre_arg in ("pov_mastery", "competence_pov", "anti_ad"):
+        return True
+    if project is not None:
+        brief_idx = _read_json(project / "00_brief/index.json") or {}
+        blob = json.dumps(brief_idx, ensure_ascii=False).lower()
+        if any(kw in blob for kw in POV_MASTERY_KEYWORDS):
+            return True
+    if header:
+        hblob = json.dumps(header, ensure_ascii=False).lower()
+        if any(kw in hblob for kw in POV_MASTERY_KEYWORDS):
+            return True
+    return False
+
+
+HIST_STORYBOOK_KEYWORDS = (
+    "o-hist-storybook", "historical_biography", "historical_storybook", "hist_storybook",
+    "east_asian_ink_wash", "역사 인물", "역사 그림동화", "수묵담채", "수묵 그림동화",
+)
+
+
+def _detect_is_hist_storybook(genre_arg: str | None, project: Path | None, header: dict[str, Any] | None) -> bool:
+    if genre_arg in ("historical_storybook", "hist_storybook"):
+        return True
+    if project is not None:
+        brief_idx = _read_json(project / "00_brief/index.json") or {}
+        blob = json.dumps(brief_idx, ensure_ascii=False).lower()
+        if any(kw in blob for kw in HIST_STORYBOOK_KEYWORDS):
+            return True
+    if header:
+        hblob = json.dumps(header, ensure_ascii=False).lower()
+        if any(kw in hblob for kw in HIST_STORYBOOK_KEYWORDS):
+            return True
+    return False
+
+
 def _qar_status(project: Path, header: dict[str, Any] | None, prefix: str) -> str:
     """Return 'pass', 'fail', or 'missing' for QAR-n gate evidence."""
     qa_dir = project / "qa"
@@ -242,16 +284,28 @@ def inspect_project(project: Path) -> dict[str, Any]:
     }
 
 
-def _stage_spec(stage: str, project_str: str, is_drama: bool) -> dict[str, Any]:
+def _stage_spec(
+    stage: str,
+    project_str: str,
+    is_drama: bool,
+    is_pov_mastery: bool = False,
+    is_hist_storybook: bool = False,
+) -> dict[str, Any]:
     pre = "video-preproduction-skills"
     pro = "video-production-skills"
     post = "video-postproduction-skills"
 
     drama_skills = [f"{pre}/docs/design/31-narrative-drama-rhythm-contract.md"] if is_drama else []
-    drama_lint_cmd = (
-        [f"python3 {pre}/scripts/drama_rhythm_lint.py --board {project_str}/04_board/index.csv --json"]
-        if is_drama else []
-    )
+    pov_skills = [f"{pre}/docs/design/32-ai-pov-mastery-and-anti-ad-contract.md"] if is_pov_mastery else []
+    hist_skills = [f"{pre}/docs/design/33-historical-storybook-i2v-contract.md"] if is_hist_storybook else []
+    if is_pov_mastery:
+        drama_lint_cmd = [f"python3 {pre}/scripts/drama_rhythm_lint.py --board {project_str}/04_board/index.csv --profile pov_mastery --json"]
+    elif is_hist_storybook:
+        drama_lint_cmd = [f"python3 {pre}/scripts/drama_rhythm_lint.py --board {project_str}/04_board/index.csv --profile historical_storybook --json"]
+    elif is_drama:
+        drama_lint_cmd = [f"python3 {pre}/scripts/drama_rhythm_lint.py --board {project_str}/04_board/index.csv --json"]
+    else:
+        drama_lint_cmd = []
 
     specs: dict[str, dict[str, Any]] = {
         "S0": {
@@ -298,6 +352,8 @@ def _stage_spec(stage: str, project_str: str, is_drama: bool) -> dict[str, Any]:
             "mandatory_read_skills": [
                 f"{pre}/production-director/SKILL.md",
                 f"{pre}/story-writer/SKILL.md",
+                *pov_skills,
+                *hist_skills,
             ],
             "mandatory_commands": [],
             "exit_gates": ["SYN, PLT, SCR draft written with Dnnn dialogue IDs"],
@@ -309,6 +365,8 @@ def _stage_spec(stage: str, project_str: str, is_drama: bool) -> dict[str, Any]:
             "mandatory_read_skills": [
                 f"{pre}/audience-reaction-qa/SKILL.md",
                 f"{pre}/docs/design/01-pipeline-and-gates.md",
+                *pov_skills,
+                *hist_skills,
             ],
             "mandatory_commands": [],
             "exit_gates": ["QAR-1 PASS recorded; SCR locked"],
@@ -325,6 +383,8 @@ def _stage_spec(stage: str, project_str: str, is_drama: bool) -> dict[str, Any]:
                 f"{pre}/sound-designer/SKILL.md",
                 f"{pre}/docs/design/11-sound-sourcing-integration.md",
                 f"{pre}/docs/design/22-voice-music-vfx-design-contract.md",
+                *pov_skills,
+                *hist_skills,
             ],
             "mandatory_commands": [
                 f"python3 {pre}/scripts/index_lint.py --project {project_str} --stage bible",
@@ -352,6 +412,8 @@ def _stage_spec(stage: str, project_str: str, is_drama: bool) -> dict[str, Any]:
                 f"{pre}/vfx-supervisor/SKILL.md",
                 f"{pre}/film-editor/SKILL.md",
                 *drama_skills,
+                *pov_skills,
+                *hist_skills,
             ],
             "mandatory_commands": [],
             "exit_gates": [
@@ -370,6 +432,8 @@ def _stage_spec(stage: str, project_str: str, is_drama: bool) -> dict[str, Any]:
                 f"{pre}/storyboard-artist/SKILL.md",
                 f"{pre}/assistant-director/SKILL.md",
                 *drama_skills,
+                *pov_skills,
+                *hist_skills,
             ],
             "mandatory_commands": [
                 f"python3 {pre}/scripts/index_lint.py --project {project_str} --stage board",
@@ -386,6 +450,8 @@ def _stage_spec(stage: str, project_str: str, is_drama: bool) -> dict[str, Any]:
                 f"{pre}/production-qa/SKILL.md",
                 f"{pre}/docs/design/01-pipeline-and-gates.md",
                 *drama_skills,
+                *pov_skills,
+                *hist_skills,
             ],
             "mandatory_commands": [
                 f"python3 {pre}/scripts/index_lint.py --project {project_str} --stage board",
@@ -453,6 +519,8 @@ def _stage_spec(stage: str, project_str: str, is_drama: bool) -> dict[str, Any]:
                 f"{pre}/video-prompt-engineer/SKILL.md",
                 f"{pre}/docs/design/07-video-prompt-spec.md",
                 "references/phase-contract.md",
+                *pov_skills,
+                *hist_skills,
             ],
             "mandatory_commands": [
                 f"python3 {pre}/scripts/index_lint.py --project {project_str} --stage prompt",
@@ -512,6 +580,8 @@ def _stage_spec(stage: str, project_str: str, is_drama: bool) -> dict[str, Any]:
                 f"{pro}/continuity-reviewer/SKILL.md",
                 f"{pro}/docs/design/04-qa-handoff.md",
                 f"{pro}/take-reviewer/references/realism-defects.md",
+                *pov_skills,
+                *hist_skills,
             ],
             "mandatory_commands": [
                 f"python3 {pro}/scripts/check_unwanted_speech.py --take <TAKE_MP4>",
@@ -540,6 +610,8 @@ def _stage_spec(stage: str, project_str: str, is_drama: bool) -> dict[str, Any]:
                 f"{post}/caption-editor/SKILL.md",
                 f"{post}/caption-direction/SKILL.md",
                 f"{post}/finishing-operator/SKILL.md",
+                *pov_skills,
+                *hist_skills,
             ],
             "mandatory_commands": [
                 f"python3 {post}/scripts/postproduction.py inspect-env",
@@ -594,8 +666,16 @@ def build_bridge_payload(
     header = inspection["header"] if inspection else None
     rows = inspection["rows"] if inspection else []
     is_drama = _detect_is_drama(genre, project, header, rows)
+    is_pov_mastery = _detect_is_pov_mastery(genre, project, header)
+    is_hist_storybook = _detect_is_hist_storybook(genre, project, header)
     project_str = str(project) if project is not None else "<PROJECT_ROOT>"
-    spec = dict(_stage_spec(resolved_stage, project_str, is_drama))
+    spec = dict(_stage_spec(
+        resolved_stage,
+        project_str,
+        is_drama,
+        is_pov_mastery=is_pov_mastery,
+        is_hist_storybook=is_hist_storybook,
+    ))
 
     if goal == "pre" and resolved_stage == "QA4":
         spec["next_stage"] = "DONE"
@@ -626,6 +706,8 @@ def build_bridge_payload(
         "stage": resolved_stage,
         "goal": goal,
         "is_drama": is_drama,
+        "is_pov_mastery": is_pov_mastery,
+        "is_hist_storybook": is_hist_storybook,
         "production_tier": inspection["production_tier"] if inspection else "unknown",
         "recommended_bridge_stage": recommended_bridge_stage,
         "project": str(project) if project is not None else None,
@@ -650,7 +732,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--project", type=Path, help="Project root directory")
     parser.add_argument("--stage", default="auto", choices=("auto",) + STAGES)
     parser.add_argument("--goal", default="final", choices=("final", "pre", "pro", "post"))
-    parser.add_argument("--genre", choices=("drama", "general"))
+    parser.add_argument("--genre", choices=("drama", "general", "pov_mastery", "competence_pov", "anti_ad", "historical_storybook", "hist_storybook"))
     parser.add_argument("--json", action="store_true", dest="as_json")
     args = parser.parse_args(argv)
 

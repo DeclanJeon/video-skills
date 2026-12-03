@@ -45,3 +45,5 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 ## 납품
 
 [납품 패킷](../production-director/assets/DLV-template.yaml)으로 입력 핀, 산출물, 점검, 미확인 사항을 감독에게 반환한다. 원장을 직접 쓰지 않는다.
+
+- `O-HIST-STORYBOOK` 활성 시 [DES-33](../docs/design/33-historical-storybook-i2v-contract.md) §2·§5(90% 저채도 수묵+4색 포인트, 타 문화권·서양 나사 인쇄기·고딕 아치·마법 반짝이 금지, 문자 인서트 컷은 빈 한지/목판 시트 고정)를 따른다.

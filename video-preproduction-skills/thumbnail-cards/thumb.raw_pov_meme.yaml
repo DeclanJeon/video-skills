@@ -1,0 +1,46 @@
+card_id: THUMB-raw_pov_meme
+genre_key: raw_pov_meme
+aspect: "16:9"
+version: 1
+status: seed
+confidence: I
+sample_size: 1
+evidence_source: "YouTube 1인칭 숙련 POV 아웃라이어 실측(usDNtljdgMI, 795만 뷰 / 7.61일, 2026-12-03) 기반 seed 카드 — 추후 scripts/thumb_benchmark.py collect 50~100편 수집 후 verified(O) 승격 예정"
+observed_metrics:
+  outlier_views: 7950338
+  comment_to_like_ratio_pct: 13.6
+  face_visibility_pct: 0.0
+slots:
+  - id: slot_a_pov_action_meme
+    name: "1인칭 작업대 모션블러 + 중앙 B급 밈 + 하단 1줄 도발"
+    layout: "실제/생성 작업대 45도 POV 현장 컷(전경 손·도구의 미세 모션블러 + 식욕/촉각 피사체) 위에 중앙 15~22% 크기 B급 인터넷 밈 스티커 1개 배치, 하단 중앙에 1줄 구어체 대사 배치"
+    when_to_use: "고인물 숙련도·유머·반-광고 날것 감성을 전면에 세울 때 (연속 3편 동일 밈/색상 금지)"
+  - id: slot_b_rush_chaos_order
+    name: "좌측 주문/재료 혼돈 vs 우측 완성품 질서 대비"
+    layout: "1인칭 작업대 좌측에 밀려든 주문표·미완성 재료, 우측에 정렬된 완성품 배치, 하단 1줄 현실 탄식 또는 자신감 문구"
+    when_to_use: "물량 러시·속도감·타이쿤 카타르시스를 강조할 때"
+  - id: slot_c_tool_macro_insider
+    name: "도구·재료 극단 클로즈업(얼굴 0%) + 내부자 1줄 훅"
+    layout: "장갑 낀 손과 도구 끝단이 피사체를 다루는 매크로 컷을 전체 배치하고, 상단 또는 하단 안전영역에 내부자 비밀 1줄 훅 배치"
+    when_to_use: "정교한 공정·위생 디테일·제품 작동 자체를 호기심 훅으로 쓸 때"
+typography:
+  max_lines: 1
+  syllables_per_line: "6~12음절"
+  colors: "순백(#FFFFFF) 단일 주색 + 필요 시 밈/강조 단어 1개만 노랑(#FFD400)"
+  outline: "8~12px 검정 외곽선(#000000) + 미세 드롭섀도 (유튜브 기본 자막 느낌 유지)"
+color_rules:
+  background: "인위적 다크 스튜디오/네온 배제, 현장 형광등·자연광·타일·철판 등 생활 색감 그대로 유지"
+  accent_discipline: "화려한 그라데이션·상업 CF 광택 금지, 시선 앵커 최대 3개(작업 피사체 + 밈/대비 + 하단 1줄)"
+cliche_risks:
+  - pattern: "스튜디오 림라이트·과광택 보정으로 광고 냄새 노출"
+    cliche_risk: high
+  - pattern: "제목 문장을 썸네일에 그대로 복붙 (중복률 >= 50%)"
+    cliche_risk: high
+  - pattern: "우하단 재생시간 배지(15%x18%) 침범"
+    cliche_risk: high
+qa_checks:
+  - "제목-썸네일 토큰 중복률 < 0.50"
+  - "시선 앵커 <= 3개 (작업대/손 + 밈 또는 대비 소품 + 하단 1줄 텍스트)"
+  - "우하단 타임스탬프 배지(15%x18%) 침범 0%"
+  - "168x94 모바일 피드 축소 시 0.5초 내 텍스트·행동 판독"
+  - "1280x720 JPG/PNG, 용량 <= 2MB"

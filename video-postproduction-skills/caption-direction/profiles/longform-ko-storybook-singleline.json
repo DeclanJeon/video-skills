@@ -1,0 +1,49 @@
+{
+  "name": "longform-ko-storybook-singleline",
+  "format_kind": "longform",
+  "archetype": "가로 역사·인물 그림동화 1줄 단문 금색 포인트 자막",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "band_center_y": 0.87,
+  "band_range": [
+    0.845,
+    0.895
+  ],
+  "font_px": 48,
+  "font_style_hint": "Noto Sans CJK KR Bold / Pretendard Bold (700)",
+  "outline_px": 4,
+  "shadow_px": 2,
+  "backing_mode": "none",
+  "backing_color": "#000000",
+  "backing_opacity": 0.0,
+  "alignment": "center",
+  "max_chars_per_line": 22,
+  "max_chars_per_page": 22,
+  "max_lines": 1,
+  "cps_silent": [
+    4.0,
+    8.0
+  ],
+  "cps_vo": [
+    8.0,
+    14.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 1,
+  "fade_in_ms": 80,
+  "margin_side_px": 160,
+  "face_avoid_y": null,
+  "punctuation_policy": "strip",
+  "palette": {
+    "base": "#FFFFFF",
+    "accent": "#E7CFA0",
+    "backing": "#000000",
+    "outline": "#000000",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": null,
+  "source": "Threads 실측 DgcZdthiKGN 가로 16:9 변환 규격 (DES-33)",
+  "verified": true
+}

@@ -119,6 +119,9 @@ aliases:
     western: [서부극, 웨스턴, western]
     martial_arts: [무술 영화, 쿵푸, martial arts]
   subgenre:
+    historical_biography: [역사 인물, 역사 스토리텔링, 위인전, 인물 스토리텔링, 역사 그림동화, 시대 스토리텔링, 역사 쇼츠, historical biography]
+    competence_pov: [1인칭 알바, 1인칭 알바생, 알바생 시점, 고인물 시점, 1인칭 고인물, 타이쿤 시점, 1인칭 작업, 숙련 pov, pov mastery]
+    anti_ad_pov: [반광고, 반-광고, 안티광고, 광고 같지 않은 광고, 날것 광고, anti-ad, anti ad]
     first_love: [첫사랑]
     reunion: [재회, 재회물]
     crush: [짝사랑]
@@ -278,6 +281,8 @@ aliases:
     manga_screentone: [일본 만화풍, 망가풍, 스크린톤]
     claymation_look: [클레이메이션, 클레이 애니, claymation]
     pixel_art: [픽셀 아트, 픽셀아트, pixel art]
+  visual_aesthetic:
+    east_asian_ink_wash: [수묵담채, 수묵화풍, 동양 그림동화, 한국화 일러스트, 수묵 그림동화, ink wash]
   hook:
     cold_open_ending: [결말 먼저, 엔딩 먼저]
     shock_line: [충격 대사]
@@ -323,4 +328,6 @@ implies:
   subgenre.male_lead_centric: [target_orientation.female_oriented]
   subgenre.female_lead_modern_fantasy: [target_orientation.female_oriented]
   world.romance_fantasy_world: [genre.fantasy]
+  subgenre.anti_ad_pov: [format.cf]
+  subgenre.historical_biography: [genre.historical]
 negative: {}

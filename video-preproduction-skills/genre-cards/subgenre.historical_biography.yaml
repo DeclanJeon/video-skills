@@ -1,0 +1,92 @@
+card_id: GDC-subgenre.historical_biography
+facet:
+  axis: subgenre
+  value: historical_biography
+version: 1
+status: active
+summary: 역사·인물 수묵 그림동화 스토리텔링 — 90% 저채도 팔레트, 인카메라 심리스 전환, 지연 제목 공개, 고증·문자 가드
+emphasis:
+- production-designer
+- costume-designer
+- cinematographer
+- story-writer
+- sound-designer
+- film-editor
+directives:
+- id: GDC-subgenre.historical_biography.D01
+  dept: story-writer
+  phase: P1
+  key: story.reveal_timing
+  strength: should
+  rule: 전체 러닝타임 80~90% 지점까지 핵심 작품·업적 명칭(제목)을 보류하는 지연 공개 구조로 설계하고, 연도 닻 3~4개와 3초 서술문·1.4초 단문 펀치를 교차한다.
+  confidence: O
+  evidence:
+  - BMK-HIST-01 코퍼스 (DgcZdthiKGN 53s 지연 제목 공개, 4연도 닻)
+  cliche_risk: low
+- id: GDC-subgenre.historical_biography.D02
+  dept: story-writer
+  phase: P1
+  key: story.historical_fact_guard
+  strength: must
+  basis: production_necessity
+  rule: '전승·추정 사료는 "~전해집니다 / ~했다고 하고" 어미로 단정과 분리하고, 대사(예: 한글 기록)와 화면 문자/소품 간 불일치를 QA1에서 차단한다.'
+  confidence: I
+  evidence:
+  - BMK-HIST-01 코퍼스 및 DES-33 역사 고증 일관성 규칙
+  cliche_risk: low
+- id: GDC-subgenre.historical_biography.D03
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 화면 90% 이상을 저채도 수묵·한지 톤으로 통일해 AI 컷 간 화풍 튐을 억제하고, 권력·감정·계절 전환에만 3~4개 서사 포인트 색(적·호박·봄꽃·채광)을 제한 사용한다.
+  confidence: O
+  evidence:
+  - BMK-HIST-01 코퍼스 (90% 저채도 수묵 + 4색 포인트 팔레트)
+  cliche_risk: low
+- id: GDC-subgenre.historical_biography.D04
+  dept: cinematographer
+  phase: P3
+  key: camera.seamless_transition
+  strength: should
+  rule: NLE 하드컷 남용 대신 건축 포털 관통·소품 전경 와이프(소매/기둥/실루엣/한지)·매체 일치 모핑과 극단 스케일 교차(매크로↔거대 와이드)를 쓰되, 연기·안개 모핑은 60초당 최대 3회로 제한한다.
+  confidence: O
+  evidence:
+  - BMK-HIST-01 코퍼스 (16컷 중 14회 심리스 전환, 연기 6회 과다 지적 반영)
+  cliche_risk: low
+- id: GDC-subgenre.historical_biography.D05
+  dept: production-designer
+  phase: P2
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - 서양 나사 인쇄기
+  - 고딕 대성당
+  - AI 마법 반짝이
+  - 깨진 가짜 한자
+  rule: 동양 사극에 서양 나사 압착 인쇄기·고딕 아치·유치한 AI 마법 별가루를 넣지 말고, 읽혀야 하는 한글·고문서 클로즈업은 빈 한지/목판만 생성해 포스트에서 정본 문자를 합성한다.
+  confidence: I
+  evidence:
+  - BMK-HIST-01 코퍼스 결함 (53s 나사 인쇄기, 48s 가짜 한자, 46s 마법 반짝이)
+  cliche_risk: high
+- id: GDC-subgenre.historical_biography.D06
+  dept: sound-designer
+  phase: P3
+  key: sound.silence
+  strength: should
+  rule: DES-30 쇼츠 1.5x 과속을 면제하고 5.0~6.2음절/초의 차분한 낭독 + 큰 서사 전환 직전 0.28~0.45초 의도적 정적 4~6회(-14 LUFS, LRA <= 4 LU)를 배치한다.
+  confidence: O
+  evidence:
+  - BMK-HIST-01 코퍼스 (5.5음절/s, 정적 6회, -14.1 LUFS, LRA 3.0 LU)
+  cliche_risk: low
+- id: GDC-subgenre.historical_biography.D07
+  dept: caption-direction
+  phase: P7
+  key: caption.density
+  strength: should
+  rule: 1줄 초단문(15자 이하, 1.0~1.5초 교체) + 전환 정점 자막 공백을 적용하고 shorts-ko-storybook-singleline / longform-ko-storybook-singleline으로 하단 안전영역에 배치하며 연도·숫자·제목 1단어만 고전 금색으로 강조한다.
+  confidence: O
+  evidence:
+  - BMK-HIST-01 코퍼스 (1줄 3-15자 자막 + 07s/20s/38s 자막 공백)
+  cliche_risk: low

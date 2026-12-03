@@ -23,8 +23,10 @@ keys:
 - anim.timing
 - camera.coverage
 - camera.movement
+- camera.pov_hands
 - camera.previs
 - camera.safe_area
+- camera.seamless_transition
 - caption.bubble
 - caption.density
 - color.palette
@@ -51,12 +53,16 @@ keys:
 - platform.loop
 - prompt.style_lock
 - sound.hook
+- sound.diegetic_foley
 - sound.motion_sfx
 - sound.music_role
 - sound.silence
 - sound.sting
 - story.cast_size
+- story.anti_ad_truth
 - story.contract_scene
+- story.easter_egg
+- story.historical_fact_guard
 - story.reveal_timing
 - story.trope_beat
 - structure.act_structure

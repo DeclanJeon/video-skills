@@ -78,3 +78,64 @@ def test_multiline_korean_cnt_parser(tmp_path: Path) -> None:
     scales, motions = lint.extract_camera_metadata(cnt)
     assert scales == {"S01-C01": "WS", "S01-C02": "CU", "S01-C03": "ECU"}
     assert motions == {"S01-C01": "moving", "S01-C02": "moving", "S01-C03": "static"}
+
+
+def test_pov_mastery_profile_passes_face_free_hands_board():
+    rows = [
+        {"cut": "S01-C01", "t_start": "0.0", "t_end": "3.0", "shot_size": "CU", "camera_motion": "handheld",
+         "dialogue": "none", "speakers_onscreen": "none", "speakers_offscreen": "none", "join_relation": "new_scene", "start_source": "panel"},
+        {"cut": "S01-C02", "t_start": "3.0", "t_end": "9.8", "shot_size": "ECU", "camera_motion": "push-in",
+         "dialogue": "none", "speakers_onscreen": "none", "speakers_offscreen": "none", "join_relation": "continuous_action", "start_source": "prev_tail"},
+        {"cut": "S01-C03", "t_start": "9.8", "t_end": "13.3", "shot_size": "CU", "camera_motion": "tilt",
+         "dialogue": "none", "speakers_onscreen": "none", "speakers_offscreen": "none", "join_relation": "continuous_action", "start_source": "prev_tail"},
+        {"cut": "S01-C04", "t_start": "13.3", "t_end": "19.8", "shot_size": "MS", "camera_motion": "handheld",
+         "dialogue": "none", "speakers_onscreen": "none", "speakers_offscreen": "none", "join_relation": "continuous_action", "start_source": "prev_tail"},
+    ]
+    res = lint.lint_board(rows, profile_name="pov_mastery")
+    assert res["verdict"] == "PASS", res
+
+
+def test_pov_mastery_profile_fails_overcut_and_wide_heavy():
+    rows = [
+        {"cut": "S01-C01", "t_start": "0.0", "t_end": "2.0", "shot_size": "WS", "camera_motion": "handheld",
+         "dialogue": "none", "speakers_onscreen": "none", "speakers_offscreen": "none"},
+        {"cut": "S01-C02", "t_start": "2.0", "t_end": "4.0", "shot_size": "WS", "camera_motion": "pan",
+         "dialogue": "none", "speakers_onscreen": "none", "speakers_offscreen": "none"},
+        {"cut": "S01-C03", "t_start": "4.0", "t_end": "6.0", "shot_size": "CU", "camera_motion": "tilt",
+         "dialogue": "none", "speakers_onscreen": "none", "speakers_offscreen": "none"},
+        {"cut": "S01-C04", "t_start": "6.0", "t_end": "8.0", "shot_size": "CU", "camera_motion": "push-in",
+         "dialogue": "none", "speakers_onscreen": "none", "speakers_offscreen": "none"},
+    ]
+    res = lint.lint_board(rows, profile_name="pov_mastery")
+    assert res["verdict"] == "FAIL"
+    codes = {e["code"] for e in res["errors"]}
+    assert {"DR01", "DR06"} <= codes
+
+
+def test_historical_storybook_profile_passes_and_fails():
+    ok_rows = [
+        {"cut": "S01-C01", "t_start": "0.0", "t_end": "5.0", "shot_size": "WS", "camera_motion": "push-in",
+         "dialogue": "D001", "speakers_onscreen": "none", "speakers_offscreen": "NAR", "join_relation": "new_scene", "start_source": "panel"},
+        {"cut": "S01-C02", "t_start": "5.0", "t_end": "7.2", "shot_size": "MCU", "camera_motion": "push-in",
+         "dialogue": "D002", "speakers_onscreen": "none", "speakers_offscreen": "NAR", "join_relation": "continuous_action", "start_source": "prev_tail"},
+        {"cut": "S01-C03", "t_start": "7.2", "t_end": "12.0", "shot_size": "WS", "camera_motion": "pan",
+         "dialogue": "D003", "speakers_onscreen": "none", "speakers_offscreen": "NAR", "join_relation": "continuous_action", "start_source": "prev_tail"},
+        {"cut": "S01-C04", "t_start": "12.0", "t_end": "15.0", "shot_size": "ECU", "camera_motion": "push-in",
+         "dialogue": "D004", "speakers_onscreen": "none", "speakers_offscreen": "NAR", "join_relation": "continuous_action", "start_source": "prev_tail"},
+    ]
+    res_ok = lint.lint_board(ok_rows, profile_name="historical_storybook")
+    assert res_ok["verdict"] == "PASS", res_ok
+
+    bad_rows = [
+        {"cut": "S01-C01", "t_start": "0.0", "t_end": "4.0", "shot_size": "WS", "camera_motion": "pan",
+         "dialogue": "D001", "speakers_onscreen": "none", "speakers_offscreen": "NAR", "join_relation": "continuous_action", "start_source": "panel"},
+        {"cut": "S01-C02", "t_start": "4.0", "t_end": "8.0", "shot_size": "WS", "camera_motion": "pan",
+         "dialogue": "D002", "speakers_onscreen": "none", "speakers_offscreen": "NAR", "join_relation": "continuous_action", "start_source": "panel"},
+        {"cut": "S01-C03", "t_start": "8.0", "t_end": "12.0", "shot_size": "WS", "camera_motion": "pan",
+         "dialogue": "D003", "speakers_onscreen": "none", "speakers_offscreen": "NAR", "join_relation": "continuous_action", "start_source": "panel"},
+        {"cut": "S01-C04", "t_start": "12.0", "t_end": "16.0", "shot_size": "MCU", "camera_motion": "pan",
+         "dialogue": "D004", "speakers_onscreen": "none", "speakers_offscreen": "NAR", "join_relation": "continuous_action", "start_source": "prev_tail"},
+    ]
+    res_bad = lint.lint_board(bad_rows, profile_name="historical_storybook")
+    assert res_bad["verdict"] == "FAIL"
+    assert {"DR06", "DR07"} <= {e["code"] for e in res_bad["errors"]}

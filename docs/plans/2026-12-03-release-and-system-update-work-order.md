@@ -75,3 +75,14 @@
 - 원본 레퍼런스·비공개 아카이브·자격증명 게시
 - 새 도구 설치나 전역 스킬 등록 변경(이미 있는 CLI·링크 재사용만)
 - force push, 이력 재작성, 자동 충돌 해소
+
+## Phase 7: 후속 — `prod-pytest` 원인 제거 (12/12)
+
+- [x] 원인 확정: `compat/video-production-assets/scripts` → `_archive/contents-production-skills/…`로 옮겨진 대상 = dangling. `project_index.py`가 시스템 어디에도 없음
+- [x] `tests/conftest.py`에 `upstream_scripts()` 추가 — 디렉터리가 아니라 `project_index.py` 파일 존재로 판정, 없으면 `pytest.skip(사유)`
+- [x] 하드코딩 경로 2곳(`test_review_regressions`·`test_adapters`)을 공용 리졸버로 교체
+- [x] 기본 실행: 24 passed · 2 skipped(사유 표기)
+- [x] 음성 대조: 틀린 `build_index`를 가진 `/tmp/upstream-ctl` 지정 → **FAILED**(가드가 회귀를 숨기지 않음)
+- [x] 양성 대조: 실제 upstream(`_archive/…/scripts`) 지정 → **26 passed**(skip 0)
+- [x] 게이트: `run_gates.py --quick --only prod-pytest` → **PASS** 200 passed · 2 skipped
+- [x] 설계문서 §11에 원인·조치·검증 기록

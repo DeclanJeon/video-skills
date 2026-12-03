@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from conftest import pin, require
+from conftest import pin, require, upstream_scripts
 from production.models import ContractError
 from test_bindings import prepare
 from test_handoff import all_selected, flow_for, joins_for
@@ -183,7 +183,9 @@ def test_scope_projection_when_existing_upstream_closure_agrees(tmp_path):
     source["audio_cues"]=[{"id":"AMB1","shot_id":"SH1","start_s":0,"end_s":2,"asset_id":"AMB"}]
     source["captions"]=[{"id":"CAP1","shot_id":"SH1","start_s":0,"end_s":2,"asset_id":"CAPTION"}]
     path=tmp_path/"closure-project.json";path.write_text(json.dumps(source))
-    upstream=Path.home()/".pi/agent/skills/video-production-assets/scripts"
+    upstream=upstream_scripts()
+    if upstream is None:
+        pytest.skip("upstream video-production-assets(project_index.py) 미설치 — 실제 closure 대조 불가")
     code="import json,sys;from project_index import build_index;p=json.load(open(sys.argv[1]));print(json.dumps(sorted(a['id'] for a in build_index(p,['SH1'])['asset_registry'])))"
     result=subprocess.run([sys.executable,"-c",code,str(path)],capture_output=True,text=True,env={**os.environ,"PYTHONPATH":str(upstream),"PYTHONDONTWRITEBYTECODE":"1"})
     assert result.returncode == 0,result.stderr

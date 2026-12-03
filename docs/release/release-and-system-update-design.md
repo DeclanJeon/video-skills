@@ -155,3 +155,26 @@ prod-pytest 단일 실패는 `video-production-skills/tests/test_review_regressi
 | 기록 | 원장 1행 + 세션 노트 1건 | `06_Agents/00_Ledger/agent-worklog.csv` |
 
 한 번도 실행하지 않은 `--full` 게이트와 실제 영상 렌더는 이 결과에 포함되지 않는다. CLI 0.6.30은 **다음 재시작**부터 적용된다(진행 중 세션은 0.6.29 프로세스).
+
+## 11. 후속: `prod-pytest` skip 가드 (2026-12-03, 12/12 달성)
+
+### 원인
+
+`compat/video-production-assets/scripts`는 `Skills-and-Automation/contents-production-skills/video-production-assets/scripts`를 가리키는 심볼릭 링크인데, 그 대상이 `_archive/contents-production-skills/`로 이동해 링크가 dangling이다. `~/.pi/agent/skills/video-production-assets`도 같은 링크를 타므로 두 테스트의 upstream이 **실제로 없었다**. 테스트는 디렉터리 존재 대신 모듈을 그대로 import했고(`ModuleNotFoundError: project_index`), 게이트가 "내 결함처럼" 실패했다.
+
+### 조치
+
+`tests/conftest.py`에 `upstream_scripts()`를 두고 **디렉터리가 아니라 `project_index.py`의 존재**로 판정한다. 탐색 순서는 `VIDEO_PRODUCTION_ASSETS_SCRIPTS` > pi 설치 경로 > 저장소 compat이며, 어디에도 없으면 `pytest.skip(사유)`이다. 적용 대상은 하드코딩 경로를 쓰던 두 곳(`test_review_regressions`·`test_adapters`)이다.
+
+### 검증 (http 근거 아닌 실제 실행)
+
+| 확인 | 명령 | 결과 |
+|---|---|---|
+| 기본(upstream 없음) | `pytest tests/test_review_regressions.py tests/test_adapters.py -q -rs` | **24 passed · 2 skipped**, skip 사유 명시 |
+| 음성 대조(가드가 회귀를 숨기지 않는가) | `VIDEO_PRODUCTION_ASSETS_SCRIPTS=/tmp/upstream-ctl`(틀린 `build_index`) | **FAILED** — `'AMB' != 'WRONG-ID'` |
+| 양성 대조(실제 upstream이 있으면 비교가 실제로 도는가) | `VIDEO_PRODUCTION_ASSETS_SCRIPTS=_archive/contents-production-skills/…/scripts` | **26 passed** (skip 0) |
+| 게이트 | `run_gates.py --quick --only prod-pytest` | **PASS** 200 passed · 2 skipped |
+
+### 남긴 것
+
+skip은 "이 환경에 원본 패키지가 없다"는 사실만 기록하며, 비교 자체를 대체하지 않는다. 실제 upstream이 있는 환경에서는 26건이 그대로 실행된다. dangling 링크를 `_archive/`로 재지정하면 로컬 시스템도 실제 대조를 돌릴 수 있지만, `compat`는 저장소 밖(gitignore) 상태이고 `_archive`는 은퇴 사본이라 이번 릴리스에서는 건드리지 않았다.

@@ -3,6 +3,7 @@ import hashlib
 import json
 import importlib
 import importlib.util
+import os
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,23 @@ def require(module, name):
     value = getattr(importlib.import_module(f"production.{module}"), name, None)
     assert callable(value), f"missing {module}.{name} behavior"
     return value
+
+
+def upstream_scripts() -> Path | None:
+    """실제 upstream `project_index.py`가 있는 스크립트 루트만 돌려준다. 없으면 None.
+
+    설치 경로는 환경마다 다르고 링크가 끊겨 있을 수 있다(`contents-production-skills`
+    이동 뒤 `compat/video-production-assets/scripts`가 dangling인 사례). 디렉터리 존재가
+    아니라 **비교에 쓰는 모듈 파일의 존재**로 판정하고, 없으면 호출자가 skip한다.
+    탐색 순서: `VIDEO_PRODUCTION_ASSETS_SCRIPTS` > pi 설치 경로 > 저장소 compat.
+    """
+    candidates = (os.environ.get("VIDEO_PRODUCTION_ASSETS_SCRIPTS"),
+                  Path.home()/".pi/agent/skills/video-production-assets/scripts",
+                  Path(__file__).resolve().parents[2]/"compat/video-production-assets/scripts")
+    for candidate in candidates:
+        if candidate and (Path(candidate)/"project_index.py").is_file():
+            return Path(candidate)
+    return None
 
 
 def pin(root: Path, name: str, text: str = "fixture") -> Pin:

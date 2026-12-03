@@ -224,6 +224,7 @@ overlays = [O-PLATFORM, O-LENGTH] + 조건부(O-SERIAL, O-SILENT, O-ACTION, O-ST
 - **형식**: `format` 명시값 → 키워드(드라마·광고·뮤비·다큐·크리에이터어) → 없으면 `drama` 가정(`assumptions`에 기록).
 - **후보 범위**: 출력 형식 = 원 계열인 카드(교차 카드는 추천 폴백에서 제외). 플랫폼이 세로면 쇼츠 카드, 롱폼이면 가로 카드를 우선(맞는 카드가 없으면 전체).
 - **분류기 2단계**(선택): ① 형식 불명이면 `jev_family_payload`(5지선다 + `none`) → `--family` ② `jev_payload`(소재 choice, 라벨 설명 = 소재명 + `content-hints.json` 일상어) → `decide`: `proceed`(p ≥ 0.6), `proceed_with_alternatives`(0.3 ≤ p < 0.6, 차선 2개를 가정에 기록), `fallback`(`none`·p < 0.3·형식 오류). 결과 소재는 `--content`로 다시 넣어 연출 카드 3장을 얻는다.
+- **반복 회피**: 폴백은 결정적이라 같은 모호 요청에 같은 카드가 나온다. 호스트가 `--seed N`을 주면 후보(`cards`) 안에서 N번째를 1순위로 올린다(소재·형식 판단은 불변, 모듈로). seed는 판정 입력이 아니라 선택 다양화일 뿐이다.
 - **분류기 호출 원칙**: 스크립트는 외부 호출을 하지 않는다. 호스트(pi)의 분류기 도구로만, 사용자가 그 제공자를 설정한 경우에만 호출한다(요청 원문이 전송됨). 없거나 실패하면 규칙 폴백 — 흐름이 멈추지 않는다.
 - **측정(소규모, 참고치)**: 홀드아웃 28건에서 규칙 상위 5 후보 적중 12/28, 분류기 1순위 22/28. 근거 `prompt-guides/_research/flucto-market/REPORT.md`.
 
@@ -293,7 +294,7 @@ DES-01 §6 직행(예: "이 각본 대사만 다듬어줘", "이 컷 프롬프�
 | T18-06 | 충돌 해소: 플랫폼 must vs 장르 should | 플랫폼 승, suppressed 기록 |
 | T18-07 | 직행 경량 프로필 | 질문 0, `tmp:GPR` |
 | T18-08 | 모호 요청("드라마 만들어줘") → 카드 추천 | `mode=suggest`, 고유 드라마 카드 폴백, 질문 0 (`tests/test_suggest_cards.py`) |
-| T18-09 | 소재만 있는 요청("복수극 쇼츠") | `mode=device`, 같은 소재·서로 다른 구조 3장, 세로 카드 |
+| T18-09 | 소재만 있는 요청("복수극 쇼츠") | `mode=device`, 같은 소재·서로 다른 구조 3장, 세로 카드. `--seed`는 후보 안에서만 순환(소재 불변) |
 | T18-10 | 비카드 경로(자막 단독·리믹스) / 소재+구조 명시 | `mode=noop` |
 | T18-11 | 카드 핀 | `CARD-<id>@<sha7>` 결정적, 모르는 ID는 종료 코드 2 (`tests/test_genre_dir.py`) |
 | T18-12 | 카드 예시 문장 | 전 카드 `prompt-guides/verify.py` 통과(게이트 `prompt-cards`) |

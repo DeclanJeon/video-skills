@@ -9,7 +9,7 @@
 `decide`로 결과를 판정한다. 분류기가 없거나 실패하면 `fallback`을 그대로 쓴다.
 
 사용:
-  suggest_cards.py "요청" [--json] [--family F] [--content KEY]  # --family: 분류기가 고른 형식(1단계), --content: 고른 소재(2단계)
+  suggest_cards.py "요청" [--json] [--family F] [--content KEY]  # --family: 분류기가 고른 형식(1단계), --content: 고른 소재(2단계), --seed N: 후보 안에서 순환(생략=결정적)
   suggest_cards.py decide '<answer-json>' [--threshold 0.6]  # 분류기 choice 답을 진행/차선 알림/폴백으로 판정(차단 없음)
 """
 from __future__ import annotations
@@ -135,7 +135,22 @@ def family_payload(request: str) -> dict:
             "instructions": "요청이 어떤 형식의 영상을 만들려는지 고른다. 제품·가게·서비스를 알리려는 영상은 ad, 노래·공연은 mv."}}}
 
 
-def suggest(text: str, content: str | None = None, family: str | None = None, k_content: int = 12) -> dict:
+def _rotate(result: dict, seed: int | None) -> dict:
+    """seed가 주어지면 후보 목록 안에서 seed번째를 1순위로 올린다(소재·형식 판단은 그대로). 기본(None)은 결정적 1순위."""
+    cards = result.get("cards") or []
+    if seed is None or len(cards) < 2:
+        return result
+    k = seed % len(cards)
+    result["cards"] = cards[k:] + cards[:k]
+    result["fallback"] = result["cards"][0]["id"]
+    return result
+
+
+def suggest(text: str, content: str | None = None, family: str | None = None, k_content: int = 12, seed: int | None = None) -> dict:
+    return _rotate(_suggest(text, content, family, k_content), seed)
+
+
+def _suggest(text: str, content: str | None = None, family: str | None = None, k_content: int = 12) -> dict:
     g = gp.build(text)
     base = {"request": text, "route": g["route"], "assumptions": g["assumptions"], "question": g["question"]}
     if g["route"] in NOOP_ROUTES:
@@ -211,11 +226,12 @@ def decide(answer: dict, threshold: float = 0.6, floor: float = 0.3) -> dict:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=((__doc__ or " ").splitlines() or [""])[0])
     ap.add_argument("request"); ap.add_argument("answer", nargs="?")
+    ap.add_argument("--seed", type=int, help="후보 안에서 seed번째를 1순위로(호스트가 같은 답이 반복되지 않게 줄 때). 생략하면 결정적")
     ap.add_argument("--content"); ap.add_argument("--family", choices=FAMILIES); ap.add_argument("--threshold", type=float, default=0.6); ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if a.request == "decide":
         print(json.dumps(decide(json.loads(a.answer), a.threshold), ensure_ascii=False)); return 0
-    r = suggest(a.request, a.content, a.family)
+    r = suggest(a.request, a.content, a.family, seed=a.seed)
     if a.json:
         print(json.dumps(r, ensure_ascii=False, indent=1))
     else:

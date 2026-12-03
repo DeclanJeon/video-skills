@@ -99,3 +99,17 @@ def test_catalog_cards_carry_generated_sha_marker():
         if hashlib.sha256(t[:m.start()].rstrip("\n").encode("utf-8")).hexdigest()[:12] != m.group(1):
             bad.append((f.name, "edited (마커 불일치 — 의도한 수정이면 마커 줄을 지워 수동 카드로 표시)"))
     assert not bad, bad[:5]
+
+
+def test_seed_rotates_fallback_within_shortlist_and_default_is_deterministic():
+    base = S.suggest("드라마 만들어줘")
+    assert S.suggest("드라마 만들어줘")["fallback"] == base["fallback"]          # 기본은 결정적
+    ids = [c["id"] for c in base["cards"]]
+    seen = {S.suggest("드라마 만들어줘", seed=i)["fallback"] for i in range(len(ids))}
+    assert seen == set(ids)                                                    # seed 0..n-1 이 후보를 모두 돈다
+    r = S.suggest("드라마 만들어줘", seed=2)
+    assert r["cards"][0]["id"] == r["fallback"] == ids[2]                      # 선택된 카드가 맨 앞
+    assert S.suggest("드라마 만들어줘", seed=len(ids))["fallback"] == ids[0]    # 모듈로
+    d = S.suggest("복수극 쇼츠 만들어줘", seed=1)
+    assert d["mode"] == "device" and d["fallback"] == d["cards"][0]["id"]
+    assert {c["content"] for c in d["cards"]} == {"revenge_cider"}             # device 모드는 소재를 바꾸지 않는다

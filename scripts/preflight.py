@@ -19,10 +19,11 @@ GPL_CANDIDATES = (
 
 MODE_REQUIREMENTS = {
     "core": ("python3", "ffmpeg", "ffprobe", "pillow", "korean_font"),
+    "caption": ("python3", "ffmpeg", "ffprobe", "libass"),   # 완성 영상 + 자막 단독. Craft 설치 불필요
     "remix": ("python3", "ffmpeg", "ffprobe", "pillow", "korean_font", "flucto"),
     "tts": ("python3", "ffmpeg", "ffprobe", "pillow", "korean_font", "whisper"),
     "post": ("python3", "ffmpeg", "ffprobe", "post_craft"),
-    "all": ("python3", "ffmpeg", "ffprobe", "pillow", "korean_font", "flucto", "whisper", "post_craft"),
+    "all": ("python3", "ffmpeg", "ffprobe", "libass", "pillow", "korean_font", "flucto", "whisper", "post_craft"),
 }
 
 
@@ -69,6 +70,9 @@ def check_environment(mode: str = "core") -> dict:
             entry["gpl_candidate"] = gpl_cand
             entry["recommended_path_fix"] = f'export PATH="{Path(gpl_cand).parent}:$PATH"'
         checks["ffmpeg"] = entry
+
+    # libass (자막 단독 경로의 실제 전제. ffmpeg 항목과 별도로 top-level 에 노출한다)
+    checks["libass"] = {"status": "ok" if checks["ffmpeg"].get("libass") else "missing"}
 
     # ffprobe
     ffp = shutil.which("ffprobe")

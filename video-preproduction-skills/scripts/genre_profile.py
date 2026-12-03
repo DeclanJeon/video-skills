@@ -229,6 +229,10 @@ def build(text: str) -> dict:
     funnel_text = re.sub(r"(?:롱폼|쇼츠)\s*(?:말고|빼고|제외|말구|없이는?)", " ", norm(text))   # 부정된 쪽은 짝으로 세지 않는다
     if re.search(r"피더\s*쇼츠|관련\s*동영상\s*연결|유입\s*쇼츠|롱폼.{0,12}쇼츠|쇼츠.{0,12}롱폼", funnel_text):
         notes.append("funnel_pair")
+    # 3a-1) 완성 영상 + 자막 요청은 제작이 아니라 자막 단독 경로다(PostIntake 없이 4단). 부정 표현은 세지 않는다
+    finished_caption = _finished_caption(norm(text), funnel_text)
+    if finished_caption:
+        notes.append("caption_only")
     # 3a) 국가명과 문화권 별칭의 국가가 다르면 국가명을 따른다("일본 … 청춘 드라마"가 한국 청춘물로 가지 않게)
     country_of = lambda v: ("한국" if v.startswith(("kr_", "k_")) else "일본" if v.startswith("jp_") else "중국" if v.startswith("cn_") else
                             "미국" if v.startswith("us_") else "태국" if v.startswith(("th_", "thai")) else None)
@@ -369,9 +373,23 @@ def val(g: dict, axis: str):
     return v[0] if v else None
 
 
+VIDEO_FILE = re.compile(r"[\w./-]+\.(?:mp4|mov|mkv|webm)")
+CAPTION_WORD = re.compile(r"자막|캡션|subtitle|caption|번인|burn[\s-]*in")
+CAPTION_BAN = re.compile(r"자막\s*(?:은|는)?\s*(?:없|빼|제외|말고)|no\s+subtitles?|without\s+(?:any\s+)?(?:subtitles?|captions?)")
+
+
+def _finished_caption(normalized: str, without_funnel: str) -> bool:
+    """실재 영상 경로 + 자막 요청. 부정 표현은 제외하고, 확장자 없는 경로는 영상으로 세지 않는다."""
+    if not VIDEO_FILE.search(normalized):
+        return False
+    body = CAPTION_BAN.sub(" ", normalized)
+    return bool(CAPTION_WORD.search(body)) and not CAPTION_BAN.search(normalized)
+
+
 def route_of(g: dict, medium: str | None = None) -> str:
     notes = g["notes"]; mf = medium or val(g, "medium_family"); pm = val(g, "production_method"); fmt = val(g, "format")
     sound = g["axes"].get("direction", {}).get("sound")
+    if "caption_only" in notes: return "R-CAPTION-ONLY"   # 완성 영상+자막은 다른 경로보다 먼저다
     if "remix_shorts" in notes: return "R-REMIX-SHORTS"
     if "hybrid" in notes: return "R-HYBRID"
     if "code_motion" in notes: return "R-CODE-MOTION"
@@ -387,7 +405,8 @@ def route_of(g: dict, medium: str | None = None) -> str:
 
 
 # 신규 경로의 전용 계약 문서와 상태. status가 implemented가 아니면 medium_gap=true 로 나간다.
-ROUTE_CONTRACT = {"R-MOTION-COMIC": ("docs/design/25-motion-comic-contract.md", "draft"),
+ROUTE_CONTRACT = {"R-CAPTION-ONLY": ("docs/design/34-caption-only-entry.md", "implemented"),
+                  "R-MOTION-COMIC": ("docs/design/25-motion-comic-contract.md", "draft"),
                   "R-ANIM-2D": ("docs/design/26-anim-2d-contract.md", "draft"),
                   "R-ANIM-3D": ("docs/design/27-anim-3d-contract.md", "draft"),
                   "R-CODE-MOTION": ("docs/design/30-rhythm-dual-format-and-motion-sfx-contract.md", "implemented")}

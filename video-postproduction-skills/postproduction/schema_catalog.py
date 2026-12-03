@@ -3,6 +3,7 @@ from pydantic import BaseModel
 
 from postproduction.adoption_models import IntakeRevision
 from postproduction.caption_models import SourceCaption
+from postproduction.caption_only_models import CaptionOnlyRequest
 from postproduction.cue_sheet_models import CueSheet
 from postproduction.delivery_models import DeliveryContract
 from postproduction.edit_models import DeliveryProfile
@@ -24,5 +25,5 @@ SCHEMAS: dict[str,type[BaseModel]] = {
     "caption-source.schema.json":SourceCaption,"quality-submission.schema.json":QualitySubmission,
     "delivery-contract.schema.json":DeliveryContract,"intake-revision.schema.json":IntakeRevision,
     "finishing-recipe.schema.json":FinishingRecipe,"delivery-profile.schema.json":DeliveryProfile,
-    "cue-sheet.schema.json":CueSheet,
+    "cue-sheet.schema.json":CueSheet,"caption-only-request.schema.json":CaptionOnlyRequest,
 }

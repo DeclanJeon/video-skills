@@ -1,0 +1,150 @@
+{
+  "$defs": {
+    "Digest": {
+      "pattern": "^[a-f0-9]{64}$",
+      "type": "string"
+    },
+    "Nonempty": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "Pin": {
+      "additionalProperties": false,
+      "description": "Versioned exact bytes at a safe project-relative POSIX path.",
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "version": {
+          "$ref": "#/$defs/Nonempty"
+        },
+        "path": {
+          "$ref": "#/$defs/Nonempty"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Digest"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "path",
+        "sha256"
+      ],
+      "title": "Pin",
+      "type": "object"
+    },
+    "Positive": {
+      "exclusiveMinimum": 0,
+      "type": "integer"
+    }
+  },
+  "additionalProperties": false,
+  "description": "`PostIntake`(7필수) 대신 쓰는 4입력 계약. 제작 문맥은 애초에 받지 않는다(`extra=forbid`).",
+  "properties": {
+    "video": {
+      "$ref": "#/$defs/Pin"
+    },
+    "language": {
+      "enum": [
+        "ko",
+        "en",
+        "ja",
+        "zh"
+      ],
+      "title": "Language",
+      "type": "string"
+    },
+    "delivery_platform": {
+      "enum": [
+        "shorts",
+        "tiktok",
+        "reels",
+        "instagram_reels",
+        "youtube_shorts",
+        "longform",
+        "youtube_longform",
+        "youtube"
+      ],
+      "title": "Delivery Platform",
+      "type": "string"
+    },
+    "style_tone": {
+      "$ref": "#/$defs/Nonempty"
+    },
+    "style_profile": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Nonempty"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "transcript_source": {
+      "enum": [
+        "asr",
+        "supplied"
+      ],
+      "title": "Transcript Source",
+      "type": "string"
+    },
+    "transcript": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Pin"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "fps": {
+      "$ref": "#/$defs/Positive"
+    },
+    "mode": {
+      "default": "auto",
+      "enum": [
+        "auto",
+        "vo",
+        "silent"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "absent_context": {
+      "items": {
+        "$ref": "#/$defs/Nonempty"
+      },
+      "title": "Absent Context",
+      "type": "array"
+    },
+    "rights_note": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Nonempty"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "video",
+    "language",
+    "delivery_platform",
+    "style_tone",
+    "transcript_source",
+    "fps",
+    "absent_context"
+  ],
+  "title": "CaptionOnlyRequest",
+  "type": "object"
+}

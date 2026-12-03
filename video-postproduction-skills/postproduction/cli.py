@@ -2,6 +2,7 @@
 from pydantic import ValidationError
 import typer
 
+from postproduction.cli_caption import register as caption_commands
 from postproduction.cli_environment import register as environment_commands
 from postproduction.cli_finish import register as finish_commands
 from postproduction.cli_project import register as project_commands
@@ -10,6 +11,7 @@ from postproduction.cli_work import register as work_commands
 from postproduction.errors import ContractError
 
 app = typer.Typer(add_completion=False,no_args_is_help=True,help="Local source-grounded postproduction; install requires inspect → actual question → exact consent.")
+caption_commands(app)
 environment_commands(app)
 project_commands(app)
 work_commands(app)

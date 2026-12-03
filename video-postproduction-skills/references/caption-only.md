@@ -1,6 +1,19 @@
-# 자막 단독 라이브러리 (C4 / Sprint 2-1)
+# 자막 단독 라이브러리 (C4)
 
-완성 영상에 자막만 입히는 경로의 **엔진**이다. 진입 라우팅(`R-CAPTION-ONLY`)과 최소 수령 스키마는 Sprint 2-2에서 붙는다. 지금은 라이브러리와 테스트만 있다.
+완성 영상에 자막만 입히는 경로다. 라우팅·수령·QA 정본은 `video-preproduction-skills/docs/design/34-caption-only-entry.md`(DES-34)이고, 이 문서는 그 라이브러리의 사용법이다.
+
+## 0. 입구
+
+```
+python3 scripts/postproduction.py caption-plan   request.json --json
+python3 scripts/postproduction.py caption-render request.json --out out/final.mp4
+python3 scripts/postproduction.py caption-check  request.json --json
+python3 scripts/postproduction.py caption-styles --json
+```
+
+- 수령은 `CaptionOnlyRequest`(video·language·delivery_platform·fps·absent_context 필수 + style_tone/style_profile/transcript). `PostIntake` 7필수를 쓰지 않는다.
+- `absent_context`가 비면 거부된다. 이 경로에 **없는 문맥**을 먼저 적게 만드는 장치다.
+- 전제: `python3 scripts/preflight.py --mode caption`으로 `ffmpeg`·`ffprobe`·`libass`를 확인한다. Craft 설치는 필요 없다.
 
 `postproduction/caption_only.py` — `asr_to_cues` · `select_caption_profile` · `burn_captions` · `caption_burn_capability`
 

@@ -22,6 +22,7 @@ AI 1인칭 숙련 POV(`O-POV-MASTERY`) 및 반-광고(`O-ANTI-AD`) 3.5~6.0초 �
 | `route` | 아래 표의 행 |
 |---|---|
 | `R-REMIX-SHORTS` | 소재 없는 유튜브 짜집기 쇼츠 |
+| `R-CAPTION-ONLY` | 완성 영상 + 자막만 (제작 아님) |
 | `R-CODE-MOTION` | 코드 기반 2D 모션그래픽 롱폼/쇼츠 (`Remotion`·프로시저럴 엔진 + 롱폼 인물 브리지) |
 | `R-ANIMATIC` | 무성 애니매틱 / 스틸 애니매틱 |
 | `R-HYBRID` | 하이브리드 AI 스토리·드라마 (Tier M) |
@@ -37,6 +38,7 @@ AI 1인칭 숙련 POV(`O-POV-MASTERY`) 및 반-광고(`O-ANTI-AD`) 3.5~6.0초 �
 | 이미지 포함 프리프로덕션 | 감독의 실제 기준 이미지·패널·PNG 시트·QA 계약까지. 프롬프트만으로 완료 처리하지 않음 |
 | 프로덕션만 | [총괄](video-production-skills/production-supervisor/SKILL.md), 실제 승인 입력 검증부터. 누락은 G0 차단으로 보고 |
 | 포스트프로덕션만 / 편집·후반 수정 | [포스트 진입점](video-postproduction-skills/SKILL.md) → 후반 총괄. 실제 production Handoff와 IntakeRequest 입력 검증부터, 누락은 정확한 수령 차단으로 보고 |
+| **완성 영상 + 자막만** ("이 영상에 자막 넣어줘", "자막만 입혀줘") | [DES-34](video-preproduction-skills/docs/design/34-caption-only-entry.md) → `caption plan` → `caption render` → `caption check`(ffmpeg+libass, `whisper`는 `transcript_source: asr`일 때만) → 자막 전용 QA. 생산 Handoff·IntakeRequest를 요구하지 않고 `PostState`도 만들지 않는다. 톤 자동 선택 + `style_profile` 명시 지정(명시 우선, 62종 전부 도달) |
 | **소재 없는 유튜브 짜집기 쇼츠** ("핫한 주제로 쇼츠 만들어줘" 등) | [유튜브 짜집기 쇼츠 절차](references/remix-shorts-flucto.md) → `flucto` CLI 수집(기본 30초·사용자 타임라인 우선, 화면 내 출처 미표기) → 자막 크롭 → [자막·템플릿 3축 합성](video-postproduction-skills/caption-direction/SKILL.md) → 시각 QA |
 | **코드 기반 2D 모션그래픽 롱폼/쇼츠** ("모션그래픽 롱폼", "리모션 스타일", "데이터 비교 영상" 등) | [코드 모션 파이프라인](references/code-motion-pipeline.md) → `flucto` CLI 리서치 → `STYLE_BIBLE.md` + 10초 스모크 + 5가지 화풍 차별화 → 30fps 렌더 & B-roll 무가림 인셋(+ 롱폼 요청 시 `Ludyte MCP` 캐릭터 SSOT 2~3컷 인물 브리지) → [모션·B-roll QA](references/motion-graphics-and-broll-qa.md) |
 | **무성 애니매틱 / 스틸 애니매틱** ("무성 애니매틱", "곤 스타일 애니매틱" 등) | [감독](video-preproduction-skills/production-director/SKILL.md)(P1–P5 패널 이미지·`DES-15` 타이밍/AMB·SFX·QA3) → P6 AI 영상 생성 생략 → [포스트 진입점](video-postproduction-skills/SKILL.md)(Pan/Zoom/Hold·음향 합성·QA·로컬 납품) |

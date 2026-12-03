@@ -54,7 +54,7 @@ flowchart TD
 | **QA2** | 프리프로덕션 1차 완료 검수 | `production-qa` (+ 필요 부서 자문) | 모든 P0–P4 산출물 | `QAR-2` | PASS 또는 2회차 종료 |
 | **P5 프리프로덕션 2차** | 스토리보드 시트 이미지 | `image-prompt-engineer` → (실행) → `storyboard-artist` 시트 조립 | STB, 바이블 | `IMG` 프롬프트, 에셋 기준 이미지 `REF`, 시트 `SHT` | 모든 패널에 이미지 또는 `blocked` 사유 |
 | **QA3** | 시트 검수 (정체성·구도·가독성) | `production-qa` | SHT, STB, 바이블 | `QAR-3` | PASS 또는 2회차 종료 |
-| **P6 프로덕션** | 타임라인별 영상 프롬프트 | `video-prompt-engineer` | SHT, STB, 전 바이블, 선택 모델 | `GEN` 생성 작업 묶음, `VPR` 프롬프트 + 사이드카(`split_from`, `voice_references`) | `prompt_lint`(`L1`–`L22`) 및 `prompt_batch` 통과 |
+| **P6 프로덕션** | 타임라인별 영상 프롬프트 | `video-prompt-engineer` | SHT, STB, 전 바이블, 선택 모델 | `GEN` 생성 작업 묶음, `VPR` 프롬프트 + 사이드카(`split_from`, `voice_references`) | `prompt_lint`(`L1`–`L28`) 및 `prompt_batch` 통과 |
 | **QA4** | 제출 전 검수 | `production-qa` | VPR, 사이드카, STB, 실제 `generation_input` 오디오(`AMB`/`SFX`/`AP-AUD` 승인 `VOC`/음성참조)의 현재 핀·권리·청취·모드 근거 | `QAR-4` | 해당 제출 PASS; 별도 소스 포함 납품 완료는 §2.1 대조 (`post_only` `MUS` 제외) |
 | **생성** | 실제 영상 생성 | `production-director`가 공급자 어댑터 호출 | VPR, REF, `AP-VID` 승인 | `TAK` 테이크 파일 | 모든 GEN에 테이크 ≥1 (`native` `pilot_required` 시 파일럿 `pilot_result` PASS 선행) |
 | **QA5** | 테이크 검수·채택 | `production-qa` (+ `performance-director`, `cinematographer` 자문) | TAK, STB, VPR | `QAR-5`, 채택 구간 | 모든 컷에 채택 구간 (`unwanted_bgm` 연속 2회 시 `separate` 자동 fallback) |

@@ -10,6 +10,7 @@ import re
 from cp2.ledger import Ledger
 from cp2.model_facts import effective_status
 from cp2.prompt_parse import extract_quotes, normalized_hash, split_blocks
+from cp2.references import lint_references
 from cp2.speech import count_units, rate_verdict
 from index_lint import LINES
 from timeline_check import DIALOGUE, seconds
@@ -524,6 +525,7 @@ def lint(kind: str, prompt: str, side: dict, project: Path) -> list[dict]:
             except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
                 add(rule, f'shot {i}: {error}', 'unverified')
     prose_findings(blocks, shots, shot_text, expected, add)
+    results.extend(lint_references(side, blocks))
     return results
 
 

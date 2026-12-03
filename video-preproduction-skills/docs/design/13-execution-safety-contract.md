@@ -40,7 +40,7 @@
 
 - **2단계 `native` 확정 절차 (Stage 1 → Stage 2):**
   1. **Stage 1 (`P2/P6`, `provisional`):** `model_facts.native_audio` 및 `dialogue_languages`가 `verified`이면 `native`로 설계·인계하되, 참조 미지원 모델이거나 다중 클립 화자일 때는 `native (provisional, pilot_required)`로 표기한다.
-  2. **Stage 2 (`AP-VID` 승인 직후 파일럿):** 대표 발화 컷 1~2건 시험 생성 후 전구간 실청취(`human_listening`)를 거쳐 `pilot_result`가 `PASS`일 때만 `native (verified)`로 본 배치를 진행한다. 실패 시 T3/T4/T6 규칙에 따라 `separate` 또는 `hybrid`로 전이하고, 기존 온스크린 발화 `native` 테이크는 폐기 후 무음 재생성한다(오프스크린/입 비노출 컷만 `-an` 재사용).
+  2. **Stage 2 (`AP-VID` 승인 직후 파일럿):** 대표 발화 컷 1~2건 시험 생성 후 전구간 실청취(`human_listening`)를 거쳐 `pilot_result`가 `PASS`일 때만 `native (verified)`로 본 배치를 진행한다. 실패 시 T3/T4/T6 규칙에 따라 `separate` 또는 `hybrid`로 전이하고, 기존 온스크린 발화 `native` 테이크는 폐기 후 무음 재생성한다(오프스크린/입 비노출 컷만 `-an` 재사용). 한 단어 발음·누락·립싱크로 국한된 결함은 폐기 전에 [테이크 수리](../../../video-postproduction-skills/references/take-repair.md)를 시도한다.
 - **전 경로 BGM 생성 금지 & 반복 `unwanted_bgm` fallback:** 영상/이미지/영상단계 `APR`에서 BGM/OST(`MUS`) 생성은 전면 금지하며(`bgm_owner: "post"`), `native` 테이크에서 비승인 BGM 유입(`unwanted_bgm`)이 **연속 2회** 발생하면 해당 컷(또는 프로젝트)을 `separate`로 자동 fallback 전환하고 `RUL`에 기록한다.
 - 대사가 있는데 `no_audio`이면 별도 음성 제작 계획(`AP-AUD` 승인 포함)이 확정되어야 제출 가능하다. 최종 납품 전에는 계획이 아니라 실제 음성과 믹스가 필요하다.
 - native 선택은 현재 공급자 스키마를 확인하고 실제 요청 필드에 반영한다. 텍스트의 “소리 포함”만으로 활성화를 추정하지 않는다.

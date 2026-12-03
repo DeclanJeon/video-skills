@@ -161,6 +161,35 @@ ta—tb초: …
 | L22 | `audio_path in ('native','hybrid')` + 대사 존재 + `voice_references` 활성 시 화자별 음성 참조 누락·SHA-256 불일치 차단; `overlap` 다중 화자는 `speakers: list[str]` 또는 `separate` 요구 | ● |
 | L23 | 대사 없는 `native` 컷의 B5가 부정형 음성 억제 문구("nobody speaks", "no voices")만 쓰고 소리 원인(빗소리·발소리·식기 등) 서술이 없음 — 부정 지시는 허위 발화를 키운다(관측). 무음 컷·대사 컷은 면제 | ○ (경고) |
 | L24 | B5 `Action:` 줄이 1–2단어 조각(각본의 시간 표지 등) — 관찰 가능한 행동이 없음 | ○ (경고) |
+| L25 | 참조마다 `imports`(가져올 것)·`excludes`(복사 금지)가 모두 비어 있지 않고 겹치지 않으며, 렌더된 두 문장이 B2에 문자 단위로 존재. 평문 문자열 참조(legacy)는 `unverified`로 남김(통과 아님) | ● (legacy는 UNVERIFIED) |
+| L26 | 같은 참조가 `audio: strip`으로 붙었는데 `voice_references`의 음성 근거로도 쓰임(오디오를 뺀 참조로 목소리를 따라가라는 모순) | ● |
+| L27 | `mode: video_extend`인데 `loop_ban: true`가 없거나 `prev_tail_video` 참조의 `window.from_tail_s < 3.0` | ● |
+| L28 | 참조 `role`·`imports`·`excludes`·`attach`·`audio`가 통제 어휘 밖의 문자열(자유 텍스트 재유입) | ● |
+
+### 참조 역할 계약 (L25–L28)
+
+붙인 참조마다 **가져올 것**과 **복사하지 않을 것**을 모두 써야 한다. `excludes`가 빈 참조는 연속성을 맞추려다 의상·배경·재질까지 끌고 오는 과적용을 부른다.
+
+| 필드 | 값 | 필수 |
+|---|---|---|
+| `ref` | 참조 자산 ID | ● |
+| `role` | `identity_ref` · `start_continuity` · `camera_motion` · `location_ref` · `motion_ref` · `prop_state` · `style_ref` | ● |
+| `imports` | `identity` · `face` · `costume` · `material` · `pose` · `gaze` · `action` · `camera_motion` · `lighting` · `background` · `color` · `prop_state` · `audio_voice` · `text` | ● (비어 있으면 차단) |
+| `excludes` | 위와 같은 어휘 | ● (비어 있으면 차단, `imports`와 교집합 불가) |
+| `attach` | `panel` · `prev_tail` · `prev_tail_video` · `prev_ref` · `character_sheet` · `location_sheet` · `motion_ref` | ○ |
+| `window.from_tail_s` | 초. `prev_tail_video`면 3.0 이상 | `prev_tail_video`일 때 ● |
+| `audio` | `keep` · `strip`. 참조의 음성을 쓰지 않을 때 `strip` | ○ |
+
+**문장은 생성한다, 쓰지 않는다.** `cp2.references.render_reference_statements(refs, lang)`가 만든 문장을 B2(연출 의도)에 그대로 붙인다. B2는 고정 해시 블록이 아니므로 GEN마다 다른 참조 구성도 허용된다. B4는 공간·축 블록이므로 참조 문장을 넣지 않는다.
+
+```
+REF-CHR-01-front은 face에만 쓰고 costume, background는 복사하지 않는다.
+직전 컷의 마지막 4.0초를 이어받되 같은 동작을 반복하지 않는다. 원본 오디오는 쓰지 않는다.
+```
+
+**평문 문자열 참조**(`"references": ["REF-…"]`)는 지금도 통과하지만 `L25 unverified`로 남는다. 삭제된 규칙이 아니라 **아직 선언하지 않은 상태**로 보고되므로, 제출 게이트에서 통과로 세지 않는다.
+
+**확장 모드.** 직전 컷의 마지막 구간을 영상 참조로 넘길 때 끝 프레임 1장(`prev_tail`)으로는 카메라 속도·동작 관성이 넘어가지 않는다. `attach: prev_tail_video` + `window.from_tail_s >= 3.0` + `audio: strip` + 사이드카 `loop_ban: true`, 그리고 프롬프트에 "같은 동작을 반복하지 않는다"·"원본 오디오는 쓰지 않는다" 문장을 넣는다(L27).
 
 ## 7. 사이드카 (`VPR-nn.map.json`)
 
@@ -188,7 +217,11 @@ ta—tb초: …
      "segments": [{"seg": "S01-C04.b1", "t": [9.0, 12.0], "dialogue": ["D011"], "speaker": "CHR-02", "onscreen": true, "intensity": 5}]}
   ],
   "sources": {"B1": ["BRF@v1", "LOOK-01@v1", "WLD@v1"], "B3": ["CHR-01@v1#anchor", "WRD-01a@v1", "VOC-01@v1", "CHR-02@v1#anchor", "WRD-02a@v1", "VOC-02@v1"]},
-  "references": ["REF-CHR-01-front", "REF-CHR-02-front", "SHT-01#cell-06"],
+  "references": [
+    {"ref": "REF-CHR-01-front", "role": "identity_ref", "imports": ["face"], "excludes": ["costume", "background"]},
+    {"ref": "C01", "role": "start_continuity", "attach": "prev_tail_video", "audio": "strip",
+     "window": {"from_tail_s": 4.0}, "imports": ["camera_motion"], "excludes": ["face", "costume"]}
+  ],
   "patterns": ["PP-08", "PP-10", "PP-12", "PP-14", "PP-17", "PP-18", "PP-19", "PP-20"]
 }
 ```

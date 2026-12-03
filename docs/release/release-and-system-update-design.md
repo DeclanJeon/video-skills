@@ -198,3 +198,20 @@ skip은 "이 환경에 원본 패키지가 없다"는 사실만 기록하며, �
 
 - 스냅샷은 pytest 전에 만들고 JUnit은 그 소스 상태에서 새로 돌렸다. 예전 결과를 새 실행으로 가장하지 않았다.
 - 여전히 미실행: 실제 영상 렌더(`docs/operations.md`가 명시한 52개 완전한 실영상 시나리오 아님), CLI 0.6.30 재시작 후 확인.
+
+## 14. 후속: caption-only 실제 렌더 스모크 (2026-12-04)
+
+`scripts/preflight.py --mode caption` ok(ffmpeg·libass·한글 폰트) 후, 합성 영상(1080×1920·24fps·4초·AAC)과 공급 원고(단어 타이밍 5개)로 `caption-check` → `caption-render` 를 실제 실행했다.
+
+| 항목 | 결과 |
+|---|---|
+| `caption-check` | PASS (pages_validate_errors 0, 구두점 0, 마지막 큐 3.5s ≤ 4.05s) |
+| `caption-render` | 프로필 `shorts-ko-impact-vo`, 2 페이지, 출력 H.264 1080×1920 |
+| 프레임 수 | 96 (=24×4, 보존) · 오디오 AAC 유지 |
+| 시각 확인 | 1.2s 프레임에서 한글 자막이 외곽선과 함께 하단 2/3 지점에 표시됨 |
+
+한계: 합성 입력·공급 원고 1건이라 **ASR(whisper) 경로, 실제 음성, 긴 영상, 폰트 대체/안전영역 정밀 검수는 미측정**이다. DES-34 §3의 "첫 실제 실행 기록"은 이 스모크로 최소 1건 채웠을 뿐 실사용 품질 근거가 아니다.
+
+문서 불일치(미수정, 후속 후보):
+- `video-postproduction-skills/references/caption-only.md` 의 `preflight.py` 는 저장소 루트 `scripts/preflight.py` 이다(후처리 패키지 안에는 없음).
+- 같은 문서는 "`absent_context`가 비면 거부"라고 쓰지만 실제로는 `production_provenance`·`cut_numbers`·`characters`·`director_intent` **네 항목을 모두** 선언해야 통과한다.

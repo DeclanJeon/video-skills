@@ -1,6 +1,7 @@
 # 33 — 시대·역사·인물 수묵/그림동화 I2V 스토리텔링 계약 (`DES-33`)
 
-- 문서 ID: `DES-33` · 상태: `draft-r1` · 작성일: 2026-12-03
+- 문서 ID: `DES-33` · 상태: `draft-r2` · 작성일: 2026-12-03
+- 실전 검증: `EXP-BYEOLJUBUJEON-01` (별주부전 16컷 v1→v2 48프레임 S/M/E QA PASS)
 - 적용 대상: `O-HIST-STORYBOOK` 오버레이가 활성화된 `R-LIVE` · `R-HYBRID` · `R-ANIM-2D` 프로젝트
 - 연동 검사기: `video-preproduction-skills/scripts/drama_rhythm_lint.py --profile historical_storybook` · `scripts/thumb_benchmark.py validate-cards`
 - 근거 벤치마크: [BMK-HIST-01](../../concept-benchmark/references/bmk-hist-storybook-heojun.yaml) (`DgcZdthiKGN` 60.04초 / 16컷 / 19문장 전수 실측)
@@ -67,3 +68,14 @@ NLE 하드컷 대신 Start-to-End 키프레임 I2V(`prev_tail`/`prev_ref` 체이
 - **세로 납품 (`O-PLATFORM:youtube_shorts/ig_reels`):** 그림동화 몰입 유지를 위해 레터박스 대신 **`native_9x16` 풀블리드**를 권장한다.
 - **자막 (`caption-direction`):** `shorts-ko-storybook-singleline` / `longform-ko-storybook-singleline` (1줄 15자 이하, 1.0~1.5초 교체, 전환 정점 1초 공백, 연도·숫자·제목 1단어만 고전 금색 `#E7CFA0` 강조).
 - **썸네일 (`DES-29`):** `thumbnail-cards/thumb.historical_storybook.yaml`.
+
+---
+
+## 7. 실전 제작 검증 및 QA 가드 (`EXP-BYEOLJUBUJEON-01` 반영)
+
+1. **장소-선행 참조 앵커링 (`Location-First Reference Anchoring`):** 연속 씬 키프레임 생성 시 캐릭터 일관성 때문에 다른 장소 키프레임(예: 낮 대숲)을 `reference_images`로 넣으면 배경이 전이되므로, 반드시 **동일 장소 마스터 컷을 1순위 참조로 고정**하고 타 공간 요소(`no bamboo, no outdoor forest, no daylight sky` 등)를 명시 배제한다.
+2. **Start-to-End I2V 모핑 안정화 & `setpts` 정합:** 과도한 소매·대나무·검은 바위 실루엣 와이프는 중간 프레임(`-M`) 얼굴 가림·유령 잔상·순검정(`#000000`) 덩어리·코믹 화풍 이탈을 유발하므로, 수평 팬·직진 푸시인·반투명 수묵 안개 디졸브를 우선 지시하고 `unobstructed face / no solid-black matte / painterly ink-wash waves`를 고정한다. Start-to-End 클립 길이 정합은 끝 프레임 보존을 위해 **끝 트림 금지 + `setpts` 속도 정합**을 쓰고, Start-frame 단독 클립은 `1.0x` 자연 트림을 우선한다.
+3. **48프레임 S/M/E 시각 QA 게이트:** 컷당 중간 1프레임 검수는 중간 모핑 붕괴와 경계 점프를 놓치므로, 최종 납품 전 **컷별 시작(+0.15s)·중간·끝(-0.15s) 3프레임 시트**로 경계 연결과 중간 프레임을 전수 검수한다.
+4. **TTS 무음 트리밍 & 컷별 환경음 평준화:** TTS MP3 자체 앞뒤 무음(`0.3~0.5s`)을 `silenceremove`로 선행 제거한 뒤 정밀 호흡(`0.18s` 일반 / `0.32~0.42s` 의도적 정적)을 조립해 비의도 `0.7s+` 공백을 차단한다. Veo 클립 환경음은 컷별 `-34 LUFS` 개별 평준화 + `0.12s` 경계 페이드 + 의도적 정적 부드러운 덕킹 후 `-14.0 LUFS` (`LRA <= 4.0 LU`, `TP <= -1.5 dBFS`)로 마스터링한다.
+5. **자막 원문 100% 일치·밝은 파도 스크림·에필로그 골든 디졸브:** 13자 이내 단일행 분할 시 음성 대본(`SCR.md`) 단어를 임의 축약·누락하지 않고 100% 일치 검증한다. 흰 파도·한지 여백 위 가독성 확보를 위해 자막 대역 전용 소프트 다크 스크림(피크 ~48%) + `Outline=8` + `80ms` 페이드인을 적용하고, 어두운 실내→밝은 피날레 전환은 `0.6~0.8s` 크로스 디졸브(`xfade`, `concat` 직후 `settb=1/24` 통일), 지연 타이틀은 피날레 핵심 문구 시점에 상단 하늘 여백(`y ≈ 28~30%`, 해/지평선 비충돌)에 세리프체로 표시한다.
+6. **WAF 403 회로 차단기 & `DES-16` 하이브리드 폴백:** I2V 직렬 1건 호출을 유지하고 403(`PUBLIC_ERROR_UNUSUAL_ACTIVITY`) 발생 시 즉시 재시도를 중단(무과금 보존)하며, 핵심 Start-to-End 전환 컷을 우선 확보한 뒤 잔여 정적 친화 컷은 `2x` 슈퍼샘플링 `DES-16` 2D 모션으로 완주하고 `delivery_manifest.json`에 출처를 투명 기록한다.

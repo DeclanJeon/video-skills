@@ -49,10 +49,11 @@ directives:
   phase: P3
   key: camera.seamless_transition
   strength: should
-  rule: NLE 하드컷 남용 대신 건축 포털 관통·소품 전경 와이프(소매/기둥/실루엣/한지)·매체 일치 모핑과 극단 스케일 교차(매크로↔거대 와이드)를 쓰되, 연기·안개 모핑은 60초당 최대 3회로 제한한다.
+  rule: NLE 하드컷 남용 대신 건축 포털 관통·소품 전경 와이프(소매/기둥/실루엣/한지)·매체 일치 모핑과 극단 스케일 교차(매크로↔거대 와이드)를 쓰되, 연기·안개 모핑은 60초당 최대 3회로 제한하고 중간 프레임 얼굴 가림·순검정(#000000) 실루엣·화풍 이탈이 생기는 과격 와이프 대신 수평 팬·직진 푸시인·반투명 수묵 안개를 우선한다.
   confidence: O
   evidence:
   - BMK-HIST-01 코퍼스 (16컷 중 14회 심리스 전환, 연기 6회 과다 지적 반영)
+  - EXP-BYEOLJUBUJEON-01 (C02/C04/C06/C11 S→E 모핑 안정화 및 48프레임 S/M/E QA)
   cliche_risk: low
 - id: GDC-subgenre.historical_biography.D05
   dept: production-designer
@@ -85,8 +86,9 @@ directives:
   phase: P7
   key: caption.density
   strength: should
-  rule: 1줄 초단문(15자 이하, 1.0~1.5초 교체) + 전환 정점 자막 공백을 적용하고 shorts-ko-storybook-singleline / longform-ko-storybook-singleline으로 하단 안전영역에 배치하며 연도·숫자·제목 1단어만 고전 금색으로 강조한다.
+  rule: 1줄 초단문(15자 이하, 1.0~1.5초 교체, 음성 대본 원문 100% 일치·단어 누락 금지) + 전환 정점 자막 공백을 적용하고 shorts-ko-storybook-singleline / longform-ko-storybook-singleline + 밝은 파도·한지 위 하단 소프트 다크 스크림으로 안전영역에 배치하며 연도·숫자·제목 1단어만 고전 금색으로 강조한다.
   confidence: O
   evidence:
   - BMK-HIST-01 코퍼스 (1줄 3-15자 자막 + 07s/20s/38s 자막 공백)
+  - EXP-BYEOLJUBUJEON-01 (16/16 원문 일치 + 하단 스크림 + C16 상단 지연 타이틀 y=545)
   cliche_risk: low

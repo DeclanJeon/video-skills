@@ -4,7 +4,7 @@
 # Adapted data: contents-production-skills@fcb657e concept-intake-design/references/concept-rules.yaml (blob e36857d70342feb60b3b4a569347a3c35f7aad7d)
 """Validate a BRF/BOR concept selection against the packaged taxonomy and rules.
 
-Usage: python3 concept_check.py selection.json [--taxonomy PATH] [--rules PATH]
+Usage: python3 concept_check.py selection.json [--taxonomy PATH] [--rules PATH] | [--v2]
 
 Prints one JSON report: unknown values, missing required axes, compatibility
 issues (error/warn/info, override-aware), merged direction-rule packs, and
@@ -210,15 +210,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("selection")
     parser.add_argument("--taxonomy", default=None, help="Optional YAML taxonomy override")
     parser.add_argument("--rules", default=None, help="Optional YAML rules override")
+    parser.add_argument("--v2", action="store_true", help="Use the merged v2 taxonomy+rules (same set genre_profile.py uses: content_kind, device, subgenre ext. …)")
     args = parser.parse_args(argv)
     try:
         raw = json.loads(Path(args.selection).read_text(encoding="utf-8"))
         if not isinstance(raw, dict):
             raise ValueError("input JSON must be an object")
         sel, artifacts = _extract_payload(raw)
+        if args.v2 and (args.taxonomy or args.rules):
+            raise ValueError("--v2 cannot be combined with --taxonomy/--rules")
         taxonomy = load_yaml(Path(args.taxonomy)) if args.taxonomy else None
         rules = load_yaml(Path(args.rules)) if args.rules else None
-        report = check(sel, taxonomy, rules, artifacts=artifacts)
+        if args.v2:
+            import taxonomy_v2 as tv  # 지연 import: taxonomy_v2가 이 모듈을 import한다
+            report = tv.check(sel, artifacts=artifacts)
+        else:
+            report = check(sel, taxonomy, rules, artifacts=artifacts)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(json.dumps({"error": str(exc)}, ensure_ascii=False))
         return 2

@@ -10,6 +10,7 @@
    ```sh
    python3 scripts/concept_check.py brf-selection.json
    ```
+   - **병합 분류(v2)로 검사하려면 `--v2`를 붙인다**: `python3 scripts/concept_check.py --v2 brf-selection.json`. 기본(내장 분류)은 `genre_profile.py`가 쓰는 확장 값(`subgenre.revenge_betrayal`, `hook.status_reversal_hook`, `content_kind`, `device` 등)을 `unknown_values`로 보고한다. 장르 판정 경로(S0)의 값을 검사하면 `--v2`를 쓴다.
    - 입력 JSON은 선택 객체 자체이거나 `{"brf_ref": "BRF@v1", "bor_ref": "BOR@v1", "selection": { ... }}` 형태를 받는다.
    - 종료 코드: `0` = 차단 오류(`blocking`) 없음, `1` = 차단 오류(`error`) 잔존, `2` = 입력 읽기/형식 오류.
 3. **판정 처리:**

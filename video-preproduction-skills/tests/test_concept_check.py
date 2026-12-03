@@ -230,3 +230,19 @@ def test_custom_yaml_override_flags(tmp_path: Path, capsys: pytest.CaptureFixtur
     rc = concept_check.main([str(sel_path), "--taxonomy", str(tax_path), "--rules", str(rules_path)])
     assert rc == 0
     assert json.loads(capsys.readouterr().out)["ok"] is True
+
+
+def test_cli_v2_flag_accepts_merged_taxonomy_values(tmp_path, capsys) -> None:
+    """--v2: genre_profile.py가 쓰는 병합 분류의 값(내장 분류에는 없음)을 unknown으로 보고하지 않는다."""
+    import json
+    sel = {"selection": {"format": "short_drama", "genre": ["drama"], "subgenre": ["revenge_betrayal"], "narrative": "foreshadow_payoff",
+                         "emotion_arc": ["tension"], "hook": "status_reversal_hook", "direction": {"viewpoint": "pov"},
+                         "production_method": "live_action_ai", "medium_family": "live_action", "duration": "s60", "aspect": "r9_16", "platform": "youtube_shorts"}}
+    f = tmp_path / "sel.json"; f.write_text(json.dumps(sel), encoding="utf-8")
+    assert concept_check.main([str(f)]) in (0, 1)
+    legacy = json.loads(capsys.readouterr().out)
+    assert any("revenge_betrayal" in u for u in legacy["unknown_values"])
+    assert concept_check.main(["--v2", str(f)]) == 0
+    v2 = json.loads(capsys.readouterr().out)
+    assert v2["unknown_values"] == [] and v2["ok"] is True
+    assert concept_check.main(["--v2", "--taxonomy", "x.yaml", str(f)]) == 2

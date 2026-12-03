@@ -16,7 +16,7 @@ disable-model-invocation: true
 ## 절차
 
 1. BRF에 목적·대상·포맷·언어·길이·연출 축·고정 제약·권리 범위를 잠근다. 미정과 추론은 구분한다. 사용자가 요청한 경우 `production_tier`(`hybrid_still_i2v` 등)를 함께 기록한다.
-2. **벤치마킹 전 BRF/BOR 축 충돌 검사:** [브리프 축·충돌 검사](references/brief-axis-check.md)와 `python3 scripts/concept_check.py`로 BRF의 필수 축 누락·미등록 값·호환성 충돌(`error`/`warn`)을 점검한다. `C003`·`C006`·`C100` 같은 override 불가 차단 오류는 `BMK` 조사·`BOR` 잠금 전에 해소하고, 의도적 혼합(`override` 가능 규칙)은 사유와 함께 BRF 고정 제약에 기록한다. 도출된 `direction_rules`(금지 소품 등)는 `BOR`의 변주·고유 조건과 후속 부서 제약으로 넘긴다.
+2. **벤치마킹 전 BRF/BOR 축 충돌 검사:** [브리프 축·충돌 검사](references/brief-axis-check.md)와 `python3 scripts/concept_check.py --v2`(장르 판정 S0와 같은 병합 분류)로 BRF의 필수 축 누락·미등록 값·호환성 충돌(`error`/`warn`)을 점검한다. `C003`·`C006`·`C100` 같은 override 불가 차단 오류는 `BMK` 조사·`BOR` 잠금 전에 해소하고, 의도적 혼합(`override` 가능 규칙)은 사유와 함께 BRF 고정 제약에 기록한다. 도출된 `direction_rules`(금지 소품 등)는 `BOR`의 변주·고유 조건과 후속 부서 제약으로 넘긴다.
 3. [개발·QA1 정본](../docs/design/04-qa1-audience-reaction.md)의 사례 필드로 BMK를 채운다. 게시 경과·채널 규모·단위가 비교되는 사례만 묶고 중앙값에 표본 수를 붙인다. 순위나 약속된 성과를 추정하지 않는다. 출처·수집일을 붙인 관측은 `observed`, 근거 없으면 `unknown`과 최소 확인 행동을 남긴다.
 4. BOR에 차용/변주/고유, 원본 근거, 우리 장면에서의 변환 방법을 놓는다. 레퍼런스 대사·인물·공간·고유 사건은 옮기지 않으며, BRF의 고정 제약(`no_speech`, `direction_rules.forbidden_props` 등)과 충돌하는 차용 패턴을 남기지 않는다.
 

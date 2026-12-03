@@ -1,0 +1,52 @@
+card_id: GDC-subgenre.revenge_betrayal
+facet:
+  axis: subgenre
+  value: revenge_betrayal
+version: 1
+status: active
+summary: 배신 복수(사이다) — 가해 압축, 정점 60~70%, 같은 수단으로 갚기, 가해자 반응 유지
+emphasis:
+- story-writer
+- performance-director
+directives:
+- id: GDC-subgenre.revenge_betrayal.D01
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 가해 장면은 압축해 전체의 20~30% 안에 끝내고, 역전 한 방(정점)은 전체 길이의 60~70% 지점에 둔다. 정점 뒤에는 가해자 반응과 끝맺음에 시간을 남긴다.
+  confidence: I
+  evidence:
+  - "관행 기반(공개 연출 상식). 참고 관측(일반화 불가): 쇼츠 사연극 2건(동일 채널, 64초)의 정점 시작 64%·75%, 가해 반복 구간 약 27%. 출처 시험 프로젝트 BMK-01·02(수요 limited)"
+  cliche_risk: high
+  value: peak_60_70pct
+- id: GDC-subgenre.revenge_betrayal.D02
+  dept: story-writer
+  phase: P1
+  key: story.reveal_timing
+  strength: should
+  rule: 복수는 가해자가 쓴 수단과 같은 종류의 수단(거짓말은 사실 확인, 도용은 기록·증거)으로 갚고, 그 수단의 복선을 정점 앞에 한 번 심는다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-subgenre.revenge_betrayal.D03
+  dept: performance-director
+  phase: P3
+  key: performance.reaction_hold
+  strength: should
+  rule: 정점 직후 가해자 반응 클로즈업을 2초 이상 유지하고, 무너지는 대사 대신 표정·시선·삼킴 같은 비언어로 보여 준다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-subgenre.revenge_betrayal.D04
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 복수는 폭로·증거·합법적 압박으로 하고, 신체 폭력이나 사적 제재 묘사는 피한다. 가해자의 처벌은 암시하되 결정은 제3자의 질문이나 요구로 이어 마지막 컷을 열어 둔다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식), DES-04 R8 권리·신뢰 리스크
+  cliche_risk: medium

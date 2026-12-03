@@ -1,6 +1,6 @@
 # 레퍼런스 영상 분해: flucto 컷·씬 타임라인 분석
 
-레퍼런스 영상이 주어졌을 때 [DES-12 §2](../../docs/design/12-action-direction-contract.md)가 요구하는 "실제 프레임을 열어 분해"를 `flucto` CLI(`flucto --help`에 `analyze prepare|status|merge`가 보이는 버전)로 수행하는 절차다. flucto는 컷 경계·타임코드·움직임을 **측정**하고 타임코드가 찍힌 컷별 시트를 만든다. 시트를 보고 라벨을 쓰는 일은 이 작업을 실행하는 에이전트가 자기 비전 모델로 한다. flucto가 모델을 호출하지 않는다. `flucto --help`에 `analyze prepare`가 없으면 이 문서를 쓰지 말고 기존 수동 분해로 돌아간다.
+레퍼런스 영상이 주어졌을 때 [DES-12 §2](../../docs/design/12-action-direction-contract.md)가 요구하는 "실제 프레임을 열어 분해"를 `flucto` CLI(`flucto --help`에 `analyze prepare|status|merge`가 보이는 버전(1.28.0 이상))로 수행하는 절차다. flucto는 컷 경계·타임코드·움직임을 **측정**하고 타임코드가 찍힌 컷별 시트를 만든다. 시트를 보고 라벨을 쓰는 일은 이 작업을 실행하는 에이전트가 자기 비전 모델로 한다. flucto가 모델을 호출하지 않는다. `flucto --help`에 `analyze prepare`가 없으면 이 문서를 쓰지 말고 기존 수동 분해로 돌아간다.
 
 ## 1. 절차
 

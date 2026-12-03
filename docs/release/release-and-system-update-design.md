@@ -178,3 +178,11 @@ prod-pytest 단일 실패는 `video-production-skills/tests/test_review_regressi
 ### 남긴 것
 
 skip은 "이 환경에 원본 패키지가 없다"는 사실만 기록하며, 비교 자체를 대체하지 않는다. 실제 upstream이 있는 환경에서는 26건이 그대로 실행된다. dangling 링크를 `_archive/`로 재지정하면 로컬 시스템도 실제 대조를 돌릴 수 있지만, `compat`는 저장소 밖(gitignore) 상태이고 `_archive`는 은퇴 사본이라 이번 릴리스에서는 건드리지 않았다.
+
+## 12. 후속: compat 링크 재지정 (2026-12-03)
+
+- `compat/video-production-assets/scripts`(gitignore, 저장소 밖 링크)를 `_archive/contents-production-skills/video-production-assets/scripts`로 재지정했다. `~/.pi/agent/skills/video-production-assets`도 이 링크를 거치므로 함께 복구된다.
+- 결과: `video-production-skills` 테스트 **202 passed · skip 0** (이전 200 passed · 2 skipped). upstream 비교가 실제로 돈다.
+- 주의: 대상이 `_archive`(은퇴 사본)이므로 원본이 다시 살아나면 링크를 그쪽으로 옮긴다. skip 가드(§11)는 그대로 둔다.
+- 되돌리기: `ln -sfn <옛 대상> compat/video-production-assets/scripts` (옛 대상은 존재하지 않던 `contents-production-skills/...`).
+- 미실행: `--full` 게이트, 실제 영상 렌더.

@@ -12,8 +12,8 @@ python3 scripts/postproduction.py caption-styles --json
 ```
 
 - 수령은 `CaptionOnlyRequest`(video·language·delivery_platform·fps·absent_context 필수 + style_tone/style_profile/transcript). `PostIntake` 7필수를 쓰지 않는다.
-- `absent_context`가 비면 거부된다. 이 경로에 **없는 문맥**을 먼저 적게 만드는 장치다.
-- 전제: `python3 scripts/preflight.py --mode caption`으로 `ffmpeg`·`ffprobe`·`libass`를 확인한다. Craft 설치는 필요 없다.
+- `absent_context`는 `production_provenance`·`cut_numbers`·`characters`·`director_intent` **네 항목을 모두** 선언해야 통과한다(비었거나 일부만 적으면 거부). 이 경로에 **없는 문맥**을 먼저 적게 만드는 장치다.
+- 전제: 저장소 루트에서 `python3 scripts/preflight.py --mode caption`(후처리 패키지 안이 아니라 루트의 `scripts/`)으로 `ffmpeg`·`ffprobe`·`libass`를 확인한다. Craft 설치는 필요 없다.
 
 `postproduction/caption_only.py` — `asr_to_cues` · `select_caption_profile` · `burn_captions` · `caption_burn_capability`
 

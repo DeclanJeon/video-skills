@@ -243,7 +243,7 @@
     },
     {
       "path": "postproduction/caption_only.py",
-      "sha256": "1ee9ecd864c614f6aeff2c349157fa140c09f27fa5e0ee1bd64c21fd319511ee"
+      "sha256": "13706d3ad7105828888dfbb6b5744413461fa9fb70c693cbeb7faa4e0c74a58b"
     },
     {
       "path": "postproduction/caption_only_models.py",
@@ -687,7 +687,7 @@
     },
     {
       "path": "references/caption-only.md",
-      "sha256": "2b5b67090e9e827c21813cb28e94848adaccade82931dafc4cf70c759b8b4b4c"
+      "sha256": "d2fc4a723c41a82473529453cf30bed5b88db3932e6e1334e91b193feb5b8049"
     },
     {
       "path": "references/execution-contract.md",
@@ -835,7 +835,7 @@
     },
     {
       "path": "tests/test_caption_cli.py",
-      "sha256": "7bea0a09b129e85446690979883cafe4f89bfadac53b8113365bc27a65811d58"
+      "sha256": "5e556f62d10ea891bfb5996430eff63162a5a3a259845c87e8072079a5ddaf6a"
     },
     {
       "path": "tests/test_caption_drama_guards.py",

@@ -116,6 +116,29 @@ def test_asr_without_a_transcriber_is_blocked_with_guidance(tmp_path):
     assert "whisper" in error.value.detail
 
 
+def test_asr_requests_word_timestamps_from_whisper(tmp_path):
+    """단어 타이밍 없이 호출하면 긴 세그먼트가 모두 거부된다(실측: 18초 한국어 내레이션)."""
+    root, spec = project(tmp_path, transcript_source="asr")
+    data = json.loads(spec.read_text())
+    data.pop("transcript")
+    request = CaptionOnlyRequest.model_validate_json(json.dumps(data))
+    argv_log = tmp_path / "argv.txt"
+    fake = tmp_path / "fake-whisper"
+    fake.write_text(
+        "#!/usr/bin/env python3\n"
+        "import sys, json, pathlib\n"
+        f"pathlib.Path({str(argv_log)!r}).write_text(' '.join(sys.argv[1:]))\n"
+        "out = pathlib.Path(sys.argv[sys.argv.index('--output_dir') + 1])\n"
+        "words = [{'word': 'a', 'start': 0.1, 'end': 0.4}, {'word': 'b', 'start': 0.5, 'end': 0.9}]\n"
+        "(out / 'x.json').write_text(json.dumps({'segments': [{'id': 0, 'words': words}]}))\n",
+        encoding="utf-8")
+    fake.chmod(0o755)
+    cues = cues_for(request, root, transcriber=str(fake), language="ko", fps=24)
+    argv = argv_log.read_text().split()
+    assert argv[argv.index("--word_timestamps") + 1] == "True"
+    assert cues["pages"]
+
+
 def _media(path, duration):
     subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-y", "-f", "lavfi", "-i",
                     f"color=c=0x202028:s=270x480:d={duration}:r=24", "-f", "lavfi", "-i",

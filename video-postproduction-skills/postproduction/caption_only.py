@@ -208,7 +208,7 @@ def cues_for(request: "CaptionOnlyRequest", root: Path, *, transcriber: str | No
     media = confined_path(root, request.video.path)
     with tempfile.TemporaryDirectory(prefix=".caption-asr-", dir=root) as work:
         argv = [binary, str(media), "--model", "small", "--language", language,
-                "--output_format", "json", "--output_dir", work]
+                "--word_timestamps", "True", "--output_format", "json", "--output_dir", work]
         try:
             subprocess.run(argv, check=True, capture_output=True, text=True)
         except subprocess.CalledProcessError as error:

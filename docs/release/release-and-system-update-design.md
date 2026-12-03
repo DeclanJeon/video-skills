@@ -215,3 +215,22 @@ skip은 "이 환경에 원본 패키지가 없다"는 사실만 기록하며, �
 문서 불일치(미수정, 후속 후보):
 - `video-postproduction-skills/references/caption-only.md` 의 `preflight.py` 는 저장소 루트 `scripts/preflight.py` 이다(후처리 패키지 안에는 없음).
 - 같은 문서는 "`absent_context`가 비면 거부"라고 쓰지만 실제로는 `production_provenance`·`cut_numbers`·`characters`·`director_intent` **네 항목을 모두** 선언해야 통과한다.
+
+## 15. 후속: ASR 경로 실측과 결함 수정 (2026-12-04)
+
+실제 한국어 내레이션(`gospel-channel/audio/b1.mp3`, 18초, 로컬 처리만)을 단색 9:16 영상에 얹어 `transcript_source=asr` 로 `caption-render` 를 돌렸다.
+
+| 항목 | 결과 |
+|---|---|
+| 수정 전 | **실패** — `segment '인류 역사상 가장 유명한 배신'… is too long and has no word-level timings` |
+| 원인 | `cues_for` 의 whisper 호출에 `--word_timestamps True` 가 없어 세그먼트 단위 타이밍만 받음. 단위 테스트는 가짜 인식기로 이 경로를 통과하지 않았다 |
+| 수정 | `postproduction/caption_only.py` argv 에 `--word_timestamps True` 추가 |
+| 회귀 테스트 | `test_asr_requests_word_timestamps_from_whisper` — 수정 전 FAIL, 후 PASS 확인 |
+| 수정 후 | 10 페이지, `caption-check` PASS(first_start 0.0s, last_end 17.82s ≤ 18.126s), 433 프레임, 자막 표시 확인 |
+| 재검증 | post 전체 599 passed(JUnit), `post-acceptance` PASS, `check-package-post` PASS |
+
+문서 수정: `references/caption-only.md` 의 `preflight.py` 위치(루트)와 `absent_context` 4항목 필수를 실제 동작에 맞췄다.
+
+한계: 인식 정확도(오인식)·타이밍 정밀도는 측정하지 않았다(단일 클립, 사람 청취 대조 없음). `--model small` 고정이다.
+
+메모: 이 커밋 시점에 작업 트리에 다른 세션의 미커밋 변경(`SKILL.md`, `prompt-guides/`)이 있었고, 그 링크 때문에 `md-links` 가 일시적으로 1건 실패한다. 이 릴리스와 무관해 커밋에 넣지 않았다.

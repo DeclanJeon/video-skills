@@ -93,7 +93,7 @@ C = {
 S = {
 "cold_open": dict(phrase="콜드오픈 구성", kind="new", aliases=["콜드오픈", "콜드 오픈", "cold open"], note="가장 강한 장면 3~5초를 선공개 후 '그 전' 시점으로 되감기"),
 "twist_end": dict(phrase="마지막 반전", kind="new", aliases=["마지막 반전", "엔딩 반전", "라스트 반전", "twist ending"], note="앞 장면에 공정한 복선 1개. 반전 직후 한 컷 침묵 후 종료"),
-"pov_first_person": dict(phrase="1인칭 시점", kind="new", aliases=["1인칭 시점", "1인칭 pov", "pov 연출"], note="카메라=주인공 눈. 손·시야 가장자리·숨소리로 몰입"),
+"pov_first_person": dict(phrase="1인칭 시점", kind="new", aliases=["1인칭 시점", "1인칭 pov", "pov 연출"], note="카메라=주인공 눈(손·시야 가장자리·숨소리로 몰입, 주인공은 정면 노출 없음). 화자가 카메라를 보고 말하는 1인칭 서술(사연극 포맷)이 아니라는 점에 유의 — 그 포맷은 '사연 영상'(storytime) 카드를 쓴다"),
 "found_cctv": dict(phrase="cctv 화면", kind="new", aliases=["cctv 화면", "cctv", "블랙박스 영상", "바디캠"], note="고정 앵글·타임코드·저해상도. 프레임 안 구석의 이상 징후"),
 "one_take": dict(phrase="원테이크", kind="new", aliases=["원테이크", "롱테이크", "one take"], note="컷 없이 동선 설계. 블로킹이 편집을 대신한다"),
 "silent_no_dialog": dict(phrase="대사 없이", kind="exist", expect=[("direction.sound", "silent")], note="표정·소품·사운드로 서사. 자막 없이도 이해되는지 무음 검수"),

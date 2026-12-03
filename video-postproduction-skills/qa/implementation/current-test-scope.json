@@ -602,6 +602,10 @@
       "sha256": "8de073dc0ae8df70e4c25d4b1b13f0d3f3e8ef4a6a5233afff28e6982b5eda45"
     },
     {
+      "path": "postproduction/repair.py",
+      "sha256": "eaf56ab6f009c00b4d80e30673438b5f34ce8d8bc7d17c588da9ba175392df09"
+    },
+    {
       "path": "postproduction/revisions.py",
       "sha256": "369561d1ddb9ba14e1bd1ce0716706d1d205705b1c83bb31b7651500e63fb357"
     },
@@ -663,7 +667,7 @@
     },
     {
       "path": "postproduction-supervisor/SKILL.md",
-      "sha256": "71228a9d511befe2813c535fb82e2fdf7c681bfe3024f8af197babfc9bf8286b"
+      "sha256": "4e579e197afac17199f7d000fb4aea92ffaf53ff2afc0710226b1895aa05850b"
     },
     {
       "path": "pyproject.toml",
@@ -676,6 +680,10 @@
     {
       "path": "references/still-only-assembly.md",
       "sha256": "fa45ff06c123ab529b0acbaa1e34f8d6389d7c1c40df57adc36926c79feecbc1"
+    },
+    {
+      "path": "references/take-repair.md",
+      "sha256": "22fa164bceb4a7a0cb6d14239f61e3e3660ec8d1d564509c3c1a34c3952f829c"
     },
     {
       "path": "schemas/caption-source.schema.json",
@@ -992,6 +1000,10 @@
     {
       "path": "tests/test_quality.py",
       "sha256": "b2b20df4955736e7399027953ee42dd78b95c606ecccaa8621919bbb75b3f69b"
+    },
+    {
+      "path": "tests/test_repair.py",
+      "sha256": "080b84744cc31720a20c441d4913b160eb4c92f15ef12070dda20298f8383082"
     },
     {
       "path": "tests/test_review_attribution.py",

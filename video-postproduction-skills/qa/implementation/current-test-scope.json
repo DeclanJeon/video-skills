@@ -11,7 +11,7 @@
     },
     {
       "path": "caption-direction/SKILL.md",
-      "sha256": "3a7e55e253a62b86dd0931925267a480d79b0b15e69768ae98347a8b7f00d8eb"
+      "sha256": "3163b6c0b946b104011b3f834414c8b5af26944a348324a36ee65dca666d0921"
     },
     {
       "path": "caption-editor/SKILL.md",
@@ -759,7 +759,7 @@
     },
     {
       "path": "sound-editor-mixer/SKILL.md",
-      "sha256": "fce26c4002fbc226f4b88d3fb9abc7f56fed1680c0bdfb458b129464b427a584"
+      "sha256": "797881d27e108b165004a476499f42a6a075035678828100df55f1c00f050a51"
     },
     {
       "path": "tests/audio_support.py",

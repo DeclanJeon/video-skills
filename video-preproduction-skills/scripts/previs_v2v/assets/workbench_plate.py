@@ -9,6 +9,7 @@ checker floor (tracking cues, R3). Anatomy is never claimed: V2V supplies it.
 """
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -16,6 +17,8 @@ import bpy
 from mathutils import Quaternion, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mannequin_rig  # noqa: E402
 from spatial_spec import sample, subject_positions  # noqa: E402
 
 GRAY = (0.75, 0.75, 0.75, 1.0)
@@ -27,6 +30,8 @@ def _args():
     p.add_argument("--spec", required=True)
     p.add_argument("--shot", required=True)
     p.add_argument("--output", required=True)
+    p.add_argument("--extras", help="sidecar JSON: {'mannequins': {subject_id: {facing_deg|'auto', gait, height?}}}")
+    p.add_argument("--report", help="write a JSON summary of what was built")
     return p.parse_args(argv)
 
 
@@ -38,7 +43,6 @@ def _box(name, center, size, color):
 
 
 def _orient(cam, target, roll_deg=0.0):
-    import math
     q = (Vector(target) - cam.location).to_track_quat("-Z", "Y")
     q.rotate(Quaternion(Vector((0, 0, 1)), math.radians(roll_deg)))
     cam.rotation_mode = "QUATERNION"
@@ -70,7 +74,12 @@ def main():
             if (i + j) % 2 == 0:
                 _box(f"tile_{i}_{j}", (i * 1.5, j * 1.5, 0.003), (1.5, 1.5, 0.006), (0.62, 0.62, 0.62, 1))
     subjects = {s["id"]: s for s in spec["subjects"]}
-    objects = {rid: _box(rid, (0, 0, 0), row["size_m"], row.get("color_rgba", GRAY)) for rid, row in subjects.items()}
+    extras = json.loads(Path(a.extras).read_text(encoding="utf-8")) if a.extras else {}
+    mannequins = {rid: cfg for rid, cfg in extras.get("mannequins", {}).items() if rid in subjects}
+    objects = {rid: _box(rid, (0, 0, 0), row["size_m"], row.get("color_rgba", GRAY))
+               for rid, row in subjects.items() if rid not in mannequins}
+    rigs = {rid: mannequin_rig.build_mannequin(height=subjects[rid]["size_m"][2], prefix=f"{rid}_")
+            for rid in mannequins}
     for ob in spec["obstacles"]:
         _box(ob["id"], (ob["position"][0], ob["position"][1], ob["position"][2] + ob["size_m"][2] / 2),
              ob["size_m"], ob.get("color_rgba", GRAY))
@@ -83,6 +92,7 @@ def main():
     data.sensor_fit, data.sensor_width = "HORIZONTAL", c["sensor_width_mm"]
     data.sensor_height = c["sensor_width_mm"] * spec["resolution"][1] / spec["resolution"][0]
     data.clip_start, data.clip_end = c["clip_start_m"], c["clip_end_m"]
+    facing = {rid: 0.0 for rid in rigs}
     for f in range(shot["duration_frames"]):
         k = sample(c["keyframes"], f, c["interpolation"], c["lens_mm"])
         cam.location = k["position"]
@@ -95,7 +105,30 @@ def main():
         for rid, ob in objects.items():
             ob.location = (pos[rid][0], pos[rid][1], pos[rid][2] + subjects[rid]["size_m"][2] / 2)
             ob.keyframe_insert("location", frame=f + 1)
+        for rid, root in rigs.items():
+            cfg = mannequins[rid]
+            root.location = tuple(pos[rid])
+            if cfg.get("facing_deg", 0) == "auto":
+                nxt = subject_positions(spec, shot, min(f + 1, shot["duration_frames"] - 1))[rid]
+                prv = subject_positions(spec, shot, max(f - 1, 0))[rid]
+                dx, dy = nxt[0] - prv[0], nxt[1] - prv[1]
+                if dx * dx + dy * dy > 1e-12:
+                    facing[rid] = math.degrees(math.atan2(dx, -dy))
+            else:
+                facing[rid] = float(cfg.get("facing_deg", 0))
+            root.rotation_euler = (0, 0, math.radians(facing[rid]))
+            root.keyframe_insert("location", frame=f + 1)
+            root.keyframe_insert("rotation_euler", frame=f + 1)
+            if cfg.get("gait"):
+                mannequin_rig.set_gait_pose(f"{rid}_", 2 * math.pi * f / cfg.get("period_frames", 24))
+                for joint in mannequin_rig.GAIT_JOINTS:
+                    bpy.data.objects[f"{rid}_{joint}"].keyframe_insert("rotation_euler", frame=f + 1)
 
+    if a.report:
+        Path(a.report).write_text(json.dumps({
+            "objects": sorted(o.name for o in bpy.data.objects if o.type == "MESH" and not o.hide_render),
+            "boxes": sorted(objects), "mannequins": sorted(rigs), "facing_deg": facing,
+            "gait": {rid: bool(cfg.get("gait")) for rid, cfg in mannequins.items()}}), encoding="utf-8")
     folder = Path(a.output) / a.shot
     folder.mkdir(parents=True, exist_ok=True)
     for f in range(shot["duration_frames"]):

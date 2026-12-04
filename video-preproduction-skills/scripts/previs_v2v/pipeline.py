@@ -78,7 +78,9 @@ def _stage_plate(ctx):
     plate = cd / f"plate_{ctx['shot_id']}.mp4"
     if not plate.exists():
         try:
-            plate_mod.render_plate(spec, cd, shot_id=ctx["shot_id"], runner=run)
+            extras = spec.with_name(f"{ctx['previs_ref']}.extras.json")
+            plate_mod.render_plate(spec, cd, shot_id=ctx["shot_id"], runner=run,
+                                   extras=extras if extras.is_file() else None)
         except plate_mod.PlateRenderUnavailable as exc:
             return _result("plate", "BLOCKED", str(exc), blocked="user_action")
         except (plate_mod.PlateRenderError, ValueError) as exc:

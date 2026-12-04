@@ -81,7 +81,7 @@ _WORKBENCH = Path(__file__).resolve().parent / "assets" / "workbench_plate.py"
 
 
 def render_plate(spec_path: Path, out_dir: Path, *, shot_id: str, runner: Runner, host: str = "local",
-                 adapter: Path | None = None, engine: str = "workbench") -> Path:
+                 adapter: Path | None = None, engine: str = "workbench", extras: Path | None = None) -> Path:
     """engine="workbench" (default, fast, R1) or "adapter" (technical previs, Cycles CPU ~12 s/frame)."""
     if host != "local":
         raise NotImplementedError("remote render is a later task (DES-35 §13: Colab T4 is optional)")
@@ -95,6 +95,8 @@ def render_plate(spec_path: Path, out_dir: Path, *, shot_id: str, runner: Runner
     if engine == "workbench":
         cmd = ["blender", "--background", "--factory-startup", "--python", str(_WORKBENCH), "--",
                "--spec", str(spec_path), "--shot", shot_id, "--output", str(frames_dir)]
+        if extras:
+            cmd += ["--extras", str(extras)]
     else:
         cmd = ["blender", "--background", "--factory-startup", "--python", str(_find_adapter(adapter)), "--",
                "--spec", str(spec_path), "--output", str(frames_dir), "--mode", "sequence"]

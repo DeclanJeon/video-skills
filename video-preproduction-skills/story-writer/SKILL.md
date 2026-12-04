@@ -25,6 +25,7 @@ BRF·BOR, 있으면 번호가 있는 QA1 수정 지시.
    - 회차 첫 컷은 배경 설명이 아니라 갈등·이상 신호여야 하고, 회차 마지막 비트는 답이 아니라 새 질문을 남긴다.
 2. SCR은 씬별 지문과 대사 `- D001: 원문`을 분리한다. `Dnnn`마다 화자·속도·강세·쉼을 별도 메타에 둔다. 무대사는 시각 행동의 원인/결과와 의도된 침묵을 쓴다. 무성 슬랩스틱·애니매틱 모드에서는 [DES-14a §1b/§2b](../docs/design/14a-nonverbal-case-study-atlas.md)와 [DES-15](../docs/design/15-silent-animatic-contract.md)에 따라 이완(와이드)↔압축(미세 연타)↔데드팬 홀드 리듬과 `준비→여백→결과` 인과 비트를 설계한다.
 3. [발화 계약](../production-ledger/references/ledger-schema.md#타임라인-계산-입력)으로 추정 길이를 확인한다. BRF 대비 ±10% 이탈은 assumptions에 초과량과 축약/연장 선택으로 기록한다.
+3a. **선택 게이트(나레이션 리듬·정서):** 내레이션 중심(보이스오버·낭독·연설형) SCR이거나 사용자가 "가슴을 울리는/리듬 있는 말"을 요구하면 [나레이션 리듬·정서 설계](references/narration-rhythm.md)를 읽는다. §0 지지 규칙대로 서술 뒤에 **문맥 없이 서는 한 줄**을 의도적으로 만들고 `**…**`로 표기하며, 한 줄=한 문장으로 쓰고 `scripts/narration_pipeline.py plan`으로 쉼 계획을 만든다(합성 `render`는 크레딧 소모라 승인 후). 문서의 속도·음높이·감정곡선 항목은 근거 없음/가설이라 규칙으로 인용하지 않는다.
 4. **선택 게이트(한국어 발화 후편집):** SCR 초안 뒤 대사가 한국어이고 사용자/BRF가 요청했거나 QA1이 부자연스러운 대사를 지적한 경우에만 [한국어 발화 후편집](references/korean-script-postediting.md)과 `scripts/korean_script_postediting.py`를 적용한다. `Dnnn` ID와 전달 메타를 보존하고 diff를 출력하며, 승인된 대사를 임의로 덮어쓰지 않는다.
 5. QA1 재작업은 fix 대상과 영향 비트만 수정하고 이전 ID를 보존한다. 새 버전과 바뀐 범위를 보고한다.
 

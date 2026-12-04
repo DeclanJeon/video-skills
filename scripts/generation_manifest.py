@@ -1,0 +1,275 @@
+#!/usr/bin/env python3
+"""Freeze the QA4-approved generation inputs and compile them into a production batch (DES-37).
+
+  freeze         run the QA4 checks and the reference-plan check, then write generation-manifest-v1.json
+  check          report drift between the frozen manifest and the files on disk
+  stamp-credit   bind credit-estimate-v1.json to this manifest (this voids any earlier approval)
+  compile-state  write production-state-v1.json (the State that `production init` takes)
+
+Nothing here calls a provider or spends credits.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [
+    str(ROOT / "video-preproduction-skills" / "scripts"),
+    str(ROOT / "video-production-skills"),
+]
+
+import prompt_batch_check  # noqa: E402
+from cp2.ledger import Ledger  # noqa: E402
+from production.adapters import resolve_legacy  # noqa: E402
+from production.contracts import validate_state  # noqa: E402
+from production.gmf import (  # noqa: E402
+    CREDIT_NAME, GMF_NAME, SOURCE_MAP_NAME, Gmf, GmfGen, gmf_sha256, load_gmf,
+)
+from production.models import (  # noqa: E402
+    Batch, Clip, ContractError, JoinPlan, Pin, Reference, State, VoiceRefBinding,
+)
+from production.upstream import CoverageEnvelope, verify_scope  # noqa: E402
+from refplan_check import VOICE_ROLES, base, check_refplan  # noqa: E402
+
+COVERAGE_NAME = "production-coverage-v1.json"
+STATE_NAME = "production-state-v1.json"
+PREDECESSOR_MODALITY = {"prev_tail": "image", "prev_tail_video": "video", "prev_ref": "video"}
+
+
+class GmfError(ValueError):
+    """The freeze or compile cannot proceed; the message names what to fix in preproduction."""
+
+
+def _sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _json(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise GmfError(f"{path.name}: {error}") from error
+
+
+def _local(root: Path, name: str) -> Path:
+    path = (root / name).resolve()
+    if not path.is_relative_to(root) or not path.is_file():
+        raise GmfError(f"expected a project-local file: {name}")
+    return path
+
+
+def _refplan_path(entry: dict) -> str:
+    if entry.get("refplan"):
+        return entry["refplan"]
+    name = entry["map"]
+    if not name.endswith(".map.json"):
+        raise GmfError(f"{name}: give the packet an explicit 'refplan' path")
+    return name[: -len(".map.json")] + ".refplan.json"
+
+
+def _board(root: Path, plan: dict) -> list[dict]:
+    with _local(root, plan["index"]).open(newline="", encoding="utf-8-sig") as stream:
+        return list(csv.DictReader(stream))
+
+
+def _blocking(findings: list[dict]) -> list[dict]:
+    return [f for f in findings if f["severity"] in ("error", "unverified")]
+
+
+def freeze_gmf(project: Path, manifest: Path, *, batch_check=prompt_batch_check.check, force: bool = False) -> dict:
+    root = project.resolve(strict=True)
+    target = root / GMF_NAME
+    if target.exists() and not force:
+        raise GmfError(f"{GMF_NAME} already exists; pass force to re-freeze (this voids the credit approval)")
+    plan = _json(_local(root, str(manifest.resolve().relative_to(root))))
+    result = batch_check(root, manifest.resolve())
+    pending = _blocking(result["batch"]) + [f for rows in result["packets"].values() for f in _blocking(rows)]
+    if pending:
+        detail = "; ".join(f'{f["severity"]} {f["code"]}: {f["message"]}' for f in pending[:5])
+        raise GmfError(f"QA4 checks are not clean ({len(pending)}): {detail}")
+    book = Ledger.load(root)
+    rows = _board(root, plan)
+    gens: list[GmfGen] = []
+    for entry in plan["packets"]:
+        side = _json(_local(root, entry["map"]))
+        prompt = _local(root, entry["prompt"])
+        refplan_file = _local(root, _refplan_path(entry))
+        refplan = _json(refplan_file)
+        findings = check_refplan(refplan, side, rows, project=root, prompt=prompt.read_text(encoding="utf-8"))
+        if _blocking(findings):
+            detail = "; ".join(f'{f["code"]}: {f["message"]}' for f in _blocking(findings)[:5])
+            raise GmfError(f'{side.get("gen")}: reference plan is not clean: {detail}')
+        assets = []
+        for element in refplan["elements"]:
+            if element["delivery"] == "reference":
+                record = book.resolve(element["asset"])
+                assets.append((base(element["asset"]), record["sha256"]))
+        gens.append(GmfGen(
+            gen=side["gen"], vpr_path=entry["prompt"], vpr_sha256=_sha(prompt),
+            map_path=entry["map"], map_sha256=_sha(_local(root, entry["map"])),
+            refplan_path=_refplan_path(entry), refplan_sha256=_sha(refplan_file),
+            duration_s=float(side["duration_s"]), audio_path=side.get("audio_path") or "separate",
+            reference_assets=tuple(sorted(set(assets)))))
+    approved = tuple(sorted({sha for g in gens for _, sha in g.reference_assets}))
+    body = dict(batch_id=plan.get("batch_id") or root.name, gens=[g.model_dump(mode="json") for g in gens],
+                approved_asset_sha256=list(approved))
+    scope = "gmf-" + hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:12]
+    gmf = Gmf(batch_id=body["batch_id"], scope_revision=scope, gens=tuple(gens), approved_asset_sha256=approved,
+              lint={"prompt_batch": 0, "reference_plan": 0})
+    target.write_text(gmf.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    latched = _latch(root)
+    return {"ok": True, "path": GMF_NAME, "gmf_sha256": _sha(target), "scope_revision": scope, "latched": latched}
+
+
+def _latch(root: Path) -> bool:
+    """Make 'a manifest is required' independent of the manifest file itself."""
+    path = root / SOURCE_MAP_NAME
+    if not path.is_file():
+        return False
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["gmf_required"] = True
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return True
+
+
+def verify_gmf(project: Path) -> list[str]:
+    root = project.resolve(strict=True)
+    gmf = load_gmf(root)
+    problems = []
+    for gen in gmf.gens:
+        for label, name, expected in (("vpr", gen.vpr_path, gen.vpr_sha256), ("map", gen.map_path, gen.map_sha256),
+                                      ("refplan", gen.refplan_path, gen.refplan_sha256)):
+            path = root / name
+            if not path.is_file():
+                problems.append(f"{gen.gen}: {label} {name} is missing")
+            elif _sha(path) != expected:
+                problems.append(f"{gen.gen}: {label} {name} changed after freeze")
+    return problems
+
+
+def stamp_credit_report(project: Path) -> str:
+    root = project.resolve(strict=True)
+    digest = gmf_sha256(root)
+    if digest is None:
+        raise GmfError(f"{GMF_NAME} is missing; freeze first")
+    report = root / CREDIT_NAME
+    if not report.is_file():
+        raise GmfError(f"no credit report ({CREDIT_NAME}); run credit_estimate.py report first")
+    data = _json(report)
+    data["gmf_sha256"] = digest
+    report.write_text(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return digest
+
+
+def compile_state(project: Path) -> State:
+    root = project.resolve(strict=True)
+    gmf = load_gmf(root)
+    ledger = root / "ledger.json"
+    coverage_file = _local(root, COVERAGE_NAME)
+    envelope = CoverageEnvelope.model_validate_json(coverage_file.read_bytes())
+    board = {row["cut"]: row for row in _board(root, {"index": "04_board/index.csv"})}
+    clips: list[Clip] = []
+    firsts: dict[str, str] = {}   # GEN id -> its first base cut
+    lasts: dict[str, str] = {}
+    for gen in gmf.gens:
+        side = _json(_local(root, gen.map_path))
+        refplan = _json(_local(root, gen.refplan_path))
+        shots = [s.get("split_from") or s["cut"] for s in side["shots"]]
+        cuts = tuple(dict.fromkeys(shots))
+        firsts[gen.gen], lasts[gen.gen] = shots[0], shots[-1]
+        dialogue = {d for s in side["shots"] for seg in s.get("segments", []) for d in seg.get("dialogue", [])}
+        requirements = tuple(
+            r.id for r in envelope.requirements
+            if r.shot in cuts and (not r.id.startswith("speech:") or r.id.rsplit(":", 1)[-1] in dialogue))
+        assets = tuple(resolve_legacy(ledger, e["asset"]) for e in refplan["elements"] if e["delivery"] == "reference")
+        in_assets = {(p.id, p.sha256) for p in assets}
+        closure = {(u.pin.id, u.pin.sha256): u.pin for u in envelope.asset_uses if u.shot in cuts}
+        dependencies = tuple(p for key, p in sorted(closure.items()) if key not in in_assets)
+        references = tuple(
+            Reference(source_clip=r["ref"], role=r["role"], modality=PREDECESSOR_MODALITY[r["attach"]],
+                      imports=tuple(r.get("imports") or ()), excludes=tuple(r.get("excludes") or ()))
+            for r in side.get("references", []) if r.get("attach") in PREDECESSOR_MODALITY)
+        voices = tuple(
+            VoiceRefBinding(character_id=speaker, kind=v["kind"], pin=resolve_legacy(ledger, v["ref"]))
+            for speaker, v in (side.get("voice_references") or {}).items())
+        for voice in voices:
+            declared = side["voice_references"][voice.character_id].get("sha256")
+            if declared and declared != voice.pin.sha256:
+                raise GmfError(f'{gen.gen}: voice reference {voice.pin.id} bytes differ from the sidecar sha256')
+        paths = {s.get("cut_audio_path") for s in side["shots"]}
+        silent = next((s["silent_basis"] for s in side["shots"] if s.get("silent_basis")), None)
+        prompt = Pin(id=Path(gen.vpr_path).stem, version=str(refplan.get("vpr", "@v1")).rsplit("@v", 1)[-1] or "1",
+                     sha256=gen.vpr_sha256, path=gen.vpr_path)
+        clips.append(Clip(
+            id=gen.gen, shots=cuts, requirements=requirements, duration_s=gen.duration_s, prompt=prompt,
+            assets=assets, dependencies=dependencies, references=references, audio_path=gen.audio_path,
+            hybrid_strategy=side.get("hybrid_strategy"), cut_audio_path=paths.pop() if len(paths) == 1 else None,
+            has_speech=bool(dialogue), character_voice_refs=voices, silent_basis=silent,
+            post_deferred_cues=tuple(c for c in envelope.deferred_post_cues if c.shot_id in cuts)))
+    joins = []
+    for before, after in zip(clips, clips[1:]):
+        cut = firsts[after.id]
+        if cut == lasts[before.id]:    # a cut split across two GENs continues the same action
+            relation, start, exception = "continuous_action", "prev_tail", None
+        else:
+            row = board.get(cut, {})
+            relation, start, exception = row.get("join_relation") or "", row.get("start_source") or "panel", row.get("join_exception") or None
+            if not relation:
+                raise GmfError(f"{cut}: join_relation is required on the board row between {before.id} and {after.id}")
+        joins.append(JoinPlan(id=f"J-{before.id}-{after.id}", before=before.id, after=after.id, relation=relation,
+                              reveal_order=(f"shot:{lasts[before.id]}", f"shot:{cut}"),
+                              locator=f"04_board/index.csv#cut={cut}", start_source=start, exception=exception))
+    digest = _sha(coverage_file)
+    coverage_pin = Pin(id="production-coverage", version=digest[:12], sha256=digest, path=COVERAGE_NAME)
+    batch = Batch(id=gmf.batch_id, scope_revision=gmf.scope_revision, coverage=envelope.requirements,
+                  clips=tuple(clips), edit_order=tuple(c.id for c in clips), joins=tuple(joins))
+    state = State(batch=batch, approved_coverage=envelope.requirements, coverage_source=coverage_pin)
+    try:
+        validate_state(state)
+        verify_scope(state, root)
+    except ContractError as error:
+        raise GmfError(f"compiled batch is not valid: {error}") from error
+    return state
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    for name in ("freeze", "check", "stamp-credit", "compile-state"):
+        sub.add_parser(name).add_argument("--project", type=Path, required=True)
+    sub.choices["freeze"].add_argument("--manifest", type=Path, required=True)
+    sub.choices["freeze"].add_argument("--force", action="store_true")
+    sub.choices["compile-state"].add_argument("--out", default=STATE_NAME)
+    sub.choices["compile-state"].add_argument("--force", action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        if args.cmd == "freeze":
+            print(json.dumps(freeze_gmf(args.project, args.manifest, force=args.force), ensure_ascii=False))
+        elif args.cmd == "check":
+            problems = verify_gmf(args.project)
+            print(json.dumps({"ok": not problems, "problems": problems}, ensure_ascii=False))
+            return 1 if problems else 0
+        elif args.cmd == "stamp-credit":
+            print(json.dumps({"gmf_sha256": stamp_credit_report(args.project),
+                              "note": "credit report changed: present it again and re-approve"}, ensure_ascii=False))
+        else:
+            root = args.project.resolve(strict=True)
+            out = (root / args.out).resolve()
+            if not out.is_relative_to(root) or (out.exists() and not args.force):
+                raise GmfError(f"{args.out}: outside the project or already exists (use --force)")
+            state = compile_state(root)
+            out.write_text(state.model_dump_json(indent=2) + "\n", encoding="utf-8")
+            print(json.dumps({"ok": True, "state": out.name, "clips": [c.id for c in state.batch.clips]}, ensure_ascii=False))
+    except (GmfError, ContractError, OSError, ValueError, KeyError) as error:
+        print(json.dumps({"ok": False, "error": str(error)}, ensure_ascii=False), file=sys.stderr)
+        return 1 if isinstance(error, GmfError) and args.cmd == "freeze" else 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

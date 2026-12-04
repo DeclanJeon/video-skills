@@ -15,6 +15,8 @@ def prepare_request(state: State, clip_id: str, capability: Capability, authorit
         raise ContractError("dependency", f"{clip_id} is not ready")
     from production.approval import validate_approval
     validate_approval(state, clip_id, capability, authority, root)
+    from production.gmf import enforce_prepare
+    enforce_prepare(state, clip, bindings, root)
     if not authority.upload:
         raise ContractError("authority", "missing execution/transfer scope")
     if capability.observed_mode != capability.mode:

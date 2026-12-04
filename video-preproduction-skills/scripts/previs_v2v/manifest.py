@@ -19,6 +19,21 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+_EVIDENCE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp")
+
+
+def evidence_ok(base: Path, rel) -> bool:
+    """PV07: visual evidence must be a non-empty image inside the cut directory (no absolute or ../ paths)."""
+    if not rel or not isinstance(rel, str):
+        return False
+    path = Path(rel)
+    if path.is_absolute() or path.suffix.lower() not in _EVIDENCE_SUFFIXES:
+        return False
+    root = Path(base).resolve()
+    target = (root / path).resolve()
+    return root in target.parents and target.is_file() and target.stat().st_size > 0
+
+
 def _rel(path: Path | str, base: Path) -> str:
     p = Path(path)
     try:
@@ -68,9 +83,8 @@ def validate_manifest(m: dict, *, base: Path) -> list[dict]:
     if m.get("audio_stripped") is not True:
         add("PVM02", "audio_stripped must be true (post owns audio)")
     if qa.get("verdict") == "PASS":
-        ev = qa.get("visual_evidence")
-        if not ev or not (base / ev).is_file():
-            add("PVM03", "PASS requires an existing visual_evidence file (PV07)")
+        if not evidence_ok(base, qa.get("visual_evidence")):
+            add("PVM03", "PASS requires a non-empty image visual_evidence inside the cut directory (PV07)")
     if m.get("fallback_from") and "attempts" not in v2v:
         add("PVM04", "fallback_from requires v2v.attempts (PV09)")
     for label, entry in (("plate", plate), ("v2v.output", out)):

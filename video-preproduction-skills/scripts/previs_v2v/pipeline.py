@@ -76,7 +76,13 @@ def _stage_plate(ctx):
     if not spec.is_file():
         return _result("plate", "FAIL", f"camera spec {ctx['previs_ref']} not found at {spec}")
     plate = cd / f"plate_{ctx['shot_id']}.mp4"
-    if not plate.exists():
+    meta_path = cd / "plate_meta.json"
+    if plate.exists():  # resume: only accept a plate this pipeline rendered (PV03 provenance)
+        recorded = _json(meta_path).get("plate_sha256") if meta_path.exists() else None
+        if recorded != mf.sha256_file(plate):
+            return _result("plate", "FAIL", f"{plate.name} was not rendered by this pipeline from a camera spec (PV03); "
+                                            "delete it to re-render")
+    else:
         try:
             extras = spec.with_name(f"{ctx['previs_ref']}.extras.json")
             plate_mod.render_plate(spec, cd, shot_id=ctx["shot_id"], runner=run,
@@ -85,14 +91,15 @@ def _stage_plate(ctx):
             return _result("plate", "BLOCKED", str(exc), blocked="user_action")
         except (plate_mod.PlateRenderError, ValueError) as exc:
             return _result("plate", "FAIL", str(exc))
+        meta_path.write_text(json.dumps({"plate_sha256": mf.sha256_file(plate)}), encoding="utf-8")  # provenance
     target = _target(ctx["header"])
     findings = plate_mod.check_plate(plate, target, max_clip_s=ctx["max_clip_s"], runner=run)
     if findings:
         return _result("plate", "FAIL", "plate validation failed", findings=findings)
     probed = plate_mod.probe_video(plate, runner=run)
     _, version, _ = run(["blender", "--version"])
-    (cd / "plate_meta.json").write_text(json.dumps({
-        "engine": "BLENDER_WORKBENCH", "blender": (version.splitlines() or ["unknown"])[0].strip(),
+    meta_path.write_text(json.dumps({
+        "plate_sha256": mf.sha256_file(plate), "engine": "BLENDER_WORKBENCH", "blender": (version.splitlines() or ["unknown"])[0].strip(),
         "w": probed.width, "h": probed.height, "fps": probed.fps, "frames": probed.frames,
         "render_host": "local", "spec": str(spec.relative_to(ctx["project"]))}), encoding="utf-8")
     return _result("plate", "ok")
@@ -155,7 +162,7 @@ def _stage_qa(ctx):
     auto = camera_match.judge(metrics, parallax=ctx["parallax"])
     compare_png = camera_match.side_by_side(plate, v2v, cd / "compare.png")
     evidence = ctx["visual_evidence"]
-    evidence_ok = bool(evidence) and (cd / evidence).is_file()
+    evidence_ok = mf.evidence_ok(cd, evidence)
     verdict = ctx["visual_verdict"] if ctx["visual_verdict"] in ("PASS", "REVIEW", "FAIL") else "REVIEW"
     if verdict == "PASS" and not evidence_ok:
         verdict = "REVIEW"  # PV07: no PASS without an existing visual evidence file
@@ -204,7 +211,14 @@ def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Calla
             max_clip_s: float = 15, shot_id: str | None = None) -> dict:
     project = Path(project)
     board = project / "04_board"
-    rows = [r for r in csv.DictReader((board / "index.csv").open(encoding="utf-8")) if r.get("cut") == cut]
+    if stage != "all" and stage not in _RUNNERS:
+        return _result(stage, "FAIL", f"unknown stage {stage!r}; expected one of {STAGES + ('all',)}")
+    try:
+        rows = [r for r in csv.DictReader((board / "index.csv").open(encoding="utf-8")) if r.get("cut") == cut]
+        header = _json(board / "index-header.json")
+    except (OSError, json.JSONDecodeError) as exc:
+        name = getattr(exc, "filename", None)
+        return _result(stage, "FAIL", f"cannot read project board ({Path(name).name if name else 'index-header.json'}): {exc}")
     if not rows or (rows[0].get("render_mode") or "").strip() != "previs_v2v":
         return _result(stage, "FAIL", f"{cut} is not a previs_v2v cut in index.csv")
     cd = board / "previs" / cut
@@ -213,9 +227,17 @@ def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Calla
                sleeper=sleeper, prompt=prompt, visual_evidence=visual_evidence, visual_verdict=visual_verdict,
                parallax=parallax, adds_background=adds_background, max_credits=max_credits, gap_s=gap_s,
                max_clip_s=max_clip_s, previs_ref=(rows[0].get("previs_ref") or "").strip(),
-               header=_json(board / "index-header.json"))
+               header=header)
     for name in (STAGES if stage == "all" else (stage,)):
-        result = _RUNNERS[name](ctx)
+        try:
+            result = _RUNNERS[name](ctx)
+        except FileNotFoundError as exc:
+            tool = getattr(exc, "filename", None) or (exc.args[0] if exc.args and isinstance(exc.args[0], str) else "")
+            if tool and "/" not in tool:
+                return _result(name, "BLOCKED", f"required tool not found: {tool}", blocked="missing_tool")
+            return _result(name, "FAIL", f"{name}: file not found: {exc}")
+        except Exception as exc:  # noqa: BLE001 - external tools/files fail in many ways; report, never crash
+            return _result(name, "FAIL", f"{name}: {type(exc).__name__}: {exc}")
         if result["status"] != "ok":
             return result
     return result

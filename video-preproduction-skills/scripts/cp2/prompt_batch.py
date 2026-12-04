@@ -6,6 +6,8 @@ import re
 from cp2.ledger import Ledger
 from timeline_check import DIALOGUE, seconds
 
+NON_PACKET_MODES = ('still_motion', 'previs_v2v')  # standalone clips: never inside a GEN packet (DES-16, DES-35)
+
 
 def _split_boundary_violation(parts: list[tuple[Decimal, Decimal, list[dict]]], base_cut: str) -> str | None:
     """Return a PBG06 violation message if split segments divide a single line or lack a >=0.3s gap."""
@@ -41,7 +43,7 @@ def check_batch(board: list[dict], packets: list[dict], runtime: str, *, project
         findings.append(dict(code=code, message=message, severity='error'))
 
     duration = seconds(runtime)
-    has_still = any((row.get('render_mode') or '').strip() == 'still_motion' for row in board)
+    has_still = any((row.get('render_mode') or '').strip() in NON_PACKET_MODES for row in board)
     if not has_still:
         if not packets or not board or not duration:
             add('PBG01', 'nonempty board, packet list and positive runtime are required')
@@ -112,8 +114,8 @@ def check_batch(board: list[dict], packets: list[dict], runtime: str, *, project
                     if grouped_dialogue[cut] != allocations.get(cut):
                         add('PBG03', f'{cut}: split dialogue union differs from board or contains duplicates')
     else:
-        i2v_rows = [row for row in board if (row.get('render_mode') or 'i2v').strip() != 'still_motion']
-        still_rows = [row for row in board if (row.get('render_mode') or '').strip() == 'still_motion']
+        i2v_rows = [row for row in board if (row.get('render_mode') or 'i2v').strip() not in NON_PACKET_MODES]
+        still_rows = [row for row in board if (row.get('render_mode') or '').strip() in NON_PACKET_MODES]
         if not board or not duration or (i2v_rows and not packets):
             add('PBG01', 'nonempty board, positive runtime, and packets for i2v cuts are required')
             return findings
@@ -123,7 +125,7 @@ def check_batch(board: list[dict], packets: list[dict], runtime: str, *, project
         has_split = False
         global_line_packets = defaultdict(set)
         split_parts = defaultdict(list)
-        still_cuts = {row['cut'] for row in still_rows}
+        still_cuts = {row['cut']: (row.get('render_mode') or '').strip() for row in still_rows}
 
         for packet in packets:
             gen = packet['gen']
@@ -140,7 +142,7 @@ def check_batch(board: list[dict], packets: list[dict], runtime: str, *, project
                 local = right
                 base_cut = shot.get('split_from') or shot['cut']
                 if base_cut in still_cuts:
-                    add('PBG02', f'{gen}/{base_cut}: still_motion cut must not appear in GEN packet')
+                    add('PBG02', f'{gen}/{base_cut}: {still_cuts[base_cut]} cut must not appear in GEN packet')
                 if shot.get('split_from'):
                     has_split = True
                     split_parts[base_cut].append((offset, right + offset, shot.get('segments', [])))
@@ -247,6 +249,8 @@ def check_batch(board: list[dict], packets: list[dict], runtime: str, *, project
                             add('PBG05', f'{packet["gen"]}/{spk}: voice_references mismatch across packets without approved RUL')
 
     for key, syntax in (('screenplay', r'SCR@v[1-9][0-9]*'), ('fixed_block_baseline', r'GEN-01@v[1-9][0-9]*')):
+        if not packets:  # board of standalone clips only (no GEN packets to pin)
+            break
         pin = packets[0].get(key, '')
         if not re.fullmatch(syntax, pin) or any(p.get(key) != pin for p in packets):
             add('PBG04', f'{key}: every packet must use the same valid version pin')

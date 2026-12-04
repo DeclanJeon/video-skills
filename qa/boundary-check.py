@@ -138,7 +138,7 @@ def test_phase_contract_and_post_slot_audio_boundaries() -> None:
     post_slot = (ROOT / "references/postproduction-slot.md").read_text(encoding="utf-8")
     assert "음성/음악/SFX" not in phase_contract
     assert "음성/SFX" in phase_contract
-    for token in ("audio_path", "post_deferred_cues", "voice_reference", "speech_video_reference", "suno-music"):
+    for token in ("audio_path", "post_deferred_cues", "voice_reference", "speech_video_reference", "gemflow"):
         assert token in phase_contract
     for token in ("audio_path", "clip_audio_paths", "post_deferred_cues", "CueSheet"):
         assert token in post_slot

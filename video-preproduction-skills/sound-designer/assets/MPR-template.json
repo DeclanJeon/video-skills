@@ -1,0 +1,25 @@
+{
+  "mus_id": "MUS-01@v1",
+  "role": "under_dialogue",
+  "target_duration_s": {"value": null, "source": "post:picture_lock"},
+  "spec": {
+    "function": "<장면에서 음악이 하는 일 한 문장(감정 전환): hold a restrained unease under a quiet argument>",
+    "genre": "<sparse chamber underscore>",
+    "instruments": ["<핵심 악기 1>", "<핵심 악기 2>"],
+    "tempo_bpm": [60, 68],
+    "key_mode_hint": null,
+    "dynamics": "<warm and restrained>",
+    "ending": "clean_tail",
+    "density_curve": [{"t": 0.0, "level": 1}, {"t": 20.0, "level": 3}, {"t": 30.0, "level": 1}]
+  },
+  "dialogue_overlap": [{"cut": "S01-C02", "intent": "<enter late and duck under speech>"}],
+  "vocal": "none",
+  "exclusions": ["vocals", "choir"],
+  "mood_refs": [],
+  "extra_direction": "",
+  "edit_plan": {"strategy": "trim_and_fade", "loop_region_required": false},
+  "providers": {"gemflow": {"prompt": "", "clip": false, "via": null}},
+  "rights_basis": "UNVERIFIED",
+  "none_reason": null,
+  "_authoring": "providers.gemflow.prompt 는 손으로 쓰지 않는다: `python3 scripts/music_prompt.py fill --map MPR-nn.map.json` 으로 채운다. 음악이 필요 없는 컷은 none_reason 만 두고 providers 를 지운다."
+}

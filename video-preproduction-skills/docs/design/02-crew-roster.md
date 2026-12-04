@@ -45,7 +45,7 @@ flowchart TD
 | 종류 | 예 | 누가 쓰나 |
 |---|---|---|
 | **조사 장비** (무료·읽기 전용) | `searching-social-media`, `flucto-media-research`(검색·자막 읽기), `camera-motion-reference-analysis` | 콜시트 범위 안에서 크루가 직접 |
-| **실행 장비** (생성·유료·외부 전송·로컬 렌더) | `higgsfield-generate`, `fal-video-production`, `codex-imagen`(한도 소진 시 폴백: `gflow` Flow Nano Banana 최신), `suno-music`(**포스트프로덕션 단계 사용자 승인 전용**), ElevenLabs/Typecast/Fish Audio MCP(`AP-AUD` 승인 필수), `blender-previsualization` | 감독/오케스트레이터의 승인된 배정만(`suno-music`은 포스트 전담이며 프리·프로에서 호출 금지). 프리 스톡 사운드 검색·청취·무료 파일 확보는 DES-11과 콜시트 범위에서 `AMB`/`SFX`/`VOC` 중심으로 sound-designer가 수행(`MUS`는 `post_only` 설계/후보 탐색만); 새 비용/계정/약관/전송은 별도 승인 |
+| **실행 장비** (생성·유료·외부 전송·로컬 렌더) | `higgsfield-generate`, `fal-video-production`, `codex-imagen`(한도 소진 시 폴백: `gflow` Flow Nano Banana 최신), gemflow 음악 생성(DES-38)(**포스트프로덕션 단계 사용자 승인 전용**), ElevenLabs/Typecast/Fish Audio MCP(`AP-AUD` 승인 필수), `blender-previsualization` | 감독/오케스트레이터의 승인된 배정만(gemflow 음악 생성(DES-38)은 포스트 전담이며 프리·프로에서 호출 금지). 프리 스톡 사운드 검색·청취·무료 파일 확보는 DES-11과 콜시트 범위에서 `AMB`/`SFX`/`VOC` 중심으로 sound-designer가 수행(`MUS`는 `post_only` 설계/후보 탐색만); 새 비용/계정/약관/전송은 별도 승인 |
 
 ## 2. 공통 스킬 골격
 
@@ -98,7 +98,7 @@ description: <직함>. production-director가 <단계>에 배정하거나, 사�
 | `character-designer` | 캐릭터·페르소나 | `CHR-nn` 캐릭터 바이블: 정체성 앵커(나이·체형·얼굴 표지·헤어), 페르소나(동기·결핍·결정 규칙·MBTI/에니어그램 선택), 말투, 목소리 정체성 서술, 기본 표정 습관 | ① 각본의 화자/등장인물 목록화 ② 정체성 앵커는 **프롬프트에 그대로 옮겨 쓸 수 있는 문장**으로 확정 ③ 실존 인물 모방 금지 문구 ④ 7뷰 레퍼런스 시트용 서술 | 의상은 `costume-designer`, 실제 음성 캐스팅은 `sound-designer` |
 | `costume-designer` | 의상·헤어·분장 | `WRD-nn` 의상 바이블: 캐릭터별 의상 상태(`WRD-01a`, `01b`…), 소재·색·마모, 헤어·분장, 상태 변화가 일어나는 씬 | ① CHR × 씬 매트릭스로 의상 상태 배정 ② 상태별 고정 서술 문장 ③ 변화 사유(시간 경과·사건) | 세계관의 시대·팔레트 준수 |
 | `production-designer` | 미술감독 | `LOC-nn` 장소(배경 레이어 `#layers` 포함), `SET-nn` 세트/건물, `ENV-nn` 환경(시간대·날씨·계절), `PRP-nn` 소품/도구 | ① 각본 장소·건물·소품 추출 ② 장소 4뷰 서술(정면/역방향/좌/우)과 공간 배치도(`#plan`, 텍스트 평면도) ③ 소품 상태와 소유(누가 언제 쥐는가) ④ 배경 레이어 `#layers`(전경/중경/원경, 심도별 흐림 정도 기준) | 조명 방향은 `lighting-director`와 합의, 자연광 원천(창·문)은 여기서 위치 확정 |
-| `sound-designer` | 음향감독 | `SND`, `VOC/AMB/SFX` 및 `post_only` `MUS` 설계, `REF-CHR-*-voice`/`speech-video`/`REF-NAR-voice` 참조, 사운드 레이어, APR(`separate`/`hybrid` 시, BGM 제외), 검색/소스 원장·실제 파일·권리/청취 증빙 | [DES-11](11-sound-sourcing-integration.md): P2 `native` 우선 경로 제안·`AMB`/`SFX`/`VOC` 설계/탐색 및 `MUS` `post_only` 설계 → P3 큐/용도/사용 구간·실측 여부 합의 → 확보 범위의 후보 청취·개별 권리·`AMB`/`SFX`/음성참조 확보 → P6 fallback 시 APR 작성. 설계와 확보 완료 분리 | 새 TTS/음성 생성은 `AP-AUD` 승인된 실행자에게 요청(`suno-music`/BGM 최종 소싱·생성·믹싱은 포스트 전담); 원장 등록은 감독. 크루가 타 부서 APR/VPR을 임의 수정하지 않음 |
+| `sound-designer` | 음향감독 | `SND`, `VOC/AMB/SFX` 및 `post_only` `MUS` 설계, `REF-CHR-*-voice`/`speech-video`/`REF-NAR-voice` 참조, 사운드 레이어, APR(`separate`/`hybrid` 시, BGM 제외), 검색/소스 원장·실제 파일·권리/청취 증빙 | [DES-11](11-sound-sourcing-integration.md): P2 `native` 우선 경로 제안·`AMB`/`SFX`/`VOC` 설계/탐색 및 `MUS` `post_only` 설계 → P3 큐/용도/사용 구간·실측 여부 합의 → 확보 범위의 후보 청취·개별 권리·`AMB`/`SFX`/음성참조 확보 → P6 fallback 시 APR 작성. 설계와 확보 완료 분리 | 새 TTS/음성 생성은 `AP-AUD` 승인된 실행자에게 요청(gemflow 음악 생성(DES-38)/BGM 최종 소싱·생성·믹싱은 포스트 전담); 원장 등록은 감독. 크루가 타 부서 APR/VPR을 임의 수정하지 않음 |
 
 ### Phase C — 콘티 (production meeting)
 

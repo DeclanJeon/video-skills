@@ -21,7 +21,7 @@ class Ref:
 _NUMBER = r'(?!00)[0-9]{2}'
 _ATOM = r'[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*'
 _SIMPLE = frozenset('BRF BOR SYN PLT SCR WLD SND DNT CNT CTY STB EDL'.split())
-_NUMBERED = frozenset('BMK CHR LOC SET ENV PRP VOC AMB SFX MUS CAM LGT LOOK VFX SHT GEN VPR APR RUL'.split())
+_NUMBERED = frozenset('BMK CHR LOC SET ENV PRP VOC AMB SFX MUS MPR CAM LGT LOOK VFX SHT GEN VPR APR RUL'.split())
 _REF = re.compile(rf'(?P<id>{_ATOM})(?:@(?P<version>v[1-9][0-9]*|draft))?(?:#(?P<anchor>{_ATOM}))?(?:\.(?P<item>{_ATOM}))?')
 _CUT = re.compile(rf'S({_NUMBER})-C({_NUMBER})(?:\.b([1-9][0-9]*))?')
 

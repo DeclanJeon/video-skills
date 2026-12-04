@@ -9,6 +9,16 @@
    python3 scripts/prompt_batch_check.py --project "$ROOT" --manifest "$ROOT/batch.json" --json
    ```
 
+1b. GEN마다 재료별 전달 방식(`VPR-nn.refplan.json`)을 검사한다([DES-37](../../docs/design/37-generation-manifest-and-reference-plan.md)). QA4 PASS 직후 프로덕션 입력을 동결한다(루트 `scripts/`에서 실행):
+
+   ```sh
+   python3 scripts/refplan_check.py --project "$ROOT" --refplan "$ROOT/06_prompt/VPR-01.refplan.json" --map "$ROOT/06_prompt/VPR-01.map.json" --prompt "$ROOT/06_prompt/VPR-01.md" --json
+   python3 ../scripts/generation_manifest.py freeze --project "$ROOT" --manifest "$ROOT/batch.json"
+   python3 ../scripts/generation_manifest.py stamp-credit --project "$ROOT"   # 크레딧 보고서를 이 GMF에 묶는다(재승인 필요)
+   ```
+
+   `freeze`는 `prompt_batch_check`와 모든 `refplan_check`가 **error·unverified 0건**일 때만 `generation-manifest-v1.json`을 쓴다. 이후 VPR·사이드카·참조 파일을 바꾸면 GMF를 다시 동결하고 크레딧을 다시 승인받는다.
+
 2. 두 명령의 종료 코드와 실제 JSON을 기록한다. 배치 종료 **0**은 기계 검사 통과일 뿐이다. **1**은 차단, **2**는 입력·실행 오류, **3**은 미검증으로 기록한다. 모든 비제로 상태에서 제출 경로를 닫는다. 검수 회차를 소진하거나 AP-VID가 있어도 우회하지 않는다.
 3. [QA4 체크리스트](../../docs/design/03-artifact-index.md#qa4--제출-전-프롬프트)에 따라 출처·논리·모델 제약을 대조한다. 등록된 사실의 엔드포인트와 실제 제출 엔드포인트가 같은지 확인한다. 가능한 경우 독립 검수로 넘긴다. inline이면 그 한계를 QAR에 기록한다.
 4. QAR에는 검사 결과와 경고 판정, 매니페스트·인덱스·등록 기준·각 제출 텍스트/사이드카의 파일 해시, 실제 대상 모델·엔드포인트를 남긴다. **기계 검사 통과와 리뷰 PASS가 모두 있을 때만** AP-VID를 확인한다.

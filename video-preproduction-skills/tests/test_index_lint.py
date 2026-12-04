@@ -225,3 +225,15 @@ def test_index_delivery_fields_IX15(board, field, value, bad):
 
 def test_index_without_delivery_fields_still_passes(board):
     assert 'IX15' not in run(board)
+
+
+def test_narrator_token_is_valid_offscreen_speaker(board):
+    # NAR is a reserved voice-only speaker (DES-03): no version pin, never a character record.
+    board[-1]['speakers_offscreen'] = 'NAR'
+    assert run(board) == set()
+
+
+def test_narrator_cannot_be_onscreen(board):
+    # A narrator with a face is a character; on-screen NAR means the wrong ID was used.
+    board[-1]['speakers_onscreen'] = 'NAR'
+    assert 'IX11' in run(board)

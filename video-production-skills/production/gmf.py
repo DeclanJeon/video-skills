@@ -1,0 +1,111 @@
+"""Generation Manifest (DES-37): production may only send what preproduction froze at QA4.
+
+The manifest pins, per GEN, the exact prompt bytes and the exact reference files that passed
+the preproduction gates. ``enforce_prepare`` refuses anything else, so an asset made during
+production (new face, new voice, edited prompt) can never reach a paid generation call.
+Nothing here calls a provider.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sys
+from pathlib import Path
+from typing import Literal, cast
+
+from production.models import AudioPath, Binding, Clip, ContractError, Digest, Frozen, Nonempty, State
+
+GMF_NAME = "generation-manifest-v1.json"
+SOURCE_MAP_NAME = "production-source-map-v1.json"
+CREDIT_NAME = "credit-estimate-v1.json"
+FORBIDDEN = ("new_reference_assets", "prompts_not_in_vpr", "bgm_ost_in_pro")
+
+
+class GmfGen(Frozen):
+    gen: Nonempty
+    vpr_path: Nonempty
+    vpr_sha256: Digest
+    map_path: Nonempty
+    map_sha256: Digest
+    refplan_path: Nonempty
+    refplan_sha256: Digest
+    duration_s: float
+    audio_path: AudioPath
+    reference_assets: tuple[tuple[str, Digest], ...] = ()
+
+
+class Gmf(Frozen):
+    format: Literal["generation-manifest/1"] = "generation-manifest/1"
+    batch_id: Nonempty
+    scope_revision: Nonempty
+    gens: tuple[GmfGen, ...]
+    approved_asset_sha256: tuple[Digest, ...]
+    lint: dict[str, int]
+    forbidden: tuple[str, ...] = FORBIDDEN
+
+
+def _read_object(path: Path) -> dict[str, object]:
+    raw: object = json.loads(path.read_text(encoding="utf-8"))  # pyright: ignore[reportAny]
+    if not isinstance(raw, dict):
+        raise ValueError(f"{path.name} is not a JSON object")
+    return cast("dict[str, object]", raw)
+
+
+def gmf_sha256(root: Path) -> str | None:
+    path = root / GMF_NAME
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+
+
+def armed(root: Path) -> bool:
+    """On when a manifest exists or projection declared one required; never on for legacy projects."""
+    if os.environ.get("CP2_GMF_LOCK", "auto").strip().lower() == "off":
+        print("warning: generation manifest lock disabled (CP2_GMF_LOCK=off)", file=sys.stderr)
+        return False
+    if (root / GMF_NAME).is_file():
+        return True
+    try:
+        return _read_object(root / SOURCE_MAP_NAME).get("gmf_required") is True
+    except (OSError, ValueError):
+        return False
+
+
+def load_gmf(root: Path) -> Gmf:
+    try:
+        return Gmf.model_validate_json((root / GMF_NAME).read_bytes())
+    except (OSError, ValueError) as error:
+        raise ContractError("gmf_missing", f"generation manifest unreadable: {error}") from error
+
+
+def enforce_prepare(state: State, clip: Clip, bindings: tuple[Binding, ...], root: Path) -> None:
+    if not armed(root):
+        return
+    if not (root / GMF_NAME).is_file():
+        raise ContractError("gmf_missing", f"{SOURCE_MAP_NAME} requires {GMF_NAME}; freeze it before generation")
+    gmf = load_gmf(root)
+    if state.batch.scope_revision != gmf.scope_revision:
+        raise ContractError("gmf_scope_mismatch", "batch scope differs from the frozen generation manifest")
+    gen = next((g for g in gmf.gens if g.gen == clip.id), None)
+    if gen is None:
+        raise ContractError("undesigned_generation", f"{clip.id} is not a GEN in the generation manifest")
+    if clip.prompt.sha256 != gen.vpr_sha256:
+        raise ContractError("prompt_not_qa4_approved", f"{clip.id}: prompt bytes differ from the QA4-approved VPR")
+    planned = set(gen.reference_assets)
+    approved = set(gmf.approved_asset_sha256)
+    used = {(b.pin.id, b.pin.sha256) for b in bindings if b.source_clip is None}
+    for asset_id, sha in sorted(used - planned):
+        if sha in approved:
+            raise ContractError("refplan_mismatch", f"{clip.id}: {asset_id} is approved for another GEN, not this one")
+        raise ContractError("undesigned_generation",
+                            f"{clip.id}: {asset_id} bytes were not in the frozen manifest (made after QA4?)")
+    for asset_id, _ in sorted(planned - used):
+        raise ContractError("delivery_downgrade_unapproved",
+                            f"{clip.id}: planned reference {asset_id} is not bound; downgrades are decided in preproduction")
+    report = root / CREDIT_NAME
+    if report.is_file():
+        try:
+            bound = _read_object(report).get("gmf_sha256")
+        except (OSError, ValueError):
+            bound = None
+        if bound != gmf_sha256(root):
+            raise ContractError("gmf_credit_unbound", "credit estimate was not made for this generation manifest")

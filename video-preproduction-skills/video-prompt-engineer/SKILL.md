@@ -25,6 +25,8 @@ disable-model-invocation: true
 
 대사 없는 `native` 컷의 B5에는 "nobody speaks" 같은 부정 지시만 쓰지 않고 소리 원인(빗소리·발소리·식기 소리 등)을 긍정 서술한다(`L23`). 접합 관계가 체이닝이면 직전 컷의 `end_state`를 이 GEN의 시작 상태 문장으로 쓰고, 시작 참조는 직전 채택 테이크의 끝 프레임을 기본으로 한다(`start_source`). `Action:` 줄은 관찰 가능한 행동 문장으로 쓴다(`L24`). 붙이는 참조는 `{ref, role, imports, excludes}`로 선언하고 `cp2.references.render_reference_statements()`가 만든 "…에만 쓰고 …는 복사하지 않는다" 문장을 B2에 그대로 넣는다. `excludes`가 빈 참조는 과적용을 부르므로 차단된다(`L25`). 음성을 쓰지 않는 참조는 `audio: strip`이며 목소리 근거로 겸용할 수 없다(`L26`). 직전 컷 꼬리 구간을 이어받을 때는 끝 프레임 1장이 아니라 `attach: prev_tail_video` + `window.from_tail_s >= 3` + `loop_ban`을 쓴다(`L27`).
 
+GEN마다 재료별 전달 방식 계획 `VPR-nn.refplan.json`([템플릿](assets/refplan-template.json))을 함께 낸다: 캐릭터·장소·의상·소품·조명·음성·환경음마다 `reference`(자산 업로드)/`text_anchor`(정본 문장 그대로)/`model_native`(자산 없이 모델 표현, 이유 필수)/`not_applicable` 중 하나를 프리에서 정한다. 슬롯이 모자라면 CHR·LOC·SET은 강등하지 않고 GEN을 컷 경계에서 나누거나 모델·모드를 바꾼다. 사이드카 `references`·`voice_references`와 같은 집합이어야 하며 `scripts/refplan_check.py`(RP0–RP6)를 통과해야 한다([DES-37](../docs/design/37-generation-manifest-and-reference-plan.md)). `MUS`는 항상 `not_applicable`이다.
+
 ## 산출물
 
 양식: [VPR](assets/VPR-template.md) · [사이드카](assets/VPR-map-template.json) · [배치](assets/batch-template.json).

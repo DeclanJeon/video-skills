@@ -41,6 +41,7 @@ from production.upstream import (  # noqa: E402
 )
 
 DIALOGUE_RE = re.compile(r"\bD[0-9]{3}\b")
+NARRATOR = "NAR"
 CUT_REF_COLS = (
     "location",
     "wardrobe",
@@ -275,7 +276,8 @@ def project_pre_to_pro(
         chr_refs = (
             _split_refs(row.get("characters_visible"))
             + _split_refs(row.get("speakers_onscreen"))
-            + _split_refs(row.get("speakers_offscreen"))
+            # NAR is the reserved voice-only speaker (DES-03): no CHR record. Its REF-NAR-voice rides on voice_ref.
+            + [r for r in _split_refs(row.get("speakers_offscreen")) if r != NARRATOR]
         )
         chr_aids = list(dict.fromkeys(_resolve_pin_map(ledger_path, book, chr_refs, assets, artifacts)))
 

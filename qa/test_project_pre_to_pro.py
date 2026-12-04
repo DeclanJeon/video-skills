@@ -214,3 +214,27 @@ def test_guards_block_lint_errors_and_combined_ledger(tmp_path: Path) -> None:
     code, res = project_pre_to_pro(tmp_path)
     assert code == 2
     assert res["blockers"][0]["code"] == "combined_ledger_production_namespace"
+
+
+def test_narration_cut_projects_with_reserved_narrator_token(tmp_path: Path) -> None:
+    """NAR is a voice-only speaker: it must not be resolved as a CHR record, and its voice ref stays in the closure."""
+    _setup_project(tmp_path)
+    book = Ledger.load(tmp_path)
+    narrator = tmp_path / "REF-NAR-voice.wav"
+    narrator.write_bytes(b"RIFF-narrator")
+    book.register("REF-NAR-voice", narrator, 1, [])
+
+    index = tmp_path / "04_board" / "index.csv"
+    with index.open(newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    rows[0].update(speakers_onscreen="none(테스트)", speakers_offscreen="NAR", voice_ref="REF-NAR-voice@v1")
+    with index.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+
+    code, res = project_pre_to_pro(tmp_path)
+    assert code == 0, res
+    env = CoverageEnvelope.model_validate_json((tmp_path / "production-coverage-v1.json").read_bytes())
+    assert any(u.pin.id == "REF-NAR-voice" and u.shot == "S01-C01" for u in env.asset_uses)
+    assert not any(u.pin.id == "NAR" for u in env.asset_uses)

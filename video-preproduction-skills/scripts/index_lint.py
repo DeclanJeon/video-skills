@@ -28,6 +28,8 @@ REF_FIELDS = dict(beats='PLT', scene='SCR', speakers_onscreen='CHR', speakers_of
                   voice_ref='REF', ambience='AMB', sfx='SFX', music='MUS', vfx='VFX',
                   continuity='CTY CNT', scene_note='DNT', world_rules='WLD', sheet='SHT',
                   audio_prompt='APR', gen='GEN')
+NARRATOR = 'NAR'
+SPEAKER_FIELDS = ('speakers_onscreen', 'speakers_offscreen')
 REQUIRED = (set(REF_FIELDS) - {'world_rules', 'sheet', 'audio_prompt', 'gen', 'voice_ref'}) | {
     'cut', 't_start', 't_end', 'dialogue', 'transition_in', 'transition_out', 'panels'}
 LINES = re.compile(r'^\s*(?:-\s+)?(D[0-9]{3}):[ \t]*(.+?)\s*$', re.M)
@@ -324,7 +326,13 @@ def lint_project(project: Path, stage: str) -> list[dict]:
                 continue
             for part in value.split(';'):
                 # Parenthetical display modifiers are not artifact locators.
-                resolve(part.strip().split('(', 1)[0].strip(), f'{cut}.{field}', kinds)
+                token = part.strip().split('(', 1)[0].strip()
+                if token == NARRATOR and field in SPEAKER_FIELDS:
+                    # Reserved voice-only speaker (DES-03). It has no record or version; a face makes it a CHR.
+                    if field == 'speakers_onscreen':
+                        add('IX11', f'{cut}.{field}', 'NAR is voice-only; an on-screen speaker must be a CHR')
+                    continue
+                resolve(token, f'{cut}.{field}', kinds)
         for token in (row.get('segments') or '').split(';'):
             if match := LCUT.fullmatch(token.strip()):
                 line, target = match.groups()

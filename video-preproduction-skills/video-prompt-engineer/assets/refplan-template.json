@@ -1,0 +1,37 @@
+{
+  "gen": null,
+  "vpr": null,
+  "model": null,
+  "mode": null,
+  "slot_budget": {"images": 0, "videos": 0, "audio": 0},
+  "elements": [
+    {
+      "element": "<사람이 읽는 이름: man.face>",
+      "design": "<CHR-01@v1#anchor>",
+      "delivery": "reference",
+      "asset": "<REF-CHR-01-front@v1>",
+      "role": "identity_ref",
+      "imports": ["identity", "face"],
+      "excludes": ["costume", "background"]
+    },
+    {
+      "element": "<man.wardrobe>",
+      "design": "<WRD-01a@v1#prompt>",
+      "delivery": "text_anchor",
+      "text_block": "B3",
+      "reason": "<왜 참조로 못 주는가: 슬롯 예산 등>"
+    },
+    {
+      "element": "<light>",
+      "design": "<LGT-01@v1>",
+      "delivery": "model_native",
+      "reason": "<자산이 없고 B1 문장으로 충분한 이유>"
+    },
+    {
+      "element": "<no music>",
+      "design": "<MUS-01@v1>",
+      "delivery": "not_applicable",
+      "reason": "post_only: 영상 생성에는 음악을 넣지 않는다"
+    }
+  ]
+}

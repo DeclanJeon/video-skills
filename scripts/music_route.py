@@ -5,6 +5,7 @@ gemflow is the only music provider. It tries the Gemini subscription routes itse
 `needs_approval` before any paid API call; this module never calls gemflow, never approves, and
 never resubmits. The agent makes the single `mcp__gemflow__gemflow_music` call from the packet.
 
+  set-duration  write the picture-lock length into an MPR (post fills it; preproduction leaves it null)
   plan-hash   hash of the MPR briefs (what AP-MUS approval is bound to)
   approve     record the user's approval of the music plan as a ledger RUL (gate AP-MUS)
   prepare     lint the brief, require the approval, write music/MUS-nn.call.json
@@ -204,9 +205,16 @@ def main(argv: list[str] | None = None) -> int:
     sub.choices["record"].add_argument("--result", type=Path, required=True)
     sub.choices["record"].add_argument("--listened", action="store_true", help="only if a person actually listened")
     sub.add_parser("classify").add_argument("--result", type=Path, required=True)
+    duration = sub.add_parser("set-duration")
+    duration.add_argument("--map", dest="mpr", type=Path, required=True)
+    duration.add_argument("--seconds", type=float, required=True)
+    duration.add_argument("--ref", required=True, help="picture-lock reference, e.g. its cut id or hash")
     args = parser.parse_args(argv)
     try:
-        if args.cmd == "plan-hash":
+        if args.cmd == "set-duration":
+            set_duration(args.mpr, args.seconds, args.ref)
+            out = {"ok": True, "map": args.mpr.name, "seconds": args.seconds}
+        elif args.cmd == "plan-hash":
             out = {"plan_sha256": plan_sha256(args.project)}
         elif args.cmd == "approve":
             out = approve_plan(args.project, args.statement)

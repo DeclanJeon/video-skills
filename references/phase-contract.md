@@ -24,7 +24,7 @@ video-preproduction-skills/docs/design/07-video-prompt-spec.md §9의 `audio_pat
 
 ## 프리 사운드 소스 확보 → 인계
 
-실제 스톡 사운드가 필요한 요청은 video-preproduction-skills/sound-designer/SKILL.md와 해당 references/stock-audio-sourcing.md에 따라 프리에서는 **AMB·SFX·VOC**(및 `native`/`hybrid`용 `REF-CHR-*-voice`/`REF-CHR-*-speech-video`/`REF-NAR-voice` 참조 자산) 중심으로 CSV 관련 사이트를 순회·검색하고 후보 청취·개별 권리 확인·필요 파일 확보까지 수행한다. `MUS`(BGM/OST)는 전 경로 **`use_stage = "post_only"`** 로 고정하며 프리에서는 서사 기능 설계·후보 탐색까지만 수행하고 최종 선곡·다운로드·`suno-music`·권리/Content ID 확정은 포스트프로덕션이 전담한다. 사이트 목록을 소스 납품으로 대체하지 않는다. 설계 완료와 소스 확보 완료를 구분하고 미확인 권리/청취/필수 파일은 partial/blocked로 남긴다. 확보된 AMB/SFX/VOC/음성참조 및 `post_only` 설계 큐는 [프리 사운드 통합 정본](../video-preproduction-skills/docs/design/11-sound-sourcing-integration.md)의 단계/등록 계약에 따라 파일·해시·기술 정보, 큐별 사용 구간/용도, 검색·소스 원장, 권리 증빙(`REF-*-rights`)·청취(`REF-*-review`)·수령자 전달 조건을 함께 핀한다. `generation_input`만 해당 생성 요청의 실제 입력이며 `post_only`를 일괄 업로드하지 않는다. 감독이 기존 writer 계약에 맞춰 등록하고 아래 projection의 audio_cues/asset closure와 `post_deferred_cues` 포스트 인계에 보존한다. 포스트 패키지 구현은 이 변경의 대상이 아니다.
+실제 스톡 사운드가 필요한 요청은 video-preproduction-skills/sound-designer/SKILL.md와 해당 references/stock-audio-sourcing.md에 따라 프리에서는 **AMB·SFX·VOC**(및 `native`/`hybrid`용 `REF-CHR-*-voice`/`REF-CHR-*-speech-video`/`REF-NAR-voice` 참조 자산) 중심으로 CSV 관련 사이트를 순회·검색하고 후보 청취·개별 권리 확인·필요 파일 확보까지 수행한다. `MUS`(BGM/OST)는 전 경로 **`use_stage = "post_only"`** 로 고정하며 프리에서는 서사 기능 설계·후보 탐색까지만 수행하고 최종 선곡·다운로드·gemflow 음악 생성(DES-38)·권리/Content ID 확정은 포스트프로덕션이 전담한다. 사이트 목록을 소스 납품으로 대체하지 않는다. 설계 완료와 소스 확보 완료를 구분하고 미확인 권리/청취/필수 파일은 partial/blocked로 남긴다. 확보된 AMB/SFX/VOC/음성참조 및 `post_only` 설계 큐는 [프리 사운드 통합 정본](../video-preproduction-skills/docs/design/11-sound-sourcing-integration.md)의 단계/등록 계약에 따라 파일·해시·기술 정보, 큐별 사용 구간/용도, 검색·소스 원장, 권리 증빙(`REF-*-rights`)·청취(`REF-*-review`)·수령자 전달 조건을 함께 핀한다. `generation_input`만 해당 생성 요청의 실제 입력이며 `post_only`를 일괄 업로드하지 않는다. 감독이 기존 writer 계약에 맞춰 등록하고 아래 projection의 audio_cues/asset closure와 `post_deferred_cues` 포스트 인계에 보존한다. 포스트 패키지 구현은 이 변경의 대상이 아니다.
 
 ## 프리 → 프로: 결정론적 투영 (`scripts/project_pre_to_pro.py`)
 
@@ -45,6 +45,21 @@ python3 scripts/project_pre_to_pro.py --project <ROOT> --json
 
 수동 투영이 필요한 특수 예외에서도 위 1–4 계약(mandatory 자산 closure, `available`/`verified` status, `CoverageEnvelope` `extra=forbid`)은 동일하게 적용되며, `qa/boundary-check.py`가 합성 `Project`·`CoverageEnvelope` 계약을 검증한다.
 
+## 생성 입력 동결 (`scripts/generation_manifest.py`, DES-37)
+
+프로덕션은 프리 QA4가 통과시킨 입력만 쓴다. GEN마다 `VPR-nn.refplan.json`(재료별 전달 방식: `reference`/`text_anchor`/`model_native`/`not_applicable`)을 `refplan_check.py`로 검사하고, QA4 직후 동결한다:
+
+```bash
+python3 scripts/generation_manifest.py freeze --project <ROOT> --manifest <ROOT>/batch.json   # QA4 검사 + refplan 검사 통과 시에만
+python3 scripts/generation_manifest.py compile-state --project <ROOT>                          # production init 입력 State
+python3 scripts/generation_manifest.py stamp-credit --project <ROOT>                           # 크레딧 보고서를 이 GMF에 묶음(기존 승인 무효)
+```
+
+- `generation-manifest-v1.json`은 GEN별 VPR 바이트·참조 에셋 바이트(sha256)를 고정한다. `production prepare`는 GMF가 있거나 소스맵에 `gmf_required: true`가 있으면 `undesigned_generation`·`prompt_not_qa4_approved`·`delivery_downgrade_unapproved`·`refplan_mismatch`·`gmf_scope_mismatch`·`gmf_credit_unbound`로 설계 밖 입력을 거부한다.
+- 거부는 프로덕션에서 생성으로 메우지 않고 소유 부서로 돌려보낸다(`return_to_pre`): 이미지 → storyboard-artist, 음성 → sound-designer, 프롬프트·전달 방식 → video-prompt-engineer. 해소는 `RUL` → GMF 재동결 → 새 크레딧 고지·승인 순서다.
+- 예외: 같은 GEN의 같은 입력 핀 재시도, `prev_tail` 프레임의 로컬 추출(생성 아님), 안전필터 거절 시 P5 패널 수정(GMF 재동결로 추적).
+- `CP2_GMF_LOCK=off`는 명시적 해제(경고 출력)이며 레거시 프로젝트(GMF도 래치도 없음)는 영향이 없다.
+
 ## 원장 writer 격리와 재작업
 
 최초 초기화부터 프리 writer는 ledger.json만, 프로 ProjectStore는 별도의 production-ledger.json만 사용한다. 기존 작품 상태의 파일 링크로 둘을 연결한다. 한 writer만 활성화하고 이력 도구는 별도 .history를 사용한다. immutable coverage origin을 mutable 상태 파일과 같은 경로로 쓰지 않는다.
@@ -60,7 +75,8 @@ python3 scripts/project_pre_to_pro.py --project <ROOT> --json
 | public coordinator | video-skills | 공용 및 기존 agent roots에서 동일 canonical SKILL.md |
 | source-only equipment (external/optional, not departments) | `camera-motion-reference-analysis`, `searching-social-media` | **부서가 아닌 선택적 외부 장비**(구형 활성 등록 해제, 필요 시 `../contents-production-skills/<name>/SKILL.md`를 명시적으로 읽고 콜시트에 `coordinator=video-skills`, `phase owner`, `no callback` 전달). **`camera-motion-reference-analysis`**: 제공된 레퍼런스 영상·타임코드 관찰 기록에서 카메라 움직임(워킹·돌리·트래킹·팬·틸트·오빗·핸드헬드, 공개 타이밍, 렌즈/움직임 구분, 모션 브리프 도출)을 분석할 때 사용하며 관찰된 화면 변화와 추론된 3D 움직임을 분리(생성·트래킹 근거 없는 정확한 카메라 솔브 제외). **`searching-social-media`**: Flucto를 통해 공개 SNS 영상 게시물(YouTube/Instagram/TikTok/X/Threads/Reddit, 미지정 시 YouTube 최대 10건)의 사례·레퍼런스·시청자 반응 근거를 검색·수집할 때 사용하며 범용 텍스트/이미지/댓글 크롤러·트렌드 예측기·다운로더·게시 도구가 아님 |
 | source-only still/profile refs (external/optional, not departments) | `storytelling-with-still-images`, `community-shorts-stills-pipeline` | **부서가 아닌 선택적 외부 참조/프로필**. 필요 시 `../contents-production-skills/<name>/SKILL.md`를 읽고 아래 `still-only` 및 `webtoon-shorts` 경계에 따라 적용. 자동 발행·미승인 외부 생성 금지 |
-| source-only equipment | higgsfield-*, blender-previsualization, open-3d-production, suno-music | 구형 스킬 활성 등록은 전부 해제. 필요할 때 canonical legacy root의 <name>/SKILL.md를 명시적으로 읽고 현재 도구·승인으로 실행. 콜시트에 coordinator=video-skills, phase owner, no callback 전달 (`suno-music`은 **포스트 단계 사용자 승인 배정 전용**이며 프리·프로에서는 호출 금지) |
+| source-only equipment | higgsfield-*, blender-previsualization, open-3d-production | 구형 스킬 활성 등록은 전부 해제. 필요할 때 canonical legacy root의 <name>/SKILL.md를 명시적으로 읽고 현재 도구·승인으로 실행. 콜시트에 coordinator=video-skills, phase owner, no callback 전달 |
+| music generation equipment | **gemflow**(MCP `mcp__gemflow__gemflow_music`, 소스 `~/Documents/Projects/Products/01_Persnal_Work/gemflow`) | BGM/OST의 **유일한** 생성 공급자(Suno는 쓰지 않는다, 2026-12-05 결정). **포스트 단계에서 `AP-MUS` 승인 후에만**, 루트 `scripts/music_route.py`로 호출 패킷·결과 분류·증거를 만든다. 프리·프로에서는 호출 금지. 설계: [DES-38](../video-preproduction-skills/docs/design/38-music-prompt-and-gemflow-routing.md) |
 | source-only history | recording-production-history | 활성 등록 해제. 필요할 때 canonical legacy root의 recording-production-history/SKILL.md를 읽고 .history 도구 사용. 기존 설치본 별칭 대신 원본 경로 사용 |
 | resource-only | video-production-assets/scripts | historical registration은 SKILL.md 없는 호환 디렉터리로 교체해 기존 auditor import 유지. 공급자는 canonical legacy root에서 관련 참조를 읽음 |
 | retire planner/router | creative-production 및 나머지 legacy 기획·카메라 설계·스토리·보드·animatic 라우팅 | 활성 symlink와 Pi 양의 explicit 항목만 제거. 원본 전체는 보존 |

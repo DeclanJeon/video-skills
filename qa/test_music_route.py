@@ -235,3 +235,13 @@ def test_classifies_the_real_gemflow_result_shape():
             "text": "", "route": "gemini_web:declan", "detail": "", "approval": None,
             "attempts": [{"route": "gemini_web:declan", "outcome": "Success", "detail": "", "at": "2026-12-04T22:14:26+00:00"}]}
     assert classify(real)["action"] == "audition"
+
+
+def test_cli_set_duration_fills_the_picture_lock_length(project, capsys):
+    data = json.loads(mpr_path(project).read_text())
+    data["target_duration_s"] = dict(value=None, source="post:picture_lock")
+    mpr_path(project).write_text(json.dumps(data), encoding="utf-8")
+    assert main(["set-duration", "--map", str(mpr_path(project)), "--seconds", "41.5", "--ref", "PL-2"]) == 0
+    assert json.loads(mpr_path(project).read_text())["target_duration_s"] == {"value": 41.5, "source": "post:picture_lock:PL-2"}
+    assert main(["set-duration", "--map", str(mpr_path(project)), "--seconds", "0", "--ref", "PL-2"]) == 2
+    capsys.readouterr()

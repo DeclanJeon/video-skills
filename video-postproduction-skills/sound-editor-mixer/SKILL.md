@@ -15,14 +15,14 @@ disable-model-invocation: true
    - `native` 클립 내장 오디오 추출은 `StemAsset.role="DX_FX"`, `origin="extracted_from_native"`, `source_video` 핀으로 검증한다. stereo mux/mix를 임의로 DX/MX/FX로 바꿔 stem을 만들지 않는다.
    - 포스트 소싱 오디오(MP3/WAV/FLAC/`.ogg` Vorbis 32k/44.1k/96kHz)는 `ffmpeg -map 0:a:0 -vn`으로 `mjpeg`/비오디오 스트림을 제거하고 `48kHz stereo` WAV로 사전 디코드해 등록한다.
 3. BGM/OST 포스트 전담 소싱 및 `CueSheet`:
-   - `post_deferred` BGM과 확정된 `picture lock` 길이를 기준으로 스톡 소싱(`media-source-registry.csv`) 또는 사용자 명시 승인된 `suno-music` → 전구간 실청취 → 라이선스·크레딧·Content ID 상태(`cleared` | `claim_risk_monitored` | `unknown` | `blocked`) 확인을 거쳐 `CueSheet` (`format: "post-cuesheet/1"`, `timeline_digest` 포함)를 작성한다. 신규 스템은 `PostState.post_stems` 및 `AudioRightsGrant`로 등록한다.
+   - `post_deferred` BGM과 확정된 `picture lock` 길이를 기준으로 스톡 소싱(`media-source-registry.csv`) 또는 `AP-MUS` 승인 후 gemflow 음악 생성(루트 `scripts/music_route.py`, DES-38; MPR 브리프의 길이는 `picture lock`에서 `set_duration`으로 채운다) → 전구간 실청취 → 라이선스·크레딧·Content ID 상태(`cleared` | `claim_risk_monitored` | `unknown` | `blocked`) 확인을 거쳐 `CueSheet` (`format: "post-cuesheet/1"`, `timeline_digest` 포함)를 작성한다. 신규 스템은 `PostState.post_stems` 및 `AudioRightsGrant`로 등록한다.
    - **원시 절차적 사인파 OST 금지(`no_bare_sine_ost`)**: NumPy 단일 사인파/서브베이스 드론 합성물을 최종 `MUS-*`로 납품하지 않는다(`check_voice_consistency.py --ost` 통과 필수).
 4. 정본 picture lock과 sample offsets/gain/channel routing을 결속한다.
    - `SoundRecipe.allow_picture_audio = False` 기본값을 유지하며 유음 `picture.has_audio` 믹싱 시에만 명시적 `allow_picture_audio = True`를 사용한다.
    - `SoundCue`(`source_in_sample`, `length_samples`, `bus` `DX`/`MX`/`FX`/`AMB`, `fade_in_samples`/`fade_out_samples`, `gain_envelope`)로 트림·루프·페이드·대사 위 덕킹을 명세하고, SoundCraft CLI 미지원 시 FFmpeg 사전 가공(`origin="derived_from_cue"`, `source_stem_pin`) 스템을 SoundCraft에 배치한다.
    - `native` 클립 간 룸톤 단절 및 음압 편차는 클립별 통합 LUFS 측정/게인 평준화(`mix.volume`)·**씬 단위 연속 `AMB` 베드 + `finish_ops.room_tone_fill` + `finish_ops.crossfade_join(audio_lead_frames)`(J/L컷 브리지)** 로 보강해 컷 경계 `-6dB` 급감 비율 `<= 10%`를 유지한다. 핵심 물리 컷 경계에는 2층 폴리(`SFX`) 스템을 보강한다.
 5. WAV/cue native session/bounce 후 전체 독립 waveform·sync·length·gain·silence를 계획과 대조한다. Mono-center 실제 -3dB 경로와 미검증 resample/AAF를 구별한다.
-6. 발화·호흡/잔향·접합·clipping/phase·수치 목표와 실제 청취를 구분한다. 새 voice/music(`suno-music`)/clone/separation/model은 별도 사용자 명시 승인과 검증을 요청한다.
+6. 발화·호흡/잔향·접합·clipping/phase·수치 목표와 실제 청취를 구분한다. 새 voice/clone/separation/model은 별도 사용자 명시 승인과 검증을 요청한다(음악은 `AP-MUS`).
    - 비언어·감정 피크 구간은 공간층(룸톤·호흡·사물 마찰음)과 침묵을 보존하고 음악이 비언어 연기를 덮지 않게 덕킹·믹스한다(`DES-14`). AV 동기는 소리 앞섬 `+45ms` 금지, 지연 `−125ms` 이내를 유지한다. 무성 애니매틱(`DES-15`)의 데드팬 정지 홀드(`Deadpan Hold`) 구간은 BGM을 순간 컷 또는 `-24dB` 이하로 급감쇠해 만화 여백의 정적을 살린다.
    - `O-POV-MASTERY` / `O-ANTI-AD` 프리셋(`diegetic_asmr_only`, `DES-32`): BGM 트랙을 **0%**로 비우고 현장 폴리/작업음(`DX_FX`/`SFX`)을 `-14 LUFS`(트루피크 `<= -1.5 dBFS`) 주연 오디오로 유지한다. 4~7kHz 금속성 치찰음만 미세 디에서 처리하고, 인간적 멈칫/리커버리 구간의 `0.3~0.5s` 룸톤 여백을 보존한다.
    - `O-HIST-STORYBOOK` 프리셋(`DES-33`): `DES-30` 1.5x 과속을 면제하고 `5.0~6.2음절/초` 낭독 + 전환 직전 `0.28~0.45s` 정적 구간을 보존하며 `-14 LUFS` · `LRA <= 4.0 LU`로 마스터링한다.

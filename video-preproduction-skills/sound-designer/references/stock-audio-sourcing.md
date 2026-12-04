@@ -6,7 +6,7 @@
 
 실제 작품의 SCR/SND, 컷·대사·시간, 요청 플랫폼·수익화·유료광고·고객사 납품 범위, 음악/소스 예산과 권한을 사용한다. 이미 정해진 값은 재질문하지 않는다. 확인되지 않은 이용 범위는 미확인으로 기록하고 필요한 권리 판정을 차단한다.
 
-**실행 범위 (`AMB`/`SFX`/`VOC`/음성참조 중심 vs `MUS` `post_only`):** 프리프로덕션에서 실제 스톡 확보·다운로드는 **`AMB`·`SFX`·`VOC` 및 음성/발화영상 참조(`REF-CHR-*-voice`, `REF-CHR-*-speech-video`, `REF-NAR-voice`)** 중심으로 수행한다. **`MUS`(BGM/OST)는 전 경로 `use_stage = "post_only"`로 고정**되며, P2/P3에서는 큐 브리프 작성 및 필요 시 후보 탐색/메모(예상 URL·라이선스 조건)까지만 수행하고 최종 BGM 선곡·다운로드·유료 `suno-music`·권리/Content ID 확정·`CueSheet`·믹싱은 포스트프로덕션이 전담한다(`generation_input` 승격 금지, `IX09`). 사용자가 텍스트/프롬프트만 또는 다운로드 금지를 명시했으면 설계/후보 설명까지만 수행하고 실제 확보 완료와 구분한다.
+**실행 범위 (`AMB`/`SFX`/`VOC`/음성참조 중심 vs `MUS` `post_only`):** 프리프로덕션에서 실제 스톡 확보·다운로드는 **`AMB`·`SFX`·`VOC` 및 음성/발화영상 참조(`REF-CHR-*-voice`, `REF-CHR-*-speech-video`, `REF-NAR-voice`)** 중심으로 수행한다. **`MUS`(BGM/OST)는 전 경로 `use_stage = "post_only"`로 고정**되며, P2/P3에서는 큐 브리프 작성 및 필요 시 후보 탐색/메모(예상 URL·라이선스 조건)까지만 수행하고 최종 BGM 선곡·다운로드·유료 gemflow 음악 생성(DES-38)·권리/Content ID 확정·`CueSheet`·믹싱은 포스트프로덕션이 전담한다(`generation_input` 승격 금지, `IX09`). 사용자가 텍스트/프롬프트만 또는 다운로드 금지를 명시했으면 설계/후보 설명까지만 수행하고 실제 확보 완료와 구분한다.
 
 ## 1. 큐 브리프
 
@@ -50,4 +50,4 @@ rights가 intended use에 대해 cleared이고 다운로드가 허용된 선택 
 
 등록 순서·단계별 준비·변경 영향의 정본은 [프리 사운드 통합 계약](../../docs/design/11-sound-sourcing-integration.md)이다. 소스 원장의 `cue_ref`/`use_stage`(`MUS -> post_only` 강제)/`rights_ref`/`review_ref`는 감독이 확인한 현재 등록 핀(`REF-CHR-*-voice`/`REF-CHR-*-speech-video`/`REF-NAR-voice`의 `rights -> media -> review` 순서 포함)으로 채우고, 후보/계획을 실제 미디어 준비와 구별한다. 오케스트레이터가 실제 프로젝트 원장에 기존 ID/버전/의존 핀으로 등록하고 production projection의 `audio_cues`/`asset closure`와 `post_deferred_cues`(`MUS` 등)에 반영한다. sound-designer는 기존 writer 소유권에 따라 보고서로 납품하며 직접 원장을 쓰지 않는다. 포스트에는 **`AMB`/`SFX`/음성참조 실제 파일 + `post_deferred_cues`(BGM 설계·후보 메모) + 소스 원장 + 권리 증빙·정확한 크레딧 + 미해결 사항**을 넘긴다. 파일 전달은 라이선스의 원본 재배포/수령자 권한 범위 안에서 한다.
 
-완료 판정은 “설계 완료”와 “프리 필수 소스 확보 완료”를 분리한다. `AMB`/`SFX`/`VOC`/음성참조 중 `required=true`인 모든 큐가 실제 로컬 파일·권리 확인·기술 검사·최종 파일 청취·선정 근거와 연결되어야 프리 확보 완료다(`MUS` `post_only`는 최종 선곡/확보가 포스트 전담이므로 설계/후보 상태만으로 시각·프리 납품을 막지 않는다). 하나라도 미확보면 partial/blocked와 정확한 재개점을 반환한다. 포스트의 실제 배치·편집·BGM 최종 선곡/`suno-music`·`CueSheet`·믹싱·마스터 검수는 별도 단계이며 가짜 수령 확인은 만들지 않는다.
+완료 판정은 “설계 완료”와 “프리 필수 소스 확보 완료”를 분리한다. `AMB`/`SFX`/`VOC`/음성참조 중 `required=true`인 모든 큐가 실제 로컬 파일·권리 확인·기술 검사·최종 파일 청취·선정 근거와 연결되어야 프리 확보 완료다(`MUS` `post_only`는 최종 선곡/확보가 포스트 전담이므로 설계/후보 상태만으로 시각·프리 납품을 막지 않는다). 하나라도 미확보면 partial/blocked와 정확한 재개점을 반환한다. 포스트의 실제 배치·편집·BGM 최종 선곡/gemflow 음악 생성(DES-38)·`CueSheet`·믹싱·마스터 검수는 별도 단계이며 가짜 수령 확인은 만들지 않는다.

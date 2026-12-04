@@ -20,7 +20,7 @@
 
 ## 2. 범위와 단계별 배정
 
-SND에 요청 범위(설계/텍스트-only 또는 실제 소스 확보), required 여부와 근거, 사용 목적을 기록한다. 용도는 `generation_input`(해당 영상 생성 요청이 실제 소비), `post_only`(편집 시 배치), `design_only`(설계 지시만)로 구분한다. **모든 `MUS-nn`(BGM/OST) 큐는 전 경로에서 `use_stage = "post_only"`로 강제하며 `generation_input` 승격·업로드를 금지한다(`IX09`).** 프리프로덕션(P2)에서는 `AMB`/`SFX`/`VOC` 및 음성 참조(`REF-CHR-*-voice`/`REF-CHR-*-speech-video`/`REF-NAR-voice`) 중심으로 확보하고, `MUS`는 서사 기능·진입/퇴장·덕킹 의도 설계 및 후보 탐색까지만 수행한다(최종 BGM 선곡·다운로드·`suno-music`·권리/Content ID 확정·`CueSheet`·믹싱은 포스트 전담). 이는 보드에 새 필수 열을 만들지 않고 SND/사운드 레이어/소스 원장에 둔다. 모델이 native 오디오를 지원해도 스톡의 업로드/컨디셔닝 권한과 실제 모드 지원을 별도로 확인한다.
+SND에 요청 범위(설계/텍스트-only 또는 실제 소스 확보), required 여부와 근거, 사용 목적을 기록한다. 용도는 `generation_input`(해당 영상 생성 요청이 실제 소비), `post_only`(편집 시 배치), `design_only`(설계 지시만)로 구분한다. **모든 `MUS-nn`(BGM/OST) 큐는 전 경로에서 `use_stage = "post_only"`로 강제하며 `generation_input` 승격·업로드를 금지한다(`IX09`).** 프리프로덕션(P2)에서는 `AMB`/`SFX`/`VOC` 및 음성 참조(`REF-CHR-*-voice`/`REF-CHR-*-speech-video`/`REF-NAR-voice`) 중심으로 확보하고, `MUS`는 서사 기능·진입/퇴장·덕킹 의도 설계 및 후보 탐색까지만 수행한다(최종 BGM 선곡·다운로드·gemflow 음악 생성(DES-38)·권리/Content ID 확정·`CueSheet`·믹싱은 포스트 전담). 이는 보드에 새 필수 열을 만들지 않고 SND/사운드 레이어/소스 원장에 둔다. 모델이 native 오디오를 지원해도 스톡의 업로드/컨디셔닝 권한과 실제 모드 지원을 별도로 확인한다.
 
 | 시점 | 감독 배정과 완료 조건 | 아직 미확보일 때 |
 |---|---|---|

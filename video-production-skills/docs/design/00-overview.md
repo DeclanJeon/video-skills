@@ -4,7 +4,7 @@
 
 ## 목표와 경계
 
-검수된 프리프로덕션을 받아 `audio_path` 3원칙(`native` 우선+음성참조 결속 → 미지원/실패 시 `separate`/`hybrid` fallback → BGM/OST 전 경로 영상 생성 금지 및 포스트 전담)에 따라 실제 영상·원생/별도 음향 소스를 생성하고, 테이크·연속성 검수를 통과한 소스와 사용 구간 및 `post_deferred_cues`를 포스트프로덕션에 넘긴다. 최종 편집·합성·BGM/OST 선곡/`suno-music`·`CueSheet`·믹싱·출판은 포스트프로덕션 전담 범위다. 흐름 검증용 러프 연결본(`render-review` 단일 패스 `-filter_complex concat` conform 포함)은 검수 산출물이지 최종 마스터가 아니다.
+검수된 프리프로덕션을 받아 `audio_path` 3원칙(`native` 우선+음성참조 결속 → 미지원/실패 시 `separate`/`hybrid` fallback → BGM/OST 전 경로 영상 생성 금지 및 포스트 전담)에 따라 실제 영상·원생/별도 음향 소스를 생성하고, 테이크·연속성 검수를 통과한 소스와 사용 구간 및 `post_deferred_cues`를 포스트프로덕션에 넘긴다. 최종 편집·합성·BGM/OST 선곡/gemflow 음악 생성(DES-38)·`CueSheet`·믹싱·출판은 포스트프로덕션 전담 범위다. 흐름 검증용 러프 연결본(`render-review` 단일 패스 `-filter_complex concat` conform 포함)은 검수 산출물이지 최종 마스터가 아니다.
 
 ## 사용자 확정 요구
 

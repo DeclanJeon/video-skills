@@ -1,0 +1,95 @@
+# 37 — 생성 입력 동결: Reference Plan · Generation Manifest · 프로덕션 가드
+
+- 문서 ID: `DES-37` · 상태: `active-r1` (2026-12-05, 구현됨, §8)
+- 근거: [프로덕션 점검 기록](../../../docs/superpowers/specs/2026-12-05-production-prompt-asset-closure-and-music-routing-review.md) G-01~G-07 · 연계: [DES-07](07-video-prompt-spec.md) · [DES-28 D2](28-generation-output-constraints.md) · 프로덕션 [02 §3](../../../video-production-skills/docs/design/02-reference-continuity.md)
+
+## 1. 문제
+
+- 프리가 닫은 재료가 프로덕션에서 **어떻게 모델에 전달되는지**(업로드 참조 / 프롬프트 문장 / 모델 자율)는 프리에서 정해지지 않았다. 슬롯이 모자라면 프로덕션이 임기응변으로 강등하거나, 빠진 에셋을 크레딧을 써서 새로 만들 수 있었다.
+- QA4가 승인한 VPR 바이트와 프로덕션 `clip.prompt` 핀을 잇는 기계 연결이 없었다(`production/`은 VPR·사이드카를 모른다).
+- 크레딧 승인은 VPR **개수**에만 묶여 있었다.
+
+## 2. 원칙
+
+1. 전달 방식은 **프리에서** 정한다. 프로덕션은 바꾸지 못한다.
+2. 프로덕션은 프리 QA4를 통과한 **바이트**만 보낸다. 같은 ID라도 바이트가 다르면 다른 에셋이다.
+3. 막히면 생성으로 메우지 않고 소유 부서로 돌려보낸다(`return_to_pre`). 예외는 §6.
+4. "없으면 모델이 표현"은 허용이다. 단, 프리에서 이유와 함께 `model_native`로 승인된 요소에 한한다(승인 없는 우회는 프로덕션 [05 D07](../../../video-production-skills/docs/design/05-validation-decisions.md)이 계속 금지).
+
+## 3. Reference Plan (`VPR-nn.refplan.json`)
+
+`video-prompt-engineer`가 GEN마다 쓰고 [`refplan_check.py`](../../scripts/refplan_check.py)가 검사한다. 양식: [refplan-template.json](../../video-prompt-engineer/assets/refplan-template.json).
+
+| `delivery` | 뜻 | 필수 필드 |
+|---|---|---|
+| `reference` | 자산을 네이티브 참조로 업로드 | `asset`, `role`, `imports`, `excludes` |
+| `text_anchor` | 정본 섹션 문장을 프롬프트 블록에 **그대로** | `text_block`(B1–B6), `reason`, `design`에 `#섹션` |
+| `model_native` | 자산 없이 모델이 서술로 표현 | `reason` |
+| `not_applicable` | 이 컷에 없음 | `reason` |
+
+역할 어휘는 `cp2/references.py`의 `ROLES`에 `costume_ref`·`set_ref`·`env_ref`·`audio_ambience_ref`를 더했다. 음성 역할(`voice_sample`·`speech_video`)은 사이드카 `voice_references`의 어휘라 `ROLES`가 아니라 refplan에서만 합쳐 허용한다(L28이 `references[]`에 음성 역할을 허용하지 않도록).
+
+| 규칙 | 검사 | 차단 |
+|---|---|---|
+| RP0 | 구조·어휘·`slot_budget` 정수 | ● |
+| RP1 | GEN 컷의 인덱스 재료(`characters_visible`·`wardrobe`·`location`·`props`·`lighting`·`voice`·`voice_ref`·`ambience`·`sfx`)가 모두 한 행에 매핑. `MUS`는 `not_applicable`로만 | ● |
+| RP2 | `text_anchor` 문장이 정본 섹션(`#anchor`/`#prompt` 등)과 문자 단위 동일(공백 정규화) | ● (프로젝트·프롬프트 없으면 미검증) |
+| RP3 | 모달리티별 `reference` 수(+사이드카 `attach: prev_*` 슬롯) ≤ `slot_budget` ≤ 검증된 `mode_reference_caps` | ● (캡 미검증이면 미검증) |
+| RP4 | `CHR`·`LOC`·`SET`과 `hero: true` PRP는 `reference`여야 함. 예외는 현재 `RUL`(`rul_exception`) | ● |
+| RP5 | `reference` 자산이 원장에 현재 등록·해시 일치 | ● |
+| RP6 | 사이드카 `references`/`voice_references`와 plan의 `reference` 집합·role·imports·excludes 일치 | ● |
+
+RP4가 DES-28 D2의 `ref_unlocked`의 기계 검사다(문서에만 있던 규칙). 슬롯이 부족하면 강등하지 않고 **GEN을 컷 경계에서 나누거나 모델·모드를 바꾼다**.
+
+## 4. Generation Manifest (`generation-manifest-v1.json`)
+
+`scripts/generation_manifest.py freeze`가 QA4 직후 쓴다. **`prompt_batch_check`(VPR lint + 배치)와 모든 `refplan_check`가 error·unverified 0건일 때만** 쓴다(QA4의 "비제로면 제출 경로를 닫는다"와 같은 규칙).
+
+- GEN별: VPR·사이드카·refplan의 경로와 sha256, 길이, `audio_path`, 계획된 참조 에셋 `(id, sha256)`.
+- 전체: `approved_asset_sha256`, `scope_revision`(= `gmf-` + 내용 해시 12자), 실행한 검사 요약.
+- 소스맵 `production-source-map-v1.json`에 `gmf_required: true`를 남겨(래치) GMF를 지워도 풀리지 않게 한다.
+- `stamp-credit`: `credit-estimate-v1.json`에 `gmf_sha256`을 써 넣는다. 보고서가 바뀌므로 **기존 크레딧 승인은 무효**(DES-36 §14.2-7)이고 다시 고지·승인한다.
+- `check`: 동결 뒤 VPR·사이드카·refplan이 바뀌었는지 보고한다.
+- `compile-state`: GMF → 검증된 프로덕션 `State`(`production init` 입력). `Clip.id` = GEN id. `assets` = `reference` 행, `dependencies` = 투영 `asset_uses`에서 `assets`를 뺀 것, `references` = 사이드카 `attach: prev_*`, 접합 = 다음 GEN 첫 보드 행의 `join_relation`·`start_source`·`join_exception`(한 컷을 둘로 나눈 이음은 `continuous_action` + `prev_tail`). `validate_state`와 `verify_scope`를 통과해야 쓴다.
+
+## 5. 프로덕션 가드 (`production/gmf.py`, `prepare_request`)
+
+활성: GMF 파일이 있거나 소스맵에 `gmf_required: true`. `CP2_GMF_LOCK=off`는 경고와 함께 해제. 레거시 프로젝트(둘 다 없음)는 영향이 없다.
+
+| 코드 | 조건 |
+|---|---|
+| `gmf_missing` | 래치가 있는데 GMF가 없음 |
+| `gmf_scope_mismatch` | 배치 `scope_revision` ≠ GMF |
+| `undesigned_generation` | GEN이 GMF에 없음 / 바인딩 참조의 바이트가 GMF 승인 해시 밖(동결 뒤에 만든 에셋) |
+| `prompt_not_qa4_approved` | `clip.prompt` 해시 ≠ 동결된 VPR |
+| `refplan_mismatch` | 승인된 바이트지만 이 GEN의 계획이 아님 |
+| `delivery_downgrade_unapproved` | 계획된 참조를 바인딩하지 않음(임기응변 강등) |
+| `gmf_credit_unbound` | `credit-estimate-v1.json`이 있는데 이 GMF에 묶이지 않음 |
+
+G-03(프롬프트 재린트)은 GMF가 **바이트를 고정**하는 것으로 닫는다: 동결 때 린트를 통과한 바이트와 같은 바이트만 제출되므로 `prepare`에서 다시 돌리지 않는다.
+
+## 6. 예외와 재개
+
+`return_to_pre` 후 해소는 `RUL` → GMF 재동결 → 새 크레딧 고지·승인이다. 예외 셋: ① 같은 GEN의 같은 입력 핀 재시도, ② `prev_tail` 프레임의 로컬 추출(생성 아님), ③ 안전필터 거절 시 P5 패널 수정(GMF 재동결로 추적).
+
+## 7. 한계 (정직하게)
+
+- `AP-IMG`·`AP-AUD`는 여전히 강제 지점이 없다(이미지·음성 생성은 이 저장소 밖 도구가 한다, DES-36 D11). GMF는 그 결과물이 **프리에서 승인된 바이트인지**만 막는다.
+- `stage_bridge.py`의 QA4/GEN `exit_gates` 문구와 `project_pre_to_pro`의 래치 기록은 DES-36의 미커밋 변경과 겹쳐 이 변경에서 건드리지 않았다(§9 후속).
+- 가드 활성은 파일 기반이라 GMF와 소스맵을 **둘 다** 지우면 풀린다. 이는 도구가 막는 범위 밖의 의도적 훼손이다.
+
+## 8. 구현 기록
+
+| 항목 | 위치 |
+|---|---|
+| refplan 검사 | `scripts/refplan_check.py`, 테스트 `tests/test_refplan_check.py`(22건) |
+| GMF 모델·가드 | `video-production-skills/production/gmf.py`, `bindings.py`(1줄 훅), 테스트 `tests/test_gmf_guard.py`(11건) |
+| freeze·compile·check | 루트 `scripts/generation_manifest.py`, 테스트 `qa/test_generation_manifest.py`(실제 투영 위 통합 14건) |
+| `NAR` 화자 허용(G-05) | `index_lint.py` `IX11`, `project_pre_to_pro.py` |
+
+## 9. 후속 (이 변경 밖)
+
+1. DES-36 병합 후 `stage_bridge.py`: QA4 `exit_gates`에 refplan·GMF 동결, GEN `exit_gates`에 가드 7종 추가.
+2. `credit_gate.build_report`에 `gmf_sha256` 직접 기록(지금은 `stamp-credit`가 사후 기록).
+3. 가드 활성 래치를 `project_pre_to_pro`가 VPR 존재 시 처음부터 기록.
+4. `00-overview.md` 문서 지도에 DES-37·38 추가(DES-36 병합 뒤 같은 파일이므로 충돌을 피한다).

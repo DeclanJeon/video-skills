@@ -1,0 +1,48 @@
+# 포스트: gemflow로 BGM/OST 만들기 (절차)
+
+음악은 **포스트에서만**, **gemflow 단독**으로 만든다([DES-38](../video-preproduction-skills/docs/design/38-music-prompt-and-gemflow-routing.md)). 프리·프로에서는 호출하지 않는다. 음악이 필요 없는 컷(`MPR`에 `none_reason`)은 호출하지 않는다.
+
+## 순서 (루트에서 실행)
+
+1. **길이 채우기** — picture lock이 정해지면 `MPR`마다 길이를 쓴다. gemflow는 길이를 정하지 못하므로 이 값은 포스트 편집 목표다.
+   ```bash
+   python3 scripts/music_route.py set-duration --map <ROOT>/06_prompt/MPR-01.map.json --seconds 32.0 --ref <picture-lock ref>
+   ```
+2. **린트(포스트 모드)** — error·unverified가 없어야 한다.
+   ```bash
+   python3 video-preproduction-skills/scripts/music_prompt.py lint --post --map <ROOT>/06_prompt/MPR-01.map.json --vpr <ROOT>/06_prompt/VPR-01.md
+   ```
+3. **계획 보여 주고 승인받기** — `plan-hash`와 각 `MPR`의 `providers.gemflow.prompt`·`clip`·길이, 현재 gemflow 상태(`gemflow_quota`)를 사용자에게 보인다. 사용자가 동의하면 **그 문장 그대로** 기록한다.
+   ```bash
+   python3 scripts/music_route.py plan-hash --project <ROOT>
+   python3 scripts/music_route.py approve --project <ROOT> --statement "<사용자 승인 원문>"
+   ```
+4. **호출 패킷 만들기** — 승인·린트·원장 등록이 모두 맞을 때만 `music/MUS-nn.call.json`이 생긴다.
+   ```bash
+   python3 scripts/music_route.py prepare --project <ROOT> --map <ROOT>/06_prompt/MPR-01.map.json
+   ```
+5. **gemflow 호출 1건** — 패킷의 `tool`·`arguments`로 `mcp__gemflow__gemflow_music`를 **한 번** 부른다. 결과 JSON을 파일로 저장한다.
+6. **분류**
+   ```bash
+   python3 scripts/music_route.py classify --result <result.json>
+   ```
+   | `action` | 할 일 |
+   |---|---|
+   | `wait` | `mcp__gemflow__gemflow_job`에 `job_id`를 넣어 조회한다. **다시 `gemflow_music`을 부르지 않는다** |
+   | `ask_user` | `show_user`(모델·예상 비용)를 그대로 보이고, 사용자가 명시적으로 동의한 경우에만 `mcp__gemflow__gemflow_approve(approval_id)` |
+   | `blocked_return_mpr` | 구독이 소진됐고 유료 경로가 없다. `MPR`을 돌려주고 멈춘다(다른 공급자로 옮기지 않는다) |
+   | `stop` | 원인을 보고하고 멈춘다. 재제출·다른 공급자 금지 |
+   | `audition` | 7로 간다 |
+7. **기록** — 생성 파일을 프로젝트로 복사하고 sha256을 잰다.
+   ```bash
+   python3 scripts/music_route.py record --project <ROOT> --mus MUS-01@v1 --result <result.json>
+   ```
+8. **듣기** — 사람이 전구간을 듣는다(대사 위 명료도·의도치 않은 보컬·끝맺음·루프 이음). 들었을 때만 `--listened`로 다시 `record`한다. `listened: false`인 결과는 `CueSheet`에 올리지 않는다.
+9. **포스트 편집** — `edit_plan`대로 트림·루프·페이드·덕킹하고, 권리·Content ID·크레딧을 `CueSheet`에 settle한다(gemflow 산출물의 상업 이용 약관은 미확인).
+
+## 지켜야 할 것
+
+- 이 절차의 스크립트는 gemflow를 호출·승인·재제출하지 않는다. 호출은 5단계의 1건뿐이다.
+- 타임아웃·응답 없음은 실패가 아니다. 먼저 `gemflow_job`/`gemflow jobs`로 기존 작업을 확인한다.
+- gemflow가 `needs_approval`을 돌려줘도 `AP-MUS`가 유료 호출을 대신 승인하지 않는다.
+- 이 환경에는 `GEMINI_API_KEY`가 없어 구독 소진 시 결과는 `held`다.

@@ -38,7 +38,7 @@ conditional 결과가 후속 생성에 쓰일 때는 해당 참조 imports에 �
 검수용 렌더 권한을 확인하고, 원본을 덮어쓰지 않는다. 배치 내 `width`/`height`/`fps`/`cfr`가 일치하나 `has_audio`가 혼재(유음 `native` + 무음 `separate`/`silent`)하면 유음 클립 ≥1일 때 무음 클립에 `anullsrc` 패딩 및 `aresample`/`aformat` 통일을 적용한 단일 패스 `-filter_complex "...concat=n=N:v=1:a=1..."` 재인코드 conform으로 `RenderManifest`(`audio_conform_applied`, `silent_padded_clips`, `audio_sample_rate`, `audio_channels`)를 기록한다. FPS/해상도 정규화가 필요하면 원본 계보와 변환 설정을 기록하며 그 변환으로 원본 품질이 좋아졌다고 주장하지 않는다. 컷 간 차이를 감추기 위한 크롭·배속·전환·음악·합성을 임의 삽입하지 않는다.
 
 ## 5. 인계
-필수 파일은 원본/채택 take, source hash와 source range, 계획 shot/panel 대응, 실제 handle, `Handoff.audio_path`·클립별 `cut_audio_path`/`has_speech`·source audio 상태·사용 가능 트랙·`Take.external_audio_stems`·`Handoff.post_deferred_cues`(`MUS-*`/`post_only` 큐 메타데이터 요약), reference lineage, G2–G4 결과, 조건부 후반 작업·권리 제한이다. 없는 개별 stem을 실제 트랙처럼 인계하지 않으며, BGM/OST 최종 선곡·소싱·`suno-music`·`CueSheet`·믹싱은 포스트 전담 범위로 넘긴다.
+필수 파일은 원본/채택 take, source hash와 source range, 계획 shot/panel 대응, 실제 handle, `Handoff.audio_path`·클립별 `cut_audio_path`/`has_speech`·source audio 상태·사용 가능 트랙·`Take.external_audio_stems`·`Handoff.post_deferred_cues`(`MUS-*`/`post_only` 큐 메타데이터 요약), reference lineage, G2–G4 결과, 조건부 후반 작업·권리 제한이다. 없는 개별 stem을 실제 트랙처럼 인계하지 않으며, BGM/OST 최종 선곡·소싱·gemflow 음악 생성(DES-38)·`CueSheet`·믹싱은 포스트 전담 범위로 넘긴다.
 
 포스트가 제안된 구간·접합을 변경하면 변경 부분의 검수를 다시 수행해야 한다. 프로덕션 인계 통과는 포스트 최종 마스터 QA를 대신하지 않는다.
 

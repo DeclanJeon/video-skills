@@ -34,6 +34,7 @@
 | `REF-*` | 기준 이미지 및 소스 참조/증빙 파일 | (작성/실행 결과) | 해당 단계 | 기존 tail 문법 재사용; 예: `REF-CHR-01-voice`/`speech-video`, `REF-NAR-voice`, `REF-*-rights`/`review`, `REF-SOUND-SOURCES/SEARCH`. 이미지가 아닌 증빙·오디오를 이미지 입력으로 자동 전송하지 않음 |
 | `SHT-nn` | 스토리보드 시트 이미지 | storyboard-artist | P5 | — |
 | `GEN-nn` | 생성 작업 묶음 | video-prompt-engineer | P6 | 포함 컷 목록 |
+| `MPR-nn` | 음악 프롬프트 브리프(gemflow 입력으로 컴파일, 포스트 생성, [DES-38](38-music-prompt-and-gemflow-routing.md)) | sound-designer | P6 직후(생성은 포스트) | `MUS-nn`과 1:1, 필요 없으면 `none_reason` |
 | `VPR-nn` | 영상 프롬프트 (GEN과 1:1, 재시도 시 버전 증가) | video-prompt-engineer | P6 | 8블록 |
 | `APR-nn` | 오디오 프롬프트 (`separate`/`hybrid` 별도 음성·SFX 경로일 때만, BGM 금지) | sound-designer | P6 | `#voice-Dnnn`, `#sfx` |
 | `TAK-nn-tk` | 테이크 파일 | (실행 결과) | 생성 | `tk` 테이크 번호 |

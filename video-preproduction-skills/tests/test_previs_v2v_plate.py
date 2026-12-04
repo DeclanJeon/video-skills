@@ -43,6 +43,14 @@ def test_check_plate_flags_each_code():
     assert "PLT04" in _codes(_probe_json(audio=True))
 
 
+def test_portrait_plate_resolution_is_judged_by_long_and_short_side():
+    portrait = PlateSpec(fps=24, frames=120, width=720, height=1280)
+    ok = check_plate(Path("p.mp4"), portrait, max_clip_s=15, runner=runner_for(_probe_json(w=720, h=1280)))
+    assert ok == []
+    low = check_plate(Path("p.mp4"), portrait, max_clip_s=15, runner=runner_for(_probe_json(w=360, h=640)))
+    assert {f["code"] for f in low} == {"PLT03"}
+
+
 SPEC = {"fps": 24, "resolution": [1280, 720], "shots": [{"id": "SH01", "duration_frames": 120}]}
 
 

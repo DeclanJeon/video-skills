@@ -58,7 +58,7 @@ def check_plate(path: Path, target: PlateSpec, *, max_clip_s: float, runner: Run
                      f"{target.fps}fps {target.width}x{target.height}")
     if actual.fps and actual.frames / actual.fps > max_clip_s:
         add("PLT02", f"clip {actual.frames / actual.fps:.1f}s exceeds model max {max_clip_s}s; split the cut")
-    if actual.width < MIN_W or actual.height < MIN_H:
+    if max(actual.width, actual.height) < MIN_W or min(actual.width, actual.height) < MIN_H:
         add("PLT03", f"resolution {actual.width}x{actual.height} below {MIN_W}x{MIN_H}")
     if actual.has_audio:
         add("PLT04", "plate must have no audio stream")

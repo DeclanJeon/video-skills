@@ -150,7 +150,7 @@ self_verdict: complete | partial
 | 승인 | 여는 것 | 묻는 시점 | 자동 통과 조건 |
 |---|---|---|---|
 | 기획 수락 | 없음(입력일 뿐) | 묻지 않음 | 항상 진행, 산출물 `proposed` |
-| `AP-IMG` | 유료/외부 이미지 생성 | P5 실행 직전 | 무료 경로(예: 로컬 Codex Imagen)는 승인 불필요, 단 참조 이미지 외부 전송은 사용자 권한 범위 안 |
+| `AP-IMG` | 유료/외부 이미지 생성 | P5 실행 직전 | 무료 경로(예: 로컬 Codex Imagen)는 승인 불필요, 단 참조 이미지 외부 전송은 사용자 권한 범위 안. Codex Imagen 한도 소진 시 Google Flow Nano Banana 폴백([06 §1.1](06-image-prompt-spec.md#11-기본-이미지-실행자와-완료-경계))은 Flow 크레딧을 쓰므로 폴백 직전 `gflow credits list`로 잔액을 확인·기록하고, 참조 이미지가 Google로 전송되므로 승인된 자료만 쓴다 |
 | `AP-AUD` | 유료 TTS/음성 클론 및 `REF-CHR-*-voice`/`REF-NAR-voice` 외부 전송·클론 (`separate`/`hybrid` fallback 포함; 유료 AI 음악 생성 `suno-music`은 포스트에서 별도 승인) | 별도 음성 생성 또는 음성 클론 실행 직전 | 없음 (사용자 명시 실행·비용 승인 및 `REF-*-rights` 동의 핀 필수) |
 | `AP-VID` | 유료 영상 생성 | QA4 PASS 직후 | 사용자가 실행 범위를 승인한 경우만. 비용 한도는 사용자가 지정했을 때만 기록·적용한다. 한도 없음은 실행 승인이 아니다. |
 | 권리·초상·음성 동의 | 실존 인물·브랜드·음성 클론 | 해당 에셋 사용 전 | 없음 |

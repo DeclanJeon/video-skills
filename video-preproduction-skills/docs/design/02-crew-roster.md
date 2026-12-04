@@ -45,7 +45,7 @@ flowchart TD
 | 종류 | 예 | 누가 쓰나 |
 |---|---|---|
 | **조사 장비** (무료·읽기 전용) | `searching-social-media`, `flucto-media-research`(검색·자막 읽기), `camera-motion-reference-analysis` | 콜시트 범위 안에서 크루가 직접 |
-| **실행 장비** (생성·유료·외부 전송·로컬 렌더) | `higgsfield-generate`, `fal-video-production`, `codex-imagen`, `suno-music`(**포스트프로덕션 단계 사용자 승인 전용**), ElevenLabs/Typecast/Fish Audio MCP(`AP-AUD` 승인 필수), `blender-previsualization` | 감독/오케스트레이터의 승인된 배정만(`suno-music`은 포스트 전담이며 프리·프로에서 호출 금지). 프리 스톡 사운드 검색·청취·무료 파일 확보는 DES-11과 콜시트 범위에서 `AMB`/`SFX`/`VOC` 중심으로 sound-designer가 수행(`MUS`는 `post_only` 설계/후보 탐색만); 새 비용/계정/약관/전송은 별도 승인 |
+| **실행 장비** (생성·유료·외부 전송·로컬 렌더) | `higgsfield-generate`, `fal-video-production`, `codex-imagen`(한도 소진 시 폴백: `gflow` Flow Nano Banana 최신), `suno-music`(**포스트프로덕션 단계 사용자 승인 전용**), ElevenLabs/Typecast/Fish Audio MCP(`AP-AUD` 승인 필수), `blender-previsualization` | 감독/오케스트레이터의 승인된 배정만(`suno-music`은 포스트 전담이며 프리·프로에서 호출 금지). 프리 스톡 사운드 검색·청취·무료 파일 확보는 DES-11과 콜시트 범위에서 `AMB`/`SFX`/`VOC` 중심으로 sound-designer가 수행(`MUS`는 `post_only` 설계/후보 탐색만); 새 비용/계정/약관/전송은 별도 승인 |
 
 ## 2. 공통 스킬 골격
 

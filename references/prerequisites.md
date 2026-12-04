@@ -24,7 +24,7 @@
 | **Flucto CLI** | 유튜브·SNS 짜집기 쇼츠/롱폼 소재 수집 | 공개 영상 검색, MP4 다운로드, 자막(`.srt`/`.md`) 추출 | `flucto --version` | https://github.com/DeclanJeon/flucto |
 | **OpenAI Whisper (`openai-whisper`)** | TTS 나레이션·발화 오디오 기반 쇼츠/롱폼 | 발화 단어별 0.01초 단위 타임스탬프 추출 (`word_timestamps=True`) 및 자막·SFX 1:1 싱크 | `python3 -c "import whisper; print(whisper.__file__)"` | `pip install -U openai-whisper` / https://github.com/openai/whisper |
 | **Blender 5.x** | 컷 단위 `previs_v2v`(DES-35) | 회색 모델 3D 플레이트 헤드리스 렌더 | `blender --version` | https://www.blender.org/download/ |
-| **gflow CLI** | `previs_v2v` | Google Flow V2V(`gflow video edit`). 업로드 동의는 사용자가 gflow 프로필 Chrome에서 수락 | `gflow --version` | https://github.com/ffroliva/gflow-cli |
+| **gflow CLI** | `previs_v2v`, 이미지 폴백(선택) | Google Flow V2V(`gflow video edit`) 및 codex-imagen 한도 소진 시 Nano Banana 최신 폴백(`gflow image gen`, 버전은 `scripts/resolve_flow_image_model.py`가 라이브 카탈로그에서 판정). 업로드 동의는 사용자가 gflow 프로필 Chrome에서 수락. 프로필은 한 번에 한 프로세스만 쓸 수 있다(`profile-locked`면 다른 gflow 작업 종료 후 재시도) | `gflow --version` | https://github.com/ffroliva/gflow-cli |
 | **OpenCV (`cv2`)** | `previs_v2v` | 카메라 일치 자동 보조 측정 | `python3 -c "import cv2; print(cv2.__version__)"` | `pip install opencv-python-headless` |
 
 ## 3. 선택 연동 리소스 (나레이션 · 오픈소스 음향)

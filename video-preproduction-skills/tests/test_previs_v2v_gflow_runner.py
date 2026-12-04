@@ -20,6 +20,8 @@ WAF = {"status": "fail", "error": {"type": "https://gflow-cli.dev/errors/waf-rej
 CONSENT = {"status": "fail", "error": {"type": "https://gflow-cli.dev/errors/media-upload-rejected",
                                         "detail": "flow-upload-consent-dialog opened"}}
 LOCKED = {"status": "fail", "error": {"type": "https://gflow-cli.dev/errors/profile-locked"}}
+CAP = {"status": "fail", "error": {"type": "https://gflow-cli.dev/errors/credit-cap-exceeded",
+                                    "title": "Credit cap exceeded", "detail": "Flow's credit quote was unavailable; the maximum is 100."}}
 
 
 def test_resolve_model_skips_retiring_and_picks_omni_1_2_flash():
@@ -49,7 +51,7 @@ def test_refs_over_five_raises():
 
 
 @pytest.mark.parametrize("payload,expected", [(OK, "ok"), (DRIFT, "selector_drift"), (WAF, "waf"),
-                                              (CONSENT, "consent"), (LOCKED, "profile_locked"),
+                                              (CONSENT, "consent"), (LOCKED, "profile_locked"), (CAP, "credit_cap"),
                                               ({"status": "fail", "error": {"title": "x"}}, "other")])
 def test_classify(payload, expected):
     assert classify(payload) == expected
@@ -97,3 +99,14 @@ def test_spacing_wait():
     assert spacing_wait(None, 1000.0) == 0
     assert spacing_wait(1000.0, 1100.0, gap_s=600) == 500
     assert spacing_wait(1000.0, 2000.0, gap_s=600) == 0
+
+
+def test_no_credit_cap_is_explicit_opt_in():
+    cmd = build_edit_command(Path("p.mp4"), "x", model="m", aspect="16:9", out_file=Path("o.mp4"), max_credits=None)
+    assert "--no-max-credits" in cmd and "--max-credits" not in cmd
+
+
+def test_credit_cap_error_is_blocked_user_action_without_retry():
+    f = Fake(CAP, OK)
+    r = submit(["gflow"], runner=f.run, sleeper=f.sleep)
+    assert (r.status, r.blocked, f.calls) == ("BLOCKED", "credit_cap", 1)

@@ -101,7 +101,7 @@
 - **프로필 락:** gflow는 프로필당 1프로세스. `GFLOW_CLI_LEASE_WAIT_SECONDS`로 순서를 기다린다. 같은 프로필을 쓰는 다른 세션의 작업을 종료·방해하지 않는다.
 - **간격·재시도:** 컷 사이 약 10분. `Flow UI selector drift`(미제출)는 약 2분 후 **1회** 재시도. `waf-rejection`(`PUBLIC_ERROR_UNUSUAL_ACTIVITY`)은 **즉시 재시도 금지**, 30–60분 쿨다운 후 단건 재개, 보고는 `BLOCKED(cooldown)`.
 - **업로드 동의:** Flow의 "이 동영상을 사용할 권리" 동의는 사용자가 gflow 프로필 Chrome에서 직접 **"동의, 다시 표시하지 않음"**으로 수락해야 저장된다(단순 "동의"는 1회용). 에이전트는 대신 수락하지 않는다. 작업 후 해당 Chrome을 정상 종료(SIGTERM)해 프로필 락을 푼다.
-- **비용:** 제출 전 `--max-credits`로 상한을 건다(승인값). 크레딧 잔액을 컷 전후로 기록한다. 공유 프로필이면 다른 세션 사용분이 섞일 수 있음을 기록에 남긴다.
+- **비용:** 제출 전 `--max-credits`로 상한을 건다(승인값). Flow가 견적을 줄 수 없으면 gflow가 `credit-cap-exceeded`로 거절한다(실측: "credit quote was unavailable"). 이때 파이프라인은 `BLOCKED(credit_cap)`을 반환하고, 사용자가 상한 없는 실행을 명시 승인한 경우에만 `--no-credit-cap`(`gflow --no-max-credits`)으로 재개하며 매니페스트에는 `max_credits: null`로 남긴다. 크레딧 잔액을 컷 전후로 기록한다. 공유 프로필이면 다른 세션 사용분이 섞일 수 있음을 기록에 남긴다.
 - **원격 렌더(Colab):** 무료 계정은 T4만 가능(`eligibleGpus`)하며 가용성은 보장되지 않는다. 사용 전후 `colab usage`, 반드시 `stop`. 개인 미디어 업로드는 `remote_processing_allowed`가 있는 프로젝트에서만.
 - **비밀:** 쿠키·토큰·OAuth 파일을 출력하거나 기록하지 않는다.
 

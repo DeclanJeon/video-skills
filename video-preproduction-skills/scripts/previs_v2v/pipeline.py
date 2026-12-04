@@ -198,7 +198,7 @@ _RUNNERS = {"plate": _stage_plate, "v2v": _stage_v2v, "qa": _stage_qa, "handoff"
 def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Callable[[], float] = time.time,
             sleeper: Callable[[float], None] = time.sleep, prompt: str | None = None,
             visual_evidence: str | None = None, visual_verdict: str | None = None, parallax: bool = False,
-            adds_background: bool | None = None, max_credits: int = 100, gap_s: int = 600,
+            adds_background: bool | None = None, max_credits: int | None = 100, gap_s: int = 600,
             max_clip_s: float = 15, shot_id: str | None = None) -> dict:
     project = Path(project)
     board = project / "04_board"
@@ -234,6 +234,8 @@ def main(argv=None) -> int:
     ap.add_argument("--visual-evidence")
     ap.add_argument("--parallax", action="store_true", help="large-parallax move: automatic metric is not applicable")
     ap.add_argument("--max-credits", type=int, default=100)
+    ap.add_argument("--no-credit-cap", action="store_true",
+                    help="explicit opt-in when Flow cannot quote a price (cap cannot be enforced); recorded as max_credits=null")
     ap.add_argument("--gap-s", type=int, default=600)
     ap.add_argument("--preflight", action="store_true")
     ap.add_argument("--json", action="store_true")
@@ -247,7 +249,7 @@ def main(argv=None) -> int:
         ap.error("--project and --cut are required")
     result = run_cut(a.project, a.cut, stage=a.stage, runners=Runners(run=_default_run), prompt=a.prompt,
                      visual_verdict=a.visual_verdict, visual_evidence=a.visual_evidence, parallax=a.parallax,
-                     max_credits=a.max_credits, gap_s=a.gap_s, shot_id=a.shot_id)
+                     max_credits=None if a.no_credit_cap else a.max_credits, gap_s=a.gap_s, shot_id=a.shot_id)
     print(json.dumps(result, ensure_ascii=False, indent=1) if a.json else f"{result['stage']}: {result['status']} {result['message']}")
     return EXIT_CODES[result["status"]]
 

@@ -35,11 +35,13 @@ def resolve_model(models_json: dict, *, clip_s: float, ref_count: int = 0) -> st
 
 
 def build_edit_command(plate: Path, prompt: str, *, model: str, aspect: str, out_file: Path,
-                       max_credits: int, refs: list | tuple = (), resolution: str = "720p") -> list:
+                       max_credits: int | None, refs: list | tuple = (), resolution: str = "720p") -> list:
     if len(refs) > 5:
         raise ValueError("gflow video edit accepts at most 5 --ref images")
     cmd = ["gflow", "video", "edit", str(plate), prompt, "--model", model, "--resolution", resolution,
-           "--aspect", aspect, "--out-file", str(out_file), "--max-credits", str(max_credits), "--json"]
+           "--aspect", aspect, "--out-file", str(out_file), "--json"]
+    # a cap is the default; no cap only by explicit opt-in (max_credits=None), recorded by the caller
+    cmd += ["--no-max-credits"] if max_credits is None else ["--max-credits", str(max_credits)]
     for ref in refs:
         cmd += ["--ref", str(ref)]
     return cmd
@@ -49,6 +51,8 @@ def classify(result: dict, stderr: str = "") -> str:
     if result.get("status") == "ok" and result.get("succeeded") is not False:
         return "ok"
     text = (json.dumps(result, ensure_ascii=False) + " " + stderr).lower()
+    if "credit-cap-exceeded" in text or "credit cap exceeded" in text:
+        return "credit_cap"
     if "waf-rejection" in text or "unusual_activity" in text:
         return "waf"
     if "media-upload-rejected" in text or "consent" in text:
@@ -76,7 +80,7 @@ def _parse(stdout: str) -> dict:
         return {}
 
 
-_BLOCK = {"waf": "cooldown", "consent": "user_action", "profile_locked": "lock"}
+_BLOCK = {"waf": "cooldown", "consent": "user_action", "profile_locked": "lock", "credit_cap": "credit_cap"}
 
 
 def submit(cmd: list, *, runner: Runner, sleeper: Callable[[float], None], drift_wait_s: int = 120) -> SubmitResult:

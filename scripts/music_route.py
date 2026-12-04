@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""gemflow music routing (DES-38): prepare the call, classify the result, record the evidence.
+
+gemflow is the only music provider. It tries the Gemini subscription routes itself and reports
+`needs_approval` before any paid API call; this module never calls gemflow, never approves, and
+never resubmits. The agent makes the single `mcp__gemflow__gemflow_music` call from the packet.
+
+  plan-hash   hash of the MPR briefs (what AP-MUS approval is bound to)
+  approve     record the user's approval of the music plan as a ledger RUL (gate AP-MUS)
+  prepare     lint the brief, require the approval, write music/MUS-nn.call.json
+  classify    map a gemflow result to wait / ask_user / audition / blocked_return_mpr / stop
+  record      copy generated files into the project, measure sha256, write music/MUS-nn.result.json
+
+Post-production only: music is `post_only` and its length comes from the picture lock.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "video-preproduction-skills" / "scripts"))
+
+from cp2.ledger import Ledger  # noqa: E402
+from music_prompt import lint_mpr  # noqa: E402
+
+GATE = "AP-MUS"
+TOOL = "mcp__gemflow__gemflow_music"
+ACTIONS = ("audition", "wait", "ask_user", "blocked_return_mpr", "stop")
+EXIT_MEANING = {3: "gemflow login expired", 10: "gemflow route blocked by the provider (WAF/unusual activity)",
+                20: "approval needed", 21: "all subscription routes exhausted and no paid route available",
+                23: "provider screen/contract changed", 30: "provider refused the content", 40: "transient provider error"}
+
+
+class RouteError(ValueError):
+    """The call cannot be prepared or recorded; the message names what is missing."""
+
+
+def _sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _briefs(project: Path) -> list[Path]:
+    found = sorted((project / "06_prompt").glob("MPR-*.map.json"))
+    if not found:
+        raise RouteError("no MPR briefs under 06_prompt/")
+    return found
+
+
+def _read(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise RouteError(f"{path.name}: {error}") from error
+    if not isinstance(data, dict):
+        raise RouteError(f"{path.name} is not a JSON object")
+    return data
+
+
+def plan_sha256(project: Path) -> str:
+    root = project.resolve(strict=True)
+    items = [[p.relative_to(root).as_posix(), _sha(p)] for p in _briefs(root)]
+    return hashlib.sha256(json.dumps(items).encode()).hexdigest()
+
+
+def set_duration(mpr_path: Path, seconds: float, picture_lock_ref: str) -> None:
+    """Post fills the target length from the picture lock; preproduction leaves it null (M11)."""
+    if isinstance(seconds, bool) or seconds <= 0:
+        raise RouteError("duration must be positive")
+    data = _read(mpr_path)
+    data["target_duration_s"] = {"value": seconds, "source": f"post:picture_lock:{picture_lock_ref}"}
+    mpr_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def approve_plan(project: Path, statement: str) -> dict:
+    root = project.resolve(strict=True)
+    if not statement.strip():
+        raise RouteError("the user's approval statement (verbatim) is required")
+    digest = plan_sha256(root)
+    book = Ledger.load(root)
+    taken = [int(m.group(1)) for key in book.artifacts if (m := re.fullmatch(r"RUL-(\d{2})", key))]
+    rul_id = f"RUL-{(max(taken) + 1) if taken else 1:02d}"
+    path = root / "00_brief" / f"{rul_id}.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        f"# {rul_id} — music approval ({GATE})\n\ngate: {GATE}\nplan_sha256: {digest}\n"
+        f"approved_statement: {statement.strip()}\n"
+        f"approved_at: {datetime.now(timezone.utc).isoformat(timespec='seconds')}\napproved_by: user\n", encoding="utf-8")
+    book.register(rul_id, path.relative_to(root), 1, [])
+    return {"ok": True, "rul": rul_id, "plan_sha256": digest}
+
+
+def check_plan(project: Path) -> dict:
+    root = project.resolve(strict=True)
+    digest = plan_sha256(root)
+    ledger = json.loads((root / "ledger.json").read_text(encoding="utf-8")) if (root / "ledger.json").is_file() else {}
+    for key, versions in sorted((ledger.get("artifacts") or {}).items(), reverse=True):
+        if not key.startswith("RUL-") or not versions or versions[-1].get("status") != "current":
+            continue
+        file = root / versions[-1]["path"]
+        text = file.read_text(encoding="utf-8", errors="replace") if file.is_file() else ""
+        if (re.search(rf"^gate:\s*{GATE}\s*$", text, re.M) and re.search(rf"^plan_sha256:\s*{digest}\s*$", text, re.M)
+                and re.search(r"^approved_by:\s*\S", text, re.M) and re.search(r"^approved_statement:\s*\S", text, re.M)):
+            return {"ok": True, "rul": key, "plan_sha256": digest}
+    return {"ok": False, "reason": f"no current {GATE} approval bound to the music plan ({digest[:12]}); show the plan and ask the user"}
+
+
+def prepare_call(project: Path, mpr_path: Path) -> dict:
+    root = project.resolve(strict=True)
+    brief = _read(mpr_path)
+    if brief.get("none_reason"):
+        raise RouteError(f"music not needed for {brief.get('mus_id')}: {brief['none_reason']}")
+    blocking = [f for f in lint_mpr(brief, post=True) if f["severity"] in ("error", "unverified")]
+    if blocking:
+        raise RouteError("; ".join(f'{f["code"]}: {f["message"]}' for f in blocking[:4]))
+    mus = str(brief["mus_id"])
+    record = Ledger.load(root).resolve(mus)
+    if not record or record["status"] != "current":
+        raise RouteError(f"{mus} is not a current music cue in this project's ledger")
+    approval = check_plan(root)
+    if not approval["ok"]:
+        raise RouteError(f'{GATE}: {approval["reason"]}')
+    gemflow = brief["providers"]["gemflow"]
+    arguments: dict[str, object] = {"prompt": gemflow["prompt"], "clip": bool(gemflow.get("clip"))}
+    if gemflow.get("via"):
+        arguments["via"] = gemflow["via"]
+    packet = {
+        "format": "music-call/1", "mus_id": mus, "tool": TOOL, "arguments": arguments,
+        "mpr_sha256": _sha(mpr_path), "plan_sha256": approval["plan_sha256"], "approval": approval["rul"],
+        "target_duration_s": brief["target_duration_s"]["value"],
+        "approval_note": "If gemflow returns needs_approval, show model and estimated cost to the user; "
+                         "call gemflow_approve only after their explicit yes. Never resubmit a running job.",
+    }
+    out = root / "music" / f"{mus.split('@')[0]}.call.json"
+    if out.is_file() and _read(out).get("mpr_sha256") == packet["mpr_sha256"]:
+        return _read(out)   # the same brief is already prepared: a retry must not create a second job
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(packet, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return packet
+
+
+def classify(result: dict) -> dict:
+    status = result.get("status")
+    code = result.get("exit_code")
+    if status == "succeeded":
+        if result.get("files"):
+            return {"action": "audition", "reason": "generated; listen to it before it becomes a cue"}
+        return {"action": "stop", "reason": "gemflow reported success but returned no files"}
+    if status in ("running", "queued"):
+        return {"action": "wait", "job_id": result.get("job_id"),
+                "reason": "still generating: poll mcp__gemflow__gemflow_job with this job_id; never resubmit"}
+    if status == "needs_approval":
+        return {"action": "ask_user", "show_user": result.get("approval"),
+                "reason": "subscription limit reached; a paid API call needs the user's explicit yes (model and cost shown)"}
+    if status == "held":
+        return {"action": "blocked_return_mpr",
+                "reason": "all subscription routes are exhausted and no paid route is available; return the MPR and retry later"}
+    meaning = EXIT_MEANING.get(code) if isinstance(code, int) else None
+    return {"action": "stop", "reason": f"{status or 'no status'}: {meaning or 'unrecognised result'}; do not switch provider or resubmit"}
+
+
+def record_result(project: Path, mus_id: str, result: dict, *, listened: bool) -> dict:
+    root = project.resolve(strict=True)
+    stem = mus_id.split("@")[0]
+    call = root / "music" / f"{stem}.call.json"
+    if not call.is_file():
+        raise RouteError(f"no prepared call for {stem}; run prepare first")
+    decision = classify(result)
+    files = []
+    ok = False
+    if result.get("status") == "succeeded":
+        for index, name in enumerate(result.get("files") or []):
+            source = Path(name)
+            if not source.is_file() or source.stat().st_size == 0:
+                raise RouteError(f"generated file is missing or empty: {name}")
+            job = str(result.get("job_id") or "job")[:8]
+            target = root / "music" / f"{stem}.gemflow-{job}-{index + 1}{source.suffix}"
+            shutil.copyfile(source, target)
+            files.append({"source": str(source), "project_path": target.relative_to(root).as_posix(),
+                          "sha256": _sha(target), "bytes": target.stat().st_size})
+        ok = bool(files)
+    saved = {"format": "music-result/1", "mus_id": mus_id, "job_id": result.get("job_id"), "status": result.get("status"),
+             "route": result.get("route"), "ok": ok, "files": files, "decision": decision,
+             "listened": bool(listened), "next": "listen before CueSheet" if ok and not listened else
+             ("CueSheet" if ok else decision["reason"]), "call_mpr_sha256": _read(call)["mpr_sha256"]}
+    (root / "music" / f"{stem}.result.json").write_text(json.dumps(saved, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return saved
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    for name in ("plan-hash", "approve", "prepare", "record"):
+        sub.add_parser(name).add_argument("--project", type=Path, required=True)
+    sub.choices["approve"].add_argument("--statement", required=True, help="the user's approval, verbatim")
+    sub.choices["prepare"].add_argument("--map", dest="mpr", type=Path, required=True)
+    sub.choices["record"].add_argument("--mus", required=True)
+    sub.choices["record"].add_argument("--result", type=Path, required=True)
+    sub.choices["record"].add_argument("--listened", action="store_true", help="only if a person actually listened")
+    sub.add_parser("classify").add_argument("--result", type=Path, required=True)
+    args = parser.parse_args(argv)
+    try:
+        if args.cmd == "plan-hash":
+            out = {"plan_sha256": plan_sha256(args.project)}
+        elif args.cmd == "approve":
+            out = approve_plan(args.project, args.statement)
+        elif args.cmd == "prepare":
+            out = prepare_call(args.project, args.mpr)
+        elif args.cmd == "classify":
+            out = classify(_read(args.result))
+        else:
+            out = record_result(args.project, args.mus, _read(args.result), listened=args.listened)
+    except (RouteError, OSError, ValueError, KeyError) as error:
+        print(json.dumps({"ok": False, "error": str(error)}, ensure_ascii=False), file=sys.stderr)
+        return 2
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

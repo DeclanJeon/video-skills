@@ -1,0 +1,87 @@
+"""DES-35 §4 R1-R8 / PV03-PV04: plate render wrapper and validation (no real Blender/ffmpeg)."""
+import json
+from pathlib import Path
+
+import pytest
+
+from previs_v2v.plate import (PlateRenderUnavailable, PlateSpec, check_plate, probe_video, render_plate)
+
+
+def _probe_json(*, w=1280, h=720, fps="24/1", frames="120", audio=False):
+    streams = [{"codec_type": "video", "width": w, "height": h, "r_frame_rate": fps, "nb_frames": frames}]
+    if audio:
+        streams.append({"codec_type": "audio"})
+    return json.dumps({"streams": streams})
+
+
+def runner_for(payload):
+    return lambda cmd: (0, payload, "")
+
+
+TARGET = PlateSpec(fps=24, frames=120, width=1280, height=720)
+
+
+def test_probe_video_parses_ffprobe():
+    spec = probe_video(Path("p.mp4"), runner=runner_for(_probe_json(audio=True)))
+    assert (spec.fps, spec.frames, spec.width, spec.height, spec.has_audio) == (24, 120, 1280, 720, True)
+
+
+def _codes(payload, max_clip_s=15):
+    found = check_plate(Path("p.mp4"), TARGET, max_clip_s=max_clip_s, runner=runner_for(payload))
+    return {f["code"] for f in found}
+
+
+def test_check_plate_clean():
+    assert _codes(_probe_json()) == set()
+
+
+def test_check_plate_flags_each_code():
+    assert "PLT01" in _codes(_probe_json(fps="30/1"))
+    assert "PLT01" in _codes(_probe_json(w=1280, h=960))  # aspect 4:3 vs 16:9
+    assert "PLT02" in _codes(_probe_json(frames="400"), max_clip_s=15)
+    assert "PLT03" in _codes(_probe_json(w=640, h=360))
+    assert "PLT04" in _codes(_probe_json(audio=True))
+
+
+SPEC = {"fps": 24, "resolution": [1280, 720], "shots": [{"id": "SH01", "duration_frames": 120}]}
+
+
+def test_render_plate_invokes_blender_then_ffmpeg_in_order(tmp_path):
+    spec = tmp_path / "spec.json"
+    spec.write_text(json.dumps(SPEC), encoding="utf-8")
+    adapter = tmp_path / "build_previs.py"
+    adapter.write_text("# adapter", encoding="utf-8")
+    calls = []
+
+    def runner(cmd):
+        calls.append(cmd)
+        return 0, "", ""
+
+    out = render_plate(spec, tmp_path / "out", shot_id="SH01", runner=runner, adapter=adapter)
+    assert out == tmp_path / "out" / "plate_SH01.mp4"
+    blender, ffmpeg = calls
+    assert blender[0] == "blender" and "--mode" in blender and blender[blender.index("--mode") + 1] == "sequence"
+    assert blender[blender.index("--spec") + 1] == str(spec)
+    assert ffmpeg[0] == "ffmpeg" and "-an" in ffmpeg and ffmpeg[ffmpeg.index("-framerate") + 1] == "24"
+    assert ffmpeg[-1] == str(out)
+
+
+def test_render_plate_unknown_shot_and_colab(tmp_path):
+    spec = tmp_path / "spec.json"
+    spec.write_text(json.dumps(SPEC), encoding="utf-8")
+    adapter = tmp_path / "a.py"
+    adapter.write_text("#", encoding="utf-8")
+    with pytest.raises(ValueError):
+        render_plate(spec, tmp_path / "o", shot_id="NOPE", runner=lambda c: (0, "", ""), adapter=adapter)
+    with pytest.raises(NotImplementedError):
+        render_plate(spec, tmp_path / "o", shot_id="SH01", runner=lambda c: (0, "", ""), adapter=adapter,
+                     host="colab-T4")
+
+
+def test_render_plate_without_adapter_is_unavailable(tmp_path, monkeypatch):
+    monkeypatch.delenv("BLENDER_PREVIS_SCRIPT", raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    spec = tmp_path / "spec.json"
+    spec.write_text(json.dumps(SPEC), encoding="utf-8")
+    with pytest.raises(PlateRenderUnavailable):
+        render_plate(spec, tmp_path / "o", shot_id="SH01", runner=lambda c: (0, "", ""))

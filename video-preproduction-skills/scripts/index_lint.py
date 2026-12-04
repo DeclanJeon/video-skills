@@ -19,7 +19,8 @@ HYBRID_STRATEGIES = ('sfx_native', 'cut_level')
 DELIVERY_ASPECTS = ('r9_16', 'r16_9')
 VERTICAL_MODES = ('native_9x16', 'letterbox_16x9', 'dual')
 PRODUCTION_TIERS = ('studio_full', 'hybrid_still_i2v', 'silent_animatic')
-RENDER_MODES = ('i2v', 'still_motion')
+RENDER_MODES = ('i2v', 'still_motion', 'previs_v2v')
+PREVIS_REF = re.compile(r'CAM-[0-9]{2}@v[1-9][0-9]*')
 HEADER_SINGLE = 'BRF BOR SYN PLT SCR DNT WLD SND'.split()
 REF_FIELDS = dict(beats='PLT', scene='SCR', speakers_onscreen='CHR', speakers_offscreen='CHR',
                   characters_visible='CHR', wardrobe='WRD', location='LOC SET ENV', props='PRP',
@@ -283,7 +284,12 @@ def lint_project(project: Path, stage: str) -> list[dict]:
         cut_mode = raw_rm or ('still_motion' if effective_tier == 'silent_animatic' else 'i2v')
         if raw_rm == 'still_motion' and effective_tier not in ('hybrid_still_i2v', 'silent_animatic'):
             add('IX12', f'{cut}.render_mode', 'still_motion requires production_tier=hybrid_still_i2v or silent_animatic')
-        if cut_mode == 'still_motion':
+        if raw_rm == 'previs_v2v':
+            if effective_tier == 'silent_animatic':
+                add('IX12', f'{cut}.render_mode', 'previs_v2v is not allowed in production_tier=silent_animatic')
+            if not PREVIS_REF.fullmatch((row.get('previs_ref') or '').strip()):
+                add('IX16', f'{cut}.previs_ref', 'previs_v2v requires previs_ref like CAM-03@v2')
+        elif cut_mode == 'still_motion':
             still_count += 1
         else:
             i2v_count += 1
@@ -293,7 +299,7 @@ def lint_project(project: Path, stage: str) -> list[dict]:
                 audio_path == 'separate'
                 or (audio_path == 'hybrid' and (hybrid_strategy == 'sfx_native' or row.get('cut_audio_path') == 'separate'))
             )
-            if cut_mode != 'still_motion':
+            if cut_mode not in ('still_motion', 'previs_v2v'):
                 required |= {'gen'}
             if need_apr:
                 required |= {'audio_prompt'}

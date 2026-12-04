@@ -85,7 +85,7 @@ def test_stage_plate_creates_plate_and_checks_it(project):
 def test_resume_skips_existing_plate(project):
     fake = Fake()
     run(project, "plate", fake)
-    renders = lambda: len([c for c in fake.calls if c[0] == "blender" and "--mode" in c])  # noqa: E731
+    renders = lambda: len([c for c in fake.calls if c[0] == "blender" and "--output" in c])  # noqa: E731
     assert renders() == 1
     run(project, "plate", fake)
     assert renders() == 1

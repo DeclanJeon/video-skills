@@ -184,3 +184,14 @@ def test_handoff_refuses_when_qa_not_pass(project, stub_camera):
     _prepare_through_v2v(project, fake)
     run(project, "qa", fake)  # REVIEW
     assert run(project, "handoff", fake)["status"] == "FAIL"
+
+
+def test_shot_id_may_differ_from_cut_id(project):
+    spec_path = project / "04_board" / "previs" / "specs" / "CAM-03@v2.json"
+    spec = json.loads(spec_path.read_text())
+    spec["shots"][0]["id"] = "SH01"
+    spec_path.write_text(json.dumps(spec), encoding="utf-8")
+    fake = Fake()
+    assert run(project, "plate", fake, shot_id="SH01")["status"] == "ok"
+    assert (cut_dir(project) / "plate_SH01.mp4").exists()
+    assert pipeline.main(["--project", str(project), "--cut", "NOPE", "--stage", "plate", "--shot-id", "SH01"]) == 1

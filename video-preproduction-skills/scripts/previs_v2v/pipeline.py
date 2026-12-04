@@ -226,6 +226,7 @@ def main(argv=None) -> int:
     ap.add_argument("--cut")
     ap.add_argument("--stage", choices=STAGES + ("all",), default="all")
     ap.add_argument("--prompt")
+    ap.add_argument("--shot-id", help="spec shot id when it differs from the cut id")
     ap.add_argument("--visual-verdict", choices=("PASS", "REVIEW", "FAIL"))
     ap.add_argument("--visual-evidence")
     ap.add_argument("--parallax", action="store_true", help="large-parallax move: automatic metric is not applicable")
@@ -243,7 +244,7 @@ def main(argv=None) -> int:
         ap.error("--project and --cut are required")
     result = run_cut(a.project, a.cut, stage=a.stage, runners=Runners(run=_default_run), prompt=a.prompt,
                      visual_verdict=a.visual_verdict, visual_evidence=a.visual_evidence, parallax=a.parallax,
-                     max_credits=a.max_credits, gap_s=a.gap_s)
+                     max_credits=a.max_credits, gap_s=a.gap_s, shot_id=a.shot_id)
     print(json.dumps(result, ensure_ascii=False, indent=1) if a.json else f"{result['stage']}: {result['status']} {result['message']}")
     return EXIT_CODES[result["status"]]
 

@@ -65,7 +65,7 @@ def test_render_plate_invokes_blender_then_ffmpeg_in_order(tmp_path):
         calls.append(cmd)
         return 0, "", ""
 
-    out = render_plate(spec, tmp_path / "out", shot_id="SH01", runner=runner, adapter=adapter)
+    out = render_plate(spec, tmp_path / "out", shot_id="SH01", runner=runner, adapter=adapter, engine="adapter")
     assert out == tmp_path / "out" / "plate_SH01.mp4"
     blender, ffmpeg = calls
     assert blender[0] == "blender" and "--mode" in blender and blender[blender.index("--mode") + 1] == "sequence"
@@ -92,4 +92,42 @@ def test_render_plate_without_adapter_is_unavailable(tmp_path, monkeypatch):
     spec = tmp_path / "spec.json"
     spec.write_text(json.dumps(SPEC), encoding="utf-8")
     with pytest.raises(PlateRenderUnavailable):
-        render_plate(spec, tmp_path / "o", shot_id="SH01", runner=lambda c: (0, "", ""))
+        render_plate(spec, tmp_path / "o", shot_id="SH01", runner=lambda c: (0, "", ""), engine="adapter")
+
+
+def test_default_engine_is_workbench_script_not_cycles_adapter(tmp_path):
+    spec = tmp_path / "spec.json"
+    spec.write_text(json.dumps(SPEC), encoding="utf-8")
+    calls = []
+    out = render_plate(spec, tmp_path / "out", shot_id="SH01", runner=lambda c: (calls.append(c), (0, "", ""))[1])
+    blender = calls[0]
+    assert blender[0] == "blender" and any(a.endswith("workbench_plate.py") for a in blender)
+    assert "--mode" not in blender and blender[blender.index("--shot") + 1] == "SH01"
+    assert out == tmp_path / "out" / "plate_SH01.mp4"
+
+
+def test_unknown_engine_rejected(tmp_path):
+    spec = tmp_path / "spec.json"
+    spec.write_text(json.dumps(SPEC), encoding="utf-8")
+    with pytest.raises(ValueError):
+        render_plate(spec, tmp_path, shot_id="SH01", runner=lambda c: (0, "", ""), engine="cycles")
+
+
+import shutil  # noqa: E402
+import subprocess  # noqa: E402
+
+
+@pytest.mark.skipif(shutil.which("blender") is None, reason="blender not installed")
+def test_workbench_plate_script_renders_png_sequence(tmp_path):
+    example = Path.home() / ".local/share/contents-production-skills/camera-spatial-design/assets/camera-spec-example.json"
+    if not example.is_file():
+        pytest.skip("camera spec example not installed")
+    spec = json.loads(example.read_text())
+    spec["resolution"] = [320, 180]
+    path = tmp_path / "spec.json"
+    path.write_text(json.dumps(spec), encoding="utf-8")
+    script = Path(__file__).resolve().parents[1] / "scripts/previs_v2v/assets/workbench_plate.py"
+    proc = subprocess.run(["blender", "-b", "--factory-startup", "--python", str(script), "--", "--spec", str(path),
+                           "--shot", "SH01", "--output", str(tmp_path / "frames")], capture_output=True, text=True, timeout=240)
+    frames = sorted((tmp_path / "frames" / "SH01").glob("frame_*.png"))
+    assert len(frames) == 48 and frames[0].name == "frame_000001.png", proc.stdout[-400:] + proc.stderr[-400:]

@@ -44,7 +44,7 @@
 
 | ID | 요구 | 근거 |
 |---|---|---|
-| R1 | 카메라는 명세 키프레임·보간으로 재현. 렌더 엔진은 Workbench/EEVEE 기본(저해상도 회색 모델). | 스파이크: 컷당 약 13초(로컬 CPU) |
+| R1 | 카메라는 명세 키프레임·보간으로 재현. 렌더 엔진은 **Workbench 기본**(`scripts/previs_v2v/assets/workbench_plate.py`, 명세를 읽어 체커 바닥+박스 대역을 렌더, 프레임당 약 0.1초). 외부 `blender-previsualization` 어댑터(Cycles CPU 8샘플)는 프레임당 약 12초라 V2V 플레이트에는 `engine="adapter"`로만 선택(Colab T4 오프로드 후보). | 스파이크 컷당 약 13초(5초 컷 전체). 구현 중 어댑터 실측 5분에 26프레임(48프레임 2초 컷 기준 약 10분) |
 | R2 | 해상도 최소 1280×720, 목표 화면비·fps 일치, 길이 ≤ 모델 최대 길이(`gflow models`의 `max dur`). 초과 컷은 분할하고 경계 상태를 DES-10으로 인계. | gflow `omni_1_2_flash` 최대 15초 |
 | R3 | 바닥 타일·모서리 등 **추적 가능한 질감 단서**를 플레이트에 둔다(단색 평면만 두지 않는다). 지평선이 보이게 한다. | 돌리·팬 일치도 0.9995, 단서가 있는 세트 |
 | R4 | 인물 마네킹은 **얼굴 방향 표지**(코 돌기·얼굴 판 등)를 가진다. 프롬프트에도 "facing camera/away from camera"를 쓴다. | gesture 컷: 정면 마네킹이 후면으로 시작 |
@@ -59,7 +59,7 @@
 |---|---|---|
 | PV0 사전 점검 | `blender --version`, `gflow auth status`·`gflow credits list`(프로필·잔액), `gflow models`(모델 해석·은퇴일), Flow 업로드 동의 수락 여부, 프로필 락 보유자 확인, 원격 렌더 사용 시 `colab sessions`·`colab usage`. | 미충족은 `BLOCKED(user_action\|cooldown\|lock)`로 정확히 보고 |
 | PV1 명세 검증 | `spatial_spec.py`로 `previs_ref` 검증, 경고를 컷 의도와 대조. 카메라 담당 수치가 없으면 채우지 않고 scoped gap을 돌려보낸다. | 검증 로그 |
-| PV2 플레이트 렌더 | 로컬 Blender 기본. Cycles·고해상도·긴 시퀀스는 Colab T4(`remote_colab`, [2026-12-01 후반 설계 §원격 실행 계약](../../../docs/superpowers/specs/2026-12-01-postproduction-90-design.md) 준용: 세션 `pv-<cut>`, `new→upload→exec→download→finally stop`). T4 세션 실패 시 로컬 CPU 폴백. `ffprobe`로 길이·프레임 수 확인, 대표 프레임 3장을 실제로 열어 확인. | `plate_<cut>.mp4`, 대표 프레임 |
+| PV2 플레이트 렌더 | 로컬 Blender Workbench 기본(`render_plate(engine="workbench")`). Cycles·고해상도·긴 시퀀스는 Colab T4(`remote_colab`, [2026-12-01 후반 설계 §원격 실행 계약](../../../docs/superpowers/specs/2026-12-01-postproduction-90-design.md) 준용: 세션 `pv-<cut>`, `new→upload→exec→download→finally stop`). T4 세션 실패 시 로컬 CPU 폴백. `ffprobe`로 길이·프레임 수 확인, 대표 프레임 3장을 실제로 열어 확인. | `plate_<cut>.mp4`, 대표 프레임 |
 | PV3 V2V 제출 | `gflow video edit <plate> "<프롬프트>" --model <해석된 omni 모델> --resolution 720p --aspect <목표> [--ref ≤5] --max-credits <승인값> --out-file …`. **모델명은 하드코딩하지 않고** `gflow models` 결과에서 은퇴일이 없는 omni 모델을 선택. 컷은 **순차 제출**, 컷 사이 약 10분 간격. | `v2v_<cut>.mp4`, 응답 JSON |
 | PV4 카메라 일치 QA | §6. | 판정·증거 경로 |
 | PV5 인계 | 합격 영상의 오디오 스트림 제거(포스트가 오디오 소유), `previs-v2v-manifest.json` 확정, 기존 `i2v` 테이크와 동일한 인계 규약으로 프로덕션/포스트에 전달. | 매니페스트 |

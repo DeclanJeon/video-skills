@@ -77,18 +77,28 @@ def _find_adapter(adapter: Path | None) -> Path:
                                  "(set BLENDER_PREVIS_SCRIPT)")
 
 
+_WORKBENCH = Path(__file__).resolve().parent / "assets" / "workbench_plate.py"
+
+
 def render_plate(spec_path: Path, out_dir: Path, *, shot_id: str, runner: Runner, host: str = "local",
-                 adapter: Path | None = None) -> Path:
+                 adapter: Path | None = None, engine: str = "workbench") -> Path:
+    """engine="workbench" (default, fast, R1) or "adapter" (technical previs, Cycles CPU ~12 s/frame)."""
     if host != "local":
         raise NotImplementedError("remote render is a later task (DES-35 §13: Colab T4 is optional)")
+    if engine not in ("workbench", "adapter"):
+        raise ValueError(f"unknown engine {engine!r}")
     spec = json.loads(Path(spec_path).read_text(encoding="utf-8"))
     if shot_id not in {s.get("id") for s in spec.get("shots", [])}:
         raise ValueError(f"{shot_id}: not a spec shot")
-    script = _find_adapter(adapter)
     out_dir = Path(out_dir)
     frames_dir = out_dir / "previs"  # adapter requires a fresh output folder
-    rc, _, err = runner(["blender", "--background", "--factory-startup", "--python", str(script), "--",
-                         "--spec", str(spec_path), "--output", str(frames_dir), "--mode", "sequence"])
+    if engine == "workbench":
+        cmd = ["blender", "--background", "--factory-startup", "--python", str(_WORKBENCH), "--",
+               "--spec", str(spec_path), "--shot", shot_id, "--output", str(frames_dir)]
+    else:
+        cmd = ["blender", "--background", "--factory-startup", "--python", str(_find_adapter(adapter)), "--",
+               "--spec", str(spec_path), "--output", str(frames_dir), "--mode", "sequence"]
+    rc, _, err = runner(cmd)
     if rc != 0:
         raise PlateRenderError(f"blender failed: {err.strip()[-300:]}")
     plate = out_dir / f"plate_{shot_id}.mp4"

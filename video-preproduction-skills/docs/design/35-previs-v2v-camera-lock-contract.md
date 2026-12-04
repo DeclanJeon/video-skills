@@ -129,7 +129,12 @@
 - 입력: 카메라 명세 예제(`CAM-01@v1`, 기둥 2개 정지 장면 + 돌리인 5초, Workbench 1280×720). `pipeline.py` 로 plate → v2v → qa → handoff 전 단계를 실제 도구로 실행. 결과 `smoke_pipeline_compare.png`.
 - 결과: 4단계 모두 `ok`, 매니페스트 `validate_manifest` 오류 0, 최종 클립 오디오 제거(video 스트림만), 모델 `omni-1.2-flash`, 크레딧 약 15(공유 프로필이라 정확하지 않음). 육안 PASS(좌 파란 재킷·우 주황 재킷 인물 위치·방향·돌리인·지평선 일치), 자동 지표 `auto_pass`(주축 상관 0.999).
 - 실패 이력과 교훈: (1) **2초(48프레임) 플레이트는 두 번 모두 제출 단계에서 `selector drift`(submit 버튼 비활성)로 실패**, 5초 플레이트는 통과. 모델 허용 길이가 3–15초이므로 최소 길이 미달이 유력한 원인(동시 사용 경합도 배제 못 함) → `resolve_model`이 길이 미달을 사전 거절. (2) Flow가 견적을 줄 수 없으면 `--max-credits`가 `credit-cap-exceeded`로 거절 → `BLOCKED(credit_cap)`과 명시적 `--no-credit-cap` 도입. (3) 같은 프로필을 다른 세션이 계속 사용 중이라 제출 전 프로세스 확인과 대기가 필요했다.
-- 한계: 박스 대역 2개 정지 장면 1개. 마네킹 리그는 `workbench_plate`와 아직 연결되지 않았다(명세에 마네킹 대역 항목이 없음).
+- 한계(스모크 1): 박스 대역 2개 정지 장면 1개.
+
+### 9.2 마네킹 연결 스모크 (2026-12-04)
+- 연결 방식: 외부 `camera-spatial-1.0` 스키마는 건드리지 않고, 명세 옆 사이드카 `<previs_ref>.extras.json`(`{"mannequins": {subject_id: {facing_deg | "auto", gait, period_frames}}}`)을 `workbench_plate.py`가 읽는다. 지정된 인물은 박스 대신 마네킹(`mannequin_rig`, 이름 접두사 `<id>_`)으로 렌더되고, `facing_deg: "auto"`는 `subject_tracks` 속도 방향을 따른다. `pipeline.py`는 사이드카가 있으면 자동으로 `--extras`를 넘긴다.
+- 스모크: 마네킹이 왼쪽→오른쪽 5초 보행 + 카메라 추적(`--parallax`, 자동 지표 `auto_na`) → plate/v2v/qa/handoff 모두 `ok`, 매니페스트 검증 오류 0, 육안 PASS(`mannequin_pipeline_compare.png`). V2V 인물은 옆모습으로 오른쪽으로 걷고 걸음 위상·카메라 추적·지평선이 일치. **앞서 gesture 컷에서 뒤집혔던 정면/후면 문제가 방향 표지(코 돌기)+프롬프트 방향 명시로 해소된 것으로 보임**(표본 1건).
+- 비용: 약 15 크레딧(공유 프로필 오차 포함).
 
 ## 10. 데이터 계약 (`previs-v2v-manifest.json`, 컷 사이드카)
 

@@ -206,7 +206,7 @@
 **Files:**
 - Modify: `docs/superpowers/specs/2026-12-04-previs-v2v-camera-lock-design.md`(§10 구현 결과 기록), `video-preproduction-skills/docs/design/35-previs-v2v-camera-lock-contract.md`(상태를 `active`로, 변경 이력 한 줄)
 
-- [ ] **Step 1: 전체 빠른 게이트** — 루트에서 `python3 qa/run_gates.py --tier quick`(또는 레포 관행 명령)을 실행해 모두 통과. 기준선 대비 신규 실패 0.
+- [ ] **Step 1: 전체 빠른 게이트** — 루트에서 `python3 qa/run_gates.py --quick`을 실행해 모두 통과. 기준선 대비 신규 실패 0.
 - [ ] **Step 2: 수동 스모크(크레딧 사용, 사용자 승인 후 1컷)** — 마네킹 리그로 5초 `walk` 컷 플레이트를 `pipeline.py --stage plate`로 만들고, `--stage v2v --max-credits 100`으로 제출, `--stage qa`로 비교 이미지 생성, 사람이 비교 이미지를 열어 판정 후 `--stage handoff`. 매니페스트가 `validate_manifest`를 통과해야 한다. 이 단계는 자동 테스트가 아니며 결과(크레딧·시간·판정)를 설계 기록 §10에 기록한다.
 - [ ] **Step 3: 문서 갱신·커밋** — DES-35 상태를 `active`로 바꾸고 §13 미결 항목(임계값 재측정)에 스모크 결과를 반영. 커밋 `docs: DES-35 활성화와 구현 결과 기록`.
 

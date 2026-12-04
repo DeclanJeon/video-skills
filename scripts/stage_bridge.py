@@ -8,6 +8,11 @@ contracts to read, verified CLI commands to run, exit gates, and forbidden short
 Exit codes:
   0  valid bridge manifest emitted
   2  invalid CLI arguments or missing project directory (when --project is required)
+  3  --strict and a stage gap, integrity problem or unmet gate was found (DES-36 B2)
+
+Judgement lives in video-preproduction-skills/scripts/cp2/stage_gate.py (lowest unsatisfied
+gate). This script only reports (--json), plans (--plan, read-only) or runs the current
+stage's gate commands (--advance).
 """
 from __future__ import annotations
 
@@ -17,15 +22,23 @@ import csv
 import json
 from pathlib import Path
 import re
+import shlex
+import subprocess
 import sys
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
+PRE_SCRIPTS = ROOT / "video-preproduction-skills" / "scripts"
+if str(PRE_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(PRE_SCRIPTS))
+
+from cp2 import stage_gate  # noqa: E402  (single source of truth for stage judgement, DES-36)
 
 STAGES = (
-    "S0", "P0", "P1", "QA1", "P2", "P3", "P4", "QA2",
+    "S0", "P0", "P1", "QA1", "P2", "DNT", "P3", "P4", "QA2",
     "P5", "QA3", "P5B_VOICE", "P6", "QA4", "GEN", "QA5", "P7", "QAF",
 )
+EXIT_STRICT = 3
 
 DRAMA_KEYWORDS = (
     "drama", "thriller", "romance", "mystery", "horror", "story", "episode",
@@ -176,26 +189,11 @@ def _detect_is_hist_storybook(genre_arg: str | None, project: Path | None, heade
 
 
 def _qar_status(project: Path, header: dict[str, Any] | None, prefix: str) -> str:
-    """Return 'pass', 'fail', or 'missing' for QAR-n gate evidence."""
-    qa_dir = project / "qa"
-    if qa_dir.is_dir():
-        files = sorted(qa_dir.glob(f"{prefix}*.md"))
-        if files:
-            # Inspect the latest matching QAR report
-            text = files[-1].read_text(encoding="utf-8", errors="replace")
-            head = "\n".join(text.splitlines()[:40])
-            if re.search(r"\b(REVISE|RETHINK|FAIL|REJECTED|BLOCKED)\b", head):
-                if not re.search(r"(?:verdict|판정|결과)[^\n]*\bPASS\b", head, re.I):
-                    return "fail"
-            if re.search(r"\bPASS\b", head):
-                return "pass"
-    for item in (header or {}).get("QAR") or []:
-        if isinstance(item, str) and item.startswith(prefix):
-            return "pass"
-    return "missing"
+    """Status of QAR-n evidence: pass | pass_with_residual | blocked | fail | missing (DES-36 §5)."""
+    return stage_gate.qar_report(project, header, prefix)["status"]
 
 
-def inspect_project(project: Path) -> dict[str, Any]:
+def inspect_project(project: Path, *, goal: str = "final", endpoint: str = "full") -> dict[str, Any]:
     header = _read_json(project / "04_board/index-header.json")
     rows = _load_board_rows(project / "04_board/index.csv")
     brief_idx = _read_json(project / "00_brief/index.json")
@@ -222,38 +220,24 @@ def inspect_project(project: Path) -> dict[str, Any]:
     qar5 = _qar_status(project, header, "QAR-5")
     qar6 = _qar_status(project, header, "QAR-6")
 
-    if has_delivery and qar6 == "pass":
+    gate = stage_gate.evaluate(project, goal=goal, endpoint=endpoint)
+    accept = stage_gate.ACCEPT
+    if gate["current"] is not None:
+        detected = gate["current"]            # lowest unsatisfied gate; later artifacts are orphaned
+    elif endpoint == "text":
+        detected = "QA2"
+    elif not gate["pre_complete"] and not gate["pipeline_exempt"]:
+        detected = "QA4"                      # complete by files but unregistered/unusable for entry
+    elif has_delivery and qar6 in accept:
         detected = "QAF"
     elif has_delivery or _has_files(project / "08_post", recursive=True):
         detected = "P7"
-    elif has_takes and qar5 == "pass":
+    elif has_takes and qar5 in accept:
         detected = "P7"
     elif has_takes:
         detected = "QA5"
-    elif has_pro_input or prod_ledger is not None:
-        detected = "GEN"
-    elif has_prompts and qar4 == "pass":
-        detected = "GEN"
-    elif has_prompts:
-        detected = "QA4" if qar3 == "pass" else "P6"
-    elif has_sheets and qar3 == "pass":
-        detected = "P6"
-    elif has_sheets:
-        detected = "QA3"
-    elif has_board and qar2 == "pass":
-        detected = "P5"
-    elif has_board:
-        detected = "QA2"
-    elif has_conti:
-        detected = "P4"
-    elif has_assets:
-        detected = "P3"
-    elif has_script:
-        detected = "P2" if qar1 == "pass" else "QA1"
-    elif has_brief and brief_ready:
-        detected = "P1"
     else:
-        detected = "P0"
+        detected = "GEN"
 
     return {
         "detected_stage": detected,
@@ -281,6 +265,7 @@ def inspect_project(project: Path) -> dict[str, Any]:
         "header": header,
         "rows": rows,
         "audio_path_audit": _audit_audio_path(project, header, rows),
+        "gate": gate,
     }
 
 
@@ -339,8 +324,10 @@ def _stage_spec(
             ],
             "mandatory_commands": [
                 f"python3 {pre}/scripts/genre_dir.py build --gpr <GPR.json> --out {project_str}/00_brief",
+                f"python3 {pre}/scripts/concept_check.py <BRF_SELECTION_JSON> --v2",
             ],
             "exit_gates": [
+                "concept_check blocking errors resolved (override reasons recorded in BRF)",
                 "BRF, BMK (>=3 references or explicit unknown), BOR registered",
                 "00_brief/index.json ready=true",
             ],
@@ -355,8 +342,10 @@ def _stage_spec(
                 *pov_skills,
                 *hist_skills,
             ],
-            "mandatory_commands": [],
-            "exit_gates": ["SYN, PLT, SCR draft written with Dnnn dialogue IDs"],
+            "mandatory_commands": [
+                f"python3 {pre}/scripts/index_lint.py --project {project_str} --stage script",
+            ],
+            "exit_gates": ["SYN (logline), PLT (every Bnn assigned to an Snn scene), SCR (Dnnn dialogue IDs) pass index_lint --stage script"],
             "forbidden_shortcuts": ["Skipping QA1 audience reaction review"],
         },
         "QA1": {
@@ -374,7 +363,7 @@ def _stage_spec(
         },
         "P2": {
             "phase_owner": "production-director",
-            "next_stage": "P3",
+            "next_stage": "DNT",
             "mandatory_read_skills": [
                 f"{pre}/world-designer/SKILL.md",
                 f"{pre}/character-designer/SKILL.md",
@@ -398,6 +387,20 @@ def _stage_spec(
                 "Selecting audio_path='native' for recurring multi-cut drama speakers when custom_audio_clone=false without pilot",
                 "Scheduling BGM/OST generation inside pre/production",
             ],
+        },
+        "DNT": {
+            "phase_owner": "production-director",
+            "next_stage": "P3",
+            "mandatory_read_skills": [
+                f"{pre}/production-director/SKILL.md",
+                f"{pre}/production-director/assets/DNT-template.md",
+                f"{pre}/docs/design/01-pipeline-and-gates.md",
+            ],
+            "mandatory_commands": [
+                f"python3 {pre}/scripts/index_lint.py --project {project_str} --stage dnt",
+            ],
+            "exit_gates": ["DNT has all 5 items for every SCR scene (the director's only own creative artifact)"],
+            "forbidden_shortcuts": ["Opening the first P3 call sheet without a complete DNT"],
         },
         "P3": {
             "phase_owner": "production-director",
@@ -456,6 +459,7 @@ def _stage_spec(
             "mandatory_commands": [
                 f"python3 {pre}/scripts/index_lint.py --project {project_str} --stage board",
                 f"python3 {pre}/scripts/genre_dir.py lint --index {project_str}/00_brief/index.json --dept <DEPT> --dlv <DLV_YAML>",
+                f"python3 {pre}/scripts/action_lint.py --shots <ACTION_SHOTS_CSV> --json",
                 *drama_lint_cmd,
             ],
             "exit_gates": ["QAR-2 PASS recorded"],
@@ -652,14 +656,60 @@ def _stage_spec(
     return specs[stage]
 
 
+def _is_serial(project: Path | None) -> bool:
+    if project is None:
+        return False
+    idx = _read_json(project / "00_brief/index.json") or {}
+    return bool(idx.get("serial"))
+
+
+def _gate_summary(gate: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "current": gate["current"],
+        "pre_complete": gate["pre_complete"],
+        "endpoint": gate["endpoint"],
+        "route": gate["route"],
+        "ledger": gate["ledger"],
+        "stages": {
+            s: {
+                "required": e["required"], "exit": e["exit"], "missing": e["missing"],
+                "problems": e["problems"], "waived": e["waived"], "skipped": e["skipped"],
+            }
+            for s, e in gate["stages"].items()
+        },
+        "orphaned": gate["orphaned"],
+        "stale": gate["stale"],
+        "unregistered": gate["unregistered"],
+        "reuse": gate["reuse"],
+        "entry_blockers": gate["entry_blockers"],
+        "waivers": gate["waivers"],
+        "qar": {k: {"status": v["status"], "path": v["path"], "reviewer_mode": v["reviewer_mode"]} for k, v in gate["qar"].items()},
+        "warnings": gate["warnings"],
+    }
+
+
+def _strict_findings(gate: dict[str, Any], stage_gap: list[str], goal_warnings: list[str]) -> list[str]:
+    """Conditions that make --strict exit with code 3 (DES-36 B2/B3)."""
+    out = [f"stage_gap: {g}" for g in stage_gap]
+    out += goal_warnings
+    out += [f"orphaned: {x}" for x in gate["orphaned"]]
+    out += [f"stale: {x}" for x in gate["stale"]]
+    out += [f"unregistered: {x}" for x in gate["unregistered"]]
+    for stage, entry in gate["stages"].items():
+        out += [f"{stage}: {p}" for p in entry["problems"] if p.startswith("sha256 mismatch") or "blocked" in p]
+    out += [w for w in gate["warnings"] if "reviewer_mode=inline" in w]
+    return sorted(dict.fromkeys(out))
+
+
 def build_bridge_payload(
     *,
     project: Path | None,
     stage: str,
     goal: str,
     genre: str | None,
+    endpoint: str = "full",
 ) -> dict[str, Any]:
-    inspection = inspect_project(project) if project is not None else None
+    inspection = inspect_project(project, goal=goal, endpoint=endpoint) if project is not None else None
     resolved_stage = inspection["detected_stage"] if (stage == "auto" and inspection) else stage
     if resolved_stage == "auto":
         resolved_stage = "S0"
@@ -668,7 +718,7 @@ def build_bridge_payload(
     is_drama = _detect_is_drama(genre, project, header, rows)
     is_pov_mastery = _detect_is_pov_mastery(genre, project, header)
     is_hist_storybook = _detect_is_hist_storybook(genre, project, header)
-    project_str = str(project) if project is not None else "<PROJECT_ROOT>"
+    project_str = shlex.quote(str(project)) if project is not None else "<PROJECT_ROOT>"
     spec = dict(_stage_spec(
         resolved_stage,
         project_str,
@@ -679,6 +729,11 @@ def build_bridge_payload(
 
     if goal == "pre" and resolved_stage == "QA4":
         spec["next_stage"] = "DONE"
+
+    if resolved_stage == "P4" and _is_serial(project):
+        pre = "video-preproduction-skills"
+        spec["mandatory_commands"] = [*spec["mandatory_commands"],
+                                      f"python3 {pre}/scripts/serial_lint.py --project {project_str}/04_board --bible {project_str}/02_bible --json"]
 
     previs_cuts = [r["cut"] for r in rows if (r.get("render_mode") or "").strip() == "previs_v2v"]
     if resolved_stage == "P6" and previs_cuts and project is not None:
@@ -693,9 +748,12 @@ def build_bridge_payload(
                                        "Auto-accepting the Flow upload consent dialog or declaring PASS from automatic metrics alone"]
 
     bridge_warnings: list[str] = []
+    goal_warnings: list[str] = []
     stage_gap: list[str] = []
     recommended_bridge_stage: str | None = None
+    gate = None
     if inspection:
+        gate = inspection["gate"]
         bridge_warnings.extend(inspection["audio_path_audit"]["warnings"])
         audit = inspection["audio_path_audit"]
         if (audit.get("audio_path") in ("hybrid", "separate")) or (
@@ -704,15 +762,25 @@ def build_bridge_payload(
             recommended_bridge_stage = "P5B_VOICE"
         detected = inspection["detected_stage"]
         if goal == "pro" and STAGES.index(detected) < STAGES.index("GEN"):
-            bridge_warnings.append(f"goal='pro' requested while detected_stage='{detected}' (upstream preproduction incomplete)")
+            goal_warnings.append(f"goal='pro' requested while detected_stage='{detected}' (upstream preproduction incomplete)")
         elif goal == "post" and STAGES.index(detected) < STAGES.index("P7"):
-            bridge_warnings.append(f"goal='post' requested while detected_stage='{detected}' (upstream production incomplete)")
+            goal_warnings.append(f"goal='post' requested while detected_stage='{detected}' (upstream production incomplete)")
+        bridge_warnings.extend(goal_warnings)
         if resolved_stage in STAGES and STAGES.index(resolved_stage) > STAGES.index(detected) and resolved_stage != "S0":
             missing = sorted(k for k, v in inspection["artifacts"].items() if not v)       # False 또는 0(board_cuts=0)
-            pending = sorted(k for k, v in inspection["qar_status"].items() if v != "pass")
+            pending = sorted(k for k, v in inspection["qar_status"].items() if v not in stage_gate.ACCEPT)
             gap = f"requested={resolved_stage} detected={detected} missing={missing} qar_not_passed={pending}"
             stage_gap.append(gap)
             bridge_warnings.append(f"stage_gap: {gap}")
+        bridge_warnings.extend(gate["warnings"])
+        if gate["orphaned"]:
+            bridge_warnings.append(f"orphaned artifacts (later stage without earlier stages complete): {gate['orphaned']}")
+        if gate["stale"]:
+            bridge_warnings.append(f"stale artifacts: {gate['stale']}")
+        if gate["unregistered"]:
+            bridge_warnings.append(f"unregistered artifacts: {gate['unregistered']}")
+
+    strict_findings = _strict_findings(gate, stage_gap, goal_warnings) if gate else []
 
     return {
         "stage": resolved_stage,
@@ -733,9 +801,144 @@ def build_bridge_payload(
             if inspection
             else None
         ),
+        "gate": _gate_summary(gate) if gate else None,
+        "strict_findings": strict_findings,
         "bridge_warnings": bridge_warnings,
         "stage_gap": stage_gap,
         **spec,
+    }
+
+
+# ---------------------------------------------------------------- plan (DES-36 §8.4, read-only)
+def build_plan(*, project: Path, goal: str, endpoint: str, genre: str | None) -> dict[str, Any]:
+    gate = stage_gate.evaluate(project, goal=goal, endpoint=endpoint)
+    header = _read_json(project / "04_board/index-header.json")
+    rows = _load_board_rows(project / "04_board/index.csv")
+    is_drama = _detect_is_drama(genre, project, header, rows)
+    pov = _detect_is_pov_mastery(genre, project, header)
+    hist = _detect_is_hist_storybook(genre, project, header)
+    project_str = shlex.quote(str(project))
+    steps: list[dict[str, Any]] = []
+    stops: list[dict[str, str]] = []
+    current = gate["current"]
+    if current is not None:
+        start = stage_gate.PRE_STAGES.index(current)
+        for st in stage_gate.PRE_STAGES[start:]:
+            e = gate["stages"][st]
+            if not e["required"]:
+                continue
+            spec = _stage_spec(st, project_str, is_drama, is_pov_mastery=pov, is_hist_storybook=hist)
+            unregistered = [Path(f).stem for f in e["found"] if f"unregistered: {Path(f).stem}" in e["problems"]]
+            step = {
+                "stage": st,
+                "status": "complete" if e["exit"] else ("revalidate" if e["found"] else "todo"),
+                "owner": spec["phase_owner"],
+                "read": spec["mandatory_read_skills"],
+                "commands": spec["mandatory_commands"],
+                "exit_gates": spec["exit_gates"],
+                "missing": e["missing"],
+                "problems": e["problems"],
+            }
+            if e["found"] and st != current and st in stage_gate.PRE_STAGES and gate["orphaned"]:
+                step["revalidate"] = [f for f in e["found"] if f in gate["orphaned"]]
+            if unregistered:
+                step["register_candidates"] = [f for f in e["found"] if Path(f).stem in unregistered]
+            steps.append(step)
+            if st == "P5":
+                stops.append({"stage": st, "reason": "AP-IMG: paid image generation needs an estimated-credit notice and approval (DES-36 §8.3); free codex-imagen path needs none"})
+            if st == "P5B_VOICE":
+                stops.append({"stage": st, "reason": "AP-AUD: paid TTS/voice clone needs an estimated-credit notice, approval and REF-*-rights"})
+            if st == "P0" and any("ready=false" in p for p in e["problems"]):
+                stops.append({"stage": st, "reason": "genre_dir ready=false: answer the pending genre question before P1"})
+            if st == "P0" and "BRF" in e["missing"] and not (project / "00_brief").is_dir():
+                stops.append({"stage": st, "reason": "no topic/purpose yet: the user must supply it (S0b card suggestion may help)"})
+            qa = gate["qar"].get(stage_gate.GATE_STAGES.get(st, ""), None)
+            if qa and qa["status"] == "blocked":
+                stops.append({"stage": st, "reason": f"{stage_gate.GATE_STAGES[st]} blocked (rights/safety): user decision needed"})
+    entry = None
+    if endpoint != "text" and not gate["pipeline_exempt"]:
+        entry = {
+            "after": "pre_complete",
+            "requires": "estimated credit notice and user approval (DES-36 §8.3), then production",
+            "command": f"python3 scripts/project_pre_to_pro.py --project {project_str} --json",
+        }
+    plan: dict[str, Any] = {
+        "project": str(project),
+        "goal": goal,
+        "endpoint": endpoint,
+        "current": current,
+        "pre_complete": gate["pre_complete"],
+        "reuse": gate["reuse"],
+        "orphaned": gate["orphaned"],
+        "stale": gate["stale"],
+        "unregistered": gate["unregistered"],
+        "plan": steps,
+        "stops": stops,
+        "entry": entry,
+        "warnings": gate["warnings"],
+    }
+    if goal in ("pro", "post") and current is not None:
+        plan["request_scope"] = {
+            "status": "blocked_G0",
+            "message": f"goal={goal} requested but preproduction is incomplete (current={current}); no preproduction is created without the user widening the scope",
+            "ask": "범위를 '보충 후 진행'으로 넓힐까요? (프리프로덕션을 위 계획대로 보충한 뒤 진행)",
+        }
+    return plan
+
+
+# ---------------------------------------------------------------- advance (DES-36 B1)
+def _resolve_placeholders(cmd: str, project: Path) -> str:
+    header = _read_json(project / "04_board/index-header.json") or {}
+    values = {
+        "<RUNTIME_S>": str(header.get("runtime_s")) if header.get("runtime_s") not in (None, "") else None,
+        "<GPR.json>": str(project / "00_brief/GPR.json") if (project / "00_brief/GPR.json").is_file() else None,
+        "<BRF_SELECTION_JSON>": str(project / "00_brief/selection.json") if (project / "00_brief/selection.json").is_file() else None,
+    }
+    for key, value in values.items():
+        if key in cmd and value is not None:
+            cmd = cmd.replace(key, shlex.quote(value))
+    return cmd
+
+
+def run_gate_command(cmd: str, project: Path, *, timeout: int = 300) -> dict[str, Any]:
+    resolved = _resolve_placeholders(cmd, project)
+    if re.search(r"<[A-Za-z_.]+>", resolved):
+        return {"command": cmd, "status": "skipped", "reason": "unresolved placeholder: " + ", ".join(sorted(set(re.findall(r"<[A-Za-z_.]+>", resolved))))}
+    argv = shlex.split(resolved)
+    if len(argv) < 2 or argv[0] != "python3" or not (ROOT / argv[1]).resolve().is_relative_to(ROOT):
+        return {"command": cmd, "status": "skipped", "reason": "only python3 scripts inside the repository are run"}
+    try:
+        proc = subprocess.run(argv, cwd=str(ROOT), capture_output=True, text=True, timeout=timeout, shell=False)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return {"command": cmd, "status": "failed", "reason": str(error)}
+    tail = (proc.stdout + proc.stderr).strip().splitlines()[-12:]
+    return {"command": cmd, "status": "passed" if proc.returncode == 0 else "failed", "exit_code": proc.returncode, "output_tail": tail}
+
+
+def advance(*, project: Path, goal: str, endpoint: str, genre: str | None) -> dict[str, Any]:
+    """Run the current stage's gate commands; at QA4 with pre_complete run the production projection."""
+    gate = stage_gate.evaluate(project, goal=goal, endpoint=endpoint)
+    if gate["current"] is None:
+        if not gate["pre_complete"]:
+            return {"stage": None, "action": "blocked", "entry_blockers": gate["entry_blockers"], "results": []}
+        cmd = f"python3 scripts/project_pre_to_pro.py --project {shlex.quote(str(project))} --json"
+        result = run_gate_command(cmd, project)
+        return {
+            "stage": "QA4", "action": "entry", "results": [result],
+            "all_passed": result["status"] == "passed",
+            "next": "credit_estimate_and_user_approval" if result["status"] == "passed" else "QA4",
+        }
+    stage = gate["current"]
+    payload = build_bridge_payload(project=project, stage=stage, goal=goal, genre=genre, endpoint=endpoint)
+    results = [run_gate_command(c, project) for c in payload["mandatory_commands"]]
+    ok = all(r["status"] == "passed" for r in results)
+    entry = gate["stages"][stage]
+    advanced = ok and entry["exit"]
+    return {
+        "stage": stage, "action": "gate_commands", "results": results,
+        "all_passed": ok, "stage_exit": entry["exit"], "missing": entry["missing"], "problems": entry["problems"],
+        "next": payload["next_stage"] if advanced else stage,
+        "note": "command success alone does not complete a stage: artifacts, ledger registration and QAR verdicts are required",
     }
 
 
@@ -744,7 +947,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--project", type=Path, help="Project root directory")
     parser.add_argument("--stage", default="auto", choices=("auto",) + STAGES)
     parser.add_argument("--goal", default="final", choices=("final", "pre", "pro", "post"))
+    parser.add_argument("--endpoint", default="full", choices=("full", "text"),
+                        help="text = text-only preproduction (through QA2); never allows production entry")
     parser.add_argument("--genre", choices=("drama", "general", "pov_mastery", "competence_pov", "anti_ad", "historical_storybook", "hist_storybook"))
+    parser.add_argument("--strict", action="store_true", help="exit 3 on stage gaps, integrity problems or unmet gates")
+    parser.add_argument("--plan", action="store_true", help="read-only backfill plan for the missing preproduction stages")
+    parser.add_argument("--advance", action="store_true", help="run the current stage's gate commands (writes nothing to the ledger)")
     parser.add_argument("--json", action="store_true", dest="as_json")
     args = parser.parse_args(argv)
 
@@ -754,12 +962,28 @@ def main(argv: list[str] | None = None) -> int:
     if args.project is not None and not args.project.is_dir():
         print(json.dumps({"error": f"project directory not found: {args.project}"}), file=sys.stderr)
         return 2
+    if (args.plan or args.advance) and args.project is None:
+        print(json.dumps({"error": "--plan/--advance require --project"}), file=sys.stderr)
+        return 2
+    project = args.project.resolve() if args.project else None
+
+    if args.plan:
+        plan = build_plan(project=project, goal=args.goal, endpoint=args.endpoint, genre=args.genre)
+        print(json.dumps(plan, ensure_ascii=False, indent=2) if args.as_json else
+              f"current={plan['current']} pre_complete={plan['pre_complete']} steps={[s['stage'] for s in plan['plan']]}")
+        return 0
+    if args.advance:
+        result = advance(project=project, goal=args.goal, endpoint=args.endpoint, genre=args.genre)
+        print(json.dumps(result, ensure_ascii=False, indent=2) if args.as_json else
+              f"stage={result['stage']} action={result['action']} passed={result.get('all_passed')}")
+        return 0
 
     payload = build_bridge_payload(
-        project=args.project.resolve() if args.project else None,
+        project=project,
         stage=args.stage,
         goal=args.goal,
         genre=args.genre,
+        endpoint=args.endpoint,
     )
     if args.as_json:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
@@ -773,6 +997,10 @@ def main(argv: list[str] | None = None) -> int:
         print("Run commands:")
         for cmd in payload["mandatory_commands"]:
             print(f"  - {cmd}")
+    if args.strict and payload["strict_findings"]:
+        for finding in payload["strict_findings"]:
+            print(f"STRICT: {finding}", file=sys.stderr)
+        return EXIT_STRICT
     return 0
 
 

@@ -6,6 +6,8 @@
 
 입력 핀 / reviewer_mode / demand / 판정 / 회차
 
+기계 판독 줄(각각 한 줄, `이름: 값`): `verdict: PASS` 또는 `REVISE` 또는 `RETHINK`(하나만 기입) · `round: 1` · `reviewer_mode: inline` 또는 `subagent` · 선택 `residual_risk: …` · 선택 `blocking_exception: …`(권리·안전). 판정 줄이 없거나 `PASS | REVISE`처럼 미기입이면 게이트는 통과하지 않는다([DES-36 §5](../../docs/design/36-preproduction-completeness-contract.md)).
+
 ## 레인 A
 
 관찰 근거와 표본 수 / 비교 불가 이유

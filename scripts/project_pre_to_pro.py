@@ -17,6 +17,7 @@ sys.path[:0] = [
     str(ROOT / "video-production-skills"),
 ]
 
+from cp2 import stage_gate  # noqa: E402
 from cp2.ids import parse_ref  # noqa: E402
 from cp2.ledger import Ledger, artifact_key  # noqa: E402
 from index_lint import is_none, lint_project  # noqa: E402
@@ -165,6 +166,25 @@ def project_pre_to_pro(
                 }
             ],
         }
+
+    if stage_gate.lock_enabled():
+        # DES-36 B4: production input is only created for a complete, registered preproduction.
+        verdict = stage_gate.evaluate(root)
+        if not verdict["pre_complete"]:
+            return 2, {
+                "ok": False,
+                "blockers": [{
+                    "code": "pre_incomplete",
+                    "message": "preproduction is not complete; production entry refused (DES-36 B4)",
+                    "current": verdict["current"],
+                    "entry_blockers": verdict["entry_blockers"],
+                    "missing": verdict["stages"][verdict["current"]]["missing"] + verdict["stages"][verdict["current"]]["problems"]
+                    if verdict["current"] else [],
+                    "next_action": "python3 scripts/stage_bridge.py --project <ROOT> --plan --json",
+                }],
+            }
+    else:
+        print("warning: stage lock disabled (CP2_STAGE_LOCK=off)", file=sys.stderr)
 
     findings = lint_project(root, stage)
     if findings:

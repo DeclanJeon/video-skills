@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import stage_bridge  # noqa: E402
+import pre_fixtures as fx  # noqa: E402
 
 
 def test_stage_s0_without_project() -> None:
@@ -24,29 +25,12 @@ def test_stage_s0_without_project() -> None:
 
 
 def test_canonical_dirs_and_failed_qar_block_advancement(tmp_path: Path) -> None:
-    brief = tmp_path / "00_brief"
-    brief.mkdir()
-    (brief / "index.json").write_text(json.dumps({"genre": "drama", "ready": True}), encoding="utf-8")
-    (tmp_path / "01_story").mkdir()
-    (tmp_path / "01_story/SCR.md").write_text("# SCR\n", encoding="utf-8")
-    (tmp_path / "02_bible").mkdir()
-    (tmp_path / "02_bible/CHR-01.md").write_text("# CHR\n", encoding="utf-8")
-    (tmp_path / "03_conti").mkdir()
-    (tmp_path / "03_conti/CNT.md").write_text("# CNT\n", encoding="utf-8")
-    board = tmp_path / "04_board"
-    board.mkdir()
-    (board / "index-header.json").write_text(
-        json.dumps({"audio_path": "native", "production_tier": "studio_full"}),
-        encoding="utf-8",
-    )
-    with (board / "index.csv").open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=["cut", "t_start", "t_end", "dialogue", "speakers_onscreen", "speakers_offscreen"])
-        writer.writeheader()
-        writer.writerow({"cut": "S01-C01", "t_start": "0", "t_end": "3", "dialogue": "D001", "speakers_onscreen": "CHR-01@v1", "speakers_offscreen": "none"})
+    # DES-36: stages are judged by the lowest unsatisfied gate, so the fixture must be a complete P0-P4 project.
+    fx.build(tmp_path, "P4")
+    (tmp_path / "00_brief/index.json").write_text(json.dumps({"genre": "drama", "ready": True}), encoding="utf-8")
 
     # Failed QAR-2 must keep detected_stage at QA2 instead of advancing to P5
     qa_dir = tmp_path / "qa"
-    qa_dir.mkdir()
     (qa_dir / "QAR-2.md").write_text("# QAR-2\nverdict: REVISE\n", encoding="utf-8")
 
     payload = stage_bridge.build_bridge_payload(project=tmp_path, stage="auto", goal="final", genre=None)
@@ -61,21 +45,17 @@ def test_canonical_dirs_and_failed_qar_block_advancement(tmp_path: Path) -> None
 
 
 def test_detects_drama_and_voice_lock_warning(tmp_path: Path) -> None:
-    brief = tmp_path / "00_brief"
-    brief.mkdir()
-    (brief / "index.json").write_text(json.dumps({"genre": "drama"}), encoding="utf-8")
-
+    fx.build(tmp_path, "P4", skip=("QA2",))
+    (tmp_path / "00_brief/index.json").write_text(json.dumps({"genre": "drama", "ready": True}), encoding="utf-8")
     prompt_dir = tmp_path / "06_prompt"
     prompt_dir.mkdir()
     (prompt_dir / "model-facts.json").write_text(
         json.dumps({"facts": {"voice_reference": {"value": {"custom_audio_clone": False}}}}),
         encoding="utf-8",
     )
-
     board = tmp_path / "04_board"
-    board.mkdir()
     (board / "index-header.json").write_text(
-        json.dumps({"audio_path": "native", "model_facts_ref": "06_prompt/model-facts.json", "production_tier": "studio_full"}),
+        json.dumps({"runtime_s": 6.0, "audio_path": "native", "model_facts_ref": "06_prompt/model-facts.json", "production_tier": "studio_full"}),
         encoding="utf-8",
     )
     with (board / "index.csv").open("w", newline="", encoding="utf-8") as handle:

@@ -69,3 +69,10 @@ def configurations(state, capability):
 @pytest.fixture
 def authority(tmp_path, seed, capability):
     return Authority(id="AP-1", configurations=configurations(seed,capability), clips=tuple(c.id for c in seed.batch.clips), allowed_hashes=tuple(p.sha256 for c in seed.batch.clips for p in (c.prompt, *c.assets)), account="fixture-account", model="fixture-model", transport="offline-receipt", mode="unlimited", max_attempts=2, max_active=2, upload=True, generation=True, evidence=pin(tmp_path, "authority.txt", "offline test authorization only"))
+
+
+@pytest.fixture(autouse=True)
+def _stage_lock_off(monkeypatch):
+    """DES-36 stage locks are covered in qa/; production fixtures register assets out of stage order."""
+    monkeypatch.setenv("CP2_STAGE_LOCK", "off")
+    monkeypatch.setenv("CP2_CREDIT_GATE", "off")      # DES-36 §8.3 is covered in qa/test_credit_gate.py

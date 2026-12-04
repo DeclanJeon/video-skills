@@ -6,6 +6,14 @@ description: "Use when video preproduction, production, postproduction, still-on
 
 요구사항을 읽고 요청한 종료점까지 실제 단계 지침·검사·도구로 이어 진행하는 공용 진입점이다. 이 디렉터리의 현재 부서 스킬과 실행 계약이 정본이다. 전역 등록본에 별도 복사한 절차나 과거 QA 기록의 패키지 상태로 현재 단계를 판단하지 않는다.
 
+## 프리 완결 게이트 (DES-36) — 5줄 체크리스트
+
+1. **프로덕션은 프리프로덕션이 전부 끝나야 시작한다.** 판정은 `video-preproduction-skills/scripts/cp2/stage_gate.py`(가장 낮은 미충족 게이트)가 하며, 파일이 일부만 있어도 앞 단계가 비면 그 단계가 현재 단계다([설계](video-preproduction-skills/docs/design/36-preproduction-completeness-contract.md)).
+2. 부족하면 `python3 scripts/stage_bridge.py --project <ROOT> --plan --json`(읽기 전용)으로 보충 계획을 받아, 요청 범위가 종합이면 **빠진 단계를 순서대로 보충**한다. 유효한 산출물은 재사용하고, 단계마다 "계속할까요?"는 묻지 않는다. 멈추는 경우는 소재 부재·권리/안전 차단·유료 승인뿐이다.
+3. 단계 완료는 산출물 + 원장 등록 + QAR 판정(`pass`/`pass_with_residual`)이다. 명령 성공(`--advance`)이나 파일 존재만으로 통과시키지 않는다.
+4. 등록·진입은 스크립트가 막는다: `ledger.py register`(앞 단계 미완이면 `blocked_by`로 거부), `project_pre_to_pro.py`(프리 미완결이면 `pre_incomplete`로 거부). 브릿지를 호출하지 않아도 동일하다([하네스 어댑터](references/harness-adapters.md)).
+5. 프리가 끝나면 생성 전에 `python3 scripts/credit_estimate.py report`로 **예상 크레딧을 사용자에게 알리고**, 사용자가 승인하면(`approve`, 원문 기록) 한도 없이 진행한다. 단가를 모르면 `unknown`과 사유를 알린다. 권리·게시는 별도 게이트다.
+
 ## 접수와 라우팅
 
 사용자가 "어떻게 요청해야 하나"를 물으면 [프롬프트 가이드](prompt-guides/README.md)의 결과 유형별 요청 카드를 안내한다(예시 문장은 `prompt-guides/verify.py`로 라우터와 대조된다).
@@ -45,7 +53,7 @@ AI 1인칭 숙련 POV(`O-POV-MASTERY`) 및 반-광고(`O-ANTI-AD`) 3.5~6.0초 �
 |---|---|
 | 프리프로덕션만 | [감독](video-preproduction-skills/production-director/SKILL.md), 요청한 설계/프롬프트 종료점 |
 | 이미지 포함 프리프로덕션 | 감독의 실제 기준 이미지·패널·PNG 시트·QA 계약까지. 프롬프트만으로 완료 처리하지 않음 |
-| 프로덕션만 | [총괄](video-production-skills/production-supervisor/SKILL.md), 실제 승인 입력 검증부터. 누락은 G0 차단으로 보고 |
+| 프로덕션만 | [총괄](video-production-skills/production-supervisor/SKILL.md), 실제 승인 입력 검증부터. 누락은 G0 차단으로 보고하고, `--plan`의 보충 계획과 함께 "보충 후 진행으로 범위를 넓힐까요?"를 한 번 묻는다(동의 전에는 프리를 만들지 않음) |
 | 포스트프로덕션만 / 편집·후반 수정 | [포스트 진입점](video-postproduction-skills/SKILL.md) → 후반 총괄. 실제 production Handoff와 IntakeRequest 입력 검증부터, 누락은 정확한 수령 차단으로 보고 |
 | **완성 영상 + 자막만** ("이 영상에 자막 넣어줘", "자막만 입혀줘") | [DES-34](video-preproduction-skills/docs/design/34-caption-only-entry.md) → `caption plan` → `caption render` → `caption check`(ffmpeg+libass, `whisper`는 `transcript_source: asr`일 때만) → 자막 전용 QA. 생산 Handoff·IntakeRequest를 요구하지 않고 `PostState`도 만들지 않는다. 톤 자동 선택 + `style_profile` 명시 지정(명시 우선, 62종 전부 도달) |
 | **소재 없는 유튜브 짜집기 쇼츠** ("핫한 주제로 쇼츠 만들어줘" 등) | [유튜브 짜집기 쇼츠 절차](references/remix-shorts-flucto.md) → `flucto` CLI 수집(기본 30초·사용자 타임라인 우선, 화면 내 출처 미표기) → 자막 크롭 → [자막·템플릿 3축 합성](video-postproduction-skills/caption-direction/SKILL.md) → 시각 QA |
@@ -56,7 +64,7 @@ AI 1인칭 숙련 POV(`O-POV-MASTERY`) 및 반-광고(`O-ANTI-AD`) 3.5~6.0초 �
 | 스틸 전용 영상 (영상 생성 모델 없음) | [인계 계약](references/phase-contract.md) → [포스트 연결 계약](references/postproduction-slot.md) → [포스트 진입점](video-postproduction-skills/SKILL.md) ([스틸 조립 계약](video-postproduction-skills/references/still-only-assembly.md)). `video-production` 생성 단계 건너뜀, 승인 스틸+오디오로 로컬 MP4 조립·QA까지 |
 | 프리+프로덕션 | 감독 → [인계 계약](references/phase-contract.md) → 총괄, 요청 범위 내 연속 실행 |
 | 최종 영상까지/논스톱 | 프리 → 프로 → [포스트 진입점](video-postproduction-skills/SKILL.md), [포스트 연결 계약](references/postproduction-slot.md)에 따라 현재 QA·로컬 납품까지 |
-| 기존 작업 재개/수정 | 실제 원장의 마지막 유효 판정부터, 영향받는 단계만 재검수. 승인된 현재 입력·산출물은 재사용 |
+| 기존 작업 재개/수정 | `stage_bridge.py --plan`의 진단(현재 단계·stale·orphaned)부터. 승인된 현재 입력·산출물은 재사용하고 영향받는 단계만 재검수 |
 
 종합 영상 제작이고 종료점이 따로 없으면 최종 영상 납품을 목표로 해석한다. 단, 재료 없이 "유튜브 핫한 주제/트렌드로 쇼츠 만들어줘"처럼 외부 영상 수집·짜집기 맥락이면 P1–P6 AI 생성 대신 위 **유튜브 짜집기 쇼츠** 경로를 바로 실행한다. “논스톱”만으로 텍스트 전용/프리만 같은 명시 종료점을 확장하지 않는다. 포스트만 요청한 경우 프리/프로를 처음부터 다시 수행하지 않는다. 현재 포스트가 요구하는 입력이 없으면 임의 Handoff나 승인 상태를 만들지 않고 누락 항목과 준비할 단계를 보고한다.
 

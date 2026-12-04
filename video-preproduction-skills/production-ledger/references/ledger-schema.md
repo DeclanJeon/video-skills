@@ -15,10 +15,15 @@
 
 원장 자체는 아티팩트 버전만 처리한다. 승인 상태를 만들거나 이력을 기록하지 않는다.
 
+## 등록 잠금 (DES-36 B5)
+
+`register`는 등록 대상의 단계(아티팩트 ID 접두사 표, `REF-*`는 꼬리 판별)보다 **앞선 필수 단계가 모두 충족**됐을 때만 성공한다. 앞 단계로 되돌아가는 등록(상위 산출물 새 버전), 같은 단계 재작업, `@draft`, `RUL`/`TAK`/`EDL`, 표에 없는 ID는 막지 않는다. 차단 시 종료 코드 1과 `{blocked_by, missing, next_action}` JSON을 낸다. 클래스(`Ledger.register`)에 있으므로 다른 스크립트도 우회할 수 없다. 우회는 `CP2_STAGE_LOCK=off` 또는 `enforce_stage=False`(경고 출력)뿐이며 테스트·마이그레이션 전용이다.
+
 ## 단계별 인덱스 검사
 
-`python3 scripts/index_lint.py --project ROOT --stage bible|board|sheet|prompt --json`은 읽기 전용이다.
+`python3 scripts/index_lint.py --project ROOT --stage script|dnt|bible|board|sheet|prompt --json`은 읽기 전용이다.
 
+- `script`·`dnt`: SYN 로그라인, PLT 비트→SCR 씬 배정, SCR `- Dnnn:`(또는 무대사 표기), DNT 씬별 5항목을 검사한다(`cp2/stage_gate.py`).
 - `bible`: 보드 생성 전에는 감독이 각본에서 추출한 대상 목록을 `bible-inventory.json`에 넣는다. 예: `{"screenplay":"SCR@v1","entries":[{"entity":"첫 씬의 화자","kind":"CHR","ref":"CHR-01@v1"}]}`. 미배정 대상은 `ref:null`로 포함한다. 검사는 선언된 항목만 검증하며 자연어 각본에서 누락 대상을 자동 추출하지 않는다.
 - `board` 이후: `04_board/index-header.json`(`audio_path` 3종·선택 `hybrid_strategy`·선택 `model_facts_ref`)과 `04_board/index.csv`(원컷 ID `Snn-Cnn` 유지, 선택 열 `voice_ref`)를 읽는다(`IX08`–`IX11` 포함; GEN 분할은 사이드카 `split_from`에 기록). 컷의 참조는 모두 버전 핀이 있어야 한다. 로케이터는 정확히 같은 이름의 Markdown 헤딩 또는 명시적 HTML ID를 쓴다. 이미지 셀을 참조할 때는 동일한 셀 ID를 선언한 Markdown 시트 명세를 원장에 등록하고 실제 이미지 위치를 명세에 연결한다. 픽셀 자체는 이 검사의 범위가 아니다.
 - 각본의 대사 정본은 `- D001: 발화 원문` 줄이다. 컷은 `dialogue_text` 열에 `{"D001":"발화 원문"}`처럼 실제 인용을 남긴다. 단순 발화 ID만으로 원문 일치를 확인할 수 없다.

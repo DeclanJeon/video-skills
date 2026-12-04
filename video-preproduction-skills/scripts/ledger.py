@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from cp2.ledger import Ledger
+from cp2.ledger import Ledger, StageLockError
 
 
 def main() -> int:
@@ -28,6 +28,9 @@ def main() -> int:
             result = {'stale': book.mark_stale(args.ref)}
         else:
             result = {'status': book.status(args.artifact)}
+    except StageLockError as error:
+        print(json.dumps(error.blocker, ensure_ascii=False))
+        return 1
     except (OSError, ValueError, TypeError) as error:
         parser.error(str(error))
     print(json.dumps(result, ensure_ascii=False))

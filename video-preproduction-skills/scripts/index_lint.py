@@ -13,7 +13,7 @@ from cp2.ledger import Ledger, artifact_key
 from cp2.model_facts import audio_gate
 from timeline_check import DIALOGUE, LCUT
 
-STAGES = ('bible', 'board', 'sheet', 'prompt')
+STAGES = ('script', 'dnt', 'bible', 'board', 'sheet', 'prompt')
 AUDIO_PATHS = ('native', 'separate', 'hybrid')
 HYBRID_STRATEGIES = ('sfx_native', 'cut_level')
 DELIVERY_ASPECTS = ('r9_16', 'r16_9')
@@ -83,6 +83,10 @@ def check_join_contract(rows: list[dict], add) -> None:
 
 
 def lint_project(project: Path, stage: str) -> list[dict]:
+    if stage in ('script', 'dnt'):  # DES-36 §6.2: content checks live in cp2.stage_gate
+        from cp2 import stage_gate
+        root = Path(project).resolve(strict=True)
+        return stage_gate.check_script(root) if stage == 'script' else stage_gate.check_dnt(root)
     book = Ledger.load(project)
     root = book.root / '04_board'
     result = []

@@ -1,0 +1,174 @@
+"""Estimated-credit notice and user approval before paid generation (DES-36 §8.3).
+
+No caps, no expiry, no retry limits: the user is told the estimate (or that it is unknown and why)
+and approves once. The approval is a ledger RUL record bound to the sha256 of the report file.
+Nothing here spends credits or calls a provider.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import csv
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+from typing import Any
+
+REPORT_NAME = "credit-estimate-v1.json"
+GATES = ("AP-VID", "AP-IMG", "AP-AUD")
+DEVIATION_NOTICE_RATIO = 0.25
+
+
+def gate_enabled() -> bool:
+    return os.environ.get("CP2_CREDIT_GATE", "on").strip().lower() != "off"
+
+
+def _sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _json(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _facts_price(project: Path, header: dict) -> tuple[float | None, str | None, str | None]:
+    ref = header.get("model_facts_ref")
+    if not isinstance(ref, str):
+        return None, None, None
+    facts = _json(project / ref)
+    pricing = ((facts or {}).get("facts") or {}).get("pricing") if isinstance(facts, dict) else None
+    value = pricing.get("value") if isinstance(pricing, dict) else None
+    if isinstance(value, dict) and isinstance(value.get("credits_per_clip"), (int, float)):
+        return float(value["credits_per_clip"]), f"model-facts:{ref}", value.get("unit")
+    return None, None, None
+
+
+def build_report(project: Path | str, *, gate: str = "AP-VID", model: str | None = None,
+                 credits_per_clip: float | None = None, price_source: str | None = None, unit: str | None = None,
+                 balance: float | None = None, balance_source: str | None = None, free_path: str | None = None) -> dict:
+    if gate not in GATES:
+        raise ValueError(f"gate must be one of {GATES}")
+    if free_path and gate != "AP-IMG":
+        raise ValueError("a free path (no approval) is only valid for AP-IMG; AP-VID and AP-AUD always need the notice and approval")
+    project = Path(project).resolve(strict=True)
+    header = _json(project / "04_board/index-header.json") or {}
+    try:
+        with (project / "04_board/index.csv").open(newline="", encoding="utf-8-sig") as handle:
+            cuts = len(list(csv.DictReader(handle)))
+    except OSError:
+        cuts = 0
+    gens = len(list((project / "06_prompt").rglob("VPR*.md"))) if (project / "06_prompt").is_dir() else 0
+    count = gens or cuts
+    if model is None:
+        ref = header.get("model_facts_ref")
+        model = header.get("model") or (Path(ref).stem if isinstance(ref, str) else None)
+    price, source, fact_unit = (credits_per_clip, price_source or "user-supplied", None) if credits_per_clip is not None else _facts_price(project, header)
+    unit_name = unit or fact_unit or "credits"
+    report: dict[str, Any] = {
+        "schema": "credit-estimate-v1",
+        "gate": gate,
+        "model": model,
+        "unit": unit_name,
+        "targets": {"gen_count": gens, "cut_count": cuts, "billed_clip_count": count},
+        "per_clip": {"value": price, "source": source},
+        "retry": {"extra_per_attempt": price, "attempts_assumed": None,
+                  "note": "retries are not assumed; each retry adds one per-clip amount"},
+        "balance": {"value": balance, "source": balance_source} if balance is not None else None,
+        "free_path": free_path,
+    }
+    if free_path:
+        report["estimate"] = {"status": "not_applicable", "value": 0, "reason": f"free path: {free_path}"}
+    elif price is None or count == 0:
+        report["estimate"] = {
+            "status": "unknown", "value": None,
+            "reason": "no unit price from model-facts or the user" if price is None else "no clips to bill yet",
+            "how_to_check": "query the provider tool for per-model credit cost and balance, or read the provider dashboard, then pass --credits-per-clip/--price-source",
+        }
+    else:
+        report["estimate"] = {"status": "known", "value": round(price * count, 4), "basis": f"{count} clips x {price} {unit_name}"}
+    return report
+
+
+def write_report(project: Path | str, report: dict, out_name: str = REPORT_NAME) -> Path:
+    project = Path(project).resolve(strict=True)
+    out = (project / out_name).resolve()
+    if not out.is_relative_to(project):
+        raise ValueError("report must stay inside the project")
+    out.write_text(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return out
+
+
+def _next_rul(artifacts: dict) -> int:
+    nums = [int(m.group(1)) for k in artifacts if (m := re.fullmatch(r"RUL-(\d{2})", k))]
+    return (max(nums) + 1) if nums else 1
+
+
+def approve(project: Path | str, statement: str, *, gate: str = "AP-VID", report_name: str = REPORT_NAME) -> dict:
+    """Record the user's approval (verbatim statement) as a ledger RUL bound to the report hash."""
+    from cp2.ledger import Ledger  # noqa: PLC0415
+
+    project = Path(project).resolve(strict=True)
+    if not statement.strip():
+        raise ValueError("the user's approval statement (verbatim) is required")
+    report_path = project / report_name
+    report = _json(report_path)
+    if not isinstance(report, dict) or report.get("gate") != gate:
+        raise ValueError(f"no {gate} credit report at {report_name}; run `report` first")
+    book = Ledger.load(project)
+    number = _next_rul(book.artifacts)
+    rul_id = f"RUL-{number:02d}"
+    rul_path = project / "00_brief" / f"{rul_id}.md"
+    rul_path.parent.mkdir(parents=True, exist_ok=True)
+    rul_path.write_text(
+        f"# {rul_id} — credit approval ({gate})\n\n"
+        f"gate: {gate}\n"
+        f"credit_report: {report_name}\n"
+        f"credit_report_sha256: {_sha(report_path)}\n"
+        f"estimate_status: {report['estimate']['status']}\n"
+        f"approved_statement: {statement.strip()}\n"
+        f"approved_at: {datetime.now(timezone.utc).isoformat(timespec='seconds')}\n"
+        f"approved_by: user\n",
+        encoding="utf-8",
+    )
+    book.register(rul_id, rul_path.relative_to(project), 1, [])
+    return {"ok": True, "rul": rul_id, "path": rul_path.relative_to(project).as_posix(), "report_sha256": _sha(report_path)}
+
+
+def check(project: Path | str, *, gate: str = "AP-VID", report_name: str = REPORT_NAME) -> dict:
+    """ok=True only with a report for this gate and a user approval bound to the report's current hash."""
+    project = Path(project).resolve()
+    report_path = project / report_name
+    report = _json(report_path)
+    if not isinstance(report, dict) or report.get("gate") != gate:
+        return {"ok": False, "reason": f"no {gate} credit report: run credit_estimate.py report first"}
+    if report.get("free_path"):
+        return {"ok": True, "reason": f"free path recorded: {report['free_path']}"}
+    ledger = _json(project / "ledger.json") or {}
+    digest = _sha(report_path)
+    for art, versions in sorted((ledger.get("artifacts") or {}).items(), reverse=True):
+        if not art.startswith("RUL-") or not versions or versions[-1].get("status") != "current":
+            continue
+        text = (project / versions[-1]["path"]).read_text(encoding="utf-8", errors="replace") if (project / versions[-1]["path"]).is_file() else ""
+        if re.search(rf"^gate:\s*{re.escape(gate)}\s*$", text, re.M) and re.search(rf"^credit_report_sha256:\s*{digest}\s*$", text, re.M) \
+                and re.search(r"^approved_by:\s*\S", text, re.M) and re.search(r"^approved_statement:\s*\S", text, re.M):
+            return {"ok": True, "rul": art, "report_sha256": digest}
+    return {"ok": False, "reason": f"no user approval bound to the current {gate} report (report hash {digest[:12]}); present the estimate and ask the user"}
+
+
+def actual(project: Path | str, spent: float, *, gate: str = "AP-VID", report_name: str = REPORT_NAME) -> dict:
+    """Report accumulated real spending next to the estimate. Never blocks anything."""
+    report = _json(Path(project).resolve() / report_name) or {}
+    est = (report.get("estimate") or {})
+    out: dict[str, Any] = {"ok": True, "spent": spent, "estimate": est.get("value"), "unit": report.get("unit"), "halted": False}
+    if isinstance(est.get("value"), (int, float)) and est["value"]:
+        ratio = (spent - est["value"]) / est["value"]
+        out["deviation_ratio"] = round(ratio, 4)
+        if abs(ratio) > DEVIATION_NOTICE_RATIO:
+            out["notice"] = f"actual spending differs from the estimate by {ratio:+.0%}; reported only, work continues"
+    else:
+        out["notice"] = "no numeric estimate was available at approval time; reporting spending only"
+    return out

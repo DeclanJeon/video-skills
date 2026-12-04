@@ -4,9 +4,19 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import sys
 from tempfile import NamedTemporaryFile
 
+from cp2 import stage_gate
 from cp2.ids import parse_ref
+
+
+class StageLockError(ValueError):
+    """Registration refused because an earlier preproduction stage is incomplete (DES-36 B5)."""
+
+    def __init__(self, blocker: dict, artifact_id: str):
+        self.blocker = {**blocker, "artifact": artifact_id}
+        super().__init__(f"stage lock: {artifact_id} blocked by {blocker['blocked_by']}: {blocker['next_action']}")
 
 
 def artifact_key(ref: str) -> str:
@@ -60,7 +70,8 @@ class Ledger:
         return next((v for v in self.artifacts.get(artifact_key(value), [])
                      if v['version'] == pin.version), None)
 
-    def register(self, artifact_id: str, path: Path | str, version: int, consumes: list[str]) -> None:
+    def register(self, artifact_id: str, path: Path | str, version: int, consumes: list[str],
+                 *, enforce_stage: bool | None = None) -> None:
         parse_ref(artifact_id)
         if artifact_id != artifact_key(artifact_id) or type(version) is not int or version < 1:
             raise ValueError('registration needs a bare artifact ID and a positive version')
@@ -75,6 +86,17 @@ class Ledger:
         relative = file.relative_to(self.root)
         if file == self.root / 'ledger.json':
             raise ValueError('ledger cannot register itself')
+        if enforce_stage is None:
+            enforce_stage = stage_gate.lock_enabled()
+            if not enforce_stage and not getattr(Ledger, '_warned_env_off', False):
+                Ledger._warned_env_off = True
+                print('warning: stage lock disabled (CP2_STAGE_LOCK=off)', file=sys.stderr)
+        elif not enforce_stage:
+            print('warning: stage lock disabled (enforce_stage=False)', file=sys.stderr)
+        if enforce_stage:
+            blocker = stage_gate.check_registration(self.root, artifact_id)
+            if blocker:
+                raise StageLockError(blocker, artifact_id)
         updated = deepcopy(self.artifacts)
         history = updated.setdefault(artifact_id, [])
         if history:

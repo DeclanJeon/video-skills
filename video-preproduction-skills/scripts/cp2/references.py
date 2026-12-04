@@ -15,6 +15,11 @@ ROLES = (
     'motion_ref',
     'prop_state',
     'style_ref',
+    # DES-37 reference plan: materials that previously had no role of their own
+    'costume_ref',
+    'set_ref',
+    'env_ref',
+    'audio_ambience_ref',
 )
 ATTRIBUTES = (
     'identity',

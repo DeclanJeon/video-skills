@@ -1,4 +1,6 @@
 import subprocess
+import sys
+from pathlib import Path
 import pytest
 from narration_pipeline import trim, parse, meta, plan_gaps, cast_cmd, assemble, qa, silences, GAP
 
@@ -61,7 +63,7 @@ def test_qa_flags_wrong_gap(tmp_path):
 
 def test_render_requires_explicit_spend_approval(tmp_path):
     s = tmp_path / 's.txt'; s.write_text(SCRIPT)
-    r = subprocess.run(['python3', 'scripts/narration_pipeline.py', 'render', str(s)], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, str(Path(__file__).resolve().parents[1] / 'scripts' / 'narration_pipeline.py'), 'render', str(s)], capture_output=True, text=True)
     assert r.returncode != 0 and 'approve-spend' in (r.stdout + r.stderr)
 
 

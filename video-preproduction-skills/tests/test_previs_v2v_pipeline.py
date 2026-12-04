@@ -195,3 +195,14 @@ def test_shot_id_may_differ_from_cut_id(project):
     assert run(project, "plate", fake, shot_id="SH01")["status"] == "ok"
     assert (cut_dir(project) / "plate_SH01.mp4").exists()
     assert pipeline.main(["--project", str(project), "--cut", "NOPE", "--stage", "plate", "--shot-id", "SH01"]) == 1
+
+
+def test_failed_submission_records_error_summary(project):
+    drift = {"status": "fail", "error": {"title": "Flow UI selector drift", "detail": "control did not respond"}}
+    fake = Fake((drift, drift))
+    run(project, "plate", fake)
+    r = run(project, "v2v", fake)
+    rec = json.loads((cut_dir(project) / "v2v_result.json").read_text())
+    assert r["status"] == "FAIL" and rec["attempts"] == 2
+    assert rec["error"]["title"] == "Flow UI selector drift" and "did not respond" in rec["error"]["detail"]
+    assert "Flow UI selector drift" in r["message"]

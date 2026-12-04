@@ -129,11 +129,14 @@ def _stage_v2v(ctx):
         "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(), "refs": [],
         "max_credits": ctx["max_credits"], "credits_before": before,
         "credits_after": _credits(run) if res.status == "ok" else None, "attempts": res.attempts,
-        "status": res.status, "blocked": res.blocked}), encoding="utf-8")
+        "status": res.status, "blocked": res.blocked,
+        "error": {k: str(v)[:300] for k, v in (res.result.get("error") or {}).items() if k in ("title", "detail", "type")}}),
+        encoding="utf-8")
     if res.status == "BLOCKED":
         return _result("v2v", "BLOCKED", f"gflow blocked: {res.blocked}", blocked=res.blocked)
     if res.status != "ok" or not out_file.exists():
-        return _result("v2v", "FAIL", "gflow submission failed")
+        err = (res.result.get("error") or {})
+        return _result("v2v", "FAIL", f"gflow submission failed: {err.get('title') or err.get('type') or 'unknown'}")
     return _result("v2v", "ok")
 
 

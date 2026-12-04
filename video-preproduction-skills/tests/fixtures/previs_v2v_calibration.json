@@ -1,0 +1,586 @@
+{
+ "measured": "2026-12-04",
+ "thresholds": {
+  "CORR_MIN": 0.98,
+  "RANGE_DEV_MAX": 0.25,
+  "INLIER_MIN": 0.6
+ },
+ "cases": [
+  {
+   "case": "dolly",
+   "parallax": false,
+   "expected": "auto_pass",
+   "note": "visual PASS; zoom move",
+   "metrics": {
+    "logscale": {
+     "plate_total": 0.8532657469714308,
+     "v2v_total": 0.9785276620552501,
+     "corr": 0.9995218410547849,
+     "rmse_over_range": 0.07703008398311804
+    },
+    "rot": {
+     "plate_total": -0.02580965205674251,
+     "v2v_total": 0.0181051221139238,
+     "corr": -0.9154398318381191,
+     "rmse_over_range": 0.6429469981960009
+    },
+    "tx": {
+     "plate_total": -273.63519182919356,
+     "v2v_total": -303.65702573804015,
+     "corr": 0.9994974108079198,
+     "rmse_over_range": 0.06272660314330508
+    },
+    "ty": {
+     "plate_total": -146.3606268908624,
+     "v2v_total": -180.55393150084316,
+     "corr": 0.9986536344832644,
+     "rmse_over_range": 0.10910490765429877
+    },
+    "inlier_mean": {
+     "plate": 0.7982775050547315,
+     "v2v": 0.8404011537846304
+    }
+   }
+  },
+  {
+   "case": "pan",
+   "parallax": false,
+   "expected": "auto_pass",
+   "note": "visual PASS; pan",
+   "metrics": {
+    "logscale": {
+     "plate_total": -0.05515174126555188,
+     "v2v_total": -0.04741002245268961,
+     "corr": 0.09143184579864377,
+     "rmse_over_range": 0.7387673451054817
+    },
+    "rot": {
+     "plate_total": 0.057025858651720863,
+     "v2v_total": 0.07535206375353658,
+     "corr": 0.9892314125875149,
+     "rmse_over_range": 0.26889272944381765
+    },
+    "tx": {
+     "plate_total": 632.9936468138873,
+     "v2v_total": 612.8034970985135,
+     "corr": 0.9995132862656185,
+     "rmse_over_range": 0.02300719148773835
+    },
+    "ty": {
+     "plate_total": -6.342535166575512,
+     "v2v_total": -14.532043872717967,
+     "corr": -0.214892792328671,
+     "rmse_over_range": 1.1073136337401615
+    },
+    "inlier_mean": {
+     "plate": 0.9119671142877792,
+     "v2v": 0.9293528389609236
+    }
+   }
+  },
+  {
+   "case": "smoke_dolly",
+   "parallax": false,
+   "expected": "auto_pass",
+   "note": "visual PASS; pipeline smoke",
+   "metrics": {
+    "logscale": {
+     "plate_total": 0.4113833254968013,
+     "v2v_total": 0.36196337895412045,
+     "corr": 0.9993232158744263,
+     "rmse_over_range": 0.07729458756783057
+    },
+    "rot": {
+     "plate_total": 0.00836874163238389,
+     "v2v_total": -0.0021827655949758756,
+     "corr": -0.6574145226170991,
+     "rmse_over_range": 0.6313626198174168
+    },
+    "tx": {
+     "plate_total": -128.76944326622052,
+     "v2v_total": -115.6313847155091,
+     "corr": 0.9990257895760936,
+     "rmse_over_range": 0.0707782190787835
+    },
+    "ty": {
+     "plate_total": -78.90608860231299,
+     "v2v_total": -55.462094572495374,
+     "corr": 0.999539039639118,
+     "rmse_over_range": 0.16836496456019312
+    },
+    "inlier_mean": {
+     "plate": 0.9337376051200621,
+     "v2v": 0.9632427574558861
+    }
+   }
+  },
+  {
+   "case": "orbit_parallax",
+   "parallax": false,
+   "expected": "auto_na",
+   "note": "visual PASS; inlier ratio < 0.6 voids the metric",
+   "metrics": {
+    "logscale": {
+     "plate_total": -0.5777386943132006,
+     "v2v_total": -0.42245515319349436,
+     "corr": 0.9223176317621676,
+     "rmse_over_range": 0.1588354875502113
+    },
+    "rot": {
+     "plate_total": 0.00212165206492113,
+     "v2v_total": 0.3892334225568181,
+     "corr": 0.7919298169445017,
+     "rmse_over_range": 3.7409957006923213
+    },
+    "tx": {
+     "plate_total": 242.41846864155758,
+     "v2v_total": 146.2911720030379,
+     "corr": 0.9734136889081315,
+     "rmse_over_range": 0.13659333629302772
+    },
+    "ty": {
+     "plate_total": 69.15989662966868,
+     "v2v_total": -40.32397281944747,
+     "corr": -0.7712761811995896,
+     "rmse_over_range": 0.6582712911235824
+    },
+    "inlier_mean": {
+     "plate": 0.5542613330556869,
+     "v2v": 0.4829200337812838
+    }
+   }
+  },
+  {
+   "case": "gesture_subject_motion",
+   "parallax": false,
+   "expected": "REVIEW",
+   "note": "camera ok but large subject motion/facing flipped; safe REVIEW",
+   "metrics": {
+    "logscale": {
+     "plate_total": 0.7523070785392975,
+     "v2v_total": 0.6029448800138758,
+     "corr": 0.993492285359279,
+     "rmse_over_range": 0.14173730177439567
+    },
+    "rot": {
+     "plate_total": -0.0211848231776342,
+     "v2v_total": 0.09474100340963565,
+     "corr": -0.9694183625847561,
+     "rmse_over_range": 3.3338048334744985
+    },
+    "tx": {
+     "plate_total": -245.06893346697828,
+     "v2v_total": -155.2079831432932,
+     "corr": 0.9557530345759027,
+     "rmse_over_range": 0.268471563153506
+    },
+    "ty": {
+     "plate_total": -136.3349226105803,
+     "v2v_total": -140.81226813792347,
+     "corr": 0.9918388182340174,
+     "rmse_over_range": 0.07171904681379347
+    },
+    "inlier_mean": {
+     "plate": 0.8627289488662827,
+     "v2v": 0.7310704726332653
+    }
+   }
+  },
+  {
+   "case": "walk_tracking_unflagged",
+   "parallax": false,
+   "expected": "REVIEW",
+   "note": "visual PASS but tracking shot: metric invalid -> false alarm (documented)",
+   "metrics": {
+    "logscale": {
+     "plate_total": 0.009641268632270184,
+     "v2v_total": 0.18572899560924352,
+     "corr": 0.43586627367041286,
+     "rmse_over_range": 1.124973818685358
+    },
+    "rot": {
+     "plate_total": 0.01094278900808851,
+     "v2v_total": 0.6303613293153014,
+     "corr": -0.2870675840254043,
+     "rmse_over_range": 6.49460294912987
+    },
+    "tx": {
+     "plate_total": -1.0196075668844289,
+     "v2v_total": -7.5699262447876565,
+     "corr": 0.707282002460565,
+     "rmse_over_range": 0.5024339599357032
+    },
+    "ty": {
+     "plate_total": -17.543558768566218,
+     "v2v_total": -224.29721699577388,
+     "corr": 0.31447540676148367,
+     "rmse_over_range": 4.126868375381515
+    },
+    "inlier_mean": {
+     "plate": 0.7382219700765491,
+     "v2v": 0.4770152104779426
+    }
+   }
+  },
+  {
+   "case": "walk_tracking_flagged",
+   "parallax": true,
+   "expected": "auto_na",
+   "note": "same shot declared parallax/tracking",
+   "metrics": {
+    "logscale": {
+     "plate_total": 0.009641268632270184,
+     "v2v_total": 0.18572899560924352,
+     "corr": 0.43586627367041286,
+     "rmse_over_range": 1.124973818685358
+    },
+    "rot": {
+     "plate_total": 0.01094278900808851,
+     "v2v_total": 0.6303613293153014,
+     "corr": -0.2870675840254043,
+     "rmse_over_range": 6.49460294912987
+    },
+    "tx": {
+     "plate_total": -1.0196075668844289,
+     "v2v_total": -7.5699262447876565,
+     "corr": 0.707282002460565,
+     "rmse_over_range": 0.5024339599357032
+    },
+    "ty": {
+     "plate_total": -17.543558768566218,
+     "v2v_total": -224.29721699577388,
+     "corr": 0.31447540676148367,
+     "rmse_over_range": 4.126868375381515
+    },
+    "inlier_mean": {
+     "plate": 0.7382219700765491,
+     "v2v": 0.4770152104779426
+    }
+   }
+  },
+  {
+   "case": "mq_walk_flagged",
+   "parallax": true,
+   "expected": "auto_na",
+   "note": "visual PASS; declared tracking",
+   "metrics": {
+    "logscale": {
+     "plate_total": 0.03514764149105549,
+     "v2v_total": -0.039542147614944255,
+     "corr": -0.450148757870504,
+     "rmse_over_range": 1.610725296032576
+    },
+    "rot": {
+     "plate_total": 0.027775923526658787,
+     "v2v_total": 0.4971540483381492,
+     "corr": 0.18162499616197103,
+     "rmse_over_range": 3.0347086647061743
+    },
+    "tx": {
+     "plate_total": -7.060127697253668,
+     "v2v_total": 57.365223433302816,
+     "corr": -0.5086331715918954,
+     "rmse_over_range": 2.879830728785335
+    },
+    "ty": {
+     "plate_total": -12.137811814226467,
+     "v2v_total": -152.84337368458705,
+     "corr": 0.3296937531964376,
+     "rmse_over_range": 2.6153943698675204
+    },
+    "inlier_mean": {
+     "plate": 0.8149715067762513,
+     "v2v": 0.4808620981523482
+    }
+   }
+  },
+  {
+   "case": "mismatch_dolly_vs_pan",
+   "parallax": false,
+   "expected": "REVIEW",
+   "note": "negative control: different camera move",
+   "metrics": {
+    "logscale": {
+     "plate_total": 0.8532657469714308,
+     "v2v_total": -0.04741002245268961,
+     "corr": -0.8443997812714723,
+     "rmse_over_range": 0.555127755193205
+    },
+    "rot": {
+     "plate_total": -0.02580965205674251,
+     "v2v_total": 0.07535206375353658,
+     "corr": -0.8151049846487256,
+     "rmse_over_range": 1.9410594726222454
+    },
+    "tx": {
+     "plate_total": -273.63519182919356,
+     "v2v_total": 612.8034970985135,
+     "corr": -0.9940701576842491,
+     "rmse_over_range": 1.8758905755885285
+    },
+    "ty": {
+     "plate_total": -146.3606268908624,
+     "v2v_total": -14.532043872717967,
+     "corr": 0.6914535723225133,
+     "rmse_over_range": 0.4664757669444505
+    },
+    "inlier_mean": {
+     "plate": 0.7982775050547315,
+     "v2v": 0.9293528389609236
+    }
+   }
+  },
+  {
+   "case": "mismatch_dolly_vs_orbit",
+   "parallax": false,
+   "expected": "REVIEW",
+   "note": "negative control: different camera move",
+   "metrics": {
+    "logscale": {
+     "plate_total": 0.8532657469714308,
+     "v2v_total": -0.42245515319349436,
+     "corr": -0.9510868864791938,
+     "rmse_over_range": 0.8789261112461428
+    },
+    "rot": {
+     "plate_total": -0.02580965205674251,
+     "v2v_total": 0.3892334225568181,
+     "corr": -0.9365766058276404,
+     "rmse_over_range": 7.3751424294877195
+    },
+    "tx": {
+     "plate_total": -273.63519182919356,
+     "v2v_total": 146.2911720030379,
+     "corr": -0.9717629024065231,
+     "rmse_over_range": 0.8284799554303748
+    },
+    "ty": {
+     "plate_total": -146.3606268908624,
+     "v2v_total": -40.32397281944747,
+     "corr": 0.6595249828217318,
+     "rmse_over_range": 0.4943135349602112
+    },
+    "inlier_mean": {
+     "plate": 0.7982775050547315,
+     "v2v": 0.4829200337812838
+    }
+   }
+  },
+  {
+   "case": "mismatch_pan_vs_dolly",
+   "parallax": false,
+   "expected": "REVIEW",
+   "note": "negative control: different camera move",
+   "metrics": {
+    "logscale": {
+     "plate_total": -0.05515174126555188,
+     "v2v_total": 0.9785276620552501,
+     "corr": -0.5052413629342172,
+     "rmse_over_range": 5.804522160444088
+    },
+    "rot": {
+     "plate_total": 0.057025858651720863,
+     "v2v_total": 0.0181051221139238,
+     "corr": 0.9786561364360603,
+     "rmse_over_range": 0.4070354425429041
+    },
+    "tx": {
+     "plate_total": 632.9936468138873,
+     "v2v_total": -303.65702573804015,
+     "corr": -0.9897553751749849,
+     "rmse_over_range": 0.8556683908003556
+    },
+    "ty": {
+     "plate_total": -6.342535166575512,
+     "v2v_total": -180.55393150084316,
+     "corr": 0.5138881215799984,
+     "rmse_over_range": 5.478226845991747
+    },
+    "inlier_mean": {
+     "plate": 0.9119671142877792,
+     "v2v": 0.8404011537846304
+    }
+   }
+  },
+  {
+   "case": "mismatch_pan_vs_orbit",
+   "parallax": false,
+   "expected": "REVIEW",
+   "note": "negative control: different camera move",
+   "metrics": {
+    "logscale": {
+     "plate_total": -0.05515174126555188,
+     "v2v_total": -0.42245515319349436,
+     "corr": 0.6882081596917271,
+     "rmse_over_range": 2.195967260303359
+    },
+    "rot": {
+     "plate_total": 0.057025858651720863,
+     "v2v_total": 0.3892334225568181,
+     "corr": 0.9780591413123167,
+     "rmse_over_range": 2.985809112766244
+    },
+    "tx": {
+     "plate_total": 632.9936468138873,
+     "v2v_total": 146.2911720030379,
+     "corr": 0.9603909441176653,
+     "rmse_over_range": 0.4775838680508902
+    },
+    "ty": {
+     "plate_total": -6.342535166575512,
+     "v2v_total": -40.32397281944747,
+     "corr": 0.8810526192624666,
+     "rmse_over_range": 0.8090108448647647
+    },
+    "inlier_mean": {
+     "plate": 0.9119671142877792,
+     "v2v": 0.4829200337812838
+    }
+   }
+  },
+  {
+   "case": "mismatch_orbit_vs_dolly",
+   "parallax": false,
+   "expected": "auto_na",
+   "note": "negative control: different camera move",
+   "metrics": {
+    "logscale": {
+     "plate_total": -0.5777386943132006,
+     "v2v_total": 0.9785276620552501,
+     "corr": -0.9894821702794416,
+     "rmse_over_range": 1.370515781548862
+    },
+    "rot": {
+     "plate_total": 0.00212165206492113,
+     "v2v_total": 0.0181051221139238,
+     "corr": 0.7704949077457534,
+     "rmse_over_range": 0.28188608293046824
+    },
+    "tx": {
+     "plate_total": 242.41846864155758,
+     "v2v_total": -303.65702573804015,
+     "corr": -0.9822867271445744,
+     "rmse_over_range": 1.078871109351213
+    },
+    "ty": {
+     "plate_total": 69.15989662966868,
+     "v2v_total": -180.55393150084316,
+     "corr": -0.9896717739572933,
+     "rmse_over_range": 1.8746512045423407
+    },
+    "inlier_mean": {
+     "plate": 0.5542613330556869,
+     "v2v": 0.8404011537846304
+    }
+   }
+  },
+  {
+   "case": "mismatch_orbit_vs_pan",
+   "parallax": false,
+   "expected": "auto_na",
+   "note": "negative control: different camera move",
+   "metrics": {
+    "logscale": {
+     "plate_total": -0.5777386943132006,
+     "v2v_total": -0.04741002245268961,
+     "corr": 0.909393834339258,
+     "rmse_over_range": 0.46991737923603305
+    },
+    "rot": {
+     "plate_total": 0.00212165206492113,
+     "v2v_total": 0.07535206375353658,
+     "corr": 0.7701371296233435,
+     "rmse_over_range": 0.8329557960210144
+    },
+    "tx": {
+     "plate_total": 242.41846864155758,
+     "v2v_total": 612.8034970985135,
+     "corr": 0.9563076665747162,
+     "rmse_over_range": 1.0429690206884383
+    },
+    "ty": {
+     "plate_total": 69.15989662966868,
+     "v2v_total": -14.532043872717967,
+     "corr": -0.5876061568777864,
+     "rmse_over_range": 0.666677158953768
+    },
+    "inlier_mean": {
+     "plate": 0.5542613330556869,
+     "v2v": 0.9293528389609236
+    }
+   }
+  },
+  {
+   "case": "facing_back_dolly",
+   "parallax": false,
+   "expected": "auto_pass",
+   "note": "visual PASS; mannequin facing away + push-in",
+   "metrics": {
+    "logscale": {
+     "plate_total": 0.5037721588556158,
+     "v2v_total": 0.48354574778754394,
+     "corr": 0.9994988472580343,
+     "rmse_over_range": 0.01992471161588755
+    },
+    "rot": {
+     "plate_total": 0.0036276786464439392,
+     "v2v_total": -0.014591403595854405,
+     "corr": -0.7533651343400262,
+     "rmse_over_range": 1.1730036221575315
+    },
+    "tx": {
+     "plate_total": -162.43698971384612,
+     "v2v_total": -159.19384776972515,
+     "corr": 0.9995008347646076,
+     "rmse_over_range": 0.015506913449372918
+    },
+    "ty": {
+     "plate_total": -81.18474910529282,
+     "v2v_total": -65.74958441591032,
+     "corr": 0.9981730929680706,
+     "rmse_over_range": 0.07836807795984292
+    },
+    "inlier_mean": {
+     "plate": 0.9310009712463254,
+     "v2v": 0.9376139149065803
+    }
+   }
+  },
+  {
+   "case": "facing_front_face_fills_frame",
+   "parallax": false,
+   "expected": "REVIEW",
+   "note": "visual PASS but a face filling the frame pulls features: false alarm (documented)",
+   "metrics": {
+    "logscale": {
+     "plate_total": 0.5111791263436074,
+     "v2v_total": 1.2448497620767833,
+     "corr": 0.8793504741547905,
+     "rmse_over_range": 0.7082660276493982
+    },
+    "rot": {
+     "plate_total": 0.004293336151159461,
+     "v2v_total": -0.008142711396677865,
+     "corr": -0.472070883400386,
+     "rmse_over_range": 0.7678419210664075
+    },
+    "tx": {
+     "plate_total": -164.15846400189824,
+     "v2v_total": -547.7099807081581,
+     "corr": 0.8492251033789907,
+     "rmse_over_range": 1.14289237834321
+    },
+    "ty": {
+     "plate_total": -83.56392544491192,
+     "v2v_total": -60.614882513069674,
+     "corr": 0.9959724597162312,
+     "rmse_over_range": 0.10726710534342067
+    },
+    "inlier_mean": {
+     "plate": 0.9204265753635081,
+     "v2v": 0.9254933169338044
+    }
+   }
+  }
+ ]
+}

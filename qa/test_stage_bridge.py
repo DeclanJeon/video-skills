@@ -201,3 +201,38 @@ def test_hist_storybook_cli_and_stage_skills() -> None:
     )
     assert r.returncode == 0, r.stderr
     assert json.loads(r.stdout)["is_hist_storybook"] is True
+
+
+def _board_project(tmp_path: Path, rows: list[dict[str, str]]) -> Path:
+    board = tmp_path / "04_board"
+    board.mkdir()
+    (board / "index-header.json").write_text(json.dumps({"production_tier": "studio_full"}), encoding="utf-8")
+    with (board / "index.csv").open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    return tmp_path
+
+
+def test_stage_bridge_p6_unchanged_without_previs_cuts(tmp_path: Path) -> None:
+    project = _board_project(tmp_path, [{"cut": "S01-C01", "render_mode": "i2v", "previs_ref": ""}])
+    payload = stage_bridge.build_bridge_payload(project=project, stage="P6", goal="final", genre=None)
+    assert not any("previs_v2v" in cmd for cmd in payload["mandatory_commands"])
+    assert not any("35-previs-v2v" in rel for rel in payload["mandatory_read_skills"])
+
+
+def test_stage_bridge_p6_lists_previs_command_when_cut_present(tmp_path: Path) -> None:
+    project = _board_project(tmp_path, [
+        {"cut": "S01-C01", "render_mode": "i2v", "previs_ref": ""},
+        {"cut": "S01-C02", "render_mode": "previs_v2v", "previs_ref": "CAM-03@v2"},
+    ])
+    payload = stage_bridge.build_bridge_payload(project=project, stage="P6", goal="final", genre=None)
+    cmds = [c for c in payload["mandatory_commands"] if "previs_v2v/pipeline.py" in c]
+    assert len(cmds) == 1 and "--cut S01-C02" in cmds[0] and "--stage all" in cmds[0]
+    assert any("35-previs-v2v-camera-lock-contract.md" in rel for rel in payload["mandatory_read_skills"])
+    assert all((ROOT / rel).is_file() for rel in payload["mandatory_read_skills"])
+    assert any("visual evidence" in gate for gate in payload["exit_gates"])
+    help_text = subprocess.run(["python3", str(ROOT / "video-preproduction-skills/scripts/previs_v2v/pipeline.py"), "--help"],
+                               capture_output=True, text=True).stdout
+    for flag in re.findall(r"--[a-z0-9-]+", cmds[0]):
+        assert flag in help_text

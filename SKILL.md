@@ -62,6 +62,8 @@ AI 1인칭 숙련 POV(`O-POV-MASTERY`) 및 반-광고(`O-ANTI-AD`) 3.5~6.0초 �
 
 스틸 전용 영상(`still-only`) 경로는 `video-production` 영상 생성 모델을 건너뛰고 승인된 스틸+오디오만으로 로컬 MP4를 조립한다(외부 참조: `storytelling-with-still-images`). 9:16 정지 일러스트 사연 쇼츠 요청에는 선택형 `webtoon-shorts` 프로필 경계(`community-shorts-stills-pipeline`)를 적용하며, 승인 없는 외부 생성(TTS·이미지·LLM)과 자동 업로드·게시·외부 미러링은 금지한다.
 
+**컷 단위 카메라 락 기법(`render_mode: previs_v2v`).** 새 route가 아니라 AI 영상 생성이 있는 경로의 개별 컷에 적용하는 기법이다. 3D 플레이트(Blender) → V2V(Flow)로 카메라와 구도를 고정한다. 규칙·가드·QA는 [DES-35](video-preproduction-skills/docs/design/35-previs-v2v-camera-lock-contract.md), 실행은 `python3 video-preproduction-skills/scripts/previs_v2v/pipeline.py`, 사전 점검은 `python3 scripts/preflight.py --mode previs_v2v`.
+
 ## 단계 경계 — 배정할 때 함께 전달
 
 실행 전 [단계·인계 계약](references/phase-contract.md)을 읽는다. 이 오케스트레이터의 배정 범위가 기존 부서의 넓은 라우팅 설명보다 우선한다.

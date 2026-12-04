@@ -88,3 +88,7 @@ video-production-skills/docs/operations.md와 video-production-skills/production
 ### Tier M 하이브리드(`hybrid_still_i2v`) 경계
 
 옵트인 경로인 Tier M 하이브리드(`production_tier: "hybrid_still_i2v"`)의 단계·게이트 계약은 [DES-16](../video-preproduction-skills/docs/design/16-hybrid-still-i2v-contract.md)을 따른다. 기존 `studio_full` 기본 경로와 원장 격리·오디오 3원칙은 변경되지 않는다.
+
+### 컷 단위 `previs_v2v` 경계
+
+`render_mode: previs_v2v` 컷은 GEN 패킷 밖의 별도 클립이다. 계약·가드·QA·폴백은 [DES-35](../video-preproduction-skills/docs/design/35-previs-v2v-camera-lock-contract.md)를 따르며, 인계 산출물은 컷별 `previs-v2v-manifest.json`(오디오 제거된 클립 + 플레이트·명세 해시 + 카메라 QA 증거)이다. 기존 `i2v` 테이크와 같은 인계 규약으로 프로덕션/포스트에 전달하고, 오디오는 포스트가 소유한다.

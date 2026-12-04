@@ -23,6 +23,9 @@
 |---|---|---|---|---|
 | **Flucto CLI** | 유튜브·SNS 짜집기 쇼츠/롱폼 소재 수집 | 공개 영상 검색, MP4 다운로드, 자막(`.srt`/`.md`) 추출 | `flucto --version` | https://github.com/DeclanJeon/flucto |
 | **OpenAI Whisper (`openai-whisper`)** | TTS 나레이션·발화 오디오 기반 쇼츠/롱폼 | 발화 단어별 0.01초 단위 타임스탬프 추출 (`word_timestamps=True`) 및 자막·SFX 1:1 싱크 | `python3 -c "import whisper; print(whisper.__file__)"` | `pip install -U openai-whisper` / https://github.com/openai/whisper |
+| **Blender 5.x** | 컷 단위 `previs_v2v`(DES-35) | 회색 모델 3D 플레이트 헤드리스 렌더 | `blender --version` | https://www.blender.org/download/ |
+| **gflow CLI** | `previs_v2v` | Google Flow V2V(`gflow video edit`). 업로드 동의는 사용자가 gflow 프로필 Chrome에서 수락 | `gflow --version` | https://github.com/ffroliva/gflow-cli |
+| **OpenCV (`cv2`)** | `previs_v2v` | 카메라 일치 자동 보조 측정 | `python3 -c "import cv2; print(cv2.__version__)"` | `pip install opencv-python-headless` |
 
 ## 3. 선택 연동 리소스 (나레이션 · 오픈소스 음향)
 

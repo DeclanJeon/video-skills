@@ -28,7 +28,8 @@ def resolve_model(models_json: dict, *, clip_s: float, ref_count: int = 0) -> st
     """First non-retiring omni model that fits the clip and refs; returns a `--model` spelling."""
     for model in models_json.get("video", {}).get("models", []):
         if (model.get("retires_on") is None and str(model.get("name", "")).startswith("omni")
-                and model.get("max_duration", 0) >= clip_s and model.get("ref_cap", 0) >= ref_count):
+                and model.get("max_duration", 0) >= clip_s and model.get("ref_cap", 0) >= ref_count
+                and clip_s >= min(model.get("durations") or [0])):
             aliases = model.get("aliases") or [model["name"]]
             return aliases[0]
     raise NoModelError(f"no non-retiring omni model fits clip_s={clip_s} refs={ref_count}")

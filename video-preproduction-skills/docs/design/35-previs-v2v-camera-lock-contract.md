@@ -1,6 +1,6 @@
 # 35 — 3D 프리비즈 → V2V 카메라 락 (`previs_v2v`) 컷 계약
 
-- 문서 ID: `DES-35` · 상태: `approved-design` (2026-12-04 사용자 승인, 구현 계획 단계). 임계값은 잠정.
+- 문서 ID: `DES-35` · 상태: `active` (2026-12-04 구현·스모크 완료). 카메라 일치 임계값은 잠정.
 - 상위/연계: [DES-01 파이프라인·게이트](01-pipeline-and-gates.md) · [DES-03 아티팩트·인덱스](03-artifact-index.md) · [DES-07 영상 프롬프트 규격](07-video-prompt-spec.md) · [DES-10 컷 간 연결](10-cut-continuity-contract.md) · [DES-13 실행 안전](13-execution-safety-contract.md) · [DES-16 하이브리드](16-hybrid-still-i2v-contract.md) · [공간 프리비즈](../../storyboard-artist/references/spatial-previs.md)
 - 설계 기록·근거: [2026-12-04 설계 기록](../../../docs/superpowers/specs/2026-12-04-previs-v2v-camera-lock-design.md) §8, 스파이크 자료 `docs/research/2026-12-04-previs-v2v-spike/`
 - 출처 아이디어: X @leaf_sanren 2128348753279238189 (3D 모델로 카메라를 고정하고 Flow V2V로 실사화). **구조·원리만** 가져온다. 참조 영상 복제가 아니라 **우리 오리지널 컷의 카메라 일관성과 카메라 셋업 자산화**가 목적이다.
@@ -45,7 +45,7 @@
 | ID | 요구 | 근거 |
 |---|---|---|
 | R1 | 카메라는 명세 키프레임·보간으로 재현. 렌더 엔진은 **Workbench 기본**(`scripts/previs_v2v/assets/workbench_plate.py`, 명세를 읽어 체커 바닥+박스 대역을 렌더, 프레임당 약 0.1초). 외부 `blender-previsualization` 어댑터(Cycles CPU 8샘플)는 프레임당 약 12초라 V2V 플레이트에는 `engine="adapter"`로만 선택(Colab T4 오프로드 후보). | 스파이크 컷당 약 13초(5초 컷 전체). 구현 중 어댑터 실측 5분에 26프레임(48프레임 2초 컷 기준 약 10분) |
-| R2 | 해상도 최소 1280×720, 목표 화면비·fps 일치, 길이 ≤ 모델 최대 길이(`gflow models`의 `max dur`). 초과 컷은 분할하고 경계 상태를 DES-10으로 인계. | gflow `omni_1_2_flash` 최대 15초 |
+| R2 | 해상도 최소 1280×720, 목표 화면비·fps 일치, 길이는 모델 허용 범위 안(`gflow models`의 `durations`, omni 계열 3–15초). 초과 컷은 분할하고 경계 상태를 DES-10으로 인계, 미달 컷은 제출하지 않는다(`resolve_model`이 거절). | gflow `omni_1_2_flash` 최대 15초 |
 | R3 | 바닥 타일·모서리 등 **추적 가능한 질감 단서**를 플레이트에 둔다(단색 평면만 두지 않는다). 지평선이 보이게 한다. | 돌리·팬 일치도 0.9995, 단서가 있는 세트 |
 | R4 | 인물 마네킹은 **얼굴 방향 표지**(코 돌기·얼굴 판 등)를 가진다. 프롬프트에도 "facing camera/away from camera"를 쓴다. | gesture 컷: 정면 마네킹이 후면으로 시작 |
 | R5 | 서사 소품은 인물 색조와 구분되는 재질 표시, 손 대비 충분한 크기. | gesture 컷: 컵 소실 |
@@ -124,6 +124,12 @@
 - 표본: 세트 1종, 마네킹 1종, 프롬프트 몇 개, 컷 5초 × 5개. **일반화 금지.** 임계값(§6)은 잠정이다.
 - 미검증: 다인물·가림, 클로즈업 손 연기, 빠른 액션, 10초 초과, 화풍(수묵·일러스트) 변환, 9:16 세로, 실제 작품 세트.
 - 모델 은퇴·UI 변경이 잦다(`omni_flash`·`veo_3_1_fast` 2026-12-05 은퇴, selector drift 발생). 계약은 모델명을 고정하지 않는다.
+
+### 9.1 구현 후 파이프라인 스모크 (2026-12-04)
+- 입력: 카메라 명세 예제(`CAM-01@v1`, 기둥 2개 정지 장면 + 돌리인 5초, Workbench 1280×720). `pipeline.py` 로 plate → v2v → qa → handoff 전 단계를 실제 도구로 실행. 결과 `smoke_pipeline_compare.png`.
+- 결과: 4단계 모두 `ok`, 매니페스트 `validate_manifest` 오류 0, 최종 클립 오디오 제거(video 스트림만), 모델 `omni-1.2-flash`, 크레딧 약 15(공유 프로필이라 정확하지 않음). 육안 PASS(좌 파란 재킷·우 주황 재킷 인물 위치·방향·돌리인·지평선 일치), 자동 지표 `auto_pass`(주축 상관 0.999).
+- 실패 이력과 교훈: (1) **2초(48프레임) 플레이트는 두 번 모두 제출 단계에서 `selector drift`(submit 버튼 비활성)로 실패**, 5초 플레이트는 통과. 모델 허용 길이가 3–15초이므로 최소 길이 미달이 유력한 원인(동시 사용 경합도 배제 못 함) → `resolve_model`이 길이 미달을 사전 거절. (2) Flow가 견적을 줄 수 없으면 `--max-credits`가 `credit-cap-exceeded`로 거절 → `BLOCKED(credit_cap)`과 명시적 `--no-credit-cap` 도입. (3) 같은 프로필을 다른 세션이 계속 사용 중이라 제출 전 프로세스 확인과 대기가 필요했다.
+- 한계: 박스 대역 2개 정지 장면 1개. 마네킹 리그는 `workbench_plate`와 아직 연결되지 않았다(명세에 마네킹 대역 항목이 없음).
 
 ## 10. 데이터 계약 (`previs-v2v-manifest.json`, 컷 사이드카)
 

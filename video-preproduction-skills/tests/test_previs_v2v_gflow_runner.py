@@ -110,3 +110,11 @@ def test_credit_cap_error_is_blocked_user_action_without_retry():
     f = Fake(CAP, OK)
     r = submit(["gflow"], runner=f.run, sleeper=f.sleep)
     assert (r.status, r.blocked, f.calls) == ("BLOCKED", "credit_cap", 1)
+
+
+def test_resolve_model_rejects_clip_shorter_than_min_duration():
+    models = {"video": {"models": [{"name": "omni_1_2_flash", "aliases": ["omni-1.2-flash"], "ref_cap": 7,
+                                    "max_duration": 15, "durations": list(range(3, 16)), "retires_on": None}]}}
+    assert resolve_model(models, clip_s=5) == "omni-1.2-flash"
+    with pytest.raises(NoModelError):
+        resolve_model(models, clip_s=2)  # observed: a 2 s plate never passed Flow's submit step

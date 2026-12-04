@@ -1,0 +1,178 @@
+# 35 — 3D 프리비즈 → V2V 카메라 락 (`previs_v2v`) 컷 계약
+
+- 문서 ID: `DES-35` · 상태: `approved-design` (2026-12-04 사용자 승인, 구현 계획 단계). 임계값은 잠정.
+- 상위/연계: [DES-01 파이프라인·게이트](01-pipeline-and-gates.md) · [DES-03 아티팩트·인덱스](03-artifact-index.md) · [DES-07 영상 프롬프트 규격](07-video-prompt-spec.md) · [DES-10 컷 간 연결](10-cut-continuity-contract.md) · [DES-13 실행 안전](13-execution-safety-contract.md) · [DES-16 하이브리드](16-hybrid-still-i2v-contract.md) · [공간 프리비즈](../../storyboard-artist/references/spatial-previs.md)
+- 설계 기록·근거: [2026-12-04 설계 기록](../../../docs/superpowers/specs/2026-12-04-previs-v2v-camera-lock-design.md) §8, 스파이크 자료 `docs/research/2026-12-04-previs-v2v-spike/`
+- 출처 아이디어: X @leaf_sanren 2128348753279238189 (3D 모델로 카메라를 고정하고 Flow V2V로 실사화). **구조·원리만** 가져온다. 참조 영상 복제가 아니라 **우리 오리지널 컷의 카메라 일관성과 카메라 셋업 자산화**가 목적이다.
+
+---
+
+## 1. 목적과 활성화
+
+카메라 무빙·공간 관계가 이야기 이해에 중요한 컷은 I2V가 카메라를 임의로 바꾸는 드리프트 위험이 있다. 이 계약은 해당 컷만 **Blender 수치 카메라 → 회색 모델 플레이트 영상 → V2V 표면 생성**으로 만들어 카메라와 구도를 결정론으로 고정한다.
+
+- 활성화 단위는 **컷**이다. `04_board/index.csv`의 `render_mode` 값에 `"previs_v2v"`를 추가한다(기존 `i2v` | `still_motion`에 이어 세 번째 값).
+- 허용 `production_tier`: `studio_full`, `hybrid_still_i2v`. `silent_animatic`은 AI 영상 생성이 없으므로 금지(`IX12`). 기존 경로·원장·스키마·해시 호환은 손실 없이 보존한다.
+- 라우팅: 새 `route`를 만들지 않는다(장르가 아니라 컷 기법). 감독이 콜시트에서 컷에 모드를 지정하고, `R-LIVE`·`R-HYBRID`·`R-MV`·`R-NARRATION` 등 AI 영상 생성이 있는 경로에서 쓴다.
+- **쓰는 컷**: 의미 있는 카메라 무빙(돌리·팬·오비트·추적), 반복 공간의 방향·가림·거리 일관성, 시리즈에서 재사용하는 카메라 셋업(`CAM-nn`).
+- **쓰지 않는 컷**: 고정 카메라 단순 컷, 클로즈업 손·표정 연기가 핵심인 컷(§9 한계), 빠른 액션·다인물 가림이 핵심인 컷(미검증).
+
+## 2. 가드레일
+
+번호는 구현 시 `index_lint.py`의 기존 `IX` 체계에 맞춰 재배정한다(`PVxx`는 이 문서 내 임시 식별자).
+
+| ID | 규칙 |
+|---|---|
+| PV01 | `previs_v2v` 컷은 `previs_ref`(카메라 명세 ID, §3)를 가져야 한다. 없으면 차단. |
+| PV02 | `silent_animatic`에서 `previs_v2v` 금지. `studio_full`·`hybrid_still_i2v`만 허용. |
+| PV03 | 플레이트는 **우리 카메라 명세에서 렌더**한 것이어야 한다. 외부·참조 영상의 프레임·궤적 추출물을 플레이트로 쓰지 않는다(§8 권리). |
+| PV04 | V2V 입력 영상의 길이·fps·화면비는 컷의 목표 사양과 일치하거나 매니페스트에 변환 근거가 있어야 한다. |
+| PV05 | 인물이 있으면 플레이트에 **얼굴 방향 표지**가 있고 프롬프트에 방향이 명시돼야 한다(§4 R4). |
+| PV06 | 서사에 중요한 소품은 대비 재질·충분한 크기로 플레이트에 있고, QA 필수 항목으로 등록된다(§4 R5, §6). |
+| PV07 | 카메라 일치 QA에는 **시각 검수 증거 파일 경로**가 필수다. 자동 지표만으로 PASS 불가(§6). |
+| PV08 | 외부 전송(영상 업로드)·크레딧 소비·원격 렌더는 승인 범위 안에서만(§7). 에이전트가 제3자 동의 창을 대신 수락하지 않는다. |
+| PV09 | 폴백으로 내려간 컷은 `render_mode`를 몰래 바꾸지 않고 매니페스트에 `fallback_from: previs_v2v`와 사유를 기록한다. |
+
+## 3. 카메라 명세 = 우리의 카메라 라이브러리
+
+- 정본 입력: `camera-spatial-1.0` 수치 명세(`~/.local/share/contents-production-skills/camera-spatial-design`, 검증기 `spatial_spec.py`)와 `blender-previsualization`(v2.22) 어댑터. 샷 ID와 잠긴 배치는 유지한다.
+- 촬영감독(`cinematographer`)의 반복 셋업 `CAM-nn`을 **명세 파일로 저장**하고 컷의 `previs_ref`(예: `CAM-03@v2`)로 참조한다. 같은 `CAM-nn`은 회차·작품을 넘어 재사용한다. 이것이 이 기법을 "우리 것"으로 만드는 자산이다.
+- 명세 수정 시 버전을 올리고, 이미 승인된 컷이 참조한 버전은 건드리지 않는다.
+- 새 필수 CSV 열을 만들지 않는다(DES-10 원칙). `previs_ref`는 선택 열이며 `render_mode == previs_v2v`일 때만 필수. 그 외 정보는 컷 사이드카 `previs-v2v-manifest.json`(§10)에 둔다.
+
+## 4. 플레이트 요구 사항 (스파이크 실측 반영)
+
+| ID | 요구 | 근거 |
+|---|---|---|
+| R1 | 카메라는 명세 키프레임·보간으로 재현. 렌더 엔진은 Workbench/EEVEE 기본(저해상도 회색 모델). | 스파이크: 컷당 약 13초(로컬 CPU) |
+| R2 | 해상도 최소 1280×720, 목표 화면비·fps 일치, 길이 ≤ 모델 최대 길이(`gflow models`의 `max dur`). 초과 컷은 분할하고 경계 상태를 DES-10으로 인계. | gflow `omni_1_2_flash` 최대 15초 |
+| R3 | 바닥 타일·모서리 등 **추적 가능한 질감 단서**를 플레이트에 둔다(단색 평면만 두지 않는다). 지평선이 보이게 한다. | 돌리·팬 일치도 0.9995, 단서가 있는 세트 |
+| R4 | 인물 마네킹은 **얼굴 방향 표지**(코 돌기·얼굴 판 등)를 가진다. 프롬프트에도 "facing camera/away from camera"를 쓴다. | gesture 컷: 정면 마네킹이 후면으로 시작 |
+| R5 | 서사 소품은 인물 색조와 구분되는 재질 표시, 손 대비 충분한 크기. | gesture 컷: 컵 소실 |
+| R6 | 화면에 글자·로고·브랜드 요소를 넣지 않는다. 음성·오디오는 플레이트에 없다. | V2V가 오디오 스트림을 붙여 나옴 |
+| R7 | 오비트·크레인 등 시차가 큰 무빙은 허용하되 자동 지표가 무효임을 매니페스트에 표시하고 시각 QA를 강제한다. | orbit: 유사변환 지표 허위 불일치 |
+| R8 | 플레이트·`.blend`·명세·렌더 로그를 해시와 함께 보관한다. | DES-03 |
+
+## 5. 컷 파이프라인
+
+| 단계 | 내용 | 산출·판정 |
+|---|---|---|
+| PV0 사전 점검 | `blender --version`, `gflow auth status`·`gflow credits list`(프로필·잔액), `gflow models`(모델 해석·은퇴일), Flow 업로드 동의 수락 여부, 프로필 락 보유자 확인, 원격 렌더 사용 시 `colab sessions`·`colab usage`. | 미충족은 `BLOCKED(user_action\|cooldown\|lock)`로 정확히 보고 |
+| PV1 명세 검증 | `spatial_spec.py`로 `previs_ref` 검증, 경고를 컷 의도와 대조. 카메라 담당 수치가 없으면 채우지 않고 scoped gap을 돌려보낸다. | 검증 로그 |
+| PV2 플레이트 렌더 | 로컬 Blender 기본. Cycles·고해상도·긴 시퀀스는 Colab T4(`remote_colab`, [2026-12-01 후반 설계 §원격 실행 계약](../../../docs/superpowers/specs/2026-12-01-postproduction-90-design.md) 준용: 세션 `pv-<cut>`, `new→upload→exec→download→finally stop`). T4 세션 실패 시 로컬 CPU 폴백. `ffprobe`로 길이·프레임 수 확인, 대표 프레임 3장을 실제로 열어 확인. | `plate_<cut>.mp4`, 대표 프레임 |
+| PV3 V2V 제출 | `gflow video edit <plate> "<프롬프트>" --model <해석된 omni 모델> --resolution 720p --aspect <목표> [--ref ≤5] --max-credits <승인값> --out-file …`. **모델명은 하드코딩하지 않고** `gflow models` 결과에서 은퇴일이 없는 omni 모델을 선택. 컷은 **순차 제출**, 컷 사이 약 10분 간격. | `v2v_<cut>.mp4`, 응답 JSON |
+| PV4 카메라 일치 QA | §6. | 판정·증거 경로 |
+| PV5 인계 | 합격 영상의 오디오 스트림 제거(포스트가 오디오 소유), `previs-v2v-manifest.json` 확정, 기존 `i2v` 테이크와 동일한 인계 규약으로 프로덕션/포스트에 전달. | 매니페스트 |
+
+### 5.1 V2V 프롬프트 규칙 (DES-07 8블록의 입력 규약 준용)
+- 내용은 모델 중립 서술: 장소·재질·조명·인물 외형은 승인된 `CHR`/`LOC`/`PRP` 시트에서 가져온다(바이블 우선). 참조 이미지는 `--ref`(최대 5)로 붙이고 DES-07 참조 역할(`identity_ref`·`location_ref`·`prop_state`·`style_ref`)을 따른다.
+- 필수 문장: 카메라 무빙·프레이밍·체형·자세·동작·**방향**을 원본과 같게 유지, 다른 인물·사물 추가 금지, 컷 분할 금지.
+- 5초 안팎 단일 샷만 기본으로 한다. 길이가 늘면 분할(R2).
+
+## 6. 카메라 일치 QA (이중 구조)
+
+**자동 (보조, 단독 PASS 불가)** — 평행이동·줌 계열(돌리·팬·틸트)에만 적용한다.
+- 특징점(ORB+RANSAC) 유사변환 누적 궤적의 상관과 총 이동량 편차(`scripts`로 승격할 `camcmp`).
+- 임시 기준(스파이크 3표본 기반, 확정 전 재측정): 주축 누적 상관 ≥ 0.98 **그리고** 총 이동량 편차 ≤ 25% → `auto_pass`. 미달 → `REVIEW`.
+- 오비트·크레인·시차 큰 무빙은 `auto_na`로 표시하고 시각 QA만 판정한다. 대응점 비율 < 0.6이면 자동 지표를 무효로 한다.
+- 프레임별 에지 상관(`layout.py`)은 변별력이 약해 판정에 쓰지 않는다(참고용).
+
+**시각 (필수)** — 시작·중간·끝 프레임을 플레이트와 나란히 놓은 비교 이미지를 **실제로 열어** 다음을 확인한다. 비교 이미지 경로를 판정서에 기록한다.
+
+| 항목 | 기준 |
+|---|---|
+| 배치 | 주요 사물·인물의 위치·크기·좌우 관계 유지 |
+| 카메라 | 지평선 높이, 진행 방향, 접근/회전 정도 유지 |
+| 방향 | 인물 정면/후면·보행 방향이 플레이트와 일치 |
+| 소품 | PV06 등록 소품이 존재하고 손 접촉 상태가 유지 |
+| 추가물 | 새 인물·핵심 사물이 생기지 않음. 배경 확장은 허용하되 `adds_background`로 기록 |
+| 해부학·AI 결함 | 손가락·얼굴·신체 변형이 없음(기존 QA3/`RLM` 규칙으로 판정) |
+| 오디오 | 오디오 스트림이 제거됨(PV5) |
+
+판정: `PASS` · `REVIEW`(사용자/감독 판단) · `FAIL`. `FAIL`이면 폴백 사다리로 내려간다.
+
+### 6.1 폴백 사다리
+1. 프롬프트·방향 표지·소품 대비를 고쳐 재제출(최대 2회, 매번 `--max-credits` 안).
+2. `previs_i2v`: 플레이트의 시작(·끝) 프레임을 기준 이미지로 쓰는 I2V(카메라 중간 궤적은 비고정, 이득 제한됨을 기록).
+3. 일반 `i2v`. 모든 폴백은 PV09에 따라 기록한다.
+
+## 7. 운영 안전
+
+- **프로필 락:** gflow는 프로필당 1프로세스. `GFLOW_CLI_LEASE_WAIT_SECONDS`로 순서를 기다린다. 같은 프로필을 쓰는 다른 세션의 작업을 종료·방해하지 않는다.
+- **간격·재시도:** 컷 사이 약 10분. `Flow UI selector drift`(미제출)는 약 2분 후 **1회** 재시도. `waf-rejection`(`PUBLIC_ERROR_UNUSUAL_ACTIVITY`)은 **즉시 재시도 금지**, 30–60분 쿨다운 후 단건 재개, 보고는 `BLOCKED(cooldown)`.
+- **업로드 동의:** Flow의 "이 동영상을 사용할 권리" 동의는 사용자가 gflow 프로필 Chrome에서 직접 **"동의, 다시 표시하지 않음"**으로 수락해야 저장된다(단순 "동의"는 1회용). 에이전트는 대신 수락하지 않는다. 작업 후 해당 Chrome을 정상 종료(SIGTERM)해 프로필 락을 푼다.
+- **비용:** 제출 전 `--max-credits`로 상한을 건다(승인값). 크레딧 잔액을 컷 전후로 기록한다. 공유 프로필이면 다른 세션 사용분이 섞일 수 있음을 기록에 남긴다.
+- **원격 렌더(Colab):** 무료 계정은 T4만 가능(`eligibleGpus`)하며 가용성은 보장되지 않는다. 사용 전후 `colab usage`, 반드시 `stop`. 개인 미디어 업로드는 `remote_processing_allowed`가 있는 프로젝트에서만.
+- **비밀:** 쿠키·토큰·OAuth 파일을 출력하거나 기록하지 않는다.
+
+## 8. 권리·원칙
+
+- 이 계약은 **오리지널 카메라 명세**에서 플레이트를 만든다. 타인 영상의 궤적·프레임을 추출해 복제하는 용도로 쓰지 않는다(PV03). 레퍼런스 분석은 DES-09처럼 **구조·패턴만** 차용하며 우리 명세로 재작성한다.
+- V2V 출력의 인물은 실존 인물을 모방하지 않는다(DES-07 인물 규칙).
+- 생성물 외부 공개·게시는 이 계약 범위 밖이다.
+
+## 9. 증거와 한계 (스파이크 2026-12-04)
+
+| 컷 | 카메라 | 결과 |
+|---|---|---|
+| dolly(사물) | 줌 ×2.35 → ×2.66, 상관 0.9995 | 배치 유지 |
+| pan(사물) | tx 633 → 613, 상관 0.9995 | 일치 |
+| orbit(사물) | 3시점 육안 일치, 자동 지표 무효 | 일치(육안) |
+| gesture(인물, 타이트) | 접근·구도·팔 동작 유지 | 방향 불일치·소품 소실 |
+| walk(인물, 풀샷) | 위치·보행·카메라·그림자 일치 | 일치(육안) |
+
+- 표본: 세트 1종, 마네킹 1종, 프롬프트 몇 개, 컷 5초 × 5개. **일반화 금지.** 임계값(§6)은 잠정이다.
+- 미검증: 다인물·가림, 클로즈업 손 연기, 빠른 액션, 10초 초과, 화풍(수묵·일러스트) 변환, 9:16 세로, 실제 작품 세트.
+- 모델 은퇴·UI 변경이 잦다(`omni_flash`·`veo_3_1_fast` 2026-12-05 은퇴, selector drift 발생). 계약은 모델명을 고정하지 않는다.
+
+## 10. 데이터 계약 (`previs-v2v-manifest.json`, 컷 사이드카)
+
+```json
+{
+  "schema": "previs-v2v-1",
+  "cut": "C03",
+  "previs_ref": "CAM-03@v2",
+  "spec_sha256": "…",
+  "plate": {"path": "…", "sha256": "…", "engine": "BLENDER_WORKBENCH", "blender": "5.2.2",
+             "w": 1280, "h": 720, "fps": 24, "frames": 120, "render_host": "local|colab-T4"},
+  "v2v": {"tool": "gflow video edit", "gflow_version": "…", "model": "<resolved>", "resolution": "720p",
+           "aspect": "16:9", "prompt_sha256": "…", "refs": ["REF-CHR-01"], "max_credits": 0,
+           "credits_before": 0, "credits_after": 0, "attempts": 1, "output": {"path": "…", "sha256": "…"}},
+  "camera_qa": {"auto": "auto_pass|REVIEW|auto_na", "auto_metrics": {}, "visual_evidence": "…compare.png",
+                 "verdict": "PASS|REVIEW|FAIL", "adds_background": true},
+  "audio_stripped": true,
+  "fallback_from": null,
+  "limits": ["scope: 5s single shot"]
+}
+```
+
+## 11. 변경 대상 (구현 계획 입력)
+
+| 대상 | 변경 |
+|---|---|
+| `scripts/index_lint.py` | `RENDER_MODES`에 `previs_v2v`, tier 게이팅(PV02), `previs_ref` 필수(PV01) |
+| `scripts/cp2/prompt_batch.py` | `previs_v2v` 컷의 GEN 패킷 요구사항(입력 영상 대신 플레이트 참조) |
+| 신규 `scripts/previs_v2v/` | 플레이트 렌더 래퍼, `camcmp` 승격, 매니페스트 생성·검증, 프리플라이트 |
+| `scripts/preflight.py` | `--mode previs_v2v`: blender·gflow·colab·동의·락 점검 |
+| `scripts/stage_bridge.py` | P6 구간에 `previs_v2v` 컷 필수 명령·종료 게이트 추가 |
+| 감독·촬영·스토리보드·프롬프트 엔지니어 `SKILL.md` | 컷 모드 지정, `CAM-nn` 명세 저장, 플레이트 요구 R1–R8, V2V 프롬프트 규칙 |
+| `references/phase-contract.md` | `previs_v2v` 경계 한 단락 |
+| `SKILL.md` (오케스트레이터) | 표에 컷 단위 기법 안내 한 줄(새 route 아님) |
+| 테스트 | `index_lint` 단위, 매니페스트 스키마, `camcmp` 합성 영상 단위, 프리플라이트 모의 |
+| 유지 | 기존 `studio_full`·DES-16 동작, 해시·스키마 호환 |
+
+## 12. 롤백
+
+`render_mode` 값 추가와 사이드카·스크립트는 가산적이다. 되돌리려면 `previs_v2v` 컷을 `i2v`로 재지정하고 신규 스크립트 디렉터리와 린트 분기를 제거한다. 기존 산출물은 변하지 않는다.
+
+## 13. 결정과 미결
+
+### 결정 (2026-12-04, 사용자가 제안안을 승인)
+1. **`CAM-nn` 명세 저장:** 프로젝트별 저장으로 시작하고, 재사용 가치가 확인된 셋업만 공용 라이브러리로 승격한다(승격 규칙은 구현 계획에서 정함).
+2. **마네킹 표준 리그:** 방향 표지가 있는 공용 마네킹을 자산으로 제공한다(스파이크 `person.py`를 출발점으로 `scripts/previs_v2v/`에 정식화).
+3. **Colab T4:** 선택 사항으로 유지(의무 아님). 로컬 렌더가 기본, T4는 Cycles·고해상도·긴 시퀀스에만.
+4. **화풍 변환(수묵·일러스트):** 이번 범위에서 제외, 후속 스파이크로 분리.
+
+### 미결 (구현 중 데이터로 확정)
+1. 카메라 일치 임계값(§6)은 잠정. 컷 표본을 늘려 재측정 후 확정.
+2. 공용 라이브러리 승격 규칙.

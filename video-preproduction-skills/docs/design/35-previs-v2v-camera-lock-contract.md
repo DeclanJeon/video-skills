@@ -1,6 +1,6 @@
 # 35 — 3D 프리비즈 → V2V 카메라 락 (`previs_v2v`) 컷 계약
 
-- 문서 ID: `DES-35` · 상태: `approved-design` (2026-12-04 사용자 승인, 구현 계획 단계). 임계값은 잠정.
+- 문서 ID: `DES-35` · 상태: `active` (2026-12-04 구현·스모크 완료). 카메라 일치 임계값은 잠정.
 - 상위/연계: [DES-01 파이프라인·게이트](01-pipeline-and-gates.md) · [DES-03 아티팩트·인덱스](03-artifact-index.md) · [DES-07 영상 프롬프트 규격](07-video-prompt-spec.md) · [DES-10 컷 간 연결](10-cut-continuity-contract.md) · [DES-13 실행 안전](13-execution-safety-contract.md) · [DES-16 하이브리드](16-hybrid-still-i2v-contract.md) · [공간 프리비즈](../../storyboard-artist/references/spatial-previs.md)
 - 설계 기록·근거: [2026-12-04 설계 기록](../../../docs/superpowers/specs/2026-12-04-previs-v2v-camera-lock-design.md) §8, 스파이크 자료 `docs/research/2026-12-04-previs-v2v-spike/`
 - 출처 아이디어: X @leaf_sanren 2128348753279238189 (3D 모델로 카메라를 고정하고 Flow V2V로 실사화). **구조·원리만** 가져온다. 참조 영상 복제가 아니라 **우리 오리지널 컷의 카메라 일관성과 카메라 셋업 자산화**가 목적이다.
@@ -44,8 +44,8 @@
 
 | ID | 요구 | 근거 |
 |---|---|---|
-| R1 | 카메라는 명세 키프레임·보간으로 재현. 렌더 엔진은 Workbench/EEVEE 기본(저해상도 회색 모델). | 스파이크: 컷당 약 13초(로컬 CPU) |
-| R2 | 해상도 최소 1280×720, 목표 화면비·fps 일치, 길이 ≤ 모델 최대 길이(`gflow models`의 `max dur`). 초과 컷은 분할하고 경계 상태를 DES-10으로 인계. | gflow `omni_1_2_flash` 최대 15초 |
+| R1 | 카메라는 명세 키프레임·보간으로 재현. 렌더 엔진은 **Workbench 기본**(`scripts/previs_v2v/assets/workbench_plate.py`, 명세를 읽어 체커 바닥+박스 대역을 렌더, 프레임당 약 0.1초). 외부 `blender-previsualization` 어댑터(Cycles CPU 8샘플)는 프레임당 약 12초라 V2V 플레이트에는 `engine="adapter"`로만 선택(Colab T4 오프로드 후보). | 스파이크 컷당 약 13초(5초 컷 전체). 구현 중 어댑터 실측 5분에 26프레임(48프레임 2초 컷 기준 약 10분) |
+| R2 | 해상도 최소 1280×720, 목표 화면비·fps 일치, 길이는 모델 허용 범위 안(`gflow models`의 `durations`, omni 계열 3–15초). 초과 컷은 분할하고 경계 상태를 DES-10으로 인계, 미달 컷은 제출하지 않는다(`resolve_model`이 거절). | gflow `omni_1_2_flash` 최대 15초 |
 | R3 | 바닥 타일·모서리 등 **추적 가능한 질감 단서**를 플레이트에 둔다(단색 평면만 두지 않는다). 지평선이 보이게 한다. | 돌리·팬 일치도 0.9995, 단서가 있는 세트 |
 | R4 | 인물 마네킹은 **얼굴 방향 표지**(코 돌기·얼굴 판 등)를 가진다. 프롬프트에도 "facing camera/away from camera"를 쓴다. | gesture 컷: 정면 마네킹이 후면으로 시작 |
 | R5 | 서사 소품은 인물 색조와 구분되는 재질 표시, 손 대비 충분한 크기. | gesture 컷: 컵 소실 |
@@ -59,7 +59,7 @@
 |---|---|---|
 | PV0 사전 점검 | `blender --version`, `gflow auth status`·`gflow credits list`(프로필·잔액), `gflow models`(모델 해석·은퇴일), Flow 업로드 동의 수락 여부, 프로필 락 보유자 확인, 원격 렌더 사용 시 `colab sessions`·`colab usage`. | 미충족은 `BLOCKED(user_action\|cooldown\|lock)`로 정확히 보고 |
 | PV1 명세 검증 | `spatial_spec.py`로 `previs_ref` 검증, 경고를 컷 의도와 대조. 카메라 담당 수치가 없으면 채우지 않고 scoped gap을 돌려보낸다. | 검증 로그 |
-| PV2 플레이트 렌더 | 로컬 Blender 기본. Cycles·고해상도·긴 시퀀스는 Colab T4(`remote_colab`, [2026-12-01 후반 설계 §원격 실행 계약](../../../docs/superpowers/specs/2026-12-01-postproduction-90-design.md) 준용: 세션 `pv-<cut>`, `new→upload→exec→download→finally stop`). T4 세션 실패 시 로컬 CPU 폴백. `ffprobe`로 길이·프레임 수 확인, 대표 프레임 3장을 실제로 열어 확인. | `plate_<cut>.mp4`, 대표 프레임 |
+| PV2 플레이트 렌더 | 로컬 Blender Workbench 기본(`render_plate(engine="workbench")`). Cycles·고해상도·긴 시퀀스는 Colab T4(`remote_colab`, [2026-12-01 후반 설계 §원격 실행 계약](../../../docs/superpowers/specs/2026-12-01-postproduction-90-design.md) 준용: 세션 `pv-<cut>`, `new→upload→exec→download→finally stop`). T4 세션 실패 시 로컬 CPU 폴백. `ffprobe`로 길이·프레임 수 확인, 대표 프레임 3장을 실제로 열어 확인. | `plate_<cut>.mp4`, 대표 프레임 |
 | PV3 V2V 제출 | `gflow video edit <plate> "<프롬프트>" --model <해석된 omni 모델> --resolution 720p --aspect <목표> [--ref ≤5] --max-credits <승인값> --out-file …`. **모델명은 하드코딩하지 않고** `gflow models` 결과에서 은퇴일이 없는 omni 모델을 선택. 컷은 **순차 제출**, 컷 사이 약 10분 간격. | `v2v_<cut>.mp4`, 응답 JSON |
 | PV4 카메라 일치 QA | §6. | 판정·증거 경로 |
 | PV5 인계 | 합격 영상의 오디오 스트림 제거(포스트가 오디오 소유), `previs-v2v-manifest.json` 확정, 기존 `i2v` 테이크와 동일한 인계 규약으로 프로덕션/포스트에 전달. | 매니페스트 |
@@ -101,7 +101,7 @@
 - **프로필 락:** gflow는 프로필당 1프로세스. `GFLOW_CLI_LEASE_WAIT_SECONDS`로 순서를 기다린다. 같은 프로필을 쓰는 다른 세션의 작업을 종료·방해하지 않는다.
 - **간격·재시도:** 컷 사이 약 10분. `Flow UI selector drift`(미제출)는 약 2분 후 **1회** 재시도. `waf-rejection`(`PUBLIC_ERROR_UNUSUAL_ACTIVITY`)은 **즉시 재시도 금지**, 30–60분 쿨다운 후 단건 재개, 보고는 `BLOCKED(cooldown)`.
 - **업로드 동의:** Flow의 "이 동영상을 사용할 권리" 동의는 사용자가 gflow 프로필 Chrome에서 직접 **"동의, 다시 표시하지 않음"**으로 수락해야 저장된다(단순 "동의"는 1회용). 에이전트는 대신 수락하지 않는다. 작업 후 해당 Chrome을 정상 종료(SIGTERM)해 프로필 락을 푼다.
-- **비용:** 제출 전 `--max-credits`로 상한을 건다(승인값). 크레딧 잔액을 컷 전후로 기록한다. 공유 프로필이면 다른 세션 사용분이 섞일 수 있음을 기록에 남긴다.
+- **비용:** 제출 전 `--max-credits`로 상한을 건다(승인값). Flow가 견적을 줄 수 없으면 gflow가 `credit-cap-exceeded`로 거절한다(실측: "credit quote was unavailable"). 이때 파이프라인은 `BLOCKED(credit_cap)`을 반환하고, 사용자가 상한 없는 실행을 명시 승인한 경우에만 `--no-credit-cap`(`gflow --no-max-credits`)으로 재개하며 매니페스트에는 `max_credits: null`로 남긴다. 크레딧 잔액을 컷 전후로 기록한다. 공유 프로필이면 다른 세션 사용분이 섞일 수 있음을 기록에 남긴다.
 - **원격 렌더(Colab):** 무료 계정은 T4만 가능(`eligibleGpus`)하며 가용성은 보장되지 않는다. 사용 전후 `colab usage`, 반드시 `stop`. 개인 미디어 업로드는 `remote_processing_allowed`가 있는 프로젝트에서만.
 - **비밀:** 쿠키·토큰·OAuth 파일을 출력하거나 기록하지 않는다.
 
@@ -124,6 +124,12 @@
 - 표본: 세트 1종, 마네킹 1종, 프롬프트 몇 개, 컷 5초 × 5개. **일반화 금지.** 임계값(§6)은 잠정이다.
 - 미검증: 다인물·가림, 클로즈업 손 연기, 빠른 액션, 10초 초과, 화풍(수묵·일러스트) 변환, 9:16 세로, 실제 작품 세트.
 - 모델 은퇴·UI 변경이 잦다(`omni_flash`·`veo_3_1_fast` 2026-12-05 은퇴, selector drift 발생). 계약은 모델명을 고정하지 않는다.
+
+### 9.1 구현 후 파이프라인 스모크 (2026-12-04)
+- 입력: 카메라 명세 예제(`CAM-01@v1`, 기둥 2개 정지 장면 + 돌리인 5초, Workbench 1280×720). `pipeline.py` 로 plate → v2v → qa → handoff 전 단계를 실제 도구로 실행. 결과 `smoke_pipeline_compare.png`.
+- 결과: 4단계 모두 `ok`, 매니페스트 `validate_manifest` 오류 0, 최종 클립 오디오 제거(video 스트림만), 모델 `omni-1.2-flash`, 크레딧 약 15(공유 프로필이라 정확하지 않음). 육안 PASS(좌 파란 재킷·우 주황 재킷 인물 위치·방향·돌리인·지평선 일치), 자동 지표 `auto_pass`(주축 상관 0.999).
+- 실패 이력과 교훈: (1) **2초(48프레임) 플레이트는 두 번 모두 제출 단계에서 `selector drift`(submit 버튼 비활성)로 실패**, 5초 플레이트는 통과. 모델 허용 길이가 3–15초이므로 최소 길이 미달이 유력한 원인(동시 사용 경합도 배제 못 함) → `resolve_model`이 길이 미달을 사전 거절. (2) Flow가 견적을 줄 수 없으면 `--max-credits`가 `credit-cap-exceeded`로 거절 → `BLOCKED(credit_cap)`과 명시적 `--no-credit-cap` 도입. (3) 같은 프로필을 다른 세션이 계속 사용 중이라 제출 전 프로세스 확인과 대기가 필요했다.
+- 한계: 박스 대역 2개 정지 장면 1개. 마네킹 리그는 `workbench_plate`와 아직 연결되지 않았다(명세에 마네킹 대역 항목이 없음).
 
 ## 10. 데이터 계약 (`previs-v2v-manifest.json`, 컷 사이드카)
 

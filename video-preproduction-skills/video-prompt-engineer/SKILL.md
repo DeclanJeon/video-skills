@@ -21,6 +21,8 @@ disable-model-invocation: true
 
 액션 구간의 B5는 [액션 연출 계약](../docs/design/12-action-direction-contract.md) §7 블록 형식(블록당 카메라 1개·사건 동사 1–2개·결과 상태)으로 압축하고, 길게 쓰는 것은 불변 규칙에 한정한다.
 
+`render_mode: previs_v2v` 컷의 V2V 프롬프트([DES-35 §5.1](../docs/design/35-previs-v2v-camera-lock-contract.md))는 장소·재질·조명·인물 외형을 승인된 `CHR`/`LOC`/`PRP` 시트에서 가져오고, 카메라 무빙·프레이밍·체형·자세·동작·**방향(facing)**을 원본과 같게 유지하며 다른 인물·사물 추가와 컷 분할을 금지하는 문장을 반드시 넣는다. 이런 컷은 GEN 패킷에 넣지 않는다.
+
 대사 없는 `native` 컷의 B5에는 "nobody speaks" 같은 부정 지시만 쓰지 않고 소리 원인(빗소리·발소리·식기 소리 등)을 긍정 서술한다(`L23`). 접합 관계가 체이닝이면 직전 컷의 `end_state`를 이 GEN의 시작 상태 문장으로 쓰고, 시작 참조는 직전 채택 테이크의 끝 프레임을 기본으로 한다(`start_source`). `Action:` 줄은 관찰 가능한 행동 문장으로 쓴다(`L24`). 붙이는 참조는 `{ref, role, imports, excludes}`로 선언하고 `cp2.references.render_reference_statements()`가 만든 "…에만 쓰고 …는 복사하지 않는다" 문장을 B2에 그대로 넣는다. `excludes`가 빈 참조는 과적용을 부르므로 차단된다(`L25`). 음성을 쓰지 않는 참조는 `audio: strip`이며 목소리 근거로 겸용할 수 없다(`L26`). 직전 컷 꼬리 구간을 이어받을 때는 끝 프레임 1장이 아니라 `attach: prev_tail_video` + `window.from_tail_s >= 3` + `loop_ban`을 쓴다(`L27`).
 
 ## 산출물

@@ -680,6 +680,18 @@ def build_bridge_payload(
     if goal == "pre" and resolved_stage == "QA4":
         spec["next_stage"] = "DONE"
 
+    previs_cuts = [r["cut"] for r in rows if (r.get("render_mode") or "").strip() == "previs_v2v"]
+    if resolved_stage == "P6" and previs_cuts and project is not None:
+        pre = "video-preproduction-skills"
+        spec["mandatory_read_skills"] = [*spec["mandatory_read_skills"], f"{pre}/docs/design/35-previs-v2v-camera-lock-contract.md"]
+        spec["mandatory_commands"] = [*spec["mandatory_commands"], *(
+            f"python3 {pre}/scripts/previs_v2v/pipeline.py --project {project_str} --cut {cut} --stage all --json"
+            for cut in previs_cuts)]
+        spec["exit_gates"] = [*spec["exit_gates"],
+                              "previs_v2v cuts: manifest validated and camera QA PASS backed by a visual evidence file (DES-35 PV07)"]
+        spec["forbidden_shortcuts"] = [*spec["forbidden_shortcuts"],
+                                       "Auto-accepting the Flow upload consent dialog or declaring PASS from automatic metrics alone"]
+
     bridge_warnings: list[str] = []
     stage_gap: list[str] = []
     recommended_bridge_stage: str | None = None

@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""previs_v2v cut pipeline PV0-PV5 (DES-35 §5). Stages resume from files in 04_board/previs/<cut>/."""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import importlib.util
+import json
+import shutil
+import sys
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+if __package__ in (None, ""):  # direct `python3 scripts/previs_v2v/pipeline.py`
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from previs_v2v import gflow_runner, manifest as mf, plate as plate_mod  # noqa: E402
+
+EXIT_CODES = {"ok": 0, "FAIL": 1, "REVIEW": 2, "BLOCKED": 3}
+STAGES = ("plate", "v2v", "qa", "handoff")
+Runner = Callable[[list], tuple]
+
+
+@dataclass
+class Runners:
+    run: Runner
+
+
+def preflight(*, which=shutil.which, find_spec=importlib.util.find_spec) -> list[dict]:
+    items = []
+    for tool in ("blender", "gflow", "ffmpeg", "ffprobe"):
+        items.append({"item": tool, "status": "ok" if which(tool) else "missing", "detail": ""})
+    items.append({"item": "opencv", "status": "ok" if find_spec("cv2") else "missing", "detail": "cv2 (camera match)"})
+    items.append({"item": "colab", "status": "ok" if which("colab") else "optional", "detail": "remote render (optional)"})
+    items.append({"item": "flow_upload_consent", "status": "manual",
+                  "detail": "user must accept 'no longer show' in the gflow profile Chrome; never auto-accepted (PV08)"})
+    return items
+
+
+def strip_audio(src: Path, dst: Path, *, runner: Runner) -> Path:
+    rc, _, err = runner(["ffmpeg", "-y", "-i", str(src), "-an", "-c:v", "copy", str(dst)])
+    if rc != 0:
+        raise RuntimeError(f"ffmpeg strip failed: {err.strip()[-200:]}")
+    return Path(dst)
+
+
+def _result(stage, status, message="", **extra):
+    return {"stage": stage, "status": status, "blocked": extra.pop("blocked", None), "message": message,
+            "manifest": extra.pop("manifest", None), "findings": extra.pop("findings", []), **extra}
+
+
+def _json(path: Path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def _target(header: dict) -> plate_mod.PlateSpec:
+    aw, ah = (int(x) for x in str(header.get("aspect", "16:9")).split(":"))
+    w, h = (1280, round(1280 * ah / aw)) if aw >= ah else (round(1280 * aw / ah), 1280)
+    return plate_mod.PlateSpec(fps=int(header.get("fps", 24)), frames=0, width=w, height=h)
+
+
+def _credits(run: Runner) -> int | None:
+    rc, out, _ = run(["gflow", "credits", "list", "--json"])
+    try:
+        return int(json.loads(out)["total_credits"])
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def _stage_plate(ctx):
+    cd, cut, run = ctx["cd"], ctx["cut"], ctx["run"]
+    spec = ctx["board"] / "previs" / "specs" / f"{ctx['previs_ref']}.json"
+    if not spec.is_file():
+        return _result("plate", "FAIL", f"camera spec {ctx['previs_ref']} not found at {spec}")
+    plate = cd / f"plate_{ctx['shot_id']}.mp4"
+    if not plate.exists():
+        try:
+            plate_mod.render_plate(spec, cd, shot_id=ctx["shot_id"], runner=run)
+        except plate_mod.PlateRenderUnavailable as exc:
+            return _result("plate", "BLOCKED", str(exc), blocked="user_action")
+        except (plate_mod.PlateRenderError, ValueError) as exc:
+            return _result("plate", "FAIL", str(exc))
+    target = _target(ctx["header"])
+    findings = plate_mod.check_plate(plate, target, max_clip_s=ctx["max_clip_s"], runner=run)
+    if findings:
+        return _result("plate", "FAIL", "plate validation failed", findings=findings)
+    probed = plate_mod.probe_video(plate, runner=run)
+    _, version, _ = run(["blender", "--version"])
+    (cd / "plate_meta.json").write_text(json.dumps({
+        "engine": "BLENDER_WORKBENCH", "blender": (version.splitlines() or ["unknown"])[0].strip(),
+        "w": probed.width, "h": probed.height, "fps": probed.fps, "frames": probed.frames,
+        "render_host": "local", "spec": str(spec.relative_to(ctx["project"]))}), encoding="utf-8")
+    return _result("plate", "ok")
+
+
+def _stage_v2v(ctx):
+    cd, cut, run = ctx["cd"], ctx["cut"], ctx["run"]
+    plate, meta_path = cd / f"plate_{ctx['shot_id']}.mp4", cd / "plate_meta.json"
+    prompt = ctx["prompt"] or ((cd / "v2v_prompt.txt").read_text(encoding="utf-8") if (cd / "v2v_prompt.txt").exists() else None)
+    if not plate.exists() or not meta_path.exists():
+        return _result("v2v", "FAIL", "plate stage has not completed")
+    if not prompt:
+        return _result("v2v", "FAIL", "v2v prompt missing (pass prompt or write v2v_prompt.txt)")
+    meta = _json(meta_path)
+    _, models_out, _ = run(["gflow", "models", "--json"])
+    try:
+        model = gflow_runner.resolve_model(json.loads(models_out), clip_s=meta["frames"] / meta["fps"])
+    except (gflow_runner.NoModelError, ValueError) as exc:
+        return _result("v2v", "FAIL", f"model resolution failed: {exc}")
+    before = _credits(run)
+    marker = ctx["board"] / "previs" / ".last_submit.json"
+    prev = _json(marker)["ts"] if marker.exists() else None
+    wait = gflow_runner.spacing_wait(prev, ctx["now"](), ctx["gap_s"])
+    if wait > 0:
+        ctx["sleeper"](wait)
+    out_file = cd / f"v2v_{cut}.mp4"
+    aspect = str(ctx["header"].get("aspect", "16:9"))
+    cmd = gflow_runner.build_edit_command(plate, prompt, model=model, aspect=aspect, out_file=out_file,
+                                          max_credits=ctx["max_credits"])
+    res = gflow_runner.submit(cmd, runner=run, sleeper=ctx["sleeper"])
+    marker.write_text(json.dumps({"ts": ctx["now"]()}), encoding="utf-8")
+    _, ver, _ = run(["gflow", "--version"])
+    (cd / "v2v_result.json").write_text(json.dumps({
+        "tool": "gflow video edit", "gflow_version": ver.strip().split()[-1] if ver.strip() else "unknown",
+        "model": model, "resolution": "720p", "aspect": aspect,
+        "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(), "refs": [],
+        "max_credits": ctx["max_credits"], "credits_before": before,
+        "credits_after": _credits(run) if res.status == "ok" else None, "attempts": res.attempts,
+        "status": res.status, "blocked": res.blocked,
+        "error": {k: str(v)[:300] for k, v in (res.result.get("error") or {}).items() if k in ("title", "detail", "type")}}),
+        encoding="utf-8")
+    if res.status == "BLOCKED":
+        return _result("v2v", "BLOCKED", f"gflow blocked: {res.blocked}", blocked=res.blocked)
+    if res.status != "ok" or not out_file.exists():
+        err = (res.result.get("error") or {})
+        return _result("v2v", "FAIL", f"gflow submission failed: {err.get('title') or err.get('type') or 'unknown'}")
+    return _result("v2v", "ok")
+
+
+def _stage_qa(ctx):
+    cd, cut = ctx["cd"], ctx["cut"]
+    plate, v2v = cd / f"plate_{ctx['shot_id']}.mp4", cd / f"v2v_{cut}.mp4"
+    if not plate.exists() or not v2v.exists():
+        return _result("qa", "FAIL", "plate or v2v output missing")
+    try:
+        from previs_v2v import camera_match
+    except ImportError as exc:
+        return _result("qa", "FAIL", f"opencv unavailable: {exc}")
+    metrics = camera_match.compare(plate, v2v)
+    auto = camera_match.judge(metrics, parallax=ctx["parallax"])
+    compare_png = camera_match.side_by_side(plate, v2v, cd / "compare.png")
+    evidence = ctx["visual_evidence"]
+    evidence_ok = bool(evidence) and (cd / evidence).is_file()
+    verdict = ctx["visual_verdict"] if ctx["visual_verdict"] in ("PASS", "REVIEW", "FAIL") else "REVIEW"
+    if verdict == "PASS" and not evidence_ok:
+        verdict = "REVIEW"  # PV07: no PASS without an existing visual evidence file
+    (cd / "camera_qa.json").write_text(json.dumps({
+        "auto": auto, "auto_metrics": metrics, "visual_evidence": evidence if evidence_ok else None,
+        "verdict": verdict, "adds_background": ctx["adds_background"]}), encoding="utf-8")
+    if verdict == "PASS":
+        return _result("qa", "ok", f"visual evidence: {evidence}")
+    if verdict == "FAIL":
+        return _result("qa", "FAIL", "visual QA failed; see fallback ladder (DES-35 §6.1)", compare=str(compare_png))
+    return _result("qa", "REVIEW", f"open {compare_png}, then rerun with --visual-verdict and --visual-evidence",
+                   compare=str(compare_png))
+
+
+def _stage_handoff(ctx):
+    cd, cut, run = ctx["cd"], ctx["cut"], ctx["run"]
+    qa_path = cd / "camera_qa.json"
+    if not qa_path.exists() or _json(qa_path).get("verdict") != "PASS":
+        return _result("handoff", "FAIL", "camera QA has not passed")
+    v2v, plate = cd / f"v2v_{cut}.mp4", cd / f"plate_{ctx['shot_id']}.mp4"
+    final = strip_audio(v2v, cd / f"v2v_{cut}.final.mp4", runner=run)
+    meta, rec = _json(cd / "plate_meta.json"), _json(cd / "v2v_result.json")
+    spec = ctx["project"] / meta.pop("spec")
+    v2v_info = {k: rec[k] for k in ("tool", "gflow_version", "model", "resolution", "aspect", "prompt_sha256", "refs",
+                                    "max_credits", "credits_before", "credits_after", "attempts")}
+    v2v_info["output"] = {"path": final}
+    manifest = mf.build_manifest(
+        cut=cut, previs_ref=ctx["previs_ref"], spec_path=spec, plate_path=plate, plate_meta=meta, v2v=v2v_info,
+        camera_qa=_json(qa_path), audio_stripped=True, base=cd,
+        limits=[f"scope: {meta['frames'] / meta['fps']:.0f}s single shot"])
+    findings = mf.validate_manifest(manifest, base=cd)
+    if findings:
+        return _result("handoff", "FAIL", "manifest validation failed", findings=findings)
+    out = cd / "previs-v2v-manifest.json"
+    out.write_text(json.dumps(manifest, indent=1, ensure_ascii=False), encoding="utf-8")
+    return _result("handoff", "ok", manifest=str(out.relative_to(ctx["project"])))
+
+
+_RUNNERS = {"plate": _stage_plate, "v2v": _stage_v2v, "qa": _stage_qa, "handoff": _stage_handoff}
+
+
+def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Callable[[], float] = time.time,
+            sleeper: Callable[[float], None] = time.sleep, prompt: str | None = None,
+            visual_evidence: str | None = None, visual_verdict: str | None = None, parallax: bool = False,
+            adds_background: bool | None = None, max_credits: int | None = 100, gap_s: int = 600,
+            max_clip_s: float = 15, shot_id: str | None = None) -> dict:
+    project = Path(project)
+    board = project / "04_board"
+    rows = [r for r in csv.DictReader((board / "index.csv").open(encoding="utf-8")) if r.get("cut") == cut]
+    if not rows or (rows[0].get("render_mode") or "").strip() != "previs_v2v":
+        return _result(stage, "FAIL", f"{cut} is not a previs_v2v cut in index.csv")
+    cd = board / "previs" / cut
+    cd.mkdir(parents=True, exist_ok=True)
+    ctx = dict(project=project, board=board, cd=cd, cut=cut, shot_id=shot_id or cut, run=runners.run, now=now,
+               sleeper=sleeper, prompt=prompt, visual_evidence=visual_evidence, visual_verdict=visual_verdict,
+               parallax=parallax, adds_background=adds_background, max_credits=max_credits, gap_s=gap_s,
+               max_clip_s=max_clip_s, previs_ref=(rows[0].get("previs_ref") or "").strip(),
+               header=_json(board / "index-header.json"))
+    for name in (STAGES if stage == "all" else (stage,)):
+        result = _RUNNERS[name](ctx)
+        if result["status"] != "ok":
+            return result
+    return result
+
+
+def _default_run(cmd):
+    return gflow_runner.default_runner(cmd)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--project", type=Path)
+    ap.add_argument("--cut")
+    ap.add_argument("--stage", choices=STAGES + ("all",), default="all")
+    ap.add_argument("--prompt")
+    ap.add_argument("--shot-id", help="spec shot id when it differs from the cut id")
+    ap.add_argument("--visual-verdict", choices=("PASS", "REVIEW", "FAIL"))
+    ap.add_argument("--visual-evidence")
+    ap.add_argument("--parallax", action="store_true", help="large-parallax move: automatic metric is not applicable")
+    ap.add_argument("--max-credits", type=int, default=100)
+    ap.add_argument("--no-credit-cap", action="store_true",
+                    help="explicit opt-in when Flow cannot quote a price (cap cannot be enforced); recorded as max_credits=null")
+    ap.add_argument("--gap-s", type=int, default=600)
+    ap.add_argument("--preflight", action="store_true")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    if a.preflight:
+        items = preflight()
+        print(json.dumps(items, ensure_ascii=False, indent=1) if a.json else "\n".join(
+            f"{i['item']:22s} {i['status']:9s} {i['detail']}" for i in items))
+        return 0 if all(i["status"] != "missing" for i in items) else 1
+    if not a.project or not a.cut:
+        ap.error("--project and --cut are required")
+    result = run_cut(a.project, a.cut, stage=a.stage, runners=Runners(run=_default_run), prompt=a.prompt,
+                     visual_verdict=a.visual_verdict, visual_evidence=a.visual_evidence, parallax=a.parallax,
+                     max_credits=None if a.no_credit_cap else a.max_credits, gap_s=a.gap_s, shot_id=a.shot_id)
+    print(json.dumps(result, ensure_ascii=False, indent=1) if a.json else f"{result['stage']}: {result['status']} {result['message']}")
+    return EXIT_CODES[result["status"]]
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

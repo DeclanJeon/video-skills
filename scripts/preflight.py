@@ -23,6 +23,7 @@ MODE_REQUIREMENTS = {
     "remix": ("python3", "ffmpeg", "ffprobe", "pillow", "korean_font", "flucto"),
     "tts": ("python3", "ffmpeg", "ffprobe", "pillow", "korean_font", "whisper"),
     "post": ("python3", "ffmpeg", "ffprobe", "post_craft"),
+    "previs_v2v": ("python3", "ffmpeg", "ffprobe", "blender", "gflow", "opencv"),   # DES-35 컷 단위 3D 프리비즈 → V2V. colab은 선택(보고만)
     "all": ("python3", "ffmpeg", "ffprobe", "libass", "pillow", "korean_font", "flucto", "whisper", "post_craft"),
 }
 
@@ -105,6 +106,12 @@ def check_environment(mode: str = "core") -> dict:
     # whisper
     w_spec = importlib.util.find_spec("whisper")
     checks["whisper"] = {"status": "ok" if w_spec is not None else "missing"}
+
+    # previs_v2v tools (DES-35): blender/gflow required for the mode, colab optional
+    for tool in ("blender", "gflow", "colab"):
+        found = shutil.which(tool)
+        checks[tool] = {"status": "ok", "path": found} if found else {"status": "missing"}
+    checks["opencv"] = {"status": "ok" if importlib.util.find_spec("cv2") is not None else "missing"}
 
     # post_craft
     crafts = {name: shutil.which(name) for name in ("filmcraft", "soundcraft", "effectcraft")}

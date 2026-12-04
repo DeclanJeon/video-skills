@@ -234,7 +234,7 @@ def main(argv=None) -> int:
     ap.add_argument("--shot-id", help="spec shot id when it differs from the cut id")
     ap.add_argument("--visual-verdict", choices=("PASS", "REVIEW", "FAIL"))
     ap.add_argument("--visual-evidence")
-    ap.add_argument("--parallax", action="store_true", help="large-parallax move: automatic metric is not applicable")
+    ap.add_argument("--parallax", action="store_true", help="orbit/crane (large parallax) or a camera that tracks a moving subject: the automatic metric is not applicable (auto_na)")
     ap.add_argument("--max-credits", type=int, default=100)
     ap.add_argument("--no-credit-cap", action="store_true",
                     help="explicit opt-in when Flow cannot quote a price (cap cannot be enforced); recorded as max_credits=null")

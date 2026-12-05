@@ -205,3 +205,25 @@ def test_missing_ffmpeg_is_unverified_exit_3(tmp_path: Path, monkeypatch) -> Non
     media = tmp_path / "x.mp4"
     media.write_bytes(b"not a real mp4")
     assert asc.main(["--media", str(media), "--cuts", "1.0"]) == 3
+
+
+def test_boundary_past_the_media_end_warns_instead_of_passing(tmp_path: Path, capsys) -> None:
+    """A cut 26 s past the end of a 4 s mix means the board and the media do not match.
+    Dropping it silently let the run report PASS (found in review of the 2026-12-06 commit)."""
+    media = tmp_path / "short.wav"
+    _write_wav(media, _band_noise(4.0, 300, 3000))
+    result = asc.check_seams(media, [1.0, 30.0])
+    assert result["verdict"] == "WARN"
+    assert result["out_of_range_s"] == [30.0]
+    assert result["judged"] == 1  # the in-range seam is still judged
+    assert asc.main(["--media", str(media), "--cuts", "1.0,30.0"]) == 0
+    assert "out of range" in capsys.readouterr().out
+
+
+def test_last_cut_near_the_end_is_unjudged_not_out_of_range(tmp_path: Path) -> None:
+    media = tmp_path / "ends.wav"
+    _write_wav(media, _band_noise(4.0, 300, 3000))
+    result = asc.check_seams(media, [3.9])
+    assert result["out_of_range_s"] == []
+    assert result["verdict"] == "UNJUDGED"
+    assert result["unjudged_boundaries"][0]["reason"] == "no_right_side"

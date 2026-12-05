@@ -24,6 +24,8 @@ Findings: CC1 required cue has no placement record (error) - CC2 absent without 
 CC3 placed but only level-checked, no stem evidence (unverified) - CC4 placed_at outside the mix or invalid (error) -
 CC5 placement record for a cue that SND does not list at all (warning) -
 CC6 declared stem or span not audible at the declared position (error).
+A required row whose cue cell does not parse as AMB/SFX/VOC (e.g. `SFX-05 유리`) stops the run as invalid input:
+a required cue that silently leaves the set cannot be covered or reported (MUS is post_only and out of scope).
 Exit codes: 0 PASS, 1 FAIL, 2 invalid input (including an SND table with no readable required cue), 3 unverified
 (also when ffmpeg is needed but missing). A pass does not replace listening.
 """
@@ -59,15 +61,35 @@ def _cue_id(cell: str) -> str:
     return re.sub(r"@v\d+.*$", "", cell.strip().strip("*`").strip())
 
 
+SEPARATOR_CELL = re.compile(r"^:?-{2,}:?$")
+
+
+def _data_rows(snd_text: str) -> list[list[str]]:
+    """Table data rows. The header row (the one above a `|---|` separator) and the separator are skipped, so a
+    header cell such as `required·근거` is never mistaken for a value."""
+    lines = snd_text.splitlines()
+    rows: list[list[str]] = []
+    for i, line in enumerate(lines):
+        if not line.lstrip().startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if cells and all(SEPARATOR_CELL.match(c.replace(" ", "")) for c in cells if c) and any(cells):
+            continue
+        nxt = next((l for l in lines[i + 1:] if l.strip()), "")
+        if nxt.lstrip().startswith("|"):
+            nxt_cells = [c.strip() for c in nxt.strip().strip("|").split("|")]
+            if nxt_cells and any(nxt_cells) and all(SEPARATOR_CELL.match(c.replace(" ", "")) for c in nxt_cells if c):
+                continue  # this row is the header of a table
+        rows.append(cells)
+    return rows
+
+
 def required_cues(snd_text: str) -> list[str]:
     """Required AMB/SFX/VOC cue ids from the SND cue table, in table order (MUS is post_only and never listed).
 
     Only the third column (`required·근거` in the SND template) decides; other columns may say anything."""
     out: list[str] = []
-    for line in snd_text.splitlines():
-        if not line.lstrip().startswith("|"):
-            continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+    for cells in _data_rows(snd_text):
         if len(cells) < 3:
             continue
         cue = _cue_id(cells[0])
@@ -78,12 +100,28 @@ def required_cues(snd_text: str) -> list[str]:
     return out
 
 
+def unreadable_required_rows(snd_text: str) -> list[str]:
+    """Cue cells the author marked required whose id does not parse as AMB/SFX/VOC (e.g. `SFX-05 유리`).
+
+    Such a row would silently leave the required set, which is the same coverage loss this gate exists to catch,
+    so `check` refuses to run. `MUS` rows are post_only and never in scope (their `필수` says nothing here)."""
+    out: list[str] = []
+    for cells in _data_rows(snd_text):
+        if len(cells) < 3 or not REQUIRED_CELL.match(cells[2]) or NOT_REQUIRED.search(cells[2]):
+            continue
+        cue = _cue_id(cells[0])
+        if CUE_ID.match(cue) or cue.upper().startswith("MUS"):
+            continue
+        out.append(cells[0])
+    return out
+
+
 def listed_cues(snd_text: str) -> set[str]:
     """Every AMB/SFX/VOC cue id the SND table lists, required or optional."""
     out: set[str] = set()
-    for line in snd_text.splitlines():
-        if line.lstrip().startswith("|"):
-            first = _cue_id(line.strip().strip("|").split("|")[0])
+    for cells in _data_rows(snd_text):
+        if cells:
+            first = _cue_id(cells[0])
             if CUE_ID.match(first):
                 out.add(first)
     return out
@@ -152,6 +190,10 @@ def check(snd_path: Path, placement_path: Path, media: Path, *, min_z: float = M
     listed = listed_cues(snd_text)
     if not required:
         raise ValueError("no required AMB/SFX/VOC cue could be read from the SND table (third column must start with 필수 or required); refusing to report a pass on zero cues")
+    unreadable = unreadable_required_rows(snd_text)
+    if unreadable:
+        raise ValueError(f"required rows whose cue id does not parse as AMB/SFX/VOC: {unreadable}; fix the id column, "
+                         "because a required cue that silently leaves the set cannot be covered or reported")
     placement = json.loads(Path(placement_path).read_text(encoding="utf-8"))
     if not isinstance(placement, dict):
         raise ValueError("placement file must be a JSON object keyed by cue id")

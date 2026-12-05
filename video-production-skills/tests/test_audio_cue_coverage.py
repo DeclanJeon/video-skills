@@ -237,3 +237,25 @@ def test_malformed_stems_and_missing_ffmpeg_are_clean_exits(tmp_path: Path, monk
     clip = tmp_path / "x.mp4"
     clip.write_bytes(b"not a real mp4")
     assert acc.main(["--snd", str(snd), "--placement", str(path), "--media", str(clip)]) == 3
+
+
+def test_required_row_with_an_unreadable_cue_id_is_an_input_error(tmp_path: Path) -> None:
+    """A row the author marked required must not vanish from the required set because its id does not parse:
+    that is the same silent coverage loss the gate exists to catch."""
+    snd = tmp_path / "SND.md"
+    snd.write_text(
+        "| cue_id | use_stage | required·근거 |\n|---|---|---|\n"
+        "| SFX-01 | design_only | 필수 · hook |\n"
+        "| SFX-05 유리 | design_only | 필수 · glass |\n"
+        "| MUS-01 | post_only | 필수 · score |\n", encoding="utf-8")
+    placement = tmp_path / "p.json"
+    placement.write_text("{}", encoding="utf-8")
+    media = tmp_path / "m.wav"
+    _write_wav(media, np.zeros(SR, dtype=np.float64))
+    assert acc.main(["--snd", str(snd), "--placement", str(placement), "--media", str(media)]) == 2
+    # MUS is post_only and never in scope: a required MUS row must not trip the check.
+    snd.write_text(
+        "| cue_id | use_stage | required·근거 |\n|---|---|---|\n"
+        "| SFX-01 | design_only | 필수 · hook |\n"
+        "| MUS-01 | post_only | 필수 · score |\n", encoding="utf-8")
+    assert acc.main(["--snd", str(snd), "--placement", str(placement), "--media", str(media)]) in (0, 1, 3)

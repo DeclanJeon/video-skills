@@ -12,7 +12,9 @@ exit 1. A pass does not replace listening. Thresholds are hypotheses calibrated 
 
 Exit codes: 0 PASS/WARN/UNJUDGED, 1 WARN with --strict, 2 invalid input, 3 unverified (ffmpeg needed but missing).
 A seam is judged only when both sides are active; a bed-to-silence cut is listed as `silence_edge` and is NOT judged.
-A run where no seam could be judged reports UNJUDGED, never PASS.
+A run where no seam could be judged reports UNJUDGED, never PASS. A boundary far past the media end (more than
+OUT_OF_RANGE_SLACK_S) means the board and the media are probably not the same cut list: it is listed in
+`out_of_range_s` and the verdict is WARN, not PASS.
 """
 from __future__ import annotations
 
@@ -83,6 +85,7 @@ def _bed_profile(x: np.ndarray) -> tuple[np.ndarray, float]:
 
 
 EVENT_TOLERANCE_S = 0.35  # a planned cue (SFX/voice) starting or ending this close to a seam explains a timbre change there
+OUT_OF_RANGE_SLACK_S = 0.5  # a boundary this far past the media end is not a last-cut edge: the board and the media do not match
 
 
 def check_seams(media: Path, boundaries_s: list[float], *, band_distance_db: float = DEFAULT_BAND_DISTANCE_DB,
@@ -90,8 +93,18 @@ def check_seams(media: Path, boundaries_s: list[float], *, band_distance_db: flo
     samples, _ = load_pcm_mono_16k(Path(media))
     total = len(samples) / SR
     seams: list[dict[str, Any]] = []
+    unjudged: list[dict[str, Any]] = []
+    out_of_range: list[float] = []
+    reach = SEAM_SIDE_S + SEAM_GUARD_S
     for t in boundaries_s:
-        if t - SEAM_SIDE_S - SEAM_GUARD_S < 0 or t + SEAM_SIDE_S + SEAM_GUARD_S > total:
+        if t > total + OUT_OF_RANGE_SLACK_S or t < 0:
+            # A boundary far past the end means the board and the media are not the same cut list. Silently
+            # dropping it let a mismatched pair report PASS, so it is listed and it warns.
+            out_of_range.append(round(float(t), 3))
+            unjudged.append({"t_s": round(float(t), 3), "reason": "beyond_media_end"})
+            continue
+        if t - reach < 0 or t + reach > total:
+            unjudged.append({"t_s": round(float(t), 3), "reason": "no_left_side" if t - reach < 0 else "no_right_side"})
             continue
         left = samples[int((t - SEAM_GUARD_S - SEAM_SIDE_S) * SR):int((t - SEAM_GUARD_S) * SR)]
         right = samples[int((t + SEAM_GUARD_S) * SR):int((t + SEAM_GUARD_S + SEAM_SIDE_S) * SR)]
@@ -114,8 +127,9 @@ def check_seams(media: Path, boundaries_s: list[float], *, band_distance_db: flo
     for sm in seams:
         sm["silence_edge"] = bool(not sm["judged"] and (sm["left_dbfs"] > ACTIVE_DBFS) != (sm["right_dbfs"] > ACTIVE_DBFS))
     judged = sum(1 for s in seams if s["judged"])
-    verdict = "WARN" if jumps else ("UNJUDGED" if (boundaries_s and judged == 0) else "PASS")
+    verdict = "WARN" if (jumps or out_of_range) else ("UNJUDGED" if (boundaries_s and judged == 0) else "PASS")
     return {"seams": seams, "boundaries_given": len(boundaries_s), "judged": judged, "jump_count": len(jumps),
+            "out_of_range_s": out_of_range, "unjudged_boundaries": unjudged, "mix_duration_s": round(total, 2),
             "silence_edges": [s["t_s"] for s in seams if s["silence_edge"]],
             "verdict": verdict,
             "thresholds": {"band_distance_db": band_distance_db, "level_step_db": level_step_db, "basis": f"p{BED_PERCENTILE:.0f} of {BED_FRAME_S*1000:.0f} ms frames per side"}}
@@ -206,6 +220,9 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
         print(f"verdict: {result['verdict']} (grade warn) boundaries {result['boundaries_given']}, judged {result['judged']}, jumps {result['jump_count']}, drone suspects {len(result['drone_suspects'])}")
+        if result.get("out_of_range_s"):
+            print(f"  out of range: {result['out_of_range_s']} lies past the media end ({result.get('mix_duration_s', 'n/a')}s)"
+                  " - the board and the media may not be the same cut list")
         if result["silence_edges"]:
             print(f"  not judged (one side silent): {result['silence_edges']} - a bed-to-silence cut is not covered by this check")
         for s in result["seams"]:

@@ -663,6 +663,17 @@ def _is_serial(project: Path | None) -> bool:
     return bool(idx.get("serial"))
 
 
+def _previs_candidates(project: Path | None) -> list[dict[str, Any]]:
+    """Read-only motion-mode recommendations per cut with a camera spec (DES-39 §4); never edits the board."""
+    if project is None:
+        return []
+    try:
+        from previs_v2v import bundle as previs_bundle  # noqa: PLC0415
+    except ImportError:
+        return []
+    return previs_bundle.candidates_for_board(project)
+
+
 def _gate_summary(gate: dict[str, Any]) -> dict[str, Any]:
     return {
         "current": gate["current"],
@@ -736,14 +747,31 @@ def build_bridge_payload(
                                       f"python3 {pre}/scripts/serial_lint.py --project {project_str}/04_board --bible {project_str}/02_bible --json"]
 
     previs_cuts = [r["cut"] for r in rows if (r.get("render_mode") or "").strip() == "previs_v2v"]
+    pre = "video-preproduction-skills"
+    previs_doc = f"{pre}/docs/design/39-previs-guided-motion-bundle.md"
+    if previs_cuts and project is not None and resolved_stage in ("P6", "QA4", "GEN"):
+        # DES-39: free steps (plate, bundle) belong to preproduction, the paid v2v step to production
+        spec["mandatory_read_skills"] = [*spec["mandatory_read_skills"],
+                                         f"{pre}/docs/design/35-previs-v2v-camera-lock-contract.md", previs_doc]
     if resolved_stage == "P6" and previs_cuts and project is not None:
-        pre = "video-preproduction-skills"
-        spec["mandatory_read_skills"] = [*spec["mandatory_read_skills"], f"{pre}/docs/design/35-previs-v2v-camera-lock-contract.md"]
         spec["mandatory_commands"] = [*spec["mandatory_commands"], *(
-            f"python3 {pre}/scripts/previs_v2v/pipeline.py --project {project_str} --cut {cut} --stage all --json"
+            f"python3 {pre}/scripts/previs_v2v/pipeline.py --project {project_str} --cut {cut} --stage {st} --json"
+            for cut in previs_cuts for st in ("plate", "bundle"))]
+        spec["exit_gates"] = [*spec["exit_gates"],
+                              "previs_v2v cuts: plate rendered from the camera spec and a motion bundle built (panel + references + compiled prompt, DES-39)"]
+        spec["forbidden_shortcuts"] = [*spec["forbidden_shortcuts"],
+                                       "Writing the V2V prompt by hand instead of compiling it from the spec and bundle-input.json",
+                                       "Sending the plate without the shot's reference images unless legacy_no_refs is recorded"]
+    if resolved_stage == "QA4" and previs_cuts and project is not None:
+        spec["mandatory_commands"] = [*spec["mandatory_commands"], *(
+            f"python3 {pre}/scripts/previs_v2v/bundle.py check --project {project_str} --cut {cut} --json" for cut in previs_cuts)]
+        spec["exit_gates"] = [*spec["exit_gates"], "motion bundle checks BN01-BN08 pass for every previs_v2v cut"]
+    if resolved_stage == "GEN" and previs_cuts and project is not None:
+        spec["mandatory_commands"] = [*spec["mandatory_commands"], *(
+            f"python3 {pre}/scripts/previs_v2v/pipeline.py --project {project_str} --cut {cut} --stage v2v --json"
             for cut in previs_cuts)]
         spec["exit_gates"] = [*spec["exit_gates"],
-                              "previs_v2v cuts: manifest validated and camera QA PASS backed by a visual evidence file (DES-35 PV07)"]
+                              "previs_v2v cuts: v2v ran only after the user approved the credit estimate; camera QA PASS backed by a visual evidence file (DES-35 PV07) and appearance/leak checks (DES-39 §9)"]
         spec["forbidden_shortcuts"] = [*spec["forbidden_shortcuts"],
                                        "Auto-accepting the Flow upload consent dialog or declaring PASS from automatic metrics alone"]
 
@@ -802,6 +830,7 @@ def build_bridge_payload(
             else None
         ),
         "gate": _gate_summary(gate) if gate else None,
+        "previs_candidates": _previs_candidates(project),
         "strict_findings": strict_findings,
         "bridge_warnings": bridge_warnings,
         "stage_gap": stage_gap,

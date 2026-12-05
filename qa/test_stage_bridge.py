@@ -208,11 +208,47 @@ def test_stage_bridge_p6_lists_previs_command_when_cut_present(tmp_path: Path) -
     ])
     payload = stage_bridge.build_bridge_payload(project=project, stage="P6", goal="final", genre=None)
     cmds = [c for c in payload["mandatory_commands"] if "previs_v2v/pipeline.py" in c]
-    assert len(cmds) == 1 and "--cut S01-C02" in cmds[0] and "--stage all" in cmds[0]
+    # DES-39: the free steps belong to preproduction; the paid v2v step is listed under GEN
+    assert [("--stage plate" in c, "--stage bundle" in c) for c in cmds] == [(True, False), (False, True)]
+    assert all("--cut S01-C02" in c for c in cmds)
+    assert not any("--stage v2v" in c or "--stage all" in c for c in cmds)
     assert any("35-previs-v2v-camera-lock-contract.md" in rel for rel in payload["mandatory_read_skills"])
+    assert any("39-previs-guided-motion-bundle.md" in rel for rel in payload["mandatory_read_skills"])
     assert all((ROOT / rel).is_file() for rel in payload["mandatory_read_skills"])
-    assert any("visual evidence" in gate for gate in payload["exit_gates"])
+    assert any("motion bundle" in gate for gate in payload["exit_gates"])
     help_text = subprocess.run(["python3", str(ROOT / "video-preproduction-skills/scripts/previs_v2v/pipeline.py"), "--help"],
                                capture_output=True, text=True).stdout
-    for flag in re.findall(r"--[a-z0-9-]+", cmds[0]):
+    for flag in re.findall(r"--[a-z0-9-]+", " ".join(cmds)):
         assert flag in help_text
+
+
+def test_stage_bridge_qa4_and_gen_list_the_bundle_check_and_the_paid_step(tmp_path: Path) -> None:
+    project = _board_project(tmp_path, [{"cut": "S01-C02", "render_mode": "previs_v2v", "previs_ref": "CAM-03@v2"}])
+    qa4 = stage_bridge.build_bridge_payload(project=project, stage="QA4", goal="final", genre=None)
+    check = [c for c in qa4["mandatory_commands"] if "previs_v2v/bundle.py check" in c]
+    assert len(check) == 1 and "--cut S01-C02" in check[0]
+    gen = stage_bridge.build_bridge_payload(project=project, stage="GEN", goal="final", genre=None)
+    v2v = [c for c in gen["mandatory_commands"] if "previs_v2v/pipeline.py" in c]
+    assert len(v2v) == 1 and "--stage v2v" in v2v[0]
+    assert any("credit estimate" in g for g in gen["exit_gates"])
+    help_text = subprocess.run(["python3", str(ROOT / "video-preproduction-skills/scripts/previs_v2v/bundle.py"), "check", "--help"],
+                               capture_output=True, text=True).stdout
+    for flag in re.findall(r"--[a-z0-9-]+", check[0]):
+        assert flag in help_text
+    for rel in gen["mandatory_read_skills"] + qa4["mandatory_read_skills"]:
+        assert (ROOT / rel).is_file(), rel
+
+
+def test_stage_bridge_reports_previs_candidates_without_editing_the_board(tmp_path: Path) -> None:
+    project = _board_project(tmp_path, [{"cut": "S01-C02", "render_mode": "i2v", "previs_ref": "CAM-03@v2"}])
+    specs = project / "04_board" / "previs" / "specs"
+    specs.mkdir(parents=True)
+    spec = {"fps": 24, "shots": [{"id": "S01-C02", "duration_frames": 48, "camera": {"keyframes": [
+        {"frame": 0, "position": [0, -5, 1.6], "target": [0, 0, 1]}, {"frame": 47, "position": [0, -2, 1.6], "target": [0, 0, 1]}]}}]}
+    (specs / "CAM-03@v2.json").write_text(json.dumps(spec), encoding="utf-8")
+    before = (project / "04_board/index.csv").read_text(encoding="utf-8")
+    payload = stage_bridge.build_bridge_payload(project=project, stage="auto", goal="final", genre=None)
+    cand = payload["previs_candidates"]
+    assert cand and cand[0]["cut"] == "S01-C02" and cand[0]["camera_move"] == "dolly" and cand[0]["recommended_mode"] == "previs_v2v"
+    assert cand[0]["render_mode"] == "i2v"                                  # a suggestion, never an edit
+    assert (project / "04_board/index.csv").read_text(encoding="utf-8") == before

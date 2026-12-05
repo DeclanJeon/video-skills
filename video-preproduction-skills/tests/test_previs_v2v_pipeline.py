@@ -67,6 +67,7 @@ def project(tmp_path, monkeypatch):
 
 def run(project, stage, fake, *, now=1000.0, sleeps=None, **kw):
     sleeps = [] if sleeps is None else sleeps
+    kw.setdefault("legacy_no_refs", True)       # DES-35 behaviour: these tests predate the motion bundle (DES-39)
     return pipeline.run_cut(project, CUT, stage=stage, runners=pipeline.Runners(run=fake.run),
                             now=lambda: now, sleeper=sleeps.append, **kw)
 

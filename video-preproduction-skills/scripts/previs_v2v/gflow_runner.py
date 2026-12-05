@@ -48,6 +48,23 @@ def build_edit_command(plate: Path, prompt: str, *, model: str, aspect: str, out
     return cmd
 
 
+def build_i2v_command(initial_frame: Path, prompt: str, *, model: str, aspect: str, out_file: Path,
+                      max_credits: int | None, end_frame: Path | None = None, duration_s: int | None = None,
+                      resolution: str = "720p") -> list:
+    """`previs_i2v` fallback (DES-39 §10): the storyboard panel is the initial frame. `gflow video i2v` takes frames
+    OR references, never both, so no --ref is ever added here. An end frame limits the clip to 10 s."""
+    if end_frame is not None and duration_s is not None and duration_s > 10:
+        raise ValueError("i2v with an end frame is limited to 10 seconds")
+    cmd = ["gflow", "video", "i2v", "--initial-frame", str(initial_frame), prompt, "--model", model, "--resolution", resolution,
+           "--aspect", aspect, "--out-file", str(out_file), "--json"]
+    if end_frame is not None:
+        cmd += ["--end-frame", str(end_frame)]
+    if duration_s is not None:
+        cmd += ["--duration", str(int(duration_s))]
+    cmd += ["--no-max-credits"] if max_credits is None else ["--max-credits", str(max_credits)]
+    return cmd
+
+
 def classify(result: dict, stderr: str = "") -> str:
     if result.get("status") == "ok" and result.get("succeeded") is not False:
         return "ok"

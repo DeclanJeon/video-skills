@@ -80,6 +80,17 @@ def _gait_moves(gait) -> bool:
     return gait not in STATIC_GAITS
 
 
+def _pose_moves(pose) -> bool:
+    """`pose` = {joint: [{"frame","deg"}...]} (DES-35 §9.5): moving when any joint's key angles differ."""
+    if not isinstance(pose, dict):
+        return False
+    for keys in pose.values():
+        degs = {k.get("deg") for k in keys or [] if isinstance(k, dict)}
+        if len(degs) >= 2:
+            return True
+    return False
+
+
 def _sub(a, b):
     return [x - y for x, y in zip(a, b)]
 
@@ -181,7 +192,7 @@ def classify_motion(shot: dict, extras: dict | None, *, fps: float, risk: list[s
             lateral = math.sqrt(max(_norm(dp) ** 2 - forward ** 2, 0.0))
             move = "truck" if parallel and lateral > abs(forward) else "track"
     walkers = [k for k, v in ((extras or {}).get("mannequins") or {}).items()
-               if isinstance(v, dict) and _gait_moves(v.get("gait"))]
+               if isinstance(v, dict) and (_gait_moves(v.get("gait")) or _pose_moves(v.get("pose")))]
     for track in shot.get("subject_tracks") or []:                       # the spec's own subject paths count too
         pts = sorted(track.get("keyframes") or [], key=lambda k: k.get("frame", 0))
         if len(pts) >= 2 and _norm(_sub(pts[-1].get("position", [0, 0, 0]), pts[0].get("position", [0, 0, 0]))) > POS_EPS:

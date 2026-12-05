@@ -35,6 +35,18 @@ def _args():
     return p.parse_args(argv)
 
 
+def _interp(keys, frame):
+    """Linear interpolation of [{'frame', 'deg'}] keys, clamped at both ends."""
+    keys = sorted(keys, key=lambda k: k["frame"])
+    if frame <= keys[0]["frame"]:
+        return float(keys[0]["deg"])
+    for a, b in zip(keys, keys[1:]):
+        if frame <= b["frame"]:
+            t = (frame - a["frame"]) / (b["frame"] - a["frame"])
+            return float(a["deg"]) + (float(b["deg"]) - float(a["deg"])) * t
+    return float(keys[-1]["deg"])
+
+
 def _box(name, center, size, color):
     bpy.ops.mesh.primitive_cube_add(size=1, location=center)
     o = bpy.context.active_object
@@ -80,6 +92,15 @@ def main():
                for rid, row in subjects.items() if rid not in mannequins}
     rigs = {rid: mannequin_rig.build_mannequin(height=subjects[rid]["size_m"][2], prefix=f"{rid}_")
             for rid in mannequins}
+    props = {}
+    for rid, cfg in mannequins.items():
+        for joint in cfg.get("pose", {}):
+            if joint not in mannequin_rig.JOINTS:
+                raise ValueError(f"{rid}: unknown joint {joint!r}; expected one of {mannequin_rig.JOINTS}")
+        for spec_prop in cfg.get("props", []):
+            obj = mannequin_rig.attach_prop(f"{rid}_", spec_prop["hand"], spec_prop["kind"],
+                                            tuple(spec_prop.get("color_rgba", (0.9, 0.35, 0.25, 1.0))))
+            props[obj.name] = obj
     for ob in spec["obstacles"]:
         _box(ob["id"], (ob["position"][0], ob["position"][1], ob["position"][2] + ob["size_m"][2] / 2),
              ob["size_m"], ob.get("color_rgba", GRAY))
@@ -121,14 +142,25 @@ def main():
             root.keyframe_insert("rotation_euler", frame=f + 1)
             if cfg.get("gait"):
                 mannequin_rig.set_gait_pose(f"{rid}_", 2 * math.pi * f / cfg.get("period_frames", 24))
-                for joint in mannequin_rig.GAIT_JOINTS:
+            for joint, keys in cfg.get("pose", {}).items():  # explicit pose keys override gait on that joint
+                bpy.data.objects[f"{rid}_{joint}"].rotation_euler = (math.radians(_interp(keys, f)), 0, 0)
+            if cfg.get("gait") or cfg.get("pose"):
+                for joint in mannequin_rig.JOINTS:
                     bpy.data.objects[f"{rid}_{joint}"].keyframe_insert("rotation_euler", frame=f + 1)
 
+    prop_z = {}
+    for name, obj in props.items():
+        zs = []
+        for fr in (1, shot["duration_frames"]):
+            sc.frame_set(fr)
+            bpy.context.view_layer.update()
+            zs.append(obj.matrix_world.translation.z)
+        prop_z[name] = zs
     if a.report:
-        Path(a.report).write_text(json.dumps({
+        Path(a.report).write_text(json.dumps({"prop_z": prop_z, **{
             "objects": sorted(o.name for o in bpy.data.objects if o.type == "MESH" and not o.hide_render),
             "boxes": sorted(objects), "mannequins": sorted(rigs), "facing_deg": facing,
-            "gait": {rid: bool(cfg.get("gait")) for rid, cfg in mannequins.items()}}), encoding="utf-8")
+            "gait": {rid: bool(cfg.get("gait")) for rid, cfg in mannequins.items()}}}), encoding="utf-8")
     folder = Path(a.output) / a.shot
     folder.mkdir(parents=True, exist_ok=True)
     for f in range(shot["duration_frames"]):

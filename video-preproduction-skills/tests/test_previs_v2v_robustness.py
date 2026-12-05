@@ -178,3 +178,35 @@ def test_pv03_rendered_plate_failing_validation_keeps_provenance(tmp_path, monke
     assert first["status"] == "FAIL" and {f["code"] for f in first["findings"]} == {"PLT01"}
     second = _run(p, run=run)
     assert second["status"] == "FAIL" and "PV03" not in second["message"] and second["findings"]
+
+
+# ---- hardening: id sanitization and per-cut run lock -------------------------------------------
+
+@pytest.mark.parametrize("bad", ["../evil", "a/b", "..", "", "x y", "-lead"])
+def test_unsafe_cut_or_shot_id_is_rejected(tmp_path, bad):
+    p = _project(tmp_path)
+    r = pipeline.run_cut(p, bad, stage="plate", runners=pipeline.Runners(run=lambda c: (0, "", "")))
+    assert r["status"] == "FAIL" and "invalid" in r["message"]
+    r = pipeline.run_cut(p, CUT, stage="plate", runners=pipeline.Runners(run=lambda c: (0, "", "")), shot_id=bad or "/")
+    assert r["status"] == "FAIL" and "invalid" in r["message"]
+
+
+def test_unsafe_previs_ref_in_index_is_rejected(tmp_path):
+    p = _project(tmp_path)
+    with (p / "04_board/index.csv").open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["cut", "render_mode", "previs_ref"])
+        w.writeheader()
+        w.writerow({"cut": CUT, "render_mode": "previs_v2v", "previs_ref": "../../etc/passwd"})
+    r = _run(p)
+    assert r["status"] == "FAIL" and "previs_ref" in r["message"]
+
+
+def test_concurrent_run_on_same_cut_is_blocked_by_lock(tmp_path):
+    p = _project(tmp_path)
+    cd = p / "04_board/previs" / CUT
+    cd.mkdir(parents=True)
+    with pipeline.cut_lock(cd):
+        r = _run(p)
+        assert (r["status"], r["blocked"]) == ("BLOCKED", "lock")
+    r2 = _run(p)  # lock released: the run proceeds (and fails later for the missing spec, not for the lock)
+    assert r2["blocked"] is None

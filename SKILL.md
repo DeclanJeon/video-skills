@@ -36,6 +36,13 @@ AI 1인칭 숙련 POV(`O-POV-MASTERY`) 및 반-광고(`O-ANTI-AD`) 3.5~6.0초 �
 - `mode: suggest`(소재 단서 없음) → 호스트에 **분류기 도구가 이미 설정돼 있을 때만** 쓴다(pi: `jev_verify` 또는 codemode `models.classify`. 스크립트는 외부 호출을 하지 않고 OpenRouter를 직접 부르지 않는다). 순서: ① 결과에 `jev_family_payload`가 있으면 먼저 실행해 형식을 고르고 `--family <값>`으로 스크립트를 다시 돌린다 → ② `jev_payload`를 실행 → ③ 답을 `suggest_cards.py decide '<answer-json>'`로 판정 → ④ `proceed`/`proceed_with_alternatives`면 `--content <소재>`로 다시 돌려 연출 카드 3장을 얻고 1순위를 채택(차선은 가정에 한 줄), `fallback`이면 아래 규칙 폴백. 분류기가 없거나 설정에 없거나 호출이 실패하면 분류기 없이 `fallback` 카드를 가정으로 알리고 진행한다(요청 원문이 분류기 제공자에게 전송되므로 사용자가 쓰도록 설정한 경우에만 호출).
 - 채택한 카드의 `id`·`note`(연출 포인트)는 감독 콜시트의 연출 지시로 넘기고, 카드의 소재·구조를 요청에 덧붙여 `genre_profile.py`를 다시 돌려 경로가 의도대로인지 확인한다.
 
+**S0c 프로젝트 홈(폴더) 확정 — 프로젝트 폴더를 만들기 전에 반드시.** S0 판정이 끝나면 `python3 scripts/project_home.py classify --request "<요청 문장>" --json`으로 버킷을 받고, `python3 scripts/project_home.py create --id <project_id> --request "<요청 문장>"`로 **`<Media_Studio>/<버킷>/<project_id>/`** 를 만든다. 프로젝트를 `Media_Studio` 바로 아래에 만들지 않는다(`_index/`·`_taxonomy/`는 예외).
+- `action: new_bucket`(처음 나온 장르)이면 출력의 `proposal`을 그대로 `python3 scripts/project_home.py add-bucket --id <proposal.id> --label "<proposal.label>" --number <proposal.number>`로 등록한 뒤 `create`를 다시 부른다. 폴더를 손으로 만들지 않는다. 등록은 같은 루트의 `_taxonomy/folder-taxonomy.json`에 남아 다음 요청부터 그 장르가 같은 폴더로 간다.
+- S0 판정이 기본 형식(`web_drama`·`short_drama`)만 내서 장르 이름을 못 붙였는데 요청에는 장르가 분명하면, 감독이 이름을 정해 `--genre <slug>`(예: `asmr_visual`)를 붙여 다시 분류한다. 그래야 그 장르가 새 버킷으로 등록되고 다음부터 같은 곳으로 간다.
+- `action: no_project`(자막만 요청 등)이면 프로젝트를 만들지 않는다.
+- 기존 프로젝트를 이어받았으면 `python3 scripts/project_home.py check --project <ROOT> --request "<요청 문장>"`으로 제자리에 있는지 확인한다. `misplaced`면 옮길 목적지를 보고하고, 사용자가 승인하면 옮긴 뒤 절대경로를 치환한다.
+- 버킷 번호·규칙표는 [references/folder-taxonomy.json](references/folder-taxonomy.json)이 정본이고, 계약은 [DES-42](video-preproduction-skills/docs/design/42-project-home-and-genre-buckets.md)다. 버킷 이름을 바꾸거나 번호를 손으로 고치지 않는다.
+
 | `route` | 아래 표의 행 |
 |---|---|
 | `R-REMIX-SHORTS` | 소재 없는 유튜브 짜집기 쇼츠 |

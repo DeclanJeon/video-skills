@@ -1,0 +1,206 @@
+{
+  "version": 1,
+  "doc": "DES-42",
+  "root_default": "~/Documents/Media_Studio",
+  "numbering": {
+    "inbox": "00",
+    "production": "10-49",
+    "planning": "50-59",
+    "material": "80-89",
+    "archive": "90-99",
+    "new_bucket_range": [
+      20,
+      69
+    ]
+  },
+  "buckets": [
+    {
+      "number": 0,
+      "id": "00_Inbox",
+      "label": "분류 전",
+      "kind": "inbox",
+      "desc": "아직 어디 넣을지 모르는 새 작업. 주 1회 비운다."
+    },
+    {
+      "number": 10,
+      "id": "10_시리즈",
+      "label": "회차·버전이 여러 개인 작품",
+      "kind": "production",
+      "desc": "1화·2화 또는 v1·v2가 있는 작품. 버전은 폴더 안에서 관리한다."
+    },
+    {
+      "number": 20,
+      "id": "20_단편",
+      "label": "한 편으로 끝나는 작품",
+      "kind": "production",
+      "desc": "쇼츠·단편·롱폼 모두 포함. 시리즈가 아닌 것의 기본 목적지."
+    },
+    {
+      "number": 25,
+      "id": "25_그림동화",
+      "label": "그림동화 채널 작품",
+      "kind": "production",
+      "desc": "옛이야기·신화·전래동화. 국문·영문, 롱폼·쇼츠 모두."
+    },
+    {
+      "number": 30,
+      "id": "30_광고-MV",
+      "label": "광고와 뮤직비디오",
+      "kind": "production",
+      "desc": "클라이언트 광고(cf·brand_film)와 MV. 시리즈·단편보다 우선한다."
+    },
+    {
+      "number": 40,
+      "id": "40_모션-실험",
+      "label": "모션그래픽 실험·스파이크",
+      "kind": "production",
+      "desc": "자막·UI·카드·타이포 모션, 파이프라인 검증. 완성 작품이 아닌 기법 시험."
+    },
+    {
+      "number": 50,
+      "id": "50_기획-조사",
+      "label": "영상 없이 문서만",
+      "kind": "planning",
+      "desc": "기획서·스토리보드·조사 보고서. 영상 산출을 요청하지 않은 범위."
+    },
+    {
+      "number": 80,
+      "id": "80_소재",
+      "label": "제작 재료",
+      "kind": "material",
+      "desc": "캐릭터 시트, 참고 이미지, 만화 소재. 작품 폴더가 아니다."
+    },
+    {
+      "number": 90,
+      "id": "90_아카이브",
+      "label": "안 쓰는 것",
+      "kind": "archive",
+      "desc": "끝났거나 대체된 버전·중간산출물."
+    }
+  ],
+  "rules": [
+    {
+      "id": "ad-format",
+      "priority": 95,
+      "match": {
+        "format": [
+          "cf",
+          "brand_film"
+        ]
+      },
+      "bucket": "30_광고-MV",
+      "reason": "광고는 형식(단편/시리즈)보다 강한 분류다. 한 편이어도 광고로 찾는다."
+    },
+    {
+      "id": "mv-route",
+      "priority": 94,
+      "match": {
+        "route": [
+          "R-MV"
+        ]
+      },
+      "bucket": "30_광고-MV",
+      "reason": "뮤직비디오는 광고와 같은 버킷에서 찾는다."
+    },
+    {
+      "id": "fairy-tale",
+      "priority": 80,
+      "match": {
+        "subgenre": [
+          "fairy_tale",
+          "folktale",
+          "mythology",
+          "historical_biography"
+        ]
+      },
+      "bucket": "25_그림동화",
+      "reason": "옛이야기·신화·위인전은 시리즈 여부와 무관하게 그림동화 채널 자산으로 묶는다."
+    },
+    {
+      "id": "series-episode",
+      "priority": 70,
+      "match": {
+        "episode_structure": [
+          "serial_episode",
+          "compilation"
+        ]
+      },
+      "bucket": "10_시리즈",
+      "reason": "회차 편성이 있는 작품은 시리즈 버킷에서 버전을 관리한다."
+    },
+    {
+      "id": "series-format",
+      "priority": 69,
+      "match": {
+        "format": [
+          "ai_drama_series"
+        ]
+      },
+      "bucket": "10_시리즈",
+      "reason": "AI 드라마 시리즈 형식은 편성 표기가 없어도 시리즈다."
+    },
+    {
+      "id": "anim-webtoon",
+      "priority": 60,
+      "match": {
+        "route": [
+          "R-ANIM-2D",
+          "R-ANIM-3D",
+          "R-WEBTOON-SHORTS",
+          "R-MOTION-COMIC"
+        ]
+      },
+      "bucket": "45_애니-웹툰",
+      "reason": "2D·3D 애니메이션과 웹툰 영상은 실사 단편과 편집 방식이 달라 별도 버킷을 쓴다(DES-25/26/27).",
+      "create_on_demand": {
+        "label": "애니메이션·웹툰 영상",
+        "kind": "production"
+      }
+    },
+    {
+      "id": "code-motion",
+      "priority": 50,
+      "match": {
+        "route": [
+          "R-CODE-MOTION"
+        ]
+      },
+      "bucket": "40_모션-실험",
+      "reason": "코드 기반 모션그래픽은 기법 자산이라 실험 버킷에 쌓는다."
+    },
+    {
+      "id": "single-piece",
+      "priority": 10,
+      "match": {},
+      "bucket": "20_단편",
+      "reason": "분류 규칙에 걸리지 않는 한 편짜리 영상의 기본 목적지."
+    }
+  ],
+  "no_project_routes": [
+    "R-CAPTION-ONLY"
+  ],
+  "scope_buckets": {
+    "pre": "50_기획-조사"
+  },
+  "new_bucket": {
+    "kind": "production",
+    "slug_from": [
+      "subgenre",
+      "format",
+      "route"
+    ],
+    "label_suffix": ""
+  },
+  "generic_signals": [
+    "web_drama",
+    "short_drama",
+    "drama",
+    "dance",
+    "none",
+    "live_action",
+    "live_action_ai",
+    "short_film",
+    "brand_film_alias"
+  ],
+  "fallback_rule": "single-piece"
+}

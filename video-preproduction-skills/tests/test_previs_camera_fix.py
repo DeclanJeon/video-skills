@@ -21,6 +21,7 @@ def test_required_scale_is_the_ratio_of_the_unsatisfied_growth():
 def test_plan_records_target_measured_and_clamped_scale():
     plan = camera_fix.plan_fix(target_growth=0.30, measured_growth=0.02, max_scale=1.6)
     assert plan["scale"] == pytest.approx(1.2745, abs=1e-4) and plan["clamped"] is False
+    assert plan["camera_instability"] == "growth_shortfall"
     clamped = camera_fix.plan_fix(target_growth=0.30, measured_growth=-0.40, max_scale=1.6)
     assert clamped["scale"] == 1.6 and clamped["clamped"] is True and clamped["needed"] > 1.6
     none = camera_fix.plan_fix(target_growth=0.30, measured_growth=0.30)

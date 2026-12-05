@@ -57,6 +57,8 @@ def plan_fix(*, target_growth: float, measured_growth: float | None, max_scale: 
     out = {"target_growth": round(target_growth, 4), "measured_growth": round(measured_growth, 4),
            "needed": round(needed, 4), "scale": round(scale, 4), "clamped": clamped, "skipped": None,
            "measurement": source}
+    if measured_growth < target_growth:
+        out["camera_instability"] = "growth_shortfall"
     if clamped:
         out["note"] = f"the clip fell short by more than max_scale={max_scale} allows; quality loss would outweigh the gain"
     return out

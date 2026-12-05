@@ -224,6 +224,20 @@ def classify_motion(shot: dict, extras: dict | None, *, fps: float, risk: list[s
             "recommended_mode": mode, "reasons": reasons}
 
 
+def apply_gain(magnitude: dict | None, gain: float) -> dict | None:
+    """Experiment knob (DES-39 9.3): state a larger push-in/zoom than the spec's. Only dolly and zoom, where the claim
+    is a single growth percentage; the real distances/lenses are dropped from the text because they would contradict it."""
+    if isinstance(gain, bool) or not isinstance(gain, (int, float)) or gain <= 0:
+        raise ValueError("magnitude_gain must be a positive number")
+    if magnitude is None or gain == 1:
+        return magnitude
+    if magnitude["kind"] not in ("dolly", "zoom"):
+        raise ValueError(f"magnitude_gain is only supported for dolly and zoom, not {magnitude['kind']}")
+    pct = magnitude["scale_pct"] * gain
+    return {"kind": magnitude["kind"], "scale_pct": pct, "gain": gain,
+            "text": f"so things at the aim point look about {abs(pct):.0f}% {'larger' if pct >= 0 else 'smaller'} by the end"}
+
+
 # ------------------------------------------------------------------ reference selection (§5.1)
 def select_refs(candidates: list[dict], cap: int = SLOT_CAP) -> tuple[list[dict], list[dict]]:
     """Return (slotted refs, dropped). Order: panel > identities (<=3, one per subject) > location/set > prop > rest."""
@@ -387,6 +401,11 @@ def build_bundle(project: Path, cut: str, *, previs_ref: str, shot_id: str | Non
     extras = _json(extras_path) if extras_path.is_file() else None
     fps = spec.get("fps") or header.get("fps") or 24
     motion = classify_motion(shot, extras, fps=fps, risk=inp.get("risk") or [], accepted_risk=inp.get("accepted_risk"))
+    try:
+        motion["magnitude"] = apply_gain(motion["magnitude"], inp.get("magnitude_gain", 1))
+    except ValueError as exc:
+        add("BN01", f"bundle-input magnitude_gain: {exc}")
+        return {"findings": findings, "register_candidates": []}
     if motion["class"] == "M3" and not inp.get("accepted_risk"):
         add("BN08", "M3 cut (" + "; ".join(motion["reasons"]) + "): record accepted_risk to keep previs_v2v, else use i2v")
     refplan = project / inp["refplan"]
@@ -399,6 +418,7 @@ def build_bundle(project: Path, cut: str, *, previs_ref: str, shot_id: str | Non
     plate_rel = plate.relative_to(project).as_posix()
     motion_block = {**{k: motion[k] for k in ("class", "camera_move", "parallax", "duration_s")},
                     "magnitude_text": (motion["magnitude"] or {}).get("text"),
+                    "magnitude_gain": (motion["magnitude"] or {}).get("gain"),
                     "plate": {"path": plate.name, "sha256": meta["plate_sha256"], "engine": meta.get("engine"),
                               "spec": previs_ref}}
     prompt = compile_prompt(motion=motion_block, subjects=inp.get("subjects") or [], refs=refs, dropped=dropped,

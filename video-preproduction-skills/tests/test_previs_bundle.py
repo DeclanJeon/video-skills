@@ -363,3 +363,39 @@ def test_joint_pose_keys_count_as_subject_motion_for_gesture_cuts():
     held = {"mannequins": {"CH01": {"facing_deg": 0, "pose": {"shoulder_R": [{"frame": 0, "deg": 40}, {"frame": 60, "deg": 40}]}}}}
     assert bundle.classify_motion(still, held, fps=24)["class"] == "M0"      # a held pose does not move
     assert bundle.classify_motion(still, {"mannequins": {"CH01": {"pose": {}}}}, fps=24)["class"] == "M0"
+
+
+# ---- magnitude_gain: experiment knob to state a larger move than the spec's (DES-39 §9.3 (3))
+def test_magnitude_gain_scales_the_stated_growth_for_dolly_and_zoom():
+    base = bundle.classify_motion(spec_shot([kf(0, (0, -6, 1.5), (0, 0, 1.0)), kf(119, (0, -4.6, 1.5), (0, 0, 1.0))]), None, fps=24)["magnitude"]
+    gained = bundle.apply_gain(base, 1.5)
+    assert 44 <= gained["scale_pct"] <= 46 and "about 45% larger" in gained["text"]
+    assert "6.0 m" not in gained["text"]              # the real distances no longer match the claim, so they are left out
+    assert gained["gain"] == 1.5 and base.get("gain") is None
+    zoom = bundle.classify_motion(spec_shot([{"frame": 0, "position": [0, -5, 1], "target": [0, 0, 1], "lens_mm": 24},
+                                             {"frame": 119, "position": [0, -5, 1], "target": [0, 0, 1], "lens_mm": 36}]), None, fps=24)["magnitude"]
+    assert "about 75% larger" in bundle.apply_gain(zoom, 1.5)["text"]
+
+
+def test_gain_one_is_identity_and_other_moves_reject_a_gain():
+    pan = bundle.classify_motion(spec_shot([kf(0, (0, -5, 1.6), (-1, 0, 1)), kf(119, (0, -5, 1.6), (1, 0, 1))]), None, fps=24)["magnitude"]
+    assert bundle.apply_gain(pan, 1.0) == pan
+    with pytest.raises(ValueError):
+        bundle.apply_gain(pan, 1.5)
+    with pytest.raises(ValueError):
+        bundle.apply_gain(pan, 0)
+
+
+def test_build_bundle_applies_a_gain_from_the_input_and_records_it(project):
+    cd = project / "04_board/previs" / CUT
+    inp = json.loads((cd / "bundle-input.json").read_text(encoding="utf-8"))
+    inp["magnitude_gain"] = 1.5
+    (cd / "bundle-input.json").write_text(json.dumps(inp), encoding="utf-8")
+    result = bundle.build_bundle(project, CUT, previs_ref="CAM-03@v2")
+    assert result["findings"] == [], result
+    data = json.loads((cd / "motion-bundle.json").read_text(encoding="utf-8"))
+    assert data["motion"]["magnitude_gain"] == 1.5 and "larger" in data["motion"]["magnitude_text"]
+    assert bundle.check_bundle(project, CUT) == []
+    inp["magnitude_gain"] = "big"
+    (cd / "bundle-input.json").write_text(json.dumps(inp), encoding="utf-8")
+    assert any(f["code"] == "BN01" for f in bundle.build_bundle(project, CUT, previs_ref="CAM-03@v2")["findings"])

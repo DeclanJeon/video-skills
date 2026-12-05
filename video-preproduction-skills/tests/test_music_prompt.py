@@ -49,9 +49,22 @@ def test_render_states_function_instruments_tempo_and_ending():
 
 def test_render_marks_instrumental_and_protects_speech():
     text = render_gemflow_prompt(mpr())
-    assert 'Instrumental, no vocals.' in text
-    for part in ('no sharp high frequencies', 'minimal melody', 'gradual entrance'):
+    assert 'Instrumental only: no vocals, no singing, no humming.' in text
+    for part in ('no sharp high frequencies', 'minimal melody', 'gradual entrance', 'do not overpower the dialogue'):
         assert part in text
+
+
+def test_every_role_is_told_not_to_sing_or_hum():
+    # Two independent walkthroughs (an instrumental cue sheet and an ElevenLabs demo) name humming/oohs explicitly:
+    # a bare 'no vocals' leaves room for wordless voices.
+    for role in ('under_dialogue', 'theme', 'stinger', 'loop', 'title'):
+        text = render_gemflow_prompt(mpr(role=role, dialogue_overlap=[]))
+        assert 'no singing, no humming' in text, role
+
+
+def test_only_dialogue_cues_are_told_to_leave_room_for_speech():
+    for role in ('theme', 'stinger', 'loop', 'title'):
+        assert 'dialogue' not in render_gemflow_prompt(mpr(role=role, dialogue_overlap=[])), role
 
 
 def test_non_dialogue_roles_do_not_get_the_speech_clause():

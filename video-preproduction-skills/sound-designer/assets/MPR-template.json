@@ -14,12 +14,12 @@
   },
   "dialogue_overlap": [{"cut": "S01-C02", "intent": "<enter late and duck under speech>"}],
   "vocal": "none",
-  "exclusions": ["vocals", "choir"],
+  "exclusions": ["choir", "drums"],
   "mood_refs": [],
   "extra_direction": "",
   "edit_plan": {"strategy": "trim_and_fade", "loop_region_required": false},
   "providers": {"gemflow": {"prompt": "", "clip": false, "via": null}},
   "rights_basis": "UNVERIFIED",
   "none_reason": null,
-  "_authoring": "providers.gemflow.prompt 는 손으로 쓰지 않는다: `python3 scripts/music_prompt.py fill --map MPR-nn.map.json` 으로 채운다. 음악이 필요 없는 컷은 none_reason 만 두고 providers 를 지운다."
+  "_authoring": "providers.gemflow.prompt 는 손으로 쓰지 않는다: `python3 scripts/music_prompt.py fill --map MPR-nn.map.json` 으로 채운다. 음악이 필요 없는 컷은 none_reason 만 두고 providers 를 지운다. exclusions 는 4~6개, tempo_bpm 은 화면 에너지에서 정한다(music-design.md §1a)."
 }

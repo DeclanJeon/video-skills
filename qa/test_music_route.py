@@ -351,3 +351,33 @@ def test_a_clean_take_of_the_right_length_has_no_warnings(project, tmp_path_fact
     approve_plan(project, "go")
     prepare_call(project, mpr_path(project))
     assert record_result(project, "MUS-01", result(files=[str(good)]), listened=False)["warnings"] == []
+
+
+@needs_ffmpeg
+def test_record_keeps_the_models_own_description_of_what_it_made(project, tmp_path_factory):
+    # The provider's reply is the only record of what it thinks it produced (the smoke run's said
+    # "30초 미니멀 앰비언트 트랙" for a request that asked for a short stinger): keep it next to the file.
+    song = tone(tmp_path_factory.mktemp("o") / "t.wav", seconds=32.0, gain=0.3)
+    approve_plan(project, "go")
+    prepare_call(project, mpr_path(project))
+    saved = record_result(project, "MUS-01", result(files=[str(song)], text="요청하신 30초 트랙을 만들었습니다.\n\n0:00 / 0:31"),
+                          listened=False)
+    assert saved["provider_text"] == "요청하신 30초 트랙을 만들었습니다.\n\n0:00 / 0:31"
+
+
+def test_provider_text_is_optional_and_bounded(project, tmp_path_factory):
+    song = tmp_path_factory.mktemp("o") / "s.mp3"
+    song.write_bytes(b"x")
+    approve_plan(project, "go")
+    prepare_call(project, mpr_path(project))
+    assert record_result(project, "MUS-01", result(files=[str(song)]), listened=False)["provider_text"] is None
+    long = record_result(project, "MUS-01", result(files=[str(song)], text="y" * 5000), listened=False)
+    assert len(long["provider_text"]) == 500
+
+
+def test_a_failed_job_keeps_the_providers_reply_too(project):
+    approve_plan(project, "go")
+    prepare_call(project, mpr_path(project))
+    saved = record_result(project, "MUS-01", dict(job_id="j", status="failed", exit_code=23, files=[],
+                                                  text="오디오를 생성할 수 없습니다", detail="x"), listened=False)
+    assert saved["provider_text"] == "오디오를 생성할 수 없습니다" and saved["ok"] is False

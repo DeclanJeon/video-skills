@@ -41,6 +41,7 @@ EXIT_MEANING = {3: "gemflow login expired", 10: "gemflow route blocked by the pr
                 30: "provider refused the content", 40: "transient provider error"}
 RETRYABLE = (23, 40)        # gemflow_retry reruns the same job from the subscription routes; the user decides
 DETAIL_LIMIT = 300
+TEXT_LIMIT = 500           # provider_text: what the model says it made, kept next to the file
 
 
 def _run(cmd: list[str]) -> str:
@@ -88,6 +89,11 @@ def _warnings(measure: dict, target: float | None) -> list[str]:
     if measure["trailing_silence_s"] > 0.5:
         out.append(f"{measure['trailing_silence_s']}s of trailing silence: trim it")
     return out
+
+
+def _provider_text(result: dict) -> str | None:
+    text = result.get("text")
+    return str(text)[:TEXT_LIMIT] if text else None
 
 
 def _detail(result: dict) -> str:
@@ -254,7 +260,7 @@ def record_result(project: Path, mus_id: str, result: dict, *, listened: bool) -
         ok = bool(files)
     saved = {"format": "music-result/1", "mus_id": mus_id, "job_id": result.get("job_id"), "status": result.get("status"),
              "route": result.get("route"), "ok": ok, "files": files, "decision": decision,
-             "target_duration_s": target_s, "warnings": warnings,
+             "target_duration_s": target_s, "warnings": warnings, "provider_text": _provider_text(result),
              "listened": bool(listened), "next": "listen before CueSheet" if ok and not listened else
              ("CueSheet" if ok else decision["reason"]), "call_mpr_sha256": _read(call)["mpr_sha256"]}
     (root / "music" / f"{stem}.result.json").write_text(json.dumps(saved, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

@@ -66,9 +66,10 @@ def render_gemflow_prompt(mpr: dict) -> str:
     if density := _density(spec.get('density_curve') or []):
         parts.append(density)
     if mpr['role'] == 'under_dialogue':
-        parts.append('Keep the mid range open for speech: no sharp high frequencies, minimal melody, gradual entrance.')
+        parts.append('Keep the mid range open for speech: no sharp high frequencies, minimal melody, gradual entrance; '
+                     'do not overpower the dialogue.')
     parts.append(ENDING_TEXT[spec['ending']])
-    parts.append('Instrumental, no vocals.')
+    parts.append('Instrumental only: no vocals, no singing, no humming.')  # a bare 'no vocals' leaves room for wordless voices
     if mpr.get('exclusions'):
         parts.append(f'Avoid: {", ".join(mpr["exclusions"])}.')
     if mpr.get('mood_refs'):

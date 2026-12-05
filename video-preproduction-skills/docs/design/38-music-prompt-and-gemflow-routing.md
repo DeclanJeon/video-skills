@@ -1,6 +1,6 @@
 # 38 — 음악 프롬프트(`MPR`)와 gemflow 라우팅
 
-- 문서 ID: `DES-38` · 상태: `active-r3` (2026-12-05, 구현됨, §9; 라우터 end-to-end를 1회 실행해 확인했고 결과 품질은 아직 사람이 듣지 않았다, §8). r3: 스모크 실행 결과로 `clip`의 의미·측정 기록·경고를 정정. r2: gemflow 음악 작업 이력 5건을 실측해 §2·§8 정정(r1은 '음악 작업 0건'이라고 잘못 적었다 — `gemflow jobs` 기본 목록만 봤다)
+- 문서 ID: `DES-38` · 상태: `active-r4` (2026-12-05, 구현됨, §9; 라우터 end-to-end를 1회 실행해 확인했고 결과 품질은 아직 사람이 듣지 않았다, §8). r3: 스모크 실행 결과로 `clip`의 의미·측정 기록·경고를 정정. r4: 공개 사례 조사(2026-12-05)의 낮은 위험 항목 반영 — 인스트루멘탈 문장 강화, 대사 밑 문구에 `do not overpower the dialogue`, `record`가 모델 응답 `text` 보존. r2: gemflow 음악 작업 이력 5건을 실측해 §2·§8 정정(r1은 '음악 작업 0건'이라고 잘못 적었다 — `gemflow jobs` 기본 목록만 봤다)
 - 결정(사용자, 2026-12-05): 음악(BGM/OST)은 **gemflow 단독**으로 만든다. Suno는 쓰지 않는다. 이전 검토안의 "Suno 우선 → gemflow 폴백"은 폐기.
 - 근거: [프로덕션 점검 기록](../../../docs/superpowers/specs/2026-12-05-production-prompt-asset-closure-and-music-routing-review.md) G-08~G-10 · 불변식은 그대로: `MUS`는 전 경로 `post_only`, 영상·이미지·`APR`에 음악 지시 금지(L21, [DES-11](11-sound-sourcing-integration.md) IX09)
 
@@ -42,7 +42,7 @@
 | `rights_basis` | 약관 근거. 미확인이면 `UNVERIFIED`(경고) |
 | `none_reason` | 음악이 필요 없는 컷의 사유. 이때 다른 필드는 두지 않는다 |
 
-프롬프트는 `render_gemflow_prompt`가 **결정론적으로** 만든다(역할·기능 → 편성 → 템포·조성 → 다이내믹 → 질감 → 대사 밑 문구 → 끝맺음 → `Instrumental, no vocals.` → 제외 → 분위기). 대사 밑(`under_dialogue`)이면 `no sharp high frequencies, minimal melody, gradual entrance`가 자동으로 들어간다. 손으로 고친 프롬프트는 M10이 막는다 — 브리프와 실제 전송문이 갈라질 수 없다.
+프롬프트는 `render_gemflow_prompt`가 **결정론적으로** 만든다(역할·기능 → 편성 → 템포·조성 → 다이내믹 → 질감 → 대사 밑 문구 → 끝맺음 → `Instrumental only: no vocals, no singing, no humming.` → 제외 → 분위기). 대사 밑(`under_dialogue`)이면 `no sharp high frequencies, minimal melody, gradual entrance; do not overpower the dialogue`가 자동으로 들어간다. 문구가 바뀌면 렌더가 바뀌므로 이미 만든 `MPR`은 M10이 막고(`fill`로 다시 채운다) `AP-MUS` 계획 해시도 달라져 재승인이 필요하다. 손으로 고친 프롬프트는 M10이 막는다 — 브리프와 실제 전송문이 갈라질 수 없다.
 
 ## 4. 린트 (`music_prompt.py lint`)
 
@@ -81,6 +81,7 @@ plan-hash ─▶ approve(AP-MUS) ─▶ prepare ──▶ [에이전트: mcp__ge
 
 - **`AP-MUS`**: 음악 계획(`06_prompt/MPR-*.map.json` 전체 해시)에 묶인 `RUL` 1회. 브리프가 하나라도 바뀌면 무효. 승인 문구 원문을 기록한다(DES-36 §8.3과 같은 형식, `gate: AP-MUS`). 유료 API는 gemflow의 건별 `approval_id` 승인이 따로 필요하며 이 승인이 대신하지 않는다.
 - `prepare`: lint(`--post`)에 error·unverified가 없고, `MUS`가 원장에 현재 등록돼 있고, `AP-MUS`가 현재 해시와 맞아야 `music/MUS-nn.call.json`을 쓴다. 같은 브리프로 다시 부르면 같은 패킷을 돌려준다(두 번째 작업을 만들지 않는다).
+- `record`: 모델의 응답 문장을 `provider_text`(500자까지)로 함께 남긴다 — 모델이 스스로 무엇을 만들었다고 말하는지가 프롬프트 준수의 유일한 증거다(스모크의 응답은 "30초 미니멀 앰비언트 트랙"이었다). 판정 로직은 두지 않는다.
 - `record`: 생성 파일을 `music/`에 복사하고 sha256을 잰다. 파일이 없거나 비면 거부. **객관 측정**(`measure_audio`: 길이·샘플레이트·채널·적분 LUFS·true peak·앞뒤 무음)과 목표 대비 `duration_delta_s`, 그리고 `warnings`(true peak > 0 dBFS, 목표와 1초 넘게 다른 길이, 0.5초 넘는 끝 무음)를 결과 파일에 남긴다. 경고는 `ok`를 바꾸지 않고, 측정은 음질이 아니라 **포스트가 고칠 것의 목록**이다. `listened`는 사람이 들었다고 알릴 때만 `true`다. ffmpeg가 없으면 측정은 `measured: false`로 남고 기록은 계속된다.
 
 ## 6. 포스트와의 연결

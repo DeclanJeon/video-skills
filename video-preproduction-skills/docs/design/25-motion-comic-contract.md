@@ -5,6 +5,8 @@
 - 적용 부서: `storyboard-artist`(P4/P5 주도), `image-prompt-engineer`, `film-editor`, `caption-direction`(포스트), `story-writer`, `sound-designer`
 - **구현 상태: 계약만. 칸 린트·말풍선 배치 검사 등 전용 도구는 없다.** 이 문서가 요구하는 것은 부서 지침과 QA 점검으로만 수행한다.
 
+- **지원 경계(2026-12-06)**: 자동 칸 린트·말풍선 배치 검사가 없으므로 라우터와 stage bridge는 이 경로를 `medium_gap=true`로 표시하고 본 계약을 mandatory read로 강제한다. 완료 판정은 §3 게이트의 사람 확인과 표준 QAR 증거로만 한다.
+
 ## 1. 표준 경로와 다른 점 (표준 P0~QA-F 기준, 변경분만)
 
 | 단계 | 변경 |

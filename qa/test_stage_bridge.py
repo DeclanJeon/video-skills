@@ -282,3 +282,22 @@ def test_stage_bridge_reports_previs_candidates_without_editing_the_board(tmp_pa
     assert cand and cand[0]["cut"] == "S01-C02" and cand[0]["camera_move"] == "dolly" and cand[0]["recommended_mode"] == "previs_v2v"
     assert cand[0]["render_mode"] == "i2v"                                  # a suggestion, never an edit
     assert (project / "04_board/index.csv").read_text(encoding="utf-8") == before
+
+
+MEDIUM_CONTRACTS = {
+    "R-MOTION-COMIC": "25-motion-comic-contract.md",
+    "R-ANIM-2D": "26-anim-2d-contract.md",
+    "R-ANIM-3D": "27-anim-3d-contract.md",
+}
+
+
+@pytest.mark.parametrize("route,doc", list(MEDIUM_CONTRACTS.items()))
+def test_medium_gap_route_contract_is_mandatory_read(tmp_path: Path, route: str, doc: str) -> None:
+    fx.build(tmp_path, "P0")
+    (tmp_path / "00_brief/GPR.json").write_text(json.dumps({"ready": True, "route": route}), encoding="utf-8")
+    payload = stage_bridge.build_bridge_payload(project=tmp_path, stage="P1", goal="final", genre=None)
+    assert payload["medium_gap"] is True
+    assert payload["route"] == route
+    assert any(doc in path for path in payload["mandatory_read_skills"])
+    plan = stage_bridge.build_plan(project=tmp_path, goal="final", endpoint="full", genre=None)
+    assert any(doc in path for step in plan["plan"] for path in step["read"])

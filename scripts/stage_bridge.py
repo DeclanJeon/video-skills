@@ -40,6 +40,21 @@ STAGES = (
 )
 EXIT_STRICT = 3
 
+MEDIUM_CONTRACT_ROUTES = {
+    "R-MOTION-COMIC": "video-preproduction-skills/docs/design/25-motion-comic-contract.md",
+    "R-ANIM-2D": "video-preproduction-skills/docs/design/26-anim-2d-contract.md",
+    "R-ANIM-3D": "video-preproduction-skills/docs/design/27-anim-3d-contract.md",
+}
+
+
+def _with_medium_contract(spec: dict[str, Any], route: str | None) -> dict[str, Any]:
+    """DES-25~27 are draft contracts: never hide the medium gap from a bridge plan."""
+    doc = MEDIUM_CONTRACT_ROUTES.get(route or "")
+    if doc and doc not in spec["mandatory_read_skills"]:
+        spec["mandatory_read_skills"] = [*spec["mandatory_read_skills"], doc]
+    return spec
+
+
 DRAMA_KEYWORDS = (
     "drama", "thriller", "romance", "mystery", "horror", "story", "episode",
     "드라마", "로판", "스릴러", "공포", "사연", "단편영화",
@@ -764,14 +779,15 @@ def build_bridge_payload(
     if is_ad:
         is_drama = False  # DES-40: 광고 경로에서는 드라마 린트·계약을 붙이지 않는다
     project_str = shlex.quote(str(project)) if project is not None else "<PROJECT_ROOT>"
-    spec = dict(_stage_spec(
+    route = inspection["gate"]["route"] if inspection else None
+    spec = _with_medium_contract(dict(_stage_spec(
         resolved_stage,
         project_str,
         is_drama,
         is_pov_mastery=is_pov_mastery,
         is_hist_storybook=is_hist_storybook,
         is_ad=is_ad,
-    ))
+    )), route)
 
     if goal == "pre" and resolved_stage == "QA4":
         spec["next_stage"] = "DONE"
@@ -854,6 +870,8 @@ def build_bridge_payload(
         "is_drama": is_drama,
         "is_pov_mastery": is_pov_mastery,
         "is_hist_storybook": is_hist_storybook,
+        "route": route,
+        "medium_gap": route in MEDIUM_CONTRACT_ROUTES,
         "production_tier": inspection["production_tier"] if inspection else "unknown",
         "recommended_bridge_stage": recommended_bridge_stage,
         "project": str(project) if project is not None else None,
@@ -897,7 +915,7 @@ def build_plan(*, project: Path, goal: str, endpoint: str, genre: str | None) ->
             e = gate["stages"][st]
             if not e["required"]:
                 continue
-            spec = _stage_spec(st, project_str, is_drama, is_pov_mastery=pov, is_hist_storybook=hist, is_ad=is_ad)
+            spec = _with_medium_contract(dict(_stage_spec(st, project_str, is_drama, is_pov_mastery=pov, is_hist_storybook=hist, is_ad=is_ad)), gate["route"])
             unregistered = [Path(f).stem for f in e["found"] if f"unregistered: {Path(f).stem}" in e["problems"]]
             step = {
                 "stage": st,

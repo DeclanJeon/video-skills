@@ -132,7 +132,7 @@ def test_compiled_prompt_has_four_blocks_in_order_and_binds_every_slot():
     order = [text.index(k) for k in ("Follow the source video exactly", "Image 1", "Image 2", "Appearance and light", "The source video is a gray proxy")]
     assert order == sorted(order)
     assert "dollies" in text and "5 seconds" in text
-    assert "the shopkeeper walks from left to right, facing toward the camera" in text
+    assert "The shopkeeper walks from left to right, facing toward the camera" in text
     assert "use it for identity, face only" in text and "do not take costume, background" in text
     assert bundle.lint_prompt(text, **{k: v for k, v in ctx().items() if k in ("motion", "subjects", "refs")}) == []
 
@@ -278,3 +278,77 @@ def test_m3_needs_an_accepted_risk(project):
     inp["accepted_risk"] = "사용자: 클로즈업 위험 알고 진행"
     (cd / "bundle-input.json").write_text(json.dumps(inp), encoding="utf-8")
     assert bundle.build_bundle(project, CUT, previs_ref="CAM-03@v2")["findings"] == []
+
+
+# ---- QA regressions found while preparing the real run (spec subject_tracks and boolean gait)
+def test_boolean_gait_false_is_not_motion_and_true_is():
+    still = spec_shot([kf(0, (0, -5, 1.6)), kf(119, (0, -5, 1.6))])
+    assert bundle.classify_motion(still, {"mannequins": {"CH01": {"gait": False}}}, fps=24)["class"] == "M0"
+    assert bundle.classify_motion(still, {"mannequins": {"CH01": {"gait": True}}}, fps=24)["class"] == "M2"
+
+
+def test_spec_subject_track_counts_as_a_moving_subject_even_without_gait():
+    shot = spec_shot([kf(0, (0, -5, 1.6)), kf(119, (0, -5, 1.6))])
+    shot["subject_tracks"] = [{"subject_id": "CH01", "interpolation": "linear",
+                               "keyframes": [{"frame": 0, "position": [-2, 0, 0]}, {"frame": 119, "position": [2, 0, 0]}]}]
+    info = bundle.classify_motion(shot, None, fps=24)
+    assert info["class"] == "M2" and info["moving_subjects"] == ["CH01"]
+    shot["subject_tracks"][0]["keyframes"][1]["position"] = [-2, 0, 0]          # a track that does not go anywhere
+    assert bundle.classify_motion(shot, None, fps=24)["class"] == "M0"
+
+
+def test_prompt_is_a_single_line_with_capitalised_sentences_and_lint_still_matches():
+    # real run 2026-12-05: Flow's one-line prompt box does not keep newlines and gflow refused the submit
+    # ("Flow UI selector drift: the prompt box holds ... not the edit prompt"), so the prompt has no line breaks
+    text = bundle.compile_prompt(**ctx())
+    assert "\n" not in text and "\r" not in text and "  " not in text
+    for sentence in text.split(". "):
+        assert sentence[0].isupper(), sentence
+    assert "The shopkeeper walks from left to right, facing toward the camera." in text
+    c = ctx()
+    assert bundle.lint_prompt(text, motion=c["motion"], subjects=c["subjects"], refs=c["refs"]) == []
+
+
+# ---- camera move magnitude (real run 2026-12-05: "dollies" alone produced only 3-9% growth where the spec says 30%)
+def test_dolly_magnitude_is_computed_from_the_spec_and_stated_in_the_prompt():
+    info = bundle.classify_motion(spec_shot([kf(0, (0, -6, 1.5), (0, 0, 1.0)), kf(119, (0, -4.6, 1.5), (0, 0, 1.0))]), None, fps=24)
+    mag = info["magnitude"]
+    assert mag["kind"] == "dolly" and round(mag["from_m"], 1) == 6.0 and round(mag["to_m"], 1) == 4.6
+    assert 28 <= mag["scale_pct"] <= 31
+    assert "about" in mag["text"] and "% larger" in mag["text"] and "6.0 m" in mag["text"]
+
+
+@pytest.mark.parametrize("kfs,kind,word", [
+    ([kf(0, (0, -5, 1.6), (-1, 0, 1)), kf(119, (0, -5, 1.6), (1, 0, 1))], "pan", "degrees"),
+    ([kf(0, (5, 0, 1.6)), kf(119, (0, 5, 1.6))], "orbit", "degrees"),
+    ([kf(0, (0, -5, 1.0)), kf(119, (0, -5, 4.0))], "crane", "3.0 m"),
+    ([kf(0, (-2, -5, 1.6), (-2, 0, 1)), kf(119, (2, -5, 1.6), (2, 0, 1))], "truck", "4.0 m"),
+])
+def test_other_moves_state_their_size(kfs, kind, word):
+    mag = bundle.classify_motion(spec_shot(kfs), None, fps=24)["magnitude"]
+    assert mag["kind"] == kind and word in mag["text"]
+
+
+def test_static_has_no_magnitude_and_zoom_states_the_lens_ratio():
+    assert bundle.classify_motion(spec_shot([kf(0, (0, -5, 1.6)), kf(119, (0, -5, 1.6))]), None, fps=24)["magnitude"] is None
+    zoom = bundle.classify_motion(spec_shot([{"frame": 0, "position": [0, -5, 1], "target": [0, 0, 1], "lens_mm": 24},
+                                             {"frame": 119, "position": [0, -5, 1], "target": [0, 0, 1], "lens_mm": 48}]), None, fps=24)
+    assert "100% larger" in zoom["magnitude"]["text"]
+
+
+def test_prompt_carries_the_magnitude_and_lint_requires_it():
+    c = ctx()
+    c["motion"] = {**c["motion"], "magnitude_text": "from 6.2 m to 4.8 m from the aim point, so things at the aim point look about 30% larger by the end"}
+    text = bundle.compile_prompt(**c)
+    assert "from 6.2 m to 4.8 m" in text and text.index("from 6.2 m") < text.index("Image 1")
+    assert bundle.lint_prompt(text, motion=c["motion"], subjects=c["subjects"], refs=c["refs"]) == []
+    stripped = text.replace(c["motion"]["magnitude_text"], "")
+    assert "BN-P08" in {f["code"] for f in bundle.lint_prompt(stripped, motion=c["motion"], subjects=c["subjects"], refs=c["refs"])}
+
+
+def test_built_bundle_records_the_magnitude(project):
+    result = bundle.build_bundle(project, CUT, previs_ref="CAM-03@v2")
+    assert result["findings"] == [], result
+    data = json.loads((project / "04_board/previs" / CUT / "motion-bundle.json").read_text(encoding="utf-8"))
+    assert data["motion"]["magnitude_text"] and data["motion"]["magnitude_text"] in (project / "04_board/previs" / CUT / "v2v_prompt.txt").read_text(encoding="utf-8")
+    assert bundle.check_bundle(project, CUT) == []

@@ -43,6 +43,11 @@ def facets_of(gpr: dict) -> list[tuple[str, str]]:
 
 
 def applies(d: dict, gpr: dict) -> bool:
+    for axis, banned in (d.get("except_when") or {}).items():  # 드라마 전용 지시를 광고(format cf) 등에서 제외한다(DES-40)
+        slot = gpr["axes"].get(axis, {})
+        have = slot.get("values") or ([slot["value"]] if "value" in slot else [])
+        if set(have) & set(banned if isinstance(banned, list) else [banned]):
+            return False
     for axis, allowed in (d.get("applies_when") or {}).items():
         slot = gpr["axes"].get(axis, {})
         have = slot.get("values") or ([slot["value"]] if "value" in slot else [])

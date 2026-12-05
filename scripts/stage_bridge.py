@@ -167,6 +167,11 @@ def _detect_is_pov_mastery(genre_arg: str | None, project: Path | None, header: 
     return False
 
 
+def _detect_is_ad(project: Path | None) -> bool:
+    """DES-40: the project's GPR declares format `cf`."""
+    return project is not None and stage_gate._is_ad(project)
+
+
 HIST_STORYBOOK_KEYWORDS = (
     "o-hist-storybook", "historical_biography", "historical_storybook", "hist_storybook",
     "east_asian_ink_wash", "역사 인물", "역사 그림동화", "수묵담채", "수묵 그림동화",
@@ -275,6 +280,7 @@ def _stage_spec(
     is_drama: bool,
     is_pov_mastery: bool = False,
     is_hist_storybook: bool = False,
+    is_ad: bool = False,
 ) -> dict[str, Any]:
     pre = "video-preproduction-skills"
     pro = "video-production-skills"
@@ -287,10 +293,14 @@ def _stage_spec(
         drama_lint_cmd = [f"python3 {pre}/scripts/drama_rhythm_lint.py --board {project_str}/04_board/index.csv --profile pov_mastery --json"]
     elif is_hist_storybook:
         drama_lint_cmd = [f"python3 {pre}/scripts/drama_rhythm_lint.py --board {project_str}/04_board/index.csv --profile historical_storybook --json"]
+    elif is_ad:  # DES-40: 광고는 드라마 리듬 규칙을 적용하지 않는다
+        drama_lint_cmd = [f"python3 {pre}/scripts/ad_lint.py --board {project_str}/04_board/index.csv --blueprint {project_str}/01_story/ad_blueprint.json --json"]
     elif is_drama:
         drama_lint_cmd = [f"python3 {pre}/scripts/drama_rhythm_lint.py --board {project_str}/04_board/index.csv --json"]
     else:
         drama_lint_cmd = []
+    ad_skills = [f"{pre}/docs/design/40-ad-blueprint-contract.md", f"{pre}/story-writer/references/ad-blueprint-procedure.md"] if is_ad else []
+    ad_p1_cmd = [f"python3 {pre}/scripts/ad_blueprint_check.py --blueprint {project_str}/01_story/ad_blueprint.json --json"] if is_ad else []
 
     specs: dict[str, dict[str, Any]] = {
         "S0": {
@@ -341,11 +351,14 @@ def _stage_spec(
                 f"{pre}/story-writer/SKILL.md",
                 *pov_skills,
                 *hist_skills,
+                *ad_skills,
             ],
             "mandatory_commands": [
                 f"python3 {pre}/scripts/index_lint.py --project {project_str} --stage script",
+                *ad_p1_cmd,
             ],
-            "exit_gates": ["SYN (logline), PLT (every Bnn assigned to an Snn scene), SCR (Dnnn dialogue IDs) pass index_lint --stage script"],
+            "exit_gates": ["SYN (logline), PLT (every Bnn assigned to an Snn scene), SCR (Dnnn dialogue IDs) pass index_lint --stage script"]
+            + (["ad_blueprint.json passes ad_blueprint_check (DES-40, 0 errors)"] if is_ad else []),
             "forbidden_shortcuts": ["Skipping QA1 audience reaction review"],
         },
         "QA1": {
@@ -437,6 +450,7 @@ def _stage_spec(
                 *drama_skills,
                 *pov_skills,
                 *hist_skills,
+                *ad_skills,
             ],
             "mandatory_commands": [
                 f"python3 {pre}/scripts/index_lint.py --project {project_str} --stage board",
@@ -746,6 +760,9 @@ def build_bridge_payload(
     is_drama = _detect_is_drama(genre, project, header, rows)
     is_pov_mastery = _detect_is_pov_mastery(genre, project, header)
     is_hist_storybook = _detect_is_hist_storybook(genre, project, header)
+    is_ad = _detect_is_ad(project)
+    if is_ad:
+        is_drama = False  # DES-40: 광고 경로에서는 드라마 린트·계약을 붙이지 않는다
     project_str = shlex.quote(str(project)) if project is not None else "<PROJECT_ROOT>"
     spec = dict(_stage_spec(
         resolved_stage,
@@ -753,6 +770,7 @@ def build_bridge_payload(
         is_drama,
         is_pov_mastery=is_pov_mastery,
         is_hist_storybook=is_hist_storybook,
+        is_ad=is_ad,
     ))
 
     if goal == "pre" and resolved_stage == "QA4":
@@ -866,6 +884,9 @@ def build_plan(*, project: Path, goal: str, endpoint: str, genre: str | None) ->
     is_drama = _detect_is_drama(genre, project, header, rows)
     pov = _detect_is_pov_mastery(genre, project, header)
     hist = _detect_is_hist_storybook(genre, project, header)
+    is_ad = _detect_is_ad(project)
+    if is_ad:
+        is_drama = False
     project_str = shlex.quote(str(project))
     steps: list[dict[str, Any]] = []
     stops: list[dict[str, str]] = []
@@ -876,7 +897,7 @@ def build_plan(*, project: Path, goal: str, endpoint: str, genre: str | None) ->
             e = gate["stages"][st]
             if not e["required"]:
                 continue
-            spec = _stage_spec(st, project_str, is_drama, is_pov_mastery=pov, is_hist_storybook=hist)
+            spec = _stage_spec(st, project_str, is_drama, is_pov_mastery=pov, is_hist_storybook=hist, is_ad=is_ad)
             unregistered = [Path(f).stem for f in e["found"] if f"unregistered: {Path(f).stem}" in e["problems"]]
             step = {
                 "stage": st,

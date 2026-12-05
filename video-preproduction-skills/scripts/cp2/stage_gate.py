@@ -308,10 +308,18 @@ def _timeline_findings(project: Path) -> list[str]:
             rows = list(csv.DictReader(handle))
         if not rows:
             return ["04_board/index.csv has no cuts"]
-        res = timeline_check.check_timeline(rows, str(runtime))
+        # speech timing (DES-07 §3 rule 7): a cut that cannot fit its line at a speakable rate must fail P4.
+        script = _first(project, ("story",), "SCR*.md")
+        speech = timeline_check.read_speech(script) if script else []
+        res = timeline_check.check_timeline(rows, str(runtime), speech)
     except (OSError, ValueError, KeyError, csv.Error) as error:
         return [f"timeline unreadable: {error}"]
-    return [f"{f['code']} {f['target']}: {f['message']}" for f in res if f["severity"] == "error" and f["code"] in ("TL01", "TL02", "TL03")]
+    problems = [f"{f['code']} {f['target']}: {f['message']}" for f in res if f["severity"] == "error" and f["code"] in ("TL01", "TL02", "TL03", "TL04")]
+    has_dialogue = any((r.get("dialogue") or "").strip() not in ("", "none") for r in rows)
+    silent = all((r.get("cut_audio_path") or "").strip() in ("silent", "") for r in rows) and (header.get("audio_path") == "silent")
+    if has_dialogue and not speech and not silent:
+        problems.append("SP01 SCR: no speech-timing block; dialogue cut lengths are unverified (DES-07 §3 rule 7)")
+    return problems
 
 
 def _stage_artifacts(project: Path, stage: str, ctx: dict) -> tuple[list[str], list[str], list[str]]:
@@ -351,15 +359,21 @@ def _stage_artifacts(project: Path, stage: str, ctx: dict) -> tuple[list[str], l
             need(label, _files(project, "story", f"{label}*.md"))
         if not missing:
             problems.extend(f"{f['code']} {f['target']}: {f['message']}" for f in check_script(project))
+        if _is_ad(project):  # DES-40: 광고 청사진
+            f2, m2, p2 = _check_ad_blueprint(project)
+            found.extend(f2); missing.extend(m2); problems.extend(p2)
     elif stage == "P2":
         need("WLD", _files(project, "bible", "WLD*.md"))
         need("CHR", _files(project, "bible", "CHR-*.md"))
         need("SND", _files(project, "bible", "SND*.md"))
-        inv = None
-        for name in DIRS["bible"]:
-            cand = project / name / "bible-inventory.json"
-            if cand.is_file():
-                inv = cand
+        inv = project / "bible-inventory.json"
+        if not inv.is_file():
+            for name in DIRS["bible"]:
+                cand = project / name / "bible-inventory.json"
+                if cand.is_file():
+                    inv = cand
+                    break
+        inv = inv if inv.is_file() else None
         if inv is None:
             missing.append("bible-inventory.json")
         else:
@@ -455,6 +469,41 @@ def _route(project: Path) -> str | None:
         if isinstance(data, dict) and isinstance(data.get("route"), str):
             return data["route"]
     return None
+
+
+def _gpr(project: Path) -> dict:
+    data = _read_json(project / "00_brief/GPR.json")
+    return data if isinstance(data, dict) else {}
+
+
+def _is_ad(project: Path) -> bool:
+    """DES-40: only a GPR that declares format `cf` makes the ad blueprint a P1 requirement."""
+    fmts = ((_gpr(project).get("axes") or {}).get("format") or {}).get("values") or []
+    return "cf" in fmts
+
+
+def _check_ad_blueprint(project: Path) -> tuple[list[str], list[str], list[str]]:
+    found: list[str] = []
+    missing: list[str] = []
+    problems: list[str] = []
+    path = _first(project, ("story",), "ad_blueprint.json")
+    if path is None:
+        missing.append("ad_blueprint.json")
+        return found, missing, problems
+    found.append(path.relative_to(project).as_posix())
+    scripts = Path(__file__).resolve().parents[1]
+    if str(scripts) not in sys.path:
+        sys.path.insert(0, str(scripts))
+    import ad_blueprint_check  # noqa: PLC0415
+
+    data = _read_json(path)
+    if not isinstance(data, dict):
+        problems.append("ad_blueprint.json is not a JSON object")
+        return found, missing, problems
+    anti = "O-ANTI-AD" in (_gpr(project).get("overlays") or [])
+    rep = ad_blueprint_check.check(data, anti_ad=anti)
+    problems.extend(f"{e['code']} {e['target']}: {e['message']}" for e in rep["errors"])
+    return found, missing, problems
 
 
 def stage_of_artifact(artifact_id: str) -> str | None:

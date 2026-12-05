@@ -29,6 +29,8 @@ QA3(패널)·QA5(테이크)·QA-F(최종본)에서는 [비언어·무성 시각 
 
 QA2에서 부서 납품마다 `python3 ../scripts/genre_dir.py lint --index <프로젝트>/00_brief/index.json --dept <부서> --dlv <DLV> --text <산출물>`을 실행해 결과를 `QAR-2`에 첨부한다. 연재·에피소드물(`DES-17`)이면 `python3 ../scripts/serial_lint.py --project <프로젝트>`도 함께 실행해 `EP01`–`EP05` 결과를 첨부한다. 오류는 수정 지시 대상이고, 경고(`never_deviated`)는 감독 승인 여부를 확인할 항목이다. 통과는 준수의 증명이 아니다(응답 완전성·핀 일치·금지어 문자열 검사만 본다).
 
+광고(`O-AD`)는 QA2·QA4에서 [광고 QA `ADQ-1..5`](references/ad-qa.md)를 추가로 확인한다(훅·브랜드 식별·클로징 정지·텍스트 후합성·표기·고지).
+
 ## 산출물
 
 양식: [QAR](assets/QAR-template.md).

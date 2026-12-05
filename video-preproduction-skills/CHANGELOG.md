@@ -1,5 +1,16 @@
 # 변경 기록
 
+## 2026-12-06 — 광고 청사진(DES-40): 아키타입·노출 타임라인·클로징·광고 리듬
+
+- 근거: AI 광고 레퍼런스 48편(합계 33.9분) 역설계. 드라마 리듬 규칙(DES-31)을 광고에 적용하면 28편(58%)이 불합격했고, 제품 첫 노출(즉시 13·중반 18·지연 11·비노출 6)과 브랜드 노출(시작 오버레이 13·말미 공개 19)이 서사보다 광고의 골격이었다. 설계: `docs/superpowers/specs/2026-12-06-ad-blueprint-design.md`, 계약: `docs/design/40-ad-blueprint-contract.md`, 작업지시서: `docs/superpowers/plans/2026-12-06-ad-blueprint.md`.
+- 추가: `ad-kb/`(스키마·아키타입 A1–A10·분포·코퍼스 대장·기법 카탈로그) · `scripts/ad_blueprint_check.py`(AB01–AB12) · `scripts/ad_lint.py`(AL01–AL08, 드라마 린트와 별개) · `scripts/ad_archetype.py`(결정적 추천) · `scripts/ad_card_map.py`(광고 카드 79장 → 아키타입, 카드 파일 불변).
+- 연결: `genre_profile.py`가 `format=cf` 요청에 `O-AD` 오버레이와 `ad_archetypes`를 낸다(비광고 출력 불변) · `stage_gate.py` P1이 GPR `format cf`일 때 `ad_blueprint.json` error 0을 요구 · `stage_bridge.py`가 광고의 P4 명령을 `ad_lint.py`로 대체하고 드라마 계약을 붙이지 않는다 · `format.cf` 지침 D01 문구 교체(근거와 충돌) + D05–D13 추가(모두 `should`) · `keys.yaml`에 `ad` 영역.
+- 부서 문서: 스토리(청사진 절차)·촬영(샷 사전)·편집(광고 리듬)·프롬프트(AI 약점 회피)·QA(`ADQ-1..5`)·모션 타이포·레퍼런스 분석 절차. SKILL.md는 각 절차 절에 한 문장 포인터만 추가했다.
+- 한계: 규칙은 모두 `warn`(오류는 필수 필드·undeclared null·생성 텍스트 클로징·anti-ad 오버레이만). 수치는 스펙/공모전 중심 표본의 관측 분포이며 성과와 연결되지 않았다. 세로(9:16) 광고, 오디오 구조, 생성 도구는 미분석. 린트 교정 테스트(`test_reference_corpus_blueprints_have_no_errors`)는 같은 데이터에서 만든 청사진을 검사하므로 순환적이며 검증기·스키마 정합만 보인다.
+- P4 말속도 게이트: `stage_gate`가 SCR `speech-timing`을 `timeline_check`에 넘겨 `TL04`를 P4 차단 사유로 올리고, 블록이 없으면 `SP01`로 막는다(무음·무대사 제외). `qa/test_speech_gate.py` 4건. `bible-inventory.json`은 루트 우선·`02_bible/` 폴백으로 통일. `ad_lint` AL09(`--script`) 추가. QA1 루브릭에 광고 `R9`(훅·브랜드 식별) 추가.
+- 시험 제작 후속(`docs/research/2026-12-06-ad-pipeline-trial.md`): ① `local_business` 별칭에 도장·학원·체육관·헬스장·필라테스 추가, 아키타입 키워드 보강 ② 숏폼 드라마 지침 `micro_ep.D01`(사건 1개)·`D02`(클리프행어 `must`)에 `except_when: {format: [cf]}`를 추가하고 `gdk_query.applies`가 지원하게 했다(광고 DIR에서 제외, 드라마는 불변). 미수정 발견: P4 게이트가 `speech-timing`을 평가하지 않음, `bible-inventory.json` 위치 불일치, 대사 수정 시 consumes 전체 stale.
+- 발견: `prompt-guides/cards/catalog/ad/`에는 파일 126개가 있으나 광고 카드(`ad.ad-*`)는 79장이고 나머지 47개는 드라마·롱폼 계열(`ad.drama-*`, `ad.long-*`)이다. 이번 작업은 건드리지 않았다.
+
 ## 2026-12-04 — 프롬프트 카드 라이브러리와 카드 추천(S0b), 기획 단계 시험 후속
 
 - 추가: 새 분류 축 `content_kind`(36)·`device`(27) · `suggest_cards.py`(모호한 요청 → 카드 추천, 선택적 분류기, `--seed`) · `genre_dir.py build --card`(콜시트 카드 핀) · 프롬프트 카드 619장(`prompt-guides/`). 설계는 DES-18 §5.2·§8, DES-19 §2.2.

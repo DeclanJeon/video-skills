@@ -32,7 +32,9 @@ def write_stage(root: Path, stage: str, *, runtime: float = 6.0, qar: str = "PAS
     elif stage == "P1":
         _w(root / "01_story/SYN.md", "# SYN\n\n## 로그라인\n\n세탁소 주인이 보증금 인상에 맞선다.\n")
         _w(root / "01_story/PLT.md", "# PLT\n\n## B01\n\nS01 / 도입 / 0-3 / 위기\n\n## B02\n\nS02 / 대치 / 3-6 / 결의\n")
-        _w(root / "01_story/SCR.md", "# SCR\n\n## S01\n\n지문\n\n- D001: 못 버틴다니까.\n\n## S02\n\n지문\n\n- D002: 버틴 건 나야.\n")
+        _w(root / "01_story/SCR.md", "# SCR\n\n## S01\n\n지문\n\n- D001: 못 버틴다니까.\n\n## S02\n\n지문\n\n- D002: 버틴 건 나야.\n\n"
+           "```speech-timing\n" + json.dumps([{"ids": ["D001"], "start": 0, "end": 3, "text": "못 버틴다니까.", "lang": "ko"},
+                                               {"ids": ["D002"], "start": 3, "end": 6, "text": "버틴 건 나야.", "lang": "ko"}], ensure_ascii=False) + "\n```\n")
     elif stage == "QA1":
         _w(root / "qa/QAR-1.md", f"# QAR-1\nverdict: {qar}\n")
     elif stage == "P2":

@@ -1,5 +1,6 @@
 _note: 지시 key 통제 어휘. 같은 key = 같은 결정 대상(충돌 해소 단위). 새 key는 여기 먼저 등록한다(gdk_build.py가 검사).
 areas:
+- ad
 - anim
 - camera
 - caption
@@ -18,6 +19,15 @@ areas:
 - thumbnail
 - vfx
 keys:
+- ad.ai_avoidance
+- ad.blueprint
+- ad.closing
+- ad.disclosure
+- ad.exposure
+- ad.palette
+- ad.reveal
+- ad.rhythm
+- ad.typography
 - anim.impact_frame
 - anim.model_sheet
 - anim.timing

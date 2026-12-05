@@ -23,6 +23,7 @@ MEDIUM_TO_METHOD = {"live_action": "live_action_ai", "anim_2d": "two_d_anim", "a
                     "animatic": "live_animatic_method", "stills": "stills_only"}
 ANIM_STYLE_MEDIUM = {"stylized_family_3d": "anim_3d", "cel_shaded_3d": "anim_3d", "anthropomorphic_3d": "anim_3d", "painterly_3d": "anim_3d",
                      "glossy_cgi_xianxia": "anim_3d", "noir_3d": "anim_3d", "korean_webtoon_digital": "anim_2d"}
+AD_ROUTES = {"R-LIVE", "R-ANIM-2D", "R-ANIM-3D", "R-MOTION-COMIC", "R-HYBRID", "R-NARRATION", "R-MV", "R-STILLS", "R-WEBTOON-SHORTS", "R-ANIMATIC"}  # DES-40: 광고 청사진이 의미 있는 제작 경로
 VERTICAL = {"youtube_shorts", "ig_reels", "tiktok"}
 EMPHASIS = {"R-ANIM-2D": ["character-designer", "performance-director", "film-editor"], "R-ANIM-3D": ["cinematographer", "lighting-director", "vfx-supervisor"],
             "R-MOTION-COMIC": ["storyboard-artist", "image-prompt-engineer"], "R-MV": ["sound-designer", "film-editor"],
@@ -233,7 +234,6 @@ def build(text: str) -> dict:
     finished_caption = _finished_caption(norm(text), funnel_text)
     if finished_caption:
         notes.append("caption_only")
-    # 3a) 국가명과 문화권 별칭의 국가가 다르면 국가명을 따른다("일본 … 청춘 드라마"가 한국 청춘물로 가지 않게)
     country_of = lambda v: ("한국" if v.startswith(("kr_", "k_")) else "일본" if v.startswith("jp_") else "중국" if v.startswith("cn_") else
                             "미국" if v.startswith("us_") else "태국" if v.startswith(("th_", "thai")) else None)
     default_culture = {"한국": "k_drama", "일본": "jp_drama", "중국": "cn_drama", "미국": "us_tv_drama", "태국": "th_lakorn"}
@@ -448,6 +448,9 @@ def decide(g: dict) -> dict:
         and ("east_asian_ink_wash" in va or re.search(r"그림\s*동화|동화|수묵|담채|인물|위인|전기|스토리텔링", req_norm))
     ):
         overlays.append("O-HIST-STORYBOOK")
+    is_ad = "cf" in fmts and route in AD_ROUTES
+    if is_ad:
+        overlays.append("O-AD")
     emphasis = list(EMPHASIS.get(route, []))
     for gn in genres:
         for d in GENRE_EMPHASIS.get(gn, []):
@@ -457,6 +460,9 @@ def decide(g: dict) -> dict:
             if d not in emphasis: emphasis.append(d)
     if "O-HIST-STORYBOOK" in overlays:
         for d in ("production-designer", "costume-designer", "cinematographer", "story-writer", "sound-designer", "film-editor"):
+            if d not in emphasis: emphasis.append(d)
+    if is_ad:
+        for d in ("story-writer", "cinematographer", "film-editor"):
             if d not in emphasis: emphasis.append(d)
     # 모호성 게이트: 경로가 갈릴 때만, 질문은 1개
     question = None
@@ -475,8 +481,13 @@ def decide(g: dict) -> dict:
         assumptions.append(f"platform: {', '.join(pv)} 동시 언급 → 두 플랫폼의 지시를 모두 적용하고 길이·화면비는 첫 항목({pv[0]}) 기준으로 잡는다")
     doc, status = ROUTE_CONTRACT.get(route, (None, None))
     contract = {"doc": doc, "status": status} if doc else None
-    return {"route": route, "overlays": overlays, "emphasis": emphasis, "question": question, "assumptions": assumptions,
-            "contract": contract, "medium_gap": bool(contract and contract["status"] != "implemented")}
+    out = {"route": route, "overlays": overlays, "emphasis": emphasis, "question": question, "assumptions": assumptions,
+           "contract": contract, "medium_gap": bool(contract and contract["status"] != "implemented")}
+    if is_ad:  # DES-40: 광고 아키타입 후보(결정적 규칙, 선택은 감독)
+        import ad_archetype  # noqa: PLC0415
+        ck = (g["axes"].get("content_kind", {}).get("values") or [None])[0]
+        out["ad_archetypes"] = ad_archetype.recommend(ck, g["axes"].get("device", {}).get("values", []), g.get("request", ""))
+    return out
 
 
 def main(argv=None) -> int:
@@ -493,6 +504,8 @@ def main(argv=None) -> int:
                 print(f"  {k:18} {','.join(v['values']):32} [{v['source']} {v['confidence']}]")
         if g.get("delivery", {}).get("vertical_mode"):
             print(f"  delivery           {g['delivery']['delivery_aspect']} / {g['delivery']['vertical_mode']}")
+        if g.get("ad_archetypes"):
+            print("  광고 아키타입 후보: " + ", ".join(f"{x['id']} {x['name']}" for x in g["ad_archetypes"]))
         if g["question"]:
             print("질문:", json.dumps(g["question"], ensure_ascii=False))
     return 0

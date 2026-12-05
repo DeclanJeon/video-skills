@@ -156,6 +156,8 @@ def lint_project(project: Path, stage: str) -> list[dict]:
     if stage == 'bible':
         inventory = book.root / 'bible-inventory.json'
         if not inventory.is_file():
+            inventory = book.root / '02_bible' / 'bible-inventory.json'
+        if not inventory.is_file():
             add('IX07', 'bible', 'bible-inventory.json is missing')
             return result
         data = json.loads(inventory.read_text(encoding='utf-8'))

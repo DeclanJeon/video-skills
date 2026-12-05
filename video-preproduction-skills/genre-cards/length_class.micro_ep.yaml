@@ -13,6 +13,8 @@ directives:
   dept: story-writer
   phase: P1
   key: structure.beat_density
+  except_when:
+    format: [cf]
   strength: should
   rule: 한 회에 사건 1개와 감정 1단계만 다룬다. 서브플롯을 넣지 않는다.
   confidence: I
@@ -24,6 +26,8 @@ directives:
   dept: story-writer
   phase: P1
   key: structure.cliffhanger_end
+  except_when:
+    format: [cf]
   strength: must
   rule: 매 회 마지막은 다음 회로 이어지는 미해결 질문이나 폭로로 끝낸다.
   confidence: O

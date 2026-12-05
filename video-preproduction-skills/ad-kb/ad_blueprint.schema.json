@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ad_blueprint.schema.json",
+  "title": "Ad blueprint (DES-40 draft)",
+  "type": "object",
+  "required": ["archetype", "duration_s", "aspect", "product_exposure_mode", "brand_exposure_mode", "closing"],
+  "additionalProperties": false,
+  "properties": {
+    "archetype": {"type": "object", "required": ["primary"], "properties": {
+      "primary": {"enum": ["A1","A2","A3","A4","A5","A6","A7","A8","A9","A10"]},
+      "secondary": {"type": "array", "maxItems": 2, "items": {"enum": ["A1","A2","A3","A4","A5","A6","A7","A8","A9","A10"]}}}},
+    "duration_s": {"type": "number", "minimum": 5, "maximum": 180},
+    "aspect": {"enum": ["16:9", "2.39:1", "9:16", "1:1", "4:5"]},
+    "brandless": {"type": "boolean", "default": false},
+    "productless": {"type": "boolean", "default": false},
+    "product_first_s": {"type": ["number", "null"], "minimum": 0},
+    "brand_first_s": {"type": ["number", "null"], "minimum": 0},
+    "product_exposure_mode": {"enum": ["immediate", "mid", "delayed_reveal", "none"]},
+    "brand_exposure_mode": {"enum": ["overlay_from_start", "mid", "end_reveal", "none"]},
+    "hook": {"type": "object", "properties": {
+      "type": {"enum": ["world_statement", "question_title", "hidden_cause_reaction", "micro_cut_closeups", "sensory", "particle_cg", "scale_hook", "setup_gag", "bubble_rebuttal"]},
+      "text": {"type": "string"}, "ends_at_s": {"type": "number"}}},
+    "reveal": {"type": "object", "properties": {
+      "type": {"enum": ["delayed", "reaction_first", "punchline", "bookend", "loop", "none"]}, "at_s": {"type": "number"}}},
+    "motif": {"type": "object", "properties": {
+      "id": {"type": "string"}, "rule": {"enum": ["repeat", "expand", "bookend", "loop"]}, "sheet_ref": {"type": "string"}}},
+    "palette_lock": {"type": "object", "properties": {
+      "mode": {"enum": ["mono", "duo", "chapter_coded", "brand_world", "bw_plus_point"]},
+      "colors": {"type": "array", "items": {"type": "string"}}}},
+    "closing": {"type": "object", "required": ["start_s", "duration_s", "elements"], "properties": {
+      "start_s": {"type": "number"}, "duration_s": {"type": "number", "maximum": 15},
+      "elements": {"type": "array", "items": {"enum": ["lockup", "slogan", "cta", "period_benefit", "release_date", "disclaimer", "ai_disclosure", "credit"]}},
+      "hold": {"type": "boolean"}, "text_source": {"enum": ["post", "generated"], "default": "post"}}},
+    "transitions": {"type": "array", "items": {"type": "object", "required": ["at_s", "technique"], "properties": {
+      "at_s": {"type": "number"}, "technique": {"type": "string", "pattern": "^T1[0-9]$"}}}},
+    "typography": {"type": "array", "items": {"type": "object", "required": ["at_s", "kind"], "properties": {
+      "at_s": {"type": "number"},
+      "kind": {"enum": ["wordmark", "slogan_split", "slogan_visual", "ui", "prop_copy", "subtitle_story", "title"]},
+      "text_source": {"enum": ["post", "generated"], "default": "post"}}}},
+    "beats": {"type": "array", "items": {"type": "object", "required": ["t", "event"], "properties": {"t": {"type": "number"}, "event": {"type": "string"}}}},
+    "takes": {"type": "array", "items": {"type": "object", "required": ["id", "length_s"], "properties": {
+      "id": {"type": "string"}, "length_s": {"type": "number"}, "trim_in": {"type": "number"}, "trim_out": {"type": "number"}, "used_cuts": {"type": "array", "items": {"type": "string"}}}}},
+    "rhythm": {"type": "object", "properties": {
+      "asl_target_s": {"type": "number"}, "lt1_ratio": {"type": "number"}, "body_curve": {"enum": ["accel", "flat", "decel"]}}},
+    "disclosure": {"type": "object", "properties": {
+      "ai_label": {"type": "boolean"}, "spec_ad_label": {"type": "boolean"}, "rights_gate_ref": {"type": "string"}}}
+  }
+}

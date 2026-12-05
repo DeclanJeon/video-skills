@@ -12,6 +12,29 @@ MIN_W, MIN_H = 1280, 720
 _DEFAULT_ADAPTER = (Path("~/.local/share/contents-production-skills/blender-previsualization/scripts/build_previs.py"))
 
 
+MIN_CLIP_S = 3.0  # omni models accept 3-15 s (gflow models); shorter plates never passed Flow's submit step
+
+
+def plan_segments(total_frames: int, fps: int, *, max_s: float, min_s: float = MIN_CLIP_S) -> list[tuple[int, int]]:
+    """Split a cut into the fewest equal-length clips of at most `max_s` seconds (frame ranges, end exclusive).
+
+    The remainder is spread over the first clips so no clip is left too short; raises when even one clip
+    would be shorter than `min_s`. Boundary state between clips is carried by DES-10 continuity, not here.
+    """
+    if total_frames <= 0 or fps <= 0:
+        raise ValueError("total_frames and fps must be positive")
+    count = -(-total_frames // int(max_s * fps))
+    base, extra = divmod(total_frames, count)
+    ranges, start = [], 0
+    for i in range(count):
+        size = base + (1 if i < extra else 0)
+        ranges.append((start, start + size))
+        start += size
+    if min(b - a for a, b in ranges) < min_s * fps:
+        raise ValueError(f"cut is {total_frames / fps:.1f}s; each clip needs at least {min_s}s")
+    return ranges
+
+
 class PlateRenderUnavailable(RuntimeError):
     """Blender adapter not found: report BLOCKED, never substitute another renderer."""
 

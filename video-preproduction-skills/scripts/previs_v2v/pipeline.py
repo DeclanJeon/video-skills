@@ -121,7 +121,14 @@ def _stage_plate(ctx):
     target = _target(ctx["header"])
     findings = plate_mod.check_plate(plate, target, max_clip_s=ctx["max_clip_s"], runner=run)
     if findings:
-        return _result("plate", "FAIL", "plate validation failed", findings=findings)
+        extra = {}
+        if any(f["code"] == "PLT02" for f in findings):
+            probed = plate_mod.probe_video(plate, runner=run)
+            try:
+                extra["split_plan"] = plate_mod.plan_segments(probed.frames, probed.fps, max_s=ctx["max_clip_s"])
+            except ValueError:
+                pass
+        return _result("plate", "FAIL", "plate validation failed", findings=findings, **extra)
     probed = plate_mod.probe_video(plate, runner=run)
     _, version, _ = run(["blender", "--version"])
     meta_path.write_text(json.dumps({
@@ -140,6 +147,9 @@ def _stage_v2v(ctx):
     if not prompt:
         return _result("v2v", "FAIL", "v2v prompt missing (pass prompt or write v2v_prompt.txt)")
     meta = _json(meta_path)
+    aspect = str(ctx["header"].get("aspect", "16:9"))
+    if aspect not in ("9:16", "16:9"):
+        return _result("v2v", "FAIL", f"gflow video edit supports only 9:16 or 16:9 output, not {aspect}")
     _, models_out, _ = run(["gflow", "models", "--json"])
     try:
         model = gflow_runner.resolve_model(json.loads(models_out), clip_s=meta["frames"] / meta["fps"])
@@ -152,7 +162,6 @@ def _stage_v2v(ctx):
     if wait > 0:
         ctx["sleeper"](wait)
     out_file = cd / f"v2v_{cut}.mp4"
-    aspect = str(ctx["header"].get("aspect", "16:9"))
     cmd = gflow_runner.build_edit_command(plate, prompt, model=model, aspect=aspect, out_file=out_file,
                                           max_credits=ctx["max_credits"])
     res = gflow_runner.submit(cmd, runner=run, sleeper=ctx["sleeper"])

@@ -71,7 +71,9 @@ def build_report(project: Path | str, *, gate: str = "AP-VID", model: str | None
     count = gens or cuts
     if model is None:
         ref = header.get("model_facts_ref")
-        model = header.get("model") or (Path(ref).stem if isinstance(ref, str) else None)
+        facts_file = (_json(project / ref) if isinstance(ref, str) else None) or {}
+        # The facts file names its model; the file's own name ('model-facts') is not a model and must not reach a cost notice.
+        model = header.get("model") or (facts_file.get("model") if isinstance(facts_file, dict) else None)
     price, source, fact_unit = (credits_per_clip, price_source or "user-supplied", None) if credits_per_clip is not None else _facts_price(project, header)
     unit_name = unit or fact_unit or "credits"
     report: dict[str, Any] = {

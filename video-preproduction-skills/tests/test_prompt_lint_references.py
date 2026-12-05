@@ -118,3 +118,52 @@ def test_statement_language_follows_declaration(packet):
     assert en and 'only for' in en[0] and 'Do not copy' in en[0]
     ko = render_reference_statements(packet[2]['references'], 'ko')
     assert ko and '에만' in ko[0] and '복사하지 않는다' in ko[0]
+
+
+# ---- label: the prompt must not contain an internal ID (L8), yet L25 demands the reference be named (DES-07 principle 4)
+def test_id_style_reference_name_puts_an_internal_id_in_the_prompt(packet):
+    # The packet above is what 'a declared reference is clean' uses; the full lint also runs L8 on the very same prompt.
+    assert 'L8' in codes(packet)
+
+
+def with_label(packet, label='the front identity sheet of the man'):
+    root, blocks, side = packet
+    side['references'][0]['label'] = label
+    blocks['B2'] = '\n'.join(render_reference_statements(side['references'], 'ko'))
+    return packet
+
+
+def test_render_names_the_reference_by_its_label():
+    ref = dict(ref='REF-CHR-01-front', label='the front sheet', imports=['face'], excludes=['costume'])
+    assert render_reference_statements([ref], 'en') == ['Use the front sheet only for face. Do not copy its costume.']
+
+
+def test_a_label_keeps_ids_out_of_the_prompt_and_still_satisfies_l25(packet):
+    found = codes(with_label(packet))
+    assert 'L8' not in found and not (set(found) & {'L25', 'L26', 'L27', 'L28'})
+    assert 'REF-CHR-01' not in packet[1]['B2']
+
+
+def test_the_label_is_required_in_the_prompt_like_the_name_was(packet):
+    with_label(packet)
+    packet[1]['B2'] = '설명'
+    assert 'L25' in codes(packet)
+
+
+def test_a_label_may_not_itself_look_like_an_internal_id(packet):
+    found = codes(with_label(packet, 'REF-CHR-01-front'))
+    assert 'L25' in found and 'label' in found['L25']['message']
+
+
+def test_labels_must_be_unique_or_the_provider_cannot_tell_references_apart(packet):
+    root, blocks, side = packet
+    with_label(packet)
+    side['references'].append(dict(ref='REF-LOC-01-view-front', label='the front identity sheet of the man',
+                                   role='location_ref', imports=['background'], excludes=['face']))
+    blocks['B2'] = '\n'.join(render_reference_statements(side['references'], 'ko'))
+    found = codes(packet)
+    assert 'L25' in found and 'unique' in found['L25']['message']
+
+
+def test_an_empty_label_is_rejected(packet):
+    assert 'L25' in codes(with_label(packet, '   '))

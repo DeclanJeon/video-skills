@@ -202,3 +202,36 @@ def test_manifest_name_matches_the_production_guard() -> None:
     sys.path.insert(0, str(ROOT / "video-production-skills"))
     from production.gmf import GMF_NAME
     assert credit_gate.GMF_NAME == GMF_NAME == GMF
+
+
+# ---- found in the full-chain rehearsal: the cost notice named the facts FILE ('model-facts'), not the model
+def _facts_file(project: Path, model: str | None) -> None:
+    body = {"facts": {"pricing": {"value": {"credits_per_clip": 7, "unit": "credits"}}}}
+    if model:
+        body["model"] = model
+    (project / "06_prompt/model-facts.json").write_text(json.dumps(body), encoding="utf-8")
+    hdr = project / "04_board/index-header.json"
+    data = json.loads(hdr.read_text(encoding="utf-8"))
+    data["model_facts_ref"] = "06_prompt/model-facts.json"
+    data.pop("model", None)
+    hdr.write_text(json.dumps(data), encoding="utf-8")
+
+
+def test_the_cost_notice_names_the_model_from_the_facts_file(project: Path) -> None:
+    _facts_file(project, "veo-fast")
+    assert credit_gate.build_report(project)["model"] == "veo-fast"
+
+
+def test_an_explicit_header_model_still_wins(project: Path) -> None:
+    _facts_file(project, "veo-fast")
+    hdr = project / "04_board/index-header.json"
+    data = json.loads(hdr.read_text(encoding="utf-8"))
+    data["model"] = "header-model"
+    hdr.write_text(json.dumps(data), encoding="utf-8")
+    assert credit_gate.build_report(project)["model"] == "header-model"
+
+
+def test_without_any_model_name_the_notice_says_unknown_instead_of_a_file_name(project: Path) -> None:
+    _facts_file(project, None)
+    report = credit_gate.build_report(project)
+    assert report["model"] is None and report["model"] != "model-facts"

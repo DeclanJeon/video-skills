@@ -1,6 +1,6 @@
 # 37 — 생성 입력 동결: Reference Plan · Generation Manifest · 프로덕션 가드
 
-- 문서 ID: `DES-37` · 상태: `active-r2` (2026-12-05, 구현됨, §8). r2: DES-36 병합 뒤 후속 반영(RP7, `credit_gate` 직접 결속, 래치 조기 기록, `stage_bridge` 게이트)
+- 문서 ID: `DES-37` · 상태: `active-r3` (2026-12-05, 구현됨, §8, 전체 체인 리허설 §10). r3: 리허설에서 찾은 결함 3건 수정. r2: DES-36 병합 뒤 후속 반영(RP7, `credit_gate` 직접 결속, 래치 조기 기록, `stage_bridge` 게이트)
 - 근거: [프로덕션 점검 기록](../../../docs/superpowers/specs/2026-12-05-production-prompt-asset-closure-and-music-routing-review.md) G-01~G-07 · 연계: [DES-07](07-video-prompt-spec.md) · [DES-28 D2](28-generation-output-constraints.md) · 프로덕션 [02 §3](../../../video-production-skills/docs/design/02-reference-continuity.md)
 
 ## 1. 문제
@@ -95,3 +95,23 @@ G-03(프롬프트 재린트)은 GMF가 **바이트를 고정**하는 것으로 �
 
 1. 이미지·음성·음악 단가 항목 배열(G-07): 공급자별 단가 조회 도구가 연결돼 있지 않아 `unknown` 고지로 남는다(DES-36 §11).
 2. LOC·PRP·LGT 문장 일치(정본 섹션 관례를 먼저 정해야 한다).
+
+## 10. 전체 체인 리허설 (2026-12-05, 영상 생성 없음)
+
+합성 장면(새벽 빵집 뒷방에서 동업자 둘이 매각을 두고 다투는 30초 4컷, 이 저장소용으로 새로 쓴 장면)으로 **실제 CLI만** 처음부터 끝까지 돌렸다. 생성기: `qa/chain_fixture.py`, 회귀 테스트: `qa/test_chain_rehearsal.py`(14건, 약 8초).
+
+`index_lint --stage prompt` → `prompt_lint` → `prompt_batch_check` → `refplan_check` → `project_pre_to_pro` → `generation_manifest freeze`(스텁이 아니라 **실제 QA4 검사**) → `credit_estimate report·check·approve` → `generation_manifest check·compile-state` → `production init·validate·ready·prepare·reserve`. 전부 통과했다(`reserve`는 예약만 하고 제출하지 않는다).
+
+**리허설이 찾은 결함 (모두 수정, 각각 단위 테스트 + 이 체인 테스트로 고정)**
+1. **L8 ↔ L25 충돌**: L25는 B2 참조 문장에 참조 이름(`REF-CHR-01-front`)을 그대로 넣으라 하고 L8은 프롬프트에 ID가 있으면 막는다. ID 형식 이름을 쓰는 한 전체 린트를 통과할 수 없었다(기존 "참조가 깨끗하다" 테스트는 L25~L28만 교집합으로 봐서 가려졌고, 이 문서의 예시 문장도 같은 ID를 썼다). → 참조에 `label`(사람이 읽는 이름)을 두고 문장은 label을 쓴다. 07 §6.
+2. **L21 오탐**: `No background music, no score`에서 앞은 부정으로 지워지고 `no score`는 남아 B6의 `score` 검사에 걸렸다. → 맨 `score`도 부정 대상.
+3. **비용 고지의 모델명**: 헤더에 `model`이 없으면 보고서가 facts **파일 이름**(`model-facts`)을 모델로 적었다. → facts 파일의 `model` 필드를 쓰고, 없으면 `null`.
+
+**리허설에서 확인된 동작**: 승인 전 크레딧 거부 / 승인 후 통과 / 동결 내용이 바뀌면 승인 무효 / 이전 State로 `prepare`하면 `gmf_scope_mismatch` / 계획된 참조를 빼면 `delivery_downgrade_unapproved` / 동결 뒤 프롬프트 수정은 `check`와 `prepare`가 잡음 / 매니페스트를 지워도 `gmf_missing` / 재생성한 참조(새 원장 버전)는 `compile-state`가 거부 / `CP2_GMF_LOCK=off`는 경고를 내고 기존 바인딩 검사는 그대로 막음 / `reserve`는 최신 승인이 없으면 거부.
+
+**이 리허설이 확인하지 않은 것 (과신 금지)**
+- **DES-36 `pre_complete`**: 단계 잠금을 껐다(QA 보고서·바이블 검사가 필요). 등록 순서와 단계 판정은 이 리허설의 범위 밖이다.
+- **공급자 호출·`observe`·`review`·`handoff`**: 하지 않았다. 참조 파일 바이트와 모델 사실은 **합성값**(`rehearsal-fixture`로 표시)이다.
+- **GEN이 둘 이상인 체인, 컷 분할, 하이브리드·`separate` 오디오**: 단일 GEN·`native`만. 연쇄 접합은 `qa/test_generation_manifest.py`의 2-GEN 테스트가 따로 본다.
+- **프롬프트 품질**: 린트가 통과한다는 것은 형식과 정본 일치이지 영상이 잘 나온다는 뜻이 아니다.
+- 한 컷 안의 4컷 접합은 `join_exception`("한 GEN 안의 컷이라 이어받을 이전 테이크가 없음") 문구를 컷마다 적어야 `IX13`이 통과한다. 동작은 맞지만 단일 GEN 설계에서는 매번 같은 문구를 쓰는 마찰이 있다(미개선).

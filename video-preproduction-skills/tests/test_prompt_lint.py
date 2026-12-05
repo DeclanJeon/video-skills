@@ -379,3 +379,25 @@ def test_prompt_L10_checks_native_audio_and_ttl_days(packet):
     blocks['B5'] = '화면 안 인물은 입을 다물고 말하지 않는다.\n“기다려.”'
     rows = findings(packet)
     assert any(r['code'] == 'L10' and r['severity'] == 'error' for r in rows)
+
+
+@pytest.mark.parametrize('phrase', [
+    'No background music, no score, no narration.',
+    'No score and no music. Room sound only.',
+    'Without score; room tone only.',
+    'No music, no sound-effect enhancement, no score.',
+])
+def test_a_plain_no_score_is_a_negation_not_a_music_request_L21(packet, phrase):
+    # Found in the full-chain rehearsal: the lint stripped 'no background music' but flagged the bare 'score' next to it.
+    _, blocks, side = packet
+    side['audio_path'] = 'native'
+    blocks['B6'] = phrase
+    assert 'L21' not in codes(packet)
+
+
+@pytest.mark.parametrize('phrase', ['Add a score under the argument.', 'A tense score builds.', 'Background music, no singing.'])
+def test_affirmative_score_requests_are_still_blocked_L21(packet, phrase):
+    _, blocks, side = packet
+    side['audio_path'] = 'native'
+    blocks['B6'] = phrase
+    assert 'L21' in codes(packet)

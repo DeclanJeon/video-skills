@@ -26,5 +26,6 @@
   "voice_references": {},
   "diegetic_music": [],
   "sources": {},
-  "references": []
+  "references": [],
+  "_references_note": "references[] 항목: {ref(ID, 사이드카 전용), label(프롬프트에서 부르는 사람이 읽는 이름, ID 형식 ref면 필수), role, imports, excludes}"
 }

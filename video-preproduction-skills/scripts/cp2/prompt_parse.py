@@ -3,6 +3,9 @@ from hashlib import sha256
 import re
 
 
+INTERNAL_ID = re.compile(r'\b(?:[A-Z]{2,4}-\d|[SCBP]\d{2}\b|D\d{3}\b)')  # artifact/cut/dialogue IDs never belong in a prompt
+
+
 def split_blocks(text: str, markers: dict[str, str]) -> dict[str, str]:
     by_marker = {}
     for block, marker in markers.items():

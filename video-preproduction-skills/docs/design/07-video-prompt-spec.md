@@ -168,7 +168,7 @@ ta—tb초: …
 | L18 | B5·B6의 화자 라벨이 사이드카 `labels`에 없음 (규칙 12) | ● |
 | L19 | 하위 구간에 손·소품 상태 문장 없음 (규칙 13) | ○ |
 | L20 | 본문(B1–B6)이 B7 금지와 모순 (예: 글자 금지인데 읽히는 글자를 묘사). 금지어 범주 사전과 본문 명사구 대조 | ● |
-| L21 | 전 경로(`native`·`separate`·`hybrid`) B1–B8에 비배경음악(BGM/OST) 생성 지시 차단 (`no music`/`무음악` 부정 선언 전처리 및 사이드카 `diegetic_music` + `"no background score/BGM"` 면제) | ● |
+| L21 | 전 경로(`native`·`separate`·`hybrid`) B1–B8에 비배경음악(BGM/OST) 생성 지시 차단 (`no music`/`no score`/`무음악` 부정 선언 전처리 및 사이드카 `diegetic_music` + `"no background score/BGM"` 면제) | ● |
 | L22 | `audio_path in ('native','hybrid')` + 대사 존재 + `voice_references` 활성 시 화자별 음성 참조 누락·SHA-256 불일치 차단; `overlap` 다중 화자는 `speakers: list[str]` 또는 `separate` 요구 | ● |
 | L23 | 대사 없는 `native` 컷의 B5가 부정형 음성 억제 문구("nobody speaks", "no voices")만 쓰고 소리 원인(빗소리·발소리·식기 등) 서술이 없음 — 부정 지시는 허위 발화를 키운다(관측). 무음 컷·대사 컷은 면제 | ○ (경고) |
 | L24 | B5 `Action:` 줄이 1–2단어 조각(각본의 시간 표지 등) — 관찰 가능한 행동이 없음 | ○ (경고) |
@@ -183,7 +183,8 @@ ta—tb초: …
 
 | 필드 | 값 | 필수 |
 |---|---|---|
-| `ref` | 참조 자산 ID | ● |
+| `ref` | 참조 자산 ID (사이드카 전용, 프롬프트에 쓰지 않는다) | ● |
+| `label` | 프롬프트에서 이 참조를 부르는 **사람이 읽는 이름**(예: `the front reference photo of the man`). 내부 ID처럼 보이면 안 되고(L8과 같은 패턴) 참조끼리 유일해야 하며 비어 있으면 안 된다(L25). `ref`가 `REF-CHR-01-front`처럼 ID 형식이면 **필수**다 — 없으면 B2 문장에 ID가 들어가 L8이 막는다 | ID 형식 `ref`면 ● |
 | `role` | `identity_ref` · `start_continuity` · `camera_motion` · `location_ref` · `motion_ref` · `prop_state` · `style_ref` | ● |
 | `imports` | `identity` · `face` · `costume` · `material` · `pose` · `gaze` · `action` · `camera_motion` · `lighting` · `background` · `color` · `prop_state` · `audio_voice` · `text` | ● (비어 있으면 차단) |
 | `excludes` | 위와 같은 어휘 | ● (비어 있으면 차단, `imports`와 교집합 불가) |
@@ -191,10 +192,10 @@ ta—tb초: …
 | `window.from_tail_s` | 초. `prev_tail_video`면 3.0 이상 | `prev_tail_video`일 때 ● |
 | `audio` | `keep` · `strip`. 참조의 음성을 쓰지 않을 때 `strip` | ○ |
 
-**문장은 생성한다, 쓰지 않는다.** `cp2.references.render_reference_statements(refs, lang)`가 만든 문장을 B2(연출 의도)에 그대로 붙인다. B2는 고정 해시 블록이 아니므로 GEN마다 다른 참조 구성도 허용된다. B4는 공간·축 블록이므로 참조 문장을 넣지 않는다.
+**문장은 생성한다, 쓰지 않는다.** `cp2.references.render_reference_statements(refs, lang)`가 만든 문장을 B2(연출 의도)에 그대로 붙인다. B2는 고정 해시 블록이 아니므로 GEN마다 다른 참조 구성도 허용된다. B4는 공간·축 블록이므로 참조 문장을 넣지 않는다. 문장은 `ref`(ID)가 아니라 `label`을 쓰므로 프롬프트에 ID가 들어가지 않는다. (이전 판의 예시 문장은 ID를 그대로 써서 L25와 L8을 동시에 만족할 수 없었다 — 전체 체인 리허설에서 발견, 2026-12-05.)
 
 ```
-REF-CHR-01-front은 face에만 쓰고 costume, background는 복사하지 않는다.
+the front reference photo of the man은 face에만 쓰고 costume, background는 복사하지 않는다.
 직전 컷의 마지막 4.0초를 이어받되 같은 동작을 반복하지 않는다. 원본 오디오는 쓰지 않는다.
 ```
 

@@ -9,7 +9,7 @@ import re
 
 from cp2.ledger import Ledger
 from cp2.model_facts import effective_status
-from cp2.prompt_parse import extract_quotes, normalized_hash, split_blocks
+from cp2.prompt_parse import INTERNAL_ID, extract_quotes, normalized_hash, split_blocks
 from cp2.references import lint_references
 from cp2.speech import count_units, rate_verdict
 from index_lint import LINES
@@ -17,7 +17,6 @@ from timeline_check import DIALOGUE, seconds
 
 VIDEO = {f'B{i}' for i in range(1, 9)}
 FIXED = ('B1', 'B3', 'B4', 'B6', 'B7')
-INTERNAL_ID = re.compile(r'\b(?:[A-Z]{2,4}-\d|[SCBP]\d{2}\b|D\d{3}\b)')
 BANS = (
     r'\b(?:no|without) (?:subtitles?|captions?)\b|자막\s*(?:금지|없음)',
     r'\b(?:no|without) (?:readable )?text\b|(?:글자|텍스트)\s*(?:금지|없음)',
@@ -25,7 +24,7 @@ BANS = (
 )
 _NEGATED_EN = re.compile(
     r'\b(?:no|without|avoid|exclude|excluding|never(?:\s+(?:generate|add|include|use))?|do\s+not\s+(?:generate|add|include|use))\s+'
-    r'(?:any\s+)?(?:background\s+music|background\s+score|musical\s+score|orchestral\s+score|film\s+score|cinematic\s+score|soundtrack|bgm|ost|music)(?:\s*/\s*(?:bgm|ost|music|score))*\b',
+    r'(?:any\s+)?(?:background\s+music|background\s+score|musical\s+score|orchestral\s+score|film\s+score|cinematic\s+score|soundtrack|bgm|ost|music|score)(?:\s*/\s*(?:bgm|ost|music|score))*\b',
     re.I,
 )
 _NEGATED_KO = re.compile(

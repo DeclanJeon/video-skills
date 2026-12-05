@@ -7,6 +7,8 @@ entries are the legacy form and are reported as unverified rather than silently 
 """
 from typing import Any
 
+from cp2.prompt_parse import INTERNAL_ID
+
 ROLES = (
     'identity_ref',
     'start_continuity',
@@ -82,7 +84,8 @@ def render_reference_statements(refs: list, lang: str = 'ko') -> list[str]:
     for ref in refs:
         if not isinstance(ref, dict):
             continue
-        name = str(ref.get('ref', '')).strip()
+        # `label` is what the prompt calls the reference: the artifact ID (`ref`) must never appear in the prompt (L8).
+        name = str(ref.get('label') or ref.get('ref', '')).strip()
         use_for = _labels(ref.get('imports'))
         banned = _labels(ref.get('excludes'))
         if not name:
@@ -168,6 +171,21 @@ def lint_references(side: dict, blocks: dict) -> list[dict]:
         if ref.get('attach') == 'prev_tail_video':
             for defect in _window_defects(ref):
                 add('L27', f'{name}: {defect}')
+
+    labels_seen: dict[str, str] = {}
+    for ref in declared_refs(side):
+        if 'label' not in ref:
+            continue
+        name = str(ref.get('ref', '')).strip() or '?'
+        label = ref.get('label')
+        if not isinstance(label, str) or not label.strip():
+            add('L25', f'{name}: label must be a nonempty human-readable name')
+        elif INTERNAL_ID.search(label):
+            add('L25', f'{name}: label {label!r} looks like an internal ID; use words the provider can read')
+        elif label.strip().lower() in labels_seen:
+            add('L25', f'{name}: label {label!r} must be unique (also used by {labels_seen[label.strip().lower()]})')
+        else:
+            labels_seen[label.strip().lower()] = name
 
     voices = side.get('voice_references')
     if isinstance(voices, dict):

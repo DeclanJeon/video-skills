@@ -232,9 +232,11 @@ def build(text: str) -> dict:
     if re.search(r"피더\s*쇼츠|관련\s*동영상\s*연결|유입\s*쇼츠|롱폼.{0,12}쇼츠|쇼츠.{0,12}롱폼", funnel_text):
         notes.append("funnel_pair")
     # 3a-1) 완성 영상 + 자막 요청은 제작이 아니라 자막 단독 경로다(PostIntake 없이 4단). 부정 표현은 세지 않는다
-    finished_caption = _finished_caption(norm(text), funnel_text)
-    if finished_caption:
+    caption_intent = _caption_intent(norm(text))
+    if caption_intent in ("file", "strong"):
         notes.append("caption_only")
+    elif caption_intent == "bare":
+        notes.append("caption_only_probable")
     # 사용자 소유 기존 클립을 브랜드 문법의 쇼츠로 재편집하는 요청은 자막 단독보다 앞서는 별도 route다.
     reqn = norm(text)
     branded_clue = re.search(r"브랜딩|브랜디드|브랜드\s*(?:스타일|편집|쇼츠)|레퍼런스\s*스타일", reqn)
@@ -385,7 +387,7 @@ def val(g: dict, axis: str):
 
 VIDEO_FILE = re.compile(r"[\w./-]+\.(?:mp4|mov|mkv|webm)")
 CAPTION_WORD = re.compile(r"자막|캡션|subtitle|caption|번인|burn[\s-]*in")
-CAPTION_BAN = re.compile(r"자막\s*(?:은|는)?\s*(?:없|빼|제외|말고)|no\s+subtitles?|without\s+(?:any\s+)?(?:subtitles?|captions?)")
+CAPTION_BAN = re.compile(r"자막\s*(?:은|는|만)?\s*(?:없|빼|제외|말고|지우|삭제)|no\s+subtitles?|without\s+(?:any\s+)?(?:subtitles?|captions?)")
 
 
 def _finished_caption(normalized: str, without_funnel: str) -> bool:
@@ -396,11 +398,38 @@ def _finished_caption(normalized: str, without_funnel: str) -> bool:
     return bool(CAPTION_WORD.search(body)) and not CAPTION_BAN.search(normalized)
 
 
+FINISHED_REF = re.compile(r"이\s*(?:영상|클립|파일)|완성\s*(?:된|본)|기존\s*(?:영상|클립)|(?:내|제)\s*영상")
+CAPTION_ONLY_CLUE = re.compile(r"자막\s*만|caption[\s-]*only|subtitles?\s*only")
+VIDEO_CREATE = re.compile(r"만들|제작|생성|촬영|찍어|creat|make|produc|generat")
+POST_EDIT = re.compile(r"편집|재가공|믹싱|컬러|색\s*보정")
+CAPTION_DIRECTED_VERB = re.compile(r"자막\s*(?:을|를|만)?\s*(?:만들|제작|생성|편집|보정|믹싱)")
+
+
+def _caption_intent(normalized: str) -> str:
+    """자막 요청의 의도를 단계로 나눈다.
+
+    none   — 자막 언급이 없거나 부정이거나, 새 영상 제작/편집의 일부로만 보임.
+    file   — 실재 영상 파일 경로가 명시됨(가장 강한 신호).
+    strong — 파일은 없지만 완성 영상 참조("이 영상", "완성본")나 "자막만" 단서가 있음.
+    bare   — 파일·참조 없이 자막 작업만 말함. 경로는 caption-only로 추정하되 한 번 묻는다.
+    """
+    if CAPTION_BAN.search(normalized) or not CAPTION_WORD.search(normalized):
+        return "none"
+    if VIDEO_FILE.search(normalized):
+        return "file"
+    body = CAPTION_DIRECTED_VERB.sub(" ", normalized)   # 자막 자체를 만드는 표현은 영상 제작 의도가 아니다
+    if VIDEO_CREATE.search(body) or POST_EDIT.search(body):
+        return "none"
+    if FINISHED_REF.search(normalized) or CAPTION_ONLY_CLUE.search(normalized):
+        return "strong"
+    return "bare"
+
+
 def route_of(g: dict, medium: str | None = None) -> str:
     notes = g["notes"]; mf = medium or val(g, "medium_family"); pm = val(g, "production_method"); fmt = val(g, "format")
     sound = g["axes"].get("direction", {}).get("sound")
     if "branded_shorts_edit" in notes: return "R-BRANDED-SHORTS-EDIT"   # 기존 클립 재편집은 caption-only보다 먼저다
-    if "caption_only" in notes: return "R-CAPTION-ONLY"   # 완성 영상+자막은 다른 경로보다 먼저다
+    if "caption_only" in notes or "caption_only_probable" in notes: return "R-CAPTION-ONLY"   # 완성 영상+자막은 다른 경로보다 먼저다
     if "remix_shorts" in notes: return "R-REMIX-SHORTS"
     if "hybrid" in notes: return "R-HYBRID"
     if "code_motion" in notes: return "R-CODE-MOTION"
@@ -483,6 +512,11 @@ def decide(g: dict) -> dict:
         cands = [mslot["values"][0]] + mslot.get("alternatives", [])
         if len({route_of(g, c) for c in cands}) > 1:
             question = {"axis": "medium_family", "options": [{"value": c, "effect": EFFECT.get(c, c)} for c in cands], "recommended": mslot["values"][0]}
+    if question is None and "caption_only_probable" in g["notes"]:
+        question = {"axis": "caption_scope",
+                    "options": [{"value": "caption_only", "effect": "완성 영상에 자막만 입히는 자막 전용 경로(DES-34)로 진행한다"},
+                                {"value": "production", "effect": "새 영상을 제작하고 자막은 납품 단계에서 입힌다"}],
+                    "recommended": "caption_only"}
     if question is None and "C-PLAT-02" in g["concept_check"]["blocking"]:
         question = {"axis": "platform", "options": [{"value": "youtube_shorts", "effect": "길이를 3분 이내로 줄인다"},
                                                     {"value": "youtube_longform", "effect": "길이를 유지하고 롱폼 플랫폼으로 바꾼다"}], "recommended": "youtube_longform"}

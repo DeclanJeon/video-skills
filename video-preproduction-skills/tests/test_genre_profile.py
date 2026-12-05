@@ -327,3 +327,40 @@ def test_historical_storybook_overlay():
     g2 = gp.build("수묵담채 이순신 위인전 유튜브 롱폼")
     assert "O-HIST-STORYBOOK" in g2["overlays"]
     assert "east_asian_ink_wash" in g2["axes"]["visual_aesthetic"]["values"]
+
+
+# ───── caption-only 라우팅 회귀 (DES-34, 2026-12-06 QA) ─────
+
+@pytest.mark.parametrize("req", [
+    "이 영상에 자막 넣어줘",
+    "이 영상에 자막만 입혀줘",
+    "완성된 영상에 자막 넣어줘",
+    "clip.mp4에 자막 입혀줘",
+])
+def test_finished_video_caption_routes_to_caption_only(req):
+    g = gp.build(req)
+    assert g["route"] == "R-CAPTION-ONLY", g["notes"]
+    assert g["question"] is None, "완성 영상 참조가 있으면 묻지 않는다"
+
+
+def test_bare_caption_request_routes_to_caption_only_with_question():
+    g = gp.build("자막 넣어줘")
+    assert g["route"] == "R-CAPTION-ONLY", g["notes"]
+    assert g["question"] and g["question"]["axis"] == "caption_scope", "파일·완성 영상 참조가 없으면 한 번 묻는다"
+
+
+@pytest.mark.parametrize("req", [
+    "드라마 쇼츠 만들어줘 자막도 넣어줘",
+    "자막 없이 드라마 만들어줘",
+    "자막은 빼고 쇼츠 만들어줘",
+    "완성된 영상에 자막 넣고 쇼츠로 재편집해줘",
+    "이 영상에서 자막만 빼줘",
+    "자막만 빼고 쇼츠 만들어줘",
+])
+def test_production_or_edit_with_caption_is_not_caption_only(req):
+    assert gp.build(req)["route"] != "R-CAPTION-ONLY", req
+
+
+def test_caption_creation_for_existing_video_is_caption_only():
+    g = gp.build("이 영상 자막 만들어줘")
+    assert g["route"] == "R-CAPTION-ONLY", g["notes"]

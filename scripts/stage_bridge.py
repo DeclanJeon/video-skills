@@ -329,16 +329,13 @@ def _stage_spec(
             "mandatory_commands": [
                 "python3 scripts/preflight.py --mode core --json",
                 "python3 video-preproduction-skills/scripts/genre_profile.py \"<REQUEST>\" --json",
-                "python3 scripts/project_home.py classify --request \"<REQUEST>\" --json",
             ],
             "exit_gates": [
                 "preflight core passes (python3, ffmpeg, ffprobe, Pillow)",
                 "S0 route and genre_profile determined",
-                "project_home decided (bucket fixed; new_bucket registered via add-bucket before create)",
             ],
             "forbidden_shortcuts": [
                 "Skipping genre_profile.py or preflight.py",
-                "Creating a project directory directly under Media_Studio (DES-42)",
                 "Treating planning text as production completion",
             ],
         },

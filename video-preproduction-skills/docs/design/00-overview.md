@@ -92,4 +92,4 @@ v1에서 **유지할 것**: 권한·비용·권리·게시 승인 분리, 단일
 | R5 | 모델이 프롬프트 속 ID 문자열을 화면 글자로 렌더 | 프롬프트 본문 ID 금지(`prompt_lint` L8), 출처는 사이드카 |
 | R6 | 서브에이전트 실행(독립 QA·병렬 부서) 시 토큰·시간 비용 증가 | 서브에이전트는 QA 게이트와 병렬 디자인 부서에만 우선 적용([01 §9](01-pipeline-and-gates.md#9-실행-메커니즘)), WO-13에서 인라인 대비 비용 측정 |
 
-> 문서 번호 `DES-23`·`DES-24`는 결번이다(2026-12-05 확인: 파일과 git 이력이 없음). 번호를 재사용하지 않는다. 프리프로덕션 완결성·단계 판정·이행은 [DES-36](36-preproduction-completeness-contract.md).
+> 문서 번호 `DES-23`·`DES-24`는 결번이다(2026-12-05 확인: 파일과 git 이력이 없음). 번호를 재사용하지 않는다. 프리프로덕션 완결성·단계 판정·이행은 [DES-36](36-preproduction-completeness-contract.md), 프로덕션 입력 동결(Reference Plan·Generation Manifest)은 [DES-37](37-generation-manifest-and-reference-plan.md), 음악 프롬프트와 gemflow 라우팅은 [DES-38](38-music-prompt-and-gemflow-routing.md).

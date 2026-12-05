@@ -15,21 +15,21 @@
 
 | 항목 | 상태 | 어떻게 |
 |---|---|---|
-| G-01 VPR→배치 연결 | **해결** | `generation_manifest.py freeze/compile-state`, GEN id = `Clip.id` |
-| G-02 영상 정본 문장 일치 | **부분** | RP-2: `text_anchor`로 선언한 요소만 정본 섹션과 대조. 영상 프롬프트 전체의 정본 일치 검사는 **아직 없다** |
+| G-01 VPR→배치 연결 | **해결** | `generation_manifest.py freeze/compile-state`, GEN id = `Clip.id`. 후속(2026-12-05 r2): `stage_bridge`의 P6·QA4·GEN 게이트와 래치 조기 기록까지 반영 |
+| G-02 영상 정본 문장 일치 | **부분(확대)** | RP2: `text_anchor` 요소 + RP7: CHR `#anchor`·WRD `#prompt`는 참조 이미지를 붙여도 B3에 그대로 있어야 함. LOC·PRP·LGT는 정본 섹션 관례가 없어 **아직 없다** |
 | G-03 `prepare` 재린트 | **해결(다른 방식)** | 재린트 대신 GMF가 린트를 통과한 **바이트**를 고정 |
 | G-04 전달 방식 미정 | **해결** | refplan(`reference`/`text_anchor`/`model_native`/`not_applicable`) + RP-0~6, RP-4가 `ref_unlocked`의 기계 검사 |
 | G-05 `NAR` | **해결** | `index_lint` `IX11`(화면 내 `NAR` 금지) + 투영에서 `NAR` 제외. `Narrator` 레코드는 만들지 않았다(`REF-NAR-voice`가 샷 에셋으로 이미 흐른다) |
-| G-06 허용 생성 목록 | **해결(범위 한정)** | GMF 가드 7종. `AP-IMG`·`AP-AUD` 강제 지점 부재(DES-36 D11)는 그대로 |
-| G-07 크레딧 고지 범위 | **부분** | `stamp-credit`로 보고서를 GMF에 묶는 것만. 이미지·음성·음악 단가 항목 배열은 미구현 |
+| G-06 허용 생성 목록 | **해결(범위 한정)** | GMF 가드 7종 + `credit_gate.check`가 GMF 결속 요구. `AP-IMG`·`AP-AUD` 강제 지점 부재(DES-36 D11)는 그대로 |
+| G-07 크레딧 고지 범위 | **부분** | 보고서가 GMF에 묶이는 것까지(`gmf_sha256`). 이미지·음성·음악 단가는 공급자 단가 조회 도구가 없어 `unknown` 고지로 남는다(DES-36 §11) |
 | G-08 `MPR` | **해결** | `music_prompt.py`(결정론적 렌더 + 린트), `MPR-template.json` |
-| G-09 라우팅 | **해결(gemflow 단독)** | `music_route.py`. **실생성 미검증**(§8 of DES-38) |
+| G-09 라우팅 | **해결(gemflow 단독)** | `music_route.py`. 결과 분류는 과거 음악 작업 3종(성공·`held`·`UiDrift`)으로 고정. 라우터 end-to-end 실행은 아직 없음(DES-38 §8) |
 | G-10 `AP-MUS`·권리 | **부분** | `AP-MUS` 게이트 추가. 산출물 상업 이용 약관은 `UNVERIFIED` 경고로 남김 |
 | G-11 장비 경로 | **부분** | `suno-music` 참조 제거·gemflow 행 추가. `../contents-production-skills`(현재 없음) 경로는 **정리하지 않았다** |
 
-**구현 중 실측으로 확인·수정한 것**: ① 음성 역할(`voice_sample`/`speech_video`)은 `references[]` 어휘(`ROLES`)가 아니라 `voice_references` 어휘라 refplan에서만 합쳐 허용(`ROLES`를 넓히면 L28이 느슨해진다). ② gemflow 결과 JSON의 실제 키는 `job_id/status/exit_code/files/route/approval`이며 `gemflow show --json`으로 확인했다. ③ 이 환경은 `GEMINI_API_KEY`가 없어 구독 소진 시 `held`다. ④ gemflow DB에 **음악 작업이 0건**이라 음악 경로는 실호출로 검증하지 못했다.
+**구현 중 실측으로 확인·수정한 것**: ① 음성 역할(`voice_sample`/`speech_video`)은 `references[]` 어휘(`ROLES`)가 아니라 `voice_references` 어휘라 refplan에서만 합쳐 허용(`ROLES`를 넓히면 L28이 느슨해진다). ② gemflow 결과 JSON의 실제 키는 `job_id/status/exit_code/files/route/approval`이며 `gemflow show --json`으로 확인했다. ③ 이 환경은 `GEMINI_API_KEY`가 없어 구독 소진 시 `held`다. ④ **정정**: 이 기록의 초안과 r1은 "음악 작업 0건"이라고 적었으나 틀렸다(`gemflow jobs` 기본 목록만 봤다). `gemflow jobs -n 200`에는 음악 작업 5건(성공 3·실패 1·보류 1)이 있고, 성공작은 "30초" 요청에 61.1초 mp3였다(DES-38 §2).
 
-**남은 일**: DES-36 병합 후 `stage_bridge.py` exit_gates 추가, `credit_gate`에 `gmf_sha256` 직접 기록, `project_pre_to_pro`의 래치 조기 기록, G-02 일반화, G-07 보고서 확장, 실제 gemflow 음악 1건 스모크(사용자 확인 뒤), D4.
+**남은 일**(r2 이후): LOC·PRP·LGT 문장 일치(G-02 나머지), G-07 단가 조회, 실제 gemflow 음악 1건 스모크(사용자 확인 뒤), `../contents-production-skills` 경로 정리(G-11), D4.
 
 ## 1. 점검 요구 (사용자 요청 원문의 분해)
 
@@ -65,7 +65,7 @@
 | 레퍼런스 구간 | 블록 | 컴파일 시 정본 |
 |---|---|---|
 | 개요(30초·20:9·35mm·장소·빛·색·금지 장르감) | B1 | `BRF`, `LOOK`, `WLD#palette/#forbidden`, `LOC`, `ENV`, `LGT` |
-| "这不是舞台剧式表演…" | B2 | `DNT` |
+| 연기 양식 부정 + 장면 본질 선언 문단 | B2 | `DNT` |
 | 【人物一致性】 남/녀 | B3 | `CHR#anchor`, `WRD`, `VOC` + 사이드카 `voice_references` |
 | "两人面对面… 180도 축" | B4 | `CTY#axis/#dist`, `LOC#plan` |
 | 【镜头一~四】 시간 하위구간·근육 서술·AU·대사·전환 | B5 | `CNT`, `SCR` |
@@ -74,7 +74,7 @@
 | 核心要求 | B8 | `SYN` 로그라인, `PLT` |
 
 - 시간 구간·근육 서술·강도 곡선·말속도(L3)·반응 순서(L9)·손/소품 상태(L19)·BGM 금지(L21)·음성 참조 결속(L22)·참조 role/imports/excludes(L25–L28)가 lint로 있다(DES-07 §3, §6).
-- **레퍼런스 자체는 구조 모델이지 통과 예시가 아니다.** `slot-map.md` F1–F8이 이미 기록했다: 대사 113단어가 30초에 안 들어가 L3 차단(repo의 `cp2.speech`로 원문 구간 그대로 재계산하면 8구간 중 4구간이 차단. slot-map F1 표는 D009–D010을 27–29초에 두어 5건으로 센다. 결론은 같다), 반응이 자극보다 앞섬(L9), 대사 권리(F8: 희곡 *Fences*의 Rose 대사와 거의 일치, 원문 대조 미실시). 같은 시나리오를 컴파일하면 보정안 A(38초) 또는 B(대사 축약)가 나온다. **"이 내용처럼"은 구체성의 수준이지 대사·길이의 복제가 아니다**(DES-09 차용 금지). 사용자가 대사 그대로 30초를 원하면 F8 권리 확인이 선결이다.
+- **레퍼런스 자체는 구조 모델이지 통과 예시가 아니다.** `slot-map.md` F1–F8이 이미 기록했다: 대사 113단어가 30초에 안 들어가 L3 차단(repo의 `cp2.speech`로 원문 구간 그대로 재계산하면 8구간 중 4구간이 차단. slot-map F1 표는 D009–D010을 27–29초에 두어 5건으로 센다. 결론은 같다), 반응이 자극보다 앞섬(L9), 대사 권리(F8: 기존 희곡·영화 대사와 거의 일치하는 것으로 보임, 원문 대조 미실시). 같은 시나리오를 컴파일하면 보정안 A(38초) 또는 B(대사 축약)가 나온다. **"이 내용처럼"은 구체성의 수준이지 대사·길이의 복제가 아니다**(DES-09 차용 금지). 사용자가 대사 그대로 30초를 원하면 F8 권리 확인이 선결이다.
 
 ### 3.2 재료 분류와 프로덕션 입력 — R2
 
@@ -183,7 +183,7 @@ P6에서 `video-prompt-engineer`가 GEN마다 작성하고 QA4가 검수한다. 
      "asset": "REF-CHR-01-front@v1", "role": "identity_ref", "imports": ["identity","face"], "excludes": ["costume","background"], "text_block": "B3"},
     {"element": "man.wardrobe", "design": "WRD-01a@v1#prompt", "delivery": "text_anchor",
      "reason": "slot_budget: images 4/4 used by CHR-01, CHR-02, LOC-01, WRD-02a; WRD-01a downgraded (B3 anchor sentence present)", "text_block": "B3"},
-    {"element": "porch.door+wall+plants", "design": "LOC-01@v1#view-front", "delivery": "reference", "asset": "REF-LOC-01-view-front@v1", "role": "location_ref", "text_block": "B1"},
+    {"element": "entry.door+wall+plants", "design": "LOC-01@v1#view-front", "delivery": "reference", "asset": "REF-LOC-01-view-front@v1", "role": "location_ref", "text_block": "B1"},
     {"element": "afternoon side-back light", "design": "LGT-01@v1", "delivery": "model_native", "reason": "no light asset; B1 sentence", "text_block": "B1"},
     {"element": "summer insects/birds/leaves", "design": "AMB-01@v1", "delivery": "model_native", "reason": "native_audio verified; described in B6", "text_block": "B6"},
     {"element": "man.voice", "design": "VOC-01@v1", "delivery": "reference", "asset": "REF-CHR-01-voice@v1", "role": "voice_sample"},
@@ -395,8 +395,7 @@ import project_pre_to_pro as p
 for r in p._split_refs("NAR"): p._bare_pin(r)
 EOF
 # G-05 ①: tests/test_index_lint.py의 board 픽스처에서 speakers_offscreen='NAR'로 lint_project 실행 → IX02 (CP2_STAGE_LOCK=off CP2_CREDIT_GATE=off 필요)
-# R1: 레퍼런스의 L3 판정(slot-map F1과 일치)
-cd video-preproduction-skills/scripts && python3 -c "from cp2.speech import *; print(rate_verdict(*count_units(\"It's not easy for me to admit that I've been standing in the same place for eighteen years.\",'en')[:1],3.7,'en','heated'))"
+# R1: 레퍼런스의 L3 판정은 slot-map F1 표(레퍼런스 폴더, 로컬 전용)와 `cp2.speech.rate_verdict`로 재계산한다. 대사 원문은 이 문서에 옮기지 않는다.
 # G-11: 장비 경로 (video-skills 루트에서)
 ls -d ../contents-production-skills; ls -d ../_archive/contents-production-skills/suno-music
 ```

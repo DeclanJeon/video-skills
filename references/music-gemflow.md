@@ -31,7 +31,7 @@
    | `wait` | `mcp__gemflow__gemflow_job`에 `job_id`를 넣어 조회한다. **다시 `gemflow_music`을 부르지 않는다** |
    | `ask_user` | `show_user`(모델·예상 비용)를 그대로 보이고, 사용자가 명시적으로 동의한 경우에만 `mcp__gemflow__gemflow_approve(approval_id)` |
    | `blocked_return_mpr` | 구독이 소진됐고 유료 경로가 없다. `MPR`을 돌려주고 멈춘다(다른 공급자로 옮기지 않는다) |
-   | `stop` | 원인을 보고하고 멈춘다. 재제출·다른 공급자 금지 |
+   | `stop` | 원인(`detail`)을 보고하고 멈춘다. 재제출·다른 공급자 금지. `retry_via`가 있으면(결과 없음·일시 오류) 사용자에게 묻고 `mcp__gemflow__gemflow_retry(job_id)`로 **같은 작업**만 다시 시도할 수 있다 |
    | `audition` | 7로 간다 |
 7. **기록** — 생성 파일을 프로젝트로 복사하고 sha256을 잰다.
    ```bash
@@ -46,3 +46,4 @@
 - 타임아웃·응답 없음은 실패가 아니다. 먼저 `gemflow_job`/`gemflow jobs`로 기존 작업을 확인한다.
 - gemflow가 `needs_approval`을 돌려줘도 `AP-MUS`가 유료 호출을 대신 승인하지 않는다.
 - 이 환경에는 `GEMINI_API_KEY`가 없어 구독 소진 시 결과는 `held`다.
+- 실측: gemflow 음악은 "30초"를 요구해도 61초짜리 mp3를 줬다. 길이는 항상 편집으로 맞춘다. 성공률도 100%가 아니다(4회 중 1회는 Gemini가 텍스트로만 답해 실패).

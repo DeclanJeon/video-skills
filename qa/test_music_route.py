@@ -245,3 +245,41 @@ def test_cli_set_duration_fills_the_picture_lock_length(project, capsys):
     assert json.loads(mpr_path(project).read_text())["target_duration_s"] == {"value": 41.5, "source": "post:picture_lock:PL-2"}
     assert main(["set-duration", "--map", str(mpr_path(project)), "--seconds", "0", "--ref", "PL-2"]) == 2
     capsys.readouterr()
+
+
+# Captured from real gemflow music jobs (`gemflow show <job> --json`, 2026-12-05 history of 5 music jobs).
+REAL_MUSIC_OK = {"job_id": "95cb2f3d33f74ef59cd1c960900ace36", "status": "succeeded", "exit_code": 0,
+                 "files": ["/home/declan/gemflow-output/music/2026-12-05/20261205-030017_95cb2f3d_gemini_web.mp3"],
+                 "route": "gemini_web:declan", "detail": "", "approval": None}
+REAL_HELD = {"job_id": "bed5300ac2d644eda23bdc8c7023341f", "status": "held", "exit_code": 21, "files": [], "route": None,
+             "detail": "구독 경로 소진, API 사용 불가: GEMINI_API_KEY 없음 (환경변수 또는 ~/.config/gemflow/.env) | ", "approval": None}
+REAL_DRIFT = {"job_id": "c0ad1d5b8a6549eab9df2af0524cabb8", "status": "failed", "exit_code": 23, "files": [], "route": "gemini_web:declan",
+              "detail": "gemini_web:declan: 생성 결과 없이 응답이 끝남: Gemini의 응답\n\n현재 오디오 파일을 직접 생성하는 기능을 사용할 수 없어 "
+                        "30초 음원을 바로 만들어 드리지 못합니다.", "approval": None}
+
+
+def test_real_music_success_is_an_audition():
+    assert classify(REAL_MUSIC_OK)["action"] == "audition"
+
+
+def test_real_held_job_keeps_gemflows_own_reason():
+    decision = classify(REAL_HELD)
+    assert decision["action"] == "blocked_return_mpr" and "GEMINI_API_KEY" in decision["detail"]
+
+
+def test_real_ui_drift_stops_with_the_providers_words_and_names_the_sanctioned_retry():
+    decision = classify(REAL_DRIFT)
+    assert decision["action"] == "stop" and "오디오 파일을 직접 생성" in decision["detail"]
+    assert decision["retry_via"] == "mcp__gemflow__gemflow_retry"      # same job, no duplicate; the user decides
+    assert decision["job_id"] == REAL_DRIFT["job_id"]
+
+
+@pytest.mark.parametrize("code,retry", [(23, True), (40, True), (3, False), (10, False), (30, False)])
+def test_only_drift_and_transient_errors_offer_the_gemflow_retry(code, retry):
+    decision = classify(dict(status="failed", exit_code=code, job_id="j", files=[], detail="x"))
+    assert ("retry_via" in decision) is retry and decision["action"] == "stop"
+
+
+def test_long_provider_text_is_truncated_in_the_decision():
+    decision = classify(dict(status="failed", exit_code=40, job_id="j", files=[], detail="x" * 5000))
+    assert len(decision["detail"]) <= 300

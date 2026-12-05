@@ -530,12 +530,17 @@ def _stage_spec(
                 f"python3 {pre}/scripts/index_lint.py --project {project_str} --stage prompt",
                 f"python3 {pre}/scripts/prompt_lint.py --kind video --prompt <VPR_MD> --map <SIDECAR_JSON> --project {project_str} --json",
                 f"python3 {pre}/scripts/prompt_batch_check.py --project {project_str} --manifest <BATCH_MANIFEST_JSON> --json",
+                f"python3 {pre}/scripts/refplan_check.py --project {project_str} --refplan <REFPLAN_JSON> --map <SIDECAR_JSON> --prompt <VPR_MD> --json",
             ],
             "exit_gates": [
                 "VPRs + sidecars pass prompt_lint (L1-L24) and prompt_batch_check",
                 "emotion_tag + facial_action bound on every dialogue shot",
+                "Every GEN has VPR-nn.refplan.json passing refplan_check (RP0-RP6): one delivery decision per material (DES-37)",
             ],
-            "forbidden_shortcuts": ["Including BGM/OST instructions in VPR B6"],
+            "forbidden_shortcuts": [
+                "Including BGM/OST instructions in VPR B6",
+                "Leaving the refplan to production: downgrading a reference to text or model_native is decided here, not at generation time",
+            ],
         },
         "QA4": {
             "phase_owner": "production-director",
@@ -546,12 +551,18 @@ def _stage_spec(
             ],
             "mandatory_commands": [
                 f"python3 scripts/project_pre_to_pro.py --project {project_str} --json",
+                f"python3 scripts/generation_manifest.py freeze --project {project_str} --manifest <BATCH_MANIFEST_JSON>",
             ],
             "exit_gates": [
                 "QAR-4 PASS recorded",
                 "project_pre_to_pro.py emits production-input-v1.json + coverage + source_map",
+                "generation-manifest-v1.json frozen by generation_manifest.py freeze (QA4 checks and every refplan clean, zero error/unverified)",
+                "credit estimate made after the freeze (credit_estimate.py report records gmf_sha256) and approved by the user",
             ],
-            "forbidden_shortcuts": ["Manually fabricating production-input-v1.json without project_pre_to_pro.py"],
+            "forbidden_shortcuts": [
+                "Manually fabricating production-input-v1.json without project_pre_to_pro.py",
+                "Changing a VPR, sidecar, refplan or reference file after the freeze without re-freezing and re-approving credits",
+            ],
         },
         "GEN": {
             "phase_owner": "production-supervisor",
@@ -565,15 +576,21 @@ def _stage_spec(
             "mandatory_commands": [
                 f"python3 {pro}/scripts/production.py validate {project_str}/production-ledger.json",
                 f"python3 {pro}/scripts/production.py ready {project_str}/production-ledger.json",
+                f"python3 scripts/generation_manifest.py check --project {project_str}",
+                f"python3 scripts/generation_manifest.py compile-state --project {project_str}",
             ],
             "exit_gates": [
                 "Chain cuts use prev_tail/prev_ref after predecessor acceptance",
                 "Zero ignored provider voice-binding warnings (e.g. character_voice_set_without_reply)",
                 "Zero silent panel drops to REF-LOC on safety-filter fallback",
+                "Zero generation-manifest guard rejections (undesigned_generation, prompt_not_qa4_approved, delivery_downgrade_unapproved, refplan_mismatch, gmf_scope_mismatch, gmf_credit_unbound); a rejection is return_to_pre (owner re-freezes after RUL), never filled by generating",
             ],
             "forbidden_shortcuts": [
                 "Ignoring provider voice-binding warnings",
                 "Dropping storyboard panel and falling back to REF-LOC on safety-filter error",
+                "Setting CP2_GMF_LOCK=off to get past a guard",
+                "Hand-writing the production State instead of generation_manifest.py compile-state",
+                "Generating a missing reference asset during production",
             ],
         },
         "QA5": {

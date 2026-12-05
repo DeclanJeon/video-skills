@@ -216,3 +216,31 @@ def test_stage_bridge_p6_lists_previs_command_when_cut_present(tmp_path: Path) -
                                capture_output=True, text=True).stdout
     for flag in re.findall(r"--[a-z0-9-]+", cmds[0]):
         assert flag in help_text
+
+
+def _bridge(stage: str) -> dict:
+    return stage_bridge.build_bridge_payload(project=None, stage=stage, goal="final", genre="drama")
+
+
+def test_p6_requires_a_reference_plan_for_every_gen() -> None:
+    payload = _bridge("P6")
+    assert any("refplan_check.py" in cmd for cmd in payload["mandatory_commands"])
+    assert any("refplan" in gate.lower() for gate in payload["exit_gates"])
+    assert any("refplan" in item.lower() for item in payload["forbidden_shortcuts"])
+
+
+def test_qa4_freezes_the_generation_manifest_before_production() -> None:
+    payload = _bridge("QA4")
+    assert any("generation_manifest.py freeze" in cmd for cmd in payload["mandatory_commands"])
+    assert any("generation-manifest-v1.json" in gate for gate in payload["exit_gates"])
+    assert any("credit" in gate.lower() for gate in payload["exit_gates"])
+
+
+def test_gen_guards_cannot_be_unlocked_or_filled_by_generating() -> None:
+    payload = _bridge("GEN")
+    assert any("generation_manifest.py compile-state" in cmd for cmd in payload["mandatory_commands"])
+    assert any("generation_manifest.py check" in cmd for cmd in payload["mandatory_commands"])
+    assert any("return_to_pre" in gate for gate in payload["exit_gates"])
+    shortcuts = " ".join(payload["forbidden_shortcuts"])
+    for banned in ("CP2_GMF_LOCK=off", "compile-state", "reference asset"):
+        assert banned in shortcuts

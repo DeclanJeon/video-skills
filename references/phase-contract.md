@@ -56,7 +56,9 @@ python3 scripts/project_pre_to_pro.py --project <ROOT> --json
 ```bash
 python3 scripts/generation_manifest.py freeze --project <ROOT> --manifest <ROOT>/batch.json   # QA4 검사 + refplan 검사 통과 시에만
 python3 scripts/generation_manifest.py compile-state --project <ROOT>                          # production init 입력 State
-python3 scripts/generation_manifest.py stamp-credit --project <ROOT>                           # 크레딧 보고서를 이 GMF에 묶음(기존 승인 무효)
+# 동결 뒤에 크레딧 보고서를 만든다(credit_estimate.py report가 gmf_sha256을 기록하고, credit_gate.check가 일치를 요구한다).
+# 보고서가 동결보다 먼저 만들어졌다면 stamp-credit로 묶을 수도 있다(기존 승인은 어느 쪽이든 무효).
+python3 scripts/generation_manifest.py stamp-credit --project <ROOT>
 ```
 
 - `generation-manifest-v1.json`은 GEN별 VPR 바이트·참조 에셋 바이트(sha256)를 고정한다. `production prepare`는 GMF가 있거나 소스맵에 `gmf_required: true`가 있으면 `undesigned_generation`·`prompt_not_qa4_approved`·`delivery_downgrade_unapproved`·`refplan_mismatch`·`gmf_scope_mismatch`·`gmf_credit_unbound`로 설계 밖 입력을 거부한다.

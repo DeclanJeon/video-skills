@@ -14,7 +14,7 @@
    ```sh
    python3 scripts/refplan_check.py --project "$ROOT" --refplan "$ROOT/06_prompt/VPR-01.refplan.json" --map "$ROOT/06_prompt/VPR-01.map.json" --prompt "$ROOT/06_prompt/VPR-01.md" --json
    python3 ../scripts/generation_manifest.py freeze --project "$ROOT" --manifest "$ROOT/batch.json"
-   python3 ../scripts/generation_manifest.py stamp-credit --project "$ROOT"   # 크레딧 보고서를 이 GMF에 묶는다(재승인 필요)
+   python3 ../scripts/credit_estimate.py report --project "$ROOT" ...        # 동결 뒤에 만든다: 보고서가 gmf_sha256을 기록한다(DES-37 §4). 승인은 이 보고서에 대해 받는다
    ```
 
    `freeze`는 `prompt_batch_check`와 모든 `refplan_check`가 **error·unverified 0건**일 때만 `generation-manifest-v1.json`을 쓴다. 이후 VPR·사이드카·참조 파일을 바꾸면 GMF를 다시 동결하고 크레딧을 다시 승인받는다.

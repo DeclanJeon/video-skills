@@ -148,3 +148,57 @@ def test_cli_reserve_calls_the_credit_gate() -> None:
     src = (ROOT / "video-production-skills/production/cli.py").read_text(encoding="utf-8")
     body = src[src.index("def reserve_attempt"):]
     assert body.index("require_credit_approval") < body.index("ProjectStore(ledger)")
+
+
+# ---- DES-37: the estimate is made for one frozen generation manifest
+GMF = "generation-manifest-v1.json"
+
+
+def _sha(path: Path) -> str:
+    import hashlib
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def test_report_records_the_manifest_it_was_made_for(project: Path) -> None:
+    (project / GMF).write_text('{"frozen": 1}', encoding="utf-8")
+    rep = json.loads(cli("report", "--project", str(project), "--credits-per-clip", "12").stdout)["report"]
+    assert rep["gmf_sha256"] == _sha(project / GMF)
+
+
+def test_report_without_a_manifest_carries_no_binding(project: Path) -> None:
+    rep = json.loads(cli("report", "--project", str(project), "--credits-per-clip", "12").stdout)["report"]
+    assert "gmf_sha256" not in rep
+
+
+def test_approval_is_void_when_the_manifest_is_refrozen_after_the_estimate(project: Path) -> None:
+    (project / GMF).write_text('{"frozen": 1}', encoding="utf-8")
+    cli("report", "--project", str(project), "--credits-per-clip", "12")
+    cli("approve", "--project", str(project), "--statement", "진행")
+    assert credit_gate.check(project)["ok"] is True
+    (project / GMF).write_text('{"frozen": 2}', encoding="utf-8")          # a different set of inputs is now frozen
+    verdict = credit_gate.check(project)
+    assert verdict["ok"] is False and "manifest" in verdict["reason"]
+    cli("report", "--project", str(project), "--credits-per-clip", "12")   # show the new estimate...
+    assert credit_gate.check(project)["ok"] is False                       # ...it still needs a new approval
+    cli("approve", "--project", str(project), "--statement", "다시 진행")
+    assert credit_gate.check(project)["ok"] is True
+
+
+def test_a_report_made_before_the_manifest_existed_is_not_accepted_afterwards(project: Path) -> None:
+    cli("report", "--project", str(project), "--credits-per-clip", "12")
+    cli("approve", "--project", str(project), "--statement", "진행")
+    (project / GMF).write_text('{"frozen": 1}', encoding="utf-8")
+    assert credit_gate.check(project)["ok"] is False
+
+
+def test_manifest_binding_applies_only_to_video_generation(tmp_path: Path) -> None:
+    fx.build(tmp_path, "QA4", register=True)
+    (tmp_path / GMF).write_text('{"frozen": 1}', encoding="utf-8")
+    cli("report", "--project", str(tmp_path), "--gate", "AP-IMG", "--free-path", "codex-imagen (no paid credits)")
+    assert credit_gate.check(tmp_path, gate="AP-IMG")["ok"] is True
+
+
+def test_manifest_name_matches_the_production_guard() -> None:
+    sys.path.insert(0, str(ROOT / "video-production-skills"))
+    from production.gmf import GMF_NAME
+    assert credit_gate.GMF_NAME == GMF_NAME == GMF

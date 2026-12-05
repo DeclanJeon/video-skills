@@ -36,7 +36,14 @@ TOOL = "mcp__gemflow__gemflow_music"
 ACTIONS = ("audition", "wait", "ask_user", "blocked_return_mpr", "stop")
 EXIT_MEANING = {3: "gemflow login expired", 10: "gemflow route blocked by the provider (WAF/unusual activity)",
                 20: "approval needed", 21: "all subscription routes exhausted and no paid route available",
-                23: "provider screen/contract changed", 30: "provider refused the content", 40: "transient provider error"}
+                23: "no result came back (the provider answered without audio, or its screen changed)",
+                30: "provider refused the content", 40: "transient provider error"}
+RETRYABLE = (23, 40)        # gemflow_retry reruns the same job from the subscription routes; the user decides
+DETAIL_LIMIT = 300
+
+
+def _detail(result: dict) -> str:
+    return str(result.get("detail") or "")[:DETAIL_LIMIT]
 
 
 class RouteError(ValueError):
@@ -160,10 +167,14 @@ def classify(result: dict) -> dict:
         return {"action": "ask_user", "show_user": result.get("approval"),
                 "reason": "subscription limit reached; a paid API call needs the user's explicit yes (model and cost shown)"}
     if status == "held":
-        return {"action": "blocked_return_mpr",
+        return {"action": "blocked_return_mpr", "detail": _detail(result),
                 "reason": "all subscription routes are exhausted and no paid route is available; return the MPR and retry later"}
     meaning = EXIT_MEANING.get(code) if isinstance(code, int) else None
-    return {"action": "stop", "reason": f"{status or 'no status'}: {meaning or 'unrecognised result'}; do not switch provider or resubmit"}
+    decision = {"action": "stop", "detail": _detail(result), "job_id": result.get("job_id"),
+                "reason": f"{status or 'no status'}: {meaning or 'unrecognised result'}; do not switch provider or resubmit"}
+    if code in RETRYABLE:
+        decision["retry_via"] = "mcp__gemflow__gemflow_retry"   # same job, no duplicate; ask the user first
+    return decision
 
 
 def record_result(project: Path, mus_id: str, result: dict, *, listened: bool) -> dict:

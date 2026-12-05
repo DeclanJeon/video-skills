@@ -1,0 +1,18 @@
+{
+  "experiment": "G8: does the previs motion survive adding reference images? (DES-39 §9.1)",
+  "date": "2026-12-05", "tool": "gflow 0.114.0 video edit, model omni-1.2-flash, 5 s, 720p, 16:9",
+  "cuts": {"S01-C01": "B: plate + 3 reference images (panel, identity, location) + compiled prompt (multi-line prompt failed first, then single line)",
+           "S01-C02": "A: control, plate + hand-written short prompt only (--legacy-no-refs)"},
+  "gray_leakage": {"plate": {"mean_saturation": 0.038, "low_sat_pixel_ratio": 1.0},
+                   "A_plate_only": {"mean_saturation": 0.051, "low_sat_pixel_ratio": 1.0},
+                   "B_bundle": {"mean_saturation": 0.632, "low_sat_pixel_ratio": 0.017}},
+  "subject_path_B": {"measure": "x of the orange jacket vs pinhole projection of the spec's walking subject (f=35/36*1280 px)",
+                     "frames": 12, "mean_abs_err_px": 16, "max_abs_err_px": 37, "corr": 0.9999,
+                     "travel_px_measured": 984, "travel_px_expected": 950},
+  "camera_push_in_B": {"measure": "light-blue window width in px", "growth_pct_measured": "3-9", "growth_pct_expected_from_spec": 30,
+                       "note": "measured with colour segmentation; the walker partly occludes the window near the end"},
+  "auto_camera_metric": {"A": "auto_pass (tx total +5%)", "B": "REVIEW (tx corr 0.9986 but total +36%; logscale total -0.08 vs plate +0.29)",
+                         "caveat": "the metric is unreliable on cuts with a moving subject; visual QA decides"},
+  "cost_credits": {"estimate_given_to_user": "2 clips x 15 = 30", "observed_per_clip": 35, "observed_total": 70,
+                   "caveat": "balance deltas on a shared Flow profile (other sessions spend too); A and B cost the same, so references did not raise the price"}
+}

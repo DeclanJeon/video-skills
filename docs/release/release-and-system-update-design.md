@@ -234,3 +234,15 @@ skip은 "이 환경에 원본 패키지가 없다"는 사실만 기록하며, �
 한계: 인식 정확도(오인식)·타이밍 정밀도는 측정하지 않았다(단일 클립, 사람 청취 대조 없음). `--model small` 고정이다.
 
 메모: 이 커밋 시점에 작업 트리에 다른 세션의 미커밋 변경(`SKILL.md`, `prompt-guides/`)이 있었고, 그 링크 때문에 `md-links` 가 일시적으로 1건 실패한다. 이 릴리스와 무관해 커밋에 넣지 않았다.
+
+## 16. 후속: main 통합과 acceptance 스냅샷 재갱신 (2026-12-05)
+
+| 단계 | 결과 |
+|---|---|
+| 통합 | DES-36(프리 완결 게이트), 이미지 폴백, `origin/main`(previs_v2v 수정 2건), `feat/pro-asset-closure-gemflow-music`(6커밋)을 main에 병합. 충돌은 `01-pipeline-and-gates.md`·`02-crew-roster.md` 두 곳으로, 양쪽 문구를 합쳐 해결 |
+| `--full` | 15/16 PASS. `post-acceptance`만 FAIL (`source/spec/schema scope missing or changed since execution snapshot`) |
+| 원인 | feat 브랜치가 후반 패키지 문서(`postproduction-supervisor`·`sound-editor-mixer` SKILL, `references/execution-contract.md`, `docs/design/00-overview.md`)를 바꿔 `current-test-scope.json`이 낡음. 코드 결함 아님. `origin/main`에서는 통과, 병합 전 feat 브랜치 단독으로도 실패하던 상태였음 |
+| 조치 | `docs/operations.md` 절차 그대로: `check_package` → `--snapshot` 재생성 → 현재 소스에서 전체 pytest + JUnit(599 passed, 실패 0) → `check_acceptance` |
+| 결과 | `post-acceptance` PASS, md-links PASS. `--full` 16/16 |
+
+같은 통합에서 함께 고친 것: 병합된 테스트 픽스처의 비공개 레퍼런스 금지어(`porch`)를 중립 단어로 교체(`check-skills`·`test_leak_scan`), `test_narration_pipeline`의 cwd 의존 경로를 파일 기준 경로로 변경.

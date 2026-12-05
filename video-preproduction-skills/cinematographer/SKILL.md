@@ -21,7 +21,7 @@ CNT·LOC 평면·DNT·연기 레이어.
 
 컷마다 앵글·렌즈·심도·프레임 크기·주제 위치·시선을 적고 무빙 이유 또는 고정 이유를 적는다. 화면 방향을 기준으로 CTY 축을 기록한다. 축 이탈은 동기와 리셋 컷을 제안한다. 컷별로 제안한 키 라이트의 화면 방향(좌·우·위·정면·후면)과 근거를 적는다. 확정되지 않은 리버스 투영이나 키 선택은 컷마다 `unverified`로 남겨 조명 부서에 넘기고, 공통 광원 설명으로 대신하지 않는다. 장면 정점이 지정되고 구도 고정 제약이 없으면, 같은 인물의 이전 컷보다 정점 컷을 한 단계 타이트하게 잡아 차이를 컷별 표에서 확인한다(PP-19). 반대로 고정 제약이 있으면 예외와 이유를 남긴다. 블로킹·180도 축·가림 여유를 컷 리스트 확정 전에 수치·평면 투영으로 미리 점검해야 하면 선택 단계로 [2D 평면·핀홀 투영 검증](references/spatial-projection.md)의 `spatial_spec.py`와 `render_projection.py`를 사용한다. 실제 프리비즈가 필요하면 감독에게 요청한다.
 
-반복해서 쓰는 카메라 셋업은 `CAM-nn`으로 이름 붙이고 `camera-spatial-1.0` 수치 명세를 `04_board/previs/specs/CAM-nn@vN.json`에 저장한다. 컷이 `render_mode: previs_v2v`이면 이 핀을 `previs_ref`로 참조한다(수치가 없으면 채우지 말고 빈 항목을 돌려보낸다). 이미 승인된 컷이 참조한 버전은 고치지 않고 새 버전을 만든다. [DES-35 §3](../docs/design/35-previs-v2v-camera-lock-contract.md).
+반복해서 쓰는 카메라 셋업은 `CAM-nn`으로 이름 붙이고 `camera-spatial-1.0` 수치 명세를 `04_board/previs/specs/CAM-nn@vN.json`에 저장한다. 컷이 `render_mode: previs_v2v`이면 이 핀을 `previs_ref`로 참조한다(수치가 없으면 채우지 말고 빈 항목을 돌려보낸다). 이미 승인된 컷이 참조한 버전은 고치지 않고 새 버전을 만든다. [DES-35 §3](../docs/design/35-previs-v2v-camera-lock-contract.md). 이 명세가 컷의 **모션 정본**이다: 카메라 궤적(키프레임)과 피사체 동선·방향(`extras.json`)이 정적 이미지가 어떻게 움직일지를 정한다. `stage_bridge.py`의 `previs_candidates`가 카메라 무빙 유형으로 `previs_v2v` 후보를 제안하지만 확정은 감독이다([DES-39 §4](../docs/design/39-previs-guided-motion-bundle.md)).
 
 액션 구간은 [액션 연출 계약](../docs/design/12-action-direction-contract.md) §4 샷 팔레트로 크기·앵글·무빙·위협 노출을 배분한다. 정면 일렬 구도와 같은 룩 연속을 피하고, 위협 신체 일부를 전경에 둔 깊이 샷과 매크로 인서트로 동작을 운반한다.
 

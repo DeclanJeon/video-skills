@@ -17,10 +17,11 @@ from typing import Callable
 if __package__ in (None, ""):  # direct `python3 scripts/previs_v2v/pipeline.py`
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from previs_v2v import gflow_runner, manifest as mf, plate as plate_mod  # noqa: E402
+from previs_v2v import bundle as bundle_mod, gflow_runner, manifest as mf, plate as plate_mod  # noqa: E402
 
 EXIT_CODES = {"ok": 0, "FAIL": 1, "REVIEW": 2, "BLOCKED": 3}
-STAGES = ("plate", "v2v", "qa", "handoff")
+STAGES = ("plate", "bundle", "v2v", "qa", "handoff")
+AUTO = "auto"          # no explicit cap: none after a user-approved credit estimate, else the legacy 100
 Runner = Callable[[list], tuple]
 
 
@@ -105,20 +106,63 @@ def _stage_plate(ctx):
     return _result("plate", "ok")
 
 
+def _stage_bundle(ctx):
+    """DES-39: free, local. Select reference images, compile the prompt, write motion-bundle.json."""
+    if ctx["legacy_no_refs"]:
+        return _result("bundle", "ok", "legacy_no_refs: no bundle built, the plate goes up alone")
+    res = bundle_mod.build_bundle(ctx["project"], ctx["cut"], previs_ref=ctx["previs_ref"], shot_id=ctx["shot_id"])
+    if res["findings"]:
+        return _result("bundle", "FAIL", "motion bundle has findings", findings=res["findings"])
+    return _result("bundle", "ok", register_candidates=res["register_candidates"], motion=res["motion"], bundle=res["bundle"])
+
+
+def _credit_cap(ctx, gate_on: bool):
+    cap = ctx["max_credits"]
+    if cap == AUTO:
+        return None if gate_on else 100
+    return cap
+
+
 def _stage_v2v(ctx):
     cd, cut, run = ctx["cd"], ctx["cut"], ctx["run"]
     plate, meta_path = cd / f"plate_{ctx['shot_id']}.mp4", cd / "plate_meta.json"
-    prompt = ctx["prompt"] or ((cd / "v2v_prompt.txt").read_text(encoding="utf-8") if (cd / "v2v_prompt.txt").exists() else None)
+    bundle_path = cd / bundle_mod.BUNDLE_NAME
+    legacy = ctx["legacy_no_refs"]
     if not plate.exists() or not meta_path.exists():
         return _result("v2v", "FAIL", "plate stage has not completed")
-    if not prompt:
-        return _result("v2v", "FAIL", "v2v prompt missing (pass prompt or write v2v_prompt.txt)")
+    refs: list[Path] = []
+    recorded_refs: list[dict] = []
+    bundle_note = "legacy_no_refs"
+    if legacy:
+        prompt = ctx["prompt"] or ((cd / "v2v_prompt.txt").read_text(encoding="utf-8") if (cd / "v2v_prompt.txt").exists() else None)
+        if not prompt:
+            return _result("v2v", "FAIL", "v2v prompt missing (pass prompt or write v2v_prompt.txt)")
+    else:
+        if not bundle_path.is_file():
+            return _result("v2v", "FAIL", "motion bundle missing: run --stage bundle first (DES-39); --legacy-no-refs sends the plate alone")
+        if ctx["prompt"]:
+            return _result("v2v", "FAIL", "the prompt comes from the motion bundle; remove --prompt or rebuild the bundle")
+        findings = bundle_mod.check_bundle(ctx["project"], cut)
+        if findings:
+            return _result("v2v", "FAIL", "motion bundle no longer matches its inputs (bundle_changed)", findings=findings)
+        data = _json(bundle_path)
+        prompt = (cd / data["prompt"]["path"]).read_text(encoding="utf-8")
+        refs = [ctx["project"] / r["path"] for r in data["refs"]]
+        recorded_refs = [{k: r[k] for k in ("slot", "role", "asset", "sha256") if k in r} for r in data["refs"]]
+        bundle_note = str(bundle_path.relative_to(ctx["project"]))
+    from cp2 import credit_gate  # noqa: PLC0415  (single credit decision, DES-36 §8.3)
+    gate_on = credit_gate.gate_enabled()
+    if gate_on:
+        approval = credit_gate.check(ctx["project"])
+        if not approval["ok"]:
+            return _result("v2v", "BLOCKED", approval["reason"], blocked="credit_approval")
     meta = _json(meta_path)
     _, models_out, _ = run(["gflow", "models", "--json"])
     try:
-        model = gflow_runner.resolve_model(json.loads(models_out), clip_s=meta["frames"] / meta["fps"])
+        model = gflow_runner.resolve_model(json.loads(models_out), clip_s=meta["frames"] / meta["fps"], ref_count=len(refs))
     except (gflow_runner.NoModelError, ValueError) as exc:
         return _result("v2v", "FAIL", f"model resolution failed: {exc}")
+    cap = _credit_cap(ctx, gate_on)
     before = _credits(run)
     marker = ctx["board"] / "previs" / ".last_submit.json"
     prev = _json(marker)["ts"] if marker.exists() else None
@@ -128,15 +172,15 @@ def _stage_v2v(ctx):
     out_file = cd / f"v2v_{cut}.mp4"
     aspect = str(ctx["header"].get("aspect", "16:9"))
     cmd = gflow_runner.build_edit_command(plate, prompt, model=model, aspect=aspect, out_file=out_file,
-                                          max_credits=ctx["max_credits"])
+                                          max_credits=cap, refs=refs)
     res = gflow_runner.submit(cmd, runner=run, sleeper=ctx["sleeper"])
     marker.write_text(json.dumps({"ts": ctx["now"]()}), encoding="utf-8")
     _, ver, _ = run(["gflow", "--version"])
     (cd / "v2v_result.json").write_text(json.dumps({
         "tool": "gflow video edit", "gflow_version": ver.strip().split()[-1] if ver.strip() else "unknown",
         "model": model, "resolution": "720p", "aspect": aspect,
-        "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(), "refs": [],
-        "max_credits": ctx["max_credits"], "credits_before": before,
+        "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(), "refs": recorded_refs, "bundle": bundle_note,
+        "max_credits": cap, "credits_before": before,
         "credits_after": _credits(run) if res.status == "ok" else None, "attempts": res.attempts,
         "status": res.status, "blocked": res.blocked,
         "error": {k: str(v)[:300] for k, v in (res.result.get("error") or {}).items() if k in ("title", "detail", "type")}}),
@@ -201,14 +245,14 @@ def _stage_handoff(ctx):
     return _result("handoff", "ok", manifest=str(out.relative_to(ctx["project"])))
 
 
-_RUNNERS = {"plate": _stage_plate, "v2v": _stage_v2v, "qa": _stage_qa, "handoff": _stage_handoff}
+_RUNNERS = {"plate": _stage_plate, "bundle": _stage_bundle, "v2v": _stage_v2v, "qa": _stage_qa, "handoff": _stage_handoff}
 
 
 def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Callable[[], float] = time.time,
             sleeper: Callable[[float], None] = time.sleep, prompt: str | None = None,
             visual_evidence: str | None = None, visual_verdict: str | None = None, parallax: bool = False,
-            adds_background: bool | None = None, max_credits: int | None = 100, gap_s: int = 600,
-            max_clip_s: float = 15, shot_id: str | None = None) -> dict:
+            adds_background: bool | None = None, max_credits: int | str | None = AUTO, gap_s: int = 600,
+            max_clip_s: float = 15, shot_id: str | None = None, legacy_no_refs: bool = False) -> dict:
     project = Path(project)
     board = project / "04_board"
     if stage != "all" and stage not in _RUNNERS:
@@ -226,7 +270,7 @@ def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Calla
     ctx = dict(project=project, board=board, cd=cd, cut=cut, shot_id=shot_id or cut, run=runners.run, now=now,
                sleeper=sleeper, prompt=prompt, visual_evidence=visual_evidence, visual_verdict=visual_verdict,
                parallax=parallax, adds_background=adds_background, max_credits=max_credits, gap_s=gap_s,
-               max_clip_s=max_clip_s, previs_ref=(rows[0].get("previs_ref") or "").strip(),
+               max_clip_s=max_clip_s, legacy_no_refs=legacy_no_refs, previs_ref=(rows[0].get("previs_ref") or "").strip(),
                header=header)
     for name in (STAGES if stage == "all" else (stage,)):
         try:
@@ -257,7 +301,9 @@ def main(argv=None) -> int:
     ap.add_argument("--visual-verdict", choices=("PASS", "REVIEW", "FAIL"))
     ap.add_argument("--visual-evidence")
     ap.add_argument("--parallax", action="store_true", help="orbit/crane (large parallax) or a camera that tracks a moving subject: the automatic metric is not applicable (auto_na)")
-    ap.add_argument("--max-credits", type=int, default=100)
+    ap.add_argument("--max-credits", type=int, default=None,
+                    help="explicit gflow cap; default: no cap after a user-approved credit estimate (DES-36 8.3), 100 when the gate is off")
+    ap.add_argument("--legacy-no-refs", action="store_true", help="send the plate alone without a motion bundle (DES-35 behaviour)")
     ap.add_argument("--no-credit-cap", action="store_true",
                     help="explicit opt-in when Flow cannot quote a price (cap cannot be enforced); recorded as max_credits=null")
     ap.add_argument("--gap-s", type=int, default=600)
@@ -273,7 +319,8 @@ def main(argv=None) -> int:
         ap.error("--project and --cut are required")
     result = run_cut(a.project, a.cut, stage=a.stage, runners=Runners(run=_default_run), prompt=a.prompt,
                      visual_verdict=a.visual_verdict, visual_evidence=a.visual_evidence, parallax=a.parallax,
-                     max_credits=None if a.no_credit_cap else a.max_credits, gap_s=a.gap_s, shot_id=a.shot_id)
+                     max_credits=None if a.no_credit_cap else (AUTO if a.max_credits is None else a.max_credits), gap_s=a.gap_s,
+                     shot_id=a.shot_id, legacy_no_refs=a.legacy_no_refs)
     print(json.dumps(result, ensure_ascii=False, indent=1) if a.json else f"{result['stage']}: {result['status']} {result['message']}")
     return EXIT_CODES[result["status"]]
 

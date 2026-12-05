@@ -25,6 +25,7 @@ def _project(tmp_path, *, header=True, index=True):
 
 
 def _run(project, stage="plate", run=lambda c: (0, "", ""), **kw):
+    kw.setdefault("legacy_no_refs", True)   # predates the motion bundle (DES-39)
     return pipeline.run_cut(project, CUT, stage=stage, runners=pipeline.Runners(run=run), **kw)
 
 

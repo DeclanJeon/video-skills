@@ -20,7 +20,7 @@ disable-model-invocation: true
 - 이미지가 있는 프리프로덕션 요청은 P4 텍스트 콘티/프롬프트에서 종료하지 않는다. P5의 기준 이미지·개별 패널·실제 PNG 시트와 셀 매핑을 만들고 QA3 증거까지 반환한다. 모델은 기본 `codex-imagen`; [이미지 실행 계약](../docs/design/06-image-prompt-spec.md#11-기본-이미지-실행자와-완료-경계)를 적용한다. 사용자가 텍스트/프롬프트만 요청했으면 실제 생성은 하지 않는다.
 - **무성 애니매틱(`DES-15`) 요청**은 P1–P5에서 [무성 애니매틱 계약](../docs/design/15-silent-animatic-contract.md)에 따라 패널 이미지·`AMB`/`SFX` 큐·시간화(이완/압축/홀드)와 QA3 무음 검수(`DES-14 §4`)를 완료한 뒤, P6 AI 영상 생성을 생략하고 포스트프로덕션(팬/줌/홀드 렌더)으로 인계할 수 있다.
 - **Tier M 하이브리드(`hybrid_still_i2v`) 요청**은 [DES-16](../docs/design/16-hybrid-still-i2v-contract.md)에 따라 `index-header.json`의 `production_tier: "hybrid_still_i2v"`와 컷별 `render_mode`(`i2v` | `still_motion`)를 잠그고, `still_motion` 컷은 `scripts/build_hybrid_clips.py`로 로컬 렌더한 뒤 `i2v` 테이크와 함께 포스트로 인계한다.
-- **카메라 일관성이 중요한 컷(`previs_v2v`)**은 [DES-35](../docs/design/35-previs-v2v-camera-lock-contract.md)에 따라 콜시트에서 컷별 `render_mode: previs_v2v`와 `previs_ref`(`CAM-nn@vN`)를 지정한다. 의미 있는 카메라 무빙·반복 공간의 방향 일관성이 필요한 컷에만 쓰고(고정 단순 컷·클로즈업 손/표정 연기·빠른 액션·다인물 가림 컷은 쓰지 않는다), 크레딧 상한과 외부 업로드는 승인 범위 안에서만 실행한다. Flow 업로드 동의는 사용자만 수락하고 카메라 QA는 시각 검수 증거 파일 없이 통과시키지 않는다.
+- **카메라 일관성이 중요한 컷(`previs_v2v`)**은 [DES-35](../docs/design/35-previs-v2v-camera-lock-contract.md)에 따라 콜시트에서 컷별 `render_mode: previs_v2v`와 `previs_ref`(`CAM-nn@vN`)를 지정한다. 의미 있는 카메라 무빙·반복 공간의 방향 일관성이 필요한 컷에만 쓰고(고정 단순 컷·클로즈업 손/표정 연기·빠른 액션·다인물 가림 컷은 쓰지 않는다), 크레딧은 DES-36 §8.3의 예상 고지·사용자 승인 뒤에만 쓰고, 외부 업로드는 승인 범위 안에서만 실행한다. 이 컷의 입력은 [DES-39 모션 번들](../docs/design/39-previs-guided-motion-bundle.md)(플레이트 영상 + 컷 패널·인물·장소 이미지 ≤5장 + 컴파일된 프롬프트)이며 P6에서 만들고 QA4가 검수한다. 플레이트는 감독이 `REF-<cut>-plate`로 원장에 등록한다. Flow 업로드 동의는 사용자만 수락하고 카메라 QA는 시각 검수 증거 파일 없이 통과시키지 않는다.
 
 ## 콜시트
 

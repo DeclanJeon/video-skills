@@ -27,7 +27,7 @@
     },
     {
       "path": "docs/design/00-overview.md",
-      "sha256": "444cbdb0e93f50539a881315624b3863ae00d0628695ef39b5ef11e0eed2fe4c"
+      "sha256": "b2ab826cc602acf4575548ab3edff76f9067c677190d97850aef6048e0f49ead"
     },
     {
       "path": "docs/design/01-input-timeline-contract.md",
@@ -679,7 +679,7 @@
     },
     {
       "path": "postproduction-supervisor/SKILL.md",
-      "sha256": "7c66dd1a49ddb5ec1ae4524b45fdde377aca4030f4ab0ffa1cc9c6b2d5f598d0"
+      "sha256": "517b2525a2e44f804196177610c9d4abd018443011b025a6249e0503f6de9520"
     },
     {
       "path": "pyproject.toml",
@@ -691,7 +691,7 @@
     },
     {
       "path": "references/execution-contract.md",
-      "sha256": "373dd5a92e888c10adff2e2566107a4c6f17808abdd2f65d00002ef33dd6b331"
+      "sha256": "e4874544278087e2b68cf75f2370c7b06fbcbf1a1e075c2fba43c30ae04d8fd0"
     },
     {
       "path": "references/still-only-assembly.md",
@@ -787,7 +787,7 @@
     },
     {
       "path": "sound-editor-mixer/SKILL.md",
-      "sha256": "797881d27e108b165004a476499f42a6a075035678828100df55f1c00f050a51"
+      "sha256": "ac6c8b9cfea69d86b9458858d2a7a74dec85f143d96da965ddce9ec1f7bce7b5"
     },
     {
       "path": "tests/audio_support.py",

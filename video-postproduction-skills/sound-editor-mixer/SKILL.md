@@ -13,6 +13,7 @@ disable-model-invocation: true
 1. 시스템·동일 프로그램/필수 dependency를 먼저 점검해 적합한 설치를 재사용한다. 새 설정·폰트·프로그램은 정확한 계획을 실제 사용자에게 질문하고 명시 동의 후 설치한다. 동의 전 download/installer를 실행하지 않는다.
 2. 현재 실제 파일을 전부 decode해 rate/channel/sample count를 대조한다.
    - `native` 클립 내장 오디오 추출은 `StemAsset.role="DX_FX"`, `origin="extracted_from_native"`, `source_video` 핀으로 검증한다. stereo mux/mix를 임의로 DX/MX/FX로 바꿔 stem을 만들지 않는다.
+   - **컷별로 따로 생성한 `native` 클립을 한 타임라인에 잇는 경우의 기본값**: 대사가 있는 컷의 음성만 `DX_FX`로 추출해 쓰고, 나머지 클립의 내장 오디오(앰비언스·드론·모델이 얹은 소리)는 폐기한다. 연속 `AMB` 베드와 `SFX`는 이 단계에서 재구성한다. 클립마다 내장 베드의 음색·크기가 달라 이음새가 튀고, 프롬프트로 베드를 막을 수 없다는 관측이 있다(DES-28 §7-1). 내장 베드를 쓰려면 먼저 클립별 `python3 ../video-production-skills/scripts/audio_seam_check.py --media <CLIP>`의 `drone_suspects`를 확인하고(관측에서 이미 드론이 있던 클립 7개 중 5개만 검출했으므로 **빈 목록이 안전하다는 뜻은 아니며** 청취로 확인한다), 이어 붙인 뒤 이음새 검사가 `PASS`(또는 사유가 있는 `WARN`)여야 한다. 음성에 베드가 같이 있으면 검출된 주파수 노치와 발화 구간 게이트를 먼저 시험한다(이 처리는 저음을 얇게 할 수 있으니 결과를 청취한다). 음성 분리 모델 설치·사용은 별도 사용자 승인이다.
    - 포스트 소싱 오디오(MP3/WAV/FLAC/`.ogg` Vorbis 32k/44.1k/96kHz)는 `ffmpeg -map 0:a:0 -vn`으로 `mjpeg`/비오디오 스트림을 제거하고 `48kHz stereo` WAV로 사전 디코드해 등록한다.
 3. BGM/OST 포스트 전담 소싱 및 `CueSheet`:
    - `post_deferred` BGM과 확정된 `picture lock` 길이를 기준으로 스톡 소싱(`media-source-registry.csv`) 또는 `AP-MUS` 승인 후 gemflow 음악 생성(루트 `scripts/music_route.py`, DES-38; MPR 브리프의 길이는 `picture lock`에서 `set_duration`으로 채운다) → 전구간 실청취 → 라이선스·크레딧·Content ID 상태(`cleared` | `claim_risk_monitored` | `unknown` | `blocked`) 확인을 거쳐 `CueSheet` (`format: "post-cuesheet/1"`, `timeline_digest` 포함)를 작성한다. 신규 스템은 `PostState.post_stems` 및 `AudioRightsGrant`로 등록한다.
@@ -21,13 +22,14 @@ disable-model-invocation: true
    - `SoundRecipe.allow_picture_audio = False` 기본값을 유지하며 유음 `picture.has_audio` 믹싱 시에만 명시적 `allow_picture_audio = True`를 사용한다.
    - `SoundCue`(`source_in_sample`, `length_samples`, `bus` `DX`/`MX`/`FX`/`AMB`, `fade_in_samples`/`fade_out_samples`, `gain_envelope`)로 트림·루프·페이드·대사 위 덕킹을 명세하고, SoundCraft CLI 미지원 시 FFmpeg 사전 가공(`origin="derived_from_cue"`, `source_stem_pin`) 스템을 SoundCraft에 배치한다.
    - `native` 클립 간 룸톤 단절 및 음압 편차는 클립별 통합 LUFS 측정/게인 평준화(`mix.volume`)·**씬 단위 연속 `AMB` 베드 + `finish_ops.room_tone_fill` + `finish_ops.crossfade_join(audio_lead_frames)`(J/L컷 브리지)** 로 보강해 컷 경계 `-6dB` 급감 비율 `<= 10%`를 유지한다. 핵심 물리 컷 경계에는 2층 폴리(`SFX`) 스템을 보강한다.
-5. WAV/cue native session/bounce 후 전체 독립 waveform·sync·length·gain·silence를 계획과 대조한다. Mono-center 실제 -3dB 경로와 미검증 resample/AAF를 구별한다.
-6. 발화·호흡/잔향·접합·clipping/phase·수치 목표와 실제 청취를 구분한다. 새 voice/clone/separation/model은 별도 사용자 명시 승인과 검증을 요청한다(음악은 `AP-MUS`).
+5. **큐 커버리지**: `SND` 필수 `AMB`·`SFX`·`VOC` 큐마다 믹스에 실제로 넣었는지를 `cue-placement.json`([배치 기록 계약](../../references/postproduction-slot.md#cue-placementjson))에 기록하고 `python3 ../video-production-skills/scripts/audio_cue_coverage.py --snd <SND.md> --placement <cue-placement.json> --media <MIX_OR_MASTER> --json`을 실행한다. 설계만 하고 믹스에 넣지 않은 큐는 사유(`absent_reason`)를 적어야 하며, 사유 없이 비어 있으면 완료로 보고하지 않는다. `placed_at` 구간마다 그 구간 안에 시작하는 스템(`stems[].at`)이 있어야 믹스 안 존재를 상관 검출로 확인할 수 있다. 스템이 없는 구간은 `unverified`다. 필수 큐가 없는 프로젝트나 `silent_master`에는 적용하지 않는다.
+6. WAV/cue native session/bounce 후 전체 독립 waveform·sync·length·gain·silence를 계획과 대조한다. Mono-center 실제 -3dB 경로와 미검증 resample/AAF를 구별한다.
+7. 발화·호흡/잔향·접합·clipping/phase·수치 목표와 실제 청취를 구분한다. 새 voice/clone/separation/model은 별도 사용자 명시 승인과 검증을 요청한다(음악은 `AP-MUS`).
    - 비언어·감정 피크 구간은 공간층(룸톤·호흡·사물 마찰음)과 침묵을 보존하고 음악이 비언어 연기를 덮지 않게 덕킹·믹스한다(`DES-14`). AV 동기는 소리 앞섬 `+45ms` 금지, 지연 `−125ms` 이내를 유지한다. 무성 애니매틱(`DES-15`)의 데드팬 정지 홀드(`Deadpan Hold`) 구간은 BGM을 순간 컷 또는 `-24dB` 이하로 급감쇠해 만화 여백의 정적을 살린다.
    - `O-POV-MASTERY` / `O-ANTI-AD` 프리셋(`diegetic_asmr_only`, `DES-32`): BGM 트랙을 **0%**로 비우고 현장 폴리/작업음(`DX_FX`/`SFX`)을 `-14 LUFS`(트루피크 `<= -1.5 dBFS`) 주연 오디오로 유지한다. 4~7kHz 금속성 치찰음만 미세 디에서 처리하고, 인간적 멈칫/리커버리 구간의 `0.3~0.5s` 룸톤 여백을 보존한다.
    - `O-HIST-STORYBOOK` 프리셋(`DES-33`): `DES-30` 1.5x 과속을 면제하고 `5.0~6.2음절/초` 낭독 + 전환 직전 `0.28~0.45s` 정적 구간을 보존하며 `-14 LUFS` · `LRA <= 4.0 LU`로 마스터링한다.
 
-7. 음량·납품 수치는 [라우드니스 목표](references/loudness-targets.md)의 확인 출처 값만 목표로 쓴다. 미확인 플랫폼(YouTube/SNS/OTT 등)은 임의 수치 대신 수령자 사양서·사용자 지시를 받고, 없으면 "목표 미정"으로 기록한다(`finish_ops.PROFILES`의 SNS `-14.0 LUFS`는 명시 지시 시 쓰는 편의 기본값일 뿐 공식 보증이 아니다).
+8. 음량·납품 수치는 [라우드니스 목표](references/loudness-targets.md)의 확인 출처 값만 목표로 쓴다. 미확인 플랫폼(YouTube/SNS/OTT 등)은 임의 수치 대신 수령자 사양서·사용자 지시를 받고, 없으면 "목표 미정"으로 기록한다(`finish_ops.PROFILES`의 SNS `-14.0 LUFS`는 명시 지시 시 쓰는 편의 기본값일 뿐 공식 보증이 아니다).
 
 ## 반환
 현재 real stem inventory/sample map, native session·sidecar·mix/output hash, 독립 측정과 청취 verified/unverified, master 변경 영향. native meter/exit0은 청취 PASS가 아니다.

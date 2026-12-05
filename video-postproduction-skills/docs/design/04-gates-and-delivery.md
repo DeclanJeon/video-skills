@@ -30,6 +30,7 @@ scope/구간/순서/retime/합성/자막·번역/대사·믹스/색/재구도가
 - source/offline/relink: basename 비슷함이 아니라 hash/native resource ID/range/편집 readback으로 확인. 누락을 검정 프레임/placeholder로 메우지 않는다.
 - 영상: 전체 frame decode, 실제 크기/SAR/DAR/fps/PTS/길이, 예상한 공백/hold와 예상 밖 black/freeze/duplication 구분, 색 range/transfer·잘림·alpha edge·오류/워터마크·기밀 노출 확인.
 - 음향: 필요한 stream/채널/sample rate, 실제 길이/입출구/접합 sync, clipping·true peak·LUFS와 profile 허용치, 대사 가청성/중복·음악/SFX 관계. 의도된 무음/암전은 승인 구간과 대조한다.
+- 컷별로 생성한 `native` 클립을 이은 영상은 이음새의 **음색 연속성**(`audio_seam_check.py`)과 `SND` 필수 큐의 **믹스 반영**(`audio_cue_coverage.py`)을 확인한다. `audio_seam_check`는 `warn` 등급(DES-28 §2, 청취 확인 대상)이다. `audio_cue_coverage`는 기록 대조라 `CC1`·`CC2`·`CC4`가 차단이고, 스템 검출 실패 `CC6`은 임계값이 가설이므로 사람의 `detection_waiver`(사유 기록)로 미검증으로 내릴 수 있다. 둘 다 청취를 대신하지 않는다. 설계: [네이티브 오디오 연속성 설계](../../../docs/superpowers/specs/2026-12-06-native-audio-continuity-cue-coverage-design.md).
 - 자막/그래픽: 승인 원문/화자/번역·cue timing, 실제 font/glyph/line bounds, face/action/UI safe mask 가림, 중복 burn-in·오탈자·반전 누설, attribution.
 - 최종 인코딩 변경으로 마지막에 오디오/자막이 빠지거나 duration이 바뀔 수 있다. 중간 preview PASS만으로 최종 master를 인증하지 않는다.
 

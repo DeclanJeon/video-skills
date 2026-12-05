@@ -54,3 +54,23 @@
 - **입력·비위조 경계:** 가짜 production `Handoff`나 가짜 source video `SourceCaps`를 만들어 `IntakeRequest`를 속이지 않는다. 대신 승인 스틸 목록(순서·파일·해시; 미관찰 스틸은 `proposed—not inspected`로 제외), 승인 오디오(내레이션/대사/BGM/SFX 실측 길이·권리), 큐 표, 전달 프로필, 실제 `receiver`를 수령한다. 기획·읽기 전용 요청이면 큐 표까지만 반환한다.
 - **조립·QA·납품:** 기존 설치 점검·명시 동의 후 신규 설치·no-clobber 로컬 출력·외부 업로드/게시 금지 경계는 [실행 계약](../video-postproduction-skills/references/execution-contract.md)을 그대로 따른다. 기존 FFmpeg 또는 지원되는 로컬 Craft(FilmCraft/EffectCraft/SoundCraft)로 로컬 MP4를 조립한 뒤 실제 디코드·전구간 시청/청취·스틸 순서·크롭 가독성·사실 경계 QA를 수행한다(인코드/probe 성공 ≠ 내용·가독성 QA 통과).
 - **선택형 웹툰 쇼츠 프로필(`webtoon-shorts`):** 이미 그려진 9:16 정지 웹툰·커뮤니티 사연 쇼츠에만 선택적으로 적용하며, 자동 업로드·재생목록·Drive/Sheets 미러링(게시 금지) 및 승인 없는 외부 생성(고정 WAV 재합성·미승인 TTS/이미지/LLM 호출 금지)을 허용하지 않는다.
+
+## `cue-placement.json`
+
+`SND` 큐가 최종 믹스에 들어갔는지 대조하는 입력이다(`audio_cue_coverage.py`). 후반 담당이 믹스를 만들 때 함께 쓴다. 경로는 이 파일이 있는 디렉터리 기준 상대경로.
+
+```json
+{
+  "SFX-01": {"placed_at": [1.4, 3.3], "stems": [{"path": "stems/wire.wav", "at": 1.5}]},
+  "SFX-04": {"placed_at": [[8.6, 9.5], [13.2, 14.1]], "stems": [{"path": "stems/cloth.wav", "at": 8.6}, {"path": "stems/cloth2.wav", "at": 13.2}]},
+  "AMB-01": {"placed_at": [0.0, 15.0], "stems": [{"path": "stems/bed.wav", "at": 0.0}]},
+  "SFX-02": {"absent_reason": "의도된 무음: 감독 판정 RUL-05"},
+  "SFX-03": {"placed_at": [3.0, 5.0], "stems": [{"path": "stems/heart.wav", "at": 3.0}], "detection_waiver": "버스 압축으로 상관이 낮음, 청취 확인"}
+}
+```
+
+- 필수(`SND`에서 `필수`) `AMB`·`SFX`·`VOC` 큐는 `placed_at`(믹스 시각, 초) 또는 비어 있지 않은 `absent_reason` 중 하나가 있어야 한다.
+- `stems`는 믹스에 넣은 실제 스템 파일과 시작 시각이다. 있으면 믹스 안 존재를 상관 검출(z-score)로 확인하고, 없으면 구간이 무음이 아닌지만 보며 `unverified`로 남는다.
+- `placed_at` 구간마다 그 구간 안(±0.5초)에 시작하는 스템이 하나는 있어야 검증된다. 구간 밖의 스템은 `CC4`, 스템 없는 구간은 `unverified`다. `detection_waiver`(비어 있지 않은 문장)는 검출 실패 `CC6`을 사람의 판정으로 미검증으로 내리는 장치이며 보고서에 그대로 남는다. 순음·매우 낮은 베드 스템은 상관이 낮아 오탐이 날 수 있다.
+- 검사는 청취를 대신하지 않는다. `VOC`의 대사 내용은 별도 ASR로 확인한다.
+- 임계값과 한계: [설계](../docs/superpowers/specs/2026-12-06-native-audio-continuity-cue-coverage-design.md).

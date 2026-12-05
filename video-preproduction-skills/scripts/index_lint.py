@@ -42,6 +42,18 @@ START_SOURCES = frozenset({'panel', 'prev_tail', 'prev_ref'})
 END_STATE_KEYS = ('position', 'posture', 'gaze', 'hands', 'props')
 
 
+# IX17: sentence sections that are pasted into generation prompts verbatim (RP7) must not carry internal references.
+# Same family as prompt_lint.INTERNAL_ID (L8), plus the WLD.F05 style document-rule reference; duplicated because
+# prompt_lint imports this module.
+PROMPT_SENTENCE_SECTION = {'CHR': 'anchor', 'WRD': 'prompt'}
+PROMPT_UNSAFE = re.compile(r'(?<![A-Za-z0-9])(?:[A-Z]{2,4}-\d|[A-Z]{2,4}\.[A-Z]?\d|[SCBP]\d{2}(?![A-Za-z0-9])|D\d{3}(?![A-Za-z0-9]))')
+
+
+def prompt_sentence(text: str, section: str) -> str | None:
+    found = re.findall(rf'^##[ \t]+{re.escape(section)}[ \t]*\r?\n(.*?)(?=^#{{1,2}}[ \t]|\Z)', text, re.M | re.S)
+    return found[0].strip() if len(found) == 1 else None
+
+
 def is_none(value: str) -> bool:
     return bool(re.fullmatch(r'none(?:\([^\n]+\))?|—', value))
 
@@ -161,7 +173,13 @@ def lint_project(project: Path, stage: str) -> list[dict]:
             elif not entry.get('ref'):
                 add('IX01', entity, 'screenplay entity lacks an assigned bible reference')
             else:
-                resolve(entry['ref'], entity, kind)
+                text = resolve(entry['ref'], entity, kind)
+                section = PROMPT_SENTENCE_SECTION.get(kind)
+                sentence = prompt_sentence(text, section) if (text and section) else None
+                hit = PROMPT_UNSAFE.search(sentence) if sentence else None
+                if hit:
+                    add('IX17', entity, f'{entry["ref"]}#{section} contains an internal reference ({hit.group(0)}) that would be pasted into prompts; '
+                                        'write a prompt-ready sentence and keep cross-references outside it')
         return result
 
     header_file = root / 'index-header.json'

@@ -1,6 +1,6 @@
 {
   "format": "completion-progress/1",
-  "updated": "2026-12-06T04:05:00+09:00",
+  "updated": "2026-12-06T04:52:30+09:00",
   "streams": {
     "C1": {
       "title": "진행률 거버넌스",
@@ -170,216 +170,264 @@
       "stream": "C3",
       "title": "현재 post pytest JUnit 599/599 확인",
       "weight": 2,
-      "status": "pending",
+      "status": "done",
       "done_when": "qa/.gate-logs/post-pytest.junit.xml tests=599 failures=0 errors=0",
-      "evidence": []
+      "evidence": [
+        "qa/.gate-logs/post-pytest.junit.xml regenerated 2026-12-06T04:47: tests=599 failures=0 errors=0 skipped=0 across 4 shards; sha256 e6b467f02f4d97a35e78f02982f554fc05d72cf13638efc76eb74025cc36a2b5"
+      ]
     },
     {
       "id": "C3.2",
       "stream": "C3",
       "title": "current-test-results.xml 현재 JUnit으로 반영",
       "weight": 2,
-      "status": "pending",
+      "status": "done",
       "done_when": "현재 JUnit sha256과 일치",
-      "evidence": []
+      "evidence": [
+        "video-postproduction-skills/qa/implementation/current-test-results.xml byte-identical to current post-pytest JUnit sha256 e6b467f02f4d97a35e78f02982f554fc05d72cf13638efc76eb74025cc36a2b5"
+      ]
     },
     {
       "id": "C3.3",
       "stream": "C3",
       "title": "current-test-scope.json 현재 source/spec/schema로 재생성",
       "weight": 2,
-      "status": "pending",
+      "status": "done",
       "done_when": "snapshot 명령 결과와 파일 일치",
-      "evidence": []
+      "evidence": [
+        "current-test-scope.json regenerated with python3 -m postproduction.acceptance --snapshot and matches a fresh snapshot exactly; sha256 fde76fa43bf37f46650ba7257b15fac80a88d6cad65aa2b59bf45ff2df1e44ef"
+      ]
     },
     {
       "id": "C3.4",
       "stream": "C3",
       "title": "post-acceptance 통과",
       "weight": 2,
-      "status": "pending",
+      "status": "done",
       "done_when": "python3 qa/run_gates.py --full --only post-acceptance 통과",
-      "evidence": []
+      "evidence": [
+        "python3 qa/run_gates.py --full --only post-acceptance: PASS, check-acceptance video-postproduction-skills: OK, 1/1 gates passed"
+      ]
     },
     {
       "id": "C4.1",
       "stream": "C4",
       "title": "production cp2 import/타입 계약 정리",
       "weight": 4,
-      "status": "pending",
+      "status": "done",
       "done_when": "cd video-production-skills && basedpyright 0 errors",
-      "evidence": []
+      "evidence": [
+        "cd video-production-skills && basedpyright production: 0 errors, 0 warnings, 0 notes; commit 17b3cd5"
+      ]
     },
     {
       "id": "C4.2",
       "stream": "C4",
       "title": "postproduction caption assets import 타입 해석 정리",
       "weight": 4,
-      "status": "pending",
+      "status": "done",
       "done_when": "caption import 오류 제거",
-      "evidence": []
+      "evidence": [
+        "caption-direction assets typed through postproduction import path; basedpyright-post import errors removed; commit 17b3cd5"
+      ]
     },
     {
       "id": "C4.3",
       "stream": "C4",
       "title": "postproduction 남은 strict typing 오류 제거",
       "weight": 4,
-      "status": "pending",
+      "status": "done",
       "done_when": "cd video-postproduction-skills && basedpyright 0 errors",
-      "evidence": []
+      "evidence": [
+        "cd video-postproduction-skills && basedpyright postproduction: 0 errors, 0 warnings, 0 notes; commit 17b3cd5"
+      ]
     },
     {
       "id": "C4.4",
       "stream": "C4",
       "title": "basedpyright prod/post 게이트 등록",
       "weight": 2,
-      "status": "pending",
+      "status": "done",
       "done_when": "qa/gates.toml에 두 타입검사 quick gate 존재",
-      "evidence": []
+      "evidence": [
+        "qa/gates.toml basedpyright-prod/basedpyright-post quick gates; python3 qa/run_gates.py --quick 15/15 PASS"
+      ]
     },
     {
       "id": "C5.1",
       "stream": "C5",
       "title": "GEN-01 호출부 기대 조사와 단일 계약 선택",
       "weight": 3,
-      "status": "pending",
+      "status": "done",
       "done_when": "설계 스펙에 결정과 근거 기록",
-      "evidence": []
+      "evidence": [
+        "docs/superpowers/specs/2026-12-06-native-audio-continuity-cue-coverage-design.md decision 3: batch.json or GEN*.md is plan evidence, GEN-01 fixed-block JSON is not; commit 10d19fd"
+      ]
     },
     {
       "id": "C5.2",
       "stream": "C5",
       "title": "선택한 GEN 계약으로 게이트/린트/문서 수정",
       "weight": 4,
-      "status": "pending",
+      "status": "done",
       "done_when": "관련 테스트 통과",
-      "evidence": []
+      "evidence": [
+        "cp2/stage_gate.py P6 accepts valid root batch.json packets or GEN*.md; python3 -m pytest qa/test_stage_gate.py test_prompt_lint.py test_prompt_batch.py: 106 passed; commit 10d19fd"
+      ]
     },
     {
       "id": "C5.3",
       "stream": "C5",
       "title": "GEN 입력 두 형태 회귀 테스트 추가",
       "weight": 3,
-      "status": "pending",
+      "status": "done",
       "done_when": "신규 pytest 통과",
-      "evidence": []
+      "evidence": [
+        "qa/test_stage_gate.py::test_p6_accepts_batch_manifest_as_generation_plan_evidence and ::test_p6_fixed_block_baseline_json_is_not_generation_plan_evidence passed"
+      ]
     },
     {
       "id": "C6.1",
       "stream": "C6",
       "title": "DES-25~27 최소 필수 산출물·검사 필드 추출",
       "weight": 3,
-      "status": "pending",
+      "status": "done",
       "done_when": "세 계약에 검사 가능 표가 있음",
-      "evidence": []
+      "evidence": [
+        "DES-25/26/27 already carry stage-specific requirement and manual QA tables; support boundary clauses added 2026-12-06; commit 9a26ff4"
+      ]
     },
     {
       "id": "C6.2",
       "stream": "C6",
       "title": "stage_bridge가 세 route 계약을 mandatory read로 강제",
       "weight": 3,
-      "status": "pending",
+      "status": "done",
       "done_when": "qa/test_stage_bridge.py 관련 테스트 통과",
-      "evidence": []
+      "evidence": [
+        "qa/test_stage_bridge.py::test_medium_gap_route_contract_is_mandatory_read 3 passed; full file 25 passed; commit 9a26ff4"
+      ]
     },
     {
       "id": "C6.3",
       "stream": "C6",
       "title": "자동 검사 가능 최소 lint/manual gate 정의",
       "weight": 4,
-      "status": "pending",
+      "status": "done",
       "done_when": "lint 구현 또는 manual gate 문서·명령 존재",
-      "evidence": []
+      "evidence": [
+        "manual gate documented in DES-25/26/27 support boundary: mandatory read + medium_gap=true + human QA/QAR; no invented lint fields"
+      ]
     },
     {
       "id": "C6.4",
       "stream": "C6",
       "title": "라우터 contract.status와 문서 상태 현실화",
       "weight": 2,
-      "status": "pending",
+      "status": "done",
       "done_when": "genre_profile contract 상태와 DES 문서 상태 일치",
-      "evidence": []
+      "evidence": [
+        "genre_profile ROUTE_CONTRACT remains draft for all three routes and DES-25/26/27 headers remain draft; DES-18 implementation note updated"
+      ]
     },
     {
       "id": "C7.1",
       "stream": "C7",
       "title": "previs_i2v fallback 실행 단계 구현 또는 계약상 제거",
       "weight": 5,
-      "status": "pending",
+      "status": "done",
       "done_when": "fallback 실행 테스트 통과 또는 제거 문서·차단 테스트 통과",
-      "evidence": []
+      "evidence": [
+        "pipeline.py --stage i2v executes previs_i2v with panel initial frame and no --ref; fallback tests 2 passed; commit 6543952"
+      ]
     },
     {
       "id": "C7.2",
       "stream": "C7",
       "title": "카메라 이동량 불안정성 자동 경고/차단",
       "weight": 3,
-      "status": "pending",
+      "status": "done",
       "done_when": "previs QA 출력에 camera instability warning/accepted_risk 존재",
-      "evidence": []
+      "evidence": [
+        "camera_fix.plan_fix records camera_instability=growth_shortfall when measured movement misses target; i2v records camera_lock=not_fixed"
+      ]
     },
     {
       "id": "C7.3",
       "stream": "C7",
       "title": "회색 누수 최소 보조 신호 구현 또는 manual-only 명시",
       "weight": 2,
-      "status": "pending",
+      "status": "done",
       "done_when": "지표 테스트 통과 또는 DES-39에 manual-only 명시",
-      "evidence": []
+      "evidence": [
+        "DES-39 marks gray leakage metric manual-only because saturation thresholds are not reliable across look/lighting"
+      ]
     },
     {
       "id": "C7.4",
       "stream": "C7",
       "title": "DES-35/39 문서·테스트 현재 결과로 갱신",
       "weight": 2,
-      "status": "pending",
+      "status": "done",
       "done_when": "관련 문서와 pytest 통과",
-      "evidence": []
+      "evidence": [
+        "DES-35/39 updated; python3 -m pytest video-preproduction-skills/tests/test_previs*.py: 215 passed"
+      ]
     },
     {
       "id": "C8.1",
       "stream": "C8",
       "title": "consumes-level anchor 설계·구현 여부 결정 및 구현",
       "weight": 4,
-      "status": "pending",
+      "status": "done",
       "done_when": "SCR@v1#S01 테스트 통과 또는 비채택 근거 문서화",
-      "evidence": []
+      "evidence": [
+        "SCR@v1#S01 consumes regression passed in video-preproduction-skills/tests/test_ledger.py; ledger-schema.md documents anchored consumes; commit 06c8362"
+      ]
     },
     {
       "id": "C8.2",
       "stream": "C8",
       "title": "ledger.py bump 단계 순서 재등록 도구",
       "weight": 4,
-      "status": "pending",
+      "status": "done",
       "done_when": "ledger bump pytest 통과",
-      "evidence": []
+      "evidence": [
+        "Ledger.bump and ledger.py bump implemented; tests/test_ledger.py 5 passed including stale rebuild order"
+      ]
     },
     {
       "id": "C8.3",
       "stream": "C8",
       "title": "panels 필드 형식 문서 불일치 정리",
       "weight": 1,
-      "status": "pending",
+      "status": "done",
       "done_when": "index_lint 규칙과 문서 일치",
-      "evidence": []
+      "evidence": [
+        "DES-03 panels field now states first full ID and later same-cut shorthand, matching index_lint IX02"
+      ]
     },
     {
       "id": "C8.4",
       "stream": "C8",
       "title": "광고 speech gate/AL09 정합 점검 보강",
       "weight": 2,
-      "status": "pending",
+      "status": "done",
       "done_when": "관련 pytest 통과",
-      "evidence": []
+      "evidence": [
+        "stage_bridge ad_lint command passes --script PROJ/01_story/SCR.md; qa/test_ad_gate.py + qa/test_speech_gate.py 10 passed"
+      ]
     },
     {
       "id": "C8.5",
       "stream": "C8",
       "title": "A2/A3 아키타입 최소 fixture 검증",
       "weight": 1,
-      "status": "pending",
+      "status": "done",
       "done_when": "A2/A3 fixture 테스트 통과",
-      "evidence": []
+      "evidence": [
+        "test_a2_a3_reference_board_fixtures_stay_in_archetype_ranges passed in tests/test_ad_lint.py; targeted ad/ledger tests 16 passed"
+      ]
     },
     {
       "id": "C9.1",

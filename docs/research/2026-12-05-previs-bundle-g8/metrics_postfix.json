@@ -1,0 +1,54 @@
+{
+ "S01-C11": {
+  "detector": "win_flat",
+  "growth_before_pct": [
+   5.5,
+   22.7
+  ],
+  "growth_after_pct": [
+   25.8,
+   46.1
+  ],
+  "plan_scale": 1.2322,
+  "target_pct": 30.1
+ },
+ "S01-C12": {
+  "detector": "win_flat",
+  "growth_before_pct": [
+   12.9,
+   18.7
+  ],
+  "growth_after_pct": [
+   28.2,
+   34.4
+  ],
+  "plan_scale": 1.1546,
+  "target_pct": 30.1
+ },
+ "S01-C13": {
+  "detector": "win_flat",
+  "growth_before_pct": [
+   2.1,
+   4.4
+  ],
+  "growth_after_pct": [
+   25.8,
+   27.9
+  ],
+  "plan_scale": 1.2719,
+  "target_pct": 30.1
+ },
+ "S01-C15": {
+  "detector": "win3d",
+  "growth_before_pct": [
+   -41.1,
+   8.9
+  ],
+  "growth_after_pct": [
+   -5.5,
+   29.0
+  ],
+  "plan_scale": 1.1938,
+  "target_pct": 30.1
+ }
+}

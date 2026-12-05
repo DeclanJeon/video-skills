@@ -26,7 +26,7 @@ _SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")  # ids become file names: n
 _PREVIS_REF = re.compile(r"CAM-[0-9]{2}@v[1-9][0-9]*")
 
 EXIT_CODES = {"ok": 0, "FAIL": 1, "REVIEW": 2, "BLOCKED": 3}
-STAGES = ("plate", "bundle", "v2v", "qa", "handoff")
+STAGES = ("plate", "bundle", "v2v", "qa", "fix", "handoff")
 AUTO = "auto"          # no explicit cap: none after a user-approved credit estimate, else the legacy 100
 Runner = Callable[[list], tuple]
 
@@ -275,17 +275,67 @@ def _stage_qa(ctx):
                    compare=str(compare_png))
 
 
+def _stage_fix(ctx):
+    """DES-39 §9.4: measure the delivered clip's push-in and add the shortfall as a post zoom (free, exact)."""
+    from previs_v2v import camera_fix  # noqa: PLC0415
+
+    cd, cut = ctx["cd"], ctx["cut"]
+    if not (cd / f"plate_{ctx['shot_id']}.mp4").exists() or not (cd / f"v2v_{cut}.mp4").exists():
+        return _result("fix", "FAIL", "plate or v2v output missing")
+    spec_path = ctx["board"] / "previs" / "specs" / f"{ctx['previs_ref']}.json"
+    try:
+        spec = _json(spec_path)
+        shot = next((x for x in spec.get("shots", []) if x.get("id") == ctx["shot_id"]), (spec.get("shots") or [{}])[0])
+        target = camera_fix.target_growth_from_spec(shot)
+    except (OSError, ValueError, KeyError, TypeError):
+        target = None
+    if target is None:
+        return _result("fix", "ok", "this cut's camera move is not a push-in or zoom: nothing to fix", plan=None)
+    measured = camera_fix.measure(cd)
+    explicit = ctx.get("measured_growth")
+    plan = {**measured, **camera_fix.plan_fix(
+        target_growth=target,
+        measured_growth=explicit if explicit is not None else measured["clip_growth"],
+        confidence=measured["confidence"], source="user" if explicit is not None else "auto"),
+        "source": f"v2v_{cut}.mp4"}
+    if plan["skipped"]:
+        return _result("fix", "ok", f"no post fix: {plan['skipped']}", plan=plan)
+    fixed = None
+    if plan["scale"] > 1.0:
+        meta = _json(cd / "plate_meta.json")
+        try:
+            fixed = camera_fix.apply_fix(cd, plan, run=ctx["run"], frames=int(meta.get("frames") or 0),
+                                         width=int(meta.get("w") or 1280), height=int(meta.get("h") or 720),
+                                         fps=int(meta.get("fps") or 24))
+        except RuntimeError as exc:
+            return _result("fix", "FAIL", str(exc), plan=plan)
+        plan["fixed"] = fixed.name if fixed else None
+    (cd / camera_fix.PlanName).write_text(json.dumps(plan, indent=1, ensure_ascii=False), encoding="utf-8")
+    return _result("fix", "ok", f"post scale {plan['scale']}", plan=plan)
+
+
+def camera_fix_plan_name() -> str:
+    from previs_v2v import camera_fix  # noqa: PLC0415
+
+    return camera_fix.PlanName
+
+
 def _stage_handoff(ctx):
     cd, cut, run = ctx["cd"], ctx["cut"], ctx["run"]
     qa_path = cd / "camera_qa.json"
     if not qa_path.exists() or _json(qa_path).get("verdict") != "PASS":
         return _result("handoff", "FAIL", "camera QA has not passed")
-    v2v, plate = cd / f"v2v_{cut}.mp4", cd / f"plate_{ctx['shot_id']}.mp4"
+    fixed = cd / f"v2v_{cut}.fixed.mp4"
+    v2v, plate = (fixed if fixed.exists() else cd / f"v2v_{cut}.mp4"), cd / f"plate_{ctx['shot_id']}.mp4"
     final = strip_audio(v2v, cd / f"v2v_{cut}.final.mp4", runner=run)
     meta, rec = _json(cd / "plate_meta.json"), _json(cd / "v2v_result.json")
-    spec = ctx["project"] / meta.pop("spec")
+    spec_rel = meta.pop("spec", None) or f"04_board/previs/specs/{ctx['previs_ref']}.json"
+    spec = ctx["project"] / spec_rel
     v2v_info = {k: rec[k] for k in ("tool", "gflow_version", "model", "resolution", "aspect", "prompt_sha256", "refs",
                                     "max_credits", "credits_before", "credits_after", "attempts")}
+    fix_plan = cd / camera_fix_plan_name()
+    if fix_plan.is_file():
+        v2v_info["post_camera_fix"] = {k: _json(fix_plan).get(k) for k in ("scale", "target_growth", "measured_growth", "clamped")}
     v2v_info["output"] = {"path": final}
     manifest = mf.build_manifest(
         cut=cut, previs_ref=ctx["previs_ref"], spec_path=spec, plate_path=plate, plate_meta=meta, v2v=v2v_info,
@@ -299,14 +349,16 @@ def _stage_handoff(ctx):
     return _result("handoff", "ok", manifest=str(out.relative_to(ctx["project"])))
 
 
-_RUNNERS = {"plate": _stage_plate, "bundle": _stage_bundle, "v2v": _stage_v2v, "qa": _stage_qa, "handoff": _stage_handoff}
+_RUNNERS = {"plate": _stage_plate, "bundle": _stage_bundle, "v2v": _stage_v2v, "qa": _stage_qa, "fix": _stage_fix,
+            "handoff": _stage_handoff}
 
 
 def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Callable[[], float] = time.time,
             sleeper: Callable[[float], None] = time.sleep, prompt: str | None = None,
             visual_evidence: str | None = None, visual_verdict: str | None = None, parallax: bool = False,
             adds_background: bool | None = None, max_credits: int | str | None = AUTO, gap_s: int = 600,
-            max_clip_s: float = 15, shot_id: str | None = None, legacy_no_refs: bool = False) -> dict:
+            max_clip_s: float = 15, shot_id: str | None = None, legacy_no_refs: bool = False,
+            measured_growth: float | None = None) -> dict:
     project = Path(project)
     board = project / "04_board"
     for label, value in (("cut", cut), ("shot_id", shot_id or cut)):
@@ -330,7 +382,7 @@ def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Calla
     ctx = dict(project=project, board=board, cd=cd, cut=cut, shot_id=shot_id or cut, run=runners.run, now=now,
                sleeper=sleeper, prompt=prompt, visual_evidence=visual_evidence, visual_verdict=visual_verdict,
                parallax=parallax, adds_background=adds_background, max_credits=max_credits, gap_s=gap_s,
-               max_clip_s=max_clip_s, legacy_no_refs=legacy_no_refs, previs_ref=(rows[0].get("previs_ref") or "").strip(),
+               max_clip_s=max_clip_s, legacy_no_refs=legacy_no_refs, measured_growth=measured_growth, previs_ref=(rows[0].get("previs_ref") or "").strip(),
                header=header)
     try:
         with cut_lock(cd):
@@ -372,6 +424,7 @@ def main(argv=None) -> int:
     ap.add_argument("--max-credits", type=int, default=None,
                     help="explicit gflow cap; default: no cap after a user-approved credit estimate (DES-36 8.3), 100 when the gate is off")
     ap.add_argument("--legacy-no-refs", action="store_true", help="send the plate alone without a motion bundle (DES-35 behaviour)")
+    ap.add_argument("--measured-growth", type=float, help="your own measurement of the clip's growth for --stage fix (e.g. 0.09)")
     ap.add_argument("--no-credit-cap", action="store_true",
                     help="explicit opt-in when Flow cannot quote a price (cap cannot be enforced); recorded as max_credits=null")
     ap.add_argument("--gap-s", type=int, default=600)
@@ -388,7 +441,7 @@ def main(argv=None) -> int:
     result = run_cut(a.project, a.cut, stage=a.stage, runners=Runners(run=_default_run), prompt=a.prompt,
                      visual_verdict=a.visual_verdict, visual_evidence=a.visual_evidence, parallax=a.parallax,
                      max_credits=None if a.no_credit_cap else (AUTO if a.max_credits is None else a.max_credits), gap_s=a.gap_s,
-                     shot_id=a.shot_id, legacy_no_refs=a.legacy_no_refs)
+                     shot_id=a.shot_id, legacy_no_refs=a.legacy_no_refs, measured_growth=a.measured_growth)
     print(json.dumps(result, ensure_ascii=False, indent=1) if a.json else f"{result['stage']}: {result['status']} {result['message']}")
     return EXIT_CODES[result["status"]]
 

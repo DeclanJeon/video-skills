@@ -256,8 +256,10 @@ def test_stage_bridge_qa4_and_gen_list_the_bundle_check_and_the_paid_step(tmp_pa
     check = [c for c in qa4["mandatory_commands"] if "previs_v2v/bundle.py check" in c]
     assert len(check) == 1 and "--cut S01-C02" in check[0]
     gen = stage_bridge.build_bridge_payload(project=project, stage="GEN", goal="final", genre=None)
-    v2v = [c for c in gen["mandatory_commands"] if "previs_v2v/pipeline.py" in c]
-    assert len(v2v) == 1 and "--stage v2v" in v2v[0]
+    v2v = [c for c in gen["mandatory_commands"] if "--stage v2v" in c]
+    assert len(v2v) == 1 and "previs_v2v/pipeline.py" in v2v[0]
+    fix = [c for c in gen["mandatory_commands"] if "--stage fix" in c]
+    assert len(fix) == 1 and "--measured-growth" in fix[0]
     assert any("credit estimate" in g for g in gen["exit_gates"])
     help_text = subprocess.run(["python3", str(ROOT / "video-preproduction-skills/scripts/previs_v2v/bundle.py"), "check", "--help"],
                                capture_output=True, text=True).stdout

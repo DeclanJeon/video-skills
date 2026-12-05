@@ -785,8 +785,11 @@ def build_bridge_payload(
         spec["exit_gates"] = [*spec["exit_gates"], "motion bundle checks BN01-BN08 pass for every previs_v2v cut"]
     if resolved_stage == "GEN" and previs_cuts and project is not None:
         spec["mandatory_commands"] = [*spec["mandatory_commands"], *(
-            f"python3 {pre}/scripts/previs_v2v/pipeline.py --project {project_str} --cut {cut} --stage v2v --json"
-            for cut in previs_cuts)]
+            cmd for cut in previs_cuts for cmd in (
+                f"python3 {pre}/scripts/previs_v2v/pipeline.py --project {project_str} --cut {cut} --stage v2v --json",
+                # DES-39 9.4: the generated clip's push-in is measured and the shortfall added in post (free, exact)
+                f"python3 {pre}/scripts/previs_v2v/pipeline.py --project {project_str} --cut {cut} --stage fix --measured-growth <MEASURED_GROWTH> --json",
+            ))]
         spec["exit_gates"] = [*spec["exit_gates"],
                               "previs_v2v cuts: v2v ran only after the user approved the credit estimate; camera QA PASS backed by a visual evidence file (DES-35 PV07) and appearance/leak checks (DES-39 §9)"]
         spec["forbidden_shortcuts"] = [*spec["forbidden_shortcuts"],

@@ -98,7 +98,7 @@
 - [x] `concept-benchmark/references/ad-reference-analysis.md`: Flucto 패딩 우회, 몽타주, 컴팩트 라벨, 광고 지표, 모핑 처리, 한계.
 
 ### T11 — 마감
-- [/] CHANGELOG 항목과 한계 기록은 완료. `python3 qa/run_gates.py --quick`는 아직 실행/기록 필요. 결과·미해결(세로 광고·사운드·성과 검증)은 CHANGELOG에 있음.
+- [x] CHANGELOG 항목과 한계 기록 완료. `python3 qa/run_gates.py --quick` 13/13 PASS(2026-12-06). 결과·미해결(세로 광고·사운드·성과 검증)은 CHANGELOG에 있음.
 
 
 ## 실행 대조 기록(2026-12-06, 리매디에이션 세션)

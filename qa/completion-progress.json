@@ -1,0 +1,439 @@
+{
+  "format": "completion-progress/1",
+  "updated": "2026-12-06T04:05:00+09:00",
+  "streams": {
+    "C1": {
+      "title": "진행률 거버넌스",
+      "weight": 8
+    },
+    "C2": {
+      "title": "DES-40 저장소 확정",
+      "weight": 12
+    },
+    "C3": {
+      "title": "포스트 수락 증거 현재화",
+      "weight": 8
+    },
+    "C4": {
+      "title": "타입검사 복구",
+      "weight": 14
+    },
+    "C5": {
+      "title": "GEN-01 계약 충돌 해소",
+      "weight": 10
+    },
+    "C6": {
+      "title": "DES-25~27 지원 경계 확정",
+      "weight": 12
+    },
+    "C7": {
+      "title": "previs fallback 및 위험 게이트",
+      "weight": 12
+    },
+    "C8": {
+      "title": "광고 파이프라인 로컬 잔여 결함",
+      "weight": 12
+    },
+    "C9": {
+      "title": "최종 회귀와 문서 정확성",
+      "weight": 8
+    },
+    "C10": {
+      "title": "세션·지식 기록",
+      "weight": 4
+    }
+  },
+  "tasks": [
+    {
+      "id": "C1.1",
+      "stream": "C1",
+      "title": "완성률 리매디에이션 설계 스펙 작성",
+      "weight": 2,
+      "status": "done",
+      "done_when": "docs/superpowers/specs/2026-12-06-completion-100-design.md가 존재",
+      "evidence": [
+        "docs/superpowers/specs/2026-12-06-completion-100-design.md"
+      ]
+    },
+    {
+      "id": "C1.2",
+      "stream": "C1",
+      "title": "완성률 100% 작업지시서 작성",
+      "weight": 2,
+      "status": "done",
+      "done_when": "docs/superpowers/plans/2026-12-06-completion-100.md가 존재",
+      "evidence": [
+        "docs/superpowers/plans/2026-12-06-completion-100.md"
+      ]
+    },
+    {
+      "id": "C1.3",
+      "stream": "C1",
+      "title": "qa/completion-progress.json 초기 원장 작성",
+      "weight": 1,
+      "status": "done",
+      "done_when": "원장이 존재하고 가중치 합계 100",
+      "evidence": [
+        "qa/completion-progress.json"
+      ]
+    },
+    {
+      "id": "C1.4",
+      "stream": "C1",
+      "title": "completion_report 스크립트와 회귀 테스트 작성",
+      "weight": 2,
+      "status": "done",
+      "done_when": "python3 -m pytest -q qa/test_completion_report.py 통과",
+      "evidence": [
+        "python3 -m pytest -q qa/test_completion_report.py: 4 passed"
+      ]
+    },
+    {
+      "id": "C1.5",
+      "stream": "C1",
+      "title": "진행률 갱신 절차를 지시서와 원장에 고정",
+      "weight": 1,
+      "status": "done",
+      "done_when": "작업지시서 현재 진행률 보드가 최신 출력과 일치",
+      "evidence": [
+        "docs/superpowers/plans/2026-12-06-completion-100.md 진행률 갱신 절차 및 7.0% 보드"
+      ]
+    },
+    {
+      "id": "C2.1",
+      "stream": "C2",
+      "title": "DES-40 50개 변경 파일 소유·중복·의도 확인과 브랜치 확정",
+      "weight": 2,
+      "status": "done",
+      "done_when": "브랜치와 대상 파일 목록이 작업 기록에 명시",
+      "evidence": [
+        "feat/completion-100-remediation 브랜치; DES-40 50파일 인계 기록을 작업지시서에 작성"
+      ]
+    },
+    {
+      "id": "C2.2",
+      "stream": "C2",
+      "title": "ad-kb CSV BOM/CRLF 정리와 파싱 회귀 추가",
+      "weight": 2,
+      "status": "done",
+      "done_when": "git diff --check에 CSV trailing whitespace 0, 테스트 통과",
+      "evidence": [
+        "python3 -m pytest -q tests/test_ad_kb.py tests/test_ad_blueprint_check.py: 14 passed; git diff --check trailing whitespace 0"
+      ]
+    },
+    {
+      "id": "C2.3",
+      "stream": "C2",
+      "title": "intent-to-add 해소 및 실제 내용 인덱스 확정",
+      "weight": 2,
+      "status": "done",
+      "done_when": "git diff --cached --stat이 실제 내용을 표시",
+      "evidence": [
+        "51개 DES-40 파일 실제 내용 인덱스 확인 후 b421077 커밋"
+      ]
+    },
+    {
+      "id": "C2.4",
+      "stream": "C2",
+      "title": "DES-40 계획서 체크박스 실제 구현 대조 갱신",
+      "weight": 2,
+      "status": "done",
+      "done_when": "계획서 체크박스와 테스트/파일 상태가 일치",
+      "evidence": [
+        "DES-40 계획서 T3-T10 체크 완료; targeted 41+32+47 passed, gdk errors 0, md-links 0"
+      ]
+    },
+    {
+      "id": "C2.5",
+      "stream": "C2",
+      "title": "DES-40 문서·테스트 보완 후 quick gates 통과",
+      "weight": 3,
+      "status": "done",
+      "done_when": "python3 qa/run_gates.py --quick 통과",
+      "evidence": [
+        "python3 qa/run_gates.py --quick 13/13 PASS; pre 1029, prod 250, root 276, cards 624/0, md-links 0"
+      ]
+    },
+    {
+      "id": "C2.6",
+      "stream": "C2",
+      "title": "DES-40 기능 커밋",
+      "weight": 1,
+      "status": "done",
+      "done_when": "git log에 DES-40 커밋 존재",
+      "evidence": [
+        "b421077 feat(ad): add ad blueprint routing and validation (DES-40), 51 files +5422/-16"
+      ]
+    },
+    {
+      "id": "C3.1",
+      "stream": "C3",
+      "title": "현재 post pytest JUnit 599/599 확인",
+      "weight": 2,
+      "status": "pending",
+      "done_when": "qa/.gate-logs/post-pytest.junit.xml tests=599 failures=0 errors=0",
+      "evidence": []
+    },
+    {
+      "id": "C3.2",
+      "stream": "C3",
+      "title": "current-test-results.xml 현재 JUnit으로 반영",
+      "weight": 2,
+      "status": "pending",
+      "done_when": "현재 JUnit sha256과 일치",
+      "evidence": []
+    },
+    {
+      "id": "C3.3",
+      "stream": "C3",
+      "title": "current-test-scope.json 현재 source/spec/schema로 재생성",
+      "weight": 2,
+      "status": "pending",
+      "done_when": "snapshot 명령 결과와 파일 일치",
+      "evidence": []
+    },
+    {
+      "id": "C3.4",
+      "stream": "C3",
+      "title": "post-acceptance 통과",
+      "weight": 2,
+      "status": "pending",
+      "done_when": "python3 qa/run_gates.py --full --only post-acceptance 통과",
+      "evidence": []
+    },
+    {
+      "id": "C4.1",
+      "stream": "C4",
+      "title": "production cp2 import/타입 계약 정리",
+      "weight": 4,
+      "status": "pending",
+      "done_when": "cd video-production-skills && basedpyright 0 errors",
+      "evidence": []
+    },
+    {
+      "id": "C4.2",
+      "stream": "C4",
+      "title": "postproduction caption assets import 타입 해석 정리",
+      "weight": 4,
+      "status": "pending",
+      "done_when": "caption import 오류 제거",
+      "evidence": []
+    },
+    {
+      "id": "C4.3",
+      "stream": "C4",
+      "title": "postproduction 남은 strict typing 오류 제거",
+      "weight": 4,
+      "status": "pending",
+      "done_when": "cd video-postproduction-skills && basedpyright 0 errors",
+      "evidence": []
+    },
+    {
+      "id": "C4.4",
+      "stream": "C4",
+      "title": "basedpyright prod/post 게이트 등록",
+      "weight": 2,
+      "status": "pending",
+      "done_when": "qa/gates.toml에 두 타입검사 quick gate 존재",
+      "evidence": []
+    },
+    {
+      "id": "C5.1",
+      "stream": "C5",
+      "title": "GEN-01 호출부 기대 조사와 단일 계약 선택",
+      "weight": 3,
+      "status": "pending",
+      "done_when": "설계 스펙에 결정과 근거 기록",
+      "evidence": []
+    },
+    {
+      "id": "C5.2",
+      "stream": "C5",
+      "title": "선택한 GEN 계약으로 게이트/린트/문서 수정",
+      "weight": 4,
+      "status": "pending",
+      "done_when": "관련 테스트 통과",
+      "evidence": []
+    },
+    {
+      "id": "C5.3",
+      "stream": "C5",
+      "title": "GEN 입력 두 형태 회귀 테스트 추가",
+      "weight": 3,
+      "status": "pending",
+      "done_when": "신규 pytest 통과",
+      "evidence": []
+    },
+    {
+      "id": "C6.1",
+      "stream": "C6",
+      "title": "DES-25~27 최소 필수 산출물·검사 필드 추출",
+      "weight": 3,
+      "status": "pending",
+      "done_when": "세 계약에 검사 가능 표가 있음",
+      "evidence": []
+    },
+    {
+      "id": "C6.2",
+      "stream": "C6",
+      "title": "stage_bridge가 세 route 계약을 mandatory read로 강제",
+      "weight": 3,
+      "status": "pending",
+      "done_when": "qa/test_stage_bridge.py 관련 테스트 통과",
+      "evidence": []
+    },
+    {
+      "id": "C6.3",
+      "stream": "C6",
+      "title": "자동 검사 가능 최소 lint/manual gate 정의",
+      "weight": 4,
+      "status": "pending",
+      "done_when": "lint 구현 또는 manual gate 문서·명령 존재",
+      "evidence": []
+    },
+    {
+      "id": "C6.4",
+      "stream": "C6",
+      "title": "라우터 contract.status와 문서 상태 현실화",
+      "weight": 2,
+      "status": "pending",
+      "done_when": "genre_profile contract 상태와 DES 문서 상태 일치",
+      "evidence": []
+    },
+    {
+      "id": "C7.1",
+      "stream": "C7",
+      "title": "previs_i2v fallback 실행 단계 구현 또는 계약상 제거",
+      "weight": 5,
+      "status": "pending",
+      "done_when": "fallback 실행 테스트 통과 또는 제거 문서·차단 테스트 통과",
+      "evidence": []
+    },
+    {
+      "id": "C7.2",
+      "stream": "C7",
+      "title": "카메라 이동량 불안정성 자동 경고/차단",
+      "weight": 3,
+      "status": "pending",
+      "done_when": "previs QA 출력에 camera instability warning/accepted_risk 존재",
+      "evidence": []
+    },
+    {
+      "id": "C7.3",
+      "stream": "C7",
+      "title": "회색 누수 최소 보조 신호 구현 또는 manual-only 명시",
+      "weight": 2,
+      "status": "pending",
+      "done_when": "지표 테스트 통과 또는 DES-39에 manual-only 명시",
+      "evidence": []
+    },
+    {
+      "id": "C7.4",
+      "stream": "C7",
+      "title": "DES-35/39 문서·테스트 현재 결과로 갱신",
+      "weight": 2,
+      "status": "pending",
+      "done_when": "관련 문서와 pytest 통과",
+      "evidence": []
+    },
+    {
+      "id": "C8.1",
+      "stream": "C8",
+      "title": "consumes-level anchor 설계·구현 여부 결정 및 구현",
+      "weight": 4,
+      "status": "pending",
+      "done_when": "SCR@v1#S01 테스트 통과 또는 비채택 근거 문서화",
+      "evidence": []
+    },
+    {
+      "id": "C8.2",
+      "stream": "C8",
+      "title": "ledger.py bump 단계 순서 재등록 도구",
+      "weight": 4,
+      "status": "pending",
+      "done_when": "ledger bump pytest 통과",
+      "evidence": []
+    },
+    {
+      "id": "C8.3",
+      "stream": "C8",
+      "title": "panels 필드 형식 문서 불일치 정리",
+      "weight": 1,
+      "status": "pending",
+      "done_when": "index_lint 규칙과 문서 일치",
+      "evidence": []
+    },
+    {
+      "id": "C8.4",
+      "stream": "C8",
+      "title": "광고 speech gate/AL09 정합 점검 보강",
+      "weight": 2,
+      "status": "pending",
+      "done_when": "관련 pytest 통과",
+      "evidence": []
+    },
+    {
+      "id": "C8.5",
+      "stream": "C8",
+      "title": "A2/A3 아키타입 최소 fixture 검증",
+      "weight": 1,
+      "status": "pending",
+      "done_when": "A2/A3 fixture 테스트 통과",
+      "evidence": []
+    },
+    {
+      "id": "C9.1",
+      "stream": "C9",
+      "title": "quick gates 현재 통과",
+      "weight": 2,
+      "status": "pending",
+      "done_when": "python3 qa/run_gates.py --quick 13/13 이상 통과",
+      "evidence": []
+    },
+    {
+      "id": "C9.2",
+      "stream": "C9",
+      "title": "full gates 현재 통과",
+      "weight": 3,
+      "status": "pending",
+      "done_when": "python3 qa/run_gates.py --full 모든 게이트 통과",
+      "evidence": []
+    },
+    {
+      "id": "C9.3",
+      "stream": "C9",
+      "title": "README/CHANGELOG 현재 성적표 갱신",
+      "weight": 2,
+      "status": "pending",
+      "done_when": "README와 CHANGELOG가 오늘 게이트 결과를 반영",
+      "evidence": []
+    },
+    {
+      "id": "C9.4",
+      "stream": "C9",
+      "title": "완성률 100%와 external validation 목록 발행",
+      "weight": 1,
+      "status": "pending",
+      "done_when": "completion_report 100.0%, 백로그 목록 출력/문서화",
+      "evidence": []
+    },
+    {
+      "id": "C10.1",
+      "stream": "C10",
+      "title": "결정·교훈 second-brain capture",
+      "weight": 2,
+      "status": "pending",
+      "done_when": "capture_note 출력 경로 존재",
+      "evidence": []
+    },
+    {
+      "id": "C10.2",
+      "stream": "C10",
+      "title": "agent run log와 재개점 기록",
+      "weight": 2,
+      "status": "pending",
+      "done_when": "log_agent_run --build 완료",
+      "evidence": []
+    }
+  ]
+}

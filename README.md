@@ -8,7 +8,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.14%2B-3776AB?logo=python&logoColor=white)](video-postproduction-skills/pyproject.toml)
 [![Stages](https://img.shields.io/badge/Pipeline-3_Stages-0F766E)](#-제작-파이프라인)
-[![Post checks](https://img.shields.io/badge/Post-545_Tests_Passed-22863A)](qa/full-qa-2026-12-02.md)
+[![Post checks](https://img.shields.io/badge/Post-599_Tests_Passed-22863A)](qa/full-qa-2026-12-06.md)
 [![Post review](https://img.shields.io/badge/Post_Review-Approved-22863A)](video-postproduction-skills/docs/reviews/postproduction-implementation-final-review-03.md)
 
 [🚀 시작하기](#-시작하기) · [🧩 패키지](#-패키지-구성) · [✅ 검증](#-검증과-지원-범위) · [📚 문서](#-문서-지도)
@@ -89,21 +89,28 @@ cd video-skills
 
 전체 게이트는 한 명령으로 실행합니다: `python3 qa/run_gates.py --quick`(약 6분) 또는 `--full`(포스트 pytest를 4개 프로세스로 나눠 실행, 약 15분). 게이트 목록과 테스트 폴더 포함 검사는 `qa/gates.toml`, `qa/test_gate_coverage.py`입니다.
 
-포스트프로덕션의 **기록된 최종 로컬 검증**은 다음과 같습니다. 배지는 실시간 GitHub Actions 결과가 아닙니다.
+포스트프로덕션과 연결된 저장소 게이트의 **기록된 최종 로컬 검증**은 다음과 같습니다. 배지는 실시간 GitHub Actions 결과가 아닙니다.
 
 | 확인 항목 | 기록된 결과 | 기준 |
 | :--- | :--- | :--- |
-| 🧪 전체 회귀 | **545 passed**, 실패·오류·건너뜀 0 | 2026-12-02 재실행 ([QA 기록](qa/full-qa-2026-12-02.md)) |
-| 🧷 타입 검사 | basedpyright 오류·경고 0 | 2026-12-02 재실행 |
-| 🧩 패키지 구조 | 9개 역할 및 15개 공개 입력 스키마 | 2026-12-02 `check_package` |
-| 🗂️ 수락 사례 추적 | 52개 ID → 실제 실행된 PASS 사례 334개 | 2026-12-02 `check_acceptance` |
+| 🧪 프리프로덕션 pytest | **1035 passed**, 23 subtests passed | 2026-12-06 quick gate |
+| 🧪 프로덕션 pytest | **249 passed**, 1 skipped | 2026-12-06 quick gate |
+| 🧪 포스트프로덕션 pytest | **599 passed**, 실패·오류·건너뜀 0 | 2026-12-06 4-shard 재실행 ([QA 기록](qa/full-qa-2026-12-06.md)) |
+| 🧪 caption-direction pytest | **290 passed** | 2026-12-06 full gate |
+| 🧪 루트 pytest | **302 passed** | 2026-12-06 quick gate |
+| 🧷 타입 검사 | production·postproduction basedpyright 각각 **0 errors, 0 warnings, 0 notes** | 2026-12-06 quick gate |
+| 🧩 패키지 구조 | production·postproduction `check_package` OK, preproduction `check-skills` OK | 2026-12-06 quick gate |
+| 🗂️ 수락 사례 추적 | 52개 ID → 실제 실행된 PASS 사례 **334개**, `post-acceptance` OK | 2026-12-06 재기록 |
+| 🔗 문서·레지스트리 | Markdown broken links 0, source registry errors 0, prompt cards 624문장 실패 0 | 2026-12-06 quick gate |
 | 🔒 보호 입력 | 기존 216개 파일 해시 유지 | [review03](video-postproduction-skills/docs/reviews/postproduction-implementation-final-review-03.md) 기록, 이후 재검증 안 함 |
 | 👁️ 독립 검수 | **APPROVED**, 미해결 Critical / Important / Minor 0 | review03 기록, 이후 변경분은 독립 검수 대상 아님 |
 
-근거: [2026-12-02 QA 기록](qa/full-qa-2026-12-02.md) · [review02 전체 테스트 기록(이전 체크포인트)](video-postproduction-skills/qa/implementation/review02-full-checkpoint.txt) · [독립 검수](video-postproduction-skills/docs/reviews/postproduction-implementation-final-review-03.md) · [완료 기록](video-postproduction-skills/docs/reviews/implementation-closeout-03.md)
+근거: [2026-12-06 QA 기록](qa/full-qa-2026-12-06.md) · [2026-12-02 QA 기록](qa/full-qa-2026-12-02.md) · [review02 전체 테스트 기록(이전 체크포인트)](video-postproduction-skills/qa/implementation/review02-full-checkpoint.txt) · [독립 검수](video-postproduction-skills/docs/reviews/postproduction-implementation-final-review-03.md) · [완료 기록](video-postproduction-skills/docs/reviews/implementation-closeout-03.md)
 
 > [!WARNING]
 > 위 결과는 **로컬 기술 구현과 synthetic fixture 범위**입니다. 실제 인간의 전구간 시청·청취, 법적 권리나 동의 발급자 진위, 신규 벤더 설치, 모든 OS·코덱·폰트·플러그인 호환성, 임의 9:16 변환·MOGRT 재현·색보정을 인증하지 않습니다. 공급자 생성·업로드·게시 역시 별도 승인과 실제 실행 검증이 필요합니다. Ruff lint 통과는 주장하지 않습니다.
+>
+> 저장소 내부 게이트와 분리되는 외부 검증 백로그는 실제 유료 TTS·보이스 클론, `AP-VID` 영상 생성과 크레딧 소모, 실제 작품 전구간 사람 시청·청취, gemflow/Gemini/Lyria 산출물의 상업 이용 조건 확인, 각 영상 생성 모델의 native audio/voice reference/cap 실측, 플랫폼 업로드·게시·수익화 정책 확인입니다.
 
 ## 🛡️ 안전한 실행 원칙
 

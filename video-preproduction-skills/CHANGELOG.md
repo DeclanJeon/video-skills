@@ -1,5 +1,13 @@
 # 변경 기록
 
+## 2026-12-06 — 완성률 리매디에이션: GEN 증거·매체 경계·previs fallback·광고 잔여 결함
+
+- `GEN-01` 충돌 해소: P6 생성 계획 증거는 유효한 루트 `batch.json` 또는 `GEN*.md`로 통일하고, 프롬프트 린트 입력인 고정블록 `GEN-01` JSON과 분리했다. 관련 테스트 106 passed. 커밋 `10d19fd`.
+- 매체 계약 경계: `R-MOTION-COMIC`/`R-ANIM-2D`/`R-ANIM-3D`는 여전히 실행 도구가 없는 draft 계약이다. `stage_bridge`가 세 경로에서 DES-25~27을 mandatory read로 강제하고 `medium_gap=true`를 노출해 구현된 전용 파이프라인처럼 보이지 않게 했다. 커밋 `9a26ff4`, 경계 정정 `832053d`.
+- previs fallback: `previs_v2v`에 `--stage i2v --fallback-reason` 실행 경로를 추가했다. fallback은 패널을 초기 프레임으로 사용하고 `--ref`를 쓰지 않으며 결과에 `fallback_from`과 `camera_lock: not_fixed`를 남긴다. 카메라 이동 목표 미달은 `camera_instability`로 표면화하고 회색 누수 지표는 조명/룩 의존성 때문에 manual-only로 확정했다. previs tests 215 passed. 커밋 `6543952`.
+- 광고 잔여 결함: 원장 `bump` 추가, `SCR@v1#S01` 앵커 소비 지원, panels 필드 문서 정합화, AL09 말속도 검사의 `--script` 연결, A2/A3 아키타입 fixture 회귀를 추가했다. targeted tests 16+10 passed. 커밋 `06c8362`.
+- 경계: 이 변경은 내부 계약·자동 검사를 정직하게 만든 것이며 실제 유료 생성, 외부 공급자 품질, 사람 시청/청취 검수를 완료로 주장하지 않는다.
+
 ## 2026-12-06 — 광고 청사진(DES-40): 아키타입·노출 타임라인·클로징·광고 리듬
 
 - 근거: AI 광고 레퍼런스 48편(합계 33.9분) 역설계. 드라마 리듬 규칙(DES-31)을 광고에 적용하면 28편(58%)이 불합격했고, 제품 첫 노출(즉시 13·중반 18·지연 11·비노출 6)과 브랜드 노출(시작 오버레이 13·말미 공개 19)이 서사보다 광고의 골격이었다. 설계: `docs/superpowers/specs/2026-12-06-ad-blueprint-design.md`, 계약: `docs/design/40-ad-blueprint-contract.md`, 작업지시서: `docs/superpowers/plans/2026-12-06-ad-blueprint.md`.

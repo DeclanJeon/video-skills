@@ -1,6 +1,6 @@
 {
   "format": "completion-progress/1",
-  "updated": "2026-12-06T04:52:30+09:00",
+  "updated": "2026-12-06T05:30:00+09:00",
   "streams": {
     "C1": {
       "title": "진행률 거버넌스",
@@ -434,54 +434,66 @@
       "stream": "C9",
       "title": "quick gates 현재 통과",
       "weight": 2,
-      "status": "pending",
+      "status": "done",
       "done_when": "python3 qa/run_gates.py --quick 13/13 이상 통과",
-      "evidence": []
+      "evidence": [
+        "python3 qa/run_gates.py --quick: 15/15 gates passed (pre 1035+23 subtests, prod 249+1 skipped, root 302, basedpyright prod/post 0 errors, md-links 0, prompt-cards 624/0)"
+      ]
     },
     {
       "id": "C9.2",
       "stream": "C9",
       "title": "full gates 현재 통과",
       "weight": 3,
-      "status": "pending",
+      "status": "done",
       "done_when": "python3 qa/run_gates.py --full 모든 게이트 통과",
-      "evidence": []
+      "evidence": [
+        "python3 qa/run_gates.py --full: 18/18 gates passed (pre 1035+23 subtests; prod 249+1 skipped; root 302; caption 290; post 599 in 4 shards; basedpyright prod/post 0 errors; post-acceptance OK)"
+      ]
     },
     {
       "id": "C9.3",
       "stream": "C9",
       "title": "README/CHANGELOG 현재 성적표 갱신",
       "weight": 2,
-      "status": "pending",
+      "status": "done",
       "done_when": "README와 CHANGELOG가 오늘 게이트 결과를 반영",
-      "evidence": []
+      "evidence": [
+        "README.md scoreboard updated to 2026-12-06 quick/full results; video-preproduction-skills/CHANGELOG.md records completion remediation; qa/full-qa-2026-12-06.md created; md-links 0 broken after edit"
+      ]
     },
     {
       "id": "C9.4",
       "stream": "C9",
       "title": "완성률 100%와 external validation 목록 발행",
       "weight": 1,
-      "status": "pending",
+      "status": "done",
       "done_when": "completion_report 100.0%, 백로그 목록 출력/문서화",
-      "evidence": []
+      "evidence": [
+        "python3 qa/completion_report.py --format text reports 100.0%; external validation backlog published in qa/full-qa-2026-12-06.md and README warning"
+      ]
     },
     {
       "id": "C10.1",
       "stream": "C10",
       "title": "결정·교훈 second-brain capture",
       "weight": 2,
-      "status": "pending",
+      "status": "done",
       "done_when": "capture_note 출력 경로 존재",
-      "evidence": []
+      "evidence": [
+        "second-brain capture_note: 03_Resources/lessons/2026-12-06-video-skills-수락-증거는-테스트-통과-후-현재-소스-스냅샷과-함께-커밋해야-한다.md"
+      ]
     },
     {
       "id": "C10.2",
       "stream": "C10",
       "title": "agent run log와 재개점 기록",
       "weight": 2,
-      "status": "pending",
+      "status": "done",
       "done_when": "log_agent_run --build 완료",
-      "evidence": []
+      "evidence": [
+        "second-brain log_agent_run --build completed: 20261206-33, note 06_Agents/01_Sessions/2026-12-06/20261206-33-video-skills-완성률-리매디에이션을-100-까지-진행하고-설계.md; next resume point is external validation backlog"
+      ]
     }
   ]
 }

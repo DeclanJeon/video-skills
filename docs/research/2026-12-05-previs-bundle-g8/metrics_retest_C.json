@@ -1,0 +1,58 @@
+{
+ "B_no_magnitude": {
+  "low_sat_ratio": 0.017,
+  "mean_saturation": 0.632,
+  "orange_x_mean_abs_err_px": 15.7,
+  "orange_x_corr": 0.9999,
+  "window_w_first_last": [
+   357,
+   387
+  ],
+  "window_h_first_last": [
+   243,
+   263
+  ],
+  "window_w_growth_pct": 8.4,
+  "window_h_growth_pct": 8.2,
+  "window_series_w": [
+   357,
+   362,
+   363,
+   366,
+   368,
+   371,
+   374,
+   378,
+   367,
+   387
+  ]
+ },
+ "C_with_magnitude": {
+  "low_sat_ratio": 0.014,
+  "mean_saturation": 0.625,
+  "orange_x_mean_abs_err_px": 24.1,
+  "orange_x_corr": 0.9974,
+  "window_w_first_last": [
+   289,
+   326
+  ],
+  "window_h_first_last": [
+   225,
+   258
+  ],
+  "window_w_growth_pct": 12.8,
+  "window_h_growth_pct": 14.7,
+  "window_series_w": [
+   289,
+   289,
+   289,
+   290,
+   296,
+   303,
+   310,
+   316,
+   320,
+   326
+  ]
+ }
+}

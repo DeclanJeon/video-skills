@@ -215,3 +215,48 @@ def test_i2v_builder_rejects_end_frame_over_ten_seconds():
     with pytest.raises(ValueError):
         gflow_runner.build_i2v_command(Path("a.png"), "p", model="omni-1.2-flash", aspect="16:9", out_file=Path("o.mp4"),
                                        max_credits=10, end_frame=Path("b.png"), duration_s=12)
+
+
+# ---- auto camera metric is not applicable when a subject moves (real run: B REVIEW vs a plate copy auto_pass)
+@pytest.fixture
+def recorded_judge(monkeypatch):
+    pytest.importorskip("cv2")
+    from previs_v2v import camera_match
+    seen = {}
+    monkeypatch.setattr(camera_match, "compare", lambda *a, **k: {"inlier_mean": {"plate": 0.9, "v2v": 0.9}})
+
+    def judge(metrics, *, parallax=False):
+        seen["parallax"] = parallax
+        return "auto_na" if parallax else "auto_pass"
+    monkeypatch.setattr(camera_match, "judge", judge)
+    monkeypatch.setattr(camera_match, "side_by_side", lambda p, v, out, **k: (Path(out).write_bytes(b"png"), Path(out))[1])
+    return seen
+
+
+def _ready_for_qa(project):
+    fake = Fake()
+    run(project, "plate", fake)
+    (cd(project) / f"v2v_{CUT}.mp4").write_bytes(b"v2v")
+
+
+def test_qa_marks_the_auto_metric_not_applicable_for_a_cut_with_a_moving_subject(project, recorded_judge):
+    extras = project / "04_board/previs/specs/CAM-03@v2.extras.json"
+    extras.write_text(json.dumps({"mannequins": {"CH01": {"facing_deg": 90, "gait": True}}}), encoding="utf-8")
+    _ready_for_qa(project)
+    r = run(project, "qa", Fake(), legacy_no_refs=True)
+    assert recorded_judge["parallax"] is True
+    qa = json.loads((cd(project) / "camera_qa.json").read_text(encoding="utf-8"))
+    assert qa["auto"] == "auto_na" and qa["auto_na_reason"] == "moving_subject" and r["status"] == "REVIEW"
+
+
+def test_qa_keeps_the_auto_metric_for_a_camera_only_cut(project, recorded_judge):
+    _ready_for_qa(project)
+    run(project, "qa", Fake(), legacy_no_refs=True)
+    assert recorded_judge["parallax"] is False
+    assert json.loads((cd(project) / "camera_qa.json").read_text(encoding="utf-8"))["auto_na_reason"] is None
+
+
+def test_declared_parallax_is_still_reported_as_the_reason(project, recorded_judge):
+    _ready_for_qa(project)
+    run(project, "qa", Fake(), legacy_no_refs=True, parallax=True)
+    assert json.loads((cd(project) / "camera_qa.json").read_text(encoding="utf-8"))["auto_na_reason"] == "parallax_declared"

@@ -174,3 +174,14 @@ def test_cli_fill_then_lint(tmp_path, capsys):
     assert main(['fill', '--map', str(path)]) == 0
     assert main(['lint', *argv]) == 0   # the unverified-rights warning does not block
     capsys.readouterr()
+
+
+def test_clip_is_a_thirty_second_variant_so_it_cannot_serve_a_longer_cue():
+    # gemflow's clip adds "30초 길이의 짧은 클립" on the web route and picks Lyria 3 Clip on the API route:
+    # it is a ~30s variant, not a few-second stinger (observed: a clip request returned 31.2s).
+    data = mpr(role='loop', dialogue_overlap=[], edit_plan=dict(strategy='loop_and_fade', loop_region_required=True))
+    data['providers']['gemflow']['clip'] = True
+    data['target_duration_s'] = dict(value=45.0, source='post:picture_lock:PL-1')
+    assert 'M6' in codes(lint_mpr(data, post=True))
+    data['target_duration_s'] = dict(value=20.0, source='post:picture_lock:PL-1')
+    assert 'M6' not in codes(lint_mpr(data, post=True))

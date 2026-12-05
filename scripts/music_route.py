@@ -21,6 +21,7 @@ import hashlib
 import json
 import re
 import shutil
+import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -40,6 +41,53 @@ EXIT_MEANING = {3: "gemflow login expired", 10: "gemflow route blocked by the pr
                 30: "provider refused the content", 40: "transient provider error"}
 RETRYABLE = (23, 40)        # gemflow_retry reruns the same job from the subscription routes; the user decides
 DETAIL_LIMIT = 300
+
+
+def _run(cmd: list[str]) -> str:
+    done = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    return done.stdout + done.stderr
+
+
+def measure_audio(path: Path) -> dict:
+    """Objective facts about a generated file (length, loudness, peak, leading/trailing silence).
+
+    This is evidence for post, not a listening result: it cannot say whether the music is any good.
+    """
+    if not (shutil.which("ffmpeg") and shutil.which("ffprobe")):
+        return {"measured": False, "reason": "ffmpeg/ffprobe not installed"}
+    try:
+        probe = json.loads(_run(["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=sample_rate,channels",
+                                 "-of", "json", str(path)]))
+        stream = probe["streams"][0]
+        duration = float(probe["format"]["duration"])
+        loudness = _run(["ffmpeg", "-nostats", "-i", str(path), "-af", "ebur128=peak=true", "-f", "null", "-"])
+        summary = loudness.split("Summary:")[1]
+        lufs = float(re.search(r"\bI:\s+(-?[0-9.]+|-inf) LUFS", summary).group(1).replace("-inf", "-70"))
+        peak = float(re.search(r"Peak:\s+(-?[0-9.]+|-inf) dBFS", summary).group(1).replace("-inf", "-120"))
+        quiet = _run(["ffmpeg", "-nostats", "-i", str(path), "-af", "silencedetect=n=-50dB:d=0.3", "-f", "null", "-"])
+        starts = [float(m) for m in re.findall(r"silence_start: (-?[0-9.]+)", quiet)]
+        ends = [float(m) for m in re.findall(r"silence_end: ([0-9.]+)", quiet)]
+        leading = ends[0] if starts and starts[0] <= 0.05 and ends else 0.0
+        trailing = round(duration - starts[-1], 2) if starts and (len(ends) < len(starts) or abs(ends[-1] - duration) < 0.1) else 0.0
+        return {"measured": True, "duration_s": round(duration, 2), "sample_rate": int(stream["sample_rate"]),
+                "channels": int(stream["channels"]), "integrated_lufs": lufs, "true_peak_dbfs": peak,
+                "leading_silence_s": round(leading, 2), "trailing_silence_s": max(trailing, 0.0)}
+    except (OSError, ValueError, KeyError, IndexError, AttributeError, subprocess.SubprocessError) as error:
+        return {"measured": False, "reason": f"could not measure: {error!r}"[:200]}
+
+
+def _warnings(measure: dict, target: float | None) -> list[str]:
+    if not measure.get("measured"):
+        return [f"not measured: {measure.get('reason')}"]
+    out = []
+    if measure["true_peak_dbfs"] > 0:
+        out.append(f"true peak {measure['true_peak_dbfs']:+.1f} dBFS is above 0: lower the gain before mixing")
+    if target and abs(measure["duration_s"] - target) > 1.0:
+        out.append(f"duration {measure['duration_s']}s differs from the {target}s target: trim/loop per edit_plan "
+                   "(gemflow cannot set the length)")
+    if measure["trailing_silence_s"] > 0.5:
+        out.append(f"{measure['trailing_silence_s']}s of trailing silence: trim it")
+    return out
 
 
 def _detail(result: dict) -> str:
@@ -184,7 +232,9 @@ def record_result(project: Path, mus_id: str, result: dict, *, listened: bool) -
     if not call.is_file():
         raise RouteError(f"no prepared call for {stem}; run prepare first")
     decision = classify(result)
-    files = []
+    files: list[dict] = []
+    warnings: list[str] = []
+    target_s = (_read(call).get("target_duration_s"))
     ok = False
     if result.get("status") == "succeeded":
         for index, name in enumerate(result.get("files") or []):
@@ -194,11 +244,17 @@ def record_result(project: Path, mus_id: str, result: dict, *, listened: bool) -
             job = str(result.get("job_id") or "job")[:8]
             target = root / "music" / f"{stem}.gemflow-{job}-{index + 1}{source.suffix}"
             shutil.copyfile(source, target)
-            files.append({"source": str(source), "project_path": target.relative_to(root).as_posix(),
-                          "sha256": _sha(target), "bytes": target.stat().st_size})
+            measured = measure_audio(target)
+            entry = {"source": str(source), "project_path": target.relative_to(root).as_posix(),
+                     "sha256": _sha(target), "bytes": target.stat().st_size, "measurement": measured}
+            if measured.get("measured") and target_s:
+                entry["duration_delta_s"] = round(measured["duration_s"] - target_s, 2)
+            files.append(entry)
+            warnings += [f"{target.name}: {w}" for w in _warnings(measured, target_s)]
         ok = bool(files)
     saved = {"format": "music-result/1", "mus_id": mus_id, "job_id": result.get("job_id"), "status": result.get("status"),
              "route": result.get("route"), "ok": ok, "files": files, "decision": decision,
+             "target_duration_s": target_s, "warnings": warnings,
              "listened": bool(listened), "next": "listen before CueSheet" if ok and not listened else
              ("CueSheet" if ok else decision["reason"]), "call_mpr_sha256": _read(call)["mpr_sha256"]}
     (root / "music" / f"{stem}.result.json").write_text(json.dumps(saved, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

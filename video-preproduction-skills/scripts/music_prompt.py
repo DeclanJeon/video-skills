@@ -14,6 +14,7 @@ from pathlib import Path
 
 ROLES = ('under_dialogue', 'theme', 'stinger', 'loop', 'title')
 SHORT_ROLES = ('stinger', 'title', 'loop')
+CLIP_SECONDS = 30  # nominal; one observed clip request returned 31.2s
 ENDINGS = ('clean_tail', 'sustained', 'abrupt_ok')
 EDIT_STRATEGIES = ('trim_and_fade', 'loop', 'loop_and_fade', 'as_is')
 ALLOWED_VIA = (None, 'gemini_web')  # paid or unknown routes are chosen only after the user approves them
@@ -138,8 +139,14 @@ def lint_mpr(mpr: dict, *, vpr_texts: tuple[str, ...] = (), post: bool = False) 
     if any(not isinstance(p, dict) or isinstance(p.get('level'), bool) or p.get('level') not in range(6) for p in curve) \
             or times != sorted(times):
         add('M13', 'density_curve needs ordered times and integer levels 0-5')
-    if gemflow.get('clip') and mpr.get('role') not in SHORT_ROLES:
-        add('M6', f'the short gemflow variant (clip) is only for {SHORT_ROLES}')
+    if gemflow.get('clip'):
+        # clip = a ~30 second variant (web route appends a 30-second request; API route uses Lyria 3 Clip). It is not
+        # a few-second stinger and it cannot cover a longer cue.
+        if mpr.get('role') not in SHORT_ROLES:
+            add('M6', f'the 30-second variant (clip) is only for {SHORT_ROLES}')
+        target = (mpr.get('target_duration_s') or {}).get('value')
+        if post and isinstance(target, (int, float)) and not isinstance(target, bool) and target > CLIP_SECONDS:
+            add('M6', f'clip yields about {CLIP_SECONDS}s but the cue needs {target}s; drop clip or plan a loop')
     if gemflow.get('via') not in ALLOWED_VIA:
         add('M7', f'via must be null or gemini_web; paid routes are chosen only after the user approves them')
     try:

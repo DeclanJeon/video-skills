@@ -23,7 +23,7 @@
 | G-06 허용 생성 목록 | **해결(범위 한정)** | GMF 가드 7종 + `credit_gate.check`가 GMF 결속 요구. `AP-IMG`·`AP-AUD` 강제 지점 부재(DES-36 D11)는 그대로 |
 | G-07 크레딧 고지 범위 | **부분** | 보고서가 GMF에 묶이는 것까지(`gmf_sha256`). 이미지·음성·음악 단가는 공급자 단가 조회 도구가 없어 `unknown` 고지로 남는다(DES-36 §11) |
 | G-08 `MPR` | **해결** | `music_prompt.py`(결정론적 렌더 + 린트), `MPR-template.json` |
-| G-09 라우팅 | **해결(gemflow 단독)** | `music_route.py`. 결과 분류는 과거 음악 작업 3종(성공·`held`·`UiDrift`)으로 고정. 라우터 end-to-end 실행은 아직 없음(DES-38 §8) |
+| G-09 라우팅 | **해결(gemflow 단독)** | `music_route.py`. 결과 분류는 과거 음악 작업 3종(성공·`held`·`UiDrift`)으로 고정. 라우터 end-to-end는 2026-12-05 스모크로 1회 실행(성공, 31.24초 mp3). **결과의 음악적 품질은 미판정**, `clip`은 "짧은 변형"이 아니라 ~30초 변형임을 확인해 정정(DES-38 §2·§8) |
 | G-10 `AP-MUS`·권리 | **부분** | `AP-MUS` 게이트 추가. 산출물 상업 이용 약관은 `UNVERIFIED` 경고로 남김 |
 | G-11 장비 경로 | **부분** | `suno-music` 참조 제거·gemflow 행 추가. `../contents-production-skills`(현재 없음) 경로는 **정리하지 않았다** |
 

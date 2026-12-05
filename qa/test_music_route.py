@@ -283,3 +283,71 @@ def test_only_drift_and_transient_errors_offer_the_gemflow_retry(code, retry):
 def test_long_provider_text_is_truncated_in_the_decision():
     decision = classify(dict(status="failed", exit_code=40, job_id="j", files=[], detail="x" * 5000))
     assert len(decision["detail"]) <= 300
+
+
+# ---- measurements: the smoke run (2026-12-05) returned a 31.2s, -11.2 LUFS, +2.8 dBFS-peak mp3 for an 8s "gentle stinger"
+import shutil  # noqa: E402
+import subprocess  # noqa: E402
+
+from music_route import measure_audio  # noqa: E402
+
+needs_ffmpeg = pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="ffmpeg not installed")
+
+REAL_STINGER_REQUEST_OK = {
+    "job_id": "d3dca8753469493da6362c6f31e760d8", "status": "succeeded", "exit_code": 0,
+    "files": ["/home/declan/gemflow-output/music/2026-12-05/20261205-130704_d3dca875_gemini_web.mp3"],
+    "text": "요청하신 분위기의 30초 미니멀 앰비언트 트랙이 생성되었습니다. 지금 바로 재생해서 들어보실 수 있습니다.\n\n0:00 / 0:31",
+    "route": "gemini_web:declan", "detail": "", "approval": None,
+    "attempts": [{"route": "gemini_web:declan", "outcome": "Success", "detail": "", "at": "2026-12-05T04:07:04+00:00"}]}
+
+
+def test_real_stinger_request_result_is_an_audition():
+    assert classify(REAL_STINGER_REQUEST_OK)["action"] == "audition"
+
+
+def tone(path, *, seconds=2.0, gain=0.5, pad=0.0):
+    # ffmpeg's sine source peaks at 1/8 (-18.06 dBFS); gain scales from there: 0.5 -> -24.1, 8 -> 0, 16 -> +6.0 dBFS
+    af = f"volume={gain}" + (f",apad=pad_dur={pad}" if pad else "")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"sine=frequency=440:duration={seconds}",
+                    "-af", af, "-c:a", "pcm_f32le", str(path)], check=True)
+    return path
+
+
+@needs_ffmpeg
+def test_measure_reports_length_loudness_peak_and_trailing_silence(tmp_path):
+    got = measure_audio(tone(tmp_path / "a.wav", seconds=1.0, gain=0.5, pad=1.0))
+    assert got["measured"] is True
+    assert got["duration_s"] == pytest.approx(2.0, abs=0.1) and got["sample_rate"] == 44100
+    assert got["true_peak_dbfs"] == pytest.approx(-24.1, abs=0.7)
+    assert got["trailing_silence_s"] == pytest.approx(1.0, abs=0.15) and got["leading_silence_s"] == pytest.approx(0.0, abs=0.1)
+    assert isinstance(got["integrated_lufs"], float)
+
+
+@needs_ffmpeg
+def test_measure_never_crashes_on_a_file_it_cannot_read(tmp_path):
+    bad = tmp_path / "bad.mp3"
+    bad.write_bytes(b"not audio")
+    got = measure_audio(bad)
+    assert got["measured"] is False and got["reason"]
+
+
+@needs_ffmpeg
+def test_record_stores_the_measurement_and_warns_about_what_post_must_fix(project, tmp_path_factory):
+    loud = tone(tmp_path_factory.mktemp("o") / "loud.wav", seconds=3.0, gain=16.0)      # +6 dBFS peak, 3s vs a 32s target
+    approve_plan(project, "go")
+    prepare_call(project, mpr_path(project))
+    saved = record_result(project, "MUS-01", result(files=[str(loud)]), listened=False)
+    measured = saved["files"][0]["measurement"]
+    assert measured["measured"] is True and measured["true_peak_dbfs"] > 0
+    assert saved["target_duration_s"] == 32.0 and saved["files"][0]["duration_delta_s"] == pytest.approx(-29.0, abs=0.3)
+    joined = " | ".join(saved["warnings"])
+    assert "true peak" in joined and "duration" in joined
+    assert saved["ok"] is True and saved["listened"] is False                              # warnings never fake or block success
+
+
+@needs_ffmpeg
+def test_a_clean_take_of_the_right_length_has_no_warnings(project, tmp_path_factory):
+    good = tone(tmp_path_factory.mktemp("o") / "ok.wav", seconds=32.0, gain=0.3)
+    approve_plan(project, "go")
+    prepare_call(project, mpr_path(project))
+    assert record_result(project, "MUS-01", result(files=[str(good)]), listened=False)["warnings"] == []

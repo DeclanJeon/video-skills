@@ -257,7 +257,7 @@ def test_waived_stage_unblocks_next_registration(tmp_path: Path) -> None:
 @pytest.mark.parametrize("artifact,stage", [
     ("REF-CHR-01-voice", "P2"), ("REF-CHR-01-speech-video", "P2"), ("REF-NAR-voice", "P2"),
     ("REF-SND-01-rights", "P2"), ("REF-CHR-01-front", "P5"), ("QAR-2", "QA2"),
-    ("DNT", "DNT"), ("VPR-01", "P6"), ("RUL-01", None), ("TAK-01-1", None),
+    ("DNT", "DNT"), ("VPR-01", "P6"), ("MPR-01", "P6"), ("RUL-01", None), ("TAK-01-1", None),
 ])
 def test_artifact_stage_mapping(artifact: str, stage: str | None) -> None:
     assert stage_gate.stage_of_artifact(artifact) == stage

@@ -228,6 +228,18 @@ def _stage_v2v(ctx):
     return _result("v2v", "ok")
 
 
+def _has_moving_subject(ctx) -> bool:
+    """True when the cut's spec/extras move a subject (walk, pose keys, subject_tracks): DES-39 §4."""
+    try:
+        spec = _json(ctx["board"] / "previs" / "specs" / f"{ctx['previs_ref']}.json")
+        shot = next((x for x in spec.get("shots", []) if x.get("id") == ctx["shot_id"]), (spec.get("shots") or [{}])[0])
+        extras_path = ctx["board"] / "previs" / "specs" / f"{ctx['previs_ref']}.extras.json"
+        extras = _json(extras_path) if extras_path.is_file() else None
+        return bool(bundle_mod.classify_motion(shot, extras, fps=spec.get("fps") or ctx["header"].get("fps") or 24)["subject_motion"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def _stage_qa(ctx):
     cd, cut = ctx["cd"], ctx["cut"]
     plate, v2v = cd / f"plate_{ctx['shot_id']}.mp4", cd / f"v2v_{cut}.mp4"
@@ -238,7 +250,10 @@ def _stage_qa(ctx):
     except ImportError as exc:
         return _result("qa", "FAIL", f"opencv unavailable: {exc}")
     metrics = camera_match.compare(plate, v2v)
-    auto = camera_match.judge(metrics, parallax=ctx["parallax"])
+    moving = _has_moving_subject(ctx)
+    na_reason = "parallax_declared" if ctx["parallax"] else ("moving_subject" if moving else None)
+    # a moving subject breaks the global-motion metric (real run 2026-12-05: a plate copy passed, the right output did not)
+    auto = camera_match.judge(metrics, parallax=bool(na_reason))
     compare_png = camera_match.side_by_side(plate, v2v, cd / "compare.png")
     evidence = ctx["visual_evidence"]
     evidence_ok = mf.evidence_ok(cd, evidence)
@@ -246,7 +261,7 @@ def _stage_qa(ctx):
     if verdict == "PASS" and not evidence_ok:
         verdict = "REVIEW"  # PV07: no PASS without an existing visual evidence file
     (cd / "camera_qa.json").write_text(json.dumps({
-        "auto": auto, "auto_metrics": metrics, "visual_evidence": evidence if evidence_ok else None,
+        "auto": auto, "auto_na_reason": na_reason, "auto_metrics": metrics, "visual_evidence": evidence if evidence_ok else None,
         "verdict": verdict, "adds_background": ctx["adds_background"]}), encoding="utf-8")
     if verdict == "PASS":
         return _result("qa", "ok", f"visual evidence: {evidence}")

@@ -16,6 +16,7 @@ import re
 from typing import Any
 
 REPORT_NAME = "credit-estimate-v1.json"
+GMF_NAME = "generation-manifest-v1.json"  # keep equal to production.gmf.GMF_NAME (a qa test pins it)
 GATES = ("AP-VID", "AP-IMG", "AP-AUD")
 DEVIATION_NOTICE_RATIO = 0.25
 
@@ -33,6 +34,11 @@ def _json(path: Path) -> Any:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+
+
+def _gmf_sha(project: Path) -> str | None:
+    path = project / GMF_NAME
+    return _sha(path) if path.is_file() else None
 
 
 def _facts_price(project: Path, header: dict) -> tuple[float | None, str | None, str | None]:
@@ -80,6 +86,8 @@ def build_report(project: Path | str, *, gate: str = "AP-VID", model: str | None
         "balance": {"value": balance, "source": balance_source} if balance is not None else None,
         "free_path": free_path,
     }
+    if gate == "AP-VID" and (frozen := _gmf_sha(project)):
+        report["gmf_sha256"] = frozen  # DES-37: this estimate is for exactly these frozen generation inputs
     if free_path:
         report["estimate"] = {"status": "not_applicable", "value": 0, "reason": f"free path: {free_path}"}
     elif price is None or count == 0:
@@ -147,6 +155,10 @@ def check(project: Path | str, *, gate: str = "AP-VID", report_name: str = REPOR
         return {"ok": False, "reason": f"no {gate} credit report: run credit_estimate.py report first"}
     if report.get("free_path"):
         return {"ok": True, "reason": f"free path recorded: {report['free_path']}"}
+    frozen = _gmf_sha(project) if gate == "AP-VID" else None
+    if frozen and report.get("gmf_sha256") != frozen:
+        return {"ok": False, "reason": "the credit report was not made for the current generation manifest; "
+                                      "run credit_estimate.py report again, show it to the user and ask for approval"}
     ledger = _json(project / "ledger.json") or {}
     digest = _sha(report_path)
     for art, versions in sorted((ledger.get("artifacts") or {}).items(), reverse=True):

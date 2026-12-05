@@ -22,6 +22,7 @@ from index_lint import is_none
 from prompt_lint import pinned_bytes
 
 DELIVERY = ('reference', 'text_anchor', 'model_native', 'not_applicable')
+CANONICAL_SECTION = {'CHR': 'anchor', 'WRD': 'prompt'}  # B3 carries these sentences verbatim (DES-07)
 LOCKED_PREFIXES = ('CHR', 'LOC', 'SET')  # DES-28 D2 sheet lock + recurring faces: never downgraded without a ruling
 TEXT_BLOCKS = tuple(f'B{i}' for i in range(1, 7))
 MATERIAL_COLUMNS = ('characters_visible', 'wardrobe', 'location', 'props', 'lighting',
@@ -163,6 +164,28 @@ def check_refplan(plan: dict, side: dict, rows: list[dict], *, project: Path | N
             continue
         if _squash(expected) not in _squash(blocks.get(el['text_block'], '')):
             add('RP2', f'{el["element"]}: {el["text_block"]} does not contain the canonical sentence of {el["design"]}')
+
+    # RP7 identity sentences: a reference image never replaces the canonical B3 text of a character or wardrobe state
+    for el in elements:
+        prefix = base(el['design']).split('-')[0]
+        if prefix not in CANONICAL_SECTION or el['delivery'] in ('not_applicable', 'text_anchor'):  # text_anchor: RP2
+            continue
+        match = DESIGN_SECTION.fullmatch(el['design'])
+        if not match or match.group(3) != CANONICAL_SECTION[prefix]:
+            add('RP7', f'{el["element"]}: {prefix} design must pin its canonical section '
+                       f'(ID@vN#{CANONICAL_SECTION[prefix]}) so the prompt sentence can be checked')
+            continue
+        if project is None or blocks is None:
+            add('RP7', f'{el["element"]}: canonical sentence not checked (project or prompt missing)', 'unverified')
+            continue
+        try:
+            expected = _section(project, el['design'])
+        except (OSError, ValueError) as error:
+            add('RP7', f'{el["element"]}: {error}')
+            continue
+        block = el.get('text_block') or 'B3'
+        if _squash(expected) not in _squash(blocks.get(block, '')):
+            add('RP7', f'{el["element"]}: {block} does not carry the canonical sentence of {el["design"]}')
 
     # RP3 slot budget (plan rows + predecessor attachments from the sidecar)
     counts = {'images': 0, 'videos': 0, 'audio': 0}

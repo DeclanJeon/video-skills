@@ -238,3 +238,32 @@ def test_narration_cut_projects_with_reserved_narrator_token(tmp_path: Path) -> 
     env = CoverageEnvelope.model_validate_json((tmp_path / "production-coverage-v1.json").read_bytes())
     assert any(u.pin.id == "REF-NAR-voice" and u.shot == "S01-C01" for u in env.asset_uses)
     assert not any(u.pin.id == "NAR" for u in env.asset_uses)
+
+
+def test_projection_latches_the_manifest_requirement_when_prompts_exist(tmp_path: Path) -> None:
+    """Skipping `generation_manifest.py freeze` must not leave production unguarded (DES-37)."""
+    _setup_project(tmp_path)
+    (tmp_path / "06_prompt").mkdir()
+    (tmp_path / "06_prompt" / "VPR-01.md").write_text("[B1]\nprompt\n", encoding="utf-8")
+    code, res = project_pre_to_pro(tmp_path)
+    assert code == 0, res
+    smap = json.loads((tmp_path / "production-source-map-v1.json").read_text(encoding="utf-8"))
+    assert smap["gmf_required"] is True
+
+
+def test_projection_without_generation_prompts_needs_no_manifest(tmp_path: Path) -> None:
+    _setup_project(tmp_path)
+    code, res = project_pre_to_pro(tmp_path)
+    assert code == 0, res
+    smap = json.loads((tmp_path / "production-source-map-v1.json").read_text(encoding="utf-8"))
+    assert smap.get("gmf_required") is not True
+
+
+def test_latched_projection_blocks_prepare_until_a_manifest_is_frozen(tmp_path: Path) -> None:
+    sys.path.insert(0, str(ROOT / "video-production-skills"))
+    from production.gmf import armed
+    _setup_project(tmp_path)
+    (tmp_path / "06_prompt").mkdir()
+    (tmp_path / "06_prompt" / "VPR-01.md").write_text("[B1]\nprompt\n", encoding="utf-8")
+    project_pre_to_pro(tmp_path)
+    assert armed(tmp_path) is True and not (tmp_path / "generation-manifest-v1.json").exists()

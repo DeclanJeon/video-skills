@@ -54,7 +54,7 @@ PREFIX_STAGE = {
     "CNT": "P3", "CTY": "P3", "CAM": "P3", "LGT": "P3", "LOOK": "P3", "VFX": "P3",
     "STB": "P4",
     "IMG": "P5", "SHT": "P5",
-    "GEN": "P6", "VPR": "P6", "APR": "P6",
+    "GEN": "P6", "VPR": "P6", "APR": "P6", "MPR": "P6",  # MPR: music brief, written after the VPRs (DES-38)
 }
 QAR_STAGE = {"1": "QA1", "2": "QA2", "3": "QA3", "4": "QA4"}
 NO_LOCK_PREFIXES = {"RUL", "TAK", "EDL", "QAR"}  # QAR numbered handled; others never locked

@@ -26,7 +26,7 @@ from project_pre_to_pro import project_pre_to_pro  # noqa: E402
 from test_project_pre_to_pro import _setup_project  # noqa: E402
 
 MARKERS = {f"B{i}": f"[B{i}]" for i in range(1, 9)}
-PROMPT = "\n".join(f"[B{i}]\ntext" for i in range(1, 9))
+PROMPT = "\n".join(f"[B{i}]\n{'Hero' if i == 3 else 'text'}" for i in range(1, 9))  # B3 carries the CHR-01 anchor sentence
 CAPS = {"mode_reference_caps": {"value": {"r2v": {"images": 4, "videos": 1, "audio": 2}}, "status": "verified",
                                 "source": "doc:fixture", "verified_at": __import__("datetime").date.today().isoformat()}}
 

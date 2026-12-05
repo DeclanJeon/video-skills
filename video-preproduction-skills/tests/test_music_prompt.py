@@ -49,9 +49,22 @@ def test_render_states_function_instruments_tempo_and_ending():
 
 def test_render_marks_instrumental_and_protects_speech():
     text = render_gemflow_prompt(mpr())
-    assert 'Instrumental, no vocals.' in text
-    for part in ('no sharp high frequencies', 'minimal melody', 'gradual entrance'):
+    assert 'Instrumental only: no vocals, no singing, no humming.' in text
+    for part in ('no sharp high frequencies', 'minimal melody', 'gradual entrance', 'do not overpower the dialogue'):
         assert part in text
+
+
+def test_every_role_is_told_not_to_sing_or_hum():
+    # Two independent walkthroughs (an instrumental cue sheet and an ElevenLabs demo) name humming/oohs explicitly:
+    # a bare 'no vocals' leaves room for wordless voices.
+    for role in ('under_dialogue', 'theme', 'stinger', 'loop', 'title'):
+        text = render_gemflow_prompt(mpr(role=role, dialogue_overlap=[]))
+        assert 'no singing, no humming' in text, role
+
+
+def test_only_dialogue_cues_are_told_to_leave_room_for_speech():
+    for role in ('theme', 'stinger', 'loop', 'title'):
+        assert 'dialogue' not in render_gemflow_prompt(mpr(role=role, dialogue_overlap=[])), role
 
 
 def test_non_dialogue_roles_do_not_get_the_speech_clause():
@@ -174,3 +187,14 @@ def test_cli_fill_then_lint(tmp_path, capsys):
     assert main(['fill', '--map', str(path)]) == 0
     assert main(['lint', *argv]) == 0   # the unverified-rights warning does not block
     capsys.readouterr()
+
+
+def test_clip_is_a_thirty_second_variant_so_it_cannot_serve_a_longer_cue():
+    # gemflow's clip adds "30초 길이의 짧은 클립" on the web route and picks Lyria 3 Clip on the API route:
+    # it is a ~30s variant, not a few-second stinger (observed: a clip request returned 31.2s).
+    data = mpr(role='loop', dialogue_overlap=[], edit_plan=dict(strategy='loop_and_fade', loop_region_required=True))
+    data['providers']['gemflow']['clip'] = True
+    data['target_duration_s'] = dict(value=45.0, source='post:picture_lock:PL-1')
+    assert 'M6' in codes(lint_mpr(data, post=True))
+    data['target_duration_s'] = dict(value=20.0, source='post:picture_lock:PL-1')
+    assert 'M6' not in codes(lint_mpr(data, post=True))

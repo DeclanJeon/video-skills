@@ -458,6 +458,9 @@ def project_pre_to_pro(
         "audio_path": proj_audio_path,
         "hybrid_strategy": header.get("hybrid_strategy"),
         "source_map_is_not_rights_or_creative_approval": True,
+        # DES-37: projects with generation prompts must freeze a manifest before any generation call,
+        # even if `generation_manifest.py freeze` is skipped; production prepare then fails with gmf_missing.
+        "gmf_required": any((root / "06_prompt").glob("VPR*.md")) if (root / "06_prompt").is_dir() else False,
         "input_hashes": input_hashes,
         "output_hashes": {
             out_path.relative_to(root).as_posix(): sha256_file(out_path),

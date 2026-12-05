@@ -245,3 +245,139 @@ def test_cli_set_duration_fills_the_picture_lock_length(project, capsys):
     assert json.loads(mpr_path(project).read_text())["target_duration_s"] == {"value": 41.5, "source": "post:picture_lock:PL-2"}
     assert main(["set-duration", "--map", str(mpr_path(project)), "--seconds", "0", "--ref", "PL-2"]) == 2
     capsys.readouterr()
+
+
+# Captured from real gemflow music jobs (`gemflow show <job> --json`, 2026-12-05 history of 5 music jobs).
+REAL_MUSIC_OK = {"job_id": "95cb2f3d33f74ef59cd1c960900ace36", "status": "succeeded", "exit_code": 0,
+                 "files": ["/home/declan/gemflow-output/music/2026-12-05/20261205-030017_95cb2f3d_gemini_web.mp3"],
+                 "route": "gemini_web:declan", "detail": "", "approval": None}
+REAL_HELD = {"job_id": "bed5300ac2d644eda23bdc8c7023341f", "status": "held", "exit_code": 21, "files": [], "route": None,
+             "detail": "구독 경로 소진, API 사용 불가: GEMINI_API_KEY 없음 (환경변수 또는 ~/.config/gemflow/.env) | ", "approval": None}
+REAL_DRIFT = {"job_id": "c0ad1d5b8a6549eab9df2af0524cabb8", "status": "failed", "exit_code": 23, "files": [], "route": "gemini_web:declan",
+              "detail": "gemini_web:declan: 생성 결과 없이 응답이 끝남: Gemini의 응답\n\n현재 오디오 파일을 직접 생성하는 기능을 사용할 수 없어 "
+                        "30초 음원을 바로 만들어 드리지 못합니다.", "approval": None}
+
+
+def test_real_music_success_is_an_audition():
+    assert classify(REAL_MUSIC_OK)["action"] == "audition"
+
+
+def test_real_held_job_keeps_gemflows_own_reason():
+    decision = classify(REAL_HELD)
+    assert decision["action"] == "blocked_return_mpr" and "GEMINI_API_KEY" in decision["detail"]
+
+
+def test_real_ui_drift_stops_with_the_providers_words_and_names_the_sanctioned_retry():
+    decision = classify(REAL_DRIFT)
+    assert decision["action"] == "stop" and "오디오 파일을 직접 생성" in decision["detail"]
+    assert decision["retry_via"] == "mcp__gemflow__gemflow_retry"      # same job, no duplicate; the user decides
+    assert decision["job_id"] == REAL_DRIFT["job_id"]
+
+
+@pytest.mark.parametrize("code,retry", [(23, True), (40, True), (3, False), (10, False), (30, False)])
+def test_only_drift_and_transient_errors_offer_the_gemflow_retry(code, retry):
+    decision = classify(dict(status="failed", exit_code=code, job_id="j", files=[], detail="x"))
+    assert ("retry_via" in decision) is retry and decision["action"] == "stop"
+
+
+def test_long_provider_text_is_truncated_in_the_decision():
+    decision = classify(dict(status="failed", exit_code=40, job_id="j", files=[], detail="x" * 5000))
+    assert len(decision["detail"]) <= 300
+
+
+# ---- measurements: the smoke run (2026-12-05) returned a 31.2s, -11.2 LUFS, +2.8 dBFS-peak mp3 for an 8s "gentle stinger"
+import shutil  # noqa: E402
+import subprocess  # noqa: E402
+
+from music_route import measure_audio  # noqa: E402
+
+needs_ffmpeg = pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="ffmpeg not installed")
+
+REAL_STINGER_REQUEST_OK = {
+    "job_id": "d3dca8753469493da6362c6f31e760d8", "status": "succeeded", "exit_code": 0,
+    "files": ["/home/declan/gemflow-output/music/2026-12-05/20261205-130704_d3dca875_gemini_web.mp3"],
+    "text": "요청하신 분위기의 30초 미니멀 앰비언트 트랙이 생성되었습니다. 지금 바로 재생해서 들어보실 수 있습니다.\n\n0:00 / 0:31",
+    "route": "gemini_web:declan", "detail": "", "approval": None,
+    "attempts": [{"route": "gemini_web:declan", "outcome": "Success", "detail": "", "at": "2026-12-05T04:07:04+00:00"}]}
+
+
+def test_real_stinger_request_result_is_an_audition():
+    assert classify(REAL_STINGER_REQUEST_OK)["action"] == "audition"
+
+
+def tone(path, *, seconds=2.0, gain=0.5, pad=0.0):
+    # ffmpeg's sine source peaks at 1/8 (-18.06 dBFS); gain scales from there: 0.5 -> -24.1, 8 -> 0, 16 -> +6.0 dBFS
+    af = f"volume={gain}" + (f",apad=pad_dur={pad}" if pad else "")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"sine=frequency=440:duration={seconds}",
+                    "-af", af, "-c:a", "pcm_f32le", str(path)], check=True)
+    return path
+
+
+@needs_ffmpeg
+def test_measure_reports_length_loudness_peak_and_trailing_silence(tmp_path):
+    got = measure_audio(tone(tmp_path / "a.wav", seconds=1.0, gain=0.5, pad=1.0))
+    assert got["measured"] is True
+    assert got["duration_s"] == pytest.approx(2.0, abs=0.1) and got["sample_rate"] == 44100
+    assert got["true_peak_dbfs"] == pytest.approx(-24.1, abs=0.7)
+    assert got["trailing_silence_s"] == pytest.approx(1.0, abs=0.15) and got["leading_silence_s"] == pytest.approx(0.0, abs=0.1)
+    assert isinstance(got["integrated_lufs"], float)
+
+
+@needs_ffmpeg
+def test_measure_never_crashes_on_a_file_it_cannot_read(tmp_path):
+    bad = tmp_path / "bad.mp3"
+    bad.write_bytes(b"not audio")
+    got = measure_audio(bad)
+    assert got["measured"] is False and got["reason"]
+
+
+@needs_ffmpeg
+def test_record_stores_the_measurement_and_warns_about_what_post_must_fix(project, tmp_path_factory):
+    loud = tone(tmp_path_factory.mktemp("o") / "loud.wav", seconds=3.0, gain=16.0)      # +6 dBFS peak, 3s vs a 32s target
+    approve_plan(project, "go")
+    prepare_call(project, mpr_path(project))
+    saved = record_result(project, "MUS-01", result(files=[str(loud)]), listened=False)
+    measured = saved["files"][0]["measurement"]
+    assert measured["measured"] is True and measured["true_peak_dbfs"] > 0
+    assert saved["target_duration_s"] == 32.0 and saved["files"][0]["duration_delta_s"] == pytest.approx(-29.0, abs=0.3)
+    joined = " | ".join(saved["warnings"])
+    assert "true peak" in joined and "duration" in joined
+    assert saved["ok"] is True and saved["listened"] is False                              # warnings never fake or block success
+
+
+@needs_ffmpeg
+def test_a_clean_take_of_the_right_length_has_no_warnings(project, tmp_path_factory):
+    good = tone(tmp_path_factory.mktemp("o") / "ok.wav", seconds=32.0, gain=0.3)
+    approve_plan(project, "go")
+    prepare_call(project, mpr_path(project))
+    assert record_result(project, "MUS-01", result(files=[str(good)]), listened=False)["warnings"] == []
+
+
+@needs_ffmpeg
+def test_record_keeps_the_models_own_description_of_what_it_made(project, tmp_path_factory):
+    # The provider's reply is the only record of what it thinks it produced (the smoke run's said
+    # "30초 미니멀 앰비언트 트랙" for a request that asked for a short stinger): keep it next to the file.
+    song = tone(tmp_path_factory.mktemp("o") / "t.wav", seconds=32.0, gain=0.3)
+    approve_plan(project, "go")
+    prepare_call(project, mpr_path(project))
+    saved = record_result(project, "MUS-01", result(files=[str(song)], text="요청하신 30초 트랙을 만들었습니다.\n\n0:00 / 0:31"),
+                          listened=False)
+    assert saved["provider_text"] == "요청하신 30초 트랙을 만들었습니다.\n\n0:00 / 0:31"
+
+
+def test_provider_text_is_optional_and_bounded(project, tmp_path_factory):
+    song = tmp_path_factory.mktemp("o") / "s.mp3"
+    song.write_bytes(b"x")
+    approve_plan(project, "go")
+    prepare_call(project, mpr_path(project))
+    assert record_result(project, "MUS-01", result(files=[str(song)]), listened=False)["provider_text"] is None
+    long = record_result(project, "MUS-01", result(files=[str(song)], text="y" * 5000), listened=False)
+    assert len(long["provider_text"]) == 500
+
+
+def test_a_failed_job_keeps_the_providers_reply_too(project):
+    approve_plan(project, "go")
+    prepare_call(project, mpr_path(project))
+    saved = record_result(project, "MUS-01", dict(job_id="j", status="failed", exit_code=23, files=[],
+                                                  text="오디오를 생성할 수 없습니다", detail="x"), listened=False)
+    assert saved["provider_text"] == "오디오를 생성할 수 없습니다" and saved["ok"] is False

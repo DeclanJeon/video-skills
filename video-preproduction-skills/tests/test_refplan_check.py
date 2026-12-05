@@ -10,6 +10,7 @@ from refplan_check import check_refplan, main
 
 TODAY = datetime.date.today().isoformat()
 WRD_TEXT = 'Man wears an old brown pinstriped short-sleeve work shirt.'
+ANCHOR_TEXT = 'A man in his fifties.'
 
 
 def register(book, root, name, text='# fixture\n', suffix='.md'):
@@ -21,7 +22,7 @@ def register(book, root, name, text='# fixture\n', suffix='.md'):
 @pytest.fixture
 def world(tmp_path):
     book = Ledger.load(tmp_path)
-    register(book, tmp_path, 'CHR-01', '## anchor\nA man in his fifties.\n')
+    register(book, tmp_path, 'CHR-01', f'## anchor\n{ANCHOR_TEXT}\n')
     register(book, tmp_path, 'WRD-01a', f'## prompt\n{WRD_TEXT}\n')
     for name in ('LOC-01', 'LGT-01', 'VOC-01', 'AMB-01', 'MUS-01', 'PRP-01'):
         register(book, tmp_path, name)
@@ -55,7 +56,7 @@ def world(tmp_path):
         model_facts=dict(mode_reference_caps=dict(
             value=dict(r2v=dict(images=4, videos=1, audio=2)), status='verified', source='doc:fixture', verified_at=TODAY)),
     )
-    prompt = '\n'.join(f'[B{i}]\n{WRD_TEXT if i == 3 else "text"}' for i in range(1, 9))
+    prompt = '\n'.join(f'[B{i}]\n{ANCHOR_TEXT + " " + WRD_TEXT if i == 3 else "text"}' for i in range(1, 9))
     return dict(project=tmp_path, plan=plan, side=side, rows=rows, prompt=prompt)
 
 
@@ -212,3 +213,26 @@ def test_cli_exit_codes(world, tmp_path, capsys):
     files['plan.json'].write_text(json.dumps(broken), encoding='utf-8')
     assert main(argv) == 1
     capsys.readouterr()
+
+
+def test_character_anchor_must_be_in_the_prompt_even_with_a_reference_image(world):
+    # DES-07 B3 carries the anchor sentence verbatim; a face reference does not replace it.
+    world['prompt'] = world['prompt'].replace(ANCHOR_TEXT, 'A man.')
+    found = errors(run(world), 'RP7')
+    assert found and 'CHR-01' in found[0]['message']
+
+
+def test_character_design_must_pin_the_anchor_section(world):
+    element(world, 'man.face')['design'] = 'CHR-01@v1'
+    assert errors(run(world), 'RP7')
+
+
+def test_anchor_text_may_sit_in_a_declared_block(world):
+    element(world, 'man.face')['text_block'] = 'B4'
+    world['prompt'] = world['prompt'].replace('[B4]\ntext', f'[B4]\n{ANCHOR_TEXT}')
+    assert not errors(run(world), 'RP7')
+
+
+def test_anchor_check_is_unverified_without_a_project(world):
+    found = check_refplan(world['plan'], world['side'], world['rows'], project=None, prompt=world['prompt'])
+    assert any(f['code'] == 'RP7' and f['severity'] == 'unverified' for f in found)

@@ -60,7 +60,7 @@
 | P5 | `REF-*`, `IMG-*`, `SHT-nn` | `index_lint --stage sheet`, `check_sheet_evidence.py` | — | 텍스트 전용 요청이면 종료점(§7) |
 | QA3 | `QAR-3` | — | §5 | |
 | P5B_VOICE | (조건부) `separate`/`hybrid` 또는 재등장 화자 미복제일 때 음성 파일·실측 보정 | `check_voice_consistency`, `timeline_check` | `AP-AUD` 승인 | 조건 불충족이면 자동 면제 |
-| P6 | `GEN`, `VPR-nn`, 사이드카 | `index_lint --stage prompt`, `prompt_lint`, `prompt_batch_check` | — | `previs_v2v` 컷은 DES-35 |
+| P6 | `GEN` 계획(`GEN*.md` 또는 유효한 루트 `batch.json`), `VPR-nn`, 사이드카 | `index_lint --stage prompt`, `prompt_lint`, `prompt_batch_check` | — | `previs_v2v` 컷은 DES-35; `GEN-01` 고정블록 기준선 JSON은 계획 증거가 아님 |
 | QA4 | `QAR-4` | `project_pre_to_pro.py` | §5 | 통과 = 프리 완결 |
 
 승인 게이트는 단계와 별개로 확인한다: `AP-IMG`(유료 이미지, P5 전), `AP-AUD`(유료 TTS, P5B 전), `AP-VID`(GEN 전). 승인은 게이트 PASS를 대신하지 않는다(DES-01 §5).

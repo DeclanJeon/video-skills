@@ -405,9 +405,36 @@ def _stage_artifacts(project: Path, stage: str, ctx: dict) -> tuple[list[str], l
         cands = [project / d / "voice-manifest.json" for d in ("04_board", "05_voice", "06_prompt", "05_sheet")]
         need("voice-manifest.json", [p for p in cands if p.is_file()])
     elif stage == "P6":
-        need("GEN", [p for p in _files(project, "prompt", "GEN*.md", recursive=True)])
+        gen_evidence = [p for p in _files(project, "prompt", "GEN*.md", recursive=True)] or _batch_generation_plan(project)
+        need("GEN", gen_evidence)
         need("VPR", _files(project, "prompt", "VPR*.md", recursive=True))
     return found, missing, problems
+
+
+def _inside_project(project: Path, relative: object) -> Path | None:
+    if not isinstance(relative, str) or not relative or Path(relative).is_absolute():
+        return None
+    candidate = (project / relative).resolve()
+    try:
+        candidate.relative_to(project.resolve())
+    except ValueError:
+        return None
+    return candidate if candidate.is_file() else None
+
+
+def _batch_generation_plan(project: Path) -> list[Path]:
+    """Machine batch manifest is generation-plan evidence; a GEN-01 fixed-block baseline JSON is not."""
+    batch = project / "batch.json"
+    data = _read_json(batch)
+    packets = data.get("packets") if isinstance(data, dict) else None
+    if not batch.is_file() or not isinstance(packets, list) or not packets:
+        return []
+    for packet in packets:
+        if not isinstance(packet, dict):
+            return []
+        if _inside_project(project, packet.get("prompt")) is None or _inside_project(project, packet.get("map")) is None:
+            return []
+    return [batch]
 
 
 def _voice_required(project: Path) -> bool:

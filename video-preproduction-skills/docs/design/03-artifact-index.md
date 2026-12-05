@@ -75,7 +75,7 @@ dialogue := "D" nnn                         # 프로젝트 전역 일련번호 (
   03_conti/  CNT.md  CTY.md
   04_board/  STB.md  index.csv
   05_sheet/  IMG/  REF/  SHT-01.png
-  06_prompt/ GEN.md  VPR-01.md  VPR-01.map.json
+  06_prompt/ GEN-01.md(또는 루트 batch.json)  VPR-01.md  VPR-01.map.json
   07_takes/  TAK-01-1.mp4 …
   08_post/   EDL.md  mix/  subs/
   qa/        QAR-1.md …

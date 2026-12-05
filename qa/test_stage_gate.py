@@ -164,6 +164,26 @@ def test_inline_reviewer_warns(tmp_path: Path) -> None:
     assert any("inline" in w for w in ev(tmp_path)["warnings"])
 
 
+# ---- 11b: P6 generation-plan evidence
+def test_p6_accepts_batch_manifest_as_generation_plan_evidence(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P6")
+    (tmp_path / "06_prompt/GEN.md").unlink()
+    (tmp_path / "06_prompt/VPR-01.map.json").write_text(json.dumps({"id": "VPR-01", "gen": "GEN-01"}), encoding="utf-8")
+    (tmp_path / "batch.json").write_text(json.dumps({
+        "index": "04_board/index.csv",
+        "packets": [{"map": "06_prompt/VPR-01.map.json", "prompt": "06_prompt/VPR-01.md"}],
+    }), encoding="utf-8")
+    assert ev(tmp_path)["current"] == "QA4"
+
+
+def test_p6_fixed_block_baseline_json_is_not_generation_plan_evidence(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P6")
+    (tmp_path / "06_prompt/GEN.md").unlink()
+    (tmp_path / "06_prompt/GEN-01.json").write_text(json.dumps({"fixed_block_hash": {}}), encoding="utf-8")
+    r = ev(tmp_path)
+    assert r["current"] == "P6" and "GEN" in r["stages"]["P6"]["missing"]
+
+
 # ---- 12: routes and waivers
 def test_route_skip_allows_complete_without_prompts(tmp_path: Path) -> None:
     fx.build(tmp_path, "QA3", skip=("P5B_VOICE",), register=True)

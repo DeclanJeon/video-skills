@@ -15,6 +15,7 @@ video-skills에 **어떻게 말해야** 원하는 제작 경로가 켜지는지 
 | 역사·시대 인물 수묵/그림동화 쇼츠 | [historical-storybook](cards/historical-storybook.md) | `R-LIVE`+`O-HIST-STORYBOOK` (DES-33) |
 | 핵심 컷만 영상 생성, 나머지 스틸 모션인 드라마 쇼츠 | [hybrid-drama-short](cards/hybrid-drama-short.md) | `R-HYBRID` (DES-16) |
 | 재료 없이 트렌드 영상 짜집기 쇼츠 | [remix-shorts](cards/remix-shorts.md) | `R-REMIX-SHORTS` |
+| 가진 클립을 브랜드 스타일 쇼츠로 재편집 | [branded-shorts-edit](cards/branded-shorts-edit.md) | `R-BRANDED-SHORTS-EDIT` |
 
 ### 카탈로그 (619장, 자동 생성·검증)
 시장조사(YouTube 3,897건)의 수요 상위 소재 × 연출 구조 교집합. 카드 한 장 = 파일 하나(`cards/catalog/<형식>/<카드ID>.md`). 복붙 문장·연출 포인트·수요 근거·검증 블록이 있다. 전체 목록: [INDEX](cards/catalog/INDEX.md)
@@ -42,7 +43,6 @@ video-skills에 **어떻게 말해야** 원하는 제작 경로가 켜지는지 
 
 ## 라우터가 못 잡는 요청 (이 가이드의 한계)
 `genre_profile.py`는 아래를 인식하지 못한다(`R-LIVE` 기본값으로 떨어짐). 이들은 SKILL.md 접수 표가 직접 처리하므로 **요청 문장에 의도를 명확히 쓰면 오케스트레이터가 표에서 매칭**한다. 카드는 아직 없다.
-- 완성 영상에 **자막만** 입히기 (DES-34)
 - **스틸 전용** 영상 조립 (영상 생성 모델 없음)
 
 ## 유지보수

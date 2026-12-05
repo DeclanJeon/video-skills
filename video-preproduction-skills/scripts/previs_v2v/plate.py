@@ -116,12 +116,12 @@ def render_plate(spec_path: Path, out_dir: Path, *, shot_id: str, runner: Runner
     out_dir = Path(out_dir)
     frames_dir = out_dir / "previs"  # adapter requires a fresh output folder
     if engine == "workbench":
-        cmd = ["blender", "--background", "--factory-startup", "--python", str(_WORKBENCH), "--",
+        cmd = ["blender", "--background", "--factory-startup", "--python-exit-code", "1", "--python", str(_WORKBENCH), "--",
                "--spec", str(spec_path), "--shot", shot_id, "--output", str(frames_dir)]
         if extras:
             cmd += ["--extras", str(extras)]
     else:
-        cmd = ["blender", "--background", "--factory-startup", "--python", str(_find_adapter(adapter)), "--",
+        cmd = ["blender", "--background", "--factory-startup", "--python-exit-code", "1", "--python", str(_find_adapter(adapter)), "--",
                "--spec", str(spec_path), "--output", str(frames_dir), "--mode", "sequence"]
     rc, _, err = runner(cmd)
     if rc != 0:

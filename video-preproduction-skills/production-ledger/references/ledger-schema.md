@@ -10,7 +10,8 @@
 저장소 루트에서 `python3 scripts/ledger.py --project ROOT` 뒤에 아래 명령을 붙인다.
 
 - `status SCR`: 현재/낡음/미등록 조회. 쓰지 않는다.
-- `register CNT conti/CNT-v1.md 1 --consumes SCR@v1`: 현재 핀이 존재할 때만 등록.
+- `register CNT conti/CNT-v1.md 1 --consumes SCR@v1`: 현재 핀이 존재할 때만 등록. 씬·앵커 범위 소비는 `SCR@v1#S01`처럼 앵커를 붙일 수 있으며, 원장은 아티팩트 버전을 검증하고 stale 전파는 앵커 범위를 좁혀 판정한다.
+- `bump CNT conti/CNT-v2.md --consumes SCR@v2`: 이미 등록된 아티팩트를 다음 단조 버전으로 재등록. `--consumes`를 생략하면 직전 핀을 재사용한다. stale 전파 후에는 상위 아티팩트부터 순서대로 bump하고 하위를 나중에 bump한다.
 - `mark-stale CHR-01#anchor`: 영향을 받은 아티팩트 ID를 JSON으로 반환.
 
 원장 자체는 아티팩트 버전만 처리한다. 승인 상태를 만들거나 이력을 기록하지 않는다.

@@ -309,7 +309,7 @@ def _stage_spec(
     elif is_hist_storybook:
         drama_lint_cmd = [f"python3 {pre}/scripts/drama_rhythm_lint.py --board {project_str}/04_board/index.csv --profile historical_storybook --json"]
     elif is_ad:  # DES-40: 광고는 드라마 리듬 규칙을 적용하지 않는다
-        drama_lint_cmd = [f"python3 {pre}/scripts/ad_lint.py --board {project_str}/04_board/index.csv --blueprint {project_str}/01_story/ad_blueprint.json --json"]
+        drama_lint_cmd = [f"python3 {pre}/scripts/ad_lint.py --board {project_str}/04_board/index.csv --blueprint {project_str}/01_story/ad_blueprint.json --script {project_str}/01_story/SCR.md --json"]
     elif is_drama:
         drama_lint_cmd = [f"python3 {pre}/scripts/drama_rhythm_lint.py --board {project_str}/04_board/index.csv --json"]
     else:

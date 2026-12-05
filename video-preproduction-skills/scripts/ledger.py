@@ -13,6 +13,10 @@ def main() -> int:
     commands = parser.add_subparsers(dest='command', required=True)
     commands.add_parser('status').add_argument('artifact')
     commands.add_parser('mark-stale').add_argument('ref')
+    bump = commands.add_parser('bump')
+    bump.add_argument('artifact')
+    bump.add_argument('path', type=Path)
+    bump.add_argument('--consumes', action='append')
     register = commands.add_parser('register')
     register.add_argument('artifact')
     register.add_argument('path', type=Path)
@@ -24,6 +28,9 @@ def main() -> int:
         if args.command == 'register':
             book.register(args.artifact, args.path, args.version, args.consumes)
             result = {'status': book.status(args.artifact)}
+        elif args.command == 'bump':
+            version = book.bump(args.artifact, args.path, args.consumes)
+            result = {'status': book.status(args.artifact), 'version': version}
         elif args.command == 'mark-stale':
             result = {'stale': book.mark_stale(args.ref)}
         else:

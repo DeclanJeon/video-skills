@@ -84,6 +84,7 @@ def test_bridge_uses_ad_lint_not_drama_lint(tmp_path: Path) -> None:
     p4 = stage_bridge._stage_spec("P4", "PROJ", False, is_ad=True)
     cmds = " ".join(p4["mandatory_commands"])
     assert "ad_lint.py" in cmds and "drama_rhythm_lint.py" not in cmds
+    assert "--script PROJ/01_story/SCR.md" in cmds
     p1s = stage_bridge._stage_spec("P1", "PROJ", False, is_ad=True)
     assert any("ad_blueprint_check.py" in c for c in p1s["mandatory_commands"])
     base = stage_bridge._stage_spec("P4", "PROJ", True, is_ad=False)

@@ -91,3 +91,17 @@ def test_al09_over_dense_dialogue_is_flagged(tmp_path):
     assert "AL09" in codes(rep)
     ok = [{"ids": ["D001"], "start": 0, "end": 1.2, "text": "네 알겠습니다", "lang": "ko"}]
     assert "AL09" not in codes(ad_lint.lint(rows, bp(dur=30.0, closing_start=27.0), ok))
+
+
+def test_a2_a3_reference_board_fixtures_stay_in_archetype_ranges():
+    fixtures = {
+        "A2": (board([1.2] * 21 + [4.0, 0.8]), bp("A2", dur=30.0, closing_start=26.0, closing_dur=4.0)),
+        "A3": (board([2.2] * 11 + [5.6], ["WS"] * 10 + ["CU"] * 2), bp("A3", dur=30.0, closing_start=24.4, closing_dur=5.6)),
+    }
+    data = json.loads((KB / "ad_archetypes.json").read_text(encoding="utf-8"))["archetypes"]
+    for archetype, (rows, blueprint) in fixtures.items():
+        rep = ad_lint.lint(rows, blueprint)
+        rng = data[archetype]["ranges"]
+        assert rep["verdict"] == "PASS" and not codes(rep)
+        assert rng["asl_s"]["min"] <= rep["metrics"]["asl_s"] <= rng["asl_s"]["max"]
+        assert rng["duration_s"]["min"] <= rep["metrics"]["runtime_s"] <= rng["duration_s"]["max"]

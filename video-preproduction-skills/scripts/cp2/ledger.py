@@ -133,6 +133,22 @@ class Ledger:
                     break
         return sorted(stale)
 
+    def bump(self, artifact_id: str, path: Path | str, consumes: list[str] | None = None,
+             *, enforce_stage: bool | None = None) -> int:
+        """Re-register an existing artifact at its next monotonic version.
+
+        `consumes=None` reuses the previous pins; pass fresh pins when the bump is part of
+        a stale-propagation rebuild order (upstream first, downstream after).
+        """
+        history = self.artifacts.get(artifact_id)
+        if not history:
+            raise ValueError('bump requires an already registered artifact')
+        previous = history[-1]
+        version = previous['version'] + 1
+        self.register(artifact_id, path, version, list(previous['consumes'] if consumes is None else consumes),
+                      enforce_stage=enforce_stage)
+        return version
+
     def mark_stale(self, changed_ref: str) -> list[str]:
         if parse_ref(changed_ref).draft:
             return []

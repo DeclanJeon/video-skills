@@ -146,13 +146,19 @@ def _stage_v2v(ctx):
         return _result("v2v", "FAIL", "plate stage has not completed")
     if not prompt:
         return _result("v2v", "FAIL", "v2v prompt missing (pass prompt or write v2v_prompt.txt)")
+    refs = ctx["refs"]
+    if len(refs) > 5:
+        return _result("v2v", "FAIL", f"gflow video edit accepts at most 5 reference images, got {len(refs)}")
+    missing = [r.name for r in refs if not r.is_file()]
+    if missing:
+        return _result("v2v", "FAIL", f"reference image not found: {', '.join(missing)}")
     meta = _json(meta_path)
     aspect = str(ctx["header"].get("aspect", "16:9"))
     if aspect not in ("9:16", "16:9"):
         return _result("v2v", "FAIL", f"gflow video edit supports only 9:16 or 16:9 output, not {aspect}")
     _, models_out, _ = run(["gflow", "models", "--json"])
     try:
-        model = gflow_runner.resolve_model(json.loads(models_out), clip_s=meta["frames"] / meta["fps"])
+        model = gflow_runner.resolve_model(json.loads(models_out), clip_s=meta["frames"] / meta["fps"], ref_count=len(refs))
     except (gflow_runner.NoModelError, ValueError) as exc:
         return _result("v2v", "FAIL", f"model resolution failed: {exc}")
     before = _credits(run)
@@ -163,14 +169,15 @@ def _stage_v2v(ctx):
         ctx["sleeper"](wait)
     out_file = cd / f"v2v_{cut}.mp4"
     cmd = gflow_runner.build_edit_command(plate, prompt, model=model, aspect=aspect, out_file=out_file,
-                                          max_credits=ctx["max_credits"])
+                                          max_credits=ctx["max_credits"], refs=refs)
     res = gflow_runner.submit(cmd, runner=run, sleeper=ctx["sleeper"])
     marker.write_text(json.dumps({"ts": ctx["now"]()}), encoding="utf-8")
     _, ver, _ = run(["gflow", "--version"])
     (cd / "v2v_result.json").write_text(json.dumps({
         "tool": "gflow video edit", "gflow_version": ver.strip().split()[-1] if ver.strip() else "unknown",
         "model": model, "resolution": "720p", "aspect": aspect,
-        "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(), "refs": [],
+        "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
+        "refs": [{"name": r.name, "sha256": mf.sha256_file(r)} for r in refs],
         "max_credits": ctx["max_credits"], "credits_before": before,
         "credits_after": _credits(run) if res.status == "ok" else None, "attempts": res.attempts,
         "status": res.status, "blocked": res.blocked,
@@ -243,7 +250,7 @@ def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Calla
             sleeper: Callable[[float], None] = time.sleep, prompt: str | None = None,
             visual_evidence: str | None = None, visual_verdict: str | None = None, parallax: bool = False,
             adds_background: bool | None = None, max_credits: int | None = 100, gap_s: int = 600,
-            max_clip_s: float = 15, shot_id: str | None = None) -> dict:
+            max_clip_s: float = 15, shot_id: str | None = None, refs: list | None = None) -> dict:
     project = Path(project)
     board = project / "04_board"
     for label, value in (("cut", cut), ("shot_id", shot_id or cut)):
@@ -267,7 +274,7 @@ def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Calla
     ctx = dict(project=project, board=board, cd=cd, cut=cut, shot_id=shot_id or cut, run=runners.run, now=now,
                sleeper=sleeper, prompt=prompt, visual_evidence=visual_evidence, visual_verdict=visual_verdict,
                parallax=parallax, adds_background=adds_background, max_credits=max_credits, gap_s=gap_s,
-               max_clip_s=max_clip_s, previs_ref=(rows[0].get("previs_ref") or "").strip(),
+               max_clip_s=max_clip_s, refs=[Path(r) for r in (refs or [])], previs_ref=(rows[0].get("previs_ref") or "").strip(),
                header=header)
     try:
         with cut_lock(cd):
@@ -302,6 +309,8 @@ def main(argv=None) -> int:
     ap.add_argument("--cut")
     ap.add_argument("--stage", choices=STAGES + ("all",), default="all")
     ap.add_argument("--prompt")
+    ap.add_argument("--ref", action="append", default=[], type=Path,
+                    help="reference image for gflow video edit (repeatable, at most 5); only name+sha256 are recorded")
     ap.add_argument("--shot-id", help="spec shot id when it differs from the cut id")
     ap.add_argument("--visual-verdict", choices=("PASS", "REVIEW", "FAIL"))
     ap.add_argument("--visual-evidence")
@@ -322,7 +331,7 @@ def main(argv=None) -> int:
         ap.error("--project and --cut are required")
     result = run_cut(a.project, a.cut, stage=a.stage, runners=Runners(run=_default_run), prompt=a.prompt,
                      visual_verdict=a.visual_verdict, visual_evidence=a.visual_evidence, parallax=a.parallax,
-                     max_credits=None if a.no_credit_cap else a.max_credits, gap_s=a.gap_s, shot_id=a.shot_id)
+                     max_credits=None if a.no_credit_cap else a.max_credits, gap_s=a.gap_s, shot_id=a.shot_id, refs=a.ref)
     print(json.dumps(result, ensure_ascii=False, indent=1) if a.json else f"{result['stage']}: {result['status']} {result['message']}")
     return EXIT_CODES[result["status"]]
 

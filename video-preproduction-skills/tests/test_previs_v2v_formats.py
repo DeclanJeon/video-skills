@@ -98,3 +98,37 @@ def test_plate_stage_reports_split_plan_for_overlong_cut(tmp_path, monkeypatch):
     r = _run(p, "plate", Fake(1280, 720, 480))
     assert r["status"] == "FAIL" and {f["code"] for f in r["findings"]} == {"PLT02"}
     assert r["split_plan"] == [(0, 240), (240, 480)]
+
+
+# ---- reference images (--ref): real productions keep look/identity with refs --------------------
+
+def test_refs_are_passed_to_gflow_and_recorded_with_hashes(tmp_path, monkeypatch):
+    p = _project(tmp_path, "16:9", [1280, 720], 120, monkeypatch)
+    ref1, ref2 = tmp_path / "look.png", tmp_path / "wolf.png"
+    ref1.write_bytes(b"look")
+    ref2.write_bytes(b"wolf")
+    fake = Fake(1280, 720, 120)
+    assert _run(p, "plate", fake)["status"] == "ok"
+    assert _run(p, "v2v", fake, gap_s=0, refs=[ref1, ref2])["status"] == "ok"
+    edit = [c for c in fake.calls if c[:3] == ["gflow", "video", "edit"]][0]
+    assert [edit[i + 1] for i, a in enumerate(edit) if a == "--ref"] == [str(ref1), str(ref2)]
+    rec = json.loads((p / "04_board/previs" / CUT / "v2v_result.json").read_text())
+    assert [r["name"] for r in rec["refs"]] == ["look.png", "wolf.png"]
+    assert all(len(r["sha256"]) == 64 for r in rec["refs"])
+    assert "/" not in json.dumps(rec["refs"])  # names only: no absolute home paths in records
+
+
+def test_missing_or_too_many_refs_fail_before_submission(tmp_path, monkeypatch):
+    p = _project(tmp_path, "16:9", [1280, 720], 120, monkeypatch)
+    fake = Fake(1280, 720, 120)
+    _run(p, "plate", fake)
+    r = _run(p, "v2v", fake, gap_s=0, refs=[tmp_path / "nope.png"])
+    assert r["status"] == "FAIL" and "nope.png" in r["message"]
+    many = []
+    for i in range(6):
+        f = tmp_path / f"r{i}.png"
+        f.write_bytes(b"x")
+        many.append(f)
+    r = _run(p, "v2v", fake, gap_s=0, refs=many)
+    assert r["status"] == "FAIL" and "at most 5" in r["message"]
+    assert not [c for c in fake.calls if c[:3] == ["gflow", "video", "edit"]]

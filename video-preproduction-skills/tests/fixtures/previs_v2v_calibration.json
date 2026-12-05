@@ -581,6 +581,186 @@
      "v2v": 0.9254933169338044
     }
    }
+  },
+  {
+   "case": "vertical_small_subject",
+   "parallax": false,
+   "expected": "REVIEW",
+   "note": "visual FAIL for framing: subject ~25% of a 9:16 frame was re-framed ~2.5x larger",
+   "metrics": {
+    "logscale": {
+     "plate_total": 0.316139825117335,
+     "v2v_total": 0.47712970182322717,
+     "corr": 0.9940634703280238,
+     "rmse_over_range": 0.1972789911877177
+    },
+    "rot": {
+     "plate_total": -0.009943816450614915,
+     "v2v_total": 0.0011586326811009076,
+     "corr": -0.6765556366314016,
+     "rmse_over_range": 0.42972383626745997
+    },
+    "tx": {
+     "plate_total": -103.7449536945909,
+     "v2v_total": -149.79606131831056,
+     "corr": 0.9935495604959765,
+     "rmse_over_range": 0.16756813454617522
+    },
+    "ty": {
+     "plate_total": -51.442109659439126,
+     "v2v_total": -76.86217334935253,
+     "corr": 0.9932514102915431,
+     "rmse_over_range": 0.18182923562447614
+    },
+    "inlier_mean": {
+     "plate": 0.9584284121199432,
+     "v2v": 0.9390538845121282
+    }
+   }
+  },
+  {
+   "case": "vertical_large_subject",
+   "parallax": false,
+   "expected": "REVIEW",
+   "note": "visual PASS; subject ~38% of frame; subject-dominated scene -> false alarm",
+   "metrics": {
+    "logscale": {
+     "plate_total": 0.1028976195699146,
+     "v2v_total": 0.1677845864919892,
+     "corr": 0.9991605349010074,
+     "rmse_over_range": 0.354742729917059
+    },
+    "rot": {
+     "plate_total": 0.00021807793769962574,
+     "v2v_total": -0.0014846409090190345,
+     "corr": 0.24854250592785992,
+     "rmse_over_range": 0.2764404969091234
+    },
+    "tx": {
+     "plate_total": -32.52731736745427,
+     "v2v_total": -54.511541619088135,
+     "corr": 0.9992553338789716,
+     "rmse_over_range": 0.3779207309927055
+    },
+    "ty": {
+     "plate_total": -17.717805719752345,
+     "v2v_total": -27.820976143159708,
+     "corr": 0.9983074806113149,
+     "rmse_over_range": 0.3340060979933442
+    },
+    "inlier_mean": {
+     "plate": 0.9739791364842019,
+     "v2v": 0.9580422901896284
+    }
+   }
+  },
+  {
+   "case": "prop_cup_gesture",
+   "parallax": false,
+   "expected": "REVIEW",
+   "note": "visual PASS; red cup kept in hand; subject-dominated -> false alarm",
+   "metrics": {
+    "logscale": {
+     "plate_total": 0.24239223075334818,
+     "v2v_total": 0.14272606344974761,
+     "corr": 0.9660340951024728,
+     "rmse_over_range": 0.2703830730505061
+    },
+    "rot": {
+     "plate_total": -0.017257305565759544,
+     "v2v_total": -0.039868661051798614,
+     "corr": 0.9724164424312547,
+     "rmse_over_range": 0.7066021649033561
+    },
+    "tx": {
+     "plate_total": -79.6421626860562,
+     "v2v_total": -47.62851534714838,
+     "corr": 0.9812563298259322,
+     "rmse_over_range": 0.25823783084648066
+    },
+    "ty": {
+     "plate_total": -34.31296235730836,
+     "v2v_total": -14.25909534346878,
+     "corr": 0.8896571039717271,
+     "rmse_over_range": 0.34504993237367093
+    },
+    "inlier_mean": {
+     "plate": 0.8679796119249893,
+     "v2v": 0.7984349367919106
+    }
+   }
+  },
+  {
+   "case": "two_person_occlusion_flagged",
+   "parallax": true,
+   "expected": "auto_na",
+   "note": "visual PASS; declared parallax/tracking",
+   "metrics": {
+    "logscale": {
+     "plate_total": 0.09734006816184661,
+     "v2v_total": -5.9354226602650504e-05,
+     "corr": 0.8545646162325471,
+     "rmse_over_range": 0.4937587132050328
+    },
+    "rot": {
+     "plate_total": -0.05492957835983185,
+     "v2v_total": 0.0008581352867203376,
+     "corr": 0.17632701090580907,
+     "rmse_over_range": 0.3681127913308026
+    },
+    "tx": {
+     "plate_total": -49.9046595351962,
+     "v2v_total": 0.44850421853893074,
+     "corr": 0.6098072505481067,
+     "rmse_over_range": 0.3868112272088867
+    },
+    "ty": {
+     "plate_total": -3.3023097650058943,
+     "v2v_total": -0.35444087929684887,
+     "corr": 0.8647828775320696,
+     "rmse_over_range": 0.38551705490077426
+    },
+    "inlier_mean": {
+     "plate": 0.5557395954920913,
+     "v2v": 0.6294392257305043
+    }
+   }
+  },
+  {
+   "case": "long_12s_walk_flagged",
+   "parallax": true,
+   "expected": "auto_na",
+   "note": "visual PASS; 12 s tracking shot declared",
+   "metrics": {
+    "logscale": {
+     "plate_total": 0.1491806053179792,
+     "v2v_total": 0.3919489332257607,
+     "corr": 0.750639755806536,
+     "rmse_over_range": 0.7242374617398464
+    },
+    "rot": {
+     "plate_total": 0.1808282534061616,
+     "v2v_total": 0.10698060996637114,
+     "corr": 0.5752387528756926,
+     "rmse_over_range": 0.3299032268057168
+    },
+    "tx": {
+     "plate_total": -32.08699043682655,
+     "v2v_total": -118.20413048472079,
+     "corr": 0.6367892384565114,
+     "rmse_over_range": 1.1832064270322808
+    },
+    "ty": {
+     "plate_total": -75.30669401089156,
+     "v2v_total": -67.80712718560625,
+     "corr": 0.7634144022681794,
+     "rmse_over_range": 0.2562747742292041
+    },
+    "inlier_mean": {
+     "plate": 0.7844161823980675,
+     "v2v": 0.5762273317186339
+    }
+   }
   }
  ]
 }

@@ -69,3 +69,28 @@ def set_gait_pose(prefix: str, phase_rad: float, amplitude: float = 0.6) -> None
             "knee_L": max(0.0, -a) * 1.2, "knee_R": max(0.0, a) * 1.2}
     for name, angle in pose.items():
         bpy.data.objects[f"{prefix}{name}"].rotation_euler = (angle, 0, 0)
+
+
+JOINTS = ("shoulder_L", "shoulder_R", "elbow_L", "elbow_R", "hip_L", "hip_R", "knee_L", "knee_R")
+PROP_KINDS = ("cup", "box", "ball", "phone")
+
+
+def attach_prop(prefix: str, hand: str, kind: str, color=(0.9, 0.35, 0.25, 1.0)):
+    """Parent a high-contrast prop to a hand (hand: 'L' or 'R') so it follows the arm. Contrast + size keep it
+    from vanishing in V2V (a small same-tone cup was dropped in the gesture spike, DES-35 R5)."""
+    if hand not in ("L", "R"):
+        raise ValueError(f"hand must be 'L' or 'R', got {hand!r}")
+    if kind not in PROP_KINDS:
+        raise ValueError(f"unknown prop kind {kind!r}; expected one of {PROP_KINDS}")
+    parent = bpy.data.objects[f"{prefix}elbow_{hand}"]
+    where = (0, -0.03, -0.33)
+    if kind == "cup":
+        obj = _mesh("primitive_cylinder_add", f"{prefix}prop_{kind}", where, parent, (0.055, 0.055, 0.07), color,
+                    radius=1, depth=2)
+    elif kind == "box":
+        obj = _mesh("primitive_cube_add", f"{prefix}prop_{kind}", where, parent, (0.07, 0.07, 0.07), color, size=2)
+    elif kind == "ball":
+        obj = _mesh("primitive_uv_sphere_add", f"{prefix}prop_{kind}", where, parent, (0.07, 0.07, 0.07), color, radius=1)
+    else:  # phone
+        obj = _mesh("primitive_cube_add", f"{prefix}prop_{kind}", where, parent, (0.035, 0.008, 0.07), color, size=2)
+    return obj

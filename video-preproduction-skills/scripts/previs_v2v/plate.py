@@ -12,6 +12,29 @@ MIN_W, MIN_H = 1280, 720
 _DEFAULT_ADAPTER = (Path("~/.local/share/contents-production-skills/blender-previsualization/scripts/build_previs.py"))
 
 
+MIN_CLIP_S = 3.0  # omni models accept 3-15 s (gflow models); shorter plates never passed Flow's submit step
+
+
+def plan_segments(total_frames: int, fps: int, *, max_s: float, min_s: float = MIN_CLIP_S) -> list[tuple[int, int]]:
+    """Split a cut into the fewest equal-length clips of at most `max_s` seconds (frame ranges, end exclusive).
+
+    The remainder is spread over the first clips so no clip is left too short; raises when even one clip
+    would be shorter than `min_s`. Boundary state between clips is carried by DES-10 continuity, not here.
+    """
+    if total_frames <= 0 or fps <= 0:
+        raise ValueError("total_frames and fps must be positive")
+    count = -(-total_frames // int(max_s * fps))
+    base, extra = divmod(total_frames, count)
+    ranges, start = [], 0
+    for i in range(count):
+        size = base + (1 if i < extra else 0)
+        ranges.append((start, start + size))
+        start += size
+    if min(b - a for a, b in ranges) < min_s * fps:
+        raise ValueError(f"cut is {total_frames / fps:.1f}s; each clip needs at least {min_s}s")
+    return ranges
+
+
 class PlateRenderUnavailable(RuntimeError):
     """Blender adapter not found: report BLOCKED, never substitute another renderer."""
 
@@ -93,12 +116,12 @@ def render_plate(spec_path: Path, out_dir: Path, *, shot_id: str, runner: Runner
     out_dir = Path(out_dir)
     frames_dir = out_dir / "previs"  # adapter requires a fresh output folder
     if engine == "workbench":
-        cmd = ["blender", "--background", "--factory-startup", "--python", str(_WORKBENCH), "--",
+        cmd = ["blender", "--background", "--factory-startup", "--python-exit-code", "1", "--python", str(_WORKBENCH), "--",
                "--spec", str(spec_path), "--shot", shot_id, "--output", str(frames_dir)]
         if extras:
             cmd += ["--extras", str(extras)]
     else:
-        cmd = ["blender", "--background", "--factory-startup", "--python", str(_find_adapter(adapter)), "--",
+        cmd = ["blender", "--background", "--factory-startup", "--python-exit-code", "1", "--python", str(_find_adapter(adapter)), "--",
                "--spec", str(spec_path), "--output", str(frames_dir), "--mode", "sequence"]
     rc, _, err = runner(cmd)
     if rc != 0:

@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import csv
+import fcntl
 import hashlib
 import importlib.util
 import json
+import re
 import shutil
 import sys
 import time
@@ -18,6 +21,9 @@ if __package__ in (None, ""):  # direct `python3 scripts/previs_v2v/pipeline.py`
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from previs_v2v import gflow_runner, manifest as mf, plate as plate_mod  # noqa: E402
+
+_SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")  # ids become file names: no separators, no leading dash
+_PREVIS_REF = re.compile(r"CAM-[0-9]{2}@v[1-9][0-9]*")
 
 EXIT_CODES = {"ok": 0, "FAIL": 1, "REVIEW": 2, "BLOCKED": 3}
 STAGES = ("plate", "v2v", "qa", "handoff")
@@ -45,6 +51,26 @@ def strip_audio(src: Path, dst: Path, *, runner: Runner) -> Path:
     if rc != 0:
         raise RuntimeError(f"ffmpeg strip failed: {err.strip()[-200:]}")
     return Path(dst)
+
+
+@contextlib.contextmanager
+def cut_lock(cd: Path):
+    """Exclusive non-blocking lock per cut directory: two runs on one cut would race on the same files."""
+    cd = Path(cd)
+    cd.mkdir(parents=True, exist_ok=True)
+    handle = (cd / ".lock").open("w")
+    try:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise CutBusy(str(cd)) from None
+        yield
+    finally:
+        handle.close()
+
+
+class CutBusy(RuntimeError):
+    pass
 
 
 def _result(stage, status, message="", **extra):
@@ -95,7 +121,14 @@ def _stage_plate(ctx):
     target = _target(ctx["header"])
     findings = plate_mod.check_plate(plate, target, max_clip_s=ctx["max_clip_s"], runner=run)
     if findings:
-        return _result("plate", "FAIL", "plate validation failed", findings=findings)
+        extra = {}
+        if any(f["code"] == "PLT02" for f in findings):
+            probed = plate_mod.probe_video(plate, runner=run)
+            try:
+                extra["split_plan"] = plate_mod.plan_segments(probed.frames, probed.fps, max_s=ctx["max_clip_s"])
+            except ValueError:
+                pass
+        return _result("plate", "FAIL", "plate validation failed", findings=findings, **extra)
     probed = plate_mod.probe_video(plate, runner=run)
     _, version, _ = run(["blender", "--version"])
     meta_path.write_text(json.dumps({
@@ -114,6 +147,9 @@ def _stage_v2v(ctx):
     if not prompt:
         return _result("v2v", "FAIL", "v2v prompt missing (pass prompt or write v2v_prompt.txt)")
     meta = _json(meta_path)
+    aspect = str(ctx["header"].get("aspect", "16:9"))
+    if aspect not in ("9:16", "16:9"):
+        return _result("v2v", "FAIL", f"gflow video edit supports only 9:16 or 16:9 output, not {aspect}")
     _, models_out, _ = run(["gflow", "models", "--json"])
     try:
         model = gflow_runner.resolve_model(json.loads(models_out), clip_s=meta["frames"] / meta["fps"])
@@ -126,7 +162,6 @@ def _stage_v2v(ctx):
     if wait > 0:
         ctx["sleeper"](wait)
     out_file = cd / f"v2v_{cut}.mp4"
-    aspect = str(ctx["header"].get("aspect", "16:9"))
     cmd = gflow_runner.build_edit_command(plate, prompt, model=model, aspect=aspect, out_file=out_file,
                                           max_credits=ctx["max_credits"])
     res = gflow_runner.submit(cmd, runner=run, sleeper=ctx["sleeper"])
@@ -211,6 +246,9 @@ def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Calla
             max_clip_s: float = 15, shot_id: str | None = None) -> dict:
     project = Path(project)
     board = project / "04_board"
+    for label, value in (("cut", cut), ("shot_id", shot_id or cut)):
+        if not _SAFE_ID.fullmatch(value or ""):
+            return _result(stage, "FAIL", f"invalid {label} id {value!r}: use letters, digits, . _ - (no path separators)")
     if stage != "all" and stage not in _RUNNERS:
         return _result(stage, "FAIL", f"unknown stage {stage!r}; expected one of {STAGES + ('all',)}")
     try:
@@ -221,6 +259,9 @@ def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Calla
         return _result(stage, "FAIL", f"cannot read project board ({Path(name).name if name else 'index-header.json'}): {exc}")
     if not rows or (rows[0].get("render_mode") or "").strip() != "previs_v2v":
         return _result(stage, "FAIL", f"{cut} is not a previs_v2v cut in index.csv")
+    ref = (rows[0].get("previs_ref") or "").strip()
+    if not _PREVIS_REF.fullmatch(ref):
+        return _result(stage, "FAIL", f"invalid previs_ref {ref!r} in index.csv (expected CAM-nn@vN)")
     cd = board / "previs" / cut
     cd.mkdir(parents=True, exist_ok=True)
     ctx = dict(project=project, board=board, cd=cd, cut=cut, shot_id=shot_id or cut, run=runners.run, now=now,
@@ -228,6 +269,14 @@ def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Calla
                parallax=parallax, adds_background=adds_background, max_credits=max_credits, gap_s=gap_s,
                max_clip_s=max_clip_s, previs_ref=(rows[0].get("previs_ref") or "").strip(),
                header=header)
+    try:
+        with cut_lock(cd):
+            return _run_stages(ctx, stage)
+    except CutBusy:
+        return _result(stage, "BLOCKED", f"another run is using {cut}; wait for it to finish", blocked="lock")
+
+
+def _run_stages(ctx, stage):
     for name in (STAGES if stage == "all" else (stage,)):
         try:
             result = _RUNNERS[name](ctx)

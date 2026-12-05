@@ -220,6 +220,10 @@ def _stage_v2v(ctx):
         "status": res.status, "blocked": res.blocked,
         "error": {k: str(v)[:300] for k, v in (res.result.get("error") or {}).items() if k in ("title", "detail", "type")}}),
         encoding="utf-8")
+    if res.status == "BLOCKED" and res.blocked == "recover_download":
+        return _result("v2v", "BLOCKED", "the generation finished and was billed but the download failed. Recover the clip with "
+                       "`gflow data list videos` (find the newest entry with local_path null) and `gflow download <media_id> --out <cut dir>` "
+                       "(free). Do not resubmit: that would pay twice.", blocked="recover_download")
     if res.status == "BLOCKED":
         return _result("v2v", "BLOCKED", f"gflow blocked: {res.blocked}", blocked=res.blocked)
     if res.status != "ok" or not out_file.exists():

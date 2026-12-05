@@ -1,0 +1,58 @@
+{
+ "C (retest, 30%)": {
+  "detector": "flat (light-blue window, strict orange)",
+  "window_growth_w_pct": 16.7,
+  "window_growth_h_pct": 18.9,
+  "jacket_err_px": 25.6,
+  "jacket_corr": 0.9966,
+  "low_sat_ratio": 0.013
+ },
+ "V1 (30%)": {
+  "detector": "flat (light-blue window, strict orange)",
+  "window_growth_w_pct": 5.6,
+  "window_growth_h_pct": 22.2,
+  "jacket_err_px": 17.2,
+  "jacket_corr": 0.9998,
+  "low_sat_ratio": 0.035
+ },
+ "V2 (30%)": {
+  "detector": "flat (light-blue window, strict orange)",
+  "window_growth_w_pct": 12.7,
+  "window_growth_h_pct": 17.1,
+  "jacket_err_px": 9.6,
+  "jacket_corr": 0.9998,
+  "low_sat_ratio": 0.01
+ },
+ "V3 (30%)": {
+  "detector": "flat (light-blue window, strict orange)",
+  "window_growth_w_pct": 2.3,
+  "window_growth_h_pct": 4.2,
+  "jacket_err_px": 11.0,
+  "jacket_corr": 0.9992,
+  "low_sat_ratio": 0.01
+ },
+ "M (45%)": {
+  "detector": "flat (light-blue window, strict orange)",
+  "window_growth_w_pct": 6.1,
+  "window_growth_h_pct": 7.5,
+  "jacket_err_px": 11.9,
+  "jacket_corr": 0.9994,
+  "low_sat_ratio": 0.013
+ },
+ "B (no size sentence)": {
+  "detector": "flat (light-blue window, strict orange)",
+  "window_growth_w_pct": 7.8,
+  "window_growth_h_pct": 9.3,
+  "jacket_err_px": 16.7,
+  "jacket_corr": 0.9999,
+  "low_sat_ratio": 0.017
+ },
+ "D (3D refs, 30%)": {
+  "detector": "3d (bright low-sat window box height; brown-orange jacket) - lower confidence",
+  "window_growth_w_pct": null,
+  "window_growth_h_pct": 9.0,
+  "jacket_err_px": 26.1,
+  "jacket_corr": 0.9986,
+  "low_sat_ratio": 0.07
+ }
+}

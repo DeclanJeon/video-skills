@@ -77,6 +77,8 @@ def classify(result: dict, stderr: str = "") -> str:
         return "consent"
     if "profile-locked" in text or "profile locked" in text:
         return "profile_locked"
+    if "media-download" in text or "could not be downloaded" in text:
+        return "media_download"        # Flow finished and billed the clip; only the download failed (recoverable, free)
     if "selector drift" in text:
         return "selector_drift"
     return "other"
@@ -98,7 +100,8 @@ def _parse(stdout: str) -> dict:
         return {}
 
 
-_BLOCK = {"waf": "cooldown", "consent": "user_action", "profile_locked": "lock", "credit_cap": "credit_cap"}
+_BLOCK = {"waf": "cooldown", "consent": "user_action", "profile_locked": "lock", "credit_cap": "credit_cap",
+          "media_download": "recover_download"}
 
 
 def submit(cmd: list, *, runner: Runner, sleeper: Callable[[float], None], drift_wait_s: int = 120) -> SubmitResult:

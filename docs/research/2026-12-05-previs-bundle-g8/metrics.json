@@ -47,7 +47,19 @@
       "B": 35,
       "C_retest": 15
     },
-    "caveat": "balance deltas on a shared Flow profile; 108 credits disappeared between the two runs (other sessions). The 35 vs 15 difference is unexplained"
+    "caveat": "balance deltas on a shared Flow profile; 108 credits disappeared between the two runs (other sessions). The 35 vs 15 difference is unexplained",
+    "variance_run": {
+      "clean_per_clip": 15,
+      "clips": [
+        "C11",
+        "C12",
+        "C13",
+        "C15"
+      ],
+      "unusable": "C14 (balance rose 4369 -> 4404, other activity)",
+      "estimated_total": "about 75"
+    }
   },
-  "retest": "metrics_retest_C.json"
+  "retest": "metrics_retest_C.json",
+  "variance_gain_3d": "metrics_variance_gain_3d.json"
 }

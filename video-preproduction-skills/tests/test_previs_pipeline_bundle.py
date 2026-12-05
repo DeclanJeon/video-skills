@@ -260,3 +260,37 @@ def test_declared_parallax_is_still_reported_as_the_reason(project, recorded_jud
     _ready_for_qa(project)
     run(project, "qa", Fake(), legacy_no_refs=True, parallax=True)
     assert json.loads((cd(project) / "camera_qa.json").read_text(encoding="utf-8"))["auto_na_reason"] == "parallax_declared"
+
+
+# ---- real run 2026-12-05: Flow finished and billed the clip but the download failed (media-download / WireFormatError)
+class FakeDownloadFails(Fake):
+    def run(self, cmd):
+        if cmd[:3] == ["gflow", "video", "edit"]:
+            self.calls.append(list(cmd))
+            err = {"type": "https://gflow-cli.dev/errors/media-download", "title": "Generated media could not be downloaded",
+                   "detail": "migrated host: the clip finished but could not be read from its own route (WireFormatError)"}
+            return 0, json.dumps({"status": "fail", "error": err}), ""
+        return super().run(cmd)
+
+
+def test_billed_but_not_downloaded_is_blocked_with_the_recovery_path_and_never_resubmitted(project):
+    fake = FakeDownloadFails()
+    make_bundle(project, fake)
+    r = run(project, "v2v", fake)
+    assert r["status"] == "BLOCKED" and r["blocked"] == "recover_download"
+    assert "gflow download" in r["message"] and "Do not resubmit" in r["message"]
+    assert len([c for c in fake.calls if c[:3] == ["gflow", "video", "edit"]]) == 1          # one submission only
+    rec = json.loads((cd(project) / "v2v_result.json").read_text(encoding="utf-8"))
+    assert rec["blocked"] == "recover_download" and rec["status"] == "BLOCKED"
+
+
+def test_other_failures_stay_plain_failures(project):
+    class Other(Fake):
+        def run(self, cmd):
+            if cmd[:3] == ["gflow", "video", "edit"]:
+                self.calls.append(list(cmd))
+                return 0, json.dumps({"status": "fail", "error": {"type": "https://gflow-cli.dev/errors/ui-selector-drift", "title": "Flow UI selector drift"}}), ""
+            return super().run(cmd)
+    fake = Other()
+    make_bundle(project, fake)
+    assert run(project, "v2v", fake)["status"] == "FAIL"

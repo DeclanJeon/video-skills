@@ -16,7 +16,7 @@ markers = ["native: real installed Craft integration (no installation or private
 typeCheckingMode = "all"
 pythonVersion = "3.14"
 include = ["postproduction"]
-extraPaths = ["../video-production-skills"]
+extraPaths = ["../video-production-skills", "caption-direction/assets", "caption-direction/scripts"]
 exclude = ["**/__pycache__"]
 
 [tool.ruff]

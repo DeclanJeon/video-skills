@@ -13,12 +13,20 @@ import json
 import os
 from pathlib import Path
 import re
-from typing import Any
+from typing import Any, NotRequired, TypedDict
 
 REPORT_NAME = "credit-estimate-v1.json"
 GMF_NAME = "generation-manifest-v1.json"  # keep equal to production.gmf.GMF_NAME (a qa test pins it)
 GATES = ("AP-VID", "AP-IMG", "AP-AUD")
 DEVIATION_NOTICE_RATIO = 0.25
+
+
+class CreditCheckResult(TypedDict):
+    ok: bool
+    reason: NotRequired[str]
+    rul: NotRequired[str]
+    report_sha256: NotRequired[str]
+    disabled: NotRequired[bool]
 
 
 def gate_enabled() -> bool:
@@ -148,7 +156,7 @@ def approve(project: Path | str, statement: str, *, gate: str = "AP-VID", report
     return {"ok": True, "rul": rul_id, "path": rul_path.relative_to(project).as_posix(), "report_sha256": _sha(report_path)}
 
 
-def check(project: Path | str, *, gate: str = "AP-VID", report_name: str = REPORT_NAME) -> dict:
+def check(project: Path | str, *, gate: str = "AP-VID", report_name: str = REPORT_NAME) -> CreditCheckResult:
     """ok=True only with a report for this gate and a user approval bound to the report's current hash."""
     project = Path(project).resolve()
     report_path = project / report_name

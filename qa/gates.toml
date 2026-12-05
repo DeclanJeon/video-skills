@@ -15,6 +15,21 @@ cwd = "video-production-skills"
 cmd = ["python3", "-m", "pytest", "-q", "--no-header", "-p", "no:cacheprovider"]
 covers = ["video-production-skills/tests"]
 
+
+[[gate]]
+name = "basedpyright-prod"
+tier = "quick"
+cwd = "video-production-skills"
+cmd = ["basedpyright", "production"]
+covers = []
+
+[[gate]]
+name = "basedpyright-post"
+tier = "quick"
+cwd = "video-postproduction-skills"
+cmd = ["basedpyright", "postproduction"]
+covers = []
+
 [[gate]]
 name = "root-pytest"
 tier = "quick"

@@ -3,9 +3,10 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
+from pydantic import BaseModel
 
 from postproduction.caption_only import (
-    catalog_reachability, check_caption, plan_caption, render_caption, HERE,
+    CatalogReport, catalog_reachability, check_caption, plan_caption, render_caption, HERE,
 )
 from postproduction.caption_only_models import CaptionOnlyRequest
 from postproduction.cli_support import emit, input_model
@@ -54,16 +55,25 @@ def caption_styles(json_out: Annotated[bool, typer.Option("--json")] = False) ->
     typer.echo(f"자동 선택 도달 {report['auto_counts']['all']}종 — 나머지는 --style/--motion/--template 명시 지정 필요")
 
 
-class _Catalog:
-    """catalog_reachability dict를 emit 규약(모델 JSON)에 맞춰 감싼다."""
+class _Catalog(BaseModel):
+    """catalog_reachability 결과를 emit 규약(모델 JSON)에 맞춰 감싼다."""
 
-    def __init__(self, report: dict) -> None:
-        self.report = {key: (list(value) if isinstance(value, tuple) else value)
-                       for key, value in report.items() if key != "explicit"}
+    profiles: list[str]
+    motions: list[str]
+    templates: list[str]
+    auto_counts: dict[str, int]
+    totals: dict[str, int]
+    unreachable_auto: dict[str, list[str]]
 
-    def model_dump_json(self, *, indent: int = 2) -> str:
-        import json
-        return json.dumps(self.report, ensure_ascii=False, indent=indent)
+    def __init__(self, report: CatalogReport) -> None:
+        super().__init__(
+            profiles=list(report["profiles"]),
+            motions=list(report["motions"]),
+            templates=list(report["templates"]),
+            auto_counts=dict(report["auto_counts"]),
+            totals=dict(report["totals"]),
+            unreachable_auto={name: list(items) for name, items in report["unreachable_auto"].items()},
+        )
 
 
 def register(app: typer.Typer) -> None:

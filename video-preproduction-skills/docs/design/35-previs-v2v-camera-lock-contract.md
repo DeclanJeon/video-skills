@@ -147,6 +147,12 @@
 - 적대적 입력 QA에서 결함 6건을 찾아 수정: D1 `index.csv`·헤더 누락/손상 시 크래시 → `FAIL`, D2 알 수 없는 단계 `KeyError` → `FAIL`, D3 도구 미설치 `FileNotFoundError` → `BLOCKED(missing_tool)`, D4 ffprobe 실패 크래시 → `FAIL`, D5 **시각 검수 증거 위조 가능**(절대경로·`../`·비이미지 허용) → PV07 강화, D6 읽을 수 없는 영상의 QA 크래시 → `FAIL`. 추가로 PV03(외부 영상을 플레이트로 끼워 넣을 수 있음)을 해시 출처 기록으로 강제. 회귀 테스트 `tests/test_previs_v2v_robustness.py`.
 - 알려진 한계(미수정): 컷 ID·샷 ID는 파일 경로에 쓰이므로 신뢰할 수 없는 입력(`../` 포함)을 넣으면 경로 이탈 가능 — 사용자 로컬 CLI 전제이며 외부 입력을 받는 서비스로 노출하지 않는다. 동시에 같은 컷을 두 프로세스로 실행하는 경우의 잠금은 없다.
 
+### 9.5 확장 (2026-12-04): 세로·긴 컷·손 동작·다인물
+- **사이드카 `extras.json` 형식** (`<previs_ref>.extras.json`): `{"mannequins": {subject_id: {"facing_deg": 숫자|"auto", "gait": bool, "period_frames": 24, "pose": {관절: [{"frame","deg"}…]}, "props": [{"hand": "L|R", "kind": "cup|box|ball|phone", "color_rgba": […]}]}}}`. 관절은 `shoulder_L/R·elbow_L/R·hip_L/R·knee_L/R`, `deg`는 X축 회전(음수 = 앞으로 들어 올림), 키 사이는 선형 보간, `pose`는 같은 관절의 `gait`보다 우선한다. 알 수 없는 관절·소품 종류는 렌더 전에 오류로 중단한다(`--python-exit-code 1`). 소품은 팔뚝 끝(손)에 부모로 붙어 팔과 함께 움직이며 대비색·충분한 크기를 쓴다(R5).
+- **화면비:** `index-header.json`의 `aspect`는 프로젝트 단위이고 `gflow video edit`는 `9:16`·`16:9`만 지원한다. 그 밖의 화면비는 제출 전에 `FAIL`. 세로(9:16)는 플레이트 720×1280으로 같은 파이프라인을 쓴다. 화면비가 다른 컷은 프로젝트를 나눈다.
+- **길이:** omni 모델 허용 3–15초. 15초 초과 컷은 `plate` 단계가 `PLT02`와 함께 `split_plan`(`plan_segments`: 같은 길이로 균등 분할, 나머지는 앞 클립에 분배)을 돌려주며, 컷을 나누는 것은 보드(DES-10 경계 인계)에서 한다. 3초 미만은 거절.
+- **안전:** 컷·샷·`previs_ref` ID는 파일 이름이 되므로 `[A-Za-z0-9][A-Za-z0-9._-]*`(경로 구분자 금지)만 허용, 같은 컷은 `.lock`으로 동시 실행을 막는다(`BLOCKED(lock)`).
+
 ## 10. 데이터 계약 (`previs-v2v-manifest.json`, 컷 사이드카)
 
 ```json

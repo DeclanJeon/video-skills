@@ -761,6 +761,78 @@
      "v2v": 0.5762273317186339
     }
    }
+  },
+  {
+   "case": "real_cut_wolf_with_refs",
+   "parallax": false,
+   "expected": "auto_pass",
+   "note": "real production cut (9:16, 3 s push-in) with approved panel + wolf refs; visual PASS",
+   "metrics": {
+    "logscale": {
+     "plate_total": 0.0810740759129835,
+     "v2v_total": 0.08555424534201289,
+     "corr": 0.9971252880462864,
+     "rmse_over_range": 0.024471513684409262
+    },
+    "rot": {
+     "plate_total": 0.0033088462744209073,
+     "v2v_total": 0.01571541260199043,
+     "corr": 0.8239227765398687,
+     "rmse_over_range": 1.3549592531207584
+    },
+    "tx": {
+     "plate_total": -25.747881174756962,
+     "v2v_total": -22.632725052788,
+     "corr": 0.9965834587827195,
+     "rmse_over_range": 0.08041426749380931
+    },
+    "ty": {
+     "plate_total": -11.658619480379352,
+     "v2v_total": -19.811824752318383,
+     "corr": 0.9916431050321988,
+     "rmse_over_range": 0.34942305339876145
+    },
+    "inlier_mean": {
+     "plate": 0.9533076620236571,
+     "v2v": 0.8920836283732206
+    }
+   }
+  },
+  {
+   "case": "real_cut_wolf_no_refs",
+   "parallax": false,
+   "expected": "REVIEW",
+   "note": "same cut without refs; visual REVIEW: a stray partial person at the frame edge in frame 0",
+   "metrics": {
+    "logscale": {
+     "plate_total": 0.0810740759129835,
+     "v2v_total": 0.12924108558508005,
+     "corr": 0.99698635512807,
+     "rmse_over_range": 0.2927018541012307
+    },
+    "rot": {
+     "plate_total": 0.0033088462744209073,
+     "v2v_total": 0.007047765453231383,
+     "corr": 0.9659142217135571,
+     "rmse_over_range": 0.6116832652428533
+    },
+    "tx": {
+     "plate_total": -25.747881174756962,
+     "v2v_total": -37.66251684055306,
+     "corr": 0.9941359665644123,
+     "rmse_over_range": 0.2076859163686735
+    },
+    "ty": {
+     "plate_total": -11.658619480379352,
+     "v2v_total": -23.47491220034579,
+     "corr": 0.9963940612740302,
+     "rmse_over_range": 0.526427386190176
+    },
+    "inlier_mean": {
+     "plate": 0.9533076620236571,
+     "v2v": 0.9156181870982122
+    }
+   }
   }
  ]
 }

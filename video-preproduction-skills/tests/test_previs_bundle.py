@@ -352,3 +352,14 @@ def test_built_bundle_records_the_magnitude(project):
     data = json.loads((project / "04_board/previs" / CUT / "motion-bundle.json").read_text(encoding="utf-8"))
     assert data["motion"]["magnitude_text"] and data["motion"]["magnitude_text"] in (project / "04_board/previs" / CUT / "v2v_prompt.txt").read_text(encoding="utf-8")
     assert bundle.check_bundle(project, CUT) == []
+
+
+def test_joint_pose_keys_count_as_subject_motion_for_gesture_cuts():
+    # extras format added by DES-35 §9.5: "pose": {joint: [{"frame","deg"}...]}
+    still = spec_shot([kf(0, (0, -5, 1.6)), kf(119, (0, -5, 1.6))])
+    raise_arm = {"mannequins": {"CH01": {"facing_deg": 0, "pose": {"shoulder_R": [{"frame": 0, "deg": 0}, {"frame": 60, "deg": 90}]}}}}
+    info = bundle.classify_motion(still, raise_arm, fps=24)
+    assert info["class"] == "M2" and info["moving_subjects"] == ["CH01"]
+    held = {"mannequins": {"CH01": {"facing_deg": 0, "pose": {"shoulder_R": [{"frame": 0, "deg": 40}, {"frame": 60, "deg": 40}]}}}}
+    assert bundle.classify_motion(still, held, fps=24)["class"] == "M0"      # a held pose does not move
+    assert bundle.classify_motion(still, {"mannequins": {"CH01": {"pose": {}}}}, fps=24)["class"] == "M0"

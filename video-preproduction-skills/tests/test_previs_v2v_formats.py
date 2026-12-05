@@ -54,6 +54,7 @@ def _project(tmp_path, aspect, resolution, frames, monkeypatch):
 
 
 def _run(project, stage, fake, **kw):
+    kw.setdefault("legacy_no_refs", True)       # these tests predate the motion bundle (DES-39)
     return pipeline.run_cut(project, CUT, stage=stage, runners=pipeline.Runners(run=fake.run),
                             now=lambda: 0.0, sleeper=lambda s: None, **kw)
 

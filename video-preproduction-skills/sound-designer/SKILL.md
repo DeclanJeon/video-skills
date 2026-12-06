@@ -54,3 +54,5 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 ## 납품
 
 [납품 패킷](../production-director/assets/DLV-template.yaml)으로 입력 핀, 산출물, 점검, 미확인 사항을 감독에게 반환한다. 원장을 직접 쓰지 않는다.
+
+레퍼런스 음악을 쓰는 큐는 프로젝트 루트 `cue-sheet.json`에 3가지 결정적 특징(`tempo_groove`/`instrumentation`/`emotional_arc`) 프로파일과 `sync_point_s`·`perceptual_peak_s`를 기록하고, 레퍼런스 사운드트랙 샘플링은 금지한다(`sampled_reference`). 대사 아래 큐는 덕킹으로 대사를 보존한다. 형식은 `python3 ../../scripts/cue_sheet.py <project>` 린트가 검사한다(W8-1).

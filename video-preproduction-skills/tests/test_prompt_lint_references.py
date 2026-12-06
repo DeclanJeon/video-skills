@@ -167,3 +167,11 @@ def test_labels_must_be_unique_or_the_provider_cannot_tell_references_apart(pack
 
 def test_an_empty_label_is_rejected(packet):
     assert 'L25' in codes(with_label(packet, '   '))
+
+
+def test_reference_statement_language_uses_prompt_language_over_dialogue_language(packet):
+    root, blocks, side = packet
+    side['prompt_language'] = 'en'
+    side['dialogue_language'] = 'ko'
+    blocks['B2'] = '\n'.join(render_reference_statements(side['references'], 'en'))
+    assert 'L25' not in codes(packet)

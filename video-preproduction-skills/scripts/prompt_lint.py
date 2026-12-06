@@ -212,6 +212,20 @@ def prose_findings(blocks: dict, shots: list, shot_text: dict, dialogue: list[st
     ):
         add('L20', 'a visual object explicitly displays text forbidden by B7')
 
+    # DES-45 P1-3: Selective slow-motion vs global slow-motion ban contradiction (L20)
+    b7_text = blocks.get('B7', '')
+    has_global_slomo_ban = bool(re.search(
+        r'\b(?:no|without|avoid)\s+slow[-\s]?motion\b|슬로(?:우)?모션\s*(?:금지|없음)', b7_text, re.I
+    ))
+    has_selective_slomo = bool(re.search(r'\bselective(?:ly)?\b|선택적', b7_text, re.I))
+    requests_slomo = any(
+        s.get('tempo') in ('slow_motion', 'speed_ramp')
+        or any(seg.get('tempo') in ('slow_motion', 'speed_ramp') for seg in s.get('segments', []))
+        for s in shots
+    ) or bool(re.search(r'\bslow[-\s]?motion\b|슬로(?:우)?모션', blocks.get('B5', ''), re.I))
+    if requests_slomo and has_global_slomo_ban and not has_selective_slomo:
+        add('L20', 'B7 bans slow motion globally while B5/shots request slow_motion or speed_ramp; use selective slow motion phrasing')
+
 
 def reaction_order(project: Path, side: dict, line: str, word: str, reaction_at, window) -> str | None:
     """Check a linked reaction against cue bounds and optional pinned word timing."""
@@ -431,11 +445,17 @@ def lint(kind: str, prompt: str, side: dict, project: Path) -> list[dict]:
             add('L9', f'{line}: reaction precedes the resolved stimulus boundary')
         elif verdict == 'unverified':
             add('L9', f'{line}: within-cue reaction lacks unique pinned word timing', 'unverified')
+    prompt_profile = side.get('prompt_profile') or 'full_8block'
+    if prompt_profile not in ('full_8block', 'multishot_compact', 'action_timeline'):
+        add('L12', f'unknown prompt_profile: {prompt_profile!r}')
+    compact_profile = prompt_profile in ('multishot_compact', 'action_timeline')
+
     if not all(re.search(p, blocks.get('B7', ''), re.I) for p in BANS):
         add('L7', 'B7 requires explicit caption, text and watermark exclusions')
     if INTERNAL_ID.search(prompt):
         add('L8', 'an internal ID appears in the final prompt')
-    missing = sorted(VIDEO - {key for key, text in blocks.items() if text})
+    required_blocks = {'B1', 'B3', 'B5', 'B6', 'B7'} if compact_profile else VIDEO
+    missing = sorted(required_blocks - {key for key, text in blocks.items() if text})
     if missing:
         add('L12', f'missing or empty blocks: {", ".join(missing)}')
     if has_bgm_request(blocks, side, expected):
@@ -506,25 +526,75 @@ def lint(kind: str, prompt: str, side: dict, project: Path) -> list[dict]:
         na_ok = isinstance(na, dict) and effective_status(na, ttl) == 'verified' and na.get('value') is True
         if not (ns_ok or na_ok):
             add('L10', 'hybrid sfx_native requires verified native_sfx or native_audio', 'unverified')
+    # DES-45: Optional provider policy pre-checks from verified model_facts (warnings only)
+    ext_face = facts.get('external_face_ref_allowed')
+    if isinstance(ext_face, dict) and effective_status(ext_face, ttl) == 'verified' and ext_face.get('value') is False:
+        has_ext_face_ref = any(
+            isinstance(r, dict)
+            and r.get('role') in ('identity_ref', 'character_sheet')
+            and r.get('attach') not in ('prev_tail', 'prev_tail_video', 'prev_ref')
+            and r.get('platform_native') is not True
+            for r in (side.get('references') or [])
+        )
+        if has_ext_face_ref:
+            add('L10', 'external_face_ref_allowed=false: external photorealistic face reference may be rejected by provider; use platform-native character generation or location_ref + text cast lock', 'warning')
+    combat_pol = facts.get('combat_weapon_policy')
+    if isinstance(combat_pol, dict) and effective_status(combat_pol, ttl) == 'verified' and combat_pol.get('value') == 'strict':
+        if re.search(r'\b(?:arrow|bow|sword|gun|knife|stab|shoot|punch|kick|strike|blood|kill)\b|화살|칼|총|펀치|발차기|타격', blocks.get('B5', ''), re.I):
+            add('L10', 'combat_weapon_policy=strict: combat/weapon cues in B5 may trigger provider safety refusal; route to permissive model or use non-combat choreography', 'warning')
     shot_text = split_blocks(blocks.get('B5', ''), {str(i): f'Shot {i}' for i in range(1, len(shots) + 1)})
-    for i, shot in enumerate(shots, 1):
-        for rule, pin, pattern, key, prefix in (
-            ('L6', side.get('axis_source'), 'CTY', 'axis_by_cut', 'Axis:'),
-            ('L17', shot.get('lighting'), r'LGT-[0-9]{2}', 'light_by_cut', 'Light:'),
-        ):
-            if not pin:
-                add(rule, f'shot {i}: no registered direction source', 'unverified')
-                continue
-            try:
-                canon = canonical_json(project, pin, pattern)
-                expected_direction = canon[key][shot['cut']]
-                if not direction_matches(shot_text.get(str(i), ''), prefix, expected_direction):
-                    add(rule, f'shot {i}: direction line missing, repeated, or differs from {pin}',
-                        'warning' if rule == 'L17' else 'error')
-            except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
-                add(rule, f'shot {i}: {error}', 'unverified')
+    if not compact_profile:
+        for i, shot in enumerate(shots, 1):
+            for rule, pin, pattern, key, prefix in (
+                ('L6', side.get('axis_source'), 'CTY', 'axis_by_cut', 'Axis:'),
+                ('L17', shot.get('lighting'), r'LGT-[0-9]{2}', 'light_by_cut', 'Light:'),
+            ):
+                if not pin:
+                    add(rule, f'shot {i}: no registered direction source', 'unverified')
+                    continue
+                try:
+                    canon = canonical_json(project, pin, pattern)
+                    expected_direction = canon[key][shot['cut']]
+                    if not direction_matches(shot_text.get(str(i), ''), prefix, expected_direction):
+                        add(rule, f'shot {i}: direction line missing, repeated, or differs from {pin}',
+                            'warning' if rule == 'L17' else 'error')
+                except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+                    add(rule, f'shot {i}: {error}', 'unverified')
     prose_findings(blocks, shots, shot_text, expected, add)
+    if compact_profile:
+        # In multishot_compact, per-beat Props/Hands warnings and Beat-mapped prose are optional;
+        # keep blocking safety/timeline/quote rules intact.
+        results[:] = [f for f in results if f['code'] not in ('L11', 'L19')]
     results.extend(lint_references(side, blocks))
+    # DES-45 P1-2: Warn when a single identity_ref/character_sheet slot packs > 2 characters
+    for ref in side.get('references') or []:
+        if not isinstance(ref, dict):
+            continue
+        if ref.get('role') in ('identity_ref', 'character_sheet') or ref.get('attach') == 'character_sheet':
+            chars = ref.get('characters')
+            count = ref.get('cast_count') if isinstance(ref.get('cast_count'), int) else (len(chars) if isinstance(chars, list) else 0)
+            if count > 2:
+                add('L29', f'{ref.get("ref", "?")}: single reference slot binds {count} characters (>2); split into per-character slots to prevent drop/attribute bleed', 'warning')
+    # DES-45 실측 보강 (L30): Warn when one hand holds a prop without stating the opposite hand's state
+    for i, _shot in enumerate(shots, 1):
+        body = shot_text.get(str(i), '')
+        if not body:
+            continue
+        for line in set(expected):
+            for left_q, right_q in (('"', '"'), ('“', '”'), ('「', '」')):
+                body = body.replace(f'{left_q}{line}{right_q}', '')
+        has_left = bool(re.search(r'\bleft\s+hand\b|왼손', body, re.I))
+        has_right = bool(re.search(r'\bright\s+hand\b|오른손', body, re.I))
+        has_other_or_both = bool(re.search(
+            r'\b(?:both|other|free|opposite)\s+hands?\b|양손|두\s*손|다른\s*손|빈손|한\s*손은\s*비',
+            body, re.I,
+        ))
+        has_hold = bool(re.search(
+            r'\b(?:held|holds?|holding|grips?|gripping|carries|carrying|clutches?|clutching|wields?|wielding)\b|쥐고|들고|잡고|쥔\s*채',
+            body, re.I,
+        ))
+        if (has_left ^ has_right) and has_hold and not has_other_or_both:
+            add('L30', f'shot {i}: one hand holds a prop without stating the opposite hand state (e.g. "other hand empty") — risks symmetric prop duplication', 'warning')
     return results
 
 

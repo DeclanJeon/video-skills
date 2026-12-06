@@ -14,13 +14,15 @@ def native(seed):
                    native_asset_id="local-fixture-asset", native_reference_id="local-fixture-ref", ready=True)
 
 
-def write_gmf(root, seed, *, gen="C1", planned=None, approved=None, vpr_sha=None, scope=SCOPE):
+def write_gmf(root, seed, *, gen="C1", planned=None, approved=None, vpr_sha=None, compiled_sha=None, scope=SCOPE):
     clip = seed.batch.clips[0]
     planned = [(clip.assets[0].id, clip.assets[0].sha256)] if planned is None else planned
     approved = sorted({sha for _, sha in planned}) if approved is None else approved
     manifest = dict(
         format="generation-manifest/1", batch_id="B1", scope_revision=scope,
         gens=[dict(gen=gen, vpr_path=clip.prompt.path, vpr_sha256=vpr_sha or clip.prompt.sha256,
+                   compiled_path="VPR-01.compiled.txt" if compiled_sha else None,
+                   compiled_sha256=compiled_sha,
                    map_path="VPR-01.map.json", map_sha256="1" * 64,
                    refplan_path="VPR-01.refplan.json", refplan_sha256="2" * 64, duration_s=clip.duration_s,
                    audio_path="separate", reference_assets=[list(p) for p in planned])],
@@ -104,3 +106,12 @@ def test_explicit_override_unlocks_with_a_warning(seed, capability, authority, t
     monkeypatch.setenv("CP2_GMF_LOCK", "off")
     assert prepare(seed, capability, authority, tmp_path).clip_id == "C1"
     assert "generation manifest lock disabled" in capsys.readouterr().err
+
+
+def test_compiled_prompt_sha_takes_precedence_when_present(seed, capability, authority, tmp_path):
+    clip = seed.batch.clips[0]
+    write_gmf(tmp_path, seed, vpr_sha="f" * 64, compiled_sha=clip.prompt.sha256)
+    assert prepare(seed, capability, authority, tmp_path).clip_id == "C1"
+    write_gmf(tmp_path, seed, compiled_sha="e" * 64)
+    with pytest.raises(ContractError, match="prompt_not_qa4_approved"):
+        prepare(seed, capability, authority, tmp_path)

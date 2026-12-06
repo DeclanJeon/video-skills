@@ -90,6 +90,7 @@ def check_refplan(plan: dict, side: dict, rows: list[dict], *, project: Path | N
     book = Ledger.load(project) if project is not None else None
 
     # RP0 structure and vocabulary
+    slots_seen: dict[tuple[str, int], str] = {}
     for el in elements:
         name = el.get('element') or '?'
         if not isinstance(el.get('design'), str) or not el.get('design'):
@@ -105,6 +106,16 @@ def check_refplan(plan: dict, side: dict, rows: list[dict], *, project: Path | N
                 add('RP0', f'{name}: a reference row needs the asset to upload')
             if el.get('role') not in ROLES + VOICE_ROLES:  # voice roles live in sidecar voice_references, not references[]
                 add('RP0', f'{name}: role {el.get("role")!r} is not in {ROLES + VOICE_ROLES}')
+            if 'slot_index' in el and el['slot_index'] is not None:
+                sidx = el['slot_index']
+                if type(sidx) is not int or sidx < 1:
+                    add('RP0', f'{name}: slot_index must be a positive integer (>= 1)')
+                else:
+                    mod = ROLE_MODALITY.get(el.get('role'), 'images')
+                    if (mod, sidx) in slots_seen:
+                        add('RP0', f'{name}: duplicate slot_index {sidx} for {mod} (already used by {slots_seen[(mod, sidx)]})')
+                    else:
+                        slots_seen[(mod, sidx)] = name
             for field, values in (('imports', imports), ('excludes', excludes)):
                 if not isinstance(values, list) or not values:
                     add('RP0', f'{name}: {field} must be a nonempty list (what to take / what not to copy)')

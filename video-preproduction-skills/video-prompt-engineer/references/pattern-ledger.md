@@ -21,6 +21,7 @@
 | 배치 | REF-ID | 등록일 | 레퍼런스 묶음 | 후보 수 | 신규 | 변형 | 폐기·보류 | 상태 |
 |---|---|---|---|---|---|---|---|---|
 | B-001 | `REF-FRAMEATLAS-01` | 2026-12-03 | FrameAtlas 공개 프롬프트 코퍼스 2,556건 + 기법 159건 | 10 | 0 | 1 | 6 | `observed-in-reference` |
+| B-002 | `REF-MULTISHOT-TIMELINE-01` | 2026-12-07 | 30초 멀티샷 타임라인 레퍼런스 1건 + 15초 실생성 파일럿 1건 | 5 | 5 | 0 | 0 | `observed-in-reference` |
 
 ## 3. 배치 `REF-FRAMEATLAS-01`
 
@@ -108,7 +109,21 @@ A/B 채점표에 아래 3항목을 **사람 판정 전 필수**로 넣는다. �
 - 누락 비용: 이 배치에서 SB1 누락이 **결론을 반대로 뒤집었다**. 재발 시 같은 비용.
 - 귀속: `DES-14`(비언어)·`film-editor`(끝 프레임)·`DES-09 §6`.
 
-## 4. 새 배치를 등록하는 방법
+## 4. 배치 `REF-MULTISHOT-TIMELINE-01`
+
+### 4.1 판정 (내용 0 · 구조 패턴만)
+
+| 후보 | 패턴(내용 없음) | 근거 | 판정 | 귀속 위치 | 상태 |
+|---|---|---|---|---|---|
+| PP-31 | `MM:SS–MM:SS \| BEAT_TITLE` 대문자 비트 앵커 타임라인 + 하단 네거티브 배치 | 30초 레퍼런스 분해 + 15초 파일럿 실측(n=1, `Seedance 2.0 Mini`): 다중 컷 리듬·랜드마크·소품 안착 재현 | 신규 | `DES-45`, `cp2/prompt_compile.py` (`action_timeline`) | `observed-in-reference` |
+| PP-32 | 1-based `slot_index` 고정 + 프로바이더별 슬롯 토큰(`@imageN`/`[Image N]`/`<<<image_N>>>`)과 `imports`/`excludes` 직렬화 | 업로드 순서와 프롬프트 참조 번호 불일치 및 속성 혼입 방지 | 신규 | `DES-45`, `cp2/prompt_dialects.py`, `refplan_check.py` | `observed-in-reference` |
+| PP-33 | 샷/구간 `tempo`(`slow_motion`/`speed_ramp`)와 `B7` 전역 슬로우모션 금지 간의 모순 차단 | 선택적 슬로우모션 연출 시 전역 네거티브와의 자기모순 제거 | 신규 | `DES-45`, `prompt_lint.py` (`L20`) | `observed-in-reference` |
+| SUP-21 | 단일 인물 참조 슬롯에 3인 이상 결속 시 과밀 경고 | 단일 시트에 다수 인물을 묶었을 때 인원 소실·의상 속성 혼입 실측 | 신규 | `DES-07 §6`, `prompt_lint.py` (`L29`) | `observed-in-reference` |
+| SUP-22 | 한 손 소품 지시 시 반대쪽 손 상태(빈손 등) 명시 요구 | 15초 실생성 파일럿에서 반대손 미명시 시 한 손 소품이 양손에 2개로 대칭 복제되는 결함 실측 | 신규 | `DES-07 §6`, `prompt_lint.py` (`L30`) | `observed-in-reference` |
+
+- 상태 유지 근거: `n=1` 파일럿 검증 완료. 다른 장르 합성 장면 및 2종 이상 모델 재현 후 `validated`로 승격한다(`DES-09 §6`).
+
+## 5. 새 배치를 등록하는 방법
 
 1. DES-09 §4 1~3단계로 원문 보관(저장소 밖) → 내용 제거 골격 → 패턴 추출.
 2. §2 원장 표에 배치 1행 추가.

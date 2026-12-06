@@ -202,4 +202,5 @@ def lint_references(side: dict, blocks: dict) -> list[dict]:
 
 
 def _lang(side: dict) -> str:
-    return 'en' if str(side.get('dialogue_language', 'ko')).lower().startswith('en') else 'ko'
+    lang = side.get('prompt_language') or side.get('dialogue_language') or 'ko'
+    return 'en' if str(lang).lower().startswith('en') else 'ko'

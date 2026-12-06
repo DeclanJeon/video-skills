@@ -89,6 +89,16 @@ ta—tb초: …
 
 - 근거: [패턴 원장](../../video-prompt-engineer/references/pattern-ledger.md) §3.5–§3.8(`observed-in-reference`, n=1/형식). 화면 판정은 사람이 한다(§6).
 
+### 2.3 멀티샷 컴파일 프로필 (`prompt_profile: multishot_compact`, DES-43)
+
+감사·린트용 정본(`VPR-nn.md`, 8블록)과 모델 제출문(`<VPR-nn>.compiled.txt`)을 분리할 수 있다. 사이드카에 `"prompt_profile": "multishot_compact"`를 지정하면:
+1. `prompt_lint.py`는 `L1`(타임라인)·`L2`(대사 원문)·`L7`(자막/글자/워터마크 금지)·`L8`(내부 ID 금지)·`L10`(모델 한도)·`L15`·`L21`(비배경음악 금지)·`L25`/`L28`(참조 계약)을 그대로 강제하되, 장황한 `Axis:`/`Light:`/`Props:` 접두사 검사는 면제한다.
+2. `cp2/prompt_compile.py`가 `[B1]`..`[B8]` 마커와 `L25` 메타 문장(`_lang()`은 `prompt_language` 기준)을 제거한 **150~250단어 멀티샷 연출 프롬프트**로 결정론적 컴파일을 수행하고, `generation_manifest.py freeze`가 `compiled_path`와 `compiled_sha256`을 함께 동결한다.
+
+- **15초 이하 멀티샷 원테이크(`r2v`) 우선 (§4)**: 총 길이 ≤ 15초인 다중 샷(2~5샷) 스토리·코미디에서 `mode_reference_caps.r2v.images >= 캐릭터 수`인 모델(`omni-1.2-flash` 등)이 가용하면 8초 `i2v` 4분할 대신 **단일 `r2v` 1 GEN 원테이크**를 우선 선택한다.
+- **단일 GEN 멀티샷 Voice-Lock 예외 (§9)**: 재등장 화자 판정은 컷 수가 아니라 **서로 다른 GEN 수 `>= 2`** 기준이다. 단일 GEN 원테이크 안의 다중 샷에서는 `native` 오디오와 `P5B_VOICE` 면제가 허용된다.
+- **액션 타임라인·방언 컴파일 ([DES-45](45-action-prompt-compilation-and-slot-dialects.md))**: 액션 시퀀스(`action_timeline`)에서는 `refplan.json`의 `slot_index`(1-based)와 사이드카 `provider_dialect`(`seedance`/`flow_r2v`/`kling`/`generic`)를 통해 `@imageN` 슬롯 매핑과 `MM:SS–MM:SS | BEAT_TITLE` 구조를 컴파일하며, 단일 슬롯 3인 이상 과밀 경고(`L29`) 및 선택적 슬로우모션(`tempo`)과 `B7` 전역 금지 모순(`L20`)을 함께 검사한다.
+
 ## 3. 타임라인 블록 규칙
 
 1. **구간 연속.** 한 VPR 안의 샷 구간은 0부터 GEN 길이까지 빈틈·겹침 없이 이어진다. 샷 내부 하위 구간도 샷을 빈틈 없이 덮는다. 시간은 소수 1자리.
@@ -117,7 +127,8 @@ ta—tb초: …
 14. **강도 곡선 (SUP-13, PP-22).** 연기 레이어의 `intensity`(1–5)를 하위 구간마다 둔다. 프롬프트에는 숫자 대신 강도에 맞는 서술로 옮긴다. 같은 샷의 인접 구간 강도가 모두 같으면 경고.
 15. **비언어·지위·프록세믹스 비트 및 AI 약점 우회 (DES-14).** 대사 없는 감정·관계 구간에서는 B4에 거리 변화(접근/후퇴/완충물)를, B5 하위 구간에 물리적 과제(저항 포함), 지위 이동(앉음↔섬, 시선 유지↔회피), 청자 듣는 행동(끄덕임·호흡)을 명시하고, B7에 비언어 실패 금지(`억지 미소·카메라 응시·감정 과장 금지`)를 포함한다. AI 생성의 구조적 약점은 설계로 우회한다: 손은 프레임 밖 또는 사물 접촉 상태, 미세표정은 몽타주·조명·소리 배분, 인물 수 1~2명 고정(`extra people` 금지), 시선 교차는 짧은 비트+컷 분절.
 16. **양손 물리 법칙·무발화·무음 4중 선언 (OpenDirector L52/L56).**
-    - **양손 물리 법칙**: 한 손이 소품/폰을 들고 있으면 다른 한 손만 한 번에 한 동작을 수행한다(세 번째 손이 필요한 동작 및 첫 프레임 미존재 소품 출현 금지).
+    - **양손 물리 법칙 및 대칭 복제 방지 (`L30`)**: 한 손이 소품/폰을 들고 있으면 다른 한 손만 한 번에 한 동작을 수행하며, 한 손에 소품을 쥐고 있다고 적을 때는 **반대쪽 손의 상태(`right hand empty`·`빈손` 등)를 반드시 함께 명시**한다(미명시 시 빈손에 같은 소품이 대칭 복제되는 결함 발생, `L30`).
+    - **와이드/풀백 엔딩 컷 잔존 요소 재명시**: 앞선 샷에서 쓰러진 인물이나 바닥·테이블에 놓인 핵심 소품이 있는 경우, `B4` 전역 공간 서술에만 의존하지 말고 **마지막 와이드/풀백 샷의 `Action:`/`Props:` 안에 남아 있어야 할 모든 인물·소품의 위치를 1줄 재명시**한다.
     - **무발화 구간(`Nobody speaks`)**: 대사 사이사이에 짧은 무발화 구간을 명시해 `0.5s` 멈춤(hold)·호흡·듣기 행동이 뭉개지지 않게 보호한다.
     - **화면 밖 화자 억제 (`onscreen: false` / `NAR`)**: 한국어 정본 `"화면 안 인물은 입을 다물고 말하지 않는다. 목소리는 화면 <방향/오프스크린>에서만 들린다"` / 영어 정본 `"On-screen characters keep their mouths closed and do not speak; off-screen voice only from <direction>"`.
     - **무음 4중 `SILENT` 선언**: 사이드카에 명시적으로 `cut_audio_path == "silent"`(또는 `shot.silent_cut: true`)가 지정된 무음 인서트/B-roll 컷은 B1(포맷), B3(캐스트), B5(모든 구간), B7(네거티브)에 4중 무음 선언(한국어/영어 정본 쌍: `"SILENT"` / `"Nobody speaks, no dialogue, no voice, no background music"`, SFX/AMB만 필요한 무발화 컷은 `"Nobody speaks, no dialogue, no voice, no background music; <SFX/AMB> only"`)을 명시해 입 벙긋거림과 환각 음성을 차단한다.
@@ -176,6 +187,8 @@ ta—tb초: …
 | L26 | 같은 참조가 `audio: strip`으로 붙었는데 `voice_references`의 음성 근거로도 쓰임(오디오를 뺀 참조로 목소리를 따라가라는 모순) | ● |
 | L27 | `mode: video_extend`인데 `loop_ban: true`가 없거나 `prev_tail_video` 참조의 `window.from_tail_s < 3.0` | ● |
 | L28 | 참조 `role`·`imports`·`excludes`·`attach`·`audio`가 통제 어휘 밖의 문자열(자유 텍스트 재유입) | ● |
+| L29 | 단일 `identity_ref`/`character_sheet` 참조 슬롯에 3인 이상 결속(`cast_count > 2` 또는 `characters` > 2) — 인원 소실·속성 혼입 위험 ([DES-45](45-action-prompt-compilation-and-slot-dialects.md)) | ○ (경고) |
+| L30 | `B5`에서 한 손(왼손/오른손)으로 소품을 들고 있다고 적으면서 반대쪽 손 상태(빈손·다른 손·양손 등)를 누락 — 양손 대칭 소품 복제 위험 ([DES-45](45-action-prompt-compilation-and-slot-dialects.md)) | ○ (경고) |
 
 ### 참조 역할 계약 (L25–L28)
 

@@ -25,6 +25,8 @@
 
 **체이닝 기본값.** 접합 관계가 `continuous_action`, `angle_change`, `reaction`, `spatial_move`(같은 장소·같은 서사 시간에서 이어지는 컷)이면 후행 클립은 선행 클립의 **채택 테이크를 상태 참조로 가진다**: 끝 프레임을 `first_frame`으로 쓰거나(`start_source=prev_tail`), 끝 구간을 상태 참조로 첨부한다(`prev_ref`). 보드 패널로 시작(`panel`)하려면 사유(`JoinPlan.exception`)를 기록해야 하며, 사유와 참조가 모두 없으면 `validate_batch`가 `ContractError("join")`로 차단한다. 효과: 후행 클립은 선행 클립이 채택된 뒤에만 `ready`가 되어 같은 장면은 순차, 서로 다른 장면은 병렬로 생성된다.
 
+**2-GEN `LOC + prev_tail` 2슬롯 체이닝 레시피 (외부 인물 업로드 제한 모델용).** `model_facts.external_face_ref_allowed=false`인 공급자에서 외부 실사 인물 참조가 차단되더라도, 직전 채택 클립이 생성한 와이드/중경 끝 프레임(`prev_tail`, `@image2`)은 환경 플레이트(`LOC`, `@image1`)와 함께 업로드 검수를 통과하며 의상·조명·배치·쓰러진 인물 위치를 안정적으로 승계한다. 단, 이는 **프리 단계에서 `refplan`으로 승인된 체이닝 설계**에만 쓰며, 안전 필터 거절 후 임의로 패널을 빼고 `REF-LOC`만으로 우회하는 7번 금지 규칙과는 구분한다.
+
 비체이닝 관계(`time_elision`, `cross_cut`, `flashback`, `intentional_discontinuity`)와 새 장소·시간 점프는 이전 끝 프레임을 강제하지 않는다. 새 앵글의 구도는 현재 보드, 선행 영상은 관련 상태를 전달한다. first/last frame 입력도 중간 운동이나 정확한 3D 궤적을 보장하지 않으므로 접합 리뷰가 필요하다.
 
 **접합 관계 라벨.** 새 배치는 8종(`continuous_action`, `angle_change`, `reaction`, `spatial_move`, `time_elision`, `cross_cut`, `flashback`, `intentional_discontinuity`)만 쓴다. 이전 프로젝트의 `continuous_scene_cut`, `continuous_subclip`, `hard_cut_scene_transition`은 생산 이력이 있는 배치의 읽기 호환용으로만 허용한다.

@@ -33,6 +33,8 @@ class GmfGen(Frozen):
     duration_s: float
     audio_path: AudioPath
     reference_assets: tuple[tuple[str, Digest], ...] = ()
+    compiled_path: str | None = None
+    compiled_sha256: Digest | None = None
 
 
 class Gmf(Frozen):
@@ -88,7 +90,8 @@ def enforce_prepare(state: State, clip: Clip, bindings: tuple[Binding, ...], roo
     gen = next((g for g in gmf.gens if g.gen == clip.id), None)
     if gen is None:
         raise ContractError("undesigned_generation", f"{clip.id} is not a GEN in the generation manifest")
-    if clip.prompt.sha256 != gen.vpr_sha256:
+    expected_prompt_sha = gen.compiled_sha256 or gen.vpr_sha256
+    if clip.prompt.sha256 != expected_prompt_sha:
         raise ContractError("prompt_not_qa4_approved", f"{clip.id}: prompt bytes differ from the QA4-approved VPR")
     planned = set(gen.reference_assets)
     approved = set(gmf.approved_asset_sha256)

@@ -1,0 +1,44 @@
+card_id: GDC-subgenre.faith_bible_shorts
+facet:
+  axis: subgenre
+  value: faith_bible_shorts
+version: 1
+status: active
+summary: 성경 · 신앙 그림동화 쇼츠
+emphasis:
+- story-writer
+- production-designer
+- sound-designer
+- caption-direction
+directives:
+- id: GDC-subgenre.faith_bible_shorts.D01
+  dept: story-writer
+  phase: P1
+  key: story.historical_fact_guard
+  strength: must
+  rule: 성경 본문과 장·절 근거를 확인하고 신학적 왜곡·자극적 공포 과장을 배제하며, 한국 그림책 비네트형 또는 글로벌 질문-해설형 구조를 따른다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (성경 · 신앙 그림동화 쇼츠)
+  cliche_risk: low
+  basis: production_necessity
+- id: GDC-subgenre.faith_bible_shorts.D02
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 고대 근동의 따뜻한 자연 채광·유화/수채/수묵 일러스트 톤을 유지하고 현대적 네온이나 유치한 마법 이펙트를 배제한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (성경 · 신앙 그림동화 쇼츠)
+  cliche_risk: low
+- id: GDC-subgenre.faith_bible_shorts.D03
+  dept: caption-direction
+  phase: P7
+  key: caption.post_composite
+  strength: should
+  rule: 성경 장·절 출처 표기와 1줄 읽기 편한 자막을 포스트에서 정본 합성한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (성경 · 신앙 그림동화 쇼츠)
+  cliche_risk: low

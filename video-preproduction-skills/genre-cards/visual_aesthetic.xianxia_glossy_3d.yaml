@@ -1,0 +1,56 @@
+card_id: GDC-visual_aesthetic.xianxia_glossy_3d
+facet:
+  axis: visual_aesthetic
+  value: xianxia_glossy_3d
+version: 1
+status: active
+summary: 3D 선협 · 하이엔드 게임 CGI (ST-21)
+emphasis:
+- vfx-supervisor
+- lighting-director
+- costume-designer
+directives:
+- id: GDC-visual_aesthetic.xianxia_glossy_3d.D01
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 볼류메트릭 신광·운해·옥빛·금빛 팔레트와 초고해상도 비단·갑옷·금속 광택을 고정한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (3D 선협 · 하이엔드 게임 CGI (ST-21))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.xianxia_glossy_3d.D02
+  dept: lighting-director
+  phase: P2
+  key: visual.texture
+  strength: should
+  rule: 머리카락·의복 자락의 유려한 물리 흐름과 정밀한 장신구·법술 입자 디테일을 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (3D 선협 · 하이엔드 게임 CGI (ST-21))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.xianxia_glossy_3d.D03
+  dept: video-prompt-engineer
+  phase: P5
+  key: visual.framerate
+  strength: should
+  rule: 가상 카메라 플라이스루와 슬로우모션 파편 오빗으로 스펙터클 샷의 공간감을 극대화한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (3D 선협 · 하이엔드 게임 CGI (ST-21))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.xianxia_glossy_3d.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - 신체 클리핑 오류
+  - 저해상도 텍스처
+  rule: 천/검이 신체를 뚫는 클리핑 오류, 저해상도 텍스처 뭉개짐을 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 화풍 가드 (3D 선협 · 하이엔드 게임 CGI (ST-21))
+  cliche_risk: high

@@ -1,0 +1,44 @@
+card_id: GDC-subgenre.animal_soap_drama
+facet:
+  axis: subgenre
+  value: animal_soap_drama
+version: 1
+status: active
+summary: AI 동물 막장 · 의인화 드라마
+emphasis:
+- character-designer
+- performance-director
+- film-editor
+- sound-designer
+directives:
+- id: GDC-subgenre.animal_soap_drama.D01
+  dept: character-designer
+  phase: P2
+  key: anim.model_sheet
+  strength: must
+  rule: '주인공 동물(예: 치즈냥이)의 털 무늬·색상·체형·의상 아이덴티티를 기준 시트로 고정해 전 컷 변형을 차단한다.'
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (AI 동물 막장 · 의인화 드라마)
+  cliche_risk: low
+  basis: production_necessity
+- id: GDC-subgenre.animal_soap_drama.D02
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 무시·빈곤(0~10초) → 고된 노동/성공(10~35초) → 부자 역전 복수(35~60초)의 직관적 비주얼 막장 아크를 대사 없이도 이해되게 짠다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (AI 동물 막장 · 의인화 드라마)
+  cliche_risk: low
+- id: GDC-subgenre.animal_soap_drama.D03
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: 언어 장벽 없는 글로벌 확산을 위해 대사 대신 동물 울음·표정 폴리와 극적 바이올린/밈 BGM을 우선한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (AI 동물 막장 · 의인화 드라마)
+  cliche_risk: low

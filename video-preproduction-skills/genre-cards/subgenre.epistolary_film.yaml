@@ -1,0 +1,42 @@
+card_id: GDC-subgenre.epistolary_film
+facet:
+  axis: subgenre
+  value: epistolary_film
+version: 1
+status: active
+summary: 서간체 · 일기체 · 음성기록 필름
+emphasis:
+- story-writer
+- sound-designer
+- lighting-director
+directives:
+- id: GDC-subgenre.epistolary_film.D01
+  dept: story-writer
+  phase: P1
+  key: structure.act_structure
+  strength: should
+  rule: 날짜·기록 번호('Day 1'→'Day 14'→'마지막 기록')를 서사 닻으로 삼아 화자의 내면 변화와 파편화된 진실을 조립한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (서간체 · 일기체 · 음성기록 필름)
+  cliche_risk: low
+- id: GDC-subgenre.epistolary_film.D02
+  dept: lighting-director
+  phase: P2
+  key: color.temp
+  strength: should
+  rule: 기록 날짜가 진행될수록 색온도·채도·조명이 점진적으로 변하는 서사 컬러 아크를 설계한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (서간체 · 일기체 · 음성기록 필름)
+  cliche_risk: low
+- id: GDC-subgenre.epistolary_film.D03
+  dept: sound-designer
+  phase: P3
+  key: sound.diegetic_foley
+  strength: should
+  rule: 고정 1인 보이스오버(Voice-Lock)에 종이 넘김·테이프 클릭·환경음을 얹어 기록 매체의 물성을 강조한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (서간체 · 일기체 · 음성기록 필름)
+  cliche_risk: low

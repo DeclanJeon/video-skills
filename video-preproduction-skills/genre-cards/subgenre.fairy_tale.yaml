@@ -1,0 +1,34 @@
+card_id: GDC-subgenre.fairy_tale
+facet:
+  axis: subgenre
+  value: fairy_tale
+version: 1
+status: active
+summary: 신화 · 전래 · 동화 스토리텔링 — 상징 오브제·교훈 아크·화풍 일관성
+emphasis:
+- production-designer
+- story-writer
+- sound-designer
+- film-editor
+directives:
+- id: GDC-subgenre.fairy_tale.D01
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 신화·전래·동화 서사는 상징 오브제(날개·거울·씨앗 등)를 초반 3초에 제시하고 욕망·금기 위반·결과의 단일 감정 아크로 완결한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx C02 그림동화·신화·옛이야기
+  cliche_risk: low
+- id: GDC-subgenre.fairy_tale.D02
+  dept: production-designer
+  phase: P2
+  key: prompt.style_lock
+  strength: must
+  basis: production_necessity
+  rule: 동화·신화 컷 전환 시 선택한 회화/공예 화풍(`LOOK-01`)과 시대 도상을 전 컷 일관 유지하고 현대적 실사 소품 혼입을 차단한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx C02 화풍 일관성 가드
+  cliche_risk: low

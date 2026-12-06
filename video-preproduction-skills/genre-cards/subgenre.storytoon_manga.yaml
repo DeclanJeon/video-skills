@@ -1,0 +1,44 @@
+card_id: GDC-subgenre.storytoon_manga
+facet:
+  axis: subgenre
+  value: storytoon_manga
+version: 1
+status: active
+summary: 한국형 썰툰 · 일본 망가도가
+emphasis:
+- character-designer
+- storyboard-artist
+- story-writer
+- film-editor
+directives:
+- id: GDC-subgenre.storytoon_manga.D01
+  dept: character-designer
+  phase: P2
+  key: anim.model_sheet
+  strength: must
+  rule: 재사용 가능한 주인공·조연 다표정(황당·분노·충격·웃음) 일러스트 시트를 고정해 빠른 제작과 화풍 통일을 보장한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (한국형 썰툰 · 일본 망가도가)
+  cliche_risk: low
+  basis: production_necessity
+- id: GDC-subgenre.storytoon_manga.D02
+  dept: story-writer
+  phase: P1
+  key: hook.first_second
+  strength: should
+  rule: 0~3초에 충격 대사나 공감 썰 오프닝을 던지고 1.5~3.0초 간격의 빠른 표정 교체·개그/참교육 전개를 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (한국형 썰툰 · 일본 망가도가)
+  cliche_risk: low
+- id: GDC-subgenre.storytoon_manga.D03
+  dept: film-editor
+  phase: P3
+  key: edit.cut_rhythm
+  strength: should
+  rule: 펀치라인·분노 폭발 순간에 급줌·화면 흔들림·집중선·흑백 처리로 만화적 타격감을 강조한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (한국형 썰툰 · 일본 망가도가)
+  cliche_risk: low

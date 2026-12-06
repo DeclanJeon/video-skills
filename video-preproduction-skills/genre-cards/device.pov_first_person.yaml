@@ -1,0 +1,31 @@
+card_id: GDC-device.pov_first_person
+facet:
+  axis: device
+  value: pov_first_person
+version: 1
+status: active
+summary: 1인칭 POV 몰입 (DM-04)
+emphasis:
+- cinematographer
+- sound-designer
+directives:
+- id: GDC-device.pov_first_person.D01
+  dept: cinematographer
+  phase: P3
+  key: camera.pov_hands
+  strength: should
+  rule: 카메라를 주인공 눈·가슴 높이에 고정하고 손·도구·시선 가장자리로 현장감을 전달하며 3인칭 객관 샷 혼입을 최소화한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (1인칭 POV 몰입 (DM-04))
+  cliche_risk: low
+- id: GDC-device.pov_first_person.D02
+  dept: sound-designer
+  phase: P3
+  key: sound.diegetic_foley
+  strength: should
+  rule: 화자 근접 호흡·발소리·도구 조작음을 1인칭 거리감으로 믹싱해 관객이 직접 체험하는 현장감을 만든다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (1인칭 POV 몰입 (DM-04))
+  cliche_risk: low

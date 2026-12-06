@@ -1,0 +1,44 @@
+card_id: GDC-subgenre.folklore_storybook
+facet:
+  axis: subgenre
+  value: folklore_storybook
+version: 1
+status: active
+summary: 세계 신화 · 민화 · 서양 동화 그림동화
+emphasis:
+- production-designer
+- costume-designer
+- story-writer
+- sound-designer
+directives:
+- id: GDC-subgenre.folklore_storybook.D01
+  dept: story-writer
+  phase: P1
+  key: story.reveal_timing
+  strength: should
+  rule: 전래·신화 원전의 상징 오브제를 초반에 제시하고 80~90% 지점의 교훈·정체 공개로 완결하며, 출처별 이본은 추정 어미로 처리한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (세계 신화 · 민화 · 서양 동화 그림동화)
+  cliche_risk: low
+- id: GDC-subgenre.folklore_storybook.D02
+  dept: production-designer
+  phase: P2
+  key: design.world_rule
+  strength: must
+  rule: 선택한 문화권(한국 민화/우키요에/그리스 신화/중세 유럽)의 건축·복식·도상 고증을 통일하고 타 문화권 소품 혼입을 차단한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (세계 신화 · 민화 · 서양 동화 그림동화)
+  cliche_risk: low
+  basis: production_necessity
+- id: GDC-subgenre.folklore_storybook.D03
+  dept: sound-designer
+  phase: P3
+  key: sound.silence
+  strength: should
+  rule: 5.0~6.2음절/초 완속 구연 호흡과 전환 직전 0.3초 의도적 정적 4~6회, 문화권 전통 악기 스코어를 적용한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (세계 신화 · 민화 · 서양 동화 그림동화)
+  cliche_risk: low

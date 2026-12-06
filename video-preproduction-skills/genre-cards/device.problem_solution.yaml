@@ -1,0 +1,31 @@
+card_id: GDC-device.problem_solution
+facet:
+  axis: device
+  value: problem_solution
+version: 1
+status: active
+summary: 문제 → 해결 구조 (DM-11)
+emphasis:
+- story-writer
+- film-editor
+directives:
+- id: GDC-device.problem_solution.D01
+  dept: story-writer
+  phase: P1
+  key: structure.act_structure
+  strength: should
+  rule: 0~3초 시청자 페인포인트 직격 → 흔한 오해/실패 원인 1줄 반박 → 즉시 적용 가능한 핵심 해결책 3단계로 완결한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (문제 → 해결 구조 (DM-11))
+  cliche_risk: low
+- id: GDC-device.problem_solution.D02
+  dept: film-editor
+  phase: P3
+  key: edit.chaptering
+  strength: should
+  rule: 문제·원인·해결 전환마다 명확한 시각 구분(배지·색 전환·체크마크)을 넣어 저장·공유 가치를 높인다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (문제 → 해결 구조 (DM-11))
+  cliche_risk: low

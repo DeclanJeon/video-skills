@@ -1,0 +1,31 @@
+card_id: GDC-device.silence_drop
+facet:
+  axis: device
+  value: silence_drop
+version: 1
+status: active
+summary: 의도적 정적 · 오디오 진공 (DM-19)
+emphasis:
+- sound-designer
+- film-editor
+directives:
+- id: GDC-device.silence_drop.D01
+  dept: sound-designer
+  phase: P3
+  key: sound.silence
+  strength: should
+  rule: 핵심 전환·반전·공포 정점 직전에 0.28~0.50초간 BGM과 음성을 완전히 끊어 청각 집중도를 강제 리셋한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (의도적 정적 · 오디오 진공 (DM-19))
+  cliche_risk: low
+- id: GDC-device.silence_drop.D02
+  dept: film-editor
+  phase: P3
+  key: edit.cut_rhythm
+  strength: should
+  rule: 정적 구간에 시각적 클로즈업 또는 정지 프레임을 매칭해 과속 나열의 피로를 해소한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (의도적 정적 · 오디오 진공 (DM-19))
+  cliche_risk: low

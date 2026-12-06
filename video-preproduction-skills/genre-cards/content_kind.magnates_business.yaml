@@ -1,0 +1,44 @@
+card_id: GDC-content_kind.magnates_business
+facet:
+  axis: content_kind
+  value: magnates_business
+version: 1
+status: active
+summary: 기업 · 비즈니스 스릴러 다큐 (MagnatesMedia형)
+emphasis:
+- story-writer
+- lighting-director
+- sound-designer
+- film-editor
+directives:
+- id: GDC-content_kind.magnates_business.D01
+  dept: story-writer
+  phase: P1
+  key: structure.act_structure
+  strength: should
+  rule: 파산·체포 클라이맥스 콜드오픈 후 '어떻게 여기까지 왔나' 되감기로 야망→팽창→몰락 3막 비즈니스 스릴러를 전개한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (기업 · 비즈니스 스릴러 다큐 (MagnatesMedia형))
+  cliche_risk: low
+- id: GDC-content_kind.magnates_business.D02
+  dept: story-writer
+  phase: P1
+  key: fact.disclaimer
+  strength: must
+  rule: 실존 인물·기업을 다룰 때 공시·언론 근거를 검증하고 미확정 혐의는 추정/보도 인용 어미로 명예훼손 리스크를 차단한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (기업 · 비즈니스 스릴러 다큐 (MagnatesMedia형))
+  cliche_risk: low
+  basis: production_necessity
+- id: GDC-content_kind.magnates_business.D03
+  dept: sound-designer
+  phase: P3
+  key: sound.sting
+  strength: should
+  rule: 베이스 라이저·시계 초침·스릴러 신스/오케스트라와 3D 주가/문서 플라이스루로 영화적 긴장감을 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (기업 · 비즈니스 스릴러 다큐 (MagnatesMedia형))
+  cliche_risk: low

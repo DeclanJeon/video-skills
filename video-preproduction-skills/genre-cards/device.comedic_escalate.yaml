@@ -1,0 +1,31 @@
+card_id: GDC-device.comedic_escalate
+facet:
+  axis: device
+  value: comedic_escalate
+version: 1
+status: active
+summary: 3단 코믹 에스컬레이션 (DM-18)
+emphasis:
+- story-writer
+- performance-director
+directives:
+- id: GDC-device.comedic_escalate.D01
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 1단계(정상 공감) → 2단계(이상 징후) → 3단계(완전 과장·파국) 3박자 고조 후 허탈한 펀치라인으로 마무리한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (3단 코믹 에스컬레이션 (DM-18))
+  cliche_risk: low
+- id: GDC-device.comedic_escalate.D02
+  dept: performance-director
+  phase: P3
+  key: performance.reaction_hold
+  strength: should
+  rule: 펀치라인 직후 0.3~0.5초 어색한 무표정 리액션 홀드를 배치해 웃음 타점을 살린다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (3단 코믹 에스컬레이션 (DM-18))
+  cliche_risk: low

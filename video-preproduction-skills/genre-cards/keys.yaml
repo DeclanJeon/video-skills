@@ -2,14 +2,17 @@ _note: 지시 key 통제 어휘. 같은 key = 같은 결정 대상(충돌 해소
 areas:
 - ad
 - anim
+- audio
 - camera
 - caption
 - color
 - comic
 - design
 - edit
+- fact
 - hook
 - light
+- loop
 - performance
 - platform
 - prompt
@@ -17,7 +20,9 @@ areas:
 - story
 - structure
 - thumbnail
+- ui
 - vfx
+- visual
 keys:
 - ad.ai_avoidance
 - ad.blueprint
@@ -82,3 +87,10 @@ keys:
 - structure.subplot
 - thumbnail.archetype
 - vfx.fx_use
+- visual.texture
+- visual.framerate
+- audio.lra_target
+- caption.post_composite
+- loop.seamless
+- fact.disclaimer
+- ui.diegetic_frame

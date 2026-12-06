@@ -1,0 +1,57 @@
+card_id: GDC-visual_aesthetic.claymation_tactile
+facet:
+  axis: visual_aesthetic
+  value: claymation_tactile
+version: 1
+status: active
+summary: 클레이메이션 · 점토 스톱모션 (ST-12)
+emphasis:
+- production-designer
+- lighting-director
+- video-prompt-engineer
+directives:
+- id: GDC-visual_aesthetic.claymation_tactile.D01
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 매트하고 따뜻한 플라스티신 점토 색감과 미니어처 세트 실물 스튜디오 조명을 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (클레이메이션 · 점토 스톱모션 (ST-12))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.claymation_tactile.D02
+  dept: lighting-director
+  phase: P2
+  key: visual.texture
+  strength: should
+  rule: 점토 표면의 미세한 지문·손자국·이음매와 수공예 미니어처 소품 질감을 반드시 살린다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (클레이메이션 · 점토 스톱모션 (ST-12))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.claymation_tactile.D03
+  dept: video-prompt-engineer
+  phase: P5
+  key: visual.framerate
+  strength: should
+  rule: 12fps(온 투스/쓰리스) 스톱모션 특유의 미세한 프레임 떨림과 얕은 접사 심도를 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (클레이메이션 · 점토 스톱모션 (ST-12))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.claymation_tactile.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - 60fps smooth interpolation
+  - 플라스틱 광택 CGI
+  - 완벽한 대칭 디지털 피부
+  rule: 매끄러운 60fps AI 프레임 보간과 광택 나는 현대 플라스틱 CGI 질감을 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 화풍 가드 (클레이메이션 · 점토 스톱모션 (ST-12))
+  cliche_risk: high

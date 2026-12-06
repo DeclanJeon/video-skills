@@ -1,0 +1,45 @@
+card_id: GDC-content_kind.disaster_3d_recon
+facet:
+  axis: content_kind
+  value: disaster_3d_recon
+version: 1
+status: active
+summary: 항공 · 해양 · 대형 사고 3D 재연 (Mayday형)
+emphasis:
+- story-writer
+- vfx-supervisor
+- sound-designer
+- caption-direction
+directives:
+- id: GDC-content_kind.disaster_3d_recon.D01
+  dept: story-writer
+  phase: P1
+  key: story.historical_fact_guard
+  strength: must
+  rule: 공식 사고 조사 보고서(NTSB 등) 기반의 정확한 시각·고도·기체 결함 인과(스위스 치즈 모델)를 준수하고 희생자 존중 톤을 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (항공 · 해양 · 대형 사고 3D 재연 (Mayday형))
+  cliche_risk: low
+  basis: production_necessity
+- id: GDC-content_kind.disaster_3d_recon.D02
+  dept: vfx-supervisor
+  phase: P4
+  key: vfx.fx_use
+  strength: should
+  rule: 외부 기체 3D 트래킹 ↔ 조종석 계기판 HUD ↔ 2D 항로 고도 그래프 3시점을 교차해 공간적 이해를 극대화한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (항공 · 해양 · 대형 사고 3D 재연 (Mayday형))
+  cliche_risk: low
+- id: GDC-content_kind.disaster_3d_recon.D03
+  dept: caption-direction
+  phase: P7
+  key: caption.post_composite
+  strength: must
+  rule: 고도·속도·시각 텔레메트리 HUD와 관제탑/조종실 교신 녹취 자막은 포스트에서 정본 합성한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (항공 · 해양 · 대형 사고 3D 재연 (Mayday형))
+  cliche_risk: low
+  basis: production_necessity

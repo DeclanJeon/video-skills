@@ -1,0 +1,31 @@
+card_id: GDC-device.delayed_reveal
+facet:
+  axis: device
+  value: delayed_reveal
+version: 1
+status: active
+summary: 지연 제목·정체 공개 (DM-03)
+emphasis:
+- story-writer
+- caption-direction
+directives:
+- id: GDC-device.delayed_reveal.D01
+  dept: story-writer
+  phase: P1
+  key: story.reveal_timing
+  strength: should
+  rule: 전체 러닝타임 80~90% 지점까지 핵심 인물·작품·주제 명칭을 직접 부르지 않고 사건·업적·단서만으로 끝까지 호기심을 견인한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (지연 제목·정체 공개 (DM-03))
+  cliche_risk: low
+- id: GDC-device.delayed_reveal.D02
+  dept: caption-direction
+  phase: P7
+  key: caption.density
+  strength: should
+  rule: 정체 공개 순간에는 화면 상단 여백에 세리프 타이틀 카드를 배치하고 1초간 일반 자막 공백을 두어 각인 효과를 극대화한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (지연 제목·정체 공개 (DM-03))
+  cliche_risk: low

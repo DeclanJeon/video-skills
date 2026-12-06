@@ -1,0 +1,57 @@
+card_id: GDC-visual_aesthetic.sand_animation
+facet:
+  axis: visual_aesthetic
+  value: sand_animation
+version: 1
+status: active
+summary: 모래 애니메이션 (ST-10)
+emphasis:
+- cinematographer
+- image-prompt-engineer
+- video-prompt-engineer
+directives:
+- id: GDC-visual_aesthetic.sand_animation.D01
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 황금·호박색 백라이트 유리판과 어두운 모래 입자 명암의 단색 톤을 전 구간 통일한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (모래 애니메이션 (ST-10))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.sand_animation.D02
+  dept: lighting-director
+  phase: P2
+  key: visual.texture
+  strength: should
+  rule: 모래 알갱이의 농담(두꺼운 어둠 vs 얇은 반투명)과 손가락으로 쓸어낸 궤적 질감을 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (모래 애니메이션 (ST-10))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.sand_animation.D03
+  dept: video-prompt-engineer
+  phase: P5
+  key: visual.framerate
+  strength: should
+  rule: 탑다운(부감) 고정 앵글을 유지하고 하드컷 없이 Start-to-End 연속 모래 모핑으로 모든 씬을 연결한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (모래 애니메이션 (ST-10))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.sand_animation.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - 측면 실사 앵글
+  - 원색 디지털 채색
+  - 하드컷 점프
+  rule: 갑작스러운 NLE 하드컷, 원색 디지털 채색, 측면 실사 카메라 전환을 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 화풍 가드 (모래 애니메이션 (ST-10))
+  cliche_risk: high

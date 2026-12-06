@@ -1,0 +1,57 @@
+card_id: GDC-visual_aesthetic.korean_minhwa
+facet:
+  axis: visual_aesthetic
+  value: korean_minhwa
+version: 1
+status: active
+summary: 한국 민화 · 오방색 채색화 (ST-02)
+emphasis:
+- production-designer
+- character-designer
+- image-prompt-engineer
+directives:
+- id: GDC-visual_aesthetic.korean_minhwa.D01
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 한지 바탕 위에 오방색(청·적·황·백·흑)을 선명하되 천연 안료 채도로 제한하고 여백과 장식 문양을 균형 배치한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (한국 민화 · 오방색 채색화 (ST-02))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.korean_minhwa.D02
+  dept: lighting-director
+  phase: P2
+  key: visual.texture
+  strength: should
+  rule: 평면·다시점 원근과 굵은 먹 윤곽선, 호랑이·까치·인물의 해학적 데포르메 질감을 일관 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (한국 민화 · 오방색 채색화 (ST-02))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.korean_minhwa.D03
+  dept: video-prompt-engineer
+  phase: P5
+  key: visual.framerate
+  strength: should
+  rule: 두루마리 수평 스크롤, 2.5D 레이어 패럴랙스, 눈 깜빡임·꼬리·바람 중심의 절제된 부분 I2V를 적용한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (한국 민화 · 오방색 채색화 (ST-02))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.korean_minhwa.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - 서양 3D 실사 원근
+  - 렌즈 플레어
+  - 네온 사이버 광택
+  rule: 서양 3D 실사 원근, 과도한 볼류메트릭 렌즈 플레어, 사이버 네온 발광을 혼입하지 않는다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 화풍 가드 (한국 민화 · 오방색 채색화 (ST-02))
+  cliche_risk: high

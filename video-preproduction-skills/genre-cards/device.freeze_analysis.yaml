@@ -1,0 +1,31 @@
+card_id: GDC-device.freeze_analysis
+facet:
+  axis: device
+  value: freeze_analysis
+version: 1
+status: active
+summary: 일시정지 프리즈 분석 (DM-22)
+emphasis:
+- film-editor
+- caption-direction
+directives:
+- id: GDC-device.freeze_analysis.D01
+  dept: film-editor
+  phase: P3
+  key: edit.cut_rhythm
+  strength: should
+  rule: 결정적 동작·심리·전술 순간에 화면을 프리즈+어둡게 처리하고 화살표·확대 콜아웃으로 디테일을 해부한 뒤 재생을 이어간다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (일시정지 프리즈 분석 (DM-22))
+  cliche_risk: low
+- id: GDC-device.freeze_analysis.D02
+  dept: caption-direction
+  phase: P7
+  key: caption.post_composite
+  strength: should
+  rule: 프리즈 구간에 1~3단어 핵심 분석 라벨을 피사체 옆에 정본 합성해 1초 안에 논점을 전달한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (일시정지 프리즈 분석 (DM-22))
+  cliche_risk: low

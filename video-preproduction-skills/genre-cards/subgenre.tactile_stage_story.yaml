@@ -1,0 +1,44 @@
+card_id: GDC-subgenre.tactile_stage_story
+facet:
+  axis: subgenre
+  value: tactile_stage_story
+version: 1
+status: active
+summary: 촉각 무대 스토리텔링 (가미시바이·그림자극·모래·팝업북)
+emphasis:
+- production-designer
+- lighting-director
+- storyboard-artist
+- sound-designer
+directives:
+- id: GDC-subgenre.tactile_stage_story.D01
+  dept: production-designer
+  phase: P2
+  key: design.set
+  strength: must
+  rule: 종이연극 나무 틀, 그림자극 한지 스크린, 모래 유리판, 팝업북 책장 같은 물리 무대 프레임을 전 컷 일관되게 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (촉각 무대 스토리텔링 (가미시바이·그림자극·모래·팝업북))
+  cliche_risk: low
+  basis: production_necessity
+- id: GDC-subgenre.tactile_stage_story.D02
+  dept: cinematographer
+  phase: P3
+  key: camera.seamless_transition
+  strength: should
+  rule: NLE 일반 전환 대신 카드 슬라이드, 그림자 확대, 모래 모핑, 페이지 펼침 같은 매체 고유의 물리 전환만 사용한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (촉각 무대 스토리텔링 (가미시바이·그림자극·모래·팝업북))
+  cliche_risk: low
+- id: GDC-subgenre.tactile_stage_story.D03
+  dept: sound-designer
+  phase: P3
+  key: sound.diegetic_foley
+  strength: should
+  rule: 딱따기·종이 바스락·모래 사각거림·천 스침 같은 물리 무대 폴리를 장면 전환마다 정확히 동기화한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (촉각 무대 스토리텔링 (가미시바이·그림자극·모래·팝업북))
+  cliche_risk: low

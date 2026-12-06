@@ -1,0 +1,31 @@
+card_id: GDC-device.hybrid_tier_m
+facet:
+  axis: device
+  value: hybrid_tier_m
+version: 1
+status: active
+summary: 하이브리드 핵심 I2V + 스틸 (DM-21)
+emphasis:
+- storyboard-artist
+- film-editor
+directives:
+- id: GDC-device.hybrid_tier_m.D01
+  dept: storyboard-artist
+  phase: P3
+  key: camera.coverage
+  strength: should
+  rule: 감정 정점·핵심 전환 컷만 AI I2V 영상 생성에 배정하고, 서사 연결·설명 컷은 고화질 스틸 2D 모션(DES-16)으로 설계한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (하이브리드 핵심 I2V + 스틸 (DM-21))
+  cliche_risk: low
+- id: GDC-device.hybrid_tier_m.D02
+  dept: film-editor
+  phase: P7
+  key: edit.cut_rhythm
+  strength: should
+  rule: I2V 컷과 스틸 모션 컷의 해상도·그레인·프레임레이트(2x 슈퍼샘플링)를 통일해 이질감을 제거한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (하이브리드 핵심 I2V + 스틸 (DM-21))
+  cliche_risk: low

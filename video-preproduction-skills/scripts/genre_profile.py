@@ -298,6 +298,24 @@ def build(text: str) -> dict:
     if "medium_family" not in axes:
         put("medium_family", "live_action", "default", 0.6, "매체 표기 없음 → 실사 기본")
     mf = axes["medium_family"]["values"][0]
+    s_norm = norm(text)
+    if (
+        mf == "comic"
+        and re.search(r"이미지|사진|\.(?:jpg|jpeg|png|webp)", s_norm)
+        and re.search(r"만화|4컷|네컷|웹툰", s_norm)
+        and not re.search(r"모션\s*코믹|정지\s*칸|말풍선\s*유지|패럴랙스|슬라이드", s_norm)
+    ):
+        if re.search(r"3d|애니|애니메이션|카툰|원테이크", s_norm):
+            target_mf = "anim_3d" if re.search(r"3d", s_norm) else "anim_2d"
+            axes["medium_family"] = {
+                "values": [target_mf], "source": "derived", "confidence": 0.85,
+                "evidence": ["만화 원작 이미지 + 애니메이션 각색 요청 → 정지 모션코믹 대신 애니메이션 경로"],
+                "alternatives": ["comic"],
+            }
+            mf = target_mf
+            notes.append("comic_source_animation_adaptation")
+        else:
+            notes.append("comic_source_ambiguous")
     if "production_method" not in axes:
         put("production_method", MEDIUM_TO_METHOD.get(mf, "live_action_ai"), "default", 0.6, f"medium_family={mf} 기본")
     # 웹툰 영상은 정의상 세로 패널 조립(DES-18 R-WEBTOON-SHORTS) → 화면비 미명시면 9:16. '웹툰 쇼츠' 별칭은 쇼츠 플랫폼도 함의한다
@@ -512,6 +530,12 @@ def decide(g: dict) -> dict:
         cands = [mslot["values"][0]] + mslot.get("alternatives", [])
         if len({route_of(g, c) for c in cands}) > 1:
             question = {"axis": "medium_family", "options": [{"value": c, "effect": EFFECT.get(c, c)} for c in cands], "recommended": mslot["values"][0]}
+    if question is None and "comic_source_ambiguous" in g["notes"]:
+        question = {"axis": "medium_family",
+                    "options": [{"value": "anim_2d", "effect": "만화 원작을 풀프레임 애니메이션(15초 원테이크·네이티브 대사 우선)으로 각색한다"},
+                                {"value": "anim_3d", "effect": "만화 원작을 3D 카툰 애니메이션(15초 원테이크·네이티브 대사 우선)으로 각색한다"},
+                                {"value": "comic", "effect": "원본 컷 구도와 말풍선 여백을 유지하는 모션코믹(DES-25)으로 만든다"}],
+                    "recommended": "anim_2d"}
     if question is None and "caption_only_probable" in g["notes"]:
         question = {"axis": "caption_scope",
                     "options": [{"value": "caption_only", "effect": "완성 영상에 자막만 입히는 자막 전용 경로(DES-34)로 진행한다"},
@@ -520,6 +544,22 @@ def decide(g: dict) -> dict:
     if question is None and "C-PLAT-02" in g["concept_check"]["blocking"]:
         question = {"axis": "platform", "options": [{"value": "youtube_shorts", "effect": "길이를 3분 이내로 줄인다"},
                                                     {"value": "youtube_longform", "effect": "길이를 유지하고 롱폼 플랫폼으로 바꾼다"}], "recommended": "youtube_longform"}
+    # 동화·신화·전래·그림동화 계열은 화풍/기법이 미지정일 때 진입 단계에서 선택지를 제시한다.
+    is_storybook_topic = bool(set(subs) & {"fairy_tale", "folktale", "mythology", "historical_biography"}) or bool(
+        re.search(r"그림\s*동화|전래\s*동화|동화|신화|설화|우화|옛이야기", req_norm)
+    )
+    has_explicit_style = bool(va) or mslot.get("source") == "explicit" or "O-HIST-STORYBOOK" in overlays or route != "R-LIVE"
+    if question is None and is_storybook_topic and not has_explicit_style:
+        question = {
+            "axis": "storybook_style",
+            "options": [
+                {"value": "historical_storybook", "effect": "수묵담채 그림동화 I2V(O-HIST-STORYBOOK / DES-33: 90% 저채도 한지·먹 톤 + 4색 포인트, 인카메라 심리스 전환, 차분한 낭독, 9:16 네이티브)"},
+                {"value": "anim_2d", "effect": "2D 애니메이션(R-ANIM-2D: 풀프레임 2D 애니메이션 스타일)"},
+                {"value": "hybrid_still_i2v", "effect": "하이브리드 스틸+I2V(R-HYBRID / DES-16: 핵심 컷만 영상 생성 + 서사 컷 스틸 모션)"},
+                {"value": "live_action", "effect": "실사 드라마(R-LIVE: 일반 실사 AI 영상)"},
+            ],
+            "recommended": "historical_storybook",
+        }
     assumptions = [f"{k}: {v['values'][0]} ({v['source']}, {v['evidence'][0] if v.get('evidence') else ''})"
                    for k, v in g["axes"].items() if isinstance(v, dict) and v.get("values") and v["source"] in ("inferred", "default")]
     pv = g["axes"].get("platform", {}).get("values", [])

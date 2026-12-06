@@ -1,0 +1,56 @@
+card_id: GDC-visual_aesthetic.miniature_diorama
+facet:
+  axis: visual_aesthetic
+  value: miniature_diorama
+version: 1
+status: active
+summary: 미니어처 디오라마 · 틸트시프트 (ST-14)
+emphasis:
+- cinematographer
+- production-designer
+- lighting-director
+directives:
+- id: GDC-visual_aesthetic.miniature_diorama.D01
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 미니어처 도색·아크릴·나무·소형 LED 실용광의 아기자기하고 정밀한 색 온도를 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (미니어처 디오라마 · 틸트시프트 (ST-14))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.miniature_diorama.D02
+  dept: lighting-director
+  phase: P2
+  key: visual.texture
+  strength: should
+  rule: 상하단 극단적 얕은 피사계 심도(틸트시프트 블러)와 축소 모형 재질감을 고정한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (미니어처 디오라마 · 틸트시프트 (ST-14))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.miniature_diorama.D03
+  dept: video-prompt-engineer
+  phase: P5
+  key: visual.framerate
+  strength: should
+  rule: 45도 아이소메트릭 부감으로 전체 상자를 조망한 뒤 서서히 방 안으로 파고드는 매크로 돌리를 쓴다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (미니어처 디오라마 · 틸트시프트 (ST-14))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.miniature_diorama.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - 실물 크기 인간 시점
+  - 전경 팬포커스
+  rule: 실물 크기 인간 카메라 시점이나 깊은 전경·배경 팬포커스 혼입을 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 화풍 가드 (미니어처 디오라마 · 틸트시프트 (ST-14))
+  cliche_risk: high

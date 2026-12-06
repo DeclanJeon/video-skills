@@ -1,0 +1,43 @@
+card_id: GDC-subgenre.retro_80s_dark_fantasy
+facet:
+  axis: subgenre
+  value: retro_80s_dark_fantasy
+version: 1
+status: active
+summary: 1980년대 다크 판타지 VHS (2AM Worlds)
+emphasis:
+- production-designer
+- lighting-director
+- sound-designer
+- film-editor
+directives:
+- id: GDC-subgenre.retro_80s_dark_fantasy.D01
+  dept: story-writer
+  phase: P1
+  key: structure.act_structure
+  strength: should
+  rule: 실재하지 않는 1984년 잃어버린 극장판 판타지의 발굴 클립처럼 몽환적이고 신비로운 세계관 순례 구조로 설계한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (1980년대 다크 판타지 VHS (2AM Worlds))
+  cliche_risk: low
+- id: GDC-subgenre.retro_80s_dark_fantasy.D02
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: 아날로그 던전 신스·테이프 워블·저음 앰비언트와 묵직한 고전 내레이션(또는 무대사)으로 아네모이아 향수를 극대화한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (1980년대 다크 판타지 VHS (2AM Worlds))
+  cliche_risk: low
+- id: GDC-subgenre.retro_80s_dark_fantasy.D03
+  dept: film-editor
+  phase: P3
+  key: edit.avg_shot_len
+  strength: should
+  rule: 3.0~4.5초의 최면적 롱 컷과 부드러운 디졸브를 유지하고 현대 틱톡식 고속 점프컷을 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (1980년대 다크 판타지 VHS (2AM Worlds))
+  cliche_risk: low

@@ -1,0 +1,56 @@
+card_id: GDC-visual_aesthetic.shonen_sakuga_2d
+facet:
+  axis: visual_aesthetic
+  value: shonen_sakuga_2d
+version: 1
+status: active
+summary: 소년만화 · 하이액션 사쿠가 2D (ST-18)
+emphasis:
+- character-designer
+- cinematographer
+- film-editor
+directives:
+- id: GDC-visual_aesthetic.shonen_sakuga_2d.D01
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 날카로운 셀 쉐이딩, 고대비 역광, 화염·전격 포인트 컬러와 순간 흑백 임팩트 프레임을 배치한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (소년만화 · 하이액션 사쿠가 2D (ST-18))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.shonen_sakuga_2d.D02
+  dept: lighting-director
+  phase: P2
+  key: visual.texture
+  strength: should
+  rule: 강렬한 붓터치 이펙트, 스피드라인, 역동적 원근 과장(광각 펀치·검격)을 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (소년만화 · 하이액션 사쿠가 2D (ST-18))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.shonen_sakuga_2d.D03
+  dept: video-prompt-engineer
+  phase: P5
+  key: visual.framerate
+  strength: should
+  rule: 스미어 프레임과 1.2~2.2s 초고속 액션 컷, 필살기 직전 0.4초 슬로우모션으로 타격감을 극대화한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (소년만화 · 하이액션 사쿠가 2D (ST-18))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.shonen_sakuga_2d.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - 정적 슬라이드쇼
+  - 캐릭터 비율 붕괴
+  rule: 정적인 슬라이드쇼, 밋밋한 정면 고정 샷 연속, 캐릭터 비율 붕괴를 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 화풍 가드 (소년만화 · 하이액션 사쿠가 2D (ST-18))
+  cliche_risk: high

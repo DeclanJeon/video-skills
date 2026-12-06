@@ -112,16 +112,36 @@ def _audit_audio_path(project: Path, header: dict[str, Any] | None, rows: list[d
                 custom_audio_clone = bool(val["custom_audio_clone"])
 
     speaker_cuts: Counter[str] = Counter()
+    speaker_gens: dict[str, set[str]] = {}
+    all_dialogue_gens: set[str] = set()
     for row in rows:
         dialogue = (row.get("dialogue") or "").strip()
         if not dialogue or dialogue.startswith("none"):
             continue
+        gen_id = (row.get("gen") or "").strip().split("@", 1)[0]
+        if gen_id:
+            all_dialogue_gens.add(gen_id)
         speakers = set(_parse_speaker_tokens(row.get("speakers_onscreen") or ""))
         speakers.update(_parse_speaker_tokens(row.get("speakers_offscreen") or ""))
         for spk in speakers:
             speaker_cuts[spk] += 1
+            if gen_id:
+                speaker_gens.setdefault(spk, set()).add(gen_id)
 
-    recurring_speakers = sorted(spk for spk, count in speaker_cuts.items() if count >= 2)
+    single_gen_multishot = len(all_dialogue_gens) == 1
+    if not all_dialogue_gens and (header or {}).get("multishot_single_gen") is True:
+        runtime = (header or {}).get("runtime_s")
+        max_dur = ((model_facts or {}).get("facts") or {}).get("max_duration_s", {}).get("value") if isinstance(model_facts, dict) else None
+        if isinstance(runtime, (int, float)) and isinstance(max_dur, (int, float)) and runtime <= max_dur:
+            single_gen_multishot = True
+
+    if single_gen_multishot:
+        recurring_speakers = []
+    elif speaker_gens:
+        recurring_speakers = sorted(spk for spk, gens in speaker_gens.items() if len(gens) >= 2)
+    else:
+        recurring_speakers = sorted(spk for spk, count in speaker_cuts.items() if count >= 2)
+
     warnings: list[str] = []
     if audio_path == "native" and recurring_speakers and custom_audio_clone is False:
         warnings.append(
@@ -139,6 +159,7 @@ def _audit_audio_path(project: Path, header: dict[str, Any] | None, rows: list[d
     return {
         "audio_path": audio_path,
         "custom_audio_clone": custom_audio_clone,
+        "single_gen_multishot": single_gen_multishot,
         "recurring_speakers": recurring_speakers,
         "warnings": warnings,
     }

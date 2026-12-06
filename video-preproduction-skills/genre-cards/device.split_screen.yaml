@@ -1,0 +1,31 @@
+card_id: GDC-device.split_screen
+facet:
+  axis: device
+  value: split_screen
+version: 1
+status: active
+summary: 분할 화면 대비 (DM-12)
+emphasis:
+- cinematographer
+- film-editor
+directives:
+- id: GDC-device.split_screen.D01
+  dept: cinematographer
+  phase: P3
+  key: camera.safe_area
+  strength: should
+  rule: 좌/우 또는 상/하 분할 프레임에서 피사체가 경계선에 잘리지 않도록 1/2 안전영역 중심으로 구도를 설계한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (분할 화면 대비 (DM-12))
+  cliche_risk: low
+- id: GDC-device.split_screen.D02
+  dept: film-editor
+  phase: P3
+  key: edit.cut_rhythm
+  strength: should
+  rule: 동시 진행되는 두 상황의 온도차·속마음·전후를 동기화해 한눈에 대비되게 편집한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (분할 화면 대비 (DM-12))
+  cliche_risk: low

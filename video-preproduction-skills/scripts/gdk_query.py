@@ -14,8 +14,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import gdk_build as gb  # noqa: E402
 
-LAYER = {"platform": 2, "aspect": 2, "medium_family": 3, "production_method": 3, "anim_style": 3, "length_class": 4, "episode_structure": 4,
-         "culture_style": 5, "style_era": 5, "era": 5, "romance_concept": 6, "subgenre": 6, "story_nature": 6, "target_orientation": 6, "world": 6,
+LAYER = {"platform": 2, "aspect": 2, "medium_family": 3, "production_method": 3, "anim_style": 3, "visual_aesthetic": 3,
+         "length_class": 4, "episode_structure": 4,
+         "culture_style": 5, "style_era": 5, "era": 5, "device": 5,
+         "romance_concept": 6, "subgenre": 6, "content_kind": 6, "story_nature": 6, "target_orientation": 6, "world": 6,
          "genre": 7, "format": 8}
 FACET_AXES = tuple(LAYER)
 GAP_AXES = ("platform", "length_class", "medium_family", "style_era", "culture_style", "romance_concept", "subgenre", "genre", "target_orientation")

@@ -1,0 +1,57 @@
+card_id: GDC-visual_aesthetic.papercraft_popup
+facet:
+  axis: visual_aesthetic
+  value: papercraft_popup
+version: 1
+status: active
+summary: 팝업북 · 종이 오리기 (ST-11)
+emphasis:
+- production-designer
+- lighting-director
+- cinematographer
+directives:
+- id: GDC-visual_aesthetic.papercraft_popup.D01
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 두꺼운 색지·수채지의 매트한 종이 색감과 층별 명도 단계로 공간 깊이를 분리한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (팝업북 · 종이 오리기 (ST-11))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.papercraft_popup.D02
+  dept: lighting-director
+  phase: P2
+  key: visual.texture
+  strength: should
+  rule: 칼로 자른 종이 절단면, 실제 섀도박스 드롭 섀도우, 접힘선(fold crease)을 선명히 묘사한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (팝업북 · 종이 오리기 (ST-11))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.papercraft_popup.D03
+  dept: video-prompt-engineer
+  phase: P5
+  key: visual.framerate
+  strength: should
+  rule: 다층 패럴랙스 푸시인과 책장 펼침·종이 접힘 전환, 얕은 미니어처 피사계 심도를 적용한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (팝업북 · 종이 오리기 (ST-11))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.papercraft_popup.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - 실사 인간 피부
+  - 금속 CGI 광택
+  - 그림자 없는 플랫
+  rule: 실사 인간 피부, 유리·금속 CGI 광택, 그림자 없는 평면 플랫 벡터 혼입을 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 화풍 가드 (팝업북 · 종이 오리기 (ST-11))
+  cliche_risk: high

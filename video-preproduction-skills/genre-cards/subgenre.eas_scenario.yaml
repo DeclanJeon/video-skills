@@ -1,0 +1,44 @@
+card_id: GDC-subgenre.eas_scenario
+facet:
+  axis: subgenre
+  value: eas_scenario
+version: 1
+status: active
+summary: EAS 긴급재난방송 시나리오
+emphasis:
+- story-writer
+- sound-designer
+- caption-direction
+directives:
+- id: GDC-subgenre.eas_scenario.D01
+  dept: story-writer
+  phase: P1
+  key: fact.disclaimer
+  strength: must
+  rule: 실제 국가 재난방송으로 오인되지 않도록 오프닝 또는 하단에 '픽션/가상 시나리오' 표기를 명시하고 실제 긴급경보 주파수(SAME 헤더) 원음 사용을 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (EAS 긴급재난방송 시나리오)
+  cliche_risk: low
+  basis: production_necessity
+- id: GDC-subgenre.eas_scenario.D02
+  dept: story-writer
+  phase: P1
+  key: structure.act_structure
+  strength: should
+  rule: 평범한 방송 절단 → 단계별 사태 악화 브리핑(정보 카드 4~7초) → 현장 CCTV/속보 삽입 → 대피 불가/신호 두절 엔딩으로 구성한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (EAS 긴급재난방송 시나리오)
+  cliche_risk: low
+- id: GDC-subgenre.eas_scenario.D03
+  dept: caption-direction
+  phase: P7
+  key: caption.post_composite
+  strength: must
+  rule: 경보 바·재난 문구·스크롤 티커는 100% 포스트/코드 정본 텍스트로 합성한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (EAS 긴급재난방송 시나리오)
+  cliche_risk: low
+  basis: production_necessity

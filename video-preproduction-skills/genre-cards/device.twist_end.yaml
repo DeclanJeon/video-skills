@@ -1,0 +1,31 @@
+card_id: GDC-device.twist_end
+facet:
+  axis: device
+  value: twist_end
+version: 1
+status: active
+summary: 마지막 반전 (DM-02)
+emphasis:
+- story-writer
+- film-editor
+directives:
+- id: GDC-device.twist_end.D01
+  dept: story-writer
+  phase: P1
+  key: story.reveal_timing
+  strength: should
+  rule: 초반 30% 이내에 관객의 자연스러운 오해를 유도하는 시각 단서 2개를 심고, 마지막 10~15% 구간에 재해석 반전을 터뜨린다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (마지막 반전 (DM-02))
+  cliche_risk: low
+- id: GDC-device.twist_end.D02
+  dept: film-editor
+  phase: P3
+  key: edit.cut_rhythm
+  strength: should
+  rule: 반전 직전 0.3~0.5초 정적 휴지를 두고, 필요 시 0.8초 고속 회상 몽타주 2~3컷으로 복선을 회수한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (마지막 반전 (DM-02))
+  cliche_risk: low

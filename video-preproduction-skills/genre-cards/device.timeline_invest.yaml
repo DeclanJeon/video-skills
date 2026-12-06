@@ -1,0 +1,31 @@
+card_id: GDC-device.timeline_invest
+facet:
+  axis: device
+  value: timeline_invest
+version: 1
+status: active
+summary: 지도 · 타임라인 추적 수사 (DM-14)
+emphasis:
+- story-writer
+- storyboard-artist
+directives:
+- id: GDC-device.timeline_invest.D01
+  dept: story-writer
+  phase: P1
+  key: structure.act_structure
+  strength: should
+  rule: 핵심 사건마다 정확한 연도·시각·장소 닻을 고정해 복잡한 서사를 시간·공간 축으로 즉시 구조화한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (지도 · 타임라인 추적 수사 (DM-14))
+  cliche_risk: low
+- id: GDC-device.timeline_invest.D02
+  dept: storyboard-artist
+  phase: P3
+  key: ui.diegetic_frame
+  strength: should
+  rule: 지도 경로 이동선과 상단/하단 타임라인 진행 바를 일관된 스타일로 유지해 관객의 위치 감각을 보존한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (지도 · 타임라인 추적 수사 (DM-14))
+  cliche_risk: low

@@ -1,0 +1,31 @@
+card_id: GDC-device.anti_metronome
+facet:
+  axis: device
+  value: anti_metronome
+version: 1
+status: active
+summary: 반-메트로놈 리듬 곡선 (DM-20)
+emphasis:
+- film-editor
+- sound-designer
+directives:
+- id: GDC-device.anti_metronome.D01
+  dept: film-editor
+  phase: P3
+  key: edit.rhythm_variance
+  strength: should
+  rule: 모든 컷을 균일 길이로 기계 절단하지 않고 빠른 증거 나열 구간과 긴 통찰 홀드 구간을 교차해 CV >= 0.25를 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (반-메트로놈 리듬 곡선 (DM-20))
+  cliche_risk: low
+- id: GDC-device.anti_metronome.D02
+  dept: sound-designer
+  phase: P3
+  key: sound.motion_sfx
+  strength: should
+  rule: 리듬 가속/감속 변곡점에만 절제된 마이크로 SFX를 배치해 청각적 완급 곡선을 강화한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (반-메트로놈 리듬 곡선 (DM-20))
+  cliche_risk: low

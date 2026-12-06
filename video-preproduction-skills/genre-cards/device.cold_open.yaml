@@ -1,0 +1,31 @@
+card_id: GDC-device.cold_open
+facet:
+  axis: device
+  value: cold_open
+version: 1
+status: active
+summary: 결말 먼저 콜드오픈 (DM-01)
+emphasis:
+- story-writer
+- film-editor
+directives:
+- id: GDC-device.cold_open.D01
+  dept: story-writer
+  phase: P1
+  key: hook.first_second
+  strength: should
+  rule: 전체에서 가장 긴장감 높은 위기·결말 3~10초를 0초에 먼저 배치한 뒤 시간 되감기('어떻게 이렇게 됐을까?')로 본론을 시작한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (결말 먼저 콜드오픈 (DM-01))
+  cliche_risk: low
+- id: GDC-device.cold_open.D02
+  dept: film-editor
+  phase: P3
+  key: edit.cut_rhythm
+  strength: should
+  rule: 콜드오픈 종료 지점에 0.3초 암전 또는 리버스 사운드 전환을 넣어 본편 1막 시작을 명확히 구분한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (결말 먼저 콜드오픈 (DM-01))
+  cliche_risk: low

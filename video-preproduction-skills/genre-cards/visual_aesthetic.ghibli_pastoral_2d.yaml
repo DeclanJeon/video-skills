@@ -1,0 +1,57 @@
+card_id: GDC-visual_aesthetic.ghibli_pastoral_2d
+facet:
+  axis: visual_aesthetic
+  value: ghibli_pastoral_2d
+version: 1
+status: active
+summary: 서정 수채 2D · 지브리풍 (ST-17)
+emphasis:
+- production-designer
+- character-designer
+- lighting-director
+directives:
+- id: GDC-visual_aesthetic.ghibli_pastoral_2d.D01
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 여름 뭉게구름·초록 언덕·노을빛 등 풍부한 포스터컬러/수채 배경 미술과 담백한 셀 채색 캐릭터를 조화한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (서정 수채 2D · 지브리풍 (ST-17))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.ghibli_pastoral_2d.D02
+  dept: lighting-director
+  phase: P2
+  key: visual.texture
+  strength: should
+  rule: 배경의 치밀한 자연·음식·생활 디테일과 바람에 흔들리는 머리카락·풀잎의 아날로그 손맛을 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (서정 수채 2D · 지브리풍 (ST-17))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.ghibli_pastoral_2d.D03
+  dept: video-prompt-engineer
+  phase: P5
+  key: visual.framerate
+  strength: should
+  rule: 여백을 주는 와이드 필로우 샷(pillow shot)과 2.8~4.2s 서정적 호흡을 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (서정 수채 2D · 지브리풍 (ST-17))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.ghibli_pastoral_2d.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - 3D 광택 쉐이딩
+  - 네온 사이버 조명
+  - 속사포 과속 편집
+  rule: 과도한 3D 광택 쉐이딩, 네온 사이버펑크 조명, 과격한 틱톡 속사포 편집을 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 화풍 가드 (서정 수채 2D · 지브리풍 (ST-17))
+  cliche_risk: high

@@ -1,0 +1,44 @@
+card_id: GDC-content_kind.fooh_viral_cgi
+facet:
+  axis: content_kind
+  value: fooh_viral_cgi
+version: 1
+status: active
+summary: FOOH 가짜 옥외광고 · 바이럴 거대 CGI
+emphasis:
+- vfx-supervisor
+- cinematographer
+- sound-designer
+- film-editor
+directives:
+- id: GDC-content_kind.fooh_viral_cgi.D01
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 일반 행인이 스마트폰으로 랜드마크 거리를 찍다 놀라서 살짝 흔들리며 줌인하는 10~18초 원테이크 핸드헬드 1컷으로 설계한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (FOOH 가짜 옥외광고 · 바이럴 거대 CGI)
+  cliche_risk: low
+- id: GDC-content_kind.fooh_viral_cgi.D02
+  dept: vfx-supervisor
+  phase: P4
+  key: vfx.fx_use
+  strength: must
+  rule: 초거대 브랜드 오브젝트의 태양광 각도·지면 그림자·주변 유리 반사를 실제 도심 자연광과 100% 정합한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (FOOH 가짜 옥외광고 · 바이럴 거대 CGI)
+  cliche_risk: low
+  basis: production_necessity
+- id: GDC-content_kind.fooh_viral_cgi.D03
+  dept: sound-designer
+  phase: P3
+  key: sound.diegetic_foley
+  strength: should
+  rule: BGM을 배제하거나 최소화하고 도심 차량·행인 탄성·거대 오브젝트의 저음 물리 울림으로 '진짜인가?' 착시를 극대화한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (FOOH 가짜 옥외광고 · 바이럴 거대 CGI)
+  cliche_risk: low

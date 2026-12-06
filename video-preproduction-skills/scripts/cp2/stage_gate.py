@@ -454,11 +454,30 @@ def _voice_required(project: Path) -> bool:
     return False
 
 
+def _single_gen_multishot(project: Path, header: dict, rows: list[dict]) -> bool:
+    """True when all dialogue cuts fit inside a single GEN (no cross-GEN voice drift)."""
+    gen_ids = {(r.get("gen") or "").strip().split("@", 1)[0] for r in rows if (r.get("dialogue") or "").strip() not in ("", "none")}
+    gen_ids.discard("")
+    if gen_ids:
+        return len(gen_ids) == 1
+    if header.get("multishot_single_gen") is True:
+        runtime = header.get("runtime_s")
+        ref = header.get("model_facts_ref")
+        facts = _read_json(project / ref) if isinstance(ref, str) else None
+        max_dur = ((facts or {}).get("facts") or {}).get("max_duration_s", {}).get("value") if isinstance(facts, dict) else None
+        if isinstance(runtime, (int, float)) and isinstance(max_dur, (int, float)) and runtime <= max_dur:
+            return True
+    return False
+
+
 def _recurring_speakers(project: Path) -> bool:
+    header = _read_json(project / "04_board/index-header.json") or {}
     try:
         with (project / "04_board/index.csv").open(newline="", encoding="utf-8-sig") as handle:
             rows = list(csv.DictReader(handle))
     except OSError:
+        return False
+    if _single_gen_multishot(project, header, rows):
         return False
     counts: dict[str, int] = {}
     for row in rows:

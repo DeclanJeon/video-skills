@@ -1,0 +1,16 @@
+{
+  "evidence_id": "REF-SONNISS-001",
+  "source": "https://sonniss.com/gdc-bundle-license/ + https://gdc.sonniss.com/",
+  "platform": "web-license-review",
+  "collected_at": "2026-12-07",
+  "license": "Sonniss EULA 2.0",
+  "rights": "analysis_only",
+  "confidence": "primary",
+  "claim": "Sonniss #GameAudioGDC 번들은 로열티프리·상업적 사용·무attribution·무제한 프로젝트 허용. 단 ①SFX 파일 자체의 재배포/재판매 금지(수정본 포함) ②프로젝트 내 싱크 사용만 허용 ③AI/ML 학습 사용 명시 금지",
+  "applies_to": [
+    "sound-designer"
+  ],
+  "used_by_rules": [
+    "sound-designer/SKILL.md stock-audio sourcing"
+  ]
+}

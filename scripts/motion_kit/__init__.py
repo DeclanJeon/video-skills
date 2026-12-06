@@ -38,6 +38,8 @@ from .motion_fx import (
     draw_infographic_timeline_bar,
     draw_broll_split_panel,
     apply_cut_transition,
+    apply_morph_transition,
+    morph_frames,
 )
 
 __all__ = [
@@ -89,4 +91,6 @@ __all__ = [
     "draw_infographic_timeline_bar",
     "draw_broll_split_panel",
     "apply_cut_transition",
+    "apply_morph_transition",
+    "morph_frames",
 ]

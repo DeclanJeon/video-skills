@@ -385,3 +385,32 @@ def apply_cut_transition(im: Image.Image, f_local: int, *, kind: str = "punch", 
         arr = np.clip(arr + boost, 0.0, 255.0).astype(np.uint8)
         return Image.fromarray(arr, mode="RGB")
     return im
+
+def morph_frames(im_from: Image.Image, im_to: Image.Image, p: float) -> Image.Image:
+    """HyperFrames-style morphing transition: content of the outgoing frame contracts toward
+    its center while the incoming frame expands from that same center — geometry interpolates,
+    nothing crossfades. `p` in [0, 1] is eased progress across the transition."""
+    p = min(max(p, 0.0), 1.0)
+    w, h = im_from.size
+    canvas = Image.new("RGB", (w, h), (7, 9, 12))
+    if p < 0.5:
+        # first half: outgoing shrinks into center
+        q = 1.0 - ease_out_expo(p * 2.0) * 0.55
+        nw, nh = max(int(round(w * q)), 1), max(int(round(h * q)), 1)
+        shrunk = im_from.resize((nw, nh), Image.Resampling.BILINEAR)
+        canvas.paste(shrunk, ((w - nw) // 2, (h - nh) // 2))
+    else:
+        # second half: incoming grows out of the same center to full frame
+        q = 0.45 + ease_out_expo((p - 0.5) * 2.0) * 0.55
+        nw, nh = max(int(round(w * q)), 1), max(int(round(h * q)), 1)
+        grown = im_to.resize((nw, nh), Image.Resampling.BILINEAR)
+        canvas.paste(grown, ((w - nw) // 2, (h - nh) // 2))
+    return canvas
+
+
+def apply_morph_transition(im_from: Image.Image, im_to: Image.Image, f_local: int, *, frames: int = 6) -> Image.Image:
+    """Frame-indexed morph driver matching apply_cut_transition's calling convention."""
+    if frames <= 0:
+        return im_to
+    return morph_frames(im_from, im_to, ease_out_expo(min((f_local + 1) / float(frames), 1.0)))
+

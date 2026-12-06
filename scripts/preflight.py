@@ -121,6 +121,26 @@ def check_environment(mode: str = "core") -> dict:
     }
 
     req_keys = MODE_REQUIREMENTS[mode]
+    # W9: resource guards — advisory (never flips ok), because requirements vary by project size.
+    # R-CODE-MOTION hit RAM-cache failures in practice; surfacing headroom pre-flight beats post-mortem.
+    resources: dict = {}
+    try:
+        meminfo = Path("/proc/meminfo").read_text()
+        avail_kb = next(int(line.split()[1]) for line in meminfo.splitlines() if line.startswith("MemAvailable"))
+        resources["mem_available_gb"] = round(avail_kb / 1e6, 2)
+        resources["mem_status"] = "ok" if avail_kb >= 4e6 else ("low" if avail_kb >= 2e6 else "critical")
+    except (OSError, StopIteration):
+        resources["mem_status"] = "unknown"
+    try:
+        usage = shutil.disk_usage(Path.cwd())
+        resources["disk_free_gb"] = round(usage.free / 1e9, 2)
+        resources["disk_status"] = "ok" if usage.free >= 10e9 else ("low" if usage.free >= 3e9 else "critical")
+    except OSError:
+        resources["disk_status"] = "unknown"
+    if mode in ("post", "all") or mode == "core":
+        resources["advisory_note"] = "code-motion renders cache frames in RAM; keep >=4GB free for 1080p sequences"
+    checks["resources"] = {"status": resources.get("mem_status", "unknown"), **resources}
+
     ok = all(checks[k]["status"] == "ok" for k in req_keys)
     return {"ok": ok, "mode": mode, "required": list(req_keys), "checks": checks}
 

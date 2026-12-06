@@ -32,7 +32,8 @@ def record(project: Path | str, *, gen: str, credits: float, status: str,
            model: str | None = None, mode: str | None = None,
            duration_s: float | None = None, resolution: str | None = None,
            attempt: int | None = None, accepted_s: float = 0.0,
-           job_id: str | None = None, note: str | None = None) -> dict:
+           job_id: str | None = None, note: str | None = None,
+           ladder: str | None = None) -> dict:
     """Append one spend record. `status` describes the outcome of this attempt."""
     if not gen or not str(gen).strip():
         raise ValueError("gen is required")
@@ -40,6 +41,8 @@ def record(project: Path | str, *, gen: str, credits: float, status: str,
         raise ValueError(f"status must be one of {STATUSES}")
     if not isinstance(credits, (int, float)) or credits < 0:
         raise ValueError("credits must be a non-negative number")
+    if ladder is not None and ladder not in ("draft", "final"):
+        raise ValueError("ladder must be 'draft' or 'final'")
     project = Path(project).resolve(strict=True)
     path = spend_path(project)
     if attempt is None:
@@ -58,6 +61,7 @@ def record(project: Path | str, *, gen: str, credits: float, status: str,
         "accepted_s": float(accepted_s or 0.0),
         "job_id": job_id,
         "note": note,
+        "ladder": ladder,
     }
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
@@ -128,3 +132,8 @@ def attempts_for(project: Path | str, gen: str) -> int:
 
 def total_spent(project: Path | str) -> float:
     return round(sum(float(r.get("credits") or 0.0) for r in read_rows(project)), 4)
+
+
+def final_attempts_for(project: Path | str, gen: str) -> int:
+    """Paid non-draft attempts for one GEN (draft-ladder final-attempt cap input)."""
+    return sum(1 for r in read_rows(project) if r.get("gen") == gen and r.get("ladder") != "draft")

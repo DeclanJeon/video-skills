@@ -36,6 +36,7 @@ def main(argv: list[str] | None = None) -> int:
     rec.add_argument("--accepted-s", type=float, default=0.0)
     rec.add_argument("--job-id")
     rec.add_argument("--note")
+    rec.add_argument("--ladder", choices=["draft", "final"])
     for name in ("summary", "attempts"):
         p = sub.add_parser(name)
         p.add_argument("--project", type=Path, required=True)
@@ -48,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.project, gen=args.gen, credits=args.credits, status=args.status,
                 model=args.model, mode=args.mode, duration_s=args.duration_s,
                 resolution=args.resolution, attempt=args.attempt,
-                accepted_s=args.accepted_s, job_id=args.job_id, note=args.note)
+                accepted_s=args.accepted_s, job_id=args.job_id, note=args.note, ladder=args.ladder)
             print(json.dumps({"ok": True, "record": row}, ensure_ascii=False))
             return 0
         if args.cmd == "summary":

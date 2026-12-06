@@ -49,21 +49,36 @@ def _gmf_sha(project: Path) -> str | None:
     return _sha(path) if path.is_file() else None
 
 
-def _facts_price(project: Path, header: dict) -> tuple[float | None, str | None, str | None]:
+def _facts_price(project: Path, header: dict, *, duration_s: float | None = None,
+                 resolution: str | None = None) -> tuple[float | None, str | None, str | None]:
+    """Per-clip price from model-facts pricing (W1-4: per-second and resolution multipliers).
+
+    `credits_per_clip` alone stays the whole price (legacy); when the facts also carry
+    `per_second` it is added times the clip duration, and `resolution_multiplier` scales the sum.
+    """
     ref = header.get("model_facts_ref")
     if not isinstance(ref, str):
         return None, None, None
     facts = _json(project / ref)
     pricing = ((facts or {}).get("facts") or {}).get("pricing") if isinstance(facts, dict) else None
     value = pricing.get("value") if isinstance(pricing, dict) else None
-    if isinstance(value, dict) and isinstance(value.get("credits_per_clip"), (int, float)):
-        return float(value["credits_per_clip"]), f"model-facts:{ref}", value.get("unit")
-    return None, None, None
+    if not (isinstance(value, dict) and isinstance(value.get("credits_per_clip"), (int, float))):
+        return None, None, None
+    total = float(value["credits_per_clip"])
+    per_second = value.get("per_second")
+    if isinstance(per_second, (int, float)) and isinstance(duration_s, (int, float)):
+        total += float(per_second) * duration_s
+    multipliers = value.get("resolution_multiplier")
+    if resolution and isinstance(multipliers, dict) and isinstance(multipliers.get(resolution), (int, float)):
+        total *= float(multipliers[resolution])
+    return round(total, 4), f"model-facts:{ref}", value.get("unit")
 
 
 def build_report(project: Path | str, *, gate: str = "AP-VID", model: str | None = None,
                  credits_per_clip: float | None = None, price_source: str | None = None, unit: str | None = None,
-                 balance: float | None = None, balance_source: str | None = None, free_path: str | None = None) -> dict:
+                 balance: float | None = None, balance_source: str | None = None, free_path: str | None = None,
+                 budget_cap: float | None = None, max_paid_retries_per_cut: int | None = None,
+                 resolution: str | None = None) -> dict:
     if gate not in GATES:
         raise ValueError(f"gate must be one of {GATES}")
     if free_path and gate != "AP-IMG":
@@ -82,7 +97,23 @@ def build_report(project: Path | str, *, gate: str = "AP-VID", model: str | None
         facts_file = (_json(project / ref) if isinstance(ref, str) else None) or {}
         # The facts file names its model; the file's own name ('model-facts') is not a model and must not reach a cost notice.
         model = header.get("model") or (facts_file.get("model") if isinstance(facts_file, dict) else None)
-    price, source, fact_unit = (credits_per_clip, price_source or "user-supplied", None) if credits_per_clip is not None else _facts_price(project, header)
+    durations: list[float] = []
+    try:
+        with (project / "04_board/index.csv").open(newline="", encoding="utf-8-sig") as handle:
+            for row in csv.DictReader(handle):
+                for key in ("duration_s", "dur_s", "seconds"):
+                    if row.get(key):
+                        try:
+                            durations.append(float(row[key]))
+                        except (TypeError, ValueError):
+                            pass
+                        break
+    except OSError:
+        pass
+    mean_duration = round(sum(durations) / len(durations), 3) if durations else None
+    price, source, fact_unit = ((credits_per_clip, price_source or "user-supplied", None)
+                                if credits_per_clip is not None
+                                else _facts_price(project, header, duration_s=mean_duration, resolution=resolution))
     unit_name = unit or fact_unit or "credits"
     report: dict[str, Any] = {
         "schema": "credit-estimate-v1",
@@ -96,6 +127,17 @@ def build_report(project: Path | str, *, gate: str = "AP-VID", model: str | None
         "balance": {"value": balance, "source": balance_source} if balance is not None else None,
         "free_path": free_path,
     }
+    limits: dict[str, Any] = {}
+    if budget_cap is not None:
+        if budget_cap <= 0:
+            raise ValueError("budget_cap must be positive")
+        limits["budget_cap"] = float(budget_cap)
+    if max_paid_retries_per_cut is not None:
+        if max_paid_retries_per_cut < 1:
+            raise ValueError("max_paid_retries_per_cut must be >= 1")
+        limits["max_paid_retries_per_cut"] = int(max_paid_retries_per_cut)
+    if limits:
+        report["limits"] = limits
     if gate == "AP-VID" and (frozen := _gmf_sha(project)):
         report["gmf_sha256"] = frozen  # DES-37: this estimate is for exactly these frozen generation inputs
     if free_path:
@@ -156,8 +198,16 @@ def approve(project: Path | str, statement: str, *, gate: str = "AP-VID", report
     return {"ok": True, "rul": rul_id, "path": rul_path.relative_to(project).as_posix(), "report_sha256": _sha(report_path)}
 
 
-def check(project: Path | str, *, gate: str = "AP-VID", report_name: str = REPORT_NAME) -> CreditCheckResult:
-    """ok=True only with a report for this gate and a user approval bound to the report's current hash."""
+def check(project: Path | str, *, gate: str = "AP-VID", report_name: str = REPORT_NAME,
+          gen: str | None = None) -> CreditCheckResult:
+    """ok=True only with a report for this gate and a user approval bound to the report's current hash.
+
+    When the approved report carries optional `limits` (DES-28 D5 / enhancement W1-3):
+    - `budget_cap`: total recorded spend in credit-spend.jsonl at or above the cap blocks further
+      reservations until the user approves a new report with a raised cap.
+    - `max_paid_retries_per_cut` (requires `gen`): recorded attempts for that GEN at or above the
+      limit block further paid retries. Without limits the approval is unlimited, as before.
+    """
     project = Path(project).resolve()
     report_path = project / report_name
     report = _json(report_path)
@@ -177,8 +227,29 @@ def check(project: Path | str, *, gate: str = "AP-VID", report_name: str = REPOR
         text = (project / versions[-1]["path"]).read_text(encoding="utf-8", errors="replace") if (project / versions[-1]["path"]).is_file() else ""
         if re.search(rf"^gate:\s*{re.escape(gate)}\s*$", text, re.M) and re.search(rf"^credit_report_sha256:\s*{digest}\s*$", text, re.M) \
                 and re.search(r"^approved_by:\s*\S", text, re.M) and re.search(r"^approved_statement:\s*\S", text, re.M):
-            return {"ok": True, "rul": art, "report_sha256": digest}
+            approved: CreditCheckResult = {"ok": True, "rul": art, "report_sha256": digest}
+            return _enforce_limits(project, report, gen, approved)
     return {"ok": False, "reason": f"no user approval bound to the current {gate} report (report hash {digest[:12]}); present the estimate and ask the user"}
+
+
+def _enforce_limits(project: Path, report: dict, gen: str | None, approved: CreditCheckResult) -> CreditCheckResult:
+    limits = report.get("limits") or {}
+    if not isinstance(limits, dict) or not limits:
+        return approved
+    from cp2 import credit_spend  # noqa: PLC0415
+    cap = limits.get("budget_cap")
+    if isinstance(cap, (int, float)):
+        spent = credit_spend.total_spent(project)
+        if spent >= cap:
+            return {"ok": False, "reason": f"budget_cap_exceeded: recorded spend {spent} >= approved cap {cap}; "
+                                           "build a new report with a raised cap and ask the user"}
+    retry_cap = limits.get("max_paid_retries_per_cut")
+    if gen and isinstance(retry_cap, int):
+        attempts = credit_spend.attempts_for(project, gen)
+        if attempts >= retry_cap:
+            return {"ok": False, "reason": f"paid_retry_cap_exceeded: {gen} already has {attempts} paid attempts "
+                                           f"(cap {retry_cap}); escalate to the supervisor instead of retrying"}
+    return approved
 
 
 def actual(project: Path | str, spent: float, *, gate: str = "AP-VID", report_name: str = REPORT_NAME) -> dict:

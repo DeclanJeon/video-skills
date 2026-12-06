@@ -494,9 +494,10 @@ def _stage_spec(
             "mandatory_commands": [
                 f"python3 {pre}/scripts/index_lint.py --project {project_str} --stage board",
                 f"python3 {pre}/scripts/timeline_check.py --index {project_str}/04_board/index.csv --runtime <RUNTIME_S> --json",
+                f"python3 scripts/model_facts.py quanta --project {project_str}",
                 *drama_lint_cmd,
             ],
-            "exit_gates": ["index_lint --stage board passes (IX08-IX14)", "timeline_check passes (0 gaps/overlaps)", "drama_rhythm_lint passes (if drama)"],
+            "exit_gates": ["index_lint --stage board passes (IX08-IX14)", "timeline_check passes (0 gaps/overlaps)", "drama_rhythm_lint passes (if drama)", "model_facts quanta: cut durations expressible in the model's verified duration_quanta (skipped when unverified)"],
             "forbidden_shortcuts": ["Skipping board index_lint or drama_rhythm_lint"],
         },
         "QA2": {

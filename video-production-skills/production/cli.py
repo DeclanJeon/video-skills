@@ -81,10 +81,11 @@ def prepare(ledger: Path, clip: str, capability: Path, authority: Path, bindings
 @app.command("reserve")
 def reserve_attempt(ledger: Path, packet: Path, attempt: str, revision: int, external_active: int) -> None:
     """Persist a pre-submission reservation. This command does NOT submit."""
-    _ = require_credit_approval(ledger.parent)      # DES-36 §8.3: estimated credits shown and approved first
+    prepared = load(packet, Prepared)
+    _ = require_credit_approval(ledger.parent, gen=str(prepared.clip_id))  # DES-36 §8.3: approved estimate first; W1-3 optional caps
     store = ProjectStore(ledger)
     with store.transaction(revision) as tx:
-        tx.state = reserve(tx.state, load(packet, Prepared), AttemptId(attempt), external_active, ledger.parent)
+        tx.state = reserve(tx.state, prepared, AttemptId(attempt), external_active, ledger.parent)
     typer.echo(json.dumps({"reserved": attempt, "submitted": False}))
 
 

@@ -10,6 +10,7 @@
       "design": "<CHR-01@v1#anchor>",
       "delivery": "reference",
       "asset": "<REF-CHR-01-front@v1>",
+      "slot_index": 1,
       "role": "identity_ref",
       "imports": ["identity", "face"],
       "excludes": ["costume", "background"]

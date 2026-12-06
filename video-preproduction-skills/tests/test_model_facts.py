@@ -1,6 +1,7 @@
-import pathlib, sys, datetime
+import pathlib, sys, datetime, json
 ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / 'scripts'))
 from cp2.model_facts import submission_gate, initial_audio_path, effective_status
+from cp2 import model_facts
 D = datetime.date(2026, 11, 25)
 def reg(dur='verified', asp='verified', when='2026-11-20', audio=None):
     f = {'max_duration_s': {'value': 10, 'status': dur, 'verified_at': when, 'source': 'doc:fixture'}, 'aspects': {'value': ['9:16'], 'status': asp, 'verified_at': when, 'source': 'doc:fixture'}}
@@ -61,3 +62,65 @@ def test_audio_gate_checks_native_and_provisional_pilot():
     assert not ok_fail and any('pilot' in x for x in fail_reasons)
     ok_sep, sep_reasons = audio_gate(r, 'separate', dialogue_language='ko', today=D)
     assert ok_sep and sep_reasons == []
+
+
+# --- enhancement W2 additions ---
+def _w2_registry(quanta=None, pricing=None, verified_at="2026-11-20"):
+    facts = {
+        "max_duration_s": {"value": 10, "status": "verified", "source": "doc:fixture", "verified_at": verified_at},
+        "aspects": {"value": ["16:9"], "status": "verified", "source": "doc:fixture", "verified_at": verified_at},
+    }
+    if quanta is not None:
+        facts["duration_quanta"] = {"value": quanta, "status": "verified", "source": "doc:fixture", "verified_at": verified_at}
+    if pricing is not None:
+        facts["pricing"] = {"value": pricing, "status": "verified", "source": "doc:fixture", "verified_at": verified_at}
+    return {"model": "test-model", "facts": facts, "ttl_days": 30}
+
+def test_original_submission_gate_still_works():
+    registry = _w2_registry()
+    allowed, reasons = model_facts.submission_gate(registry)
+    assert allowed and not reasons
+    registry["facts"]["aspects"]["status"] = "unverified"
+    allowed, reasons = model_facts.submission_gate(registry)
+    assert not allowed and reasons
+
+
+def test_check_file_reports_blocking_and_expiry(tmp_path):
+    registry = _w2_registry(verified_at="2020-01-01")
+    path = tmp_path / "mf.json"
+    path.write_text(json.dumps(registry), encoding="utf-8")
+    out = model_facts.check_file(path)
+    assert out["ok"] is False
+    assert "max_duration_s" in out["expired"]
+    assert "max_duration_s" in out["blocking_unverified"]
+
+
+def test_quanta_violations_with_allowed_list():
+    registry = _w2_registry(quanta={"allowed": [5, 10], "rounding": "ceil"})
+    assert model_facts.quanta_violations(registry, [5.0, 10.0]) == []
+    problems = model_facts.quanta_violations(registry, [6.2])
+    assert len(problems) == 1 and problems[0]["duration_s"] == 6.2
+
+
+def test_quanta_violations_with_unit_multiple():
+    registry = _w2_registry(quanta={"unit_s": 4, "rounding": "ceil"})
+    assert model_facts.quanta_violations(registry, [8.0]) == []
+    assert len(model_facts.quanta_violations(registry, [6.0])) == 1
+
+
+def test_quanta_unverified_is_not_enforced():
+    registry = _w2_registry()
+    assert model_facts.quanta_violations(registry, [6.2]) == []
+
+
+def test_estimate_credits_combines_base_per_second_and_resolution():
+    pricing = {"credits_per_clip": 10, "per_second": 0.5,
+               "resolution_multiplier": {"480p": 0.5, "1080p": 1.5}}
+    registry = _w2_registry(pricing=pricing)
+    assert model_facts.estimate_credits(registry, duration_s=10.0) == 15.0          # 10 + 0.5*10
+    assert model_facts.estimate_credits(registry, duration_s=10.0, resolution="1080p") == 22.5
+    assert model_facts.estimate_credits(registry, duration_s=10.0, resolution="480p") == 7.5
+
+
+def test_estimate_credits_none_when_unverified():
+    assert model_facts.estimate_credits(_w2_registry(), duration_s=10.0) is None

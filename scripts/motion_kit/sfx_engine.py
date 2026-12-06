@@ -204,6 +204,53 @@ def build_bgm_silence_filter(windows: list[tuple[float, float]], floor_db: float
     return ",".join(f"volume=enable='between(t,{s0:.3f},{s1:.3f})':volume={gain:.6f}" for s0, s1 in valid)
 
 
+def build_ambient_bed(
+    total_dur: float,
+    out_wav: str | Path,
+    *,
+    silence_windows: list[tuple[float, float]] | None = None,
+    gain: float = 0.022,
+    base_freq: float = 55.0,
+) -> Path:
+    """Synthesize a 48kHz stereo procedural dark-archive drone bed ducked across silence_windows."""
+    n = max(SR, int(math.ceil(total_dur * SR)))
+    t = np.linspace(0.0, n / SR, n, dtype=np.float32)
+    lfo = 0.65 + 0.35 * np.sin(2.0 * np.pi * 0.07 * t)
+    drone = (
+        0.55 * np.sin(2.0 * np.pi * base_freq * t)
+        + 0.30 * np.sin(2.0 * np.pi * (base_freq * 1.498) * t)
+        + 0.15 * np.sin(2.0 * np.pi * (base_freq * 2.0) * t)
+    ) * lfo
+
+    env = np.ones(n, dtype=np.float32)
+    fade_n = min(n // 4, int(1.5 * SR))
+    if fade_n > 0:
+        env[:fade_n] *= np.linspace(0.0, 1.0, fade_n, dtype=np.float32)
+        env[-fade_n:] *= np.linspace(1.0, 0.0, fade_n, dtype=np.float32)
+
+    for s0, s1 in silence_windows or []:
+        if s1 <= s0:
+            continue
+        i0 = max(0, int((s0 - 0.06) * SR))
+        i1 = min(n, int((s1 + 0.06) * SR))
+        env[i0:i1] = 0.0
+
+    k_len = max(1, int(0.04 * SR))
+    kernel = np.ones(k_len, dtype=np.float32) / k_len
+    env = np.convolve(env, kernel, mode="same")
+
+    sig = np.nan_to_num(drone * env * gain, nan=0.0, posinf=0.0, neginf=0.0)
+    sig = np.clip(sig, -0.95, 0.95)
+    pcm = (sig * 32767.0).astype(np.int16)
+    stereo = np.stack([pcm, pcm], axis=-1).reshape(-1)
+    out = Path(out_wav)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(out), "wb") as wf:
+        wf.setparams((2, 2, SR, len(pcm), "NONE", "not compressed"))
+        wf.writeframes(stereo.tobytes())
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=((__doc__ or " ").splitlines() or [""])[0])
     ap.add_argument("--events-json", required=True, help="JSON list of [ts, kind] or {ts, kind}")

@@ -23,7 +23,7 @@ try:
 except ImportError:  # pragma: no cover
     cv2 = None
 
-from .style_loader import StyleBible, check_no_emojis, draw_text_safe
+from .style_loader import StyleBible, check_no_emojis, draw_text_in_box, draw_text_safe
 
 BOLD_FONT_CANDIDATES = (
     "/usr/share/fonts/truetype/nanum/NanumSquareNeo-cBd.ttf",
@@ -282,3 +282,238 @@ def draw_single_headline_hud(
 
     if clock_str:
         draw_text_safe(draw, (clock_x, 26), clock_str, font=f_tag, fill=muted)
+
+
+MONO_FONT_CANDIDATES = (
+    "/home/declan/.local/share/fonts/JetBrainsMono/JetBrainsMono-Medium.ttf",
+    "/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-Medium.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+)
+SERIF_FONT_CANDIDATES = (
+    "/usr/share/fonts/truetype/nanum/NanumMyeongjoBold.ttf",
+    "/usr/share/fonts/truetype/nanum/NanumMyeongjo.ttf",
+)
+
+
+def has_korean(text: str) -> bool:
+    """Return True if text contains Korean Hangul syllables or Jamo."""
+    return any("\uac00" <= ch <= "\ud7a3" or "\u3131" <= ch <= "\u318e" for ch in text)
+
+
+@lru_cache(maxsize=64)
+def _load_mono_raw(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    for p in MONO_FONT_CANDIDATES:
+        if Path(p).exists():
+            try:
+                return ImageFont.truetype(p, size=size)
+            except OSError:
+                continue
+    return load_font(size, bold=False)
+
+
+def font_mono_safe(size: int, text: str = "") -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    """Use monospace for ASCII-only strings; automatically fall back to CJK font if Korean is present."""
+    if text and has_korean(text):
+        return load_font(size, bold=False)
+    return _load_mono_raw(size)
+
+
+@lru_cache(maxsize=64)
+def load_serif_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    for p in SERIF_FONT_CANDIDATES:
+        if Path(p).exists():
+            try:
+                return ImageFont.truetype(p, size=size)
+            except OSError:
+                continue
+    return load_font(size, bold=True)
+
+
+@lru_cache(maxsize=4)
+def _vignette_mask(w: int, h: int) -> np.ndarray:
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    dx = (xx - w * 0.5) / (w * 0.55)
+    dy = (yy - h * 0.5) / (h * 0.55)
+    r = np.sqrt(dx * dx + dy * dy)
+    v = np.clip(1.0 - 0.55 * (r ** 2), 0.25, 1.0)
+    return v[:, :, None]
+
+
+def draw_broll_graded(
+    rgb_frame: np.ndarray,
+    *,
+    grade: str = "dark",
+    out_size: tuple[int, int] = (1920, 1080),
+) -> Image.Image:
+    """Resize and apply dark-archive cinematic color grade + vignette to an RGB B-roll frame."""
+    ow, oh = out_size
+    if rgb_frame.shape[1] != ow or rgb_frame.shape[0] != oh:
+        if cv2 is not None:
+            img = cv2.resize(rgb_frame, (ow, oh), interpolation=cv2.INTER_LINEAR)
+        else:
+            img = np.asarray(Image.fromarray(rgb_frame).resize((ow, oh), Image.Resampling.BILINEAR))
+    else:
+        img = rgb_frame.copy()
+
+    if cv2 is not None:
+        hsv = cv2.cvtColor(img, cv2.COLOR_RGB2HSV).astype(np.float32)
+        hsv[:, :, 1] *= 0.42 if grade == "dark" else (0.55 if grade == "cool" else 0.35)
+        hsv[:, :, 2] *= 0.52 if grade != "bright" else 0.85
+        graded = cv2.cvtColor(np.clip(hsv, 0, 255).astype(np.uint8), cv2.COLOR_HSV2RGB).astype(np.float32)
+    else:
+        graded = img.astype(np.float32) * (0.52 if grade != "bright" else 0.85)
+
+    if grade == "red_alert":
+        graded[:, :, 0] = np.clip(graded[:, :, 0] * 1.25 + 14.0, 0.0, 255.0)
+        graded[:, :, 1] *= 0.72
+        graded[:, :, 2] *= 0.72
+    elif grade == "cool":
+        graded[:, :, 2] = np.clip(graded[:, :, 2] * 1.12 + 8.0, 0.0, 255.0)
+
+    graded *= _vignette_mask(ow, oh)
+    return Image.fromarray(np.clip(graded, 0, 255).astype(np.uint8), mode="RGB")
+
+
+def draw_reference_card(
+    canvas_im: Image.Image,
+    ref_image: Image.Image,
+    title: str,
+    meta_lines: list[str],
+    style: StyleBible,
+    *,
+    source_label: str = "",
+    badge: str = "ARCHIVE REF",
+    highlight_quote: str = "",
+    t_local: float = 1.0,
+) -> tuple[int, int, int, int]:
+    """Zero-occlusion cultural/film/person reference card with overflow-proof text boxes & subtle Ken Burns."""
+    for txt in (title, source_label, badge, highlight_quote, *meta_lines):
+        if txt and check_no_emojis(txt):
+            raise ValueError(f"Unsupported emoji glyph in reference card: {txt!r}")
+
+    accent = hex_to_rgb(style.palette.get("accent_primary", "#39FF6A"), (57, 255, 106))
+    text_main = hex_to_rgb(style.palette.get("text", "#EDEDE6"), (237, 237, 230))
+    muted = hex_to_rgb(style.palette.get("muted", "#94A3B8"), (148, 163, 184))
+
+    # Card outer bounds: x=140..1780, y=130..865 (leaves y>=900 completely clear for subtitles)
+    cx0, cy0, cx1, cy1 = 140, 130, 1780, 865
+    draw_rgba_card(canvas_im, (cx0, cy0, cx1, cy1), style, radius=18, alpha=235, border_color=accent)
+
+    # Left frame for uncropped aspect-preserved poster/portrait + gentle 3% live zoom
+    fx0, fy0, fw, fh = cx0 + 40, cy0 + 40, 520, 655
+    src = ref_image.convert("RGB")
+    iw, ih = src.size
+    zoom = 1.0 + 0.03 * min(1.0, max(0.0, t_local / 6.0))
+    if zoom > 1.002:
+        cw_z, ch_z = int(round(iw / zoom)), int(round(ih / zoom))
+        zx0, zy0 = (iw - cw_z) // 2, (ih - ch_z) // 2
+        src = src.crop((zx0, zy0, zx0 + cw_z, zy0 + ch_z))
+        iw, ih = src.size
+    scale = min(fw / max(1, iw), fh / max(1, ih))
+    nw, nh = max(1, int(round(iw * scale))), max(1, int(round(ih * scale)))
+    resized = src.resize((nw, nh), Image.Resampling.LANCZOS)
+    ox = fx0 + (fw - nw) // 2
+    oy = fy0 + (fh - nh) // 2
+    canvas_im.paste(resized, (ox, oy))
+
+    draw = ImageDraw.Draw(canvas_im, "RGBA")
+    draw.rounded_rectangle((ox - 2, oy - 2, ox + nw + 2, oy + nh + 2), radius=10, outline=(accent[0], accent[1], accent[2], 170), width=2)
+
+    # Right structured metadata panel (all strictly bounded by draw_text_in_box -> 0px overflow)
+    rx = fx0 + fw + 56
+    rx1 = cx1 - 48
+    ry = cy0 + 48
+    draw.rounded_rectangle((rx, ry, rx + 230, ry + 40), radius=6, fill=(accent[0], accent[1], accent[2], 35), outline=(accent[0], accent[1], accent[2], 180), width=1)
+    draw_text_in_box(draw, (rx, ry, rx + 230, ry + 40), badge, lambda sz: font_mono_safe(sz, badge), fill=accent, max_size=20, min_size=14, pad_x=10, pad_y=4)
+
+    ry += 56
+    draw_text_in_box(draw, (rx, ry, rx1, ry + 92), title, lambda sz: load_font(sz, True), fill=text_main, max_size=44, min_size=24, align="left", pad_x=2, pad_y=4)
+    ry += 102
+    draw.line([(rx, ry), (rx1, ry)], fill=(muted[0], muted[1], muted[2], 90), width=2)
+    ry += 20
+
+    meta_block_h = 220 if highlight_quote else 360
+    meta_text = "\n".join(meta_lines[:5])
+    if meta_text:
+        draw_text_in_box(draw, (rx, ry, rx1, ry + meta_block_h), meta_text, lambda sz: load_font(sz, False), fill=muted, max_size=28, min_size=18, align="left", valign="top", pad_x=2, pad_y=4, spacing=12)
+
+    if highlight_quote:
+        qy0 = ry + meta_block_h + 14
+        qy1 = min(cy1 - 76, qy0 + 150)
+        draw.rounded_rectangle((rx, qy0, rx1, qy1), radius=10, fill=(255, 255, 255, 10), outline=(accent[0], accent[1], accent[2], 90), width=1)
+        draw_text_in_box(draw, (rx, qy0, rx1, qy1), highlight_quote, load_serif_font, fill=text_main, max_size=30, min_size=18, align="left", pad_x=22, pad_y=12)
+
+    if source_label:
+        draw_text_in_box(draw, (rx, cy1 - 62, rx1, cy1 - 22), source_label, lambda sz: font_mono_safe(sz, source_label), fill=muted, max_size=20, min_size=14, align="left", pad_x=2, pad_y=2)
+
+    return (ox, oy, ox + nw, oy + nh)
+
+
+def draw_archive_doc(
+    canvas_im: Image.Image,
+    doc_title: str,
+    doc_body: str,
+    *,
+    stamp: str = "",
+    stamp_alpha: float = 1.0,
+) -> tuple[int, int, int, int]:
+    """Render aged scanned archival document card with overflow-proof text & optional red stamp."""
+    if check_no_emojis(doc_title) or check_no_emojis(doc_body) or check_no_emojis(stamp):
+        raise ValueError("Unsupported emoji glyph in archive document")
+    w, _ = canvas_im.size
+    pw, ph = 1140, 620
+    px, py = (w - pw) // 2, 165
+    draw = ImageDraw.Draw(canvas_im, "RGBA")
+    draw.rounded_rectangle((px, py, px + pw, py + ph), radius=10, fill=(223, 214, 190, 248))
+    for yy in range(py + 12, py + ph - 12, 6):
+        draw.line([(px + 16, yy), (px + pw - 16, yy)], fill=(0, 0, 0, 8), width=1)
+    ink = (34, 30, 24)
+    draw_text_in_box(draw, (px + 56, py + 36, px + pw - 56, py + 122), doc_title, load_serif_font, fill=ink, max_size=44, min_size=24, align="left", pad_x=10, pad_y=6)
+    draw.line([(px + 66, py + 128), (px + pw - 66, py + 128)], fill=(90, 75, 55, 110), width=2)
+    draw_text_in_box(draw, (px + 56, py + 144, px + pw - 56, py + ph - 124), doc_body, load_serif_font, fill=ink, max_size=32, min_size=18, align="left", valign="top", pad_x=10, pad_y=10, spacing=12)
+    if stamp and stamp_alpha > 0.01:
+        a = int(max(0, min(255, 220 * stamp_alpha)))
+        sx, sy = px + pw - 340, py + ph - 110
+        draw.rounded_rectangle((sx, sy, sx + 280, sy + 64), radius=6, outline=(175, 28, 28, a), width=4)
+        draw_text_in_box(draw, (sx, sy, sx + 280, sy + 64), stamp, lambda sz: font_mono_safe(sz, stamp), fill=(175, 28, 28, a), max_size=26, min_size=16, pad_x=8, pad_y=4)
+    return (px, py, px + pw, py + ph)
+
+
+def draw_split_collage(
+    canvas_im: Image.Image,
+    cards: list[str],
+    t_local: float,
+    style: StyleBible,
+    *,
+    title: str = "",
+    stagger_s: float = 0.25,
+) -> None:
+    """Render 2- or 3-pane sequential comparison cards with guaranteed 0px text overflow."""
+    w, _ = canvas_im.size
+    draw = ImageDraw.Draw(canvas_im, "RGBA")
+    accent = hex_to_rgb(style.palette.get("accent_primary", "#39FF6A"), (57, 255, 106))
+    danger = hex_to_rgb(style.palette.get("danger", "#EB4444"), (235, 68, 68))
+    text_main = hex_to_rgb(style.palette.get("text", "#EDEDE6"), (237, 237, 230))
+    if title:
+        draw_text_in_box(draw, (140, 96, w - 140, 184), title, lambda sz: load_font(sz, True), fill=text_main, max_size=46, min_size=24, pad_x=12, pad_y=4)
+    n = len(cards)
+    if n == 3:
+        cw, ch, gap = 460, 420, 48
+        sx = (w - (3 * cw + 2 * gap)) // 2
+        cy = 240
+        for i, txt in enumerate(cards):
+            if t_local >= i * stagger_s:
+                x0 = sx + i * (cw + gap)
+                draw_rgba_card(canvas_im, (x0, cy, x0 + cw, cy + ch), style, radius=14, alpha=245, border_color=accent)
+                draw_text_safe(draw, (x0 + 32, cy + 44), f"0{i+1}", font=font_mono_safe(28), fill=accent)
+                draw_text_in_box(draw, (x0 + 18, cy + 88, x0 + cw - 18, cy + ch - 24), txt, lambda sz: load_font(sz, True), fill=text_main, max_size=40, min_size=20, pad_x=16, pad_y=12)
+    elif n == 2:
+        cw, ch, gap = 640, 440, 64
+        sx = (w - (2 * cw + gap)) // 2
+        cy = 230
+        for i, txt in enumerate(cards):
+            if t_local >= i * stagger_s:
+                x0 = sx + i * (cw + gap)
+                bcol = danger if i == 1 else accent
+                draw_rgba_card(canvas_im, (x0, cy, x0 + cw, cy + ch), style, radius=14, alpha=245, border_color=bcol)
+                draw_text_in_box(draw, (x0 + 24, cy + 28, x0 + cw - 24, cy + ch - 28), txt, lambda sz: load_font(sz, True), fill=text_main, max_size=36, min_size=20, pad_x=20, pad_y=16)

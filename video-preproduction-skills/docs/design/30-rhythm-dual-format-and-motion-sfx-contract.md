@@ -2,7 +2,7 @@
 
 - 문서 ID: `DES-30` · 상태: `draft-r1` · 작성일: 2026-12-02
 - 연결: [DES-18 장르 판정](18-genre-profile-and-routing.md) · [DES-22 음향·VFX 계약](22-voice-music-vfx-design-contract.md) · [코드 모션 파이프라인](../../../references/code-motion-pipeline.md) · [모션·B-roll QA](../../../references/motion-graphics-and-broll-qa.md)
-- 구현 도구: `scripts/motion_kit/` (`style_loader.py`, `rhythm_linter.py`, `sfx_engine.py`, `forced_captions.py`)
+- 구현 도구: `scripts/motion_kit/` (`style_loader.py`, `storyboard_compiler.py`, `source_audit.py`, `technique_selector.py`, `motion_fx.py`, `rhythm_linter.py`, `sfx_engine.py`, `forced_captions.py`, `primitives.py`) · 분류표: `references/motion-infographic-taxonomy.csv` (60종)
 
 ---
 

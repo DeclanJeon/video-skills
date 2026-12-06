@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import replace
 import json
 import sys
 from pathlib import Path
@@ -314,6 +315,49 @@ def build(
         print(f"  p{i}: {n:2d}자 / {d:.2f}s / {n / d:.1f} CPS")
 
 
+SIZE_PRESET_SHORTS_PX: dict[str, int] = {
+    "small": 64, "작게": 64,
+    "medium": 80, "보통": 80,
+    "large": 96, "크게": 96,
+    "xlarge": 112, "특대": 112,
+}
+SIZE_PRESET_SCALE: dict[str, float] = {
+    "small": 0.85, "작게": 0.85,
+    "medium": 1.00, "보통": 1.00,
+    "large": 1.25, "크게": 1.25,
+    "xlarge": 1.45, "특대": 1.45,
+}
+
+
+def apply_size_override(
+    prof: CaptionStyleProfile,
+    *,
+    size_preset: str | None = None,
+    font_size: int | None = None,
+) -> CaptionStyleProfile:
+    """Apply user-selected subtitle size preset (small/medium/large/xlarge) or explicit pixel size."""
+    if font_size is not None:
+        new_px = max(24, min(200, int(font_size)))
+    elif size_preset:
+        key = size_preset.strip().lower()
+        if key not in SIZE_PRESET_SCALE:
+            raise ValueError(f"알 수 없는 size_preset: {size_preset!r} (허용: small/medium/large/xlarge, 작게/보통/크게/특대)")
+        w, h = prof.canvas
+        if (w, h) == (1080, 1920):
+            new_px = SIZE_PRESET_SHORTS_PX[key]
+        else:
+            new_px = max(24, int(round(prof.font_px * SIZE_PRESET_SCALE[key])))
+    else:
+        return prof
+    ratio = new_px / max(1, prof.font_px)
+    new_outline = max(2, int(round(prof.outline_px * ratio)))
+    new_shadow = max(0, int(round(prof.shadow_px * ratio)))
+    updates = {"font_px": new_px, "outline_px": new_outline, "shadow_px": new_shadow}
+    if hasattr(prof, "model_copy"):
+        return prof.model_copy(update=updates)
+    return replace(prof, **updates)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="실측 프로필 기반 ASS 자막 생성기")
     ap.add_argument("cues", nargs="?", help="입력 cues.json 경로")
@@ -321,6 +365,8 @@ def main() -> None:
     ap.add_argument("--profile", default=None, help="프로필 ID, 별칭 또는 JSON 경로")
     ap.add_argument("--motion", default=None, help="모션 프리셋 ID 또는 JSON 경로")
     ap.add_argument("--mode", choices=("auto", "silent", "vo"), default="auto", help="CPS 검증 모드")
+    ap.add_argument("--size-preset", default=None, help="자막 크기 프리셋: small(작게)/medium(보통)/large(크게)/xlarge(특대)")
+    ap.add_argument("--font-size", type=int, default=None, help="자막 픽셀 크기 직접 지정 (예: 96)")
     ap.add_argument("--strict-orphan", action="store_true", help="고아 단어 2줄째 단독 배치 시 에러로 차단")
     ap.add_argument("--list-profiles", action="store_true", help="사용 가능한 실측 프로필 목록 출력")
     args = ap.parse_args()
@@ -336,6 +382,11 @@ def main() -> None:
     cues = json.loads(Path(args.cues).read_text(encoding="utf-8"))
     prof_arg = args.profile or cues.get("profile")
     prof = load_profile(prof_arg)
+    prof = apply_size_override(
+        prof,
+        size_preset=args.size_preset or cues.get("size_preset"),
+        font_size=args.font_size if args.font_size is not None else cues.get("font_size"),
+    )
     mot_arg = args.motion or cues.get("motion")
     mot = load_motion_preset(mot_arg) if mot_arg else None
     build(cues, args.out, prof, mode=args.mode, motion=mot, strict_orphan_guard=args.strict_orphan)

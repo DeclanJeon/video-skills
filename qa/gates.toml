@@ -108,6 +108,20 @@ cmd = ["python3", "record_render_evidence.py", "--check"]
 covers = []
 
 [[gate]]
+name = "catalog-sync"
+tier = "quick"
+cwd = "."
+cmd = ["python3", "scripts/catalog_sync.py", "--check"]
+covers = []
+
+[[gate]]
+name = "gdk-build"
+tier = "quick"
+cwd = "."
+cmd = ["python3", "video-preproduction-skills/scripts/gdk_build.py", "--check"]
+covers = []
+
+[[gate]]
 name = "caption-pytest"
 tier = "full"
 cwd = "video-postproduction-skills/caption-direction/assets"

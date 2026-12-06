@@ -1,0 +1,17 @@
+{
+  "evidence_id": "REF-REELCUE-001",
+  "source": "https://github.com/ReelCue",
+  "platform": "github",
+  "collected_at": "2026-12-07",
+  "license": "MIT",
+  "rights": "analysis_only",
+  "confidence": "secondary",
+  "claim": "레퍼런스 음악은 3가지 결정적 특징으로 프로파일링하고 큐시트에 perceptual peak·sync point를 기록해야 하며 레퍼런스 사운드트랙을 직접 샘플링하면 안 된다",
+  "applies_to": [
+    "sound-designer",
+    "sound-editor-mixer"
+  ],
+  "used_by_rules": [
+    "W8"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "evidence_id": "REF-ARCREEL-002",
+  "source": "https://github.com/chadleylyons/ArcReel",
+  "platform": "github",
+  "collected_at": "2026-12-07",
+  "license": "AGPL-3.0",
+  "rights": "ideas_only",
+  "confidence": "secondary",
+  "claim": "생성 전 비용 예상과 호출 후 사용 기록(usage records)을 쌍으로 유지하면 모델·해상도·재시도별 비용을 분석할 수 있다",
+  "applies_to": [
+    "generation-operator"
+  ],
+  "used_by_rules": [
+    "credit_spend.py",
+    "credit_gate.py",
+    "W1"
+  ]
+}

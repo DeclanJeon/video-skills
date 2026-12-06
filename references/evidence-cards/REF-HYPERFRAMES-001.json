@@ -1,0 +1,17 @@
+{
+  "evidence_id": "REF-HYPERFRAMES-001",
+  "source": "https://github.com/HyperFrames",
+  "platform": "github",
+  "collected_at": "2026-12-07",
+  "license": "unknown",
+  "rights": "analysis_only",
+  "confidence": "secondary",
+  "claim": "비트 그리드 b(n) 타이밍으로 그림과 사운드를 같은 테이블에서 구동하면 싱크가 구조적으로 보장된다",
+  "applies_to": [
+    "motion-kit",
+    "sound-designer"
+  ],
+  "used_by_rules": [
+    "W8"
+  ]
+}

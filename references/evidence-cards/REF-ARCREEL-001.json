@@ -1,0 +1,18 @@
+{
+  "evidence_id": "REF-ARCREEL-001",
+  "source": "https://github.com/chadleylyons/ArcReel",
+  "platform": "github",
+  "collected_at": "2026-12-07",
+  "license": "AGPL-3.0",
+  "rights": "ideas_only",
+  "confidence": "secondary",
+  "claim": "소품·캐릭터·장면을 자산 인덱스로 추적하고 중요 소품을 장면 간 클루로 표시하면 연속성 붕괴를 예방할 수 있다",
+  "applies_to": [
+    "production-qa",
+    "storyboard-artist"
+  ],
+  "used_by_rules": [
+    "state_lint.py",
+    "W4"
+  ]
+}

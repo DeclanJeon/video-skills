@@ -1,0 +1,14 @@
+{
+  "source": "research/refs/ai-video-refs-2026-11/ai-video-patterns.md",
+  "platform": "youtube-survey",
+  "collected_at": "2026-11",
+  "license": "internal-analysis",
+  "rights": "analysis_only",
+  "confidence": "secondary",
+  "used_by_rules": [],
+  "evidence_id": "REF-AIVID-006",
+  "claim": "외국 풀무비 썸네일: 피해자 모욕 장면 + 지켜보는 억만장자를 한 컷에 압축",
+  "applies_to": [
+    "thumbnail-design"
+  ]
+}

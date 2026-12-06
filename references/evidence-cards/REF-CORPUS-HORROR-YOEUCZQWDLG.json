@@ -1,0 +1,20 @@
+{
+  "evidence_id": "REF-CORPUS-HORROR-YOEUCZQWDLG",
+  "source": "corpus:horror_yOEUCzqwDLg",
+  "platform": "youtube",
+  "collected_at": "2026-12",
+  "license": "unknown",
+  "rights": "analysis_only",
+  "confidence": "secondary",
+  "claim": "corpus measurement: genre=horror closeup_ratio=0.333 person_ratio=0.467 across 30 shots",
+  "applies_to": [
+    "concept-benchmark",
+    "storyboard-artist"
+  ],
+  "used_by_rules": [],
+  "measurement": {
+    "shots": 30,
+    "closeup_ratio": 0.333,
+    "person_ratio": 0.467
+  }
+}

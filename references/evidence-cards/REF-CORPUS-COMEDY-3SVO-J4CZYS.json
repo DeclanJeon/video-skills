@@ -1,0 +1,20 @@
+{
+  "evidence_id": "REF-CORPUS-COMEDY-3SVO-J4CZYS",
+  "source": "corpus:comedy_3sVO_j4czYs",
+  "platform": "youtube",
+  "collected_at": "2026-12",
+  "license": "unknown",
+  "rights": "analysis_only",
+  "confidence": "secondary",
+  "claim": "corpus measurement: genre=comedy closeup_ratio=0.733 person_ratio=0.833 across 30 shots",
+  "applies_to": [
+    "concept-benchmark",
+    "storyboard-artist"
+  ],
+  "used_by_rules": [],
+  "measurement": {
+    "shots": 30,
+    "closeup_ratio": 0.733,
+    "person_ratio": 0.833
+  }
+}

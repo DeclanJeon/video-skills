@@ -1,0 +1,15 @@
+{
+  "source": "research/refs/ai-video-refs-2026-11/ai-video-patterns.md",
+  "platform": "youtube-survey",
+  "collected_at": "2026-11",
+  "license": "internal-analysis",
+  "rights": "analysis_only",
+  "confidence": "secondary",
+  "used_by_rules": [],
+  "evidence_id": "REF-AIVID-001",
+  "claim": "구독자 무관 폭발은 몰아보기·풀무비(45~110분)에서 발생 — 513명 채널 990만, 122명 채널 172만 조회",
+  "applies_to": [
+    "series-planning",
+    "assistant-director"
+  ]
+}

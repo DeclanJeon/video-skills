@@ -1,0 +1,15 @@
+{
+  "source": "research/refs/ai-video-refs-2026-11/ai-video-patterns.md",
+  "platform": "youtube-survey",
+  "collected_at": "2026-11",
+  "license": "internal-analysis",
+  "rights": "analysis_only",
+  "confidence": "secondary",
+  "used_by_rules": [],
+  "evidence_id": "REF-AIVID-008",
+  "claim": "설명란에 '생성형 AI 제작·허구' 고지를 포함하는 것이 성공 채널의 표준 관행이다",
+  "applies_to": [
+    "publish-package",
+    "ad-gate"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "source": "research/refs/ai-video-refs-2026-11/ai-video-patterns.md",
+  "platform": "youtube-survey",
+  "collected_at": "2026-11",
+  "license": "internal-analysis",
+  "rights": "analysis_only",
+  "confidence": "secondary",
+  "used_by_rules": [],
+  "evidence_id": "REF-AIVID-004",
+  "claim": "1화는 설정→오해→코미디 반전→다음 화 훅 구조, 챕터명은 '한 줄 장면+반전' 형태",
+  "applies_to": [
+    "story-writer",
+    "assistant-director"
+  ]
+}

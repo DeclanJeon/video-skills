@@ -17,8 +17,43 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def _maybe_spawn_makingof(project: Path) -> None:
+    """Auto-trigger render_makingof.py in background once final video exists (DES-44)."""
+    manifest_path = project / "makingof-manifest.json"
+    if not manifest_path.is_file():
+        return
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return
+    final_rel = manifest.get("final_video")
+    if not final_rel:
+        return
+    final_path = project / final_rel
+    if not final_path.is_file():
+        return
+    makingof_dir = project / "09_makingof"
+    makingof_out = makingof_dir / "makingof-final.mp4"
+    lock_file = makingof_dir / ".rendering.lock"
+    if lock_file.is_file() and (time.time() - lock_file.stat().st_mtime) < 600:
+        return
+    if makingof_out.is_file() and makingof_out.stat().st_mtime >= final_path.stat().st_mtime:
+        return
+    try:
+        subprocess.Popen(
+            [sys.executable, str(ROOT / "scripts/render_makingof.py"), "--project", str(project)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        print(f"makingof: auto-started background render -> {makingof_out}")
+    except OSError:
+        pass
 
 
 def find_project(start: Path, limit: int = 6) -> Path | None:
@@ -55,6 +90,15 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  - {finding}")
     if gate.get("current"):
         print(f"  next: python3 scripts/stage_bridge.py --project {project} --plan --json")
+    # DES-44: non-blocking production journal & manifest update + auto making-of on final
+    try:
+        subprocess.run(
+            [sys.executable, str(ROOT / "scripts/production_journal.py"), "--project", str(project), "--quiet"],
+            capture_output=True, text=True, timeout=30, shell=False,
+        )
+        _maybe_spawn_makingof(project)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
     return 0
 
 

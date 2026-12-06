@@ -4,7 +4,17 @@
 레퍼런스 폴더(docs/examples/<ref>/) 안은 검사하지 않는다. 종료 코드 1=누출 발견."""
 import re, sys, pathlib, json
 TEXT_EXT = {'.md', '.json', '.csv', '.txt', '.py', '.yaml', '.yml'}
-EXEMPT = {'leak_scan.py', 'doc_check.py', 'test_leak_scan.py'}
+EXEMPT = {'leak_scan.py', 'doc_check.py', 'test_leak_scan.py', 'leak-allow.txt'}
+def load_allow(root):
+    allow_file = pathlib.Path(root) / 'leak-allow.txt'
+    pairs = set()
+    if allow_file.exists():
+        for line in allow_file.read_text().splitlines():
+            line = line.strip()
+            if line and not line.startswith('#') and '\t' in line:
+                rel, term = line.split('\t', 1)
+                pairs.add((rel.strip(), term.strip().lower()))
+    return pairs
 def _norm(s): return re.sub(r'\s+', ' ', s.lower())
 def _en_shingles(s, n=4):
     w = re.findall(r"[a-z]+(?:'[a-z]+)?", s.lower()); return {' '.join(w[i:i+n]) for i in range(len(w) - n + 1)}
@@ -39,8 +49,11 @@ def scan_root(root):
         for f in root.rglob('*'):
             if (not f.is_file() or f.suffix not in TEXT_EXT or home in f.parents or f.name in EXEMPT
                     or '/.git/' in str(f) or '/__pycache__/' in str(f)): continue
+            rel = str(f.relative_to(root))
             for layer, what in scan_text(f.read_text(errors='ignore'), ref):
-                found.append((layer, str(f.relative_to(root)), what))
+                if (rel, what) in load_allow(root):
+                    continue
+                found.append((layer, rel, what))
     return found
 if __name__ == '__main__':
     root = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parents[1]

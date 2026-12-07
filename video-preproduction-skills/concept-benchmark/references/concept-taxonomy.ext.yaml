@@ -12,6 +12,7 @@ selection_order_append:
 - locale
 - content_kind
 - device
+- reference_pattern
 new_axes:
 - id: medium_family
   select: one
@@ -254,6 +255,13 @@ new_axes:
     - id: freeze_analysis
     - id: duo_banter
     - id: engagement_quiz
+- id: reference_pattern
+  select: one
+  required: false
+  groups:
+  - id: reference_pattern
+    items:
+    - id: ai_awarded_short_common
 add_items:
 - axis: format
   group: drama_film

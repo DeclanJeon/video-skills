@@ -383,6 +383,8 @@ aliases:
     animal_ai_podcast: [말하는 동물 팟캐스트, 아기동물 팟캐스트, talking baby animal]
     quiz_loop_shorts: [퀴즈 쇼츠, 수수께끼 쇼츠, 틀린그림찾기 쇼츠, trivia shorts]
     dark_psychology_essay: [다크 심리학, 스토아 철학 에세이, dark psychology]
+  reference_pattern:
+    ai_awarded_short_common: [수상작 스타일, 수상작풍, 수상작 같은, 수상작 레퍼런스, ai 수상작, 힉스필드 수상작, higgsfield winner, awarded ai short, award winning ai short]
   device:
     cold_open: [콜드오픈, 콜드 오픈, cold open]
     twist_end: [마지막 반전, 엔딩 반전, 라스트 반전, twist ending]

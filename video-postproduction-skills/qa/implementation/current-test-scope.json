@@ -11,7 +11,7 @@
     },
     {
       "path": "caption-direction/SKILL.md",
-      "sha256": "3163b6c0b946b104011b3f834414c8b5af26944a348324a36ee65dca666d0921"
+      "sha256": "573ac268a27255d931615b75e37b290b28ef0125472c53033ec3131954cdccb7"
     },
     {
       "path": "caption-editor/SKILL.md",
@@ -131,7 +131,7 @@
     },
     {
       "path": "postproduction/audio.py",
-      "sha256": "4cc5faafad46bb317a99c17860a95f04f8a036c0152135593e3a96fcda53810d"
+      "sha256": "0fb07b79762da2760da87cef991e4054ae30207ddec37e17228e836005679c1f"
     },
     {
       "path": "postproduction/audio_models.py",
@@ -823,7 +823,7 @@
     },
     {
       "path": "tests/test_audio.py",
-      "sha256": "e8bcbe350915fcd6a7b01e70e17ff0fb7dc9b6aac5d2e4eae92266066e0a7fbc"
+      "sha256": "13d207064db1b31d19813dc6d256de0ebf06bf0dbfda4b7327951ef148e8ff1f"
     },
     {
       "path": "tests/test_authority.py",

@@ -20,3 +20,13 @@
 2. 사람이 `decisions.yaml`을 쓴다: `reviewer: 이름` + `decisions: {<id>: {decision: approve|revise|reject, note: …}}`.
 3. `python3 scripts/gdk_review.py apply decisions.yaml` — approve는 `reviewed_by`를 기록하고, 검수된 지시는 `confidence=I`여도 `must/never`가 허용된다. reject는 지시를 삭제한다.
 도구는 승인을 만들어 내지 않는다.
+
+
+## reference pattern 카드 (수상작 코퍼스)
+
+`reference_pattern.*` 카드는 장르 규칙이 아니라 지정된 레퍼런스 코퍼스의 반복 선택지다. `ai_awarded_short_common`은 Higgsfield Talent Contest 수상작 20편·2,750컷 분석에서 나온 seed다. 비수상 대조군이 없으므로 수상 원인이나 보장된 공식으로 읽지 않는다. 사용자가 수상작/수상작풍/Higgsfield winner/awarded AI short를 명시할 때만 제안하고, 독립 이중 판독·대조군 검증 전 `active` 승격은 금지한다.
+
+
+## seed 메타데이터와 `--no-seed`
+
+현재 `seed_used`/`--no-seed`는 legacy `GDC-seedpack.*` 이관 카드만 가리키는 호환 필드다. 일반 `status: seed` 카드는 자동 제외하지 않는다. 대신 DIR과 `index.json`은 실제 seed 카드 사용을 `card_status`, `seed_card_used`, `seed_cards`, `reference_ids`로 노출한다. reference pattern은 `may/should` soft 지시이며, 부서가 선택적으로 `genre_soft_conformance`에 채택/이탈을 기록한다.

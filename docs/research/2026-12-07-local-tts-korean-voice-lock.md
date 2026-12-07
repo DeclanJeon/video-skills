@@ -42,9 +42,18 @@ production-qa의 2단계 보이스 락은 `custom_audio_clone=true` 또는 파�
 3. 파일럿 실패 시: CosyVoice3를 2차 후보로 동일 절차
 4. IndexTTS-KO는 라이선스·평가 세트 확정 전까지 프로덕션 사용 금지
 
-## 남은 검증(실행 항목)
+## 실행 검증 기록 (2026-12-07 파일럿, ~/Documents/research/corpus/speech-test/voxcpm2-pilot)
 
-- [ ] VoxCPM2 로컬 설치·VRAM 요구량 실측 (2B FP16 ≈ 5–6GB 추정, 확인 필요)
-- [ ] 한국어 파일럿 3문장 합성 + F0 실측 통과 여부
-- [ ] 합성 속도: 10초 컷 나레이션 실측 시간
-- [ ] 48kHz → 프로젝트 48k/44.1k 체인 적합성
+- [x] 설치: `uv venv --python 3.12` + `torch==2.11.0+cpu`/`torchaudio==2.11.0+cpu` + `voxcpm==2.0.3`. **torch 2.15에는 짝 torchaudio cpu 빌드가 없으므로 2.11로 맞춰야 한다.** `seed` kwarg는 v2.0.3 API에 없음
+- [x] 모델: 4.58GB safetensors (bf16). 비인증 HF 다운로드는 ~2MB/s로 제한 — 대역폭 공유 환경에서 1시간 가까이 걸릴 수 있음. 로컬 경로 로딩(`./pretrained_models/VoxCPM2`)으로 캐시 우회 가능
+- [x] GPU 없음(이 머신): CPU 추론만 가능. RAM 사용량 실측 ~6GB
+- [ ] 한국어 파일럿 F0 실측 — 합성 진행 중. CPU 속도: 웜업 10iter×~50s, 토큰 ~4s/it, 문장당 약 15–20분으로 **CPU-only 프로덕션 사용은 비현실적**이라는 중간 결론. GPU 또는 vLLM/Nano-vLLM 가속이 사실상 필수
+- [ ] 48kHz 체인 적합성
+
+### 파일럿 디버깅 기록 (2026-12-07 오전)
+
+1. **1차 합성(bf16)**: 문장당 304/304 스텝 천장까지 실행, 출력 48.6초(천장), wav 전 샘플 `-1.0` 상수 = float NaN을 int16 캐스팅한 전형적 패턴. `retry_badcase`는 이 NaN 출력을 감지해 무한 재시도 → 한국어 오작동이 아니라 **정상 동작**이었음
+2. **2차(fp32 강제)**: `config.json` dtype을 float32로 바꿔 재실행 — 여전히 nan_frac=1.0. bf16 문제 아님
+3. **원인 확정 — 가중치 파일 손상**: `model.safetensors` 로컬 sha256 `5f08a0c0…` vs 공식 `f7f964cf…` **불일치**. audiovae.pth는 일치. 병렬 레인지 curl + 이어받기로 받은 청크 재조립 과정에서 바이트 정렬이 어긋난 것. 헤더(577 tensors)는 파싱되지만 텐서 데이터가 깨져 있었음
+4. **교훈(게이트 후보)**: 수동 청크 다운로드 재조립은 무결성 보장이 없다. **모델 가중치는 반드시 sha256 대조 후 사용** — huggingface_hub(xet)는 완료 시 무결성 검증을 하므로 수동 curl 재조립 금지. 이 검사는 TTS/모델 파일럿 절차의 필수 게이트로 승격 가치 있음
+5. 재다운로드 진행 중 — 비인증 HF는 ~2MB/s 대역폭 제한으로 4.58GB에 40분+ 소요

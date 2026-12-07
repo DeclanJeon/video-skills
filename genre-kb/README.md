@@ -23,3 +23,8 @@
 - 컷 검출(scene>0.15)은 밝기 차이에 의존한다. 밝기가 같은 색·톤끼리의 컷, 디졸브·페이드는 놓친다(테스트 픽스처도 밝기를 다르게 한다). 판독의 `M` 플래그로 보완하며, 자동 보정은 파일럿에서 불충분했다.
 - 판독은 아직 **한 모델의 1회 판독**이다. 독립 이중 판독 또는 사람 검사가 있기 전에는 필드별 κ를 `reliability.json`에 갱신하지 않는다.
 - 카메라 움직임은 판독하지 않는다(v3). 사람이 단 정답 표본(30~40샷)이 생기면 재도입을 검토한다.
+
+
+## awarded_ai_film 코퍼스
+
+`tools/import_higgsfield_manifest.py`와 `tools/describe_awarded_corpus.py`는 수상작만 포함된 코퍼스를 기술(descriptive) 통계로 정리한다. 비수상 통제군이 없으므로 장르 판별 특징·수상 원인· causal claim을 출력하지 않는다. 이 결과는 reference pattern seed 카드의 근거로만 사용한다.

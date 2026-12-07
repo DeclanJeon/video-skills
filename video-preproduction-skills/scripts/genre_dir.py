@@ -71,9 +71,13 @@ def build(gpr: dict, out: Path, budget: int = 1200, card_id: str | None = None) 
         f = out / "DIR" / f"{dept}.json"
         f.write_text(_canon(r), encoding="utf-8")
         hard = [x for x in r["selected"] if x["strength"] in ("must", "never")]
+        soft = [x for x in r["selected"] if x["strength"] not in ("must", "never")]
+        reference = [x for x in r["selected"] if x.get("reference_pattern")]
         pin = f"DIR-{dept}@{r['kb_version']}"
         depts[dept] = {"file": f"DIR/{dept}.json", "pin": pin, "n": len(r["selected"]), "hard_ids": [x["id"] for x in hard],
-                       "hard_terms": {x["id"]: x["terms"] for x in hard if x.get("terms")}, "seed_used": r["seed_used"]}
+                       "hard_terms": {x["id"]: x["terms"] for x in hard if x.get("terms")}, "seed_used": r["seed_used"],
+                       "seed_card_used": r.get("seed_card_used", False), "seed_cards": r.get("seed_cards", []),
+                       "soft_ids": [x["id"] for x in soft], "reference_ids": [x["id"] for x in reference]}
         conflicts += [{"dept": dept, **c} for c in r["conflicts"]]
     blockers = []
     if gpr.get("question"):
@@ -84,6 +88,7 @@ def build(gpr: dict, out: Path, budget: int = 1200, card_id: str | None = None) 
              "question": gpr.get("question"), "contract": gpr.get("contract"), "medium_gap": gpr.get("medium_gap", False),
              "kb_version": gb.kb_version(cards), "gpr_pin": gpr_pin, "ready": not blockers, "blockers": blockers,
              "depts": depts, "conflicts": conflicts, "coverage_gaps": sorted(gaps),
+             "reference_seed_used": any(v.get("reference_ids") for v in depts.values()),
              "recommended_kits": _recommended_kits(gpr),
              "call_fields": {d: {"genre_profile": gpr_pin, "craft_refs": [v["pin"]], "medium_gap": gpr.get("medium_gap", False)} for d, v in depts.items()}}
     if card_body:
@@ -146,6 +151,29 @@ def lint(index: dict, base: Path, dept: str, dlv: dict, texts: list[tuple[str, s
                 if _squash(t) in sq:
                     item = {"code": "forbidden_term", "msg": f"{i}: 금지어 {t!r} 발견({name})"}
                     (warnings if i in deviated else errors).append(item)
+    # reference/soft 지시는 강제하지 않지만, 부서가 선택적으로 응답을 남길 수 있게 한다.
+    # genre_soft_conformance가 있으면 id 형식만 검사하고, 없으면 reference 지시가 추적되지 않았다는 경고만 남긴다.
+    soft_conf = dlv.get("genre_soft_conformance")
+    soft_followed, soft_deviated = [], []
+    if soft_conf is not None:
+        if not isinstance(soft_conf, dict):
+            errors.append({"code": "malformed_soft_conformance", "msg": "genre_soft_conformance가 매핑이 아니다"})
+        else:
+            soft_followed = soft_conf.get("followed") or []
+            soft_deviated = soft_conf.get("deviated") or []
+            if not isinstance(soft_followed, list) or not all(isinstance(x, str) for x in soft_followed):
+                errors.append({"code": "malformed_soft_conformance", "msg": "soft followed는 id 문자열 목록이어야 한다"})
+                soft_followed = []
+            if not isinstance(soft_deviated, list) or not all(isinstance(x, dict) and isinstance(x.get("id"), str) for x in soft_deviated):
+                errors.append({"code": "malformed_soft_conformance", "msg": "soft deviated는 {id, reason} 목록이어야 한다"})
+                soft_deviated = []
+    known_soft = set(info.get("soft_ids", []))
+    soft_dev_ids = {x.get("id") for x in soft_deviated if isinstance(x, dict)}
+    for i in sorted((set(soft_followed) | soft_dev_ids) - known_soft):
+        errors.append({"code": "unknown_soft_id", "msg": f"{i}: 이 부서 DIR의 should/may/avoid 지시가 아니다"})
+    ref_ids = set(info.get("reference_ids", []))
+    if ref_ids and not (ref_ids & (set(soft_followed) | soft_dev_ids)):
+        warnings.append({"code": "reference_soft_untracked", "msg": "reference_pattern should/may 지시에 대한 soft conformance 응답이 없다(선택 사항)"})
     return {"ok": not errors, "errors": errors, "warnings": warnings}
 
 

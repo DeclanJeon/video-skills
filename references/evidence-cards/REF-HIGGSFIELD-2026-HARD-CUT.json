@@ -1,0 +1,33 @@
+{
+  "evidence_id": "REF-HIGGSFIELD-2026-HARD-CUT",
+  "source": "corpus:higgsfield_talent_contest_winners_2026",
+  "platform": "higgsfield",
+  "collected_at": "2026-12-07",
+  "license": "analysis-only-internal",
+  "rights": "analysis_only",
+  "confidence": "secondary",
+  "claim": "수상작 코퍼스의 컷 경계는 하드컷 proxy가 우세하지만 gradual 변화도 상당하다",
+  "applies_to": [
+    "genre-cards",
+    "film-editor",
+    "concept-benchmark"
+  ],
+  "used_by_rules": [
+    "GDC-reference_pattern.ai_awarded_short_common.D08"
+  ],
+  "measurement": {
+    "n": 20,
+    "p25": 0.5259,
+    "p50": 0.5935,
+    "p75": 0.6497,
+    "mean": 0.5883
+  },
+  "scope": "20 Higgsfield Talent Contest winners; no control group",
+  "limitations": [
+    "수상 원인이 아니라 수상작 코퍼스 재현 경향",
+    "vision labels single-pass",
+    "image/transition/sound values are signal proxies",
+    "저작권 원본과 프레임은 저장소 밖 분석 루트에만 있음"
+  ],
+  "key": "edit.cut_rhythm"
+}

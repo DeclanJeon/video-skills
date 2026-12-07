@@ -1,0 +1,81 @@
+version: 1
+purpose: 카메라 움직임을 장식어가 아니라 narrative intent, provider dialect, failure mode, validation matrix로 연결한다. previs camera lock이 있으면 previs가 우선한다.
+moves:
+- move_id: CAM-dolly-in-reveal
+  intent: reveal_hidden_truth
+  movement: slow_dolly_in
+  framing: medium_wide_to_medium_close
+  emotional_effect: pressure_and_realization
+  genre_fit: [science_why_mystery, counterfactual_life_sim, investigative_docu]
+  prompt_variants:
+    veo: slow camera push in toward the subject, stable perspective, no cut
+    kling: camera slowly advances toward the subject, fixed identity and scale continuity
+    seedance: slow forward dolly movement, controlled parallax, no scene change
+  failure_modes: [face_scale_drift, background_warp, accidental_cut]
+  validation:
+    required_tests: [subject_identity_lock, camera_motion_direction, scale_consistency]
+- move_id: CAM-orbit-context
+  intent: expose_spatial_relationship
+  movement: partial_orbit
+  framing: medium_wide
+  emotional_effect: analytic_detachment
+  genre_fit: [science_why_mystery, disaster_3d_recon]
+  prompt_variants:
+    veo: camera orbits halfway around the subject, continuous stable rotation, no cut
+    kling: partial orbital camera movement around subject, keep subject identity stable
+    seedance: smooth orbital camera movement with consistent horizon and subject scale
+  failure_modes: [horizon_roll, subject_melting, background_slide]
+  validation:
+    required_tests: [camera_motion_direction, background_continuity, subject_identity_lock]
+- move_id: CAM-crane-up-implication
+  intent: widen_meaning_after_reveal
+  movement: slow_crane_up
+  framing: close_to_wide
+  emotional_effect: reflective_expansion
+  genre_fit: [counterfactual_life_sim, emotional_essay]
+  prompt_variants:
+    veo: camera rises slowly upward from subject to wider landscape, continuous motion
+    kling: slow crane up movement, gentle vertical rise, stable subject and environment
+    seedance: controlled upward crane movement revealing larger context, no abrupt zoom
+  failure_modes: [floating_camera, scale_jump, exposure_flicker]
+  validation:
+    required_tests: [camera_motion_direction, scale_consistency, background_continuity]
+- move_id: CAM-handheld-drift-memory
+  intent: imperfect_memory_or_regret
+  movement: subtle_handheld_drift
+  framing: medium_close
+  emotional_effect: intimacy_and_instability
+  genre_fit: [counterfactual_life_sim, animal_rescue_reunion]
+  prompt_variants:
+    veo: subtle handheld camera drift, gentle imperfect movement, stable subject identity
+    kling: slight handheld sway, camera drifts gently without shaking, continuous shot
+    seedance: restrained handheld drift with soft micro movement and stable framing
+  failure_modes: [motion_sickness_shake, face_warp, focus_hunting]
+  validation:
+    required_tests: [subject_identity_lock, scale_consistency]
+- move_id: CAM-whip-pan-misdirect
+  intent: conceal_then_reveal_turning_point
+  movement: whip_pan
+  framing: medium_to_medium
+  emotional_effect: surprise_and_reorientation
+  genre_fit: [comedy_horror, science_why_mystery]
+  prompt_variants:
+    veo: quick whip pan to the second subject, controlled motion blur, then stable frame
+    kling: fast pan movement with brief blur, end framing stable and continuous
+    seedance: whip pan transition inside one continuous shot, no scene replacement
+  failure_modes: [identity_swap, accidental_cut, unreadable_blur]
+  validation:
+    required_tests: [cut_containment, subject_identity_lock, camera_motion_direction]
+- move_id: CAM-tracking-follow-rescue
+  intent: fragile_trust_building
+  movement: slow_tracking_follow
+  framing: wide_to_medium
+  emotional_effect: cautious_hope
+  genre_fit: [animal_rescue_reunion, human_doc]
+  prompt_variants:
+    veo: camera follows the animal slowly at a respectful distance, steady lateral tracking
+    kling: slow tracking camera follows subject movement, stable distance and identity
+    seedance: gentle lateral follow movement, continuous background parallax, no sudden zoom
+  failure_modes: [animal_limb_morph, distance_jump, background_warp]
+  validation:
+    required_tests: [subject_identity_lock, background_continuity, camera_motion_direction]

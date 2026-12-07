@@ -1,6 +1,6 @@
 {
   "format": "completion-progress/1",
-  "updated": "2026-12-07T23:25:54+09:00",
+  "updated": "2026-12-07T23:27:43+09:00",
   "streams": {
     "S1": {
       "title": "거버넌스와 기준선 안정화",
@@ -154,9 +154,12 @@
       "stream": "S5",
       "title": "카메라 무빙 lexicon·validator 구현",
       "weight": 8,
-      "status": "pending",
+      "status": "done",
       "done_when": "카메라 무빙 lexicon·validator 구현 완료 증거 존재",
-      "evidence": []
+      "evidence": [
+        "test_camera_motion_lexicon.py: 4 passed",
+        "cinematographer/references/camera-motion-lexicon.yaml"
+      ]
     },
     {
       "id": "S6.1",

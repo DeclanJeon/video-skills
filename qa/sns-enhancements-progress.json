@@ -1,6 +1,6 @@
 {
   "format": "completion-progress/1",
-  "updated": "2026-12-07T23:19:35+09:00",
+  "updated": "2026-12-07T23:22:43+09:00",
   "streams": {
     "S1": {
       "title": "거버넌스와 기준선 안정화",
@@ -93,27 +93,37 @@
       "stream": "S3",
       "title": "R-LONG-TO-SHORTS 라우팅·registry·계약 구현",
       "weight": 10,
-      "status": "pending",
+      "status": "done",
       "done_when": "R-LONG-TO-SHORTS 라우팅·registry·계약 구현 완료 증거 존재",
-      "evidence": []
+      "evidence": [
+        "test_longform_to_shorts_route.py: route tests passed",
+        "references/route-registry.json R-LONG-TO-SHORTS",
+        "docs/design/42-longform-to-shorts-route.md"
+      ]
     },
     {
       "id": "S3.2",
       "stream": "S3",
       "title": "침묵 proposal primitive 구현",
       "weight": 5,
-      "status": "pending",
+      "status": "done",
       "done_when": "침묵 proposal primitive 구현 완료 증거 존재",
-      "evidence": []
+      "evidence": [
+        "test_longform_shorts_primitives.py: word-gap silence tests passed",
+        "postproduction/longform_shorts.py"
+      ]
     },
     {
       "id": "S3.3",
       "stream": "S3",
       "title": "하이라이트 랭킹과 clip plan 계약 구현",
       "weight": 9,
-      "status": "pending",
+      "status": "done",
       "done_when": "하이라이트 랭킹과 clip plan 계약 구현 완료 증거 존재",
-      "evidence": []
+      "evidence": [
+        "test_longform_shorts_primitives.py: highlight/clip-plan tests passed",
+        "13 passed targeted route+primitive+registry"
+      ]
     },
     {
       "id": "S4.1",

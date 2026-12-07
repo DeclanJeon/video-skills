@@ -30,7 +30,8 @@ EMPHASIS = {"R-ANIM-2D": ["character-designer", "performance-director", "film-ed
             "R-LIVE": ["performance-director", "cinematographer"], "R-NARRATION": ["story-writer", "sound-designer"],
             "R-CODE-MOTION": ["story-writer", "film-editor", "sound-designer"],
             "R-WEBTOON-SHORTS": ["storyboard-artist", "story-writer"], "R-ANIMATIC": ["storyboard-artist", "film-editor"], "R-STILLS": ["image-prompt-engineer", "film-editor"],
-            "R-BRANDED-SHORTS-EDIT": ["film-editor", "sound-designer", "motion-compositor", "color-finisher"]}
+            "R-BRANDED-SHORTS-EDIT": ["film-editor", "sound-designer", "motion-compositor", "color-finisher"],
+            "R-LONG-TO-SHORTS": ["film-editor", "sound-designer", "story-writer", "motion-compositor"]}
 GENRE_EMPHASIS = {"horror": ["lighting-director", "sound-designer"], "action": ["cinematographer", "film-editor"], "fantasy": ["production-designer", "vfx-supervisor"],
                   "comedy": ["film-editor", "performance-director"], "romance": ["performance-director", "cinematographer"], "historical": ["costume-designer", "production-designer"]}
 
@@ -241,10 +242,14 @@ def build(text: str) -> dict:
     reqn = norm(text)
     branded_clue = re.search(r"브랜딩|브랜디드|브랜드\s*(?:스타일|편집|쇼츠)|레퍼런스\s*스타일", reqn)
     shorts_clue = re.search(r"쇼츠|shorts|숏폼", reqn)
-    edit_clue = re.search(r"재?편집|재가공|변환|만들어|제작|edit|re-?edit|repurpose", reqn)
+    edit_clue = re.search(r"재?편집|재가공|변환|만들어|제작|뽑|클리핑|clipping|edit|re-?edit|repurpose", reqn)
     source_clue = VIDEO_FILE.search(reqn) or re.search(r"(?:기존|이)\s*(?:토킹헤드|인터뷰|강의|팟캐스트)?\s*(?:영상|클립)", reqn)
     if source_clue and branded_clue and shorts_clue and edit_clue:
         notes.append("branded_shorts_edit")
+    longform_clue = re.search(r"롱폼|원본|강의|인터뷰|팟캐스트|세미나|라이브|longform|podcast|lecture", reqn)
+    clip_clue = re.search(r"하이라이트|여러|다중|복수|\d+\s*개|뽑|클리핑|클립\s*후보|highlight|clipping", reqn)
+    if source_clue and shorts_clue and edit_clue and longform_clue and clip_clue and not branded_clue:
+        notes.append("longform_to_shorts")
     # 3a) 국가명과 문화권 별칭의 국가가 다르면 국가명을 따른다("일본 … 청춘 드라마"가 한국 청춘물로 가지 않게)
     country_of = lambda v: ("한국" if v.startswith(("kr_", "k_")) else "일본" if v.startswith("jp_") else "중국" if v.startswith("cn_") else
                             "미국" if v.startswith("us_") else "태국" if v.startswith(("th_", "thai")) else None)
@@ -447,6 +452,7 @@ def route_of(g: dict, medium: str | None = None) -> str:
     notes = g["notes"]; mf = medium or val(g, "medium_family"); pm = val(g, "production_method"); fmt = val(g, "format")
     sound = g["axes"].get("direction", {}).get("sound")
     if "branded_shorts_edit" in notes: return "R-BRANDED-SHORTS-EDIT"   # 기존 클립 재편집은 caption-only보다 먼저다
+    if "longform_to_shorts" in notes: return "R-LONG-TO-SHORTS"
     if "caption_only" in notes or "caption_only_probable" in notes: return "R-CAPTION-ONLY"   # 완성 영상+자막은 다른 경로보다 먼저다
     if "remix_shorts" in notes: return "R-REMIX-SHORTS"
     if "hybrid" in notes: return "R-HYBRID"
@@ -468,7 +474,8 @@ ROUTE_CONTRACT = {"R-CAPTION-ONLY": ("docs/design/34-caption-only-entry.md", "im
                   "R-ANIM-2D": ("docs/design/26-anim-2d-contract.md", "draft"),
                   "R-ANIM-3D": ("docs/design/27-anim-3d-contract.md", "draft"),
                   "R-CODE-MOTION": ("docs/design/30-rhythm-dual-format-and-motion-sfx-contract.md", "implemented"),
-                  "R-BRANDED-SHORTS-EDIT": ("docs/design/41-branded-shorts-edit-route.md", "implemented")}
+                  "R-BRANDED-SHORTS-EDIT": ("docs/design/41-branded-shorts-edit-route.md", "implemented"),
+                  "R-LONG-TO-SHORTS": ("docs/design/42-longform-to-shorts-route.md", "implemented")}
 EFFECT = {"live_action": "실사 AI 영상 — 촬영·조명·연기 중심", "anim_2d": "2D 애니 — 모델 시트·작화 타이밍 중심", "anim_3d": "3D 애니 — 프리비즈·룩데브 중심",
           "comic": "만화/모션코믹 — 칸 연출·말풍선 중심"}
 

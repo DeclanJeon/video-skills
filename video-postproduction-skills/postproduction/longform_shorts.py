@@ -1,0 +1,104 @@
+"""Longform-to-shorts analysis primitives.
+
+These helpers only create proposals. They never mutate media and a clip plan is
+renderable only after explicit human approval is present.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+
+def _as_float(value: Any) -> float:
+    return float(value)
+
+
+def propose_word_gap_silences(
+    words: list[dict[str, Any]],
+    *,
+    min_gap_s: float,
+    padding_s: float = 0.0,
+) -> list[dict[str, Any]]:
+    """Return removable speech-gap candidates inferred from word timestamps."""
+    ordered = sorted(words, key=lambda w: (_as_float(w["start"]), _as_float(w["end"])))
+    out: list[dict[str, Any]] = []
+    for left, right in zip(ordered, ordered[1:]):
+        start = _as_float(left["end"]) + padding_s
+        end = _as_float(right["start"]) - padding_s
+        if end - start >= min_gap_s:
+            out.append({
+                "start": round(start, 3),
+                "end": round(end, 3),
+                "kind": "word_gap",
+                "reason": "speech_gap",
+                "score": 1.0,
+            })
+    return out
+
+
+def _overlaps(start: float, end: float, span: dict[str, Any]) -> bool:
+    return start < _as_float(span["end"]) and end > _as_float(span["start"])
+
+
+def propose_highlight_clips(
+    transcript: list[dict[str, Any]],
+    scenes: list[dict[str, Any]],
+    silences: list[dict[str, Any]],
+    *,
+    target_duration_s: float,
+    max_candidates: int,
+) -> list[dict[str, Any]]:
+    """Rank scene-bounded clip candidates while excluding spans crossing silence."""
+    candidates: list[dict[str, Any]] = []
+    for index, scene in enumerate(scenes):
+        start = _as_float(scene["start"])
+        end = min(_as_float(scene["end"]), start + target_duration_s)
+        if end <= start:
+            continue
+        words = [w for w in transcript if _as_float(w["start"]) >= start and _as_float(w["end"]) <= end]
+        if not words:
+            continue
+        active_end = max(_as_float(w["end"]) for w in words)
+        first_word_start = min(_as_float(w["start"]) for w in words)
+        if any(_overlaps(start, first_word_start, silence) or _overlaps(first_word_start, active_end, silence) for silence in silences):
+            continue
+        density = len(words) / max(end - start, 0.001)
+        score = min(1.0, density / 4.0)
+        candidates.append({
+            "clip_id": f"highlight-{index + 1:02d}",
+            "start": round(start, 3),
+            "end": round(end, 3),
+            "score": round(score, 3),
+            "approval_state": "proposal",
+            "reasons": ["scene_bounded", "speech_density", "no_silence_overlap"],
+        })
+    candidates.sort(key=lambda c: (-_as_float(c["score"]), _as_float(c["start"])))
+    return candidates[:max_candidates]
+
+
+def validate_clip_plan(plan: dict[str, Any]) -> list[str]:
+    """Validate that a clip plan is explicit, ordered, and human-approved."""
+    errors: list[str] = []
+    if plan.get("version") != 1:
+        errors.append("clip_plan.version must be 1")
+    if not isinstance(plan.get("source"), str) or not plan.get("source"):
+        errors.append("clip_plan.source is required")
+    clips = plan.get("clips")
+    if not isinstance(clips, list) or not clips:
+        errors.append("clip_plan.clips must be a non-empty list")
+        return errors
+    approved_plan = bool(plan.get("approved_by")) and bool(plan.get("approved_at"))
+    for index, clip in enumerate(clips):
+        cid = str(clip.get("clip_id") or f"clip[{index}]")
+        try:
+            start = _as_float(clip["start"])
+            end = _as_float(clip["end"])
+        except (KeyError, TypeError, ValueError):
+            errors.append(f"{cid}: start/end must be numeric")
+            continue
+        if end <= start:
+            errors.append(f"{cid}: end must be after start")
+        if clip.get("approval_state") != "approved":
+            errors.append(f"{cid}: approval_state must be approved")
+    if not approved_plan:
+        errors.append("clip_plan: approved_by and approved_at are required")
+    return errors

@@ -25,6 +25,7 @@ cookies.json
 # Local agent state and nested repository metadata (preserve on disk)
 .ultragoal/
 .superpowers/
+.worktrees/
 **/.git/
 
 # External resource bridge and reference source material are not redistributed

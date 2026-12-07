@@ -1,0 +1,194 @@
+{
+  "format": "completion-progress/1",
+  "updated": "2026-12-07T23:17:58+09:00",
+  "streams": {
+    "S1": {
+      "title": "거버넌스와 기준선 안정화",
+      "weight": 10
+    },
+    "S2": {
+      "title": "Evidence intake와 레퍼런스 승격",
+      "weight": 12
+    },
+    "S3": {
+      "title": "롱폼→쇼츠 route와 proposal 알고리즘",
+      "weight": 24
+    },
+    "S4": {
+      "title": "장르·썸네일 카드 확장",
+      "weight": 16
+    },
+    "S5": {
+      "title": "카메라 무빙 어휘",
+      "weight": 8
+    },
+    "S6": {
+      "title": "더빙/로컬라이제이션 계약",
+      "weight": 10
+    },
+    "S7": {
+      "title": "Motion-kit backlog와 draw-on",
+      "weight": 10
+    },
+    "S8": {
+      "title": "비동기/원격 실행 계약",
+      "weight": 4
+    },
+    "S9": {
+      "title": "최종 회귀·문서·기록",
+      "weight": 6
+    }
+  },
+  "tasks": [
+    {
+      "id": "S1.1",
+      "stream": "S1",
+      "title": "설계 스펙·작업지시서·진행률 원장 작성",
+      "weight": 4,
+      "status": "done",
+      "done_when": "설계 스펙·작업지시서·진행률 원장 작성 완료 증거 존재",
+      "evidence": [
+        "docs/superpowers/specs/2026-12-07-sns-video-enhancements-design.md",
+        "docs/superpowers/plans/2026-12-07-sns-video-enhancements.md",
+        "qa/sns-enhancements-progress.json"
+      ]
+    },
+    {
+      "id": "S1.2",
+      "stream": "S1",
+      "title": "기존 motion-kit SOD 변경 보존·테스트·커밋",
+      "weight": 6,
+      "status": "done",
+      "done_when": "기존 motion-kit SOD 변경 보존·테스트·커밋 완료 증거 존재",
+      "evidence": [
+        "tests/test_sod_upgrades.py: 3 passed in 1.55s"
+      ]
+    },
+    {
+      "id": "S2.1",
+      "stream": "S2",
+      "title": "evidence observation validator 구현",
+      "weight": 5,
+      "status": "pending",
+      "done_when": "evidence observation validator 구현 완료 증거 존재",
+      "evidence": []
+    },
+    {
+      "id": "S2.2",
+      "stream": "S2",
+      "title": "SNS evidence-card 4종 등록",
+      "weight": 7,
+      "status": "pending",
+      "done_when": "SNS evidence-card 4종 등록 완료 증거 존재",
+      "evidence": []
+    },
+    {
+      "id": "S3.1",
+      "stream": "S3",
+      "title": "R-LONG-TO-SHORTS 라우팅·registry·계약 구현",
+      "weight": 10,
+      "status": "pending",
+      "done_when": "R-LONG-TO-SHORTS 라우팅·registry·계약 구현 완료 증거 존재",
+      "evidence": []
+    },
+    {
+      "id": "S3.2",
+      "stream": "S3",
+      "title": "침묵 proposal primitive 구현",
+      "weight": 5,
+      "status": "pending",
+      "done_when": "침묵 proposal primitive 구현 완료 증거 존재",
+      "evidence": []
+    },
+    {
+      "id": "S3.3",
+      "stream": "S3",
+      "title": "하이라이트 랭킹과 clip plan 계약 구현",
+      "weight": 9,
+      "status": "pending",
+      "done_when": "하이라이트 랭킹과 clip plan 계약 구현 완료 증거 존재",
+      "evidence": []
+    },
+    {
+      "id": "S4.1",
+      "stream": "S4",
+      "title": "counterfactual/science/animal taxonomy·genre card 구현",
+      "weight": 10,
+      "status": "pending",
+      "done_when": "counterfactual/science/animal taxonomy·genre card 구현 완료 증거 존재",
+      "evidence": []
+    },
+    {
+      "id": "S4.2",
+      "stream": "S4",
+      "title": "신규 thumbnail card 3종 구현",
+      "weight": 6,
+      "status": "pending",
+      "done_when": "신규 thumbnail card 3종 구현 완료 증거 존재",
+      "evidence": []
+    },
+    {
+      "id": "S5.1",
+      "stream": "S5",
+      "title": "카메라 무빙 lexicon·validator 구현",
+      "weight": 8,
+      "status": "pending",
+      "done_when": "카메라 무빙 lexicon·validator 구현 완료 증거 존재",
+      "evidence": []
+    },
+    {
+      "id": "S6.1",
+      "stream": "S6",
+      "title": "R-DUB-LOCALIZE 라우팅·registry·계약 구현",
+      "weight": 10,
+      "status": "pending",
+      "done_when": "R-DUB-LOCALIZE 라우팅·registry·계약 구현 완료 증거 존재",
+      "evidence": []
+    },
+    {
+      "id": "S7.1",
+      "stream": "S7",
+      "title": "handwriting/draw-on primitive 구현",
+      "weight": 7,
+      "status": "pending",
+      "done_when": "handwriting/draw-on primitive 구현 완료 증거 존재",
+      "evidence": []
+    },
+    {
+      "id": "S7.2",
+      "stream": "S7",
+      "title": "motion-infographic taxonomy backlog 상태 정정",
+      "weight": 3,
+      "status": "pending",
+      "done_when": "motion-infographic taxonomy backlog 상태 정정 완료 증거 존재",
+      "evidence": []
+    },
+    {
+      "id": "S8.1",
+      "stream": "S8",
+      "title": "job-session 비동기 승인 계약 구현",
+      "weight": 4,
+      "status": "pending",
+      "done_when": "job-session 비동기 승인 계약 구현 완료 증거 존재",
+      "evidence": []
+    },
+    {
+      "id": "S9.1",
+      "stream": "S9",
+      "title": "targeted·quick 회귀와 진행률 100% 갱신",
+      "weight": 4,
+      "status": "pending",
+      "done_when": "targeted·quick 회귀와 진행률 100% 갱신 완료 증거 존재",
+      "evidence": []
+    },
+    {
+      "id": "S9.2",
+      "stream": "S9",
+      "title": "최종 커밋·보고·second-brain 기록",
+      "weight": 2,
+      "status": "pending",
+      "done_when": "최종 커밋·보고·second-brain 기록 완료 증거 존재",
+      "evidence": []
+    }
+  ]
+}

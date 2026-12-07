@@ -4,8 +4,20 @@ from .style_loader import StyleBible, load_style_bible, check_no_emojis, draw_te
 from .rhythm_linter import lint_rhythm_sheet
 from .sfx_engine import build_sfx_track, build_ambient_bed, load_sfx_grammar, extract_silence_windows, build_bgm_silence_filter
 from .forced_captions import align_clauses_to_wav, check_clauses_no_emoji, export_ass, wrap_text, sanitize_caption_text
-from .storyboard_compiler import compile_storyboard, export_rhythm_sheet, verify_segments
+from .storyboard_compiler import (
+    compile_storyboard,
+    export_rhythm_sheet,
+    verify_segments,
+    extract_keyword_anchors,
+    split_cuts_by_keywords,
+)
 from .source_audit import audit_sources
+from .web_evidence import (
+    find_browser_binary,
+    capture_webpage_screenshot,
+    auto_crop_headline_region,
+    harvest_web_evidence,
+)
 from .technique_selector import (
     GENRE_PROFILES,
     TechniqueEntry,
@@ -40,6 +52,10 @@ from .motion_fx import (
     apply_cut_transition,
     apply_morph_transition,
     morph_frames,
+    apply_3d_perspective_camera,
+    apply_directional_motion_blur,
+    apply_dof_blur,
+    draw_3d_document_flyin,
 )
 
 __all__ = [
@@ -63,7 +79,13 @@ __all__ = [
     "compile_storyboard",
     "export_rhythm_sheet",
     "verify_segments",
+    "extract_keyword_anchors",
+    "split_cuts_by_keywords",
     "audit_sources",
+    "find_browser_binary",
+    "capture_webpage_screenshot",
+    "auto_crop_headline_region",
+    "harvest_web_evidence",
     "GENRE_PROFILES",
     "TechniqueEntry",
     "load_taxonomy",
@@ -93,4 +115,8 @@ __all__ = [
     "apply_cut_transition",
     "apply_morph_transition",
     "morph_frames",
+    "apply_3d_perspective_camera",
+    "apply_directional_motion_blur",
+    "apply_dof_blur",
+    "draw_3d_document_flyin",
 ]

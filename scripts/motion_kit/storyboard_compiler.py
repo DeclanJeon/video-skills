@@ -21,6 +21,9 @@ def compile_storyboard(
     max_static_s: float = 4.5,
     width: int = 1920,
     height: int = 1080,
+    micro_split: bool = False,
+    micro_min_s: float = 2.0,
+    micro_max_s: float = 4.0,
 ) -> dict[str, Any]:
     """Compile unit-locked scene/cut definitions into exact 30fps integer-frame spans (0-frame drift).
 
@@ -130,7 +133,7 @@ def compile_storyboard(
     if sum(s["nframes"] for s in scenes_out) != total_frames:
         raise AssertionError("Compiled scene frames do not match total_frames")
 
-    return {
+    out = {
         "version": "2.0",
         "fps": fps,
         "width": width,
@@ -142,6 +145,99 @@ def compile_storyboard(
         "warnings": warnings,
         "scenes": scenes_out,
     }
+    if micro_split:
+        return split_cuts_by_keywords(out, target_min_s=micro_min_s, target_max_s=micro_max_s)
+    return out
+
+
+_KW_PAT = None
+
+
+def extract_keyword_anchors(text: str) -> list[str]:
+    """Extract high-signal visual anchors (numbers, years, quotes, acronyms) from narration text."""
+    import re
+
+    global _KW_PAT
+    if _KW_PAT is None:
+        _KW_PAT = re.compile(
+            r"(?:『[^』]{1,24}』|\"[^\"]{1,28}\"|'[^']{1,24}'"
+            r"|\$?\d+(?:[.,]\d+)?(?:%|만|억|조|원|달러|센트|년|월|일|초|분|시간|개국|대|건|호|명|가지)?"
+            r"|[A-Z][A-Za-z0-9\-]{1,15})"
+        )
+    seen: list[str] = []
+    for m in _KW_PAT.findall(text or ""):
+        tok = m.strip(" \"'『』")
+        if tok and tok not in seen:
+            seen.append(tok)
+    return seen
+
+
+def split_cuts_by_keywords(
+    storyboard: dict[str, Any],
+    *,
+    target_min_s: float = 2.0,
+    target_max_s: float = 4.0,
+) -> dict[str, Any]:
+    """Subdivide cuts longer than `target_max_s` into 2-4s keyword-synced micro-cuts with 0-frame drift."""
+    fps = int(storyboard.get("fps", 30))
+    min_f = max(15, int(round(target_min_s * fps)))
+    cam_cycle = ("push_in", "tilt_3d_left", "pan_right", "tilt_3d_right", "zoom_punch")
+
+    new_scenes: list[dict[str, Any]] = []
+    total_cuts = 0
+    for sc in storyboard.get("scenes") or []:
+        new_cuts: list[dict[str, Any]] = []
+        for c in sc.get("cuts") or []:
+            nf = int(c["nframes"])
+            dur = nf / float(fps)
+            anchors = extract_keyword_anchors(" ".join(u.get("text", "") for u in (c.get("unit_spans") or [])))
+            if dur <= target_max_s or nf < min_f * 2:
+                c_copy = dict(c)
+                c_copy["keyword_anchor"] = anchors[0] if anchors else ""
+                c_copy.setdefault("camera_preset", "push_in")
+                new_cuts.append(c_copy)
+                total_cuts += 1
+                continue
+
+            # Aim for ~3.0s per micro-cut, capped so every sub-cut has >= min_f frames
+            n_parts = max(2, min(nf // min_f, int(math.ceil(dur / max(target_min_s, (target_min_s + target_max_s) * 0.5)))))
+            base_f, rem = divmod(nf, n_parts)
+            cur_f = int(c["f0"])
+            spans = c.get("unit_spans") or []
+            for k in range(n_parts):
+                part_nf = base_f + (1 if k < rem else 0)
+                f0, f1 = cur_f, cur_f + part_nf
+                cur_f = f1
+                sub = dict(c)
+                sub["cut_id"] = f"{c['cut_id']}_{chr(97 + k)}"
+                sub["f0"] = f0
+                sub["f1"] = f1
+                sub["nframes"] = part_nf
+                sub["start"] = round(f0 / fps, 4)
+                sub["end"] = round(f1 / fps, 4)
+                sub["dur"] = round(part_nf / fps, 4)
+                sub["keyword_anchor"] = anchors[k % len(anchors)] if anchors else ""
+                sub["camera_preset"] = cam_cycle[k % len(cam_cycle)]
+                if spans:
+                    s_idx = min(len(spans) - 1, int(k * len(spans) / n_parts))
+                    sub["unit_spans"] = [spans[s_idx]]
+                p = dict(c.get("params") or {})
+                p.setdefault("camera_preset", sub["camera_preset"])
+                if sub["keyword_anchor"]:
+                    p.setdefault("keyword_anchor", sub["keyword_anchor"])
+                sub["params"] = p
+                new_cuts.append(sub)
+                total_cuts += 1
+
+        sc_copy = dict(sc)
+        sc_copy["cuts"] = new_cuts
+        new_scenes.append(sc_copy)
+
+    out = dict(storyboard)
+    out["scenes"] = new_scenes
+    out["cut_count"] = total_cuts
+    out["micro_split"] = True
+    return out
 
 
 def export_rhythm_sheet(

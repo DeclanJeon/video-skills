@@ -42,3 +42,4 @@ cookies.json
 
 # Gate run logs
 qa/.gate-logs/
+scripts/models/*.onnx

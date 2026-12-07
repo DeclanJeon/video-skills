@@ -1,6 +1,6 @@
 {
   "format": "completion-progress/1",
-  "updated": "2026-12-07T23:30:21+09:00",
+  "updated": "2026-12-07T23:30:58+09:00",
   "streams": {
     "S1": {
       "title": "거버넌스와 기준선 안정화",
@@ -202,9 +202,12 @@
       "stream": "S8",
       "title": "job-session 비동기 승인 계약 구현",
       "weight": 4,
-      "status": "pending",
+      "status": "done",
       "done_when": "job-session 비동기 승인 계약 구현 완료 증거 존재",
-      "evidence": []
+      "evidence": [
+        "test_job_session_contract.py: 4 passed",
+        "references/async-job-session-contract.md"
+      ]
     },
     {
       "id": "S9.1",

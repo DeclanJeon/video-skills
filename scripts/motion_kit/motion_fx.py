@@ -414,3 +414,254 @@ def apply_morph_transition(im_from: Image.Image, im_to: Image.Image, f_local: in
         return im_to
     return morph_frames(im_from, im_to, ease_out_expo(min((f_local + 1) / float(frames), 1.0)))
 
+
+def apply_directional_motion_blur(
+    im: Image.Image,
+    *,
+    angle_deg: float = 0.0,
+    strength: float = 0.0,
+) -> Image.Image:
+    """Apply directional linear motion blur (AE-style swoosh blur) in [0.0, 1.0]."""
+    strength = min(max(float(strength), 0.0), 1.0)
+    if strength <= 0.02:
+        return im
+    import cv2
+
+    k = int(round(3 + strength * 32))
+    if k % 2 == 0:
+        k += 1
+    kernel = np.zeros((k, k), dtype=np.float32)
+    kernel[k // 2, :] = 1.0
+    rot = cv2.getRotationMatrix2D((k / 2.0 - 0.5, k / 2.0 - 0.5), angle_deg, 1.0)
+    kernel = cv2.warpAffine(kernel, rot, (k, k))
+    s = float(kernel.sum())
+    if s > 1e-6:
+        kernel /= s
+    mode = im.mode
+    arr = np.asarray(im.convert("RGB"), dtype=np.uint8)
+    blurred = cv2.filter2D(arr, -1, kernel, borderType=cv2.BORDER_REPLICATE)
+    out = Image.fromarray(blurred, mode="RGB")
+    return out.convert("RGBA") if mode == "RGBA" else out
+
+
+def apply_dof_blur(
+    im: Image.Image,
+    *,
+    focus_box: tuple[int, int, int, int] = (280, 160, 1640, 920),
+    blur_radius: float = 14.0,
+    feather: int = 120,
+) -> Image.Image:
+    """Apply shallow depth-of-field blur outside `focus_box` with smooth feathering."""
+    if blur_radius <= 0.5:
+        return im
+    import cv2
+
+    w, h = im.size
+    rgb = np.asarray(im.convert("RGB"), dtype=np.float32)
+    k = max(3, int(round(blur_radius * 2)) | 1)
+    blurred = cv2.GaussianBlur(rgb, (k, k), sigmaX=blur_radius)
+
+    x0, y0, x1, y1 = focus_box
+    mask = np.ones((h, w), dtype=np.float32)
+    mask[max(0, y0):min(h, y1), max(0, x0):min(w, x1)] = 0.0
+    if feather > 0:
+        fk = max(3, int(feather) | 1)
+        mask = cv2.GaussianBlur(mask, (fk, fk), sigmaX=feather * 0.45)
+    mask = mask[..., None]
+    comp = np.clip(rgb * (1.0 - mask) + blurred * mask, 0.0, 255.0).astype(np.uint8)
+    out = Image.fromarray(comp, mode="RGB")
+    return out.convert("RGBA") if im.mode == "RGBA" else out
+
+
+def apply_3d_perspective_camera(
+    im: Image.Image,
+    *,
+    yaw_deg: float = 0.0,
+    pitch_deg: float = 0.0,
+    roll_deg: float = 0.0,
+    zoom: float = 1.0,
+    pan_x: float = 0.0,
+    pan_y: float = 0.0,
+    focal_len: float = 1600.0,
+    bg_color: tuple[int, int, int] = (10, 13, 20),
+    shadow: bool = True,
+) -> Image.Image:
+    """Project `im` through a 3D perspective camera (yaw/pitch/roll + Z-zoom + pan + drop shadow)."""
+    import cv2
+
+    w, h = im.size
+    src = np.asarray(im.convert("RGBA"), dtype=np.uint8)
+
+    rx, ry, rz = math.radians(pitch_deg), math.radians(yaw_deg), math.radians(roll_deg)
+    cx, sx = math.cos(rx), math.sin(rx)
+    cy, sy = math.cos(ry), math.sin(ry)
+    cz, sz = math.cos(rz), math.sin(rz)
+
+    Rx = np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]], dtype=np.float64)
+    Ry = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]], dtype=np.float64)
+    Rz = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]], dtype=np.float64)
+    R = Rz @ Ry @ Rx
+
+    f = float(focal_len)
+    z_dist = f / max(0.25, float(zoom))
+    pts_3d = np.array([
+        [-w / 2.0, -h / 2.0, 0.0],
+        [w / 2.0, -h / 2.0, 0.0],
+        [w / 2.0, h / 2.0, 0.0],
+        [-w / 2.0, h / 2.0, 0.0],
+    ], dtype=np.float64)
+    rot_pts = (R @ pts_3d.T).T
+    dst_pts = np.zeros((4, 2), dtype=np.float32)
+    for i in range(4):
+        px, py, pz = rot_pts[i]
+        denom = max(80.0, z_dist + pz)
+        dst_pts[i, 0] = (px * f / denom) + w / 2.0 + pan_x
+        dst_pts[i, 1] = (py * f / denom) + h / 2.0 + pan_y
+
+    src_pts = np.array([[0, 0], [w, 0], [w, h], [0, h]], dtype=np.float32)
+    M = cv2.getPerspectiveTransform(src_pts, dst_pts)
+    warped = cv2.warpPerspective(src, M, (w, h), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0, 0))
+
+    canvas = Image.new("RGBA", (w, h), (*bg_color, 255))
+    if shadow:
+        alpha_ch = warped[:, :, 3]
+        sh = np.zeros((h, w, 4), dtype=np.uint8)
+        sh[:, :, 3] = (alpha_ch.astype(np.float32) * 0.55).astype(np.uint8)
+        sh_shifted = np.roll(sh, shift=(18, 12), axis=(0, 1))
+        sh_blur = cv2.GaussianBlur(sh_shifted, (51, 51), sigmaX=18)
+        canvas.alpha_composite(Image.fromarray(sh_blur, mode="RGBA"))
+
+    canvas.alpha_composite(Image.fromarray(warped, mode="RGBA"))
+    return canvas.convert("RGB")
+
+
+def draw_3d_document_flyin(
+    doc_im: Image.Image,
+    t_local: float,
+    *,
+    out_size: tuple[int, int] = (1920, 1080),
+    start_yaw: float = -16.0,
+    end_yaw: float = -3.0,
+    start_pitch: float = 9.0,
+    end_pitch: float = 1.5,
+    zoom_start: float = 0.78,
+    zoom_end: float = 0.96,
+    fly_dur: float = 0.55,
+    motion_blur: bool = True,
+    dof_focus_box: tuple[int, int, int, int] | None = None,
+    bg_color: tuple[int, int, int] = (10, 13, 20),
+) -> Image.Image:
+    """AE/SOD-style 3D document fly-in with directional motion blur and optional DOF."""
+    w, h = out_size
+    p = ease_out_expo(min(1.0, max(0.0, t_local) / max(0.05, fly_dur)))
+    drift = max(0.0, t_local - fly_dur) * 0.018
+    yaw = start_yaw + (end_yaw - start_yaw) * p + drift * 0.5
+    pitch = start_pitch + (end_pitch - start_pitch) * p
+    zoom = zoom_start + (zoom_end - zoom_start) * p + drift
+
+    # Fit doc onto out_size canvas cleanly before 3D projection
+    iw, ih = doc_im.size
+    sc = min((w * 0.86) / iw, (h * 0.84) / ih)
+    nw, nh = max(1, int(round(iw * sc))), max(1, int(round(ih * sc)))
+    resized = doc_im.convert("RGBA").resize((nw, nh), Image.Resampling.LANCZOS)
+    plane = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    plane.paste(resized, ((w - nw) // 2, (h - nh) // 2))
+
+    if motion_blur and t_local < fly_dur:
+        vel = max(0.0, 1.0 - p)
+        if vel > 0.06:
+            plane = apply_directional_motion_blur(plane, angle_deg=14.0, strength=min(0.65, vel * 0.85))
+
+    out = apply_3d_perspective_camera(
+        plane,
+        yaw_deg=yaw,
+        pitch_deg=pitch,
+        zoom=zoom,
+        bg_color=bg_color,
+        shadow=True,
+    )
+    if dof_focus_box is not None:
+        out = apply_dof_blur(out, focus_box=dof_focus_box, blur_radius=10.0, feather=110)
+    return out
+
+
+def draw_handwriting_path(
+    canvas_im: Image.Image,
+    strokes: list[list[tuple[int, int]]],
+    t_local: float,
+    *,
+    start_t: float = 0.0,
+    duration_s: float = 1.0,
+    color: tuple[int, int, int] = (245, 245, 220),
+    width: int = 6,
+    alpha: int = 235,
+) -> float:
+    """Draw strokes progressively like handwriting, underlining, or diagram draw-on.
+
+    The function is deterministic and side-effect free apart from drawing on the
+    supplied canvas. It returns total progress in the inclusive range [0, 1].
+    Empty and single-point strokes are valid no-ops.
+    """
+    if duration_s <= 0:
+        raise ValueError("duration_s must be positive")
+    total_progress = max(0.0, min(1.0, (t_local - start_t) / duration_s))
+    valid = [[(int(x), int(y)) for x, y in stroke] for stroke in strokes if len(stroke) >= 2]
+    if total_progress <= 0.0 or not valid:
+        return total_progress
+    d = ImageDraw.Draw(canvas_im, "RGBA")
+    stroke_slot = 1.0 / len(valid)
+    fill = (color[0], color[1], color[2], alpha)
+    for index, stroke in enumerate(valid):
+        local = max(0.0, min(1.0, (total_progress - index * stroke_slot * 0.72) / stroke_slot))
+        if local <= 0.0:
+            continue
+        lengths: list[float] = []
+        total_len = 0.0
+        for a, b in zip(stroke, stroke[1:]):
+            seg = math.hypot(b[0] - a[0], b[1] - a[1])
+            lengths.append(seg)
+            total_len += seg
+        remaining = total_len * local
+        drawn: list[tuple[int, int]] = [stroke[0]]
+        for (a, b), seg_len in zip(zip(stroke, stroke[1:]), lengths):
+            if seg_len <= 0:
+                continue
+            if remaining >= seg_len:
+                drawn.append(b)
+                remaining -= seg_len
+                continue
+            ratio = remaining / seg_len
+            x = a[0] + (b[0] - a[0]) * ratio
+            y = a[1] + (b[1] - a[1]) * ratio
+            drawn.append((int(round(x)), int(round(y))))
+            break
+        if len(drawn) >= 2:
+            d.line(drawn, fill=fill, width=width, joint="curve")
+            r = max(1, width // 2)
+            x, y = drawn[-1]
+            d.ellipse((x - r, y - r, x + r, y + r), fill=fill)
+    return total_progress
+
+
+def draw_underline_strike_through(
+    canvas_im: Image.Image,
+    box: tuple[int, int, int, int],
+    t_local: float,
+    *,
+    start_t: float = 0.0,
+    duration_s: float = 1.0,
+    underline_color: tuple[int, int, int] = (57, 255, 106),
+    strike_color: tuple[int, int, int] = (235, 68, 68),
+) -> float:
+    """Draw the editorial correction pair: red strike-through then green underline."""
+    x0, y0, x1, y1 = box
+    mid_y = (y0 + y1) // 2
+    underline_y = y1 - max(4, (y1 - y0) // 8)
+    strokes = [
+        [(x0, mid_y), (x1, mid_y)],
+        [(x0, underline_y), (x1, underline_y)],
+    ]
+    progress = draw_handwriting_path(canvas_im, [strokes[0]], t_local, start_t=start_t, duration_s=duration_s * 0.55, color=strike_color, width=5)
+    if t_local >= start_t + duration_s * 0.45:
+        draw_handwriting_path(canvas_im, [strokes[1]], t_local, start_t=start_t + duration_s * 0.45, duration_s=duration_s * 0.55, color=underline_color, width=5)
+    return progress

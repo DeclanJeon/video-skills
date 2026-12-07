@@ -29,3 +29,40 @@ def test_unused_card_is_warning_not_error(tmp_path):
     (d / "X.json").write_text(json.dumps(card), encoding="utf-8")
     report = evidence_cards.validate(tmp_path)
     assert report["errors"] == [] and report["warnings"]
+
+
+def test_observation_metrics_must_be_numeric(tmp_path):
+    d = tmp_path / "references" / "evidence-cards"
+    d.mkdir(parents=True)
+    card = {"evidence_id": "X", "source": "u", "collected_at": "d", "claim": "c",
+            "applies_to": ["a"], "confidence": "secondary", "rights": "analysis_only", "used_by_rules": [],
+            "observation": {"platform": "youtube", "url": "https://youtu.be/x", "metrics": {"views": "694k"},
+                            "format_hypothesis": "counterfactual", "observed_structure": ["hook"], "limitations": ["public page"]}}
+    (d / "X.json").write_text(json.dumps(card), encoding="utf-8")
+    report = evidence_cards.validate(tmp_path)
+    assert any("metrics.views" in e and "numeric" in e for e in report["errors"])
+
+
+def test_valid_observation_is_accepted(tmp_path):
+    d = tmp_path / "references" / "evidence-cards"
+    d.mkdir(parents=True)
+    card = {"evidence_id": "X", "source": "u", "collected_at": "d", "claim": "c",
+            "applies_to": ["a"], "confidence": "secondary", "rights": "analysis_only", "used_by_rules": [],
+            "observation": {"platform": "youtube", "url": "https://youtu.be/x", "metrics": {"views": 694000},
+                            "format_hypothesis": "counterfactual", "observed_structure": ["hook", "branch"],
+                            "limitations": ["public metadata only"]}}
+    (d / "X.json").write_text(json.dumps(card), encoding="utf-8")
+    report = evidence_cards.validate(tmp_path)
+    assert report["errors"] == []
+
+
+def test_observation_limitations_must_be_nonempty_strings(tmp_path):
+    d = tmp_path / "references" / "evidence-cards"
+    d.mkdir(parents=True)
+    card = {"evidence_id": "X", "source": "u", "collected_at": "d", "claim": "c",
+            "applies_to": ["a"], "confidence": "secondary", "rights": "analysis_only", "used_by_rules": [],
+            "observation": {"platform": "youtube", "url": "https://youtu.be/x", "metrics": {},
+                            "format_hypothesis": "x", "observed_structure": [], "limitations": [""]}}
+    (d / "X.json").write_text(json.dumps(card), encoding="utf-8")
+    report = evidence_cards.validate(tmp_path)
+    assert any("limitations" in e for e in report["errors"])

@@ -1,0 +1,33 @@
+card_id: THUMB-counterfactual_life_sim
+genre_key: counterfactual_life_sim
+aspect: '16:9'
+version: 1
+status: seed
+confidence: I
+sample_size: 1
+evidence_source: SNS evidence-card 공개 관측 시드 — 반복 수집·성과 검증 후 active 승격
+slots:
+- id: slot_a_split_life
+  name: 두 인생 분기 대비
+  layout: 동일 인물 또는 상징 공간을 좌우로 나눠 선택 전후를 대비하고 중앙에 짧은 가정 문구를 둔다
+  when_to_use: 인생 선택·후회·재분기 서사
+- id: slot_b_turning_point
+  name: 단일 전환점 오브제
+  layout: 문, 계약서, 기차표 같은 선택 오브제 하나를 크게 놓고 배경에 흐린 대안 인생을 겹친다
+  when_to_use: 인물보다 선택 자체가 hook인 경우
+typography:
+  max_lines: 2
+  syllables_per_line: 4~12음절
+  colors: 배경 대비가 확보된 크림/화이트/딥 차콜
+  outline: 두꺼운 밈형 스트로크보다 얇은 그림자 또는 딤 처리
+color_rules:
+  background: 분기된 두 인생의 대비 — 좌우/전후 대비, 차가운 현실과 따뜻한 대안 인생
+  accent_discipline: 하나의 포인트 색만 사용하고 과도한 네온 대비 금지
+cliche_risks:
+- pattern: 노란색 대문자 충격 문구와 과도한 화살표
+  cliche_risk: high
+qa_checks:
+- 제목-썸네일 토큰 중복률 < 0.50
+- 시선 앵커 <= 2개
+- 168x94 축소 시 질문 또는 대비 구조가 읽힘
+- 1280x720 JPG/PNG, 용량 <= 2MB

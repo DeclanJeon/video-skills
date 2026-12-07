@@ -108,6 +108,18 @@ test('phase entries keep disabled automatic invocation and completion safety', (
 const localRoots = ['.agents/skills', '.codex/skills', '.claude/skills',
   '.pi/agent/skills', '.gemini/skills', '.config/opencode/skills'];
 const installed = localRoots.every(path => existsSync(join(homedir(), path, 'video-skills')));
+const registrationRoot = (() => {
+  try {
+    const text = readFileSync(join(root, '.git'), 'utf8');
+    const match = text.match(/^gitdir:\s*(.+)$/m);
+    if (!match) return root;
+    const gitdir = resolve(root, match[1].trim());
+    const commonGit = dirname(dirname(gitdir));
+    return dirname(commonGit);
+  } catch {
+    return root;
+  }
+})();
 test('installed registrations expose canonical skill bytes, not stale copies', {
   skip: installed ? false : 'local six-agent installation not present',
 }, () => {
@@ -120,15 +132,15 @@ test('installed registrations expose canonical skill bytes, not stale copies', {
       else if (item.name === 'SKILL.md') skills.push(path);
     }
   };
-  walk(root);
+  walk(registrationRoot);
   for (const base of localRoots) {
     const registered = join(homedir(), base, 'video-skills');
-    assert.equal(realpathSync(registered), realpathSync(root));
+    assert.equal(realpathSync(registered), realpathSync(registrationRoot));
     for (const phase of ['video-preproduction-skills', 'video-production-skills', 'video-postproduction-skills']) {
-      assert.equal(realpathSync(join(homedir(), base, phase)), realpathSync(join(root, phase)));
+      assert.equal(realpathSync(join(homedir(), base, phase)), realpathSync(join(registrationRoot, phase)));
     }
     for (const source of skills) {
-      assert.deepEqual(readFileSync(join(registered, source.slice(root.length + 1))), readFileSync(source));
+      assert.deepEqual(readFileSync(join(registered, source.slice(registrationRoot.length + 1))), readFileSync(source));
     }
   }
 });

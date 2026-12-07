@@ -1,0 +1,33 @@
+card_id: THUMB-animal_rescue_reunion
+genre_key: animal_rescue_reunion
+aspect: '16:9'
+version: 1
+status: seed
+confidence: I
+sample_size: 1
+evidence_source: SNS evidence-card 공개 관측 시드 — 반복 수집·성과 검증 후 active 승격
+slots:
+- id: slot_a_distance_to_touch
+  name: 거리에서 접촉으로
+  layout: 멀리 있던 동물과 사람의 손이 화면 중앙에서 가까워지는 순간을 포착한다
+  when_to_use: 신뢰 형성과 재회가 핵심인 경우
+- id: slot_b_before_after_care
+  name: 보호 전후 조용한 대비
+  layout: 학대 상처를 직접 과장하지 않고 환경과 눈빛 변화가 보이는 전후 대비를 사용한다
+  when_to_use: 구조 결과를 보여주는 경우
+typography:
+  max_lines: 2
+  syllables_per_line: 4~12음절
+  colors: 배경 대비가 확보된 크림/화이트/딥 차콜
+  outline: 두꺼운 밈형 스트로크보다 얇은 그림자 또는 딤 처리
+color_rules:
+  background: 따뜻한 회복 톤 — 저채도 베이지/앰버와 부드러운 자연광
+  accent_discipline: 핑크/노랑 과다 사용 금지, 온기는 조명으로 표현
+cliche_risks:
+- pattern: 노란색 대문자 충격 문구와 과도한 화살표
+  cliche_risk: high
+qa_checks:
+- 제목-썸네일 토큰 중복률 < 0.50
+- 시선 앵커 <= 2개
+- 168x94 축소 시 질문 또는 대비 구조가 읽힘
+- 1280x720 JPG/PNG, 용량 <= 2MB

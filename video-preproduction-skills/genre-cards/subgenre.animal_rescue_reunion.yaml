@@ -1,0 +1,45 @@
+card_id: GDC-subgenre.animal_rescue_reunion
+facet:
+  axis: subgenre
+  value: animal_rescue_reunion
+version: 1
+status: seed
+summary: 동물 구조·신뢰·재회형 마이크로드라마
+emphasis:
+- character-designer
+- performance-director
+- sound-designer
+directives:
+- id: GDC-subgenre.animal_rescue_reunion.D01
+  dept: story-writer
+  phase: P1
+  key: structure.act_structure
+  strength: should
+  rule: 유기/고립 → 작은 접촉 → 신뢰 형성 → 재회 또는 회복 → 정서적 여운의 비트를 유지한다.
+  confidence: I
+  evidence: &id001
+  - 'REF-SNS-ANIMAL-001: 동물 구조·재회형 마이크로드라마 관측'
+- id: GDC-subgenre.animal_rescue_reunion.D02
+  dept: performance-director
+  phase: P3
+  key: performance.intensity
+  strength: should
+  rule: 과장된 학대 연출 대신 시선 회피, 거리 유지, 첫 접촉 같은 작은 행동 변화로 신뢰를 보여준다.
+  confidence: I
+  evidence: *id001
+- id: GDC-subgenre.animal_rescue_reunion.D03
+  dept: production-qa
+  phase: P1
+  key: fact.disclaimer
+  strength: should
+  rule: 실제 구조 사례처럼 오인되지 않게 AI 재연/픽션 여부를 기획 단계에서 명시한다.
+  confidence: I
+  evidence: *id001
+- id: GDC-subgenre.animal_rescue_reunion.D04
+  dept: sound-designer
+  phase: P3
+  key: sound.diegetic_foley
+  strength: should
+  rule: 대사 설명보다 발소리, 숨소리, 울음, 문 여는 소리를 우선해 언어 장벽 없는 감정선을 만든다.
+  confidence: I
+  evidence: *id001

@@ -1,0 +1,31 @@
+{
+  "evidence_id": "REF-SNS-EDITING-001",
+  "source": "https://www.threads.com/@makefamily_/post/DgowEqDEzwB",
+  "platform": "threads",
+  "collected_at": "2026-12-07",
+  "license": "public-reference-analysis",
+  "rights": "analysis_only",
+  "confidence": "secondary",
+  "used_by_rules": [],
+  "claim": "롱폼 편집 자동화 도구들은 침묵 컷·word timing·노이즈 제거·프레임 보간·scene detection을 조합하지만, 사람 승인 전 자동 삭제로 간주해서는 안 된다",
+  "applies_to": [
+    "postproduction",
+    "longform-to-shorts"
+  ],
+  "observation": {
+    "platform": "threads",
+    "url": "https://www.threads.com/@makefamily_/post/DgowEqDEzwB",
+    "metrics": {},
+    "format_hypothesis": "editing_toolchain",
+    "observed_structure": [
+      "silence cutting",
+      "word-level caption timing",
+      "denoise",
+      "frame interpolation",
+      "scene detection"
+    ],
+    "limitations": [
+      "Threads 공개 메타데이터 기준이며 각 도구의 실제 품질은 미검증"
+    ]
+  }
+}

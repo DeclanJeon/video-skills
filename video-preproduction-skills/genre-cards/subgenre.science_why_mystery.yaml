@@ -1,0 +1,45 @@
+card_id: GDC-subgenre.science_why_mystery
+facet:
+  axis: subgenre
+  value: science_why_mystery
+version: 1
+status: seed
+summary: 과학·미스터리 질문형 증거 익스플레이너
+emphasis:
+- story-writer
+- cinematographer
+- film-editor
+directives:
+- id: GDC-subgenre.science_why_mystery.D01
+  dept: story-writer
+  phase: P1
+  key: hook.first_second
+  strength: should
+  rule: 직관을 깨는 왜/정말/사실은 질문을 첫 문장에 놓고 답을 바로 주지 않는다.
+  confidence: I
+  evidence: &id001
+  - 'REF-SNS-SCIENCE-001: 과학 why-question 익스플레이너 구조 관측'
+- id: GDC-subgenre.science_why_mystery.D02
+  dept: story-writer
+  phase: P1
+  key: structure.act_structure
+  strength: should
+  rule: 흔한 오해 → 증거 계층 → 실험/사례 → 답 공개 → 더 큰 의미 순으로 정보를 쌓는다.
+  confidence: I
+  evidence: *id001
+- id: GDC-subgenre.science_why_mystery.D03
+  dept: production-qa
+  phase: P1
+  key: fact.disclaimer
+  strength: should
+  rule: 불확실한 과학은 단정하지 않고 uncertainty와 출처 범위를 자막 또는 내레이션으로 표시한다.
+  confidence: I
+  evidence: *id001
+- id: GDC-subgenre.science_why_mystery.D04
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: may
+  rule: 답이 가까워질수록 느린 push-in이나 확대 전환으로 압박을 높이되 무작위 카메라 쇼맨십은 피한다.
+  confidence: I
+  evidence: *id001

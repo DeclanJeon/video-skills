@@ -45,6 +45,22 @@ def validate(root: Path) -> dict:
             errors.append(f"{cid}: rights must be one of {sorted(RIGHTS)}")
         if not isinstance(card.get("applies_to"), list) or not card.get("applies_to"):
             errors.append(f"{cid}: applies_to must be a non-empty list")
+        observation = card.get("observation")
+        if observation is not None:
+            if not isinstance(observation, dict):
+                errors.append(f"{cid}: observation must be an object")
+            else:
+                metrics = observation.get("metrics", {})
+                if not isinstance(metrics, dict):
+                    errors.append(f"{cid}: observation.metrics must be an object")
+                else:
+                    for key, value in metrics.items():
+                        if not isinstance(value, (int, float)) or isinstance(value, bool):
+                            errors.append(f"{cid}: observation.metrics.{key} must be numeric")
+                for list_key in ("observed_structure", "limitations"):
+                    values = observation.get(list_key, [])
+                    if not isinstance(values, list) or any(not isinstance(v, str) or not v.strip() for v in values):
+                        errors.append(f"{cid}: observation.{list_key} must be a list of non-empty strings")
         if not card.get("used_by_rules"):
             warnings.append(f"{cid}: admitted but unused by any rule")
     return {"errors": errors, "warnings": warnings, "cards": len(seen)}

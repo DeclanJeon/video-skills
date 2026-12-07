@@ -346,10 +346,10 @@ def test_overflow_proof_textbox_and_dynamic_motion_fx():
 
 def test_taxonomy_csv_and_content_adaptive_technique_selector():
     entries = load_taxonomy()
-    assert len(entries) == 60
+    assert len(entries) == 61
     ids = [e.id for e in entries]
-    assert len(set(ids)) == 60
-    assert sum(1 for e in entries if e.domain == "motion_graphics") == 36
+    assert len(set(ids)) == 61
+    assert sum(1 for e in entries if e.domain == "motion_graphics") == 37
     assert sum(1 for e in entries if e.domain == "infographic") == 24
 
     # All sfx_technique values must exist in motion_sfx_grammar.yaml

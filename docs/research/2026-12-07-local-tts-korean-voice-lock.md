@@ -57,3 +57,23 @@ production-qa의 2단계 보이스 락은 `custom_audio_clone=true` 또는 파�
 3. **원인 확정 — 가중치 파일 손상**: `model.safetensors` 로컬 sha256 `5f08a0c0…` vs 공식 `f7f964cf…` **불일치**. audiovae.pth는 일치. 병렬 레인지 curl + 이어받기로 받은 청크 재조립 과정에서 바이트 정렬이 어긋난 것. 헤더(577 tensors)는 파싱되지만 텐서 데이터가 깨져 있었음
 4. **교훈(게이트 후보)**: 수동 청크 다운로드 재조립은 무결성 보장이 없다. **모델 가중치는 반드시 sha256 대조 후 사용** — huggingface_hub(xet)는 완료 시 무결성 검증을 하므로 수동 curl 재조립 금지. 이 검사는 TTS/모델 파일럿 절차의 필수 게이트로 승격 가치 있음
 5. 재다운로드 진행 중 — 비인증 HF는 ~2MB/s 대역폭 제한으로 4.58GB에 40분+ 소요
+
+### 파일럿 최종 결과 (2026-12-07) — PASS, 채택 확정
+
+검증된 가중치(sha256 `f7f964cf…` 일치)로 2문장 합성 완료:
+
+| 항목 | reference | final_ko_1 | final_ko_2 |
+|---|---|---|---|
+| F0 중앙값 | 144.14Hz | 146.12Hz | 144.14Hz |
+
+- **교차 컷 F0 범위 1.98Hz — 기준 25Hz 대비 12분의 1, 보이스락 PASS** (`check_voice_consistency.py` verdict PASS)
+- 클로닝 음높이가 레퍼런스와 사실상 동일. stop predictor 정상 동작(4.6s/3.7s — 문장 길이에 맞는 자연 종료), nan_frac=0, peak 0.97
+- CPU 생성 속도: 10 timesteps 기준 문장당 ~195초(3.3s/it), 오디오 길이 대비 RTF ~45 — **CPU-only 프로덕션은 비현실적. GPU 또는 가속 서빙 필수**라는 중간 결론 재확인
+- 최종 설정: bf16 유지(CPU torch는 fp32 누적이라 무결성만 확보되면 정상), `optimize=False`(torch.compile CPU 안전 회피), `retry_badcase=True` 정상 동작 확인
+- 산출물: `~/Documents/research/corpus/speech-test/voxcpm2-pilot/final_ko_{1,2}.wav` (48kHz mono)
+
+### 운영 게이트로 승격할 교훈
+
+1. **모델 가중치 sha256 검증 필수화** — TTS/생성 모델 파일럿 절차에 "다운로드 후 공식 sha256 대조" 게이트 추가. 수동 청크 재조립 금지, huggingface_hub(xet) 또는 검증 내장 다운로더만 사용
+2. NaN 출력(wav 전 샘플 -1.0 상수)은 가중치 손상의 전형적 신호 — dtype/compile 의심 전에 무결성부터 대조할 것
+3. 대역폭: VPN 경유 시 HF계열 다운로드 ~1.5MB/s 캡 — 대형 가중치는 VPN 우회 또는 오프피크 다운로드 권장

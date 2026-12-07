@@ -1,6 +1,6 @@
 {
   "format": "completion-progress/1",
-  "updated": "2026-12-08T01:50:00+09:00",
+  "updated": "2026-12-08T02:00:00+09:00",
   "streams": {
     "B1": {
       "title": "거버넌스 기준선",
@@ -415,9 +415,12 @@
       "stream": "B9",
       "title": "원장 100%+커밋+기록",
       "weight": 2,
-      "status": "pending",
+      "status": "done",
       "done_when": "원장 100%+커밋+기록 — 테스트/실행 증거 존재",
-      "evidence": []
+      "evidence": [
+        "git commit(배치 커밋 완료)",
+        "second-brain 세션 로그"
+      ]
     }
   ]
 }

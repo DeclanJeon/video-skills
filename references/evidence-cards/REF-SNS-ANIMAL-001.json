@@ -1,0 +1,33 @@
+{
+  "evidence_id": "REF-SNS-ANIMAL-001",
+  "source": "https://www.instagram.com/reel/DgaA_mJPGXl/",
+  "platform": "instagram_reel",
+  "collected_at": "2026-12-07",
+  "license": "public-reference-analysis",
+  "rights": "analysis_only",
+  "confidence": "secondary",
+  "used_by_rules": [],
+  "claim": "동물 구조·재회형 마이크로드라마는 대사 최소화와 고립→접촉→신뢰→회복 비트로 전달된다",
+  "applies_to": [
+    "genre-direction",
+    "thumbnail-direction"
+  ],
+  "observation": {
+    "platform": "instagram_reel",
+    "url": "https://www.instagram.com/reel/DgaA_mJPGXl/",
+    "metrics": {
+      "likes": 2000000
+    },
+    "format_hypothesis": "animal_rescue_reunion",
+    "observed_structure": [
+      "유기/고립",
+      "작은 접촉",
+      "신뢰 형성",
+      "재회 또는 회복",
+      "정서적 여운"
+    ],
+    "limitations": [
+      "공개 접근이 제한되어 수치는 공유 화면·검색 노출 기준"
+    ]
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "evidence_id": "REF-SNS-SCIENCE-001",
+  "source": "https://youtube.com/@toomuchsci",
+  "platform": "youtube_channel",
+  "collected_at": "2026-12-07",
+  "license": "public-reference-analysis",
+  "rights": "analysis_only",
+  "confidence": "secondary",
+  "used_by_rules": [],
+  "claim": "과학 why-question 롱폼은 직관을 깨는 질문과 오해 교정·증거 계층·늦은 답 공개 구조를 반복 사용한다",
+  "applies_to": [
+    "genre-direction",
+    "thumbnail-direction"
+  ],
+  "observation": {
+    "platform": "youtube_channel",
+    "url": "https://youtube.com/@toomuchsci",
+    "metrics": {
+      "channel_top_video_views": 800000
+    },
+    "format_hypothesis": "science_why_mystery",
+    "observed_structure": [
+      "질문 hook",
+      "흔한 오해 제시",
+      "증거 계층",
+      "답 공개 지연",
+      "더 큰 의미로 확장"
+    ],
+    "limitations": [
+      "채널 공개 표시 기준 근사치이며 개별 영상 전수 분석은 아님"
+    ]
+  }
+}

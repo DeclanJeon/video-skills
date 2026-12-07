@@ -583,3 +583,85 @@ def draw_3d_document_flyin(
     if dof_focus_box is not None:
         out = apply_dof_blur(out, focus_box=dof_focus_box, blur_radius=10.0, feather=110)
     return out
+
+
+def draw_handwriting_path(
+    canvas_im: Image.Image,
+    strokes: list[list[tuple[int, int]]],
+    t_local: float,
+    *,
+    start_t: float = 0.0,
+    duration_s: float = 1.0,
+    color: tuple[int, int, int] = (245, 245, 220),
+    width: int = 6,
+    alpha: int = 235,
+) -> float:
+    """Draw strokes progressively like handwriting, underlining, or diagram draw-on.
+
+    The function is deterministic and side-effect free apart from drawing on the
+    supplied canvas. It returns total progress in the inclusive range [0, 1].
+    Empty and single-point strokes are valid no-ops.
+    """
+    if duration_s <= 0:
+        raise ValueError("duration_s must be positive")
+    total_progress = max(0.0, min(1.0, (t_local - start_t) / duration_s))
+    valid = [[(int(x), int(y)) for x, y in stroke] for stroke in strokes if len(stroke) >= 2]
+    if total_progress <= 0.0 or not valid:
+        return total_progress
+    d = ImageDraw.Draw(canvas_im, "RGBA")
+    stroke_slot = 1.0 / len(valid)
+    fill = (color[0], color[1], color[2], alpha)
+    for index, stroke in enumerate(valid):
+        local = max(0.0, min(1.0, (total_progress - index * stroke_slot * 0.72) / stroke_slot))
+        if local <= 0.0:
+            continue
+        lengths: list[float] = []
+        total_len = 0.0
+        for a, b in zip(stroke, stroke[1:]):
+            seg = math.hypot(b[0] - a[0], b[1] - a[1])
+            lengths.append(seg)
+            total_len += seg
+        remaining = total_len * local
+        drawn: list[tuple[int, int]] = [stroke[0]]
+        for (a, b), seg_len in zip(zip(stroke, stroke[1:]), lengths):
+            if seg_len <= 0:
+                continue
+            if remaining >= seg_len:
+                drawn.append(b)
+                remaining -= seg_len
+                continue
+            ratio = remaining / seg_len
+            x = a[0] + (b[0] - a[0]) * ratio
+            y = a[1] + (b[1] - a[1]) * ratio
+            drawn.append((int(round(x)), int(round(y))))
+            break
+        if len(drawn) >= 2:
+            d.line(drawn, fill=fill, width=width, joint="curve")
+            r = max(1, width // 2)
+            x, y = drawn[-1]
+            d.ellipse((x - r, y - r, x + r, y + r), fill=fill)
+    return total_progress
+
+
+def draw_underline_strike_through(
+    canvas_im: Image.Image,
+    box: tuple[int, int, int, int],
+    t_local: float,
+    *,
+    start_t: float = 0.0,
+    duration_s: float = 1.0,
+    underline_color: tuple[int, int, int] = (57, 255, 106),
+    strike_color: tuple[int, int, int] = (235, 68, 68),
+) -> float:
+    """Draw the editorial correction pair: red strike-through then green underline."""
+    x0, y0, x1, y1 = box
+    mid_y = (y0 + y1) // 2
+    underline_y = y1 - max(4, (y1 - y0) // 8)
+    strokes = [
+        [(x0, mid_y), (x1, mid_y)],
+        [(x0, underline_y), (x1, underline_y)],
+    ]
+    progress = draw_handwriting_path(canvas_im, [strokes[0]], t_local, start_t=start_t, duration_s=duration_s * 0.55, color=strike_color, width=5)
+    if t_local >= start_t + duration_s * 0.45:
+        draw_handwriting_path(canvas_im, [strokes[1]], t_local, start_t=start_t + duration_s * 0.45, duration_s=duration_s * 0.55, color=underline_color, width=5)
+    return progress

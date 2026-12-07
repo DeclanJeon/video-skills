@@ -50,16 +50,26 @@ def propose_highlight_clips(
     *,
     target_duration_s: float,
     max_candidates: int,
+    min_duration_s: float = 15.0,
+    min_words: int = 5,
 ) -> list[Record]:
-    """Rank scene-bounded clip candidates while excluding speech-crossing silence."""
+    """Rank clip candidates while excluding speech-crossing silence.
+
+    Windows anchor at scene starts but extend up to target_duration across later scene
+    boundaries — shorts normally contain cuts, and a heavily edited source has many very
+    short scenes. A window shorter than min_duration_s or with fewer than min_words words
+    is never a usable short, so it is not proposed (real-data lesson 2026-12-08: a 1s
+    scene produced a 1s 'highlight').
+    """
+    media_end = max((_as_float(w["end"]) for w in transcript), default=0.0)
     candidates: list[Record] = []
     for index, scene in enumerate(scenes):
         start = _as_float(scene["start"])
-        end = min(_as_float(scene["end"]), start + target_duration_s)
-        if end <= start:
+        end = min(start + target_duration_s, media_end)
+        if end - start < min_duration_s:
             continue
         words = [w for w in transcript if _as_float(w["start"]) >= start and _as_float(w["end"]) <= end]
-        if not words:
+        if len(words) < min_words:
             continue
         active_end = max(_as_float(w["end"]) for w in words)
         first_word_start = min(_as_float(w["start"]) for w in words)
@@ -73,7 +83,7 @@ def propose_highlight_clips(
             "end": round(end, 3),
             "score": round(score, 3),
             "approval_state": "proposal",
-            "reasons": ["scene_bounded", "speech_density", "no_silence_overlap"],
+            "reasons": ["scene_anchored", "speech_density", "no_silence_overlap"],
         })
     candidates.sort(key=lambda c: (-_as_float(c["score"]), _as_float(c["start"])))
     return candidates[:max_candidates]

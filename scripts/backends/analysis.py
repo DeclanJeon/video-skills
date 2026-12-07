@@ -68,12 +68,34 @@ def extract_audio(media: Path, out_wav: Path, *, sample_rate: int = 16000) -> Pa
 
 # ---------- scenes (optional: pyscenedetect; degraded fallback otherwise) ----------
 
+def detect_scenes_ffmpeg(media: Path, *, threshold: float = 0.3) -> list[Record]:
+    """Canonical scene detection with ffmpeg alone: select gt(scene,threshold) keyframes
+    from showinfo output. Costs one decode pass; no optional dependency needed."""
+    out = _run(["ffmpeg", "-nostats", "-i", str(media),
+                "-vf", f"select='gt(scene,{threshold})',showinfo", "-f", "null", "-"])
+    cuts = sorted({float(m) for m in re.findall(r"showinfo.*pts_time:([0-9.]+)", out)})
+    duration = probe_duration(media) or 0.0
+    boundaries = [0.0] + cuts + [duration]
+    scenes: list[Record] = []
+    for start, end in zip(boundaries, boundaries[1:]):
+        if end - start >= 0.3:
+            scenes.append({"start": round(start, 3), "end": round(end, 3)})
+    return scenes
+
+
 def detect_scenes(media: Path, *, threshold: float = 27.0) -> Record:
-    """Return a scenes document. Without pyscenedetect the chain degrades to one
-    whole-media scene with `degraded: true` — an explicit limitation, not silence."""
+    """Return a scenes document. Canonical path is ffmpeg scene detection; pyscenedetect
+    is an optional enhancement. Single-scene fallback only if ffmpeg itself fails."""
+    duration = probe_duration(media) or 0.0
+    try:
+        scenes = detect_scenes_ffmpeg(media)
+        if scenes:
+            return {"version": 1, "backend": "ffmpeg-scene-select", "degraded": False,
+                    "created_at": _now(), "scenes": scenes}
+    except Exception as error:
+        pass
     backend = by_name("pyscenedetect")
     available = backend.probe()["available"]
-    duration = probe_duration(media) or 0.0
     if available:
         try:
             from scenedetect import detect, ContentDetector  # type: ignore
@@ -123,6 +145,51 @@ def transcribe_words(audio: Path, *, model_size: str = "small", language: str | 
     except Exception as error:
         return {"version": 1, "backend": "faster-whisper", "available": False,
                 "reason": f"adapter failed: {error!r}"[:200], "created_at": _now(), "words": []}
+
+
+# ---------- transcript override: reuse existing captions (no whisper needed) ----------
+
+ASS_TIME = re.compile(r"(\d+):(\d\d):(\d\d)\.(\d\d)")
+
+
+def _ass_seconds(value: str) -> float:
+    match = ASS_TIME.fullmatch(value.strip())
+    if not match:
+        raise ValueError(f"bad ASS timestamp: {value}")
+    hours, minutes, seconds, centis = (int(g) for g in match.groups())
+    return hours * 3600 + minutes * 60 + seconds + centis / 100.0
+
+
+def transcript_from_ass(ass_path: Path) -> Record:
+    """Convert existing ASS captions into the transcript.words schema (line-level timing).
+
+    Real productions often already have timed captions — reusing them beats a whisper
+    install: the timing is the production's own, and it is honest line-level timing,
+    not fake word-level precision."""
+    events: list[Record] = []
+    in_events = False
+    for line in ass_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        stripped = line.strip()
+        if stripped.lower().startswith("[events]"):
+            in_events = True
+            continue
+        if stripped.startswith("[") and in_events:
+            break
+        if not in_events or not stripped.lower().startswith("dialogue:"):
+            continue
+        parts = stripped.split(",", 9)
+        if len(parts) < 10:
+            continue
+        text = re.sub(r"\{[^}]*\}", "", parts[9]).replace("\\N", " ").strip()
+        if not text:
+            continue
+        events.append({"start": round(_ass_seconds(parts[1]), 3), "end": round(_ass_seconds(parts[2]), 3),
+                       "word": text, "line_level": True})
+    if not events:
+        raise ValueError(f"no dialogue events found in {ass_path}")
+    events.sort(key=lambda e: float(e["start"]))
+    return {"version": 1, "backend": f"ass-captions:{ass_path.name}", "available": True,
+            "timing_granularity": "line", "created_at": _now(), "words": events}
 
 
 # ---------- document IO ----------

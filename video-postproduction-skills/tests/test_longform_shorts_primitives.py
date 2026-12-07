@@ -32,7 +32,8 @@ def test_highlight_candidates_use_scene_boundaries_and_exclude_silence():
                   word(3.0, 3.5, "결론"), word(3.6, 4.0, "정리")]
     scenes = [{"start": 0.0, "end": 2.0}, {"start": 2.0, "end": 5.0}]
     silences = [{"start": 1.5, "end": 2.9}]
-    candidates = lfs.propose_highlight_clips(transcript, scenes, silences, target_duration_s=2.0, max_candidates=2)
+    candidates = lfs.propose_highlight_clips(transcript, scenes, silences, target_duration_s=2.0, max_candidates=2,
+                                             min_duration_s=1.0, min_words=1)  # micro-scale fixture: duration policy is exercised separately
     assert len(candidates) == 1
     assert candidates[0]["start"] == 0.0
     assert candidates[0]["end"] == 2.0
@@ -50,3 +51,20 @@ def test_valid_clip_plan_passes():
     plan = {"version": 1, "source": "in.mp4", "approved_by": "human", "approved_at": "2026-12-07T23:30:00+09:00",
             "clips": [{"clip_id": "c1", "start": 0, "end": 30, "approval_state": "approved"}]}
     assert lfs.validate_clip_plan(plan) == []
+
+
+def test_tiny_scenes_never_produce_tiny_clips():
+    """Real-data regression 2026-12-08: a 1s edited scene yielded a useless 1s 'highlight'."""
+    words = [word(float(i), float(i) + 0.4, f"w{i}") for i in range(0, 40, 2)]
+    scenes = [{"start": 0.0, "end": 1.0}, {"start": 1.0, "end": 2.0}, {"start": 2.0, "end": 40.0}]
+    candidates = lfs.propose_highlight_clips(words, scenes, [], target_duration_s=30.0, max_candidates=5)
+    for candidate in candidates:
+        assert candidate["end"] - candidate["start"] >= 15.0, "no clip shorter than min_duration_s"
+        assert len([w for w in words if candidate["start"] <= w["start"] and w["end"] <= candidate["end"]]) >= 5
+
+
+def test_window_extends_across_later_scene_boundaries():
+    words = [word(float(i), float(i) + 0.4, f"w{i}") for i in range(0, 30, 1)]
+    scenes = [{"start": 0.0, "end": 1.0}, {"start": 1.0, "end": 2.0}, {"start": 2.0, "end": 30.0}]
+    candidates = lfs.propose_highlight_clips(words, scenes, [], target_duration_s=20.0, max_candidates=5)
+    assert candidates and candidates[0]["end"] == 20.0, "windows reach target duration across internal cuts"

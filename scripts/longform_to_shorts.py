@@ -43,7 +43,8 @@ def _read_json(path: Path) -> Record:
 # ---------- analyze + propose ----------
 
 def analyze(media: Path, out_dir: Path, *, noise_db: float, min_silence_s: float,
-            target_duration_s: float, max_candidates: int, rights_confirmed: bool) -> Record:
+            target_duration_s: float, max_candidates: int, rights_confirmed: bool,
+            transcript_ass: Path | None = None) -> Record:
     if not rights_confirmed:
         raise SystemExit("ingest refused: pass --rights-confirmed only after you actually confirmed source rights")
     if not media.is_file():
@@ -60,7 +61,14 @@ def analyze(media: Path, out_dir: Path, *, noise_db: float, min_silence_s: float
     scenes_doc = analysis.detect_scenes(media)
     analysis.write_json(analysis_dir / "scenes.json", scenes_doc)
 
-    transcript_doc = analysis.transcribe_words(audio)
+    if transcript_ass is not None:
+        try:
+            transcript_doc = analysis.transcript_from_ass(transcript_ass)
+        except (ValueError, OSError) as error:
+            transcript_doc = {"version": 1, "backend": "ass-captions", "available": False,
+                              "reason": f"caption reuse failed: {error}", "words": []}
+    else:
+        transcript_doc = analysis.transcribe_words(audio)
     transcript_name = "transcript.words.json" if transcript_doc["available"] else "transcript.unavailable.json"
     analysis.write_json(analysis_dir / transcript_name, transcript_doc)
 
@@ -180,6 +188,8 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--min-silence-s", type=float, default=0.5)
     a.add_argument("--target-duration-s", type=float, default=45.0)
     a.add_argument("--max-candidates", type=int, default=5)
+    a.add_argument("--transcript-ass", type=Path, default=None,
+                   help="reuse existing ASS captions as line-level transcript instead of whisper")
 
     r = sub.add_parser("render")
     r.add_argument("clip_plan", type=Path)
@@ -192,7 +202,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "analyze":
         result = analyze(args.media, args.out, noise_db=args.noise_db, min_silence_s=args.min_silence_s,
                          target_duration_s=args.target_duration_s, max_candidates=args.max_candidates,
-                         rights_confirmed=args.rights_confirmed)
+                         rights_confirmed=args.rights_confirmed, transcript_ass=args.transcript_ass)
     elif args.command == "render":
         result = render(args.clip_plan, args.out)
     else:

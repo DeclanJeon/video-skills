@@ -6,7 +6,9 @@
   "license": "public-reference-analysis",
   "rights": "analysis_only",
   "confidence": "secondary",
-  "used_by_rules": [],
+  "used_by_rules": [
+    "GDC-subgenre.animal_rescue_reunion"
+  ],
   "claim": "동물 구조·재회형 마이크로드라마는 대사 최소화와 고립→접촉→신뢰→회복 비트로 전달된다",
   "applies_to": [
     "genre-direction",

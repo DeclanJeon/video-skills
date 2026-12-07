@@ -6,7 +6,9 @@
   "license": "public-reference-analysis",
   "rights": "analysis_only",
   "confidence": "secondary",
-  "used_by_rules": [],
+  "used_by_rules": [
+    "GDC-subgenre.science_why_mystery"
+  ],
   "claim": "과학 why-question 롱폼은 직관을 깨는 질문과 오해 교정·증거 계층·늦은 답 공개 구조를 반복 사용한다",
   "applies_to": [
     "genre-direction",

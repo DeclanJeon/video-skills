@@ -1,6 +1,6 @@
 {
   "format": "completion-progress/1",
-  "updated": "2026-12-07T23:22:43+09:00",
+  "updated": "2026-12-07T23:25:54+09:00",
   "streams": {
     "S1": {
       "title": "거버넌스와 기준선 안정화",
@@ -130,18 +130,24 @@
       "stream": "S4",
       "title": "counterfactual/science/animal taxonomy·genre card 구현",
       "weight": 10,
-      "status": "pending",
+      "status": "done",
       "done_when": "counterfactual/science/animal taxonomy·genre card 구현 완료 증거 존재",
-      "evidence": []
+      "evidence": [
+        "test_sns_genre_packs.py taxonomy/card tests passed",
+        "subgenre.counterfactual_life_sim/science_why_mystery/animal_rescue_reunion cards"
+      ]
     },
     {
       "id": "S4.2",
       "stream": "S4",
       "title": "신규 thumbnail card 3종 구현",
       "weight": 6,
-      "status": "pending",
+      "status": "done",
       "done_when": "신규 thumbnail card 3종 구현 완료 증거 존재",
-      "evidence": []
+      "evidence": [
+        "thumbnail-cards/thumb.counterfactual_life_sim.yaml etc.",
+        "recommended kit tests passed"
+      ]
     },
     {
       "id": "S5.1",

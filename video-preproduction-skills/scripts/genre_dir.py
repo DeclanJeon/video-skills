@@ -34,7 +34,17 @@ _KIT_BY_FORMAT = {
 }
 
 
+_KIT_BY_SUBGENRE = {
+    "counterfactual_life_sim": {"thumbnail_card": "thumbnail-cards/thumb.counterfactual_life_sim.yaml", "motion_preset": "scripts/motion_kit/presets/cultural_essay.yaml"},
+    "science_why_mystery": {"thumbnail_card": "thumbnail-cards/thumb.science_why_mystery.yaml", "motion_preset": "scripts/motion_kit/presets/investigative_docu.yaml"},
+    "animal_rescue_reunion": {"thumbnail_card": "thumbnail-cards/thumb.animal_rescue_reunion.yaml", "motion_preset": "scripts/motion_kit/presets/cultural_essay.yaml"},
+}
+
+
 def _recommended_kits(gpr: dict) -> dict | None:
+    subgenre = (gpr.get("axes", {}).get("subgenre", {}).get("values") or [None])[0]
+    if subgenre in _KIT_BY_SUBGENRE:
+        return dict(_KIT_BY_SUBGENRE[subgenre])
     fmt = (gpr.get("axes", {}).get("format", {}).get("values") or [None])[0]
     if fmt in _KIT_BY_FORMAT:
         return dict(_KIT_BY_FORMAT[fmt])

@@ -6,7 +6,9 @@
   "license": "public-reference-analysis",
   "rights": "analysis_only",
   "confidence": "secondary",
-  "used_by_rules": [],
+  "used_by_rules": [
+    "GDC-subgenre.counterfactual_life_sim"
+  ],
   "claim": "반사실적 인생 시뮬레이션 롱폼은 “만약 다른 선택을 했다면” hook과 선택 분기·대가·재평가 구조를 사용한다",
   "applies_to": [
     "genre-direction",

@@ -1,0 +1,33 @@
+card_id: THUMB-science_why_mystery
+genre_key: science_why_mystery
+aspect: '16:9'
+version: 1
+status: seed
+confidence: I
+sample_size: 1
+evidence_source: SNS evidence-card 공개 관측 시드 — 반복 수집·성과 검증 후 active 승격
+slots:
+- id: slot_a_question_scale
+  name: 질문형 스케일 대비
+  layout: 작은 인간/사물과 거대한 자연·과학 대상을 대비시키고 짧은 why 질문을 배치한다
+  when_to_use: 우주·바다·지구과학·미스터리
+- id: slot_b_evidence_reveal
+  name: 증거 단면 공개
+  layout: 단면, 확대편, 실험 장면을 중심에 두고 붉은 원이나 화살표 대신 밝은 프레임으로 초점을 표시한다
+  when_to_use: 실험·해부·원리 설명
+typography:
+  max_lines: 2
+  syllables_per_line: 4~12음절
+  colors: 배경 대비가 확보된 크림/화이트/딥 차콜
+  outline: 두꺼운 밈형 스트로크보다 얇은 그림자 또는 딤 처리
+color_rules:
+  background: 깊이·미스터리·증거 대비 — 짙은 블루/차콜과 제한된 형광 포인트
+  accent_discipline: 형광 포인트는 한 곳만 허용
+cliche_risks:
+- pattern: 노란색 대문자 충격 문구와 과도한 화살표
+  cliche_risk: high
+qa_checks:
+- 제목-썸네일 토큰 중복률 < 0.50
+- 시선 앵커 <= 2개
+- 168x94 축소 시 질문 또는 대비 구조가 읽힘
+- 1280x720 JPG/PNG, 용량 <= 2MB

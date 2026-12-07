@@ -1,0 +1,45 @@
+card_id: GDC-subgenre.counterfactual_life_sim
+facet:
+  axis: subgenre
+  value: counterfactual_life_sim
+version: 1
+status: seed
+summary: 반사실적 인생 선택·대가 시뮬레이션
+emphasis:
+- story-writer
+- film-editor
+- sound-designer
+directives:
+- id: GDC-subgenre.counterfactual_life_sim.D01
+  dept: story-writer
+  phase: P1
+  key: structure.act_structure
+  strength: should
+  rule: 후회 가정 hook → 원래 선택의 비용 → 다른 선택의 시뮬레이션 → 예상 못 한 대가 → 현재 삶 재평가 순으로 비트를 배치한다.
+  confidence: I
+  evidence: &id001
+  - 'REF-SNS-COUNTERFACTUAL-001: 반사실적 인생 시뮬레이션 구조 관측'
+- id: GDC-subgenre.counterfactual_life_sim.D02
+  dept: story-writer
+  phase: P1
+  key: story.historical_fact_guard
+  strength: should
+  rule: 실제 인물·연도·재산·직업을 다룰 때 허구 시뮬레이션과 사실을 구분하고 숫자의 내부 일관성을 유지한다.
+  confidence: I
+  evidence: *id001
+- id: GDC-subgenre.counterfactual_life_sim.D03
+  dept: film-editor
+  phase: P3
+  key: edit.chaptering
+  strength: may
+  rule: 선택 분기마다 과거/현재/대안 인생의 시각 구분이 보이도록 챕터 전환 또는 색온도 차이를 둔다.
+  confidence: I
+  evidence: *id001
+- id: GDC-subgenre.counterfactual_life_sim.D04
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: 결론에서 설교조 상승음악 대신 잔향이 남는 저밀도 피아노·앰비언스로 재평가의 여운을 남긴다.
+  confidence: I
+  evidence: *id001

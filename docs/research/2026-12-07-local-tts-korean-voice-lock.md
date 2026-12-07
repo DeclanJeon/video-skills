@@ -77,3 +77,22 @@ production-qa의 2단계 보이스 락은 `custom_audio_clone=true` 또는 파�
 1. **모델 가중치 sha256 검증 필수화** — TTS/생성 모델 파일럿 절차에 "다운로드 후 공식 sha256 대조" 게이트 추가. 수동 청크 재조립 금지, huggingface_hub(xet) 또는 검증 내장 다운로더만 사용
 2. NaN 출력(wav 전 샘플 -1.0 상수)은 가중치 손상의 전형적 신호 — dtype/compile 의심 전에 무결성부터 대조할 것
 3. 대역폭: VPN 경유 시 HF계열 다운로드 ~1.5MB/s 캡 — 대형 가중치는 VPN 우회 또는 오프피크 다운로드 권장
+
+### Colab GPU 경로 검증 (2026-12-07 저녁) — 프로덕션 경로 확정
+
+이 노트북은 GPU가 없어 CPU-only(RTF ~45)라 비현실적 — **로컬 가중치·venv 제거 완료**(7GB 회수, 결과 wav·스크립트만 보존). 대신 공식 **Google Colab CLI**(`google-colab-cli`, 이미 설치·인증됨)로 T4 GPU 검증 완료:
+
+| 항목 | CPU(로컬) | Colab T4 |
+|---|---|---|
+| 문장당 생성 | ~195초 | 첫 실행 34초(웜업 포함), **정상 상태 9.6초** |
+| RTF | ~45 | **2.74** |
+| F0 보이스락 | 1.98Hz PASS | 22.52Hz PASS(기준 25Hz, 여유 적음 — 컷 수 늘려 재측정 권장) |
+
+**검증된 운영 절차** (`~/Documents/research/corpus/speech-test/voxcpm2-pilot/` 산출물):
+1. `colab new -s <name> --gpu T4` → `colab upload reference.wav /content/reference.wav` + 작업 스크립트 업로드
+2. **`colab exec`는 30초 무출력 타임아웃 + 연결 불안정** — 긴 작업은 VM 내부 `subprocess.Popen` 비동기 실행 + 로그 파일 폴링 패턴 필수 (`step_launch.py` + `colab_synth_job.py` 참조)
+3. 커널에서 직접 모델을 로드하면 GPU 메모리가 커널에 붙잡혀 이후 작업이 OOM 사망 — **커널 로딩 금지, 반드시 별도 프로세스로**. 문제 생기면 `colab restart-kernel`
+4. 완료 후 `colab download` + **`colab stop` 필수**(과금·쿼터)
+5. 코랩 VM은 HF 다운로드가 수 초 — 가중치는 매번 내려받아도 무방(로컬 보관 불필요)
+
+최종 결론: **로컬 노트북 = 오케스트레이션만, 합성 = Colab GPU 워커** 구조가 현재 하드웨어의 정답. T4 기준 3분 나레이션 약 8분. 더 빠른 처리가 필요하면 `--gpu L4/A100` 옵션 존재(과금 상승).

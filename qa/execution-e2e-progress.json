@@ -1,0 +1,423 @@
+{
+  "format": "completion-progress/1",
+  "updated": "2026-12-08T01:50:00+09:00",
+  "streams": {
+    "B1": {
+      "title": "거버넌스 기준선",
+      "weight": 4
+    },
+    "B2": {
+      "title": "백엔드 프레임워크+분석 어댑터",
+      "weight": 16
+    },
+    "B3": {
+      "title": "R-LONG-TO-SHORTS E2E 실행기",
+      "weight": 18
+    },
+    "B4": {
+      "title": "TTS 백엔드 계약+어댑터",
+      "weight": 14
+    },
+    "B5": {
+      "title": "R-DUB-LOCALIZE 실행기",
+      "weight": 14
+    },
+    "B6": {
+      "title": "Sonniss SFX 인덱서",
+      "weight": 10
+    },
+    "B7": {
+      "title": "장르 파일럿 승격 스캐폴딩",
+      "weight": 8
+    },
+    "B8": {
+      "title": "P1 계약급 반영",
+      "weight": 10
+    },
+    "B9": {
+      "title": "최종 회귀·문서·기록",
+      "weight": 6
+    }
+  },
+  "tasks": [
+    {
+      "id": "B1.1",
+      "stream": "B1",
+      "title": "설계 스펙·작업지시서·진행률 원장 작성",
+      "weight": 4,
+      "status": "done",
+      "done_when": "설계 스펙·작업지시서·진행률 원장 작성 — 테스트/실행 증거 존재",
+      "evidence": [
+        "docs/superpowers/specs/2026-12-08-execution-backends-and-e2e-routes-design.md",
+        "docs/superpowers/plans/2026-12-08-execution-backends-e2e.md",
+        "qa/execution-e2e-progress.json"
+      ]
+    },
+    {
+      "id": "B2.1",
+      "stream": "B2",
+      "title": "Backend 프레임워크+registry",
+      "weight": 5,
+      "status": "done",
+      "done_when": "Backend 프레임워크+registry — 테스트/실행 증거 존재",
+      "evidence": [
+        "scripts/backends/__init__.py",
+        "scripts/backends/analysis.py",
+        "references/backend-registry.yaml",
+        "qa/test_backends.py (9 passed)"
+      ]
+    },
+    {
+      "id": "B2.2",
+      "stream": "B2",
+      "title": "ffmpeg-silence canonical 어댑터",
+      "weight": 4,
+      "status": "done",
+      "done_when": "ffmpeg-silence canonical 어댑터 — 테스트/실행 증거 존재",
+      "evidence": [
+        "scripts/backends/__init__.py",
+        "scripts/backends/analysis.py",
+        "references/backend-registry.yaml",
+        "qa/test_backends.py (9 passed)"
+      ]
+    },
+    {
+      "id": "B2.3",
+      "stream": "B2",
+      "title": "optional probe+fallback(scenedetect/whisper/deepfilter/rife)",
+      "weight": 4,
+      "status": "done",
+      "done_when": "optional probe+fallback(scenedetect/whisper/deepfilter/rife) — 테스트/실행 증거 존재",
+      "evidence": [
+        "scripts/backends/__init__.py",
+        "scripts/backends/analysis.py",
+        "references/backend-registry.yaml",
+        "qa/test_backends.py (9 passed)"
+      ]
+    },
+    {
+      "id": "B2.4",
+      "stream": "B2",
+      "title": "test_backends 통과",
+      "weight": 3,
+      "status": "done",
+      "done_when": "test_backends 통과 — 테스트/실행 증거 존재",
+      "evidence": [
+        "scripts/backends/__init__.py",
+        "scripts/backends/analysis.py",
+        "references/backend-registry.yaml",
+        "qa/test_backends.py (9 passed)"
+      ]
+    },
+    {
+      "id": "B3.1",
+      "stream": "B3",
+      "title": "ingest+analyze 단계",
+      "weight": 4,
+      "status": "done",
+      "done_when": "ingest+analyze 단계 — 테스트/실행 증거 존재",
+      "evidence": [
+        "scripts/longform_to_shorts.py",
+        "qa/test_longform_e2e.py (4 passed, real ffmpeg fixture E2E)"
+      ]
+    },
+    {
+      "id": "B3.2",
+      "stream": "B3",
+      "title": "하이라이트 랭킹 propose",
+      "weight": 3,
+      "status": "done",
+      "done_when": "하이라이트 랭킹 propose — 테스트/실행 증거 존재",
+      "evidence": [
+        "scripts/longform_to_shorts.py",
+        "qa/test_longform_e2e.py (4 passed, real ffmpeg fixture E2E)"
+      ]
+    },
+    {
+      "id": "B3.3",
+      "stream": "B3",
+      "title": "승인 게이트(미승인 거부)",
+      "weight": 3,
+      "status": "done",
+      "done_when": "승인 게이트(미승인 거부) — 테스트/실행 증거 존재",
+      "evidence": [
+        "scripts/longform_to_shorts.py",
+        "qa/test_longform_e2e.py (4 passed, real ffmpeg fixture E2E)"
+      ]
+    },
+    {
+      "id": "B3.4",
+      "stream": "B3",
+      "title": "승인 클립 렌더+publish package",
+      "weight": 4,
+      "status": "done",
+      "done_when": "승인 클립 렌더+publish package — 테스트/실행 증거 존재",
+      "evidence": [
+        "scripts/longform_to_shorts.py",
+        "qa/test_longform_e2e.py (4 passed, real ffmpeg fixture E2E)"
+      ]
+    },
+    {
+      "id": "B3.5",
+      "stream": "B3",
+      "title": "합성 fixture E2E 실행 증거",
+      "weight": 4,
+      "status": "done",
+      "done_when": "합성 fixture E2E 실행 증거 — 테스트/실행 증거 존재",
+      "evidence": [
+        "scripts/longform_to_shorts.py",
+        "qa/test_longform_e2e.py (4 passed, real ffmpeg fixture E2E)"
+      ]
+    },
+    {
+      "id": "B4.1",
+      "stream": "B4",
+      "title": "TTS-JOB 계약 문서",
+      "weight": 3,
+      "status": "done",
+      "done_when": "TTS-JOB 계약 문서 — 테스트/실행 증거 존재",
+      "evidence": [
+        "video-preproduction-skills/sound-designer/references/tts-backend-contract.md",
+        "scripts/backends/tts.py",
+        "qa/test_tts_backends.py (7 passed)"
+      ]
+    },
+    {
+      "id": "B4.2",
+      "stream": "B4",
+      "title": "typecast 어댑터",
+      "weight": 4,
+      "status": "done",
+      "done_when": "typecast 어댑터 — 테스트/실행 증거 존재",
+      "evidence": [
+        "video-preproduction-skills/sound-designer/references/tts-backend-contract.md",
+        "scripts/backends/tts.py",
+        "qa/test_tts_backends.py (7 passed)"
+      ]
+    },
+    {
+      "id": "B4.3",
+      "stream": "B4",
+      "title": "voxcpm2-colab 어댑터",
+      "weight": 4,
+      "status": "done",
+      "done_when": "voxcpm2-colab 어댑터 — 테스트/실행 증거 존재",
+      "evidence": [
+        "video-preproduction-skills/sound-designer/references/tts-backend-contract.md",
+        "scripts/backends/tts.py",
+        "qa/test_tts_backends.py (7 passed)"
+      ]
+    },
+    {
+      "id": "B4.4",
+      "stream": "B4",
+      "title": "mimvox omitted+테스트",
+      "weight": 3,
+      "status": "done",
+      "done_when": "mimvox omitted+테스트 — 테스트/실행 증거 존재",
+      "evidence": [
+        "video-preproduction-skills/sound-designer/references/tts-backend-contract.md",
+        "scripts/backends/tts.py",
+        "qa/test_tts_backends.py (7 passed)"
+      ]
+    },
+    {
+      "id": "B5.1",
+      "stream": "B5",
+      "title": "localization_plan 검증 게이트",
+      "weight": 3,
+      "status": "done",
+      "done_when": "localization_plan 검증 게이트 — 테스트/실행 증거 존재",
+      "evidence": [
+        "scripts/dub_localize.py",
+        "qa/test_dub_e2e.py (6 passed, real ffmpeg mix E2E)"
+      ]
+    },
+    {
+      "id": "B5.2",
+      "stream": "B5",
+      "title": "translation_units validator",
+      "weight": 2,
+      "status": "done",
+      "done_when": "translation_units validator — 테스트/실행 증거 존재",
+      "evidence": [
+        "scripts/dub_localize.py",
+        "qa/test_dub_e2e.py (6 passed, real ffmpeg mix E2E)"
+      ]
+    },
+    {
+      "id": "B5.3",
+      "stream": "B5",
+      "title": "align overrun 분석+제안",
+      "weight": 3,
+      "status": "done",
+      "done_when": "align overrun 분석+제안 — 테스트/실행 증거 존재",
+      "evidence": [
+        "scripts/dub_localize.py",
+        "qa/test_dub_e2e.py (6 passed, real ffmpeg mix E2E)"
+      ]
+    },
+    {
+      "id": "B5.4",
+      "stream": "B5",
+      "title": "mix+loudness QA",
+      "weight": 3,
+      "status": "done",
+      "done_when": "mix+loudness QA — 테스트/실행 증거 존재",
+      "evidence": [
+        "scripts/dub_localize.py",
+        "qa/test_dub_e2e.py (6 passed, real ffmpeg mix E2E)"
+      ]
+    },
+    {
+      "id": "B5.5",
+      "stream": "B5",
+      "title": "fixture E2E 증거",
+      "weight": 3,
+      "status": "done",
+      "done_when": "fixture E2E 증거 — 테스트/실행 증거 존재",
+      "evidence": [
+        "scripts/dub_localize.py",
+        "qa/test_dub_e2e.py (6 passed, real ffmpeg mix E2E)"
+      ]
+    },
+    {
+      "id": "B6.1",
+      "stream": "B6",
+      "title": "SFX 스캔+registry 생성",
+      "weight": 4,
+      "status": "done",
+      "done_when": "SFX 스캔+registry 생성 — 테스트/실행 증거 존재",
+      "evidence": [
+        "scripts/sfx_indexer.py",
+        "qa/test_sfx_indexer.py (4 passed)"
+      ]
+    },
+    {
+      "id": "B6.2",
+      "stream": "B6",
+      "title": "라이선스 가드 3종",
+      "weight": 3,
+      "status": "done",
+      "done_when": "라이선스 가드 3종 — 테스트/실행 증거 존재",
+      "evidence": [
+        "scripts/sfx_indexer.py",
+        "qa/test_sfx_indexer.py (4 passed)"
+      ]
+    },
+    {
+      "id": "B6.3",
+      "stream": "B6",
+      "title": "검색 CLI+테스트",
+      "weight": 3,
+      "status": "done",
+      "done_when": "검색 CLI+테스트 — 테스트/실행 증거 존재",
+      "evidence": [
+        "scripts/sfx_indexer.py",
+        "qa/test_sfx_indexer.py (4 passed)"
+      ]
+    },
+    {
+      "id": "B7.1",
+      "stream": "B7",
+      "title": "장르 승격 상태 기계 validator",
+      "weight": 5,
+      "status": "done",
+      "done_when": "장르 승격 상태 기계 validator — 테스트/실행 증거 존재",
+      "evidence": [
+        "video-preproduction-skills/scripts/genre_pilot.py",
+        "video-preproduction-skills/genre-cards/pilot-workbook-template.md",
+        "video-preproduction-skills/tests/test_genre_pilot.py (6 passed)"
+      ]
+    },
+    {
+      "id": "B7.2",
+      "stream": "B7",
+      "title": "워크북 템플릿+카드 확인 테스트",
+      "weight": 3,
+      "status": "done",
+      "done_when": "워크북 템플릿+카드 확인 테스트 — 테스트/실행 증거 존재",
+      "evidence": [
+        "video-preproduction-skills/scripts/genre_pilot.py",
+        "video-preproduction-skills/genre-cards/pilot-workbook-template.md",
+        "video-preproduction-skills/tests/test_genre_pilot.py (6 passed)"
+      ]
+    },
+    {
+      "id": "B8.1",
+      "stream": "B8",
+      "title": "source_ingest v1+테스트",
+      "weight": 4,
+      "status": "done",
+      "done_when": "source_ingest v1+테스트 — 테스트/실행 증거 존재",
+      "evidence": [
+        "scripts/source_ingest.py",
+        "scripts/director_bible.py",
+        "qa/camera-lexicon-matrix.json",
+        "qa/test_p1_contracts.py (8 passed)"
+      ]
+    },
+    {
+      "id": "B8.2",
+      "stream": "B8",
+      "title": "director_bible SSOT+테스트",
+      "weight": 3,
+      "status": "done",
+      "done_when": "director_bible SSOT+테스트 — 테스트/실행 증거 존재",
+      "evidence": [
+        "scripts/source_ingest.py",
+        "scripts/director_bible.py",
+        "qa/camera-lexicon-matrix.json",
+        "qa/test_p1_contracts.py (8 passed)"
+      ]
+    },
+    {
+      "id": "B8.3",
+      "stream": "B8",
+      "title": "카메라 매트릭스 스캐폴드",
+      "weight": 3,
+      "status": "done",
+      "done_when": "카메라 매트릭스 스캐폴드 — 테스트/실행 증거 존재",
+      "evidence": [
+        "scripts/source_ingest.py",
+        "scripts/director_bible.py",
+        "qa/camera-lexicon-matrix.json",
+        "qa/test_p1_contracts.py (8 passed)"
+      ]
+    },
+    {
+      "id": "B9.1",
+      "stream": "B9",
+      "title": "pytest 전체 회귀",
+      "weight": 2,
+      "status": "done",
+      "done_when": "pytest 전체 회귀 — 테스트/실행 증거 존재",
+      "evidence": [
+        "run_gates --quick 17/17 PASS (pre 1130, prod 255, root 387, genre-kb 30, caption 10/10)",
+        "qa suite 단독 360 passed"
+      ]
+    },
+    {
+      "id": "B9.2",
+      "stream": "B9",
+      "title": "문서 인덱스+링크 체크",
+      "weight": 2,
+      "status": "done",
+      "done_when": "문서 인덱스+링크 체크 — 테스트/실행 증거 존재",
+      "evidence": [
+        "docs/plans/enhancement-tracker.csv W10-1~8 추가",
+        "md-links 0 broken",
+        "작업지시서 체크박스 갱신"
+      ]
+    },
+    {
+      "id": "B9.3",
+      "stream": "B9",
+      "title": "원장 100%+커밋+기록",
+      "weight": 2,
+      "status": "pending",
+      "done_when": "원장 100%+커밋+기록 — 테스트/실행 증거 존재",
+      "evidence": []
+    }
+  ]
+}

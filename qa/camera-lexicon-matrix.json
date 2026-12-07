@@ -1,0 +1,17 @@
+{
+  "format": "camera-lexicon-matrix/1",
+  "created_at": "2026-12-08",
+  "note": "render validation matrix scaffold. Rows start unverified — a cell is filled only after an actual render attempt with its evidence link. Execution itself is external (generation credits/approvals).",
+  "moves": ["push-in", "orbit", "crane-up", "dolly-in", "handheld", "whip-pan"],
+  "models": ["veo", "kling", "seedance", "flow"],
+  "cells": [],
+  "cell_schema": {
+    "move": "one of moves",
+    "model": "one of models",
+    "verdict": "success | partial | failure",
+    "failure_modes": ["identity_drift", "background_warp", "scale_jump", "accidental_cut"],
+    "prompt_dialect": "the exact prompt sentence that worked",
+    "evidence": "render receipt or artifact link",
+    "tested_at": "ISO8601"
+  }
+}

@@ -1,0 +1,70 @@
+# External optional analysis/TTS backend registry — single source of truth.
+# NOT the postproduction native backend registry (video-postproduction-skills/postproduction/backend_registry.py).
+# Execution tiers: cloud-api | remote-gpu | local-shell | local-cpu (lightweight only).
+# Locked decision: heavy inference never runs on the laptop; local-cpu is for lightweight tools only.
+version: 1
+backends:
+  - name: ffmpeg-silence
+    kind: analysis
+    tier: local-shell
+    provides: silence_proposals
+    canonical: true
+    probe: {type: command, target: ffmpeg}
+    install_hint: "ffmpeg is a canonical dependency"
+  - name: pyscenedetect
+    kind: analysis
+    tier: local-cpu
+    provides: scenes
+    canonical: false
+    probe: {type: import, target: scenedetect}
+    install_hint: "pip install scenedetect[opencv] — optional; chain degrades to single-scene fallback"
+  - name: faster-whisper
+    kind: analysis
+    tier: local-cpu
+    provides: transcript_words
+    canonical: false
+    probe: {type: import, target: faster_whisper}
+    install_hint: "pip install faster-whisper — optional; small models only on CPU"
+  - name: whisperx
+    kind: analysis
+    tier: remote-gpu
+    provides: transcript_words
+    canonical: false
+    probe: {type: import, target: whisperx}
+    install_hint: "heavy alignment — prefer remote-gpu worker; optional"
+  - name: deepfilternet
+    kind: analysis
+    tier: local-cpu
+    provides: audio_cleanup
+    canonical: false
+    probe: {type: command, target: deepFilter}
+    install_hint: "pip install deepfilternet — optional noise suppression candidate, evaluation pending"
+  - name: rife
+    kind: analysis
+    tier: remote-gpu
+    provides: frame_interpolation
+    canonical: false
+    probe: {type: command, target: rife-ncnn-vulkan}
+    install_hint: "optional; use only when slow motion is requested"
+  - name: typecast
+    kind: tts
+    tier: cloud-api
+    provides: tts_timed
+    canonical: true
+    probe: {type: none}
+    install_hint: "production-proven; /with-timestamps removes the need for whisper alignment"
+  - name: voxcpm2-colab
+    kind: tts
+    tier: remote-gpu
+    provides: tts_clone
+    canonical: false
+    probe: {type: command, target: colab}
+    install_hint: "validated 2026-12-07: Colab T4 RTF 2.74, F0 PASS; Apache-2.0; weights sha256 verification mandatory"
+  - name: mimvox
+    kind: tts
+    tier: local-cpu
+    provides: tts_clone
+    canonical: false
+    status: omitted
+    omission_reason: "personal/non-commercial free license blocks monetized channels; heavy local inference is unrealistic on this laptop (locked decision 2026-12-08)"
+    probe: {type: none}

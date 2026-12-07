@@ -6,7 +6,10 @@ conflicts: []
 checks: []
 missing_inputs: []
 genre_pin: null            # 받은 DIR 핀(예: DIR-cinematographer@gdk-xxxxxxx)
-genre_conformance:         # DIR의 must/never 응답. should/may는 기록하지 않는다
+genre_conformance:         # DIR의 must/never 응답(필수)
   followed: []             # 지킨 지시 id
   deviated: []             # [{id, reason}] — 사유 필수, never 이탈은 감독 승인 필요
+genre_soft_conformance:    # 선택: reference/should/may/avoid 중 실제 채택·이탈한 지시만 기록
+  followed: []             # 채택한 soft/reference 지시 id
+  deviated: []             # [{id, reason}] — 채택하지 않은 이유
 self_verdict: partial

@@ -11,6 +11,7 @@ from production.adapters import export_coverage
 from production.bindings import prepare_request
 from production.contracts import ready_clips
 from production.credit import require_credit_approval
+from production.draft_ladder import enforce_draft_ladder
 from production.execution import reserve
 from production.handoff import build_handoff, check_join, progress, selection_hash
 from production.models import (
@@ -81,10 +82,12 @@ def prepare(ledger: Path, clip: str, capability: Path, authority: Path, bindings
 @app.command("reserve")
 def reserve_attempt(ledger: Path, packet: Path, attempt: str, revision: int, external_active: int) -> None:
     """Persist a pre-submission reservation. This command does NOT submit."""
-    require_credit_approval(ledger.parent)          # DES-36 §8.3: estimated credits shown and approved first
+    prepared = load(packet, Prepared)
+    _ = require_credit_approval(ledger.parent, gen=str(prepared.clip_id))  # DES-36 §8.3: approved estimate first; W1-3 optional caps
+    _ = enforce_draft_ladder(ledger.parent, str(prepared.clip_id))         # DES-28 D8 / W3: draft ladder before final spend
     store = ProjectStore(ledger)
     with store.transaction(revision) as tx:
-        tx.state = reserve(tx.state, load(packet, Prepared), AttemptId(attempt), external_active, ledger.parent)
+        tx.state = reserve(tx.state, prepared, AttemptId(attempt), external_active, ledger.parent)
     typer.echo(json.dumps({"reserved": attempt, "submitted": False}))
 
 

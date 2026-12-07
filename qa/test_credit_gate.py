@@ -235,3 +235,57 @@ def test_without_any_model_name_the_notice_says_unknown_instead_of_a_file_name(p
     _facts_file(project, None)
     report = credit_gate.build_report(project)
     assert report["model"] is None and report["model"] != "model-facts"
+
+
+# ---- W1-3: optional budget cap and paid retry cap (DES-28 D5)
+def test_budget_cap_blocks_when_recorded_spend_reaches_cap(project: Path) -> None:
+    from cp2 import credit_spend
+    proc = cli("report", "--project", str(project), "--credits-per-clip", "12", "--budget-cap", "20")
+    assert proc.returncode == 0, proc.stderr
+    rep = json.loads(proc.stdout)["report"]
+    assert rep["limits"]["budget_cap"] == 20.0
+    cli("approve", "--project", str(project), "--statement", "상한 20 확인")
+    assert credit_gate.check(project)["ok"] is True
+    credit_spend.record(project, gen="S01-C01", credits=12.0, status="succeeded")
+    assert credit_gate.check(project)["ok"] is True                        # 12 < 20
+    credit_spend.record(project, gen="S01-C02", credits=8.0, status="succeeded")
+    out = credit_gate.check(project)
+    assert out["ok"] is False and "budget_cap_exceeded" in out["reason"]   # 20 >= 20
+
+
+def test_retry_cap_blocks_only_that_gen(project: Path) -> None:
+    from cp2 import credit_spend
+    cli("report", "--project", str(project), "--credits-per-clip", "12", "--max-retries-per-cut", "2")
+    cli("approve", "--project", str(project), "--statement", "재시도 상한 2 확인")
+    credit_spend.record(project, gen="S01-C01", credits=12.0, status="failed")
+    credit_spend.record(project, gen="S01-C01", credits=12.0, status="failed")
+    out = credit_gate.check(project, gen="S01-C01")
+    assert out["ok"] is False and "paid_retry_cap_exceeded" in out["reason"]
+    assert credit_gate.check(project, gen="S01-C02")["ok"] is True         # other cuts unaffected
+    assert credit_gate.check(project)["ok"] is True                        # no gen -> no retry check
+
+
+def test_report_rejects_invalid_limits(project: Path) -> None:
+    assert cli("report", "--project", str(project), "--credits-per-clip", "12", "--budget-cap", "0").returncode == 2
+    assert cli("report", "--project", str(project), "--credits-per-clip", "12", "--max-retries-per-cut", "0").returncode == 2
+
+
+def test_pricing_per_second_and_resolution_multiplier_in_report(project: Path) -> None:
+    facts = project / "06_prompt/model-facts.json"
+    facts.write_text(json.dumps({"facts": {"pricing": {"value": {
+        "credits_per_clip": 10, "per_second": 0.5, "unit": "credits",
+        "resolution_multiplier": {"480p": 0.5, "1080p": 1.5}}}}}), encoding="utf-8")
+    hdr = project / "04_board/index-header.json"
+    data = json.loads(hdr.read_text(encoding="utf-8"))
+    data["model_facts_ref"] = "06_prompt/model-facts.json"
+    hdr.write_text(json.dumps(data), encoding="utf-8")
+    import csv as _csv
+    rows = list(_csv.DictReader((project / "04_board/index.csv").open(encoding="utf-8-sig")))
+    durations = [float(r.get("duration_s") or 0) for r in rows if r.get("duration_s")]
+    rep = credit_gate.build_report(project)
+    if durations:
+        mean = sum(durations) / len(durations)
+        assert rep["per_clip"]["value"] == round(10 + 0.5 * mean, 4)
+    rep480 = credit_gate.build_report(project, resolution="480p")
+    if durations:
+        assert rep480["per_clip"]["value"] == round((10 + 0.5 * mean) * 0.5, 4)

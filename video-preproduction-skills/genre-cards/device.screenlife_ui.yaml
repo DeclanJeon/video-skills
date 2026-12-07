@@ -1,0 +1,34 @@
+card_id: GDC-device.screenlife_ui
+facet:
+  axis: device
+  value: screenlife_ui
+version: 1
+status: active
+summary: 스크린라이프 UI 연출 (DM-07)
+emphasis:
+- storyboard-artist
+- caption-direction
+- sound-designer
+directives:
+- id: GDC-device.screenlife_ui.D01
+  dept: storyboard-artist
+  phase: P3
+  key: ui.diegetic_frame
+  strength: must
+  rule: 모든 사건을 스마트폰/PC OS 화면(메신저·검색창·화상통화·알림) 내부에서만 전개하고, 커서 이동과 타이핑 망설임(지웠다 다시 쓰기)으로 감정을 연기한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (스크린라이프 UI 연출 (DM-07))
+  cliche_risk: low
+  basis: production_necessity
+- id: GDC-device.screenlife_ui.D02
+  dept: caption-direction
+  phase: P7
+  key: caption.post_composite
+  strength: must
+  rule: 메신저 대화·시간·배터리·검색어 등 화면 내 읽히는 모든 UI 텍스트는 포스트/코드로 정본 합성한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (스크린라이프 UI 연출 (DM-07))
+  cliche_risk: low
+  basis: production_necessity

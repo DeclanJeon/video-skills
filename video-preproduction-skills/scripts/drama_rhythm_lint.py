@@ -86,6 +86,84 @@ PROFILES: dict[str, dict[str, float]] = {
         "min_cu_ratio": 0.25,
         "require_human_face_cu": False,
     },
+    "microdrama_fast": {
+        "min_asl_s": 1.2,
+        "max_asl_s": 2.4,
+        "min_short_ratio": 0.40,
+        "short_threshold_s": 2.0,
+        "warn_long_ratio": 0.10,
+        "max_long_ratio": 0.20,
+        "long_threshold_s": 4.0,
+        "min_cv": 0.25,
+        "max_panel_bypass_ratio": 0.40,
+        "min_jl_ratio": 0.15,
+        "max_ws_ratio": 0.25,
+        "min_cu_ratio": 0.45,
+        "require_human_face_cu": True,
+    },
+    "doc_essay_slow": {
+        "min_asl_s": 3.2,
+        "max_asl_s": 6.5,
+        "min_short_ratio": 0.0,
+        "short_threshold_s": 2.5,
+        "warn_long_ratio": 0.25,
+        "max_long_ratio": 0.40,
+        "long_threshold_s": 8.0,
+        "min_cv": 0.25,
+        "max_panel_bypass_ratio": 0.50,
+        "min_jl_ratio": 0.0,
+        "max_ws_ratio": 0.65,
+        "min_cu_ratio": 0.15,
+        "require_human_face_cu": False,
+    },
+    "ambient_sleep": {
+        "min_asl_s": 6.0,
+        "max_asl_s": 60.0,
+        "min_short_ratio": 0.0,
+        "short_threshold_s": 2.5,
+        "warn_long_ratio": 1.0,
+        "max_long_ratio": 1.0,
+        "long_threshold_s": 60.0,
+        "min_cv": 0.0,
+        "max_panel_bypass_ratio": 1.0,
+        "min_jl_ratio": 0.0,
+        "max_ws_ratio": 1.0,
+        "min_cu_ratio": 0.0,
+        "require_human_face_cu": False,
+        "allow_static_runs": True,
+    },
+    "analog_horror": {
+        "min_asl_s": 2.5,
+        "max_asl_s": 8.0,
+        "min_short_ratio": 0.0,
+        "short_threshold_s": 2.5,
+        "warn_long_ratio": 0.35,
+        "max_long_ratio": 0.50,
+        "long_threshold_s": 10.0,
+        "min_cv": 0.20,
+        "max_panel_bypass_ratio": 0.60,
+        "min_jl_ratio": 0.0,
+        "max_ws_ratio": 0.70,
+        "min_cu_ratio": 0.10,
+        "require_human_face_cu": False,
+        "allow_static_runs": True,
+    },
+    "quiz_loop": {
+        "min_asl_s": 1.5,
+        "max_asl_s": 4.5,
+        "min_short_ratio": 0.0,
+        "short_threshold_s": 2.5,
+        "warn_long_ratio": 0.20,
+        "max_long_ratio": 0.35,
+        "long_threshold_s": 6.0,
+        "min_cv": 0.20,
+        "max_panel_bypass_ratio": 0.60,
+        "min_jl_ratio": 0.0,
+        "max_ws_ratio": 0.70,
+        "min_cu_ratio": 0.0,
+        "require_human_face_cu": False,
+        "allow_static_runs": True,
+    },
 }
 
 _STATIC_RE = re.compile(r"(고정|정적|락오프|\bstatic\b|\blocked\b)", re.I)
@@ -414,7 +492,7 @@ def lint_board(
     # DR08: Consecutive >=3 non-silent static camera cuts
     known_motions = sum(1 for _, m, _ in motions if m is not None)
     static_runs: list[list[str]] = []
-    if known_motions >= 4:
+    if known_motions >= 4 and not cfg.get("allow_static_runs", False):
         cur: list[str] = []
         for cut, m, is_silent in motions:
             if m == "static" and not is_silent:

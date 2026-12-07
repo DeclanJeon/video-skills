@@ -1,5 +1,31 @@
 # 변경 기록
 
+## 2026-12-06 — 자막 단독 라우팅 3단계 판정(DES-34 개정)
+
+- 결함: SKILL.md가 예시로 든 "이 영상에 자막 넣어줘"·"자막만 입혀줘"가 `R-CAPTION-ONLY`가 아니라 `R-LIVE` 제작 경로로 판정됐다. 기존 `_finished_caption`은 요청에 영상 파일 확장자가 있어야만 발동했고, DES-34가 적은 "질문 1회"도 실제로는 없었다.
+- 수정: `_caption_intent` 4단계(`file`/`strong`/`bare`/`none`). 완성 영상 참조("이 영상", "완성본" 등)나 "자막만"이 있고 영상 제작·편집 동사가 없으면 파일 경로 없이도 자막 단독 경로로 간다. 파일·참조 없이 자막 작업만 말하면(`bare`) 자막 단독으로 추정하되 `caption_scope` 질문 1회(`caption_only` 추천)를 낸다. 자막 자체를 만드는 표현("자막 만들어줘")은 영상 제작 의도로 세지 않는다.
+- 검증: `tests/test_genre_profile.py` caption 회귀 10건(신규 9 + 기존 file 1) 포함 57 passed, `test_suggest_cards.py`·`test_genre_dir.py` 58 passed. 골든 정확도 불변.
+- 경계: "완성된 영상에 자막 넣고 쇼츠로 재편집해줘"처럼 편집 동사가 있는 요청은 자막 단독이 아니며 이 작업에서 그 편집 경로를 새로 만들지 않았다.
+
+## 2026-12-06 — 완성률 리매디에이션: GEN 증거·매체 경계·previs fallback·광고 잔여 결함
+
+- `GEN-01` 충돌 해소: P6 생성 계획 증거는 유효한 루트 `batch.json` 또는 `GEN*.md`로 통일하고, 프롬프트 린트 입력인 고정블록 `GEN-01` JSON과 분리했다. 관련 테스트 106 passed. 커밋 `10d19fd`.
+- 매체 계약 경계: `R-MOTION-COMIC`/`R-ANIM-2D`/`R-ANIM-3D`는 여전히 실행 도구가 없는 draft 계약이다. `stage_bridge`가 세 경로에서 DES-25~27을 mandatory read로 강제하고 `medium_gap=true`를 노출해 구현된 전용 파이프라인처럼 보이지 않게 했다. 커밋 `9a26ff4`, 경계 정정 `832053d`.
+- previs fallback: `previs_v2v`에 `--stage i2v --fallback-reason` 실행 경로를 추가했다. fallback은 패널을 초기 프레임으로 사용하고 `--ref`를 쓰지 않으며 결과에 `fallback_from`과 `camera_lock: not_fixed`를 남긴다. 카메라 이동 목표 미달은 `camera_instability`로 표면화하고 회색 누수 지표는 조명/룩 의존성 때문에 manual-only로 확정했다. previs tests 215 passed. 커밋 `6543952`.
+- 광고 잔여 결함: 원장 `bump` 추가, `SCR@v1#S01` 앵커 소비 지원, panels 필드 문서 정합화, AL09 말속도 검사의 `--script` 연결, A2/A3 아키타입 fixture 회귀를 추가했다. targeted tests 16+10 passed. 커밋 `06c8362`.
+- 경계: 이 변경은 내부 계약·자동 검사를 정직하게 만든 것이며 실제 유료 생성, 외부 공급자 품질, 사람 시청/청취 검수를 완료로 주장하지 않는다.
+
+## 2026-12-06 — 광고 청사진(DES-40): 아키타입·노출 타임라인·클로징·광고 리듬
+
+- 근거: AI 광고 레퍼런스 48편(합계 33.9분) 역설계. 드라마 리듬 규칙(DES-31)을 광고에 적용하면 28편(58%)이 불합격했고, 제품 첫 노출(즉시 13·중반 18·지연 11·비노출 6)과 브랜드 노출(시작 오버레이 13·말미 공개 19)이 서사보다 광고의 골격이었다. 설계: `docs/superpowers/specs/2026-12-06-ad-blueprint-design.md`, 계약: `docs/design/40-ad-blueprint-contract.md`, 작업지시서: `docs/superpowers/plans/2026-12-06-ad-blueprint.md`.
+- 추가: `ad-kb/`(스키마·아키타입 A1–A10·분포·코퍼스 대장·기법 카탈로그) · `scripts/ad_blueprint_check.py`(AB01–AB12) · `scripts/ad_lint.py`(AL01–AL08, 드라마 린트와 별개) · `scripts/ad_archetype.py`(결정적 추천) · `scripts/ad_card_map.py`(광고 카드 79장 → 아키타입, 카드 파일 불변).
+- 연결: `genre_profile.py`가 `format=cf` 요청에 `O-AD` 오버레이와 `ad_archetypes`를 낸다(비광고 출력 불변) · `stage_gate.py` P1이 GPR `format cf`일 때 `ad_blueprint.json` error 0을 요구 · `stage_bridge.py`가 광고의 P4 명령을 `ad_lint.py`로 대체하고 드라마 계약을 붙이지 않는다 · `format.cf` 지침 D01 문구 교체(근거와 충돌) + D05–D13 추가(모두 `should`) · `keys.yaml`에 `ad` 영역.
+- 부서 문서: 스토리(청사진 절차)·촬영(샷 사전)·편집(광고 리듬)·프롬프트(AI 약점 회피)·QA(`ADQ-1..5`)·모션 타이포·레퍼런스 분석 절차. SKILL.md는 각 절차 절에 한 문장 포인터만 추가했다.
+- 한계: 규칙은 모두 `warn`(오류는 필수 필드·undeclared null·생성 텍스트 클로징·anti-ad 오버레이만). 수치는 스펙/공모전 중심 표본의 관측 분포이며 성과와 연결되지 않았다. 세로(9:16) 광고, 오디오 구조, 생성 도구는 미분석. 린트 교정 테스트(`test_reference_corpus_blueprints_have_no_errors`)는 같은 데이터에서 만든 청사진을 검사하므로 순환적이며 검증기·스키마 정합만 보인다.
+- P4 말속도 게이트: `stage_gate`가 SCR `speech-timing`을 `timeline_check`에 넘겨 `TL04`를 P4 차단 사유로 올리고, 블록이 없으면 `SP01`로 막는다(무음·무대사 제외). `qa/test_speech_gate.py` 4건. `bible-inventory.json`은 루트 우선·`02_bible/` 폴백으로 통일. `ad_lint` AL09(`--script`) 추가. QA1 루브릭에 광고 `R9`(훅·브랜드 식별) 추가.
+- 시험 제작 후속(`docs/research/2026-12-06-ad-pipeline-trial.md`): ① `local_business` 별칭에 도장·학원·체육관·헬스장·필라테스 추가, 아키타입 키워드 보강 ② 숏폼 드라마 지침 `micro_ep.D01`(사건 1개)·`D02`(클리프행어 `must`)에 `except_when: {format: [cf]}`를 추가하고 `gdk_query.applies`가 지원하게 했다(광고 DIR에서 제외, 드라마는 불변). 미수정 발견: P4 게이트가 `speech-timing`을 평가하지 않음, `bible-inventory.json` 위치 불일치, 대사 수정 시 consumes 전체 stale.
+- 발견: `prompt-guides/cards/catalog/ad/`에는 파일 126개가 있으나 광고 카드(`ad.ad-*`)는 79장이고 나머지 47개는 드라마·롱폼 계열(`ad.drama-*`, `ad.long-*`)이다. 이번 작업은 건드리지 않았다.
+
 ## 2026-12-04 — 프롬프트 카드 라이브러리와 카드 추천(S0b), 기획 단계 시험 후속
 
 - 추가: 새 분류 축 `content_kind`(36)·`device`(27) · `suggest_cards.py`(모호한 요청 → 카드 추천, 선택적 분류기, `--seed`) · `genre_dir.py build --card`(콜시트 카드 핀) · 프롬프트 카드 619장(`prompt-guides/`). 설계는 DES-18 §5.2·§8, DES-19 §2.2.

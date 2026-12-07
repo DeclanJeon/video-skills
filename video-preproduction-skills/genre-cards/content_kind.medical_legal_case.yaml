@@ -1,0 +1,44 @@
+card_id: GDC-content_kind.medical_legal_case
+facet:
+  axis: content_kind
+  value: medical_legal_case
+version: 1
+status: active
+summary: 의학 케이스 추리 · 911/바디캠 전술 분석
+emphasis:
+- story-writer
+- film-editor
+- caption-direction
+- sound-designer
+directives:
+- id: GDC-content_kind.medical_legal_case.D01
+  dept: story-writer
+  phase: P1
+  key: fact.disclaimer
+  strength: must
+  rule: 의학·법률 정보 면책 고지('전문가 조언 아님')와 민감 피해자 보호·개인정보 비식별 가드를 필수 적용한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (의학 케이스 추리 · 911/바디캠 전술 분석)
+  cliche_risk: low
+  basis: production_necessity
+- id: GDC-content_kind.medical_legal_case.D02
+  dept: story-writer
+  phase: P1
+  key: structure.act_structure
+  strength: should
+  rule: 구체적 증상/신고 사건 도입 → 시간순 진행 중 핵심 지점 일시정지(프리즈) 기전·심리·어원 해부 → 예후/결과로 완결한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (의학 케이스 추리 · 911/바디캠 전술 분석)
+  cliche_risk: low
+- id: GDC-content_kind.medical_legal_case.D03
+  dept: caption-direction
+  phase: P7
+  key: caption.post_composite
+  strength: should
+  rule: 의학 어원 분해(라틴어/그리스어 색 구분) 또는 911 화자·심리 키워드 콜아웃을 포스트 합성한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (의학 케이스 추리 · 911/바디캠 전술 분석)
+  cliche_risk: low

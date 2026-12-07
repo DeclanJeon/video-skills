@@ -1,0 +1,57 @@
+card_id: GDC-visual_aesthetic.ps1_lowpoly_3d
+facet:
+  axis: visual_aesthetic
+  value: ps1_lowpoly_3d
+version: 1
+status: active
+summary: PS1 로우폴리 레트로 3D (ST-23)
+emphasis:
+- production-designer
+- lighting-director
+- sound-designer
+directives:
+- id: GDC-visual_aesthetic.ps1_lowpoly_3d.D01
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 1990년대 후반 콘솔 특유의 탁한 저채도 색감, 짙은 거리 안개(depth fog), 플랫/고로드 쉐이딩을 고정한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (PS1 로우폴리 레트로 3D (ST-23))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.ps1_lowpoly_3d.D02
+  dept: lighting-director
+  phase: P2
+  key: visual.texture
+  strength: should
+  rule: 각진 로우폴리곤 모델, 저해상도 픽셀화 텍스처, 미세한 버텍스 떨림, 4:3 CRT 비율을 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (PS1 로우폴리 레트로 3D (ST-23))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.ps1_lowpoly_3d.D03
+  dept: video-prompt-engineer
+  phase: P5
+  key: visual.framerate
+  strength: should
+  rule: 고정 시점(바이오하자드형) 또는 탱크 조작 3인칭 카메라로 기묘하고 공허한 탐색 호흡(3~5s)을 만든다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (PS1 로우폴리 레트로 3D (ST-23))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.ps1_lowpoly_3d.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - 레이트레이싱 반사
+  - 4K PBR 피부
+  - 고폴리곤 현대 3D
+  rule: 현대적 레이트레이싱 반사, 4K PBR 피부, 매끈한 고폴리곤 캐릭터 혼입을 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 화풍 가드 (PS1 로우폴리 레트로 3D (ST-23))
+  cliche_risk: high

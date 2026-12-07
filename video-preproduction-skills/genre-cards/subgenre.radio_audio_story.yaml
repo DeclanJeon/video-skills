@@ -1,0 +1,43 @@
+card_id: GDC-subgenre.radio_audio_story
+facet:
+  axis: subgenre
+  value: radio_audio_story
+version: 1
+status: active
+summary: 사연라디오 · 공포라디오 오디오 드라마
+emphasis:
+- story-writer
+- sound-designer
+- image-prompt-engineer
+directives:
+- id: GDC-subgenre.radio_audio_story.D01
+  dept: story-writer
+  phase: P1
+  key: structure.act_structure
+  strength: should
+  rule: 제보 출처와 충격 대사 15초 선공개 → 배경 → 갈등/공포 고조 → 사이다 반격 또는 서늘한 여운 순으로 청취 몰입을 설계한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (사연라디오 · 공포라디오 오디오 드라마)
+  cliche_risk: low
+- id: GDC-subgenre.radio_audio_story.D02
+  dept: sound-designer
+  phase: P3
+  key: audio.lra_target
+  strength: must
+  rule: 장시간 청취·수면 호환을 위해 -14 LUFS(LRA <= 4.0 LU)로 평탄화하고 갑작스러운 귀테러 비명·클리핑 피크를 차단한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (사연라디오 · 공포라디오 오디오 드라마)
+  cliche_risk: low
+  basis: production_necessity
+- id: GDC-subgenre.radio_audio_story.D03
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.set
+  strength: should
+  rule: 눈부신 흰 배경을 피하고 차분한 다크/웜 톤 스틸 15~30장을 10~30초 느린 켄번즈로 순환한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (사연라디오 · 공포라디오 오디오 드라마)
+  cliche_risk: low

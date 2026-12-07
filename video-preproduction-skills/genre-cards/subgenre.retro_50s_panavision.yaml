@@ -1,0 +1,44 @@
+card_id: GDC-subgenre.retro_50s_panavision
+facet:
+  axis: subgenre
+  value: retro_50s_panavision
+version: 1
+status: active
+summary: 1950년대 파나비전 · 테크니컬러 페이크 예고편
+emphasis:
+- costume-designer
+- production-designer
+- sound-designer
+- caption-direction
+directives:
+- id: GDC-subgenre.retro_50s_panavision.D01
+  dept: story-writer
+  phase: P1
+  key: hook.first_second
+  strength: should
+  rule: 고전 할리우드 예고편 문법('이 여름, 세상이 뒤집힌다!')으로 현대·기상천외 소재를 극도로 진지하게 과장해 풍자 웃음을 만든다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (1950년대 파나비전 · 테크니컬러 페이크 예고편)
+  cliche_risk: low
+- id: GDC-subgenre.retro_50s_panavision.D02
+  dept: sound-designer
+  phase: P3
+  key: sound.hook
+  strength: should
+  rule: 1950년대 대서양 횡단(Mid-Atlantic) 라디오 아나운서 발성, 웅장한 빅밴드/오케스트라, 필름 크래클을 결합한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (1950년대 파나비전 · 테크니컬러 페이크 예고편)
+  cliche_risk: low
+- id: GDC-subgenre.retro_50s_panavision.D03
+  dept: caption-direction
+  phase: P7
+  key: caption.post_composite
+  strength: must
+  rule: 2.35:1 와이드 화면 위 굵은 황금 3D 빈티지 타이틀 카드는 포스트에서 정본 합성한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (1950년대 파나비전 · 테크니컬러 페이크 예고편)
+  cliche_risk: low
+  basis: production_necessity

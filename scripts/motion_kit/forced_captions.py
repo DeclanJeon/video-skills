@@ -63,10 +63,32 @@ def _spoken_weight(text: str) -> float:
     return max(2.0, w)
 
 
-def wrap_text(text: str, max_chars: int = 24, max_lines: int = 2) -> list[str]:
+def sanitize_caption_text(text: str) -> str:
+    """Strip stray markdown formatting characters (` ** __) so raw markdown never leaks into subtitles."""
+    s = text.replace("`", "").replace("**", "").replace("__", "")
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def wrap_text(text: str, max_chars: int = 24, max_lines: int = 2, *, orphan_guard: bool = True) -> list[str]:
+    text = sanitize_caption_text(text)
     if len(text) <= max_chars:
         return [text]
     words = text.split()
+    if orphan_guard and max_lines == 2 and len(words) > 2:
+        best_split = None
+        best_diff = 999
+        for k in range(1, len(words)):
+            l1 = " ".join(words[:k])
+            l2 = " ".join(words[k:])
+            if len(l1) <= max_chars + 2 and len(l2) <= max_chars + 2:
+                if len(l2.strip("\"'.,?!—")) <= 3:
+                    continue
+                diff = abs(len(l1) - len(l2))
+                if diff < best_diff:
+                    best_diff = diff
+                    best_split = [l1, l2]
+        if best_split:
+            return best_split
     lines: list[str] = []
     cur = ""
     for w in words:
@@ -135,6 +157,26 @@ def _ass_ts(sec: float) -> str:
     return f"{h}:{m:02d}:{s:05.2f}"
 
 
+def _apply_ass_highlights(
+    text: str,
+    *,
+    is_quote: bool,
+    accent_words: list[str] | None = None,
+    danger_words: list[str] | None = None,
+) -> str:
+    base_tag = r"{\c&H8ED5F5&}" if is_quote else r"{\c&HEAF0F2&}"
+    applied = 0
+    for w in danger_words or []:
+        if w and w in text and applied < 2:
+            text = text.replace(w, f"{{\\c&H5C5CFF&}}{w}{base_tag}", 1)
+            applied += 1
+    for w in accent_words or []:
+        if w and w in text and applied < 2:
+            text = text.replace(w, f"{{\\c&H6AFF39&}}{w}{base_tag}", 1)
+            applied += 1
+    return text
+
+
 def export_ass(
     pages: list[dict[str, Any]],
     out_ass: str | Path,
@@ -143,8 +185,24 @@ def export_ass(
     font_name: str = "NanumSquare Neo Bold",
     font_size: int = 46,
     margin_v: int = 58,
+    scrim: bool = False,
+    quote_style: bool = False,
+    accent_words: list[str] | None = None,
+    danger_words: list[str] | None = None,
 ) -> Path:
     pw, ph = play_res
+    if scrim:
+        styles_block = (
+            f"Style: Default,{font_name},{max(48, font_size)},&H00EAF0F2,&H000000FF,&H400B0F14,&H400B0F14,"
+            f"-1,0,0,0,100,100,0,0,3,13,0,2,140,140,{margin_v},1\n"
+            f"Style: Quote,NanumMyeongjo,{max(46, font_size - 2)},&H008ED5F5,&H000000FF,&H330B0F14,&H330B0F14,"
+            f"-1,0,0,0,100,100,0,0,3,13,0,2,140,140,{margin_v},1\n"
+        )
+    else:
+        styles_block = (
+            f"Style: Default,{font_name},{font_size},&H00FFFFFF,&H0000FFFF,&H000A0E17,&H90000000,"
+            f"-1,0,0,0,100,100,0,0,1,3,1,2,40,40,{margin_v},1\n"
+        )
     header = (
         "[Script Info]\nScriptType: v4.00+\n"
         f"PlayResX: {pw}\nPlayResY: {ph}\nWrapStyle: 2\n\n"
@@ -152,15 +210,19 @@ def export_ass(
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
         "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
         "Alignment, MarginL, MarginR, MarginV, Encoding\n"
-        f"Style: Default,{font_name},{font_size},&H00FFFFFF,&H0000FFFF,&H000A0E17,&H90000000,"
-        f"-1,0,0,0,100,100,0,0,1,3,1,2,40,40,{margin_v},1\n\n"
+        + styles_block + "\n"
         "[Events]\n"
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     )
     events = []
     for p in pages:
-        txt = r"\N".join(p["lines"])
-        events.append(f"Dialogue: 0,{_ass_ts(p['start'])},{_ass_ts(p['end'])},Default,,0,0,0,,{txt}")
+        raw = r"\N".join(p["lines"])
+        is_q = quote_style and (raw.startswith('"') or raw.endswith('"'))
+        style_name = "Quote" if (scrim and is_q) else "Default"
+        txt = _apply_ass_highlights(raw, is_quote=is_q, accent_words=accent_words, danger_words=danger_words)
+        if scrim:
+            txt = r"{\fad(75,55)}" + txt
+        events.append(f"Dialogue: 0,{_ass_ts(p['start'])},{_ass_ts(p['end'])},{style_name},,0,0,0,,{txt}")
     out = Path(out_ass)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(header + "\n".join(events) + "\n", encoding="utf-8")

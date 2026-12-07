@@ -1,9 +1,18 @@
-"""Theme-swappable, genre-adaptive 30fps motion, rhythm linting, SFX, and forced-alignment caption kit."""
+"""Theme-swappable, genre-adaptive 30fps motion, Stamp FX, infographics, rhythm linting, SFX, storyboard compilation, source audit, and forced-alignment caption kit."""
 
-from .style_loader import StyleBible, load_style_bible, check_no_emojis, draw_text_safe, EASING_FUNCTIONS
+from .style_loader import StyleBible, load_style_bible, check_no_emojis, draw_text_safe, draw_text_in_box, EASING_FUNCTIONS
 from .rhythm_linter import lint_rhythm_sheet
-from .sfx_engine import build_sfx_track, load_sfx_grammar, extract_silence_windows, build_bgm_silence_filter
-from .forced_captions import align_clauses_to_wav, check_clauses_no_emoji, export_ass
+from .sfx_engine import build_sfx_track, build_ambient_bed, load_sfx_grammar, extract_silence_windows, build_bgm_silence_filter
+from .forced_captions import align_clauses_to_wav, check_clauses_no_emoji, export_ass, wrap_text, sanitize_caption_text
+from .storyboard_compiler import compile_storyboard, export_rhythm_sheet, verify_segments
+from .source_audit import audit_sources
+from .technique_selector import (
+    GENRE_PROFILES,
+    TechniqueEntry,
+    load_taxonomy,
+    recommend_genre_blueprint,
+    select_techniques_for_beats,
+)
 from .primitives import (
     hex_to_rgb,
     load_wav_envelope,
@@ -11,6 +20,26 @@ from .primitives import (
     draw_rgba_card,
     draw_monitor_inset,
     draw_single_headline_hud,
+    has_korean,
+    font_mono_safe,
+    load_serif_font,
+    draw_broll_graded,
+    draw_reference_card,
+    draw_archive_doc,
+    draw_split_collage,
+)
+from .motion_fx import (
+    compute_stamp_shake,
+    draw_stamp_slam,
+    draw_highlighter_sweep,
+    draw_infographic_bar_chart,
+    draw_infographic_donut_gauge,
+    draw_infographic_network_spread,
+    draw_infographic_timeline_bar,
+    draw_broll_split_panel,
+    apply_cut_transition,
+    apply_morph_transition,
+    morph_frames,
 )
 
 __all__ = [
@@ -18,19 +47,50 @@ __all__ = [
     "load_style_bible",
     "check_no_emojis",
     "draw_text_safe",
+    "draw_text_in_box",
     "EASING_FUNCTIONS",
     "lint_rhythm_sheet",
     "build_sfx_track",
+    "build_ambient_bed",
     "load_sfx_grammar",
     "extract_silence_windows",
     "build_bgm_silence_filter",
     "align_clauses_to_wav",
     "check_clauses_no_emoji",
     "export_ass",
+    "wrap_text",
+    "sanitize_caption_text",
+    "compile_storyboard",
+    "export_rhythm_sheet",
+    "verify_segments",
+    "audit_sources",
+    "GENRE_PROFILES",
+    "TechniqueEntry",
+    "load_taxonomy",
+    "recommend_genre_blueprint",
+    "select_techniques_for_beats",
     "hex_to_rgb",
     "load_wav_envelope",
     "make_backdrop",
     "draw_rgba_card",
     "draw_monitor_inset",
     "draw_single_headline_hud",
+    "has_korean",
+    "font_mono_safe",
+    "load_serif_font",
+    "draw_broll_graded",
+    "draw_reference_card",
+    "draw_archive_doc",
+    "draw_split_collage",
+    "compute_stamp_shake",
+    "draw_stamp_slam",
+    "draw_highlighter_sweep",
+    "draw_infographic_bar_chart",
+    "draw_infographic_donut_gauge",
+    "draw_infographic_network_spread",
+    "draw_infographic_timeline_bar",
+    "draw_broll_split_panel",
+    "apply_cut_transition",
+    "apply_morph_transition",
+    "morph_frames",
 ]

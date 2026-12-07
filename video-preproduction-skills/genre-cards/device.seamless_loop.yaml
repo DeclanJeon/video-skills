@@ -1,0 +1,32 @@
+card_id: GDC-device.seamless_loop
+facet:
+  axis: device
+  value: seamless_loop
+version: 1
+status: active
+summary: 무한 심리스 루프 (DM-16)
+emphasis:
+- story-writer
+- film-editor
+directives:
+- id: GDC-device.seamless_loop.D01
+  dept: story-writer
+  phase: P1
+  key: loop.seamless
+  strength: should
+  rule: 마지막 문장이 문법적·의미적으로 첫 문장과 자연스럽게 이어지도록 대본의 끝과 시작을 연결 설계한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (무한 심리스 루프 (DM-16))
+  cliche_risk: low
+- id: GDC-device.seamless_loop.D02
+  dept: film-editor
+  phase: P3
+  key: loop.seamless
+  strength: must
+  rule: 끝 프레임과 시작 프레임의 구도·조명·오디오 페이드를 정합해 반복 재생 시 튐(jump)이나 무음 단절을 제거한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (무한 심리스 루프 (DM-16))
+  cliche_risk: low
+  basis: production_necessity

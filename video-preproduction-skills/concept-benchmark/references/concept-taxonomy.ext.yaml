@@ -12,6 +12,7 @@ selection_order_append:
 - locale
 - content_kind
 - device
+- reference_pattern
 new_axes:
 - id: medium_family
   select: one
@@ -162,6 +163,8 @@ new_axes:
     - id: app_service
     - id: local_business
     - id: public_campaign
+    - id: fooh_viral_cgi
+    - id: macro_fluid_ad
   - id: mv_type
     items:
     - id: performance
@@ -183,6 +186,13 @@ new_axes:
     - id: economy
     - id: investigative
     - id: culture_history
+    - id: vox_cartography
+    - id: magnates_business
+    - id: lemmino_archive
+    - id: disaster_3d_recon
+    - id: medical_legal_case
+    - id: speculative_nature_doc
+    - id: map_scale_simulation
   - id: creator_type
     items:
     - id: movie_recap
@@ -194,6 +204,10 @@ new_axes:
     - id: asmr
     - id: challenge
     - id: mukbang
+    - id: historical_pov_vlog
+    - id: animal_ai_podcast
+    - id: quiz_loop_shorts
+    - id: dark_psychology_essay
 - id: device
   select: many
   max: 2
@@ -228,6 +242,26 @@ new_axes:
     - id: countdown_list
     - id: reaction_frame
     - id: cinematic_grade
+    - id: delayed_reveal
+    - id: in_camera_i2v
+    - id: screenlife_ui
+    - id: silent_visual
+    - id: infinite_zoom
+    - id: seamless_loop
+    - id: parallax_25d
+    - id: silence_drop
+    - id: anti_metronome
+    - id: hybrid_tier_m
+    - id: freeze_analysis
+    - id: duo_banter
+    - id: engagement_quiz
+- id: reference_pattern
+  select: one
+  required: false
+  groups:
+  - id: reference_pattern
+    items:
+    - id: ai_awarded_short_common
 add_items:
 - axis: format
   group: drama_film
@@ -376,6 +410,20 @@ add_items:
   - id: competence_pov
   - id: anti_ad_pov
   - id: historical_biography
+  - id: analog_horror
+  - id: eas_scenario
+  - id: screenlife_film
+  - id: mockumentary
+  - id: epistolary_film
+  - id: retro_80s_dark_fantasy
+  - id: retro_50s_panavision
+  - id: animal_soap_drama
+  - id: folklore_storybook
+  - id: tactile_stage_story
+  - id: faith_bible_shorts
+  - id: storytoon_manga
+  - id: radio_audio_story
+  - id: sleep_ambient_liminal
 - axis: production_method
   group: method_ext2
   items:
@@ -405,3 +453,30 @@ add_items:
   - id: pastel_romcom
   - id: neon_noir
   - id: east_asian_ink_wash
+  - id: korean_minhwa
+  - id: woodblock_ukiyoe
+  - id: western_watercolor
+  - id: stained_glass
+  - id: illuminated_manuscript
+  - id: engraving_linocut
+  - id: risograph_print
+  - id: shadow_puppetry
+  - id: sand_animation
+  - id: papercraft_popup
+  - id: claymation_tactile
+  - id: felt_wool_stopmotion
+  - id: miniature_diorama
+  - id: paint_on_glass
+  - id: rotoscope_art
+  - id: ghibli_pastoral_2d
+  - id: shonen_sakuga_2d
+  - id: webtoon_digital_2d
+  - id: pixar_family_3d
+  - id: xianxia_glossy_3d
+  - id: pixel_art_retro
+  - id: ps1_lowpoly_3d
+  - id: analog_vhs_crt
+  - id: super_8mm_film
+  - id: panavision_1950s
+  - id: dark_fantasy_1980s
+  - id: flat_vector_editorial

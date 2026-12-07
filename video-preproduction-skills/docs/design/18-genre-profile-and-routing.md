@@ -5,7 +5,7 @@
 - 정본 범위: `GPR` 양식, 판정 알고리즘, 모호성 게이트, 경로표(route), 오버레이, 우선순위·충돌, 감독·콜시트 연결. 축과 값 목록은 [DES-19](19-genre-taxonomy.md), 지시 검색은 [DES-20](20-genre-direction-rag.md).
 - 표기: **[O]** 확인 · **[I]** 설계 제안
 
-> **구현 현황(2026-12-01)**: §3 판정은 `scripts/genre_profile.py`, §5 경로·§4 게이트는 구현·시험(골든 65건, 홀드아웃 18/20=90%). §8 연결은 `scripts/genre_dir.py build`(GPR·DIR·콜시트 핀)와 `lint`(납품 준수), 감독·부서·QA 문서 연결로 구현. 신규 경로 3종은 계약 [DES-25](25-motion-comic-contract.md)·[DES-26](26-anim-2d-contract.md)·[DES-27](27-anim-3d-contract.md)가 `draft`이며 경로 출력의 `contract`/`medium_gap`이 그 상태에서 파생된다. 미구현: `dir_lint`의 should 준수 검사(의도적으로 제외), 씬 단위 질의(§8-4).
+> **구현 현황(2026-12-01)**: §3 판정은 `scripts/genre_profile.py`, §5 경로·§4 게이트는 구현·시험(골든 65건, 홀드아웃 18/20=90%). §8 연결은 `scripts/genre_dir.py build`(GPR·DIR·콜시트 핀)와 `lint`(납품 준수), 감독·부서·QA 문서 연결로 구현. 신규 경로 3종은 계약 [DES-25](25-motion-comic-contract.md)·[DES-26](26-anim-2d-contract.md)·[DES-27](27-anim-3d-contract.md)가 `draft`이며 경로 출력의 `contract`/`medium_gap`이 그 상태에서 파생된다. 2026-12-06부터 `scripts/stage_bridge.py`는 이 3개 경로에서도 해당 draft 계약을 mandatory read에 강제로 포함하고 `medium_gap=true`를 브릿지 결과에 노출한다. 전용 칸/립싱크/렌더 검사 도구가 없으므로 이 경로들은 implemented가 아니라 수동 QA 계약 경로다. 미구현: `dir_lint`의 should 준수 검사(의도적으로 제외), 씬 단위 질의(§8-4).
 
 > **구현 현황(2026-12-04)**: 새 축 `content_kind`·`device`([DES-19 §2.2](19-genre-taxonomy.md)) 별칭 추가. 모호한 요청의 카드 추천 §5.2는 `scripts/suggest_cards.py`(오프라인) + 호스트 분류기(선택), 채택 카드 핀 §8-1a는 `genre_dir.py build --card`. 카드 619장은 `prompt-guides/cards/catalog/`, 검증 `prompt-guides/verify.py`(게이트 `prompt-cards`). 미구현: 카드 `note`의 준수 검사(should 수준이라 lint 대상 아님), 실사용 요청 기반 분류기 재측정.
 

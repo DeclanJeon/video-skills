@@ -1,0 +1,44 @@
+card_id: GDC-content_kind.lemmino_archive
+facet:
+  axis: content_kind
+  value: lemmino_archive
+version: 1
+status: active
+summary: 미스터리 · 미해결 아카이브 다큐 (Lemmino · Fern형)
+emphasis:
+- story-writer
+- storyboard-artist
+- sound-designer
+- film-editor
+directives:
+- id: GDC-content_kind.lemmino_archive.D01
+  dept: story-writer
+  phase: P1
+  key: story.historical_fact_guard
+  strength: must
+  rule: 음모론 단정을 금지하고 1차 사료·증거·대안 가설을 냉정하고 객관적으로 대비한 뒤 미지의 여운으로 마무리한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (미스터리 · 미해결 아카이브 다큐 (Lemmino · Fern형))
+  cliche_risk: low
+  basis: production_necessity
+- id: GDC-content_kind.lemmino_archive.D02
+  dept: film-editor
+  phase: P3
+  key: edit.avg_shot_len
+  strength: should
+  rule: 3.5~6.0초의 여유롭고 정제된 호흡(doc_essay_slow 프로필)과 다크 모드 UI·업스케일 아카이브 2.5D 패럴랙스를 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (미스터리 · 미해결 아카이브 다큐 (Lemmino · Fern형))
+  cliche_risk: low
+- id: GDC-content_kind.lemmino_archive.D03
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: 감정 강요 없이 절제된 다크 앰비언트 신스와 침착한 중립 낭독을 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (미스터리 · 미해결 아카이브 다큐 (Lemmino · Fern형))
+  cliche_risk: low

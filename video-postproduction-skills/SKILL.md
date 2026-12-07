@@ -12,6 +12,8 @@ disable-model-invocation: true
 
 `R-CAPTION-ONLY`(완성 영상 + 자막만)는 이 패키지의 [자막 단독 라이브러리](references/caption-only.md)와 [DES-34](../video-preproduction-skills/docs/design/34-caption-only-entry.md)를 따른다. 이 경로만 `PostIntake`·`PostState`를 만들지 않는다.
 
+`R-BRANDED-SHORTS-EDIT`(사용자 소유 기존 클립의 브랜드 쇼츠 재편집)는 [브랜디드 쇼츠 재편집 계약](references/branded-shorts-edit.md)을 따른다. 이 경로는 가짜 production Handoff를 만들지 않고 전용 `BrandedEditRequest` 수령 모델, 사람 큐레이션, `style_lock`, 저해상도 프록시 반복을 사용한다.
+
 ## 절차
 1. [실행 계약](references/execution-contract.md)을 읽고 시스템·동일 프로그램을 점검한다. 새 설치가 필요하면 정확한 계획을 실제 사용자에게 질문하고 명시 동의 후에만 설치한다. 기존 적합한 설치를 먼저 재사용한다.
 2. [총괄](postproduction-supervisor/SKILL.md)이 현재 정본·단일 writer·작업 DAG를 소유한다. [picture](picture-editor/SKILL.md)(`protected_speech_ranges` 트림 가드·`beat_locked_edit`), [motion](motion-compositor/SKILL.md), [color](color-finisher/SKILL.md), [sound](sound-editor-mixer/SKILL.md)(`post_deferred` BGM 포스트 전담 소싱·`CueSheet`·`extracted_from_native` `DX_FX`·`.ogg`/`mjpeg` `48kHz stereo` 디코드·덕킹/루프/트림·LUFS 평준화), [caption](caption-editor/SKILL.md)(`has_speech` → `audio_mode` 매핑), [caption-direction](caption-direction/SKILL.md)은 승인 범위의 분야 변경안을 반환한다. 이 링크는 새 agent dispatch 권한이 아니다. `still-only` 경로에서는 [스틸 조립 계약](references/still-only-assembly.md)(필요 시 선택형 `webtoon-shorts` 프로필 경계 포함)에 따라 `video-production` 생성을 건너뛰고 기존 FFmpeg 또는 지원 Craft로 로컬 조립·검증을 수행한다.

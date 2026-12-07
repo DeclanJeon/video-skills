@@ -67,17 +67,134 @@ def draw_text_safe(
     font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
     fill: Any,
     anchor: str | None = None,
-    spacing: int = 6,
+    spacing: int = 8,
     align: str = "left",
 ) -> None:
-    """Pillow 12+ safe text drawer: branches multiline strings away from `anchor=` ValueError."""
+    """Pillow 12+ safe text drawer with accurate multiline anchor placement (mm/ma/lm/rm/la)."""
     if "\n" in text:
-        draw.multiline_text(xy, text, font=font, fill=fill, spacing=spacing, align=align)
+        eff_align = "center" if (anchor and anchor.startswith("m")) else ("right" if (anchor and anchor.startswith("r")) else align)
+        bbox = draw.multiline_textbbox((0, 0), text, font=font, spacing=spacing, align=eff_align)
+        tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+        x, y = float(xy[0]), float(xy[1])
+        if anchor:
+            h_anc, v_anc = anchor[0], anchor[1] if len(anchor) > 1 else "a"
+            if h_anc == "m":
+                x -= tw / 2.0
+            elif h_anc == "r":
+                x -= tw
+            if v_anc == "m":
+                y -= th / 2.0
+            elif v_anc in ("b", "d", "s"):
+                y -= th
+        draw.multiline_text((x - bbox[0], y - bbox[1]), text, font=font, fill=fill, spacing=spacing, align=eff_align)
     else:
         kwargs: dict[str, Any] = {"font": font, "fill": fill}
         if anchor:
             kwargs["anchor"] = anchor
         draw.text(xy, text, **kwargs)
+
+
+def _wrap_to_pixel_width(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+    max_w: float,
+) -> str:
+    """Wrap text (preserving explicit newlines) so no rendered line exceeds max_w pixels."""
+    out_lines: list[str] = []
+    for raw_para in text.split("\n"):
+        para = raw_para.strip()
+        if not para:
+            out_lines.append("")
+            continue
+        words = para.split(" ")
+        cur = ""
+        for w in words:
+            cand = f"{cur} {w}".strip() if cur else w
+            if draw.textlength(cand, font=font) <= max_w:
+                cur = cand
+            else:
+                if cur:
+                    out_lines.append(cur)
+                # Break single overlong token by character if needed
+                if draw.textlength(w, font=font) <= max_w:
+                    cur = w
+                else:
+                    chunk = ""
+                    for ch in w:
+                        if chunk and draw.textlength(chunk + ch, font=font) > max_w:
+                            out_lines.append(chunk)
+                            chunk = ch
+                        else:
+                            chunk += ch
+                    cur = chunk
+        if cur:
+            out_lines.append(cur)
+    return "\n".join(out_lines)
+
+
+def draw_text_in_box(
+    draw: ImageDraw.ImageDraw,
+    box: tuple[float, float, float, float],
+    text: str,
+    font_factory: Callable[[int], ImageFont.FreeTypeFont | ImageFont.ImageFont],
+    *,
+    fill: Any,
+    max_size: int = 44,
+    min_size: int = 18,
+    pad_x: int = 20,
+    pad_y: int = 16,
+    align: str = "center",
+    valign: str = "middle",
+    spacing: int = 8,
+) -> tuple[int, tuple[float, float, float, float]]:
+    """Auto-wrap and dynamically shrink font size so text NEVER overflows `box`.
+
+    Returns (chosen_font_size, actual_rendered_bbox).
+    """
+    x0, y0, x1, y1 = box
+    inner_w = max(20.0, (x1 - x0) - 2 * pad_x)
+    inner_h = max(20.0, (y1 - y0) - 2 * pad_y)
+
+    chosen_size = min_size
+    chosen_font = font_factory(min_size)
+    chosen_wrapped = text
+    chosen_bbox = (0.0, 0.0, 0.0, 0.0)
+
+    for sz in range(max_size, min_size - 1, -2):
+        fnt = font_factory(sz)
+        wrapped = _wrap_to_pixel_width(draw, text, fnt, inner_w)
+        bb = draw.multiline_textbbox((0, 0), wrapped, font=fnt, spacing=spacing, align=align)
+        tw, th = bb[2] - bb[0], bb[3] - bb[1]
+        chosen_size, chosen_font, chosen_wrapped, chosen_bbox = sz, fnt, wrapped, bb
+        if tw <= inner_w + 1.0 and th <= inner_h + 1.0:
+            break
+
+    tw = chosen_bbox[2] - chosen_bbox[0]
+    th = chosen_bbox[3] - chosen_bbox[1]
+    if align == "center":
+        tx = x0 + pad_x + (inner_w - tw) / 2.0
+    elif align == "right":
+        tx = x1 - pad_x - tw
+    else:
+        tx = x0 + pad_x
+
+    if valign == "middle":
+        ty = y0 + pad_y + (inner_h - th) / 2.0
+    elif valign == "bottom":
+        ty = y1 - pad_y - th
+    else:
+        ty = y0 + pad_y
+
+    draw.multiline_text(
+        (tx - chosen_bbox[0], ty - chosen_bbox[1]),
+        chosen_wrapped,
+        font=chosen_font,
+        fill=fill,
+        spacing=spacing,
+        align=align,
+    )
+    return chosen_size, (tx, ty, tx + tw, ty + th)
 
 
 @dataclass(frozen=True)

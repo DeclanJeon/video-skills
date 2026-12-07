@@ -15,7 +15,7 @@ directives:
   phase: P1
   key: hook.first_second
   strength: should
-  rule: 첫 장면 안에 제품과 핵심 약속을 보이고 마지막에 한 번 더 반복한다.
+  rule: 제품 첫 노출과 브랜드 첫 노출 시점을 각각 ad_blueprint에 선언한다(즉시·중반·지연 공개·말미 공개). 첫 장면에 제품을 보이는 것은 여러 선택지 중 하나다(DES-40, 관측 48편 중 13편). 핵심 약속은 마지막에 한 번 더 반복한다.
   confidence: I
   evidence: &id001
   - 관행 기반(공개 연출 상식)
@@ -47,4 +47,94 @@ directives:
   confidence: O
   evidence:
   - BMK-POV-01 코퍼스 (usDNtljdgMI 댓글 9,287건, 연예인 광고 대비 우월성 평균 좋아요 361)
+  cliche_risk: low
+- id: GDC-format.cf.D05
+  dept: story-writer
+  phase: P1
+  key: ad.blueprint
+  strength: should
+  rule: "P1에서 아키타입(A1–A10)을 고르고 `01_story/ad_blueprint.json`을 확정한다. 후보는 `ad_archetype.py`가 내고 선택은 감독이 한다(DES-40)."
+  confidence: I
+  evidence:
+  - AI 광고 레퍼런스 48편 코퍼스 역설계 (video-preproduction-skills/ad-kb/README.md, PATTERNS.md)
+  cliche_risk: low
+- id: GDC-format.cf.D06
+  dept: story-writer
+  phase: P1
+  key: ad.exposure
+  strength: should
+  rule: 제품 첫 노출은 즉시 13편·중반 18편·지연 공개 11편·비노출 6편, 브랜드는 시작 오버레이 13편·말미 공개 19편으로 갈린다. 노출 모드를 목적(식욕·무드·반전)에 맞게 고르고 모드와 시각이 어긋나지 않게 한다.
+  confidence: O
+  evidence:
+  - AI 광고 레퍼런스 48편 코퍼스 역설계 (video-preproduction-skills/ad-kb/README.md, PATTERNS.md)
+  cliche_risk: low
+- id: GDC-format.cf.D07
+  dept: film-editor
+  phase: P7
+  key: ad.closing
+  strength: should
+  rule: "클로징 브랜드 구간을 1.5–7.0s(관측 중앙 3.5s) 정지 구간으로 둔다. 직전 컷은 제품/히어로 또는 반전 직후 컷, 순서는 락업→슬로건→CTA/기간→면책·AI 고지→크레딧."
+  confidence: O
+  evidence:
+  - AI 광고 레퍼런스 48편 코퍼스 역설계 (video-preproduction-skills/ad-kb/README.md, PATTERNS.md)
+  cliche_risk: low
+- id: GDC-format.cf.D08
+  dept: story-writer
+  phase: P1
+  key: ad.reveal
+  strength: should
+  rule: 공개 구조(지연 공개·반응-선행·펀치라인 지연 브랜드 공개·북엔드)를 쓸 때 공개 시각을 청사진에 적고, 브랜드 말미 공개는 펀치라인 직후 제품 컷과 짝짓는다.
+  confidence: I
+  evidence:
+  - AI 광고 레퍼런스 48편 코퍼스 역설계 (video-preproduction-skills/ad-kb/README.md, PATTERNS.md)
+  cliche_risk: low
+- id: GDC-format.cf.D09
+  dept: cinematographer
+  phase: P3
+  key: ad.palette
+  strength: should
+  rule: 1–2색+중립의 팔레트 락, 챕터 컬러 코딩, 흑백+단색 포인트 중 하나를 정해 컷마다 유지하고 모티프 1개를 의상·소품·이펙트에 일관 적용한다.
+  confidence: I
+  evidence:
+  - AI 광고 레퍼런스 48편 코퍼스 역설계 (video-preproduction-skills/ad-kb/README.md, PATTERNS.md)
+  cliche_risk: low
+- id: GDC-format.cf.D10
+  dept: film-editor
+  phase: P4
+  key: ad.rhythm
+  strength: should
+  rule: "광고 리듬은 DES-31 드라마 규칙을 쓰지 않고 `ad_lint.py`(DES-40)로 본다. 관측 ASL 중앙 1.86s, 후반 가속은 선택(가속 16·평탄 18·감속 14편), 마지막은 정지."
+  confidence: O
+  evidence:
+  - AI 광고 레퍼런스 48편 코퍼스 역설계 (video-preproduction-skills/ad-kb/README.md, PATTERNS.md)
+  cliche_risk: low
+- id: GDC-format.cf.D11
+  dept: video-prompt-engineer
+  phase: P6
+  key: ad.ai_avoidance
+  strength: should
+  rule: "생성 약점은 사전에 회피한다: 클립 길이를 리듬으로, 얼굴 불필요 시 하체·실루엣·뒷모습·마스코트, 단일 장소+샷/리버스, 연기·파티클·글리치로 컷 마스크."
+  confidence: I
+  evidence:
+  - AI 광고 레퍼런스 48편 코퍼스 역설계 (video-preproduction-skills/ad-kb/README.md, PATTERNS.md)
+  cliche_risk: low
+- id: GDC-format.cf.D12
+  dept: caption-direction
+  phase: P7
+  key: ad.typography
+  strength: should
+  rule: 로고·슬로건·UI 문구는 생성하지 않고 후합성한다(생성 텍스트 깨짐 선례). 슬로건은 2–3단어로 분할 노출하거나 장면 속 사물로 시각화할 수 있다.
+  confidence: I
+  evidence:
+  - AI 광고 레퍼런스 48편 코퍼스 역설계 (video-preproduction-skills/ad-kb/README.md, PATTERNS.md)
+  cliche_risk: low
+- id: GDC-format.cf.D13
+  dept: production-qa
+  phase: P7
+  key: ad.disclosure
+  strength: should
+  rule: "스펙·비공식 광고와 AI 제작물은 표기(AI 고지·스펙 표기)와 상표 사용 권리 확인을 납품 전에 청사진 `disclosure`에 기록한다."
+  confidence: I
+  evidence:
+  - AI 광고 레퍼런스 48편 코퍼스 역설계 (video-preproduction-skills/ad-kb/README.md, PATTERNS.md)
   cliche_risk: low

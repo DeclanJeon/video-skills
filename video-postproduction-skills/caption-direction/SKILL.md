@@ -43,9 +43,11 @@ python3 caption-direction/scripts/compose_kit.py --format shorts --genre info --
 승인된 `cues.json`을 실측 프로필로 즉시 컴파일·검증할 때 사용한다. 두 스크립트는 동일한 `caption_design.profiles.validate_pages()`를 공유한다.
 
 ```bash
-python3 caption-direction/scripts/build_ass.py cues.json out.ass --profile shorts-ko-impact-vo --mode vo
+python3 caption-direction/scripts/build_ass.py cues.json out.ass --profile shorts-ko-impact-vo --mode vo --size-preset large
 python3 caption-direction/scripts/render_caption_pngs.py cues.json outdir --profile longform-ko-tech-scrim --mode vo
 ```
+
+- **자막 크기 프리셋 (`--size-preset` / `--font-size`):** 사용자 선택에 따라 `small`(작게, 9:16 64px / 0.85x), `medium`(보통, 9:16 80px / 1.0x), `large`(크게, 9:16 96px / 1.25x — 모바일 고가독성 권장), `xlarge`(특대, 9:16 112px / 1.45x) 또는 픽셀 직접 지정(`--font-size 96`)을 지원하며, 외곽선(`outline_px`)과 그림자(`shadow_px`)를 비례 보정한다.
 
 - 기본은 `libass` 기반 ASS 경로다. `render_caption_pngs.py`는 `libass`가 없는 빌드 전용 폴백이다.
 - **드라마 자막 폴리시(`orphan_word_guard` & 화자/무전 분리)**: `build_ass.py --strict-orphan`으로 2줄째 1어절 고아 단어(`"마."`, `"와요?"`, `"거예요?"`) 단독 배치를 차단하고, 페이지별 `style_variant`(`"radio"` / `"offscreen"` / `"monologue"`)로 무전·오프스크린·독백 색/이탤릭을 구분한다.

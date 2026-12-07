@@ -1,9 +1,11 @@
 # 22 — 만화·모션코믹 제작 계약 (`R-MOTION-COMIC`)
 
 - 문서 ID: `DES-25` · 상태: `draft` · 작성일: 2026-12-01
-- 진입: [DES-18](18-genre-profile-and-routing.md) 경로 `R-MOTION-COMIC` (`medium_family=comic`, 또는 `production_method=motion_comic_method`). `format=webtoon_video`(정지 일러스트 쇼츠)는 `R-WEBTOON-SHORTS`(선택형 `webtoon-shorts` 경계)로 간다.
+- 진입: [DES-18](18-genre-profile-and-routing.md) 경로 `R-MOTION-COMIC` (`medium_family=comic`, 또는 `production_method=motion_comic_method`). `format=webtoon_video`(정지 일러스트 쇼츠)는 `R-WEBTOON-SHORTS`(선택형 `webtoon-shorts` 경계)로 간다. **만화 이미지를 원작으로 풀프레임 2D/3D 애니메이션 각색을 요청하면 `R-MOTION-COMIC` 대신 `R-ANIM-2D`/`R-ANIM-3D`로 분기한다(DES-43).**
 - 적용 부서: `storyboard-artist`(P4/P5 주도), `image-prompt-engineer`, `film-editor`, `caption-direction`(포스트), `story-writer`, `sound-designer`
 - **구현 상태: 계약만. 칸 린트·말풍선 배치 검사 등 전용 도구는 없다.** 이 문서가 요구하는 것은 부서 지침과 QA 점검으로만 수행한다.
+
+- **지원 경계(2026-12-06)**: 자동 칸 린트·말풍선 배치 검사가 없으므로 라우터와 stage bridge는 이 경로를 `medium_gap=true`로 표시하고 본 계약을 mandatory read로 강제한다. 완료 판정은 §3 게이트의 사람 확인과 표준 QAR 증거로만 한다.
 
 ## 1. 표준 경로와 다른 점 (표준 P0~QA-F 기준, 변경분만)
 
@@ -36,5 +38,20 @@
 - 영상 모델이 칸 모션에 부적합하면 `R-STILLS`처럼 정지 칸 + 팬/줌으로 조립한다(DES-15 타이밍 규격 준용).
 
 ## 5. 열린 항목 [U]
-- 칸당 노출 밴드(2~4초)는 관행 추정이며 코퍼스로 검증하지 않았다.
+- 칸당 노출 밴드(2~4초)는 관행 추정이다. AI 생성 모션코믹 3건 실측(2026-12-06, `docs/research/2026-12-06-x-research-motion-comic-camera.md`)에서는 느린 칸 2~6초와 몽타주 0.1~0.4초의 **이분산**이 나타나 단일 밴드 가설이 기각됐다. 표본이 AI 생성물 3건뿐이라 인간 제작 코퍼스 확보 전까지 밴드는 미확정으로 남는다.
 - 세로 스크롤 읽기(웹툰형)는 `R-WEBTOON-SHORTS`와 경계가 겹친다. 어느 쪽 계약이 정본인지 첫 실사용 후 정한다.
+
+## 6. 도구 구현 계획 (2026-12-06, 작업지시서)
+
+DES-40 광고의 성공 순서(코퍼스 측정 → 임계값 → 린트)를 따른다. 코퍼스 없는 임계값은 지어내지 않는다.
+
+| 순서 | 산출물 | 근거 | 선행 조건 |
+|---|---|---|---|
+| MC-1 | `comic-kb/` 코퍼스 통계(칸 노출 분포, 몽타주 비율, 전환 유형 분포) | 인간 제작 모션코믹 making-of 영상 측정 | 유튜브/X 추가 표본 수집(AI 생성 3건은 이미 있으나 편향) |
+| MC-2 | `scripts/panel_lint.py` — MC01 말풍선 ≤2줄(error), MC02 전환 유형 누락/무효(error, enum: moment/action/subject/scene/pov), MC04 대사-노출 부적합(error, `cp2.speech` 재사용, AL09와 동일 원리) | 계약 §1 P1/P3 — 코퍼스 무관, 지금 구현 가능 | 없음 |
+| MC-3 | `panel_lint` MC03 노출 밴드(warning) — 임계값은 MC-1 실측 분위수로 | 계약 §2 film-editor | MC-1 |
+| MC-4 | `scripts/comic_style_lint.py` — 스타일 줄 prefix 일치, 실사 질감 단어 금지(photorealistic, 35mm 사진 등 목록은 image-prompt-engineer 지침에서) | 계약 §2 — 코퍼스 무관 | 없음 |
+| MC-5 | stage_bridge `R-MOTION-COMIC` 게이트 연결 + 충분 조건 충족 시 `medium_gap` 해제 | DES-18 지원 경계 | MC-2, MC-4 |
+| MC-6 | QA3 시트 검사 자동화(말풍선 영역-얼굴 겹침)는 시각 검출이라 수동 유지 여부를 첫 실사용 후 결정 | 계약 §3 | 실사용 1건 |
+
+입력 형식: 표준 보드 CSV(`cut,t_start,t_end,...,dialogue`)에 `transition` 열을 추가한 것. 말풍선 줄수는 script cue 텍스트 기준(1 cue = 1 풍선).

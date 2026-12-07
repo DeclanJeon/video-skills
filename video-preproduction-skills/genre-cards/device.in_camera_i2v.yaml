@@ -1,0 +1,35 @@
+card_id: GDC-device.in_camera_i2v
+facet:
+  axis: device
+  value: in_camera_i2v
+version: 1
+status: active
+summary: 인카메라 심리스 I2V 전환 (DM-05)
+emphasis:
+- cinematographer
+- video-prompt-engineer
+directives:
+- id: GDC-device.in_camera_i2v.D01
+  dept: cinematographer
+  phase: P3
+  key: camera.seamless_transition
+  strength: should
+  rule: NLE 하드컷 대신 건축 포털 관통·소품 전경 와이프·매체 일치 모핑(60초당 최대 3회)으로 Start-to-End I2V 체이닝을 설계한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (인카메라 심리스 I2V 전환 (DM-05))
+  cliche_risk: low
+- id: GDC-device.in_camera_i2v.D02
+  dept: video-prompt-engineer
+  phase: P5
+  key: prompt.style_lock
+  strength: never
+  rule: Start-to-End I2V로 잇는 두 키프레임은 외곽 프레임(성당 아치·창틀·테두리 유무)을 반드시 일치시키며, 외곽 프레임 유무가 다를 때는 End-frame 보간 대신 단일 Start-frame 줌인 + 크로스 디졸브를 사용한다. 중간 프레임 얼굴 가림·순검정(#000000) 실루엣 덩어리·끝 프레임 무단 트림을 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (인카메라 심리스 I2V 전환 (DM-05))
+  cliche_risk: low
+  basis: production_necessity
+  terms:
+  - 순검정 실루엣 가림
+  - 끝 프레임 무단 트림

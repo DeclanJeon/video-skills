@@ -1,0 +1,20 @@
+{
+  "evidence_id": "REF-CORPUS-OFFICE-W3UPZMLZTRA",
+  "source": "corpus:office_W3UPZmLZTrA",
+  "platform": "youtube",
+  "collected_at": "2026-12",
+  "license": "unknown",
+  "rights": "analysis_only",
+  "confidence": "secondary",
+  "claim": "corpus measurement: genre=office closeup_ratio=0.5 person_ratio=0.192 across 26 shots",
+  "applies_to": [
+    "concept-benchmark",
+    "storyboard-artist"
+  ],
+  "used_by_rules": [],
+  "measurement": {
+    "shots": 26,
+    "closeup_ratio": 0.5,
+    "person_ratio": 0.192
+  }
+}

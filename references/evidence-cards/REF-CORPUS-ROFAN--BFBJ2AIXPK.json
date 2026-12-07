@@ -1,0 +1,20 @@
+{
+  "evidence_id": "REF-CORPUS-ROFAN--BFBJ2AIXPK",
+  "source": "corpus:rofan__bfbJ2AIXpk",
+  "platform": "youtube",
+  "collected_at": "2026-12",
+  "license": "unknown",
+  "rights": "analysis_only",
+  "confidence": "secondary",
+  "claim": "corpus measurement: genre=rofan closeup_ratio=0.0 person_ratio=0.154 across 26 shots",
+  "applies_to": [
+    "concept-benchmark",
+    "storyboard-artist"
+  ],
+  "used_by_rules": [],
+  "measurement": {
+    "shots": 26,
+    "closeup_ratio": 0.0,
+    "person_ratio": 0.154
+  }
+}

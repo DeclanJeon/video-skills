@@ -1,0 +1,49 @@
+card_id: GDC-subgenre.sleep_ambient_liminal
+facet:
+  axis: subgenre
+  value: sleep_ambient_liminal
+version: 1
+status: active
+summary: 수면 역사 · 리미널 스페이스 · 공간 앰비언스
+emphasis:
+- sound-designer
+- production-designer
+- lighting-director
+- film-editor
+directives:
+- id: GDC-subgenre.sleep_ambient_liminal.D01
+  dept: sound-designer
+  phase: P3
+  key: audio.lra_target
+  strength: must
+  rule: 수면·배경 소비 목적에 맞춰 극도로 평탄한 라우드니스(LRA <= 2.5 LU), 돌발 SFX 0개, 4.0~4.8음절/초 저자극 낭독(또는 무대사 바이노럴 환경음)을 적용한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (수면 역사 · 리미널 스페이스 · 공간 앰비언스)
+  cliche_risk: low
+  basis: production_necessity
+- id: GDC-subgenre.sleep_ambient_liminal.D02
+  dept: lighting-director
+  phase: P2
+  key: light.base_key
+  strength: never
+  rule: 눈부신 순백 화면, 갑작스런 플래시/글리치, 자극적 고채도 네온 깜빡임을 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (수면 역사 · 리미널 스페이스 · 공간 앰비언스)
+  cliche_risk: high
+  basis: production_necessity
+  terms:
+  - 순백 플래시
+  - 고채도 깜빡임
+  - 돌발 점프스케어
+- id: GDC-subgenre.sleep_ambient_liminal.D03
+  dept: film-editor
+  phase: P3
+  key: loop.seamless
+  strength: should
+  rule: 30~60초 저속 켄번즈 + 3초 크로스 디졸브 또는 시작=끝 완벽 심리스 루프를 구성한다(ambient_sleep 리듬 프로필).
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (수면 역사 · 리미널 스페이스 · 공간 앰비언스)
+  cliche_risk: low

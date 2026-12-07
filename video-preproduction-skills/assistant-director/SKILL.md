@@ -39,8 +39,10 @@ CNT 초안·CTY 상태표·충돌 목록. [아티팩트 계약](../docs/design/0
 
 ## 자체 점검
 
-컷 끝=다음 컷 시작, 모든 씬·대사에 배정이 있고 추정 시간은 실측으로 둔갑하지 않는가?
+컷 끝=다음 컷 시작, 모든 씬·대사에 배정이 있고 추정 시간은 실측으로 둔갑하지 않는가? 15초 이하 코미디/쇼츠에서 대사 컷에 데드 에어(>65%, `TL06`)가 남지 않게 샷 길이를 타이트하게 압축했는가([DES-43](../docs/design/43-multishot-onetake-and-prompt-compilation.md))?
 
 ## 납품
 
 [납품 패킷](../production-director/assets/DLV-template.yaml)으로 핀·파일·검사 결과·미식별 항목을 반환한다. 원장을 직접 쓰지 않는다.
+
+시리즈물은 프로젝트 루트 `series-bible.json`(회차별 사건·상태 변화·금지 변경)을, 참조 영상 기반 기획은 `reference-plan.json`(유지할 것/바꿀 것/페이싱·훅·구조 분석 — OpenMontage식 접지 기획)을 유지한다. 형식은 `python3 ../../scripts/series_bible.py <project>` 린트가 검사한다(W7-2/3).

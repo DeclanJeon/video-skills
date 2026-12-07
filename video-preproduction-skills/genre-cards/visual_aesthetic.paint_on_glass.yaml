@@ -1,0 +1,57 @@
+card_id: GDC-visual_aesthetic.paint_on_glass
+facet:
+  axis: visual_aesthetic
+  value: paint_on_glass
+version: 1
+status: active
+summary: 페인트 온 글라스 · 유리 위 유화 (ST-15)
+emphasis:
+- production-designer
+- lighting-director
+- video-prompt-engineer
+directives:
+- id: GDC-visual_aesthetic.paint_on_glass.D01
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 인상주의 유화 팔레트와 두꺼운 임파스토(impasto) 물감의 풍부한 색채 조화를 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (페인트 온 글라스 · 유리 위 유화 (ST-15))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.paint_on_glass.D02
+  dept: lighting-director
+  phase: P2
+  key: visual.texture
+  strength: should
+  rule: 유리판 위 젖은 유화 물감의 붓터치·손가락 문지름·반투명 배면 빛 투과를 살린다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (페인트 온 글라스 · 유리 위 유화 (ST-15))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.paint_on_glass.D03
+  dept: video-prompt-engineer
+  phase: P5
+  key: visual.framerate
+  strength: should
+  rule: 물감이 다음 장면으로 붓질되듯 녹아드는 Start-to-End 연속 I2V 모핑과 3.5~5.5s 회화 호흡을 쓴다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (페인트 온 글라스 · 유리 위 유화 (ST-15))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.paint_on_glass.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - 벡터 외곽선
+  - 플라스틱 광택
+  - 고속 점프컷
+  rule: 날카로운 벡터 외곽선, 3D 플라스틱 광택, 고속 틱톡 점프컷을 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 화풍 가드 (페인트 온 글라스 · 유리 위 유화 (ST-15))
+  cliche_risk: high

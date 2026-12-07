@@ -1,0 +1,14 @@
+{
+  "source": "research/refs/ai-video-refs-2026-11/ai-video-patterns.md",
+  "platform": "youtube-survey",
+  "collected_at": "2026-11",
+  "license": "internal-analysis",
+  "rights": "analysis_only",
+  "confidence": "secondary",
+  "used_by_rules": [],
+  "evidence_id": "REF-AIVID-003",
+  "claim": "외국형 풀무비 사이다 공식: 신분 숨긴 억만장자 + 무시당한 선한 주인공 + 신분 공개",
+  "applies_to": [
+    "story-writer"
+  ]
+}

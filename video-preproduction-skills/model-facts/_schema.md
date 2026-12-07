@@ -24,13 +24,21 @@
       },
       "status": "unverified"
     },
-    "prompt_chars_max": {"value": null, "status": "unverified"}
+    "prompt_chars_max": {"value": null, "status": "unverified"},
+    "external_face_ref_allowed": {"value": null, "status": "unverified"},
+    "combat_weapon_policy": {"value": null, "status": "unverified"},
+    "duration_quanta": {"value": null, "status": "unverified"},
+    "pricing": {"value": null, "status": "unverified"}
   },
   "ttl_days": 30
 }
 ```
 
 규칙
+- `external_face_ref_allowed`: 공급자가 외부에서 업로드한 실사 인물 얼굴 이미지를 허용하는지 여부(`true`/`false`). `false`로 검증된 모델(예: Dreamina 외부 실사 얼굴 검수)에서는 `L10`이 외부 `identity_ref` 업로드 전 사전 경고를 낸다.
+- `combat_weapon_policy`: `"permissive"` | `"stunt_only"` | `"strict"`. `"strict"`로 검증된 모델(예: Google Flow `omni-1.2-flash`)에서는 `B5`에 무기·타격 서술이 있을 때 `L10`이 사전 경고를 낸다.
+- `duration_quanta`: 생성 가능한 클립 길이의 단위. 형식 `{"unit_s": 5, "allowed": [5, 10], "rounding": "ceil"}`. `allowed`가 있으면 그 값만 허용하고, 없으면 `unit_s`의 배수만 허용한다. `rounding`은 요청 길이가 퀀텀에 안 맞을 때의 정책 힌트다. `verified`일 때 스토리보드 게이트(W2-3)가 컷/GEN 길이 정합을 검사한다.
+- `pricing`: `{"credits_per_clip": <숫자>, "unit": "credits", "per_second": <숫자|null>, "resolution_multiplier": {"480p": 0.5, "720p": 1.0, "1080p": 1.5}}`. `credits_per_clip`만 있는 모델은 클립 단위, `per_second`가 있으면 초당 가산, `resolution_multiplier`는 해상도 배수다. `credit_estimate`는 이 순서로 합산해 예상 비용의 근거(`basis`)를 표시한다.
 - `native_audio`의 확인된 값은 `true`(원생 동기 대사 지원) 또는 `false`다. 일반 음향 지원만으로 `true`를 기록하지 않는다(`native_sfx`로 별도 기록).
 - `voice_reference`·`speech_video_reference`·`mode_reference_caps`는 모델/엔드포인트의 음성·발화영상 참조 지원 여부와 모드별 슬롯 상한을 기록한다.
 - `status`: `verified`(출처+날짜 있음) / `unverified` / `expired`(verified_at + ttl_days 경과 → 자동 `expired`로 취급).

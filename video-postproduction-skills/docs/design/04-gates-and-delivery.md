@@ -17,6 +17,11 @@
 
 기술 decode나 정지 contact sheet는 PG4/PG6의 시간 흐름·청취 검사를 대체하지 않는다. 실제 검사 능력이 없으면 unverified이고 preview는 만들 수 있어도 정식 master release는 닫힌다. 사람이 제공한 선언도 ‘보고된 evidence’로 식별하고 code가 동의·시청 진위를 인증했다고 쓰지 않는다.
 
+
+### 브랜디드 쇼츠 재편집의 저해상도 프록시 반복
+
+사용자 소유 기존 클립을 브랜드 편집 문법의 쇼츠로 재편집하는 `R-BRANDED-SHORTS-EDIT`는 고해상도 최종 렌더 전 저해상도/러프 프록시를 만든다. 9:16 기준 예시 해상도는 `540×960`이다. 사람은 총평만이 아니라 적용할 부품 ID와 타임코드로 수정 지시한다(예: `CAPTION-KINETIC-02`, `00:04.2–00:06.0`). 반복이 끝나면 동일 타임라인/스타일 토큰으로 고해상도 마스터를 만든다. 저해상도 PASS는 편집 방향 승인일 뿐 PG4/PG6를 대체하지 않는다. 편집 브랜딩 정체성 유지 검사는 HEX·폰트·자막 계층·B-roll 질감·금지 스타일 회귀를 대조하며, 캐릭터/장소 고정 검사와 별개 축이다.
+
 ## 2. 조건부 source와 변경의 해소
 
 production의 conditional verdict는 과거 사실로 보존한다. post는 `FixTicket(source/range/defect/required_fix/receiver/acceptance_policy)`를 받아 별도 `ResolutionRecord`로 닫는다. resolution에는 실제 적용 산출물/recipe, 수정 전·후 구간, 결함 해소와 부작용 검수, reviewer·현재 revision이 필요하다.

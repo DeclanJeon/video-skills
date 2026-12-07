@@ -7,11 +7,11 @@
     },
     {
       "path": "SKILL.md",
-      "sha256": "70b63a7cbe8a92f56652f24a71d40700d578c6bf6a4789f517030dece0d94ee9"
+      "sha256": "c6e2295d0928bc5f6de0891d97864997ff2fc4ec5fd01c696e00d8a4afab0b42"
     },
     {
       "path": "caption-direction/SKILL.md",
-      "sha256": "3163b6c0b946b104011b3f834414c8b5af26944a348324a36ee65dca666d0921"
+      "sha256": "573ac268a27255d931615b75e37b290b28ef0125472c53033ec3131954cdccb7"
     },
     {
       "path": "caption-editor/SKILL.md",
@@ -43,7 +43,7 @@
     },
     {
       "path": "docs/design/04-gates-and-delivery.md",
-      "sha256": "f10d49bff954c389bd46f9c11ef37bebae35b0637c644ade184f62f0a4a351dd"
+      "sha256": "90537e16923fdf451dc45368cfa2602174cfe5679c0b7d0f58cc9fb61412cafc"
     },
     {
       "path": "docs/design/05-validation-and-decisions.md",
@@ -131,7 +131,7 @@
     },
     {
       "path": "postproduction/audio.py",
-      "sha256": "4cc5faafad46bb317a99c17860a95f04f8a036c0152135593e3a96fcda53810d"
+      "sha256": "0fb07b79762da2760da87cef991e4054ae30207ddec37e17228e836005679c1f"
     },
     {
       "path": "postproduction/audio_models.py",
@@ -243,7 +243,7 @@
     },
     {
       "path": "postproduction/caption_only.py",
-      "sha256": "13706d3ad7105828888dfbb6b5744413461fa9fb70c693cbeb7faa4e0c74a58b"
+      "sha256": "8e223ca0fb8328163ae6299f824c0729e19ce4cb524425d6955c1b146bcbd86a"
     },
     {
       "path": "postproduction/caption_only_models.py",
@@ -259,7 +259,7 @@
     },
     {
       "path": "postproduction/cli_caption.py",
-      "sha256": "8020af114135d1145b39a841983ec5f49f40d8201df760eaa58b02eba84c772a"
+      "sha256": "416220be6b52daf33ca87604761cee158420f5bac603eeee646652e8d6f3f5d8"
     },
     {
       "path": "postproduction/cli_environment.py",
@@ -615,7 +615,7 @@
     },
     {
       "path": "postproduction/repair.py",
-      "sha256": "eaf56ab6f009c00b4d80e30673438b5f34ce8d8bc7d17c588da9ba175392df09"
+      "sha256": "8bbdbc1a509b7357844ba940d4f8637bb186f8ee2a443adf1c2fe76e963e9ea5"
     },
     {
       "path": "postproduction/revisions.py",
@@ -675,15 +675,19 @@
     },
     {
       "path": "postproduction-qa/SKILL.md",
-      "sha256": "17641b0da4097754e3f0ac42df013cf77a08d9d5785f16a655093e47415698a2"
+      "sha256": "85d931a7d59a4bfb3a37f0faf24a886f8571dac153740d3ab80af4a46381c883"
     },
     {
       "path": "postproduction-supervisor/SKILL.md",
-      "sha256": "517b2525a2e44f804196177610c9d4abd018443011b025a6249e0503f6de9520"
+      "sha256": "a1deae70377f91bf143c3033a052d93a490c8a8890831399e64caffafdb65e8b"
     },
     {
       "path": "pyproject.toml",
-      "sha256": "e0d2ed4e3e861a239ed1946d88d2101357da49bc4261acbbe3eea786045d2a12"
+      "sha256": "e52ea0bfc2adb192724cee5ce3bd03ac5ffeef0178e91b6e1fb7498e9fb9c978"
+    },
+    {
+      "path": "references/branded-shorts-edit.md",
+      "sha256": "9c0aa0f9c52e48177f2bf9c8afd26d98f8274f717a5804be2e622c11a74d5ebd"
     },
     {
       "path": "references/caption-only.md",
@@ -787,7 +791,7 @@
     },
     {
       "path": "sound-editor-mixer/SKILL.md",
-      "sha256": "ac6c8b9cfea69d86b9458858d2a7a74dec85f143d96da965ddce9ec1f7bce7b5"
+      "sha256": "cee5da98b3d5b485c4a676044306106815b2fac71622ba04d316c75097d0cdfd"
     },
     {
       "path": "tests/audio_support.py",
@@ -819,7 +823,7 @@
     },
     {
       "path": "tests/test_audio.py",
-      "sha256": "e8bcbe350915fcd6a7b01e70e17ff0fb7dc9b6aac5d2e4eae92266066e0a7fbc"
+      "sha256": "13d207064db1b31d19813dc6d256de0ebf06bf0dbfda4b7327951ef148e8ff1f"
     },
     {
       "path": "tests/test_authority.py",

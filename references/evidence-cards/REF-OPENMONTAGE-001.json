@@ -1,0 +1,16 @@
+{
+  "evidence_id": "REF-OPENMONTAGE-001",
+  "source": "https://github.com/team13swe/OpenMontage",
+  "platform": "github",
+  "collected_at": "2026-12-07",
+  "license": "AGPL-3.0",
+  "rights": "ideas_only",
+  "confidence": "secondary",
+  "claim": "참조 영상의 페이싱·훅·구조를 분석해 유지할 것/바꿀 것/비용/샘플을 먼저 제시하는 접지된 기획이 무작정 생성보다 낫다",
+  "applies_to": [
+    "assistant-director"
+  ],
+  "used_by_rules": [
+    "W7"
+  ]
+}

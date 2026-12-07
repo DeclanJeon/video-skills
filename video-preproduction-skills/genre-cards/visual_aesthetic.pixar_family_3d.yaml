@@ -1,0 +1,56 @@
+card_id: GDC-visual_aesthetic.pixar_family_3d
+facet:
+  axis: visual_aesthetic
+  value: pixar_family_3d
+version: 1
+status: active
+summary: 픽사 · 스타일라이즈드 패밀리 3D (ST-20)
+emphasis:
+- character-designer
+- lighting-director
+- performance-director
+directives:
+- id: GDC-visual_aesthetic.pixar_family_3d.D01
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 따뜻한 글로벌 일루미네이션, 풍부한 서브서피스 스캐터링(피부·털), 친근한 색 조화를 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (픽사 · 스타일라이즈드 패밀리 3D (ST-20))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.pixar_family_3d.D02
+  dept: lighting-director
+  phase: P2
+  key: visual.texture
+  strength: should
+  rule: 큰 눈과 풍부한 미세 표정, 부드럽고 안전한 둥근 조형, 촉각적인 직물·소품 PBR 재질을 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (픽사 · 스타일라이즈드 패밀리 3D (ST-20))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.pixar_family_3d.D03
+  dept: video-prompt-engineer
+  phase: P5
+  key: visual.framerate
+  strength: should
+  rule: 24fps 시네마틱 눈높이 트래킹과 캐릭터 표정 중심의 안정적 2.2~3.2s 호흡을 적용한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (픽사 · 스타일라이즈드 패밀리 3D (ST-20))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.pixar_family_3d.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - 불쾌한 골짜기
+  - 기형 프로포션
+  rule: 불쾌한 골짜기 실사 피부 혼입, 과도한 공포·기형 프로포션을 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 화풍 가드 (픽사 · 스타일라이즈드 패밀리 3D (ST-20))
+  cliche_risk: high

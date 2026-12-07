@@ -1,0 +1,57 @@
+card_id: GDC-visual_aesthetic.risograph_print
+facet:
+  axis: visual_aesthetic
+  value: risograph_print
+version: 1
+status: active
+summary: 리소그래프 · 인디 별색 판화 (ST-08)
+emphasis:
+- production-designer
+- image-prompt-engineer
+- film-editor
+directives:
+- id: GDC-visual_aesthetic.risograph_print.D01
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 형광 핑크·틸 블루·선명한 옐로 등 최대 3개 콩기름 별색(spot color) 팔레트만 엄격히 사용한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (리소그래프 · 인디 별색 판화 (ST-08))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.risograph_print.D02
+  dept: lighting-director
+  phase: P2
+  key: visual.texture
+  strength: should
+  rule: 하프톤 망점(halftone dots), 거친 갱지 질감, 1~2mm 미세 색판 어긋남(misregistration)을 의도적으로 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (리소그래프 · 인디 별색 판화 (ST-08))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.risograph_print.D03
+  dept: video-prompt-engineer
+  phase: P5
+  key: visual.framerate
+  strength: should
+  rule: 8~12fps 컷아웃·그래픽 매치컷과 텍스처 루프로 경쾌한 인디 진(Zine) 리듬을 만든다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (리소그래프 · 인디 별색 판화 (ST-08))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.risograph_print.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - 풀컬러 포토리얼
+  - 60fps 3D 보간
+  - 매끈한 글로시
+  rule: 4색 이상 풀컬러 포토리얼 그라데이션과 매끈한 60fps 3D 보간을 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 화풍 가드 (리소그래프 · 인디 별색 판화 (ST-08))
+  cliche_risk: high

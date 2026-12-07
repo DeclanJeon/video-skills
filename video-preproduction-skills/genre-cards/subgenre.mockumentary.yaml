@@ -1,0 +1,43 @@
+card_id: GDC-subgenre.mockumentary
+facet:
+  axis: subgenre
+  value: mockumentary
+version: 1
+status: active
+summary: 모큐멘터리 · 페이크 다큐멘터리
+emphasis:
+- performance-director
+- cinematographer
+- film-editor
+- caption-direction
+directives:
+- id: GDC-subgenre.mockumentary.D01
+  dept: story-writer
+  phase: P1
+  key: structure.act_structure
+  strength: should
+  rule: 진지한 인터뷰 토킹헤드와 황당하거나 섬뜩한 현장 관찰 푸티지의 간극으로 코미디(오피스형) 또는 공포(레이크 멍고형)를 만든다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (모큐멘터리 · 페이크 다큐멘터리)
+  cliche_risk: low
+- id: GDC-subgenre.mockumentary.D02
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 자연광 다큐멘터리 룩과 갑작스러운 줌인·카메라 눈치 보기·핸드헬드 추격 샷을 쓰고 정교한 영화 트래킹은 배제한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (모큐멘터리 · 페이크 다큐멘터리)
+  cliche_risk: low
+- id: GDC-subgenre.mockumentary.D03
+  dept: caption-direction
+  phase: P7
+  key: caption.post_composite
+  strength: should
+  rule: 인터뷰이 등장 시 이름·직함 로워서드(Lower Third)를 포스트 합성해 다큐 신뢰감을 완성한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (모큐멘터리 · 페이크 다큐멘터리)
+  cliche_risk: low

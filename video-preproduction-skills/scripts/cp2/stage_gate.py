@@ -308,10 +308,18 @@ def _timeline_findings(project: Path) -> list[str]:
             rows = list(csv.DictReader(handle))
         if not rows:
             return ["04_board/index.csv has no cuts"]
-        res = timeline_check.check_timeline(rows, str(runtime))
+        # speech timing (DES-07 §3 rule 7): a cut that cannot fit its line at a speakable rate must fail P4.
+        script = _first(project, ("story",), "SCR*.md")
+        speech = timeline_check.read_speech(script) if script else []
+        res = timeline_check.check_timeline(rows, str(runtime), speech)
     except (OSError, ValueError, KeyError, csv.Error) as error:
         return [f"timeline unreadable: {error}"]
-    return [f"{f['code']} {f['target']}: {f['message']}" for f in res if f["severity"] == "error" and f["code"] in ("TL01", "TL02", "TL03")]
+    problems = [f"{f['code']} {f['target']}: {f['message']}" for f in res if f["severity"] == "error" and f["code"] in ("TL01", "TL02", "TL03", "TL04")]
+    has_dialogue = any((r.get("dialogue") or "").strip() not in ("", "none") for r in rows)
+    silent = all((r.get("cut_audio_path") or "").strip() in ("silent", "") for r in rows) and (header.get("audio_path") == "silent")
+    if has_dialogue and not speech and not silent:
+        problems.append("SP01 SCR: no speech-timing block; dialogue cut lengths are unverified (DES-07 §3 rule 7)")
+    return problems
 
 
 def _stage_artifacts(project: Path, stage: str, ctx: dict) -> tuple[list[str], list[str], list[str]]:
@@ -351,15 +359,21 @@ def _stage_artifacts(project: Path, stage: str, ctx: dict) -> tuple[list[str], l
             need(label, _files(project, "story", f"{label}*.md"))
         if not missing:
             problems.extend(f"{f['code']} {f['target']}: {f['message']}" for f in check_script(project))
+        if _is_ad(project):  # DES-40: 광고 청사진
+            f2, m2, p2 = _check_ad_blueprint(project)
+            found.extend(f2); missing.extend(m2); problems.extend(p2)
     elif stage == "P2":
         need("WLD", _files(project, "bible", "WLD*.md"))
         need("CHR", _files(project, "bible", "CHR-*.md"))
         need("SND", _files(project, "bible", "SND*.md"))
-        inv = None
-        for name in DIRS["bible"]:
-            cand = project / name / "bible-inventory.json"
-            if cand.is_file():
-                inv = cand
+        inv = project / "bible-inventory.json"
+        if not inv.is_file():
+            for name in DIRS["bible"]:
+                cand = project / name / "bible-inventory.json"
+                if cand.is_file():
+                    inv = cand
+                    break
+        inv = inv if inv.is_file() else None
         if inv is None:
             missing.append("bible-inventory.json")
         else:
@@ -391,9 +405,36 @@ def _stage_artifacts(project: Path, stage: str, ctx: dict) -> tuple[list[str], l
         cands = [project / d / "voice-manifest.json" for d in ("04_board", "05_voice", "06_prompt", "05_sheet")]
         need("voice-manifest.json", [p for p in cands if p.is_file()])
     elif stage == "P6":
-        need("GEN", [p for p in _files(project, "prompt", "GEN*.md", recursive=True)])
+        gen_evidence = [p for p in _files(project, "prompt", "GEN*.md", recursive=True)] or _batch_generation_plan(project)
+        need("GEN", gen_evidence)
         need("VPR", _files(project, "prompt", "VPR*.md", recursive=True))
     return found, missing, problems
+
+
+def _inside_project(project: Path, relative: object) -> Path | None:
+    if not isinstance(relative, str) or not relative or Path(relative).is_absolute():
+        return None
+    candidate = (project / relative).resolve()
+    try:
+        candidate.relative_to(project.resolve())
+    except ValueError:
+        return None
+    return candidate if candidate.is_file() else None
+
+
+def _batch_generation_plan(project: Path) -> list[Path]:
+    """Machine batch manifest is generation-plan evidence; a GEN-01 fixed-block baseline JSON is not."""
+    batch = project / "batch.json"
+    data = _read_json(batch)
+    packets = data.get("packets") if isinstance(data, dict) else None
+    if not batch.is_file() or not isinstance(packets, list) or not packets:
+        return []
+    for packet in packets:
+        if not isinstance(packet, dict):
+            return []
+        if _inside_project(project, packet.get("prompt")) is None or _inside_project(project, packet.get("map")) is None:
+            return []
+    return [batch]
 
 
 def _voice_required(project: Path) -> bool:
@@ -413,11 +454,30 @@ def _voice_required(project: Path) -> bool:
     return False
 
 
+def _single_gen_multishot(project: Path, header: dict, rows: list[dict]) -> bool:
+    """True when all dialogue cuts fit inside a single GEN (no cross-GEN voice drift)."""
+    gen_ids = {(r.get("gen") or "").strip().split("@", 1)[0] for r in rows if (r.get("dialogue") or "").strip() not in ("", "none")}
+    gen_ids.discard("")
+    if gen_ids:
+        return len(gen_ids) == 1
+    if header.get("multishot_single_gen") is True:
+        runtime = header.get("runtime_s")
+        ref = header.get("model_facts_ref")
+        facts = _read_json(project / ref) if isinstance(ref, str) else None
+        max_dur = ((facts or {}).get("facts") or {}).get("max_duration_s", {}).get("value") if isinstance(facts, dict) else None
+        if isinstance(runtime, (int, float)) and isinstance(max_dur, (int, float)) and runtime <= max_dur:
+            return True
+    return False
+
+
 def _recurring_speakers(project: Path) -> bool:
+    header = _read_json(project / "04_board/index-header.json") or {}
     try:
         with (project / "04_board/index.csv").open(newline="", encoding="utf-8-sig") as handle:
             rows = list(csv.DictReader(handle))
     except OSError:
+        return False
+    if _single_gen_multishot(project, header, rows):
         return False
     counts: dict[str, int] = {}
     for row in rows:
@@ -455,6 +515,41 @@ def _route(project: Path) -> str | None:
         if isinstance(data, dict) and isinstance(data.get("route"), str):
             return data["route"]
     return None
+
+
+def _gpr(project: Path) -> dict:
+    data = _read_json(project / "00_brief/GPR.json")
+    return data if isinstance(data, dict) else {}
+
+
+def _is_ad(project: Path) -> bool:
+    """DES-40: only a GPR that declares format `cf` makes the ad blueprint a P1 requirement."""
+    fmts = ((_gpr(project).get("axes") or {}).get("format") or {}).get("values") or []
+    return "cf" in fmts
+
+
+def _check_ad_blueprint(project: Path) -> tuple[list[str], list[str], list[str]]:
+    found: list[str] = []
+    missing: list[str] = []
+    problems: list[str] = []
+    path = _first(project, ("story",), "ad_blueprint.json")
+    if path is None:
+        missing.append("ad_blueprint.json")
+        return found, missing, problems
+    found.append(path.relative_to(project).as_posix())
+    scripts = Path(__file__).resolve().parents[1]
+    if str(scripts) not in sys.path:
+        sys.path.insert(0, str(scripts))
+    import ad_blueprint_check  # noqa: PLC0415
+
+    data = _read_json(path)
+    if not isinstance(data, dict):
+        problems.append("ad_blueprint.json is not a JSON object")
+        return found, missing, problems
+    anti = "O-ANTI-AD" in (_gpr(project).get("overlays") or [])
+    rep = ad_blueprint_check.check(data, anti_ad=anti)
+    problems.extend(f"{e['code']} {e['target']}: {e['message']}" for e in rep["errors"])
+    return found, missing, problems
 
 
 def stage_of_artifact(artifact_id: str) -> str | None:

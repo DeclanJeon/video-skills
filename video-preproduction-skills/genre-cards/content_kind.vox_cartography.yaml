@@ -1,0 +1,43 @@
+card_id: GDC-content_kind.vox_cartography
+facet:
+  axis: content_kind
+  value: vox_cartography
+version: 1
+status: active
+summary: 지정학 · 역사 지도·콜라주 다큐 (Vox · Johnny Harris형)
+emphasis:
+- story-writer
+- storyboard-artist
+- sound-designer
+- film-editor
+directives:
+- id: GDC-content_kind.vox_cartography.D01
+  dept: story-writer
+  phase: P1
+  key: hook.first_second
+  strength: should
+  rule: 지도나 역사 사진에서 출발하는 직관적 역설 질문('왜 이 국경선은 직선일까?')으로 3초 훅을 열고 1차 사료·지도 증거로 층위를 해부한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (지정학 · 역사 지도·콜라주 다큐 (Vox · Johnny Harris형))
+  cliche_risk: low
+- id: GDC-content_kind.vox_cartography.D02
+  dept: storyboard-artist
+  phase: P3
+  key: ui.diegetic_frame
+  strength: should
+  rule: 종이 텍스처·신문 스크랩·손그림 화살표·2D/3D 지도 줌인과 B-roll 무가림 인셋(DES-30)을 조합한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (지정학 · 역사 지도·콜라주 다큐 (Vox · Johnny Harris형))
+  cliche_risk: low
+- id: GDC-content_kind.vox_cartography.D03
+  dept: sound-designer
+  phase: P3
+  key: sound.motion_sfx
+  strength: should
+  rule: 종이 찢김·펜 긋기·타자기·카메라 셔터 등 촉각적 마이크로 SFX를 매치컷과 정확히 동기화한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (지정학 · 역사 지도·콜라주 다큐 (Vox · Johnny Harris형))
+  cliche_risk: low

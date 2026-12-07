@@ -12,6 +12,7 @@ from pathlib import Path
 import struct
 import subprocess
 import wave
+from typing import TypedDict, cast
 
 from postproduction.common import Frozen
 from postproduction.errors import ContractError
@@ -23,6 +24,26 @@ LEVEL_TOLERANCE_DB = 1.5
 DURATION_TOLERANCE_S = 0.02
 OPTIONS = ('reuse_take', 'tts_same_speaker', 'regenerate_segment')
 UNVERIFIED = ('asr_diff', 'f0_delta', 'lip_sync')
+
+
+class AlignmentWord(TypedDict):
+    word: str
+    start_s: float
+    end_s: float
+
+
+def _alignment_words(alignment: list[dict[str, object]]) -> list[AlignmentWord]:
+    words: list[AlignmentWord] = []
+    for entry in alignment:
+        word = entry.get('word')
+        if not isinstance(word, str) or not word:
+            continue
+        start = entry.get('start_s')
+        end = entry.get('end_s')
+        if not isinstance(start, (int, float)) or not isinstance(end, (int, float)):
+            raise ContractError('repair', 'invalid word timings: start_s/end_s must be numbers')
+        words.append({'word': word, 'start_s': float(start), 'end_s': float(end)})
+    return words
 
 
 class RepairWindow(Frozen):
@@ -52,10 +73,10 @@ class RepairQa(Frozen):
     unverified: tuple[str, ...]
 
 
-def plan_repair(alignment: list[dict], defect_word: str, pad_s: float = PAD_S,
+def plan_repair(alignment: list[dict[str, object]], defect_word: str, pad_s: float = PAD_S,
                 neighbours: int = NEIGHBOURS) -> RepairPlan:
     """Locate the defect word and lock its neighbours so nothing else may change."""
-    words = [entry for entry in alignment if isinstance(entry, dict) and entry.get('word')]
+    words = _alignment_words(alignment)
     matches = [index for index, entry in enumerate(words) if entry['word'] == defect_word]
     if not matches:
         raise ContractError('repair', f'defect word {defect_word!r} is not in the alignment')
@@ -124,21 +145,21 @@ def splice_media(main: Path, patch: Path, window: RepairWindow, out: Path,
     stem = work / f'.{out.stem}-repair'
     source_wav = work / f'{stem.name}-take.wav'
     patched_wav = work / f'{stem.name}-patched.wav'
-    _run(['ffmpeg', '-v', 'error', '-xerror', '-y', '-i', str(main), '-vn', '-acodec', 'pcm_s16le',
+    _ = _run(['ffmpeg', '-v', 'error', '-xerror', '-y', '-i', str(main), '-vn', '-acodec', 'pcm_s16le',
           str(source_wav)])
     rate, channels = _read_wav(source_wav)[1]
     matched = work / f'{stem.name}-patch.wav'
-    _run(['ffmpeg', '-v', 'error', '-xerror', '-y', '-i', str(patch), '-ar', str(rate), '-ac',
+    _ = _run(['ffmpeg', '-v', 'error', '-xerror', '-y', '-i', str(patch), '-ar', str(rate), '-ac',
           str(channels), '-acodec', 'pcm_s16le', str(matched)])
-    splice_audio(source_wav, matched, window, patched_wav, crossfade_ms)
-    _run(['ffmpeg', '-v', 'error', '-xerror', '-y', '-i', str(main), '-i', str(patched_wav),
+    _ = splice_audio(source_wav, matched, window, patched_wav, crossfade_ms)
+    _ = _run(['ffmpeg', '-v', 'error', '-xerror', '-y', '-i', str(main), '-i', str(patched_wav),
           '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-shortest', str(out)])
     for temporary in (source_wav, patched_wav, matched):
         temporary.unlink(missing_ok=True)
     return out
 
 
-def measure_audio(path: Path) -> dict:
+def measure_audio(path: Path) -> dict[str, float]:
     """Duration and level of a take, measured rather than assumed."""
     duration = _duration(path)
     return {'duration_s': duration, 'rms_dbfs': _rms_dbfs(path)}
@@ -205,7 +226,18 @@ def _rms_dbfs(path: Path) -> float:
 def _duration(path: Path) -> float:
     output = _run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration',
                    '-of', 'json', str(path)])
-    return round(float(json.loads(output)['format']['duration']), 4)
+    parsed = cast(object, json.loads(output))
+    if not isinstance(parsed, dict):
+        raise ContractError('repair', 'ffprobe duration output is not an object')
+    parsed_map = cast(dict[str, object], parsed)
+    format_info = cast(object, parsed_map.get('format'))
+    if not isinstance(format_info, dict):
+        raise ContractError('repair', 'ffprobe format object is missing')
+    format_map = cast(dict[str, object], format_info)
+    duration = format_map.get('duration')
+    if not isinstance(duration, (str, int, float)):
+        raise ContractError('repair', 'ffprobe duration is missing')
+    return round(float(duration), 4)
 
 
 def _run(argv: list[str]) -> str:
@@ -214,4 +246,5 @@ def _run(argv: list[str]) -> str:
     except FileNotFoundError as error:
         raise ContractError('repair', f'{argv[0]} is not installed') from error
     except subprocess.CalledProcessError as error:
-        raise ContractError('repair', f'{argv[0]} failed: {error.stderr.strip()[:400]}') from error
+        stderr = cast(str | None, error.stderr) or cast(str | None, error.output) or ''
+        raise ContractError('repair', f'{argv[0]} failed: {stderr.strip()[:400]}') from error

@@ -1,0 +1,44 @@
+card_id: GDC-subgenre.screenlife_film
+facet:
+  axis: subgenre
+  value: screenlife_film
+version: 1
+status: active
+summary: 스크린라이프 · 데스크톱 필름
+emphasis:
+- story-writer
+- storyboard-artist
+- sound-designer
+- caption-direction
+directives:
+- id: GDC-subgenre.screenlife_film.D01
+  dept: storyboard-artist
+  phase: P3
+  key: ui.diegetic_frame
+  strength: must
+  rule: 카메라가 모니터 밖으로 나가지 않고 스마트폰/PC 화면(메신저·브라우저·웹캠·알림) 내부에서만 100% 서사를 전개한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (스크린라이프 · 데스크톱 필름)
+  cliche_risk: low
+  basis: production_necessity
+- id: GDC-subgenre.screenlife_film.D02
+  dept: performance-director
+  phase: P3
+  key: performance.register
+  strength: should
+  rule: 텍스트를 썼다가 지우고 다시 쓰는 타이핑 망설임, 커서 멈춤, 창 최소화 같은 디지털 행동으로 인물의 심리를 연기한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (스크린라이프 · 데스크톱 필름)
+  cliche_risk: low
+- id: GDC-subgenre.screenlife_film.D03
+  dept: sound-designer
+  phase: P3
+  key: sound.diegetic_foley
+  strength: should
+  rule: 키보드 타이핑·알림음·마우스 클릭·압축된 화상통화 음질을 주 오디오로 삼고 영화 BGM을 최소화한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (스크린라이프 · 데스크톱 필름)
+  cliche_risk: low

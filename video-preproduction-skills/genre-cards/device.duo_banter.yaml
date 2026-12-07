@@ -1,0 +1,31 @@
+card_id: GDC-device.duo_banter
+facet:
+  axis: device
+  value: duo_banter
+version: 1
+status: active
+summary: 2인 티키타카 만담 해설 (DM-23)
+emphasis:
+- story-writer
+- sound-designer
+directives:
+- id: GDC-device.duo_banter.D01
+  dept: story-writer
+  phase: P1
+  key: story.cast_size
+  strength: should
+  rule: 시청자를 대변하는 질문자(보케)와 명쾌한 해설자(츳코미) 2인 티키타카로 대본을 구성해 일방적 강의 톤을 없앤다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (2인 티키타카 만담 해설 (DM-23))
+  cliche_risk: low
+- id: GDC-device.duo_banter.D02
+  dept: sound-designer
+  phase: P3
+  key: sound.hook
+  strength: should
+  rule: 두 화자의 음색·피치·말투를 명확히 분리(Voice-Lock)하고 1.5~3.0초 주기로 경쾌하게 교대한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (2인 티키타카 만담 해설 (DM-23))
+  cliche_risk: low

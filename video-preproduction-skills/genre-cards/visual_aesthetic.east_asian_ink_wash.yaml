@@ -1,0 +1,59 @@
+card_id: GDC-visual_aesthetic.east_asian_ink_wash
+facet:
+  axis: visual_aesthetic
+  value: east_asian_ink_wash
+version: 1
+status: active
+summary: 동양 수묵담채 · 한지 화풍 (ST-01)
+emphasis:
+- production-designer
+- lighting-director
+- image-prompt-engineer
+- video-prompt-engineer
+directives:
+- id: GDC-visual_aesthetic.east_asian_ink_wash.D01
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 화면 90%를 한지·먹 저채도 팔레트(#C3C3B5·#515349·#20251E)로 통제하고 감정·권력·계절 전환에만 최대 4개 서사 포인트 색을 제한 사용한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (동양 수묵담채 · 한지 화풍 (ST-01))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.east_asian_ink_wash.D02
+  dept: lighting-director
+  phase: P2
+  key: visual.texture
+  strength: should
+  rule: 한지 섬유 질감과 먹물 번짐을 유지하고 정적 구간에는 먹입자·눈·햇빛 먼지 키네틱스로 24fps 정적 붕괴를 방지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (동양 수묵담채 · 한지 화풍 (ST-01))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.east_asian_ink_wash.D03
+  dept: video-prompt-engineer
+  phase: P5
+  key: visual.framerate
+  strength: should
+  rule: 24fps 기준 Start-to-End I2V 체이닝과 반투명 수묵 안개 전환을 우선하며 끝 트림 대신 setpts 속도 정합을 적용한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (동양 수묵담채 · 한지 화풍 (ST-01))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.east_asian_ink_wash.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - glowing magic sparkles
+  - fairy dust
+  - 깨진 가짜 한자
+  - 3D 플라스틱 광택
+  rule: 유치한 마법 반짝이, 현대 CGI 플라스틱 광택, AI가 생성한 깨진 한자·한글 문자를 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 화풍 가드 (동양 수묵담채 · 한지 화풍 (ST-01))
+  cliche_risk: high

@@ -5,6 +5,8 @@
 - 적용 부서: `character-designer`(P2 주도), `performance-director`, `image-prompt-engineer`, `video-prompt-engineer`, `film-editor`, `production-qa`
 - **구현 상태: 계약만. 모델 시트 일관성 린트·립싱크 도구는 없다.**
 
+- **지원 경계(2026-12-06)**: 자동 모델시트 일관성 린트·립싱크 검사가 없으므로 라우터와 stage bridge는 이 경로를 `medium_gap=true`로 표시하고 본 계약을 mandatory read로 강제한다. 완료 판정은 §4 게이트의 사람 확인과 표준 QAR 증거로만 한다.
+
 ## 1. 핵심 원칙
 2D 애니메이션은 *캐릭터가 컷마다 같은 얼굴이어야* 성립한다. 따라서 **P2에서 캐릭터 모델 시트를 잠그고, 이후 모든 생성의 기준 이미지로 쓴다.** 실사 경로의 "배우 캐스팅" 단계를 이 시트가 대체한다.
 

@@ -1,0 +1,56 @@
+card_id: GDC-visual_aesthetic.flat_vector_editorial
+facet:
+  axis: visual_aesthetic
+  value: flat_vector_editorial
+version: 1
+status: active
+summary: 플랫 벡터 · 에디토리얼 모션 (ST-28)
+emphasis:
+- production-designer
+- storyboard-artist
+- caption-direction
+directives:
+- id: GDC-visual_aesthetic.flat_vector_editorial.D01
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 고대비 모던 에디토리얼/플랫 벡터 팔레트(명확한 배경·강조색 2~3종)로 정보 계층을 즉시 구분한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (플랫 벡터 · 에디토리얼 모션 (ST-28))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.flat_vector_editorial.D02
+  dept: lighting-director
+  phase: P2
+  key: visual.texture
+  strength: should
+  rule: 깔끔한 기하학 도형, 지도·차트·신문 스크랩 콜라주, 30% 이상 호흡 여백을 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (플랫 벡터 · 에디토리얼 모션 (ST-28))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.flat_vector_editorial.D03
+  dept: video-prompt-engineer
+  phase: P5
+  key: visual.framerate
+  strength: should
+  rule: 30fps 코드/이징 모션과 무한 줌·B-roll 무가림 인셋(DES-30)으로 지루함을 차단한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (플랫 벡터 · 에디토리얼 모션 (ST-28))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.flat_vector_editorial.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - B-roll 텍스트 가림
+  - 깨진 저해상도 아이콘
+  rule: 텍스트와 B-roll이 겹쳐 가려지는 레이아웃, 저해상도 깨진 아이콘을 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 화풍 가드 (플랫 벡터 · 에디토리얼 모션 (ST-28))
+  cliche_risk: high

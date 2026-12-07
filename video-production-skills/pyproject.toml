@@ -11,6 +11,7 @@ addopts = "--strict-markers"
 
 [tool.basedpyright]
 include = ["production"]
+extraPaths = ["../video-preproduction-skills/scripts"]
 typeCheckingMode = "all"
 # Exhaustive match/case intentionally retains assert_never for future variants.
 reportUnnecessaryComparison = "none"

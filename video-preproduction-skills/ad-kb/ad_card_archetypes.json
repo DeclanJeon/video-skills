@@ -1,0 +1,1279 @@
+{
+ "version": 1,
+ "source": "scripts/ad_card_map.py",
+ "cards": {
+  "ad.ad-anti_ad.comedic_escalate": {
+   "content_kind": "anti_ad",
+   "device": "comedic_escalate",
+   "archetypes": [
+    "A5"
+   ],
+   "techniques": [
+    "T02",
+    "T03",
+    "T45",
+    "T46",
+    "T71"
+   ],
+   "anti_ad": true
+  },
+  "ad.ad-anti_ad.found_cctv": {
+   "content_kind": "anti_ad",
+   "device": "found_cctv",
+   "archetypes": [
+    "A5"
+   ],
+   "techniques": [
+    "T02",
+    "T03",
+    "T45",
+    "T46",
+    "T71"
+   ],
+   "anti_ad": true
+  },
+  "ad.ad-anti_ad.interview_led": {
+   "content_kind": "anti_ad",
+   "device": "interview_led",
+   "archetypes": [
+    "A6"
+   ],
+   "techniques": [
+    "T06",
+    "T12",
+    "T43",
+    "T48",
+    "T51"
+   ],
+   "anti_ad": true
+  },
+  "ad.ad-anti_ad.performance_cut": {
+   "content_kind": "anti_ad",
+   "device": "performance_cut",
+   "archetypes": [
+    "A3",
+    "A7",
+    "A9"
+   ],
+   "techniques": [
+    "T19",
+    "T24",
+    "T40"
+   ],
+   "anti_ad": true
+  },
+  "ad.ad-anti_ad.pov_first_person": {
+   "content_kind": "anti_ad",
+   "device": "pov_first_person",
+   "archetypes": [
+    "A8"
+   ],
+   "techniques": [
+    "T17",
+    "T19"
+   ],
+   "anti_ad": true
+  },
+  "ad.ad-anti_ad.reaction_frame": {
+   "content_kind": "anti_ad",
+   "device": "reaction_frame",
+   "archetypes": [
+    "A10"
+   ],
+   "techniques": [
+    "T08",
+    "T14",
+    "T16"
+   ],
+   "anti_ad": true
+  },
+  "ad.ad-app_service.anim_3d": {
+   "content_kind": "app_service",
+   "device": "anim_3d",
+   "archetypes": [
+    "A4",
+    "A6",
+    "A5"
+   ],
+   "techniques": [
+    "T07",
+    "T44",
+    "T47",
+    "T53"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-app_service.comedic_escalate": {
+   "content_kind": "app_service",
+   "device": "comedic_escalate",
+   "archetypes": [
+    "A4",
+    "A5",
+    "A6"
+   ],
+   "techniques": [
+    "T07",
+    "T44",
+    "T47",
+    "T53"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-app_service.performance_cut": {
+   "content_kind": "app_service",
+   "device": "performance_cut",
+   "archetypes": [
+    "A4",
+    "A3",
+    "A6"
+   ],
+   "techniques": [
+    "T07",
+    "T44",
+    "T47",
+    "T53"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-app_service.pov_first_person": {
+   "content_kind": "app_service",
+   "device": "pov_first_person",
+   "archetypes": [
+    "A4",
+    "A8",
+    "A6"
+   ],
+   "techniques": [
+    "T07",
+    "T44",
+    "T47",
+    "T53"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-app_service.reaction_frame": {
+   "content_kind": "app_service",
+   "device": "reaction_frame",
+   "archetypes": [
+    "A4",
+    "A6",
+    "A10"
+   ],
+   "techniques": [
+    "T07",
+    "T44",
+    "T47",
+    "T53"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-app_service.sensory_asmr": {
+   "content_kind": "app_service",
+   "device": "sensory_asmr",
+   "archetypes": [
+    "A4",
+    "A2",
+    "A6"
+   ],
+   "techniques": [
+    "T07",
+    "T44",
+    "T47",
+    "T53"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-auto.anim_3d": {
+   "content_kind": "auto",
+   "device": "anim_3d",
+   "archetypes": [
+    "A3",
+    "A7",
+    "A5"
+   ],
+   "techniques": [
+    "T19",
+    "T24",
+    "T40"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-auto.cinematic_grade": {
+   "content_kind": "auto",
+   "device": "cinematic_grade",
+   "archetypes": [
+    "A3",
+    "A7",
+    "A1"
+   ],
+   "techniques": [
+    "T19",
+    "T24",
+    "T40"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-auto.comedic_escalate": {
+   "content_kind": "auto",
+   "device": "comedic_escalate",
+   "archetypes": [
+    "A3",
+    "A5",
+    "A7"
+   ],
+   "techniques": [
+    "T19",
+    "T24",
+    "T40"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-auto.performance_cut": {
+   "content_kind": "auto",
+   "device": "performance_cut",
+   "archetypes": [
+    "A3",
+    "A7",
+    "A9"
+   ],
+   "techniques": [
+    "T19",
+    "T24",
+    "T40"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-auto.pov_first_person": {
+   "content_kind": "auto",
+   "device": "pov_first_person",
+   "archetypes": [
+    "A3",
+    "A7",
+    "A8"
+   ],
+   "techniques": [
+    "T19",
+    "T24",
+    "T40"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-auto.problem_solution": {
+   "content_kind": "auto",
+   "device": "problem_solution",
+   "archetypes": [
+    "A3",
+    "A7",
+    "A4"
+   ],
+   "techniques": [
+    "T19",
+    "T24",
+    "T40"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-brand_film.anim_3d": {
+   "content_kind": "brand_film",
+   "device": "anim_3d",
+   "archetypes": [
+    "A6",
+    "A7",
+    "A1"
+   ],
+   "techniques": [
+    "T06",
+    "T12",
+    "T43",
+    "T48",
+    "T51"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-brand_film.comedic_escalate": {
+   "content_kind": "brand_film",
+   "device": "comedic_escalate",
+   "archetypes": [
+    "A6",
+    "A5",
+    "A7"
+   ],
+   "techniques": [
+    "T06",
+    "T12",
+    "T43",
+    "T48",
+    "T51"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-brand_film.interview_led": {
+   "content_kind": "brand_film",
+   "device": "interview_led",
+   "archetypes": [
+    "A6",
+    "A7",
+    "A1"
+   ],
+   "techniques": [
+    "T06",
+    "T12",
+    "T43",
+    "T48",
+    "T51"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-brand_film.pov_first_person": {
+   "content_kind": "brand_film",
+   "device": "pov_first_person",
+   "archetypes": [
+    "A6",
+    "A7",
+    "A8"
+   ],
+   "techniques": [
+    "T06",
+    "T12",
+    "T43",
+    "T48",
+    "T51"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-brand_film.problem_solution": {
+   "content_kind": "brand_film",
+   "device": "problem_solution",
+   "archetypes": [
+    "A6",
+    "A4",
+    "A7"
+   ],
+   "techniques": [
+    "T06",
+    "T12",
+    "T43",
+    "T48",
+    "T51"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-brand_film.sensory_asmr": {
+   "content_kind": "brand_film",
+   "device": "sensory_asmr",
+   "archetypes": [
+    "A6",
+    "A2",
+    "A7"
+   ],
+   "techniques": [
+    "T06",
+    "T12",
+    "T43",
+    "T48",
+    "T51"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-comedic_bigspot.ai_morph": {
+   "content_kind": "comedic_bigspot",
+   "device": "ai_morph",
+   "archetypes": [
+    "A8",
+    "A5",
+    "A9"
+   ],
+   "techniques": [
+    "T17",
+    "T19"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-comedic_bigspot.anim_3d": {
+   "content_kind": "comedic_bigspot",
+   "device": "anim_3d",
+   "archetypes": [
+    "A5",
+    "A8",
+    "A9"
+   ],
+   "techniques": [
+    "T02",
+    "T03",
+    "T45",
+    "T46",
+    "T71"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-comedic_bigspot.comedic_escalate": {
+   "content_kind": "comedic_bigspot",
+   "device": "comedic_escalate",
+   "archetypes": [
+    "A5",
+    "A8",
+    "A9"
+   ],
+   "techniques": [
+    "T02",
+    "T03",
+    "T45",
+    "T46",
+    "T71"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-comedic_bigspot.macro_hero": {
+   "content_kind": "comedic_bigspot",
+   "device": "macro_hero",
+   "archetypes": [
+    "A5",
+    "A8",
+    "A2"
+   ],
+   "techniques": [
+    "T02",
+    "T03",
+    "T45",
+    "T46",
+    "T71"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-comedic_bigspot.performance_cut": {
+   "content_kind": "comedic_bigspot",
+   "device": "performance_cut",
+   "archetypes": [
+    "A5",
+    "A8",
+    "A9"
+   ],
+   "techniques": [
+    "T02",
+    "T03",
+    "T45",
+    "T46",
+    "T71"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-comedic_bigspot.pov_first_person": {
+   "content_kind": "comedic_bigspot",
+   "device": "pov_first_person",
+   "archetypes": [
+    "A8",
+    "A5",
+    "A9"
+   ],
+   "techniques": [
+    "T17",
+    "T19"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-comedic_bigspot.reaction_frame": {
+   "content_kind": "comedic_bigspot",
+   "device": "reaction_frame",
+   "archetypes": [
+    "A5",
+    "A8",
+    "A10"
+   ],
+   "techniques": [
+    "T02",
+    "T03",
+    "T45",
+    "T46",
+    "T71"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-fashion.cinematic_grade": {
+   "content_kind": "fashion",
+   "device": "cinematic_grade",
+   "archetypes": [
+    "A1",
+    "A9",
+    "A3"
+   ],
+   "techniques": [
+    "T01",
+    "T18",
+    "T28",
+    "T50"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-fashion.comedic_escalate": {
+   "content_kind": "fashion",
+   "device": "comedic_escalate",
+   "archetypes": [
+    "A1",
+    "A9",
+    "A5"
+   ],
+   "techniques": [
+    "T01",
+    "T18",
+    "T28",
+    "T50"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-fashion.one_take": {
+   "content_kind": "fashion",
+   "device": "one_take",
+   "archetypes": [
+    "A1",
+    "A9",
+    "A8"
+   ],
+   "techniques": [
+    "T01",
+    "T18",
+    "T28",
+    "T50"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-fashion.pov_first_person": {
+   "content_kind": "fashion",
+   "device": "pov_first_person",
+   "archetypes": [
+    "A1",
+    "A9",
+    "A8"
+   ],
+   "techniques": [
+    "T01",
+    "T18",
+    "T28",
+    "T50"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-fashion.sensory_asmr": {
+   "content_kind": "fashion",
+   "device": "sensory_asmr",
+   "archetypes": [
+    "A1",
+    "A9",
+    "A2"
+   ],
+   "techniques": [
+    "T01",
+    "T18",
+    "T28",
+    "T50"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-fashion.silent_no_dialog": {
+   "content_kind": "fashion",
+   "device": "silent_no_dialog",
+   "archetypes": [
+    "A1",
+    "A9",
+    "A7"
+   ],
+   "techniques": [
+    "T01",
+    "T18",
+    "T28",
+    "T50"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-food_bev.anim_3d": {
+   "content_kind": "food_bev",
+   "device": "anim_3d",
+   "archetypes": [
+    "A2"
+   ],
+   "techniques": [
+    "T20",
+    "T21",
+    "T22",
+    "T23",
+    "T25",
+    "T72",
+    "T80"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-food_bev.comedic_escalate": {
+   "content_kind": "food_bev",
+   "device": "comedic_escalate",
+   "archetypes": [
+    "A2",
+    "A5"
+   ],
+   "techniques": [
+    "T20",
+    "T21",
+    "T22",
+    "T23",
+    "T25",
+    "T72",
+    "T80"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-food_bev.performance_cut": {
+   "content_kind": "food_bev",
+   "device": "performance_cut",
+   "archetypes": [
+    "A2",
+    "A3",
+    "A7"
+   ],
+   "techniques": [
+    "T20",
+    "T21",
+    "T22",
+    "T23",
+    "T25",
+    "T72",
+    "T80"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-food_bev.pov_first_person": {
+   "content_kind": "food_bev",
+   "device": "pov_first_person",
+   "archetypes": [
+    "A2",
+    "A8"
+   ],
+   "techniques": [
+    "T20",
+    "T21",
+    "T22",
+    "T23",
+    "T25",
+    "T72",
+    "T80"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-food_bev.reaction_frame": {
+   "content_kind": "food_bev",
+   "device": "reaction_frame",
+   "archetypes": [
+    "A2",
+    "A10"
+   ],
+   "techniques": [
+    "T20",
+    "T21",
+    "T22",
+    "T23",
+    "T25",
+    "T72",
+    "T80"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-food_bev.sensory_asmr": {
+   "content_kind": "food_bev",
+   "device": "sensory_asmr",
+   "archetypes": [
+    "A2"
+   ],
+   "techniques": [
+    "T20",
+    "T21",
+    "T22",
+    "T23",
+    "T25",
+    "T72",
+    "T80"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-game_trailer.ai_morph": {
+   "content_kind": "game_trailer",
+   "device": "ai_morph",
+   "archetypes": [
+    "A8",
+    "A9",
+    "A7"
+   ],
+   "techniques": [
+    "T17",
+    "T19"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-game_trailer.anim_3d": {
+   "content_kind": "game_trailer",
+   "device": "anim_3d",
+   "archetypes": [
+    "A9",
+    "A7",
+    "A8"
+   ],
+   "techniques": [
+    "T26",
+    "T41",
+    "T42",
+    "T55",
+    "T14"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-game_trailer.cinematic_grade": {
+   "content_kind": "game_trailer",
+   "device": "cinematic_grade",
+   "archetypes": [
+    "A9",
+    "A1",
+    "A3"
+   ],
+   "techniques": [
+    "T26",
+    "T41",
+    "T42",
+    "T55",
+    "T14"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-game_trailer.comedic_escalate": {
+   "content_kind": "game_trailer",
+   "device": "comedic_escalate",
+   "archetypes": [
+    "A5",
+    "A9",
+    "A7"
+   ],
+   "techniques": [
+    "T02",
+    "T03",
+    "T45",
+    "T46",
+    "T71"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-game_trailer.pov_first_person": {
+   "content_kind": "game_trailer",
+   "device": "pov_first_person",
+   "archetypes": [
+    "A8",
+    "A9",
+    "A7"
+   ],
+   "techniques": [
+    "T17",
+    "T19"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-game_trailer.reaction_frame": {
+   "content_kind": "game_trailer",
+   "device": "reaction_frame",
+   "archetypes": [
+    "A9",
+    "A10",
+    "A7"
+   ],
+   "techniques": [
+    "T26",
+    "T41",
+    "T42",
+    "T55",
+    "T14"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-local_business.comedic_escalate": {
+   "content_kind": "local_business",
+   "device": "comedic_escalate",
+   "archetypes": [
+    "A1",
+    "A4",
+    "A5"
+   ],
+   "techniques": [
+    "T01",
+    "T18",
+    "T28",
+    "T50"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-local_business.interview_led": {
+   "content_kind": "local_business",
+   "device": "interview_led",
+   "archetypes": [
+    "A1",
+    "A4",
+    "A6"
+   ],
+   "techniques": [
+    "T01",
+    "T18",
+    "T28",
+    "T50"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-local_business.performance_cut": {
+   "content_kind": "local_business",
+   "device": "performance_cut",
+   "archetypes": [
+    "A1",
+    "A3",
+    "A4"
+   ],
+   "techniques": [
+    "T01",
+    "T18",
+    "T28",
+    "T50"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-local_business.pov_first_person": {
+   "content_kind": "local_business",
+   "device": "pov_first_person",
+   "archetypes": [
+    "A1",
+    "A4",
+    "A8"
+   ],
+   "techniques": [
+    "T01",
+    "T18",
+    "T28",
+    "T50"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-local_business.reaction_frame": {
+   "content_kind": "local_business",
+   "device": "reaction_frame",
+   "archetypes": [
+    "A1",
+    "A4",
+    "A10"
+   ],
+   "techniques": [
+    "T01",
+    "T18",
+    "T28",
+    "T50"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-local_business.sensory_asmr": {
+   "content_kind": "local_business",
+   "device": "sensory_asmr",
+   "archetypes": [
+    "A2",
+    "A1",
+    "A4"
+   ],
+   "techniques": [
+    "T20",
+    "T21",
+    "T22",
+    "T23",
+    "T25",
+    "T72",
+    "T80"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-perfume_beauty.anim_3d": {
+   "content_kind": "perfume_beauty",
+   "device": "anim_3d",
+   "archetypes": [
+    "A2",
+    "A1"
+   ],
+   "techniques": [
+    "T20",
+    "T21",
+    "T22",
+    "T23",
+    "T25",
+    "T72",
+    "T80"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-perfume_beauty.cinematic_grade": {
+   "content_kind": "perfume_beauty",
+   "device": "cinematic_grade",
+   "archetypes": [
+    "A1",
+    "A2",
+    "A3"
+   ],
+   "techniques": [
+    "T01",
+    "T18",
+    "T28",
+    "T50"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-perfume_beauty.comedic_escalate": {
+   "content_kind": "perfume_beauty",
+   "device": "comedic_escalate",
+   "archetypes": [
+    "A2",
+    "A5",
+    "A1"
+   ],
+   "techniques": [
+    "T20",
+    "T21",
+    "T22",
+    "T23",
+    "T25",
+    "T72",
+    "T80"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-perfume_beauty.pov_first_person": {
+   "content_kind": "perfume_beauty",
+   "device": "pov_first_person",
+   "archetypes": [
+    "A2",
+    "A8",
+    "A1"
+   ],
+   "techniques": [
+    "T20",
+    "T21",
+    "T22",
+    "T23",
+    "T25",
+    "T72",
+    "T80"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-perfume_beauty.reaction_frame": {
+   "content_kind": "perfume_beauty",
+   "device": "reaction_frame",
+   "archetypes": [
+    "A2",
+    "A10",
+    "A1"
+   ],
+   "techniques": [
+    "T20",
+    "T21",
+    "T22",
+    "T23",
+    "T25",
+    "T72",
+    "T80"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-perfume_beauty.sensory_asmr": {
+   "content_kind": "perfume_beauty",
+   "device": "sensory_asmr",
+   "archetypes": [
+    "A2",
+    "A1"
+   ],
+   "techniques": [
+    "T20",
+    "T21",
+    "T22",
+    "T23",
+    "T25",
+    "T72",
+    "T80"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-public_campaign.anim_3d": {
+   "content_kind": "public_campaign",
+   "device": "anim_3d",
+   "archetypes": [
+    "A10",
+    "A5",
+    "A4"
+   ],
+   "techniques": [
+    "T08",
+    "T14",
+    "T16"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-public_campaign.comedic_escalate": {
+   "content_kind": "public_campaign",
+   "device": "comedic_escalate",
+   "archetypes": [
+    "A5",
+    "A10",
+    "A4"
+   ],
+   "techniques": [
+    "T02",
+    "T03",
+    "T45",
+    "T46",
+    "T71"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-public_campaign.interview_led": {
+   "content_kind": "public_campaign",
+   "device": "interview_led",
+   "archetypes": [
+    "A10",
+    "A5",
+    "A6"
+   ],
+   "techniques": [
+    "T08",
+    "T14",
+    "T16"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-public_campaign.performance_cut": {
+   "content_kind": "public_campaign",
+   "device": "performance_cut",
+   "archetypes": [
+    "A10",
+    "A3",
+    "A5"
+   ],
+   "techniques": [
+    "T08",
+    "T14",
+    "T16"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-public_campaign.pov_first_person": {
+   "content_kind": "public_campaign",
+   "device": "pov_first_person",
+   "archetypes": [
+    "A10",
+    "A5",
+    "A8"
+   ],
+   "techniques": [
+    "T08",
+    "T14",
+    "T16"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-public_campaign.sensory_asmr": {
+   "content_kind": "public_campaign",
+   "device": "sensory_asmr",
+   "archetypes": [
+    "A10",
+    "A2",
+    "A5"
+   ],
+   "techniques": [
+    "T08",
+    "T14",
+    "T16"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-tech_launch.anim_3d": {
+   "content_kind": "tech_launch",
+   "device": "anim_3d",
+   "archetypes": [
+    "A3",
+    "A2",
+    "A6"
+   ],
+   "techniques": [
+    "T19",
+    "T24",
+    "T40"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-tech_launch.comedic_escalate": {
+   "content_kind": "tech_launch",
+   "device": "comedic_escalate",
+   "archetypes": [
+    "A3",
+    "A5",
+    "A2"
+   ],
+   "techniques": [
+    "T19",
+    "T24",
+    "T40"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-tech_launch.performance_cut": {
+   "content_kind": "tech_launch",
+   "device": "performance_cut",
+   "archetypes": [
+    "A3",
+    "A7",
+    "A9"
+   ],
+   "techniques": [
+    "T19",
+    "T24",
+    "T40"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-tech_launch.pov_first_person": {
+   "content_kind": "tech_launch",
+   "device": "pov_first_person",
+   "archetypes": [
+    "A3",
+    "A8",
+    "A2"
+   ],
+   "techniques": [
+    "T19",
+    "T24",
+    "T40"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-tech_launch.reaction_frame": {
+   "content_kind": "tech_launch",
+   "device": "reaction_frame",
+   "archetypes": [
+    "A3",
+    "A10",
+    "A2"
+   ],
+   "techniques": [
+    "T19",
+    "T24",
+    "T40"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-tech_launch.sensory_asmr": {
+   "content_kind": "tech_launch",
+   "device": "sensory_asmr",
+   "archetypes": [
+    "A2",
+    "A3",
+    "A6"
+   ],
+   "techniques": [
+    "T20",
+    "T21",
+    "T22",
+    "T23",
+    "T25",
+    "T72",
+    "T80"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-ugc_creator.before_after": {
+   "content_kind": "ugc_creator",
+   "device": "before_after",
+   "archetypes": [
+    "A5",
+    "A8"
+   ],
+   "techniques": [
+    "T02",
+    "T03",
+    "T45",
+    "T46",
+    "T71"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-ugc_creator.comedic_escalate": {
+   "content_kind": "ugc_creator",
+   "device": "comedic_escalate",
+   "archetypes": [
+    "A5",
+    "A8"
+   ],
+   "techniques": [
+    "T02",
+    "T03",
+    "T45",
+    "T46",
+    "T71"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-ugc_creator.pov_first_person": {
+   "content_kind": "ugc_creator",
+   "device": "pov_first_person",
+   "archetypes": [
+    "A8",
+    "A5"
+   ],
+   "techniques": [
+    "T17",
+    "T19"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-ugc_creator.problem_solution": {
+   "content_kind": "ugc_creator",
+   "device": "problem_solution",
+   "archetypes": [
+    "A4",
+    "A8",
+    "A5"
+   ],
+   "techniques": [
+    "T07",
+    "T44",
+    "T47",
+    "T53"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-ugc_creator.reaction_frame": {
+   "content_kind": "ugc_creator",
+   "device": "reaction_frame",
+   "archetypes": [
+    "A8",
+    "A10",
+    "A5"
+   ],
+   "techniques": [
+    "T17",
+    "T19"
+   ],
+   "anti_ad": false
+  },
+  "ad.ad-ugc_creator.sensory_asmr": {
+   "content_kind": "ugc_creator",
+   "device": "sensory_asmr",
+   "archetypes": [
+    "A2",
+    "A8",
+    "A5"
+   ],
+   "techniques": [
+    "T20",
+    "T21",
+    "T22",
+    "T23",
+    "T25",
+    "T72",
+    "T80"
+   ],
+   "anti_ad": false
+  }
+ }
+}

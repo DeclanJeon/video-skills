@@ -1,0 +1,139 @@
+"""Per-generation credit spend ledger (DES-28 D5 / enhancement W1).
+
+`credit-estimate-v1.json` records what the user approved *before* generation.
+This module records what generation *actually spent*: one JSON line per attempt
+in `<project>/credit-spend.jsonl`, plus a summary that derives
+`credits_spent`, `credits_per_accepted_second` and the estimate deviation.
+
+Nothing here calls a provider. Records are written by the production operator
+after observing real submissions/receipts.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+from typing import Any
+
+SPEND_NAME = "credit-spend.jsonl"
+ESTIMATE_NAME = "credit-estimate-v1.json"
+STATUSES = ("submitted", "succeeded", "failed", "rejected", "accepted", "discarded")
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def spend_path(project: Path | str) -> Path:
+    return Path(project).resolve() / SPEND_NAME
+
+
+def record(project: Path | str, *, gen: str, credits: float, status: str,
+           model: str | None = None, mode: str | None = None,
+           duration_s: float | None = None, resolution: str | None = None,
+           attempt: int | None = None, accepted_s: float = 0.0,
+           job_id: str | None = None, note: str | None = None,
+           ladder: str | None = None) -> dict:
+    """Append one spend record. `status` describes the outcome of this attempt."""
+    if not gen or not str(gen).strip():
+        raise ValueError("gen is required")
+    if status not in STATUSES:
+        raise ValueError(f"status must be one of {STATUSES}")
+    if not isinstance(credits, (int, float)) or credits < 0:
+        raise ValueError("credits must be a non-negative number")
+    if ladder is not None and ladder not in ("draft", "final"):
+        raise ValueError("ladder must be 'draft' or 'final'")
+    project = Path(project).resolve(strict=True)
+    path = spend_path(project)
+    if attempt is None:
+        attempt = 1 + sum(1 for row in read_rows(project) if row.get("gen") == gen)
+    row: dict[str, Any] = {
+        "schema": "credit-spend-v1",
+        "ts": _now(),
+        "gen": gen,
+        "model": model,
+        "mode": mode,
+        "duration_s": duration_s,
+        "resolution": resolution,
+        "attempt": attempt,
+        "status": status,
+        "credits": float(credits),
+        "accepted_s": float(accepted_s or 0.0),
+        "job_id": job_id,
+        "note": note,
+        "ladder": ladder,
+    }
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+    return row
+
+
+def read_rows(project: Path | str) -> list[dict]:
+    path = spend_path(project)
+    if not path.is_file():
+        return []
+    rows = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            rows.append(json.loads(line))
+        except ValueError:
+            continue
+    return rows
+
+
+def summary(project: Path | str) -> dict:
+    """Aggregate the spend ledger next to the approved estimate."""
+    project = Path(project).resolve()
+    rows = read_rows(project)
+    spent = round(sum(float(r.get("credits") or 0.0) for r in rows), 4)
+    accepted_seconds = round(sum(float(r.get("accepted_s") or 0.0) for r in rows), 3)
+    per_gen: dict[str, dict] = {}
+    for row in rows:
+        gen = row.get("gen") or "?"
+        agg = per_gen.setdefault(gen, {"attempts": 0, "credits": 0.0, "accepted_s": 0.0,
+                                       "statuses": []})
+        agg["attempts"] += 1
+        agg["credits"] = round(agg["credits"] + float(row.get("credits") or 0.0), 4)
+        agg["accepted_s"] = round(agg["accepted_s"] + float(row.get("accepted_s") or 0.0), 3)
+        agg["statuses"].append(row.get("status"))
+    est = _safe_json(project / ESTIMATE_NAME)
+    estimate = (est.get("estimate") or {}).get("value") if est else None
+    out: dict[str, Any] = {
+        "schema": "credit-spend-summary-v1",
+        "records": len(rows),
+        "credits_spent": spent,
+        "accepted_seconds": accepted_seconds,
+        "credits_per_accepted_second": round(spent / accepted_seconds, 4) if accepted_seconds > 0 else None,
+        "per_gen": per_gen,
+        "estimate": estimate,
+        "unit": est.get("unit") or "credits",
+    }
+    if isinstance(estimate, (int, float)) and estimate:
+        out["estimated_vs_actual_ratio"] = round((spent - estimate) / estimate, 4)
+    else:
+        out["estimated_vs_actual_ratio"] = None
+    return out
+
+
+def _safe_json(path: Path) -> dict:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def attempts_for(project: Path | str, gen: str) -> int:
+    """Paid attempts already recorded for one GEN (retry-cap enforcement input)."""
+    return sum(1 for r in read_rows(project) if r.get("gen") == gen)
+
+
+def total_spent(project: Path | str) -> float:
+    return round(sum(float(r.get("credits") or 0.0) for r in read_rows(project)), 4)
+
+
+def final_attempts_for(project: Path | str, gen: str) -> int:
+    """Paid non-draft attempts for one GEN (draft-ladder final-attempt cap input)."""
+    return sum(1 for r in read_rows(project) if r.get("gen") == gen and r.get("ladder") != "draft")

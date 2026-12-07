@@ -1,0 +1,56 @@
+card_id: GDC-visual_aesthetic.super_8mm_film
+facet:
+  axis: visual_aesthetic
+  value: super_8mm_film
+version: 1
+status: active
+summary: Super 8mm · 16mm 빈티지 홈무비 (ST-25)
+emphasis:
+- cinematographer
+- lighting-director
+- sound-designer
+directives:
+- id: GDC-visual_aesthetic.super_8mm_film.D01
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 따뜻한 70~90년대 코닥 필름 웜톤, 자연스러운 빛샘(light leak), 부드러운 비네팅을 고정한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (Super 8mm · 16mm 빈티지 홈무비 (ST-25))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.super_8mm_film.D02
+  dept: lighting-director
+  phase: P2
+  key: visual.texture
+  strength: should
+  rule: 굵고 유기적인 8mm 필름 그레인, 게이트 웨이브, 살짝 소프트한 빈티지 렌즈 초점을 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (Super 8mm · 16mm 빈티지 홈무비 (ST-25))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.super_8mm_film.D03
+  dept: video-prompt-engineer
+  phase: P5
+  key: visual.framerate
+  strength: should
+  rule: 18fps 특유의 살짝 끊기는 질감과 핸드헬드 줌, 필름 릴 전환 플래시로 기억 파편 몽타주를 만든다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (Super 8mm · 16mm 빈티지 홈무비 (ST-25))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.super_8mm_film.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - 과도한 디지털 샤프닝
+  - 60fps 디지털 비디오
+  rule: 과도한 디지털 샤프닝, 60fps 매끈한 디지털 비디오 룩을 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 화풍 가드 (Super 8mm · 16mm 빈티지 홈무비 (ST-25))
+  cliche_risk: high

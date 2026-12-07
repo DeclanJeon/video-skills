@@ -1,0 +1,57 @@
+card_id: GDC-visual_aesthetic.pixel_art_retro
+facet:
+  axis: visual_aesthetic
+  value: pixel_art_retro
+version: 1
+status: active
+summary: 픽셀아트 · 8-bit / Hi-Fi 도트 (ST-22)
+emphasis:
+- production-designer
+- image-prompt-engineer
+- caption-direction
+directives:
+- id: GDC-visual_aesthetic.pixel_art_retro.D01
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 제한된 레트로 게임 팔레트(16~64색)와 밤 네온·코지 실내 등 선명한 색 블록 대비를 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (픽셀아트 · 8-bit / Hi-Fi 도트 (ST-22))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.pixel_art_retro.D02
+  dept: lighting-director
+  phase: P2
+  key: visual.texture
+  strength: should
+  rule: 안티앨리어싱 없는 선명한 격자 픽셀과 일관된 픽셀 크기(No Mixels)를 전 프레임 고정한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (픽셀아트 · 8-bit / Hi-Fi 도트 (ST-22))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.pixel_art_retro.D03
+  dept: video-prompt-engineer
+  phase: P5
+  key: visual.framerate
+  strength: should
+  rule: 횡스크롤·탑다운 RPG 카메라와 8~15fps 도트 스프라이트 애니메이션, 픽셀 폰트 포스트 합성을 쓴다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (픽셀아트 · 8-bit / Hi-Fi 도트 (ST-22))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.pixel_art_retro.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - 흐린 업스케일
+  - Mixels
+  - 실사 사진 혼입
+  rule: 흐린 바이리니어 업스케일, 서로 다른 크기의 픽셀 혼용(Mixels), 실사 사진 합성을 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 화풍 가드 (픽셀아트 · 8-bit / Hi-Fi 도트 (ST-22))
+  cliche_risk: high

@@ -1,0 +1,14 @@
+{
+  "evidence_id": "REF-WAVE1-CONC-003",
+  "source": "docs/research/2026-12-01-genre-corpus-wave1.md",
+  "platform": "local-research",
+  "collected_at": "2026-12-01",
+  "license": "internal",
+  "rights": "analysis_only",
+  "confidence": "primary",
+  "claim": "로판 클로즈업 많음은 파일럿 간 방향이 반대라 재현 실패 — 장르 특징으로 채택하지 않는다(반증 사례 기록)",
+  "applies_to": [
+    "concept-benchmark"
+  ],
+  "used_by_rules": []
+}

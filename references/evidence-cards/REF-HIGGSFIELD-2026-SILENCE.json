@@ -1,0 +1,33 @@
+{
+  "evidence_id": "REF-HIGGSFIELD-2026-SILENCE",
+  "source": "corpus:higgsfield_talent_contest_winners_2026",
+  "platform": "higgsfield",
+  "collected_at": "2026-12-07",
+  "license": "analysis-only-internal",
+  "rights": "analysis_only",
+  "confidence": "secondary",
+  "claim": "수상작 코퍼스는 음악 bed 속에서도 무음/저밀도 여백을 유지한다",
+  "applies_to": [
+    "genre-cards",
+    "sound-designer",
+    "concept-benchmark"
+  ],
+  "used_by_rules": [
+    "GDC-reference_pattern.ai_awarded_short_common.D07"
+  ],
+  "measurement": {
+    "n": 20,
+    "p25": 0.163,
+    "p50": 0.1784,
+    "p75": 0.1874,
+    "mean": 0.1798
+  },
+  "scope": "20 Higgsfield Talent Contest winners; no control group",
+  "limitations": [
+    "수상 원인이 아니라 수상작 코퍼스 재현 경향",
+    "vision labels single-pass",
+    "image/transition/sound values are signal proxies",
+    "저작권 원본과 프레임은 저장소 밖 분석 루트에만 있음"
+  ],
+  "key": "sound.music_role"
+}

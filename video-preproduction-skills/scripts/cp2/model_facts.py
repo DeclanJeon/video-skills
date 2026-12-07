@@ -117,3 +117,92 @@ def audio_gate(registry, audio_path, dialogue_language=None, today=None, *, requ
             reasons.append(f'dialogue_languages: {dl_st}')
         return False, reasons
     return True, []
+
+
+# --- enhancement W2 additions (duration quanta / pricing / check reporting) ---
+
+TEMPLATE: dict = {
+    "model": "<id>", "endpoint": "<optional>",
+    "facts": {
+        "max_duration_s": {"value": None, "status": "unverified"},
+        "aspects": {"value": [], "status": "unverified"},
+        "native_audio": {"value": "UNVERIFIED", "status": "unverified"},
+        "native_sfx": {"value": False, "status": "unverified"},
+        "dialogue_languages": {"value": [], "status": "unverified"},
+        "voice_reference": {"value": {"supported": False, "formats": [], "max_per_request": 0,
+                                      "min_s": None, "max_s": None}, "status": "unverified"},
+        "speech_video_reference": {"value": {"supported": False, "formats": [], "max_per_request": 0,
+                                             "min_s": None, "max_s": None}, "status": "unverified"},
+        "max_dialogue_s": {"value": None, "status": "unverified"},
+        "reference_images_max": {"value": None, "status": "unverified"},
+        "mode_reference_caps": {"value": None, "status": "unverified"},
+        "prompt_chars_max": {"value": None, "status": "unverified"},
+        "external_face_ref_allowed": {"value": None, "status": "unverified"},
+        "combat_weapon_policy": {"value": None, "status": "unverified"},
+        "duration_quanta": {"value": None, "status": "unverified"},
+        "pricing": {"value": None, "status": "unverified"},
+    },
+    "ttl_days": 30,
+}
+
+
+def field_statuses(registry):
+    return {name: effective_status(field, registry.get('ttl_days', 30)) if isinstance(field, dict) else 'unverified'
+            for name, field in (registry.get('facts') or {}).items()}
+
+
+def check_file(path, today=None):
+    """Structured report: per-field effective status and whether submission-blocking facts are verified."""
+    registry = load(path)
+    statuses = field_statuses(registry)
+    blocking = [k for k in ('max_duration_s', 'aspects') if statuses.get(k) != 'verified']
+    expired = sorted(k for k, v in statuses.items() if v == 'expired')
+    return {
+        "ok": not blocking,
+        "model": registry.get("model"),
+        "statuses": statuses,
+        "expired": expired,
+        "blocking_unverified": blocking,
+        "note": "max_duration_s and aspects must be verified before QA4 PASS (schema rule); expired facts count as unverified",
+    }
+
+
+def quanta_violations(registry, durations):
+    """Durations that verified `duration_quanta` cannot express. Empty when facts unverified."""
+    fact = (registry.get('facts') or {}).get('duration_quanta') or {}
+    if effective_status(fact, registry.get('ttl_days', 30)) != 'verified' or not isinstance(fact.get('value'), dict):
+        return []
+    quanta = fact['value']
+    allowed = quanta.get('allowed')
+    unit = quanta.get('unit_s')
+    problems = []
+    for duration in durations:
+        if isinstance(allowed, list) and allowed:
+            ok = any(abs(duration - float(a)) < 0.05 for a in allowed)
+        elif isinstance(unit, (int, float)) and unit > 0:
+            ok = abs((duration / unit) - round(duration / unit)) < 0.02 and duration >= unit
+        else:
+            continue
+        if not ok:
+            problems.append({"duration_s": duration, "quanta": quanta,
+                             "message": f"{duration}s is not expressible in this model's duration quanta"})
+    return problems
+
+
+def estimate_credits(registry, *, duration_s, resolution=None):
+    """Best-effort per-clip price from verified pricing facts; None when unknown (never invented)."""
+    fact = (registry.get('facts') or {}).get('pricing') or {}
+    if effective_status(fact, registry.get('ttl_days', 30)) != 'verified' or not isinstance(fact.get('value'), dict):
+        return None
+    price = fact['value']
+    base = price.get('credits_per_clip')
+    if not isinstance(base, (int, float)):
+        return None
+    total = float(base)
+    per_second = price.get('per_second')
+    if isinstance(per_second, (int, float)):
+        total += float(per_second) * duration_s
+    multipliers = price.get('resolution_multiplier')
+    if resolution and isinstance(multipliers, dict) and isinstance(multipliers.get(resolution), (int, float)):
+        total *= float(multipliers[resolution])
+    return round(total, 4)

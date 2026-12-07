@@ -1,0 +1,31 @@
+card_id: GDC-device.infinite_zoom
+facet:
+  axis: device
+  value: infinite_zoom
+version: 1
+status: active
+summary: 무한 줌 · 스케일 점프 (DM-13)
+emphasis:
+- cinematographer
+- vfx-supervisor
+directives:
+- id: GDC-device.infinite_zoom.D01
+  dept: cinematographer
+  phase: P3
+  key: camera.seamless_transition
+  strength: should
+  rule: 우주→지구→도시→인간→세포(또는 역순)로 중심 축을 맞춰 끊김 없이 파고드는 매치 줌 시퀀스를 설계한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (무한 줌 · 스케일 점프 (DM-13))
+  cliche_risk: low
+- id: GDC-device.infinite_zoom.D02
+  dept: vfx-supervisor
+  phase: P4
+  key: vfx.fx_use
+  strength: should
+  rule: 스케일 단계 간 해상도 계단 현상이 보이지 않도록 전경 요소 통과 타이밍에 레이어를 매끄럽게 블렌딩한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (무한 줌 · 스케일 점프 (DM-13))
+  cliche_risk: low

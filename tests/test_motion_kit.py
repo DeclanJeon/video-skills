@@ -11,19 +11,42 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 from motion_kit import (
     EASING_FUNCTIONS,
     align_clauses_to_wav,
+    audit_sources,
+    build_ambient_bed,
     build_bgm_silence_filter,
     build_sfx_track,
     check_no_emojis,
+    compile_storyboard,
+    draw_archive_doc,
+    draw_broll_graded,
+    draw_broll_split_panel,
+    draw_highlighter_sweep,
+    draw_infographic_bar_chart,
+    draw_infographic_donut_gauge,
+    draw_infographic_network_spread,
+    draw_infographic_timeline_bar,
     draw_monitor_inset,
+    draw_reference_card,
     draw_rgba_card,
     draw_single_headline_hud,
+    draw_split_collage,
+    draw_stamp_slam,
+    draw_text_in_box,
     draw_text_safe,
+    apply_cut_transition,
+    sanitize_caption_text,
     export_ass,
+    export_rhythm_sheet,
     extract_silence_windows,
+    font_mono_safe,
     lint_rhythm_sheet,
     load_style_bible,
+    load_taxonomy,
     load_wav_envelope,
     make_backdrop,
+    recommend_genre_blueprint,
+    select_techniques_for_beats,
+    wrap_text,
 )
 
 
@@ -193,3 +216,175 @@ def test_silence_filter_and_genre_routing(tmp_path: Path):
     idx = gd.build(gpr, tmp_path / "brief")
     assert idx["recommended_kits"]["motion_preset"].endswith("ai_tech_explainer.yaml")
     assert idx["recommended_kits"]["thumbnail_card"].endswith("thumb.kr_ai_money_explainer.yaml")
+
+
+def test_storyboard_compiler_and_rhythm_export():
+    tl = [
+        {"i": 0, "start": 0.0, "end": 2.5, "text": "첫 문장입니다."},
+        {"i": 1, "start": 2.6, "end": 6.0, "text": "둘째 문장입니다."},
+        {"i": 2, "start": 6.1, "end": 12.0, "text": "셋째 문장입니다."},
+        {"i": 3, "start": 12.1, "end": 22.0, "text": "넷째 문장입니다."},
+        {"i": 4, "start": 22.1, "end": 25.0, "text": "다섯째 문장입니다."},
+        {"i": 5, "start": 25.1, "end": 125.0, "text": "여섯째 문장입니다."},
+    ]
+    scenes_def = [
+        {"scene_id": "S01", "title": "도입", "cuts": [
+            {"units": [0, 0], "beat_type": "hit", "mode": "broll_full"},
+            {"units": [1, 1], "beat_type": "proof", "mode": "monitor_inset"},
+            {"units": [2, 2], "beat_type": "expand", "mode": "motion_data"},
+        ]},
+        {"scene_id": "S02", "title": "전개", "cuts": [
+            {"units": [3, 3], "beat_type": "expand", "mode": "archive_doc"},
+            {"units": [4, 4], "beat_type": "breath", "mode": "breath_card", "params": {"silence_ms": 300}},
+            {"units": [5, 5], "beat_type": "expand", "mode": "broll_full"},
+        ]},
+    ]
+    sb = compile_storyboard(tl, scenes_def, fps=30)
+    assert sb["total_frames"] == 125 * 30
+    assert sum(s["nframes"] for s in sb["scenes"]) == sb["total_frames"]
+    rs = export_rhythm_sheet(sb, project="test-ep")
+    res = lint_rhythm_sheet(rs)
+    assert res["ok"] is True, res["errors"]
+
+    with pytest.raises(ValueError):
+        compile_storyboard(tl, [{"scene_id": "S01", "cuts": [{"units": [0, 1]}]}])
+
+
+def test_source_audit_and_new_primitives(tmp_path: Path):
+    sdir = tmp_path / "06_sources"
+    (sdir / "images").mkdir(parents=True)
+    (sdir / "clips").mkdir(parents=True)
+    # Create valid image + low-res image
+    Image.new("RGB", (800, 1000), (40, 80, 120)).save(sdir / "images" / "poster.jpg")
+    Image.new("RGB", (200, 200), (10, 10, 10)).save(sdir / "images" / "tiny.png")
+
+    manifest = audit_sources(sdir)
+    assert manifest["ok"] is True
+    assert len(manifest["images"]) == 2
+    assert any("low_res" in w for w in manifest["warnings"])
+    assert (sdir / "images_preview.jpg").exists()
+
+    # Primitives: font_mono_safe, reference_card, broll_graded, archive_doc, split_collage
+    f_ko = font_mono_safe(24, "한글 포함 테스트")
+    f_en = font_mono_safe(24, "ASCII_ONLY_123")
+    assert f_ko is not None and f_en is not None
+
+    sb = load_style_bible("investigative_docu")
+    canvas = make_backdrop(1920, 1080, 0.0, sb)
+    ref_im = Image.new("RGB", (600, 900), (180, 40, 40))
+    box = draw_reference_card(
+        canvas, ref_im, "WarGames (1983)", ["감독: 존 배덤", "주연: 매슈 브로더릭"],
+        sb, source_label="ARCHIVE · MGM / 1983", highlight_quote="\"Shall we play a game?\""
+    )
+    assert box[3] < 865  # leaves y>=900 clear for subtitles
+    draw_archive_doc(canvas, "MEMO", "Line 1\nLine 2", stamp="CLASSIFIED", stamp_alpha=0.9)
+    draw_split_collage(canvas, ["A", "B", "C"], 1.0, sb, title="Split")
+    graded = draw_broll_graded(np.full((720, 1280, 3), 128, dtype=np.uint8), grade="red_alert")
+    assert graded.size == (1920, 1080)
+
+
+def test_captions_orphan_scrim_and_ambient_bed(tmp_path: Path):
+    # Orphan guard avoids leaving tiny <=3 char word alone on line 2
+    lines = wrap_text("오늘 아침 여러분은 AI에게 뭘 시켰나요?", max_chars=22, orphan_guard=True)
+    assert len(lines) == 2
+    assert len(lines[1].strip("?!.")) > 3
+
+    pages = [
+        {"start": 0.0, "end": 2.0, "lines": ["이것은 테스트입니다."]},
+        {"start": 2.1, "end": 4.0, "lines": ['"미안하지만, 안 됩니다."']},
+    ]
+    ass_out = tmp_path / "scrim.ass"
+    export_ass(pages, ass_out, scrim=True, quote_style=True, accent_words=["테스트"], danger_words=["안 됩니다"])
+    txt = ass_out.read_text(encoding="utf-8")
+    assert "BorderStyle" in txt and ",3,13," in txt
+    assert "Style: Quote,NanumMyeongjo" in txt
+    assert r"{\c&H6AFF39&}" in txt and r"{\c&H5C5CFF&}" in txt
+
+    amb_wav = tmp_path / "amb.wav"
+    build_ambient_bed(4.0, amb_wav, silence_windows=[(1.5, 2.5)])
+    with wave.open(str(amb_wav), "rb") as wf:
+        assert wf.getnchannels() == 2 and wf.getframerate() == 48000
+        pcm = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).reshape(-1, 2)
+    # Center of silence window (1.8s..2.2s) must be ~0
+    mid_slice = pcm[int(1.8 * 48000):int(2.2 * 48000)]
+    assert np.max(np.abs(mid_slice)) == 0
+
+
+def test_overflow_proof_textbox_and_dynamic_motion_fx():
+    sb = load_style_bible("investigative_docu")
+    canvas = make_backdrop(1920, 1080, 1.0, sb)
+    draw = ImageDraw.Draw(canvas, "RGBA")
+
+    # Long Korean string must fit strictly inside a narrow box (0px overflow)
+    box = (100, 100, 420, 260)
+    from motion_kit.primitives import load_font
+    sz, rendered = draw_text_in_box(
+        draw, box,
+        "1983년 영화 속에서는 방 안의 10대가 세계 멸망을 막았고 2017년 현실에서는 22세가 세계를 구했다",
+        lambda s: load_font(s, True),
+        fill=(255, 255, 255), max_size=40, min_size=14, pad_x=16, pad_y=12,
+    )
+    assert rendered[0] >= box[0] and rendered[2] <= box[2] + 2
+    assert rendered[1] >= box[1] and rendered[3] <= box[3] + 2
+    assert sz <= 40
+
+    # Stamp Slam + micro shake + highlighter sweep + 4 infographics + split panel + transition
+    dx, dy = draw_stamp_slam(canvas, (960, 540), "LEAKED", t_local=0.28, trigger_t=0.10)
+    assert isinstance(dx, int) and isinstance(dy, int)
+    draw_highlighter_sweep(canvas, (300, 300, 900, 350), t_local=0.6)
+    draw_infographic_bar_chart(canvas, [("NHS UK", 33, "%"), ("Deutsche Bahn", 18, "%")], t_local=0.8, style=sb, title="피해 현황")
+    draw_infographic_donut_gauge(canvas, 84.0, "협박 선택률", t_local=0.9, style=sb, sub_label="CLAUDE OPUS 4")
+    draw_infographic_network_spread(canvas, t_local=1.5, dur=4.0, style=sb, title="35초 자가전파")
+    draw_infographic_timeline_bar(canvas, [("03.14", "패치", 0.0), ("04.14", "유출", 0.5), ("05.12", "대란", 1.0)], t_local=2.0, dur=4.0, style=sb, gap_badge="59 DAYS")
+    split_im = draw_broll_split_panel(np.full((720, 1280, 3), 80, dtype=np.uint8), "핵심 요약", ["항목 1", "항목 2"], t_local=1.2, style=sb, stamp="ALERT")
+    assert split_im.size == (1920, 1080)
+    tr_im = apply_cut_transition(split_im, f_local=2, kind="punch")
+    assert tr_im.size == (1920, 1080)
+
+    assert sanitize_caption_text("`iuqerfsodp.com` **테스트**") == "iuqerfsodp.com 테스트"
+
+
+def test_taxonomy_csv_and_content_adaptive_technique_selector():
+    entries = load_taxonomy()
+    assert len(entries) == 60
+    ids = [e.id for e in entries]
+    assert len(set(ids)) == 60
+    assert sum(1 for e in entries if e.domain == "motion_graphics") == 36
+    assert sum(1 for e in entries if e.domain == "infographic") == 24
+
+    # All sfx_technique values must exist in motion_sfx_grammar.yaml
+    from motion_kit import load_sfx_grammar
+    valid_sfx = set(load_sfx_grammar()["techniques"].keys())
+    for e in entries:
+        assert e.sfx_technique in valid_sfx, f"{e.id} invalid sfx_technique={e.sfx_technique}"
+
+    sample_beats = [
+        {"id": "B01", "intent": "hook", "beat_type": "hit"},
+        {"id": "B02", "intent": "document_proof", "beat_type": "proof"},
+        {"id": "B03", "intent": "number_stat", "beat_type": "hit"},
+        {"id": "B04", "intent": "timeline", "beat_type": "expand"},
+        {"id": "B05", "intent": "causal_spread", "beat_type": "expand"},
+        {"id": "B06", "intent": "film_ref", "beat_type": "proof"},
+        {"id": "B07", "intent": "comparison", "beat_type": "hit"},
+        {"id": "B08", "intent": "reveal", "beat_type": "breath"},
+        {"id": "B09", "intent": "everyday_link", "beat_type": "proof"},
+        {"id": "B10", "intent": "closing", "beat_type": "breath"},
+    ]
+    docu = select_techniques_for_beats(sample_beats, genre="investigative_docu", fmt="longform", implemented_only=True)
+    essay = select_techniques_for_beats(sample_beats, genre="cultural_essay", fmt="longform")
+    shorts = select_techniques_for_beats(sample_beats, genre="shorts_viral", fmt="shorts")
+
+    # Anti-monotony: zero consecutive identical infographic or motion
+    assert docu["metrics"]["max_consecutive_ig"] == 1
+    assert docu["metrics"]["max_consecutive_mg"] == 1
+    assert docu["metrics"]["unique_infographics"] >= 5
+    assert docu["metrics"]["stamp_enabled_beats"] >= 3
+    # Cultural essay keeps stamp_baseline=False
+    assert essay["metrics"]["stamp_enabled_beats"] == 0
+    # Shorts has transitions on all beats
+    assert all(b["transition"] is not None for b in shorts["plan"])
+    # Genre differentiation: docu and essay produce different motion plans
+    assert [b["motion"]["id"] for b in docu["plan"]] != [b["motion"]["id"] for b in essay["plan"]]
+
+    bp = recommend_genre_blueprint("finance_biz")
+    assert len(bp["top_infographics"]) == 8 and len(bp["top_motions"]) == 10

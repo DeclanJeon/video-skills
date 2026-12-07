@@ -5,7 +5,7 @@
  - 층 우선순위(작을수록 강함): 플랫폼 2 · 매체 3 · 길이 4 · 문화권/연대 5 · 서브장르/컨셉 6 · 장르 7 · 형식 8
  - 같은 key가 서로 다른 층에서 오면 낮은 번호(강한 층)가 이긴다. 같은 층이면 장르 혼합으로 보고 둘 다 남긴다.
  - 같은 층에서 must/never가 서로 다른 `value`를 요구하면 **충돌**로 보고하고 감독 판정(RUL)에 올린다.
-usage: gdk_query.py (--gpr FILE | --request "문장") [--dept D | --all-depts] [--budget 1200] [--no-seed]
+usage: gdk_query.py (--gpr FILE | --request "문장") [--dept D | --all-depts] [--budget 1200] [--no-seed legacy seedpack만 제외]
 """
 from __future__ import annotations
 import argparse, json, sys
@@ -14,8 +14,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import gdk_build as gb  # noqa: E402
 
-LAYER = {"platform": 2, "aspect": 2, "medium_family": 3, "production_method": 3, "anim_style": 3, "length_class": 4, "episode_structure": 4,
-         "culture_style": 5, "style_era": 5, "era": 5, "romance_concept": 6, "subgenre": 6, "story_nature": 6, "target_orientation": 6, "world": 6,
+LAYER = {"platform": 2, "aspect": 2, "medium_family": 3, "production_method": 3, "anim_style": 3, "visual_aesthetic": 3,
+         "length_class": 4, "episode_structure": 4,
+         "culture_style": 5, "style_era": 5, "era": 5, "device": 5, "reference_pattern": 5,
+         "romance_concept": 6, "subgenre": 6, "content_kind": 6, "story_nature": 6, "target_orientation": 6, "world": 6,
          "genre": 7, "format": 8}
 FACET_AXES = tuple(LAYER)
 GAP_AXES = ("platform", "length_class", "medium_family", "style_era", "culture_style", "romance_concept", "subgenre", "genre", "target_orientation")
@@ -43,6 +45,11 @@ def facets_of(gpr: dict) -> list[tuple[str, str]]:
 
 
 def applies(d: dict, gpr: dict) -> bool:
+    for axis, banned in (d.get("except_when") or {}).items():  # 드라마 전용 지시를 광고(format cf) 등에서 제외한다(DES-40)
+        slot = gpr["axes"].get(axis, {})
+        have = slot.get("values") or ([slot["value"]] if "value" in slot else [])
+        if set(have) & set(banned if isinstance(banned, list) else [banned]):
+            return False
     for axis, allowed in (d.get("applies_when") or {}).items():
         slot = gpr["axes"].get(axis, {})
         have = slot.get("values") or ([slot["value"]] if "value" in slot else [])
@@ -73,7 +80,7 @@ def query(gpr: dict, dept: str, cards: list[dict] | None = None, budget: int = 1
                 continue
             if phase and d["phase"] not in (phase, "any"):
                 continue
-            cand.append({**d, "layer": LAYER[f[0]], "facet": f"{f[0]}:{f[1]}", "card": c["card_id"], "_seed": is_seed})
+            cand.append({**d, "layer": LAYER[f[0]], "facet": f"{f[0]}:{f[1]}", "card": c["card_id"], "_seed": is_seed, "_card_status": c.get("status")})
     # key별 해소
     by_key: dict[str, list[dict]] = {}
     for d in cand:
@@ -114,6 +121,7 @@ def query(gpr: dict, dept: str, cards: list[dict] | None = None, budget: int = 1
         uniq.setdefault(d["id"], d)
     selected = list(uniq.values())
     seed_used = any(d["_seed"] for d in selected)
+    seed_cards = sorted({d["card"] for d in selected if d.get("_card_status") == "seed"})
     # 예산 패킹: must/never 먼저, 나머지는 (층, 강도, 근거) 순 + 영역 상한
     hard = [d for d in selected if d["strength"] in ("must", "never")]
     rest = sorted([d for d in selected if d["strength"] not in ("must", "never")],
@@ -134,11 +142,13 @@ def query(gpr: dict, dept: str, cards: list[dict] | None = None, budget: int = 1
         for k in ("variation_hint", "fallback", "value", "basis", "terms", "reviewed_by"):
             if k in d: o[k] = d[k]
         if d["_seed"]: o["seed"] = True
+        if d.get("_card_status"): o["card_status"] = d["_card_status"]
+        if d["facet"].startswith("reference_pattern:"): o["reference_pattern"] = True
         return o
     order = sorted(packed, key=lambda d: (gb.STRENGTH[d["strength"]], d["layer"], d["key"], d["id"]))
     return {"dir_id": f"DIR-{dept}", "dept": dept, "route": gpr.get("route"), "kb_version": gb.kb_version(cards),
             "selected": [out(d) for d in order], "suppressed": suppressed, "conflicts": conflicts, "truncated": truncated,
-            "coverage_gaps": gaps, "seed_used": seed_used, "token_estimate": used, "budget": eff_budget, "must_overflow": overflow}
+            "coverage_gaps": gaps, "seed_used": seed_used, "seed_card_used": bool(seed_cards), "seed_cards": seed_cards, "token_estimate": used, "budget": eff_budget, "must_overflow": overflow}
 
 
 def query_all(gpr: dict, **kw) -> dict[str, dict]:
@@ -151,7 +161,7 @@ def main(argv=None) -> int:
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("--gpr"); src.add_argument("--request")
     ap.add_argument("--dept"); ap.add_argument("--all-depts", action="store_true")
-    ap.add_argument("--budget", type=int, default=1200); ap.add_argument("--no-seed", action="store_true")
+    ap.add_argument("--budget", type=int, default=1200); ap.add_argument("--no-seed", action="store_true", help="legacy GDC-seedpack 카드만 제외한다(일반 status=seed 카드는 제외하지 않음)")
     a = ap.parse_args(argv)
     if a.request:
         import genre_profile as gp

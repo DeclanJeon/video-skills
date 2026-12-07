@@ -21,6 +21,8 @@ class AudioStream(Projection):
     channels: int = 0
     nb_frames: str = ""
     r_frame_rate: str = ""
+    avg_frame_rate: str = ""
+    duration: str = ""
 
 
 class AudioDocument(Projection):
@@ -97,14 +99,38 @@ def probe_audio(root: Path, pin: Pin) -> AudioFacts:
     return facts
 
 
+def _parse_rate(raw: str) -> float | None:
+    if "/" not in raw:
+        return None
+    try:
+        num, den = (int(x) for x in raw.split("/", 1))
+    except ValueError:
+        return None
+    return (num / den) if num > 0 and den > 0 else None
+
+
 def picture_sample_count(metadata: AudioDocument, rate: int = 48000) -> int | None:
-    """Exact audio samples covering the video stream (frames * rate / fps); None when frames/fps are unknown."""
+    """Exact audio samples covering the video stream.
+
+    Uses exact integer `nb_frames * rate / r_frame_rate` for CFR streams; falls back to
+    `round(video.duration * rate)` for VFR containers (where `avg_frame_rate` diverges from
+    `r_frame_rate`, e.g., Dreamina/CapCut MP4s) or when `nb_frames` is absent.
+    """
     video = next((s for s in metadata.streams if s.codec_type == "video"), None)
-    if video is None or not video.nb_frames.isdigit() or "/" not in video.r_frame_rate:
+    if video is None:
         return None
-    num, den = (int(x) for x in video.r_frame_rate.split("/"))
-    if num <= 0 or den <= 0:
-        return None
+    r_fps = _parse_rate(video.r_frame_rate)
+    avg_fps = _parse_rate(video.avg_frame_rate)
+    is_vfr = r_fps is not None and avg_fps is not None and abs(r_fps - avg_fps) / max(r_fps, avg_fps) > 0.02
+    if is_vfr or not video.nb_frames.isdigit() or r_fps is None:
+        try:
+            dur = float(video.duration)
+        except (TypeError, ValueError):
+            return None
+        if not math.isfinite(dur) or dur <= 0:
+            return None
+        return round(dur * rate)
+    num, den = (int(x) for x in video.r_frame_rate.split("/", 1))
     total = int(video.nb_frames) * rate * den
     if total % num:
         raise ContractError("audio", "picture length is not a whole number of audio samples")
@@ -116,6 +142,21 @@ def picture_audio_args(samples: int | None) -> tuple[str, ...]:
     if samples is None:
         return ()
     return ("-af", f"apad=whole_len={samples},atrim=end_sample={samples}")
+
+
+def native_seam_crossfade_filter(clip_count: int, duration_s: float = 0.05) -> str:
+    """Build an ffmpeg triangular acrossfade chain to remove hard clicks at multi-GEN native seams."""
+    if clip_count < 2:
+        raise ContractError("audio", "native_seam_crossfade_filter requires at least 2 clips")
+    if not (0.01 <= duration_s <= 0.25):
+        raise ContractError("audio", "seam crossfade duration must be within 0.01..0.25 seconds")
+    parts: list[str] = []
+    prev = "[0:a]"
+    for idx in range(1, clip_count):
+        out = "[a]" if idx == clip_count - 1 else f"[a{idx}]"
+        parts.append(f"{prev}[{idx}:a]acrossfade=d={duration_s:g}:c1=tri:c2=tri{out}")
+        prev = out
+    return ";".join(parts)
 
 
 def decode_to_48k_wav(source: Path, dest: Path, *, extra_args: tuple[str, ...] = ()) -> AudioFacts:

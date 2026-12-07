@@ -82,7 +82,7 @@
 
 1. `L8`(본문 내부 ID 금지)과 `L25`(참조 ID를 담은 문장 필수)의 충돌 — **규칙상 해소됨**. `cp2/references.py`가 `label` 없는 참조·ID처럼 보이는 `label`·중복 `label`을 `L25`로 막고, 문장은 `label`로 쓰므로 `prompt_lint.py:436`의 `L8`과 부딪히지 않는다(시험 21건 통과). 이번에 부딪힌 것은 참조가 아니라 **앵커 문장**이었고 그쪽은 `IX17`(R5)로 막았다. 남은 선택은 정책뿐이다: `IX17`을 차단(현재)으로 둘지, 경고로 낮출지.
 2. `RP4`(잠금 자산은 reference)와 첫 프레임 1장만 받는 모델 — **탈출구가 이미 있다**. `refplan_check.py`의 `RP4`는 현재 유효한 `rul_exception`(`RUL-*`)이나 GEN 분할·모델/모드 변경을 허용한다. 남은 선택: 모델 능력(`max_references: 1`)이 확인된 경우 `RUL` 없이 자동 면제할지, 프로젝트마다 명시적 `RUL`을 요구할지(현재).
-3. `GEN-01` 기준선(JSON) 대 단계 게이트의 `GEN*.md` 요구 — **실제 충돌**. `prompt_lint.py:386`은 원장에 고정된 `GEN-01@vN` JSON에서 `fixed_block_hash`를 읽는데, `cp2/stage_gate.py:408`은 `prompt/GEN*.md` 파일을 요구한다. 이름이 같은 두 다른 대상이다. 선택지: ① 게이트가 원장 고정 기준선도 인정 ② 기준선 자산 이름을 `FBL-01`처럼 분리. 어느 쪽이든 문서·시험 동시 수정이 필요해 이번 범위 밖으로 둔다.
+3. `GEN-01` 기준선(JSON) 대 단계 게이트의 `GEN*.md` 요구 — **2026-12-06 해소**. 결정: 기준선 JSON은 생성 계획 증거로 인정하지 않는다. P6 게이트는 사람이 읽는 `GEN*.md` 계획 또는 루트 `batch.json`의 유효한 `packets[].prompt`/`packets[].map` 참조를 생성 계획 증거로 받는다. `GEN-01@vN` 고정블록 기준선은 `prompt_lint`의 독립 입력으로 남긴다. 회귀: `qa/test_stage_gate.py::test_p6_accepts_batch_manifest_as_generation_plan_evidence`, `test_p6_fixed_block_baseline_json_is_not_generation_plan_evidence`.
 4. 컷 단위 생성 후 트림하는 GEN 정의, 클립 안 사건 시점(대사·변신·불씨) 측정 도구 — 미착수(측정 도구 없음).
 5. 종료점이 정해진 프로젝트에서의 승인 범위 확인 자동화, 이미지 화면비 크롭 게이트의 공통 스크립트화, 편집 후 재등록 사전 점검, 손 클로즈업 패널의 연령감 점검 항목 — 미착수.
 

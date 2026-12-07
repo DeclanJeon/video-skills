@@ -1,0 +1,57 @@
+card_id: GDC-visual_aesthetic.shadow_puppetry
+facet:
+  axis: visual_aesthetic
+  value: shadow_puppetry
+version: 1
+status: active
+summary: 그림자극 · 피영희 무대 (ST-09)
+emphasis:
+- lighting-director
+- production-designer
+- storyboard-artist
+directives:
+- id: GDC-visual_aesthetic.shadow_puppetry.D01
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 배면 호박광·따뜻한 촛불색 한지 스크린 위에 선명한 검은 실루엣(또는 반투명 셀로판 포인트)만 배치한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (그림자극 · 피영희 무대 (ST-09))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.shadow_puppetry.D02
+  dept: lighting-director
+  phase: P2
+  key: visual.texture
+  strength: should
+  rule: 정교하게 오려낸 관절 실루엣 인형과 스크린 천·한지의 빛 번짐 질감을 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (그림자극 · 피영희 무대 (ST-09))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.shadow_puppetry.D03
+  dept: video-prompt-engineer
+  phase: P5
+  key: visual.framerate
+  strength: should
+  rule: 2D 측면 무대 고정 앵글에서 인형의 등장·퇴장과 광원 거리 변화(그림자 확대·축소)로 연출한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (그림자극 · 피영희 무대 (ST-09))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.shadow_puppetry.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - 정면 실사 얼굴
+  - 복잡한 실사 배경
+  - 실루엣 겹침 뭉개짐
+  rule: 정면 3D 실사 얼굴, 복잡한 배경 디테일로 인한 실루엣 판독성 저하를 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 화풍 가드 (그림자극 · 피영희 무대 (ST-09))
+  cliche_risk: high

@@ -34,6 +34,9 @@ class Fake:
         if cmd[:3] == ["gflow", "video", "edit"]:
             Path(cmd[cmd.index("--out-file") + 1]).write_bytes(b"v2v")
             return 0, json.dumps({"status": "ok", "succeeded": True}), ""
+        if cmd[:3] == ["gflow", "video", "i2v"]:
+            Path(cmd[cmd.index("--out-file") + 1]).write_bytes(b"i2v")
+            return 0, json.dumps({"status": "ok", "succeeded": True}), ""
         if cmd[:2] == ["gflow", "--version"]:
             return 0, "gflow, version 0.114.0", ""
         if cmd[:2] == ["gflow", "models"]:
@@ -215,6 +218,30 @@ def test_i2v_builder_rejects_end_frame_over_ten_seconds():
     with pytest.raises(ValueError):
         gflow_runner.build_i2v_command(Path("a.png"), "p", model="omni-1.2-flash", aspect="16:9", out_file=Path("o.mp4"),
                                        max_credits=10, end_frame=Path("b.png"), duration_s=12)
+
+
+def test_i2v_fallback_executes_with_the_panel_and_records_pv09(project):
+    fake = Fake()
+    make_bundle(project, fake)
+    r = run(project, "i2v", fake, fallback_reason="v2v camera QA failed")
+    assert r["status"] == "ok", r
+    cmd = [c for c in fake.calls if c[:3] == ["gflow", "video", "i2v"]][0]
+    assert "--ref" not in cmd
+    assert Path(cmd[cmd.index("--initial-frame") + 1]).name == "REF-S01-C03-panel.png"
+    assert Path(cmd[cmd.index("--out-file") + 1]).name == f"v2v_{CUT}.mp4"
+    rec = json.loads((cd(project) / "v2v_result.json").read_text(encoding="utf-8"))
+    assert rec["tool"] == "gflow video i2v"
+    assert rec["fallback_from"] == "previs_v2v" and rec["fallback_reason"] == "v2v camera QA failed"
+    assert rec["camera_lock"] == "not_fixed"
+    prompt = (cd(project) / "i2v_prompt.txt").read_text(encoding="utf-8")
+    assert "camera dollies" in prompt and "Image 1" not in prompt and "gray proxy" not in prompt
+
+
+def test_i2v_fallback_requires_an_explicit_reason(project):
+    fake = Fake()
+    make_bundle(project, fake)
+    r = run(project, "i2v", fake)
+    assert r["status"] == "FAIL" and "fallback-reason" in r["message"]
 
 
 # ---- auto camera metric is not applicable when a subject moves (real run: B REVIEW vs a plate copy auto_pass)

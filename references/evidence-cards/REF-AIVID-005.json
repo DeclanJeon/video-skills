@@ -1,0 +1,15 @@
+{
+  "source": "research/refs/ai-video-refs-2026-11/ai-video-patterns.md",
+  "platform": "youtube-survey",
+  "collected_at": "2026-11",
+  "license": "internal-analysis",
+  "rights": "analysis_only",
+  "confidence": "secondary",
+  "used_by_rules": [],
+  "evidence_id": "REF-AIVID-005",
+  "claim": "한국 썸네일: 인물 클로즈업 1~2명 + 굵은 한글 문구(수치형/갈등형/정체성형), 좌측 정렬",
+  "applies_to": [
+    "thumbnail-design",
+    "publish-package"
+  ]
+}

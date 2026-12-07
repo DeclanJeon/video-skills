@@ -1,0 +1,31 @@
+card_id: GDC-device.serial_cliff
+facet:
+  axis: device
+  value: serial_cliff
+version: 1
+status: active
+summary: 회차형 클리프행어 (DM-15)
+emphasis:
+- story-writer
+- film-editor
+directives:
+- id: GDC-device.serial_cliff.D01
+  dept: story-writer
+  phase: P1
+  key: structure.cliffhanger_end
+  strength: should
+  rule: 정체 공개·위기 폭발·반전 직전 1초에 사건을 절단해 다음 화 클릭/구독을 강제하는 오픈 루프로 마무리한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (회차형 클리프행어 (DM-15))
+  cliche_risk: low
+- id: GDC-device.serial_cliff.D02
+  dept: film-editor
+  phase: P3
+  key: sound.sting
+  strength: should
+  rule: 마지막 프레임 정지(또는 암전)와 동시에 짧은 스팅어 SFX를 쳐 긴장감을 유지한 채 종료한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (회차형 클리프행어 (DM-15))
+  cliche_risk: low

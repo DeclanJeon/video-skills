@@ -1,0 +1,127 @@
+card_id: GDC-reference_pattern.ai_awarded_short_common
+facet:
+  axis: reference_pattern
+  value: ai_awarded_short_common
+version: 1
+status: seed
+summary: Higgsfield 수상 AI 단편 코퍼스에서 반복된 시니마틱 단편 선택지(장르 규칙 아님)
+emphasis:
+- cinematographer
+- film-editor
+- sound-designer
+- performance-director
+- production-designer
+directives:
+- id: GDC-reference_pattern.ai_awarded_short_common.D01
+  dept: film-editor
+  phase: P5
+  key: edit.avg_shot_len
+  strength: may
+  rule: 수상작 코퍼스의 ASL 밴드(p25 2.3773, p50 2.742, p75 3.2175, mean 2.8289, n 20)를 절대
+    목표가 아니라 진단 기준으로 사용한다. 이 범위를 벗어나면 의도된 속도인지 한 줄 근거를 남긴다.
+  confidence: I
+  evidence:
+  - Higgsfield Talent Contest winners 2026 corpus, 20 films, 2,750 shots
+  - REF-HIGGSFIELD-2026-ASL
+  - 'analysis root: /home/declan/brain/03_Resources/01_AI영상제작-레퍼런스/02_data/02_analysis/01_higgsfield-talent-contest-winners-2026'
+  - no non-winning control group; describes winner-corpus recurrence only
+  cliche_risk: mid
+- id: GDC-reference_pattern.ai_awarded_short_common.D02
+  dept: cinematographer
+  phase: P3
+  key: camera.coverage
+  strength: should
+  rule: 감정 확인용 근접 커버리지와 공간·관계를 주는 와이드/인서트를 한 장면 안에서 교차 설계하고, 한 스케일에만 머무는 커버리지를 피한다.
+  confidence: I
+  evidence:
+  - Higgsfield Talent Contest winners 2026 corpus, 20 films, 2,750 shots
+  - REF-HIGGSFIELD-2026-COVERAGE
+  - 'analysis root: /home/declan/brain/03_Resources/01_AI영상제작-레퍼런스/02_data/02_analysis/01_higgsfield-talent-contest-winners-2026'
+  - no non-winning control group; describes winner-corpus recurrence only
+  cliche_risk: mid
+- id: GDC-reference_pattern.ai_awarded_short_common.D03
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: may
+  rule: 정지·미세 움직임을 기본 리듬으로 두고 push-in/pull-out은 압박·이완 비트에 선택적으로 배치한다. 단 이 근거는 2D 이미지모션
+    proxy이므로 실제 카메라 움직임 규칙으로 과도하게 일반화하지 않는다.
+  confidence: I
+  evidence:
+  - Higgsfield Talent Contest winners 2026 corpus, 20 films, 2,750 shots
+  - REF-HIGGSFIELD-2026-IMAGE-MOTION
+  - 'analysis root: /home/declan/brain/03_Resources/01_AI영상제작-레퍼런스/02_data/02_analysis/01_higgsfield-talent-contest-winners-2026'
+  - no non-winning control group; describes winner-corpus recurrence only
+  cliche_risk: low
+- id: GDC-reference_pattern.ai_awarded_short_common.D04
+  dept: performance-director
+  phase: P3
+  key: performance.reaction_hold
+  strength: should
+  rule: 대사나 행동 직후 반응 얼굴을 확인할 수 있는 컷을 남겨 감정 비트가 편집 속도에 묻히지 않게 한다.
+  confidence: I
+  evidence:
+  - Higgsfield Talent Contest winners 2026 corpus, 20 films, 2,750 shots
+  - 'qualitative corpus synthesis: recurring reaction/emotion coverage; no dedicated
+    metric card'
+  - 'analysis root: /home/declan/brain/03_Resources/01_AI영상제작-레퍼런스/02_data/02_analysis/01_higgsfield-talent-contest-winners-2026'
+  - no non-winning control group; describes winner-corpus recurrence only
+  cliche_risk: low
+- id: GDC-reference_pattern.ai_awarded_short_common.D05
+  dept: lighting-director
+  phase: P3
+  key: light.base_key
+  strength: may
+  rule: low-key를 수상작 공식처럼 강제하지 말고, 장면 공간의 동기 광원과 명암 대비를 일관되게 유지한다.
+  confidence: I
+  evidence:
+  - Higgsfield Talent Contest winners 2026 corpus, 20 films, 2,750 shots
+  - 'qualitative corpus synthesis: lighting/color distributions; no dedicated metric
+    card'
+  - 'analysis root: /home/declan/brain/03_Resources/01_AI영상제작-레퍼런스/02_data/02_analysis/01_higgsfield-talent-contest-winners-2026'
+  - no non-winning control group; describes winner-corpus recurrence only
+  cliche_risk: low
+- id: GDC-reference_pattern.ai_awarded_short_common.D06
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 컷마다 무작위한 팔레트 대신 작품 내부에서 반복되는 제한 팔레트를 정하고, 전환 비트에서만 온도·채도 대비를 크게 준다.
+  confidence: I
+  evidence:
+  - Higgsfield Talent Contest winners 2026 corpus, 20 films, 2,750 shots
+  - 'qualitative corpus synthesis: palette recurrence; no dedicated metric card'
+  - 'analysis root: /home/declan/brain/03_Resources/01_AI영상제작-레퍼런스/02_data/02_analysis/01_higgsfield-talent-contest-winners-2026'
+  - no non-winning control group; describes winner-corpus recurrence only
+  cliche_risk: mid
+- id: GDC-reference_pattern.ai_awarded_short_common.D07
+  dept: sound-designer
+  phase: P6
+  key: sound.music_role
+  strength: may
+  rule: 지속적인 음악 bed를 깔더라도 대사·정적·효과음이 남는 여백을 지우지 않는다. 무음/저밀도 구간을 의도된 압력으로 설계한다.
+  confidence: I
+  evidence:
+  - Higgsfield Talent Contest winners 2026 corpus, 20 films, 2,750 shots
+  - REF-HIGGSFIELD-2026-SILENCE
+  - 'analysis root: /home/declan/brain/03_Resources/01_AI영상제작-레퍼런스/02_data/02_analysis/01_higgsfield-talent-contest-winners-2026'
+  - no non-winning control group; describes winner-corpus recurrence only
+  cliche_risk: low
+- id: GDC-reference_pattern.ai_awarded_short_common.D08
+  dept: film-editor
+  phase: P6
+  key: edit.cut_rhythm
+  strength: should
+  rule: 하드컷 중심 진행 안에 짧은 컷 클러스터와 긴 관찰 컷을 대비시켜 리듬 변곡점을 만든다. 연속 짧은 컷은 거짓분할/flash인지 의도된
+    몽타주인지 QA한다.
+  confidence: I
+  evidence:
+  - Higgsfield Talent Contest winners 2026 corpus, 20 films, 2,750 shots
+  - REF-HIGGSFIELD-2026-HARD-CUT
+  - 'analysis root: /home/declan/brain/03_Resources/01_AI영상제작-레퍼런스/02_data/02_analysis/01_higgsfield-talent-contest-winners-2026'
+  - no non-winning control group; describes winner-corpus recurrence only
+  cliche_risk: mid
+notes:
+- 이 카드는 장르 카드가 아니라 reference pattern seed다. 사용자가 수상작/수상작풍/Higgsfield winner/awarded
+  AI short 레퍼런스를 명시할 때만 제안한다.
+- 독립 이중 판독·비수상 대조군 확보 전 active/evidence_backed/reviewed 승격 금지.

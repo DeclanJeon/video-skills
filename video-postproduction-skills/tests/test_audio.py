@@ -159,3 +159,26 @@ def test_extract_native_audio_is_trimmed_or_padded_to_exact_picture_length(tmp_p
                    check=True, capture_output=True, timeout=30)
     facts = require("audio", "extract_native_audio")(video, tmp_path / "dx.wav")
     assert facts.sample_count == seconds * 48000
+
+
+def test_picture_sample_count_handles_vfr_containers_without_truncation():
+    AudioDocument = require("audio", "AudioDocument")
+    AudioStream = require("audio", "AudioStream")
+    picture_sample_count = require("audio", "picture_sample_count")
+    # Simulates CapCut/Dreamina VFR container: r_frame_rate=60/1, avg_frame_rate~=24.04fps, duration=15.016667s
+    doc = AudioDocument(streams=(
+        AudioStream(codec_type="video", nb_frames="361", r_frame_rate="60/1", avg_frame_rate="21660/901", duration="15.016667"),
+        AudioStream(codec_type="audio", sample_rate=44100, channels=2, duration="15.103991"),
+    ))
+    samples = picture_sample_count(doc, 48000)
+    assert samples == round(15.016667 * 48000)
+
+
+def test_native_seam_crossfade_filter_builds_chain_and_validates():
+    build = require("audio", "native_seam_crossfade_filter")
+    assert build(2, 0.05) == "[0:a][1:a]acrossfade=d=0.05:c1=tri:c2=tri[a]"
+    assert build(3, 0.04) == "[0:a][1:a]acrossfade=d=0.04:c1=tri:c2=tri[a1];[a1][2:a]acrossfade=d=0.04:c1=tri:c2=tri[a]"
+    with pytest.raises(require("errors", "ContractError")):
+        build(1, 0.05)
+    with pytest.raises(require("errors", "ContractError")):
+        build(2, 0.5)

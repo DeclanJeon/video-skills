@@ -40,6 +40,21 @@ STAGES = (
 )
 EXIT_STRICT = 3
 
+MEDIUM_CONTRACT_ROUTES = {
+    "R-MOTION-COMIC": "video-preproduction-skills/docs/design/25-motion-comic-contract.md",
+    "R-ANIM-2D": "video-preproduction-skills/docs/design/26-anim-2d-contract.md",
+    "R-ANIM-3D": "video-preproduction-skills/docs/design/27-anim-3d-contract.md",
+}
+
+
+def _with_medium_contract(spec: dict[str, Any], route: str | None) -> dict[str, Any]:
+    """DES-25~27 are draft contracts: never hide the medium gap from a bridge plan."""
+    doc = MEDIUM_CONTRACT_ROUTES.get(route or "")
+    if doc and doc not in spec["mandatory_read_skills"]:
+        spec["mandatory_read_skills"] = [*spec["mandatory_read_skills"], doc]
+    return spec
+
+
 DRAMA_KEYWORDS = (
     "drama", "thriller", "romance", "mystery", "horror", "story", "episode",
     "드라마", "로판", "스릴러", "공포", "사연", "단편영화",
@@ -97,16 +112,36 @@ def _audit_audio_path(project: Path, header: dict[str, Any] | None, rows: list[d
                 custom_audio_clone = bool(val["custom_audio_clone"])
 
     speaker_cuts: Counter[str] = Counter()
+    speaker_gens: dict[str, set[str]] = {}
+    all_dialogue_gens: set[str] = set()
     for row in rows:
         dialogue = (row.get("dialogue") or "").strip()
         if not dialogue or dialogue.startswith("none"):
             continue
+        gen_id = (row.get("gen") or "").strip().split("@", 1)[0]
+        if gen_id:
+            all_dialogue_gens.add(gen_id)
         speakers = set(_parse_speaker_tokens(row.get("speakers_onscreen") or ""))
         speakers.update(_parse_speaker_tokens(row.get("speakers_offscreen") or ""))
         for spk in speakers:
             speaker_cuts[spk] += 1
+            if gen_id:
+                speaker_gens.setdefault(spk, set()).add(gen_id)
 
-    recurring_speakers = sorted(spk for spk, count in speaker_cuts.items() if count >= 2)
+    single_gen_multishot = len(all_dialogue_gens) == 1
+    if not all_dialogue_gens and (header or {}).get("multishot_single_gen") is True:
+        runtime = (header or {}).get("runtime_s")
+        max_dur = ((model_facts or {}).get("facts") or {}).get("max_duration_s", {}).get("value") if isinstance(model_facts, dict) else None
+        if isinstance(runtime, (int, float)) and isinstance(max_dur, (int, float)) and runtime <= max_dur:
+            single_gen_multishot = True
+
+    if single_gen_multishot:
+        recurring_speakers = []
+    elif speaker_gens:
+        recurring_speakers = sorted(spk for spk, gens in speaker_gens.items() if len(gens) >= 2)
+    else:
+        recurring_speakers = sorted(spk for spk, count in speaker_cuts.items() if count >= 2)
+
     warnings: list[str] = []
     if audio_path == "native" and recurring_speakers and custom_audio_clone is False:
         warnings.append(
@@ -124,6 +159,7 @@ def _audit_audio_path(project: Path, header: dict[str, Any] | None, rows: list[d
     return {
         "audio_path": audio_path,
         "custom_audio_clone": custom_audio_clone,
+        "single_gen_multishot": single_gen_multishot,
         "recurring_speakers": recurring_speakers,
         "warnings": warnings,
     }
@@ -165,6 +201,11 @@ def _detect_is_pov_mastery(genre_arg: str | None, project: Path | None, header: 
         if any(kw in hblob for kw in POV_MASTERY_KEYWORDS):
             return True
     return False
+
+
+def _detect_is_ad(project: Path | None) -> bool:
+    """DES-40: the project's GPR declares format `cf`."""
+    return project is not None and stage_gate._is_ad(project)
 
 
 HIST_STORYBOOK_KEYWORDS = (
@@ -275,6 +316,7 @@ def _stage_spec(
     is_drama: bool,
     is_pov_mastery: bool = False,
     is_hist_storybook: bool = False,
+    is_ad: bool = False,
 ) -> dict[str, Any]:
     pre = "video-preproduction-skills"
     pro = "video-production-skills"
@@ -287,10 +329,14 @@ def _stage_spec(
         drama_lint_cmd = [f"python3 {pre}/scripts/drama_rhythm_lint.py --board {project_str}/04_board/index.csv --profile pov_mastery --json"]
     elif is_hist_storybook:
         drama_lint_cmd = [f"python3 {pre}/scripts/drama_rhythm_lint.py --board {project_str}/04_board/index.csv --profile historical_storybook --json"]
+    elif is_ad:  # DES-40: 광고는 드라마 리듬 규칙을 적용하지 않는다
+        drama_lint_cmd = [f"python3 {pre}/scripts/ad_lint.py --board {project_str}/04_board/index.csv --blueprint {project_str}/01_story/ad_blueprint.json --script {project_str}/01_story/SCR.md --json"]
     elif is_drama:
         drama_lint_cmd = [f"python3 {pre}/scripts/drama_rhythm_lint.py --board {project_str}/04_board/index.csv --json"]
     else:
         drama_lint_cmd = []
+    ad_skills = [f"{pre}/docs/design/40-ad-blueprint-contract.md", f"{pre}/story-writer/references/ad-blueprint-procedure.md"] if is_ad else []
+    ad_p1_cmd = [f"python3 {pre}/scripts/ad_blueprint_check.py --blueprint {project_str}/01_story/ad_blueprint.json --json"] if is_ad else []
 
     specs: dict[str, dict[str, Any]] = {
         "S0": {
@@ -304,13 +350,16 @@ def _stage_spec(
             "mandatory_commands": [
                 "python3 scripts/preflight.py --mode core --json",
                 "python3 video-preproduction-skills/scripts/genre_profile.py \"<REQUEST>\" --json",
+                "python3 scripts/project_home.py classify --request \"<REQUEST>\" --json",
             ],
             "exit_gates": [
                 "preflight core passes (python3, ffmpeg, ffprobe, Pillow)",
                 "S0 route and genre_profile determined",
+                "project_home decided (bucket fixed; new_bucket registered via add-bucket before create)",
             ],
             "forbidden_shortcuts": [
                 "Skipping genre_profile.py or preflight.py",
+                "Creating a project directory directly under Media_Studio (DES-42)",
                 "Treating planning text as production completion",
             ],
         },
@@ -341,11 +390,14 @@ def _stage_spec(
                 f"{pre}/story-writer/SKILL.md",
                 *pov_skills,
                 *hist_skills,
+                *ad_skills,
             ],
             "mandatory_commands": [
                 f"python3 {pre}/scripts/index_lint.py --project {project_str} --stage script",
+                *ad_p1_cmd,
             ],
-            "exit_gates": ["SYN (logline), PLT (every Bnn assigned to an Snn scene), SCR (Dnnn dialogue IDs) pass index_lint --stage script"],
+            "exit_gates": ["SYN (logline), PLT (every Bnn assigned to an Snn scene), SCR (Dnnn dialogue IDs) pass index_lint --stage script"]
+            + (["ad_blueprint.json passes ad_blueprint_check (DES-40, 0 errors)"] if is_ad else []),
             "forbidden_shortcuts": ["Skipping QA1 audience reaction review"],
         },
         "QA1": {
@@ -437,13 +489,15 @@ def _stage_spec(
                 *drama_skills,
                 *pov_skills,
                 *hist_skills,
+                *ad_skills,
             ],
             "mandatory_commands": [
                 f"python3 {pre}/scripts/index_lint.py --project {project_str} --stage board",
                 f"python3 {pre}/scripts/timeline_check.py --index {project_str}/04_board/index.csv --runtime <RUNTIME_S> --json",
+                f"python3 scripts/model_facts.py quanta --project {project_str}",
                 *drama_lint_cmd,
             ],
-            "exit_gates": ["index_lint --stage board passes (IX08-IX14)", "timeline_check passes (0 gaps/overlaps)", "drama_rhythm_lint passes (if drama)"],
+            "exit_gates": ["index_lint --stage board passes (IX08-IX14)", "timeline_check passes (0 gaps/overlaps)", "drama_rhythm_lint passes (if drama)", "model_facts quanta: cut durations expressible in the model's verified duration_quanta (skipped when unverified)"],
             "forbidden_shortcuts": ["Skipping board index_lint or drama_rhythm_lint"],
         },
         "QA2": {
@@ -746,14 +800,19 @@ def build_bridge_payload(
     is_drama = _detect_is_drama(genre, project, header, rows)
     is_pov_mastery = _detect_is_pov_mastery(genre, project, header)
     is_hist_storybook = _detect_is_hist_storybook(genre, project, header)
+    is_ad = _detect_is_ad(project)
+    if is_ad:
+        is_drama = False  # DES-40: 광고 경로에서는 드라마 린트·계약을 붙이지 않는다
     project_str = shlex.quote(str(project)) if project is not None else "<PROJECT_ROOT>"
-    spec = dict(_stage_spec(
+    route = inspection["gate"]["route"] if inspection else None
+    spec = _with_medium_contract(dict(_stage_spec(
         resolved_stage,
         project_str,
         is_drama,
         is_pov_mastery=is_pov_mastery,
         is_hist_storybook=is_hist_storybook,
-    ))
+        is_ad=is_ad,
+    )), route)
 
     if goal == "pre" and resolved_stage == "QA4":
         spec["next_stage"] = "DONE"
@@ -836,6 +895,8 @@ def build_bridge_payload(
         "is_drama": is_drama,
         "is_pov_mastery": is_pov_mastery,
         "is_hist_storybook": is_hist_storybook,
+        "route": route,
+        "medium_gap": route in MEDIUM_CONTRACT_ROUTES,
         "production_tier": inspection["production_tier"] if inspection else "unknown",
         "recommended_bridge_stage": recommended_bridge_stage,
         "project": str(project) if project is not None else None,
@@ -866,6 +927,9 @@ def build_plan(*, project: Path, goal: str, endpoint: str, genre: str | None) ->
     is_drama = _detect_is_drama(genre, project, header, rows)
     pov = _detect_is_pov_mastery(genre, project, header)
     hist = _detect_is_hist_storybook(genre, project, header)
+    is_ad = _detect_is_ad(project)
+    if is_ad:
+        is_drama = False
     project_str = shlex.quote(str(project))
     steps: list[dict[str, Any]] = []
     stops: list[dict[str, str]] = []
@@ -876,7 +940,7 @@ def build_plan(*, project: Path, goal: str, endpoint: str, genre: str | None) ->
             e = gate["stages"][st]
             if not e["required"]:
                 continue
-            spec = _stage_spec(st, project_str, is_drama, is_pov_mastery=pov, is_hist_storybook=hist)
+            spec = _with_medium_contract(dict(_stage_spec(st, project_str, is_drama, is_pov_mastery=pov, is_hist_storybook=hist, is_ad=is_ad)), gate["route"])
             unregistered = [Path(f).stem for f in e["found"] if f"unregistered: {Path(f).stem}" in e["problems"]]
             step = {
                 "stage": st,

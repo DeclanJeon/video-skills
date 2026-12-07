@@ -1,0 +1,31 @@
+card_id: GDC-device.before_after
+facet:
+  axis: device
+  value: before_after
+version: 1
+status: active
+summary: 비포 · 애프터 대비 (DM-10)
+emphasis:
+- story-writer
+- film-editor
+directives:
+- id: GDC-device.before_after.D01
+  dept: story-writer
+  phase: P1
+  key: hook.first_second
+  strength: should
+  rule: 0~2초 안에 극단적인 비포(오염·실패·초라함) 상태를 강렬히 각인시켜 완료 욕구(자이가르닉 효과)를 걸어둔다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (비포 · 애프터 대비 (DM-10))
+  cliche_risk: low
+- id: GDC-device.before_after.D02
+  dept: film-editor
+  phase: P3
+  key: edit.cut_rhythm
+  strength: should
+  rule: 과정은 빠른 0.8~1.5s 컷으로 압축하고, 최종 애프터 결과는 동일 구도 대조와 3~4초 감상 홀드로 보상을 극대화한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (비포 · 애프터 대비 (DM-10))
+  cliche_risk: low

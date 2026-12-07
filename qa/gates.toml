@@ -15,6 +15,21 @@ cwd = "video-production-skills"
 cmd = ["python3", "-m", "pytest", "-q", "--no-header", "-p", "no:cacheprovider"]
 covers = ["video-production-skills/tests"]
 
+
+[[gate]]
+name = "basedpyright-prod"
+tier = "quick"
+cwd = "video-production-skills"
+cmd = ["basedpyright", "production"]
+covers = []
+
+[[gate]]
+name = "basedpyright-post"
+tier = "quick"
+cwd = "video-postproduction-skills"
+cmd = ["basedpyright", "postproduction"]
+covers = []
+
 [[gate]]
 name = "root-pytest"
 tier = "quick"
@@ -90,6 +105,20 @@ name = "render-evidence"
 tier = "quick"
 cwd = "video-postproduction-skills/caption-direction/assets"
 cmd = ["python3", "record_render_evidence.py", "--check"]
+covers = []
+
+[[gate]]
+name = "catalog-sync"
+tier = "quick"
+cwd = "."
+cmd = ["python3", "scripts/catalog_sync.py", "--check"]
+covers = []
+
+[[gate]]
+name = "gdk-build"
+tier = "quick"
+cwd = "."
+cmd = ["python3", "video-preproduction-skills/scripts/gdk_build.py", "--check"]
 covers = []
 
 [[gate]]

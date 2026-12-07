@@ -1,0 +1,33 @@
+{
+  "evidence_id": "REF-HIGGSFIELD-2026-IMAGE-MOTION",
+  "source": "corpus:higgsfield_talent_contest_winners_2026",
+  "platform": "higgsfield",
+  "collected_at": "2026-12-07",
+  "license": "analysis-only-internal",
+  "rights": "analysis_only",
+  "confidence": "secondary",
+  "claim": "수상작 코퍼스에서 정지·미세 움직임과 선택적 push/pull proxy가 반복된다",
+  "applies_to": [
+    "genre-cards",
+    "cinematographer",
+    "concept-benchmark"
+  ],
+  "used_by_rules": [
+    "GDC-reference_pattern.ai_awarded_short_common.D03"
+  ],
+  "measurement": {
+    "n": 20,
+    "p25": 0.129,
+    "p50": 0.1724,
+    "p75": 0.2224,
+    "mean": 0.212
+  },
+  "scope": "20 Higgsfield Talent Contest winners; no control group",
+  "limitations": [
+    "수상 원인이 아니라 수상작 코퍼스 재현 경향",
+    "vision labels single-pass",
+    "image/transition/sound values are signal proxies",
+    "저작권 원본과 프레임은 저장소 밖 분석 루트에만 있음"
+  ],
+  "key": "camera.movement"
+}

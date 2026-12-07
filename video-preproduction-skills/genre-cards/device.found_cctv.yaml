@@ -1,0 +1,43 @@
+card_id: GDC-device.found_cctv
+facet:
+  axis: device
+  value: found_cctv
+version: 1
+status: active
+summary: CCTV · 블랙박스 · 바디캠 프레이밍 (DM-06)
+emphasis:
+- cinematographer
+- sound-designer
+- caption-direction
+directives:
+- id: GDC-device.found_cctv.D01
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 고정 광각 CCTV 앵글 또는 거친 바디캠·블랙박스 흔들림을 유지하고 인위적인 영화적 크레인·돌리 무빙을 배제한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (CCTV · 블랙박스 · 바디캠 프레이밍 (DM-06))
+  cliche_risk: low
+- id: GDC-device.found_cctv.D02
+  dept: caption-direction
+  phase: P7
+  key: caption.post_composite
+  strength: must
+  rule: REC 점멸·날짜·시각 타임스탬프·카메라 번호 HUD는 AI 생성에 맡기지 말고 포스트에서 정본 텍스트로 합성한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (CCTV · 블랙박스 · 바디캠 프레이밍 (DM-06))
+  cliche_risk: low
+  basis: production_necessity
+- id: GDC-device.found_cctv.D03
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: BGM을 배제하고 기기 마이크 특유의 압축 노이즈·바람 마찰·현장 수음으로 실제 유출 기록 착시를 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (CCTV · 블랙박스 · 바디캠 프레이밍 (DM-06))
+  cliche_risk: low

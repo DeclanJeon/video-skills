@@ -1,0 +1,31 @@
+card_id: GDC-device.one_take
+facet:
+  axis: device
+  value: one_take
+version: 1
+status: active
+summary: 원테이크 롱테이크 (DM-08)
+emphasis:
+- cinematographer
+- film-editor
+directives:
+- id: GDC-device.one_take.D01
+  dept: cinematographer
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 하드컷 없이 카메라 동선만으로 공간·피사체·시간 흐름을 통과하도록 시작-중간-끝 블로킹을 치밀하게 설계한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (원테이크 롱테이크 (DM-08))
+  cliche_risk: low
+- id: GDC-device.one_take.D02
+  dept: film-editor
+  phase: P3
+  key: edit.cut_rhythm
+  strength: should
+  rule: 불가피한 클립 분할 시 어두운 전경 통과·휘핑 팬 등 비가시적 스티치 포인트에만 숨겨 원테이크 착시를 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (원테이크 롱테이크 (DM-08))
+  cliche_risk: low

@@ -327,3 +327,76 @@ def test_historical_storybook_overlay():
     g2 = gp.build("수묵담채 이순신 위인전 유튜브 롱폼")
     assert "O-HIST-STORYBOOK" in g2["overlays"]
     assert "east_asian_ink_wash" in g2["axes"]["visual_aesthetic"]["values"]
+
+
+# ───── caption-only 라우팅 회귀 (DES-34, 2026-12-06 QA) ─────
+
+@pytest.mark.parametrize("req", [
+    "이 영상에 자막 넣어줘",
+    "이 영상에 자막만 입혀줘",
+    "완성된 영상에 자막 넣어줘",
+    "clip.mp4에 자막 입혀줘",
+])
+def test_finished_video_caption_routes_to_caption_only(req):
+    g = gp.build(req)
+    assert g["route"] == "R-CAPTION-ONLY", g["notes"]
+    assert g["question"] is None, "완성 영상 참조가 있으면 묻지 않는다"
+
+
+def test_bare_caption_request_routes_to_caption_only_with_question():
+    g = gp.build("자막 넣어줘")
+    assert g["route"] == "R-CAPTION-ONLY", g["notes"]
+    assert g["question"] and g["question"]["axis"] == "caption_scope", "파일·완성 영상 참조가 없으면 한 번 묻는다"
+
+
+@pytest.mark.parametrize("req", [
+    "드라마 쇼츠 만들어줘 자막도 넣어줘",
+    "자막 없이 드라마 만들어줘",
+    "자막은 빼고 쇼츠 만들어줘",
+    "완성된 영상에 자막 넣고 쇼츠로 재편집해줘",
+    "이 영상에서 자막만 빼줘",
+    "자막만 빼고 쇼츠 만들어줘",
+])
+def test_production_or_edit_with_caption_is_not_caption_only(req):
+    assert gp.build(req)["route"] != "R-CAPTION-ONLY", req
+
+
+def test_caption_creation_for_existing_video_is_caption_only():
+    g = gp.build("이 영상 자막 만들어줘")
+    assert g["route"] == "R-CAPTION-ONLY", g["notes"]
+
+
+def test_comic_image_with_animation_intent_routes_to_anim_not_motion_comic():
+    g3 = gp.build("4컷 만화 이미지로 3D 애니메이션 쇼츠 영상 만들어줘")
+    assert g3["route"] == "R-ANIM-3D"
+    assert g3["question"] is None
+
+    g2 = gp.build("4컷 만화 이미지로 애니메이션 쇼츠 영상 만들어줘")
+    assert g2["route"] == "R-ANIM-2D"
+    assert g2["question"] is None
+
+
+def test_comic_image_without_explicit_method_asks_one_question():
+    g = gp.build("4컷 만화 이미지로 쇼츠 영상 만들어줘")
+    assert g["question"] is not None
+    assert g["question"]["axis"] == "medium_family"
+    assert g["question"]["recommended"] == "anim_2d"
+
+
+@pytest.mark.parametrize("req", [
+    "별주부전 동화 쇼츠 만들어줘",
+    "그리스 신화 이야기 60초 쇼츠 만들어줘",
+    "그림동화 쇼츠 만들어줘",
+])
+def test_storybook_or_myth_without_style_asks_storybook_style(req):
+    g = gp.build(req)
+    assert "fairy_tale" in g["axes"].get("subgenre", {}).get("values", [])
+    assert g["question"] is not None
+    assert g["question"]["axis"] == "storybook_style"
+    assert g["question"]["recommended"] == "historical_storybook"
+
+
+def test_storybook_with_explicit_ink_wash_and_era_does_not_ask():
+    g = gp.build("조선 시대 별주부전 이야기를 동양 수묵담채 그림동화로 60초 세로 쇼츠, 세로 네이티브 9:16")
+    assert "O-HIST-STORYBOOK" in g["overlays"]
+    assert g["question"] is None

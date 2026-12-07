@@ -1,0 +1,31 @@
+card_id: GDC-device.parallax_25d
+facet:
+  axis: device
+  value: parallax_25d
+version: 1
+status: active
+summary: 2.5D 아카이브 패럴랙스 (DM-17)
+emphasis:
+- storyboard-artist
+- vfx-supervisor
+directives:
+- id: GDC-device.parallax_25d.D01
+  dept: storyboard-artist
+  phase: P3
+  key: camera.movement
+  strength: should
+  rule: 정지 사진·일러스트를 전경·중경·배경 최소 3레이어로 분리해 3D 카메라 깊이 이동으로 입체감을 부여한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (2.5D 아카이브 패럴랙스 (DM-17))
+  cliche_risk: low
+- id: GDC-device.parallax_25d.D02
+  dept: vfx-supervisor
+  phase: P4
+  key: vfx.fx_use
+  strength: should
+  rule: 레이어 분리 경계면의 배경 인페인팅을 정리해 패럴랙스 이동 중 가장자리 찢어짐·유령 잔상을 차단한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (2.5D 아카이브 패럴랙스 (DM-17))
+  cliche_risk: low

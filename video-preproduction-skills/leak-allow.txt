@@ -1,0 +1,7 @@
+# 누출 검사 오탐 허용목록. 형식: <repo-relative-path>\t<term>
+# '1950'은 레퍼런스 고유어이지만 이 파일들에서는 영화 시대·장비 시대상(1950년대 파나비전/테크니컬러)을
+# 가리키는 업계 공통어로만 쓰인다. 레퍼런스 내용·인물·사건과 무관함을 확인하고 허용한다.
+genre-cards/visual_aesthetic.panavision_1950s.yaml	1950
+concept-benchmark/references/genre-aliases.yaml	1950
+concept-benchmark/references/concept-taxonomy.ext.yaml	1950
+genre-cards/subgenre.retro_50s_panavision.yaml	1950

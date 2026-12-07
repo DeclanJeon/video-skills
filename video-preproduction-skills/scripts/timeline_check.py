@@ -30,7 +30,7 @@ def check_timeline(rows: list[dict], runtime: str, speech: list[dict] | None = N
 
     def add(code: str, target: str, message: str) -> None:
         findings.append(dict(code=code, target=target, message=message,
-                             severity='warning' if code == 'TL05' else 'error'))
+                             severity='warning' if code in ('TL05', 'TL06') else 'error'))
 
     limit = seconds(runtime)
     if not limit:
@@ -77,6 +77,7 @@ def check_timeline(rows: list[dict], runtime: str, speech: list[dict] | None = N
 
     measured = []
     covered = set()
+    cut_speech_s: dict[str, float] = {cut: 0.0 for cut in ranges}
     for cue in speech or []:
         ids = cue['ids']
         if not isinstance(ids, list) or not ids or any(not DIALOGUE.fullmatch(i) for i in ids):
@@ -93,6 +94,9 @@ def check_timeline(rows: list[dict], runtime: str, speech: list[dict] | None = N
                     or any((line, a, b) not in links for a, b in zip(cuts, cuts[1:]))):
                 add('TL02', line, 'dialogue timing disagrees with cut assignments or lacks L-cut annotation')
         measured.append((set(ids), left, right))
+        for cut in cuts:
+            c_start, c_end = ranges[cut]
+            cut_speech_s[cut] += float(min(right, c_end) - max(left, c_start))
         units, trusted = count_units(cue['text'], cue['lang'])
         pauses = cue.get('pauses', 0)
         if type(pauses) is not int or pauses < 0:
@@ -106,6 +110,12 @@ def check_timeline(rows: list[dict], runtime: str, speech: list[dict] | None = N
             add('TL02', '+'.join(sorted(a | b)), 'unannotated dialogue overlap')
     for line in sorted(set().union(*assigned.values()) - covered):
         add('TL05', line, 'speech timing unverified')
+    for cut, (c_start, c_end) in ranges.items():
+        if not assigned.get(cut):
+            continue
+        cut_dur = float(c_end - c_start)
+        if cut_dur > 4.5 and (cut_speech_s[cut] / cut_dur) < 0.35:
+            add('TL06', cut, f'dead air risk: speech {cut_speech_s[cut]:.2f}s / cut {cut_dur:.2f}s (<35% density)')
     return findings
 
 

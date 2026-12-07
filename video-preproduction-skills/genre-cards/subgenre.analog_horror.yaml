@@ -1,0 +1,58 @@
+card_id: GDC-subgenre.analog_horror
+facet:
+  axis: subgenre
+  value: analog_horror
+version: 1
+status: active
+summary: 아날로그 호러 (VHS · CRT · 교육테이프)
+emphasis:
+- production-designer
+- sound-designer
+- caption-direction
+- cinematographer
+directives:
+- id: GDC-subgenre.analog_horror.D01
+  dept: story-writer
+  phase: P1
+  key: structure.act_structure
+  strength: should
+  rule: 정상적인 1990년대 공공·안전·어린이 교육 영상으로 위장해 시작한 뒤 미묘한 텍스트 변조와 언캐니 존재 침입으로 불안을 증폭하고 방송 중단으로 끝낸다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (아날로그 호러 (VHS · CRT · 교육테이프))
+  cliche_risk: low
+- id: GDC-subgenre.analog_horror.D02
+  dept: sound-designer
+  phase: P3
+  key: sound.music_role
+  strength: should
+  rule: 저화질 모노 테이프 히스, 왜곡된 아나운서/TTS, 먹먹한 복도 리버브, 의도적 무음 공포를 쓰고 현대 블록버스터 점프스케어 BGM은 배제한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (아날로그 호러 (VHS · CRT · 교육테이프))
+  cliche_risk: low
+- id: GDC-subgenre.analog_horror.D03
+  dept: caption-direction
+  phase: P7
+  key: caption.post_composite
+  strength: must
+  rule: 타임코드·안전 지침·경보 문구는 AI가 직접 그리지 말고 포스트에서 VCR OSD/레트로 산세리프 정본 텍스트로 합성한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (아날로그 호러 (VHS · CRT · 교육테이프))
+  cliche_risk: low
+  basis: production_necessity
+- id: GDC-subgenre.analog_horror.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  rule: 초선명 4K 현대 시네마 조명과 과도한 고어/할리우드 괴수 CGI를 금지하고 일상 속 '단 하나의 이상함'을 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (아날로그 호러 (VHS · CRT · 교육테이프))
+  cliche_risk: high
+  basis: production_necessity
+  terms:
+  - 4K 현대 시네마 조명
+  - 할리우드 괴수 CGI

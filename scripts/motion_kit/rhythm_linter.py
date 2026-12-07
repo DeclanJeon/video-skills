@@ -73,6 +73,32 @@ def lint_rhythm_sheet(
                 if s0 <= ts <= s1:
                     errors.append(f"{bid}: SFX at {ts:.2f}s violates intentional silence window [{s0:.2f}, {s1:.2f}]")
 
+    # W8-2: sheets that declare bpm snap all beat boundaries and SFX to the b(n) grid —
+    # picture and sound share one table, so sync is structural (HyperFrames-derived).
+    bpm = sheet.get("bpm")
+    if isinstance(bpm, (int, float)) and bpm > 0:
+        import sys as _sys
+        from pathlib import Path as _Path
+        _root = _Path(__file__).resolve().parents[1]
+        if str(_root) not in _sys.path:
+            _sys.path.insert(0, str(_root))
+        try:
+            from beatgrid import snap as _snap  # noqa: PLC0415
+        except ImportError:
+            _snap = None
+        if _snap is not None:
+            offset = float(sheet.get("grid_offset_s", 0.0))
+            for idx, b in enumerate(beats):
+                bid = b.get("id", f"beat_{idx}")
+                for key in ("start", "end"):
+                    at = float(b.get(key, 0.0))
+                    if abs(at - _snap(at, float(bpm), offset)) > 0.001:
+                        errors.append(f"{bid}: {key} {at:.3f}s is off the {bpm}bpm grid (nearest {_snap(at, float(bpm), offset):.3f}s)")
+                for ev in b.get("sfx_events") or []:
+                    ts = float(ev.get("ts", 0.0)) if isinstance(ev, dict) else float(ev)
+                    if abs(ts - _snap(ts, float(bpm), offset)) > 0.001:
+                        errors.append(f"{bid}: sfx at {ts:.3f}s is off the {bpm}bpm grid")
+
     total_dur = max((float(b.get("end", 0.0)) for b in beats), default=0.0)
     mean_dur = statistics.mean(durations) if durations else 0.0
     std_dur = statistics.pstdev(durations) if len(durations) > 1 else 0.0

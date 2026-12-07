@@ -1,0 +1,57 @@
+card_id: GDC-visual_aesthetic.western_watercolor
+facet:
+  axis: visual_aesthetic
+  value: western_watercolor
+version: 1
+status: active
+summary: 서양 클래식 수채·구아슈 그림동화 (ST-04)
+emphasis:
+- production-designer
+- character-designer
+- lighting-director
+directives:
+- id: GDC-visual_aesthetic.western_watercolor.D01
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 황목 수채화지 바탕의 따뜻한 동화 파스텔·어스 톤을 유지하고 장별 감정 변화에만 색온도를 이동한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (서양 클래식 수채·구아슈 그림동화 (ST-04))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.western_watercolor.D02
+  dept: lighting-director
+  phase: P2
+  key: visual.texture
+  strength: should
+  rule: 번지는 수채 물감 경계(wet-on-wet), 세밀한 펜 잉크 윤곽선, 따뜻한 햇살 확산광을 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (서양 클래식 수채·구아슈 그림동화 (ST-04))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.western_watercolor.D03
+  dept: video-prompt-engineer
+  phase: P5
+  key: visual.framerate
+  strength: should
+  rule: 동화책 페이지 넘김·부드러운 팬 줌과 인물 표정·자연 요소 중심의 서정적 24fps I2V를 조합한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (서양 클래식 수채·구아슈 그림동화 (ST-04))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.western_watercolor.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - 과포화 네온
+  - 3D 플라스틱 피부
+  - 실사 HDR
+  rule: 과포화 네온 컬러, 3D 플라스틱 피부 광택, 날카로운 실사 HDR 대비를 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 화풍 가드 (서양 클래식 수채·구아슈 그림동화 (ST-04))
+  cliche_risk: high

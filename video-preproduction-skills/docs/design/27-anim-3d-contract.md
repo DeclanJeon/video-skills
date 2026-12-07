@@ -5,6 +5,8 @@
 - 적용 부서: `cinematographer`, `lighting-director`, `vfx-supervisor`, `character-designer`, `production-designer`, `storyboard-artist`(프리비즈), `video-prompt-engineer`
 - **구현 상태: 계약만.** 블렌더 프리비즈는 기존 `storyboard-artist/references/spatial-previs.md` 절차를 쓴다(3D 애니 전용 자동화는 없다).
 
+- **지원 경계(2026-12-06)**: 3D 전용 자동화가 없으므로 라우터와 stage bridge는 이 경로를 `medium_gap=true`로 표시하고 본 계약을 mandatory read로 강제한다. 완료 판정은 §4 게이트의 사람 확인과 표준 QAR 증거로만 한다.
+
 ## 1. 핵심 원칙
 3D는 카메라 자유도가 크므로 *카메라를 마음대로 쓰는 것이 아니라 먼저 정하고 잠가야* 일관성이 생긴다. 따라서 **공간이 중요한 컷은 프리비즈로 카메라를 확정하고, 렌더 룩은 룩데브 바이블로 잠근다.**
 

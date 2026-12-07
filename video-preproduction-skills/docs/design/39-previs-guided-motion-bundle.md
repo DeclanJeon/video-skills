@@ -168,7 +168,7 @@ DES-35의 한 파이프라인(`plate → v2v → qa → handoff`)을 **무료 �
 
 **생성 후 QA (판단, 시각 증거 필수, DES-35 PV07 준용)** 추가 항목:
 - **외형 적합**: 인물 얼굴·의상·소품이 슬롯의 참조 이미지와 같은가(참조 이미지와 결과 프레임을 나란히 놓은 비교 이미지를 열어 판정).
-- **누수**: 결과에 회색 체커·박스 형태·단색 회색 색감이 남지 않았는가. 자동 보조 지표(평균 채도, 저채도 픽셀 비율)는 `REVIEW` 신호로만 쓰고 단독 PASS/FAIL을 내지 않는다 [미구현, §11].
+- **누수**: 결과에 회색 체커·박스 형태·단색 회색 색감이 남지 않았는가. 자동 보조 지표(평균 채도, 저채도 픽셀 비율)는 참조 화풍·조명 편차 때문에 단독 신뢰 구간을 정하지 못해 **manual-only**로 둔다. 사람이 회색 체커·박스 형태·단색 회색 색감을 보고 `REVIEW`/`FAIL`을 내리며 자동 PASS/FAIL은 만들지 않는다.
 - **모션 적합**: 기존 카메라 일치 QA(DES-35 §6) — 참조 이미지를 붙여도 모션이 유지되는지가 G8의 핵심 검증 대상이다.
 
 ### 9.1 G8 실험 결과 (2026-12-05 실행)
@@ -241,16 +241,16 @@ DES-35의 한 파이프라인(`plate → v2v → qa → handoff`)을 **무료 �
 | §6 프롬프트 컴파일·린트 BN-P01~P08(한 줄, 이동 크기) | **구현** | `compile_prompt`, `lint_prompt`, `classify_motion().magnitude` |
 | §5·§9 번들 작성·QA4 검사 BN01~BN08 | **구현** | `build_bundle`, `check_bundle`, CLI `bundle.py check` |
 | §7 `bundle` 단계, `v2v`의 번들 소비·`--ref` 전달·해시 가드·크레딧 승인 확인·한도 없음(승인 후) | **구현** | `pipeline.py`. 번들 없이 보내려면 `--legacy-no-refs`(기록됨) |
-| §10 `previs_i2v` 명령 빌더(프레임만, `--ref` 금지, 끝 프레임 ≤10초) | **구현**(빌더만) | `gflow_runner.build_i2v_command` |
+| §10 `previs_i2v` 명령 빌더(프레임만, `--ref` 금지, 끝 프레임 ≤10초) | **구현** | `gflow_runner.build_i2v_command` |
 | `stage_bridge`: P6 무료 단계 / QA4 번들 검사 / GEN 유료 단계 안내, `previs_candidates` 필드 | **구현** | `scripts/stage_bridge.py` |
 | 이동 피사체 컷의 자동 카메라 지표 `auto_na` 처리 | **구현** | `pipeline._stage_qa`, `_has_moving_subject` |
 | 오케스트레이터·부서 SKILL·DES-35 연결 문구 | **반영** | |
 | §8 GMF 동결 | **코드 변경 없음**: GMF가 refplan의 참조 에셋 바이트를 이미 동결한다. 플레이트 `REF-<cut>-plate` 등록은 감독 절차(`bundle`이 `register_candidates`로 알려 줌) | |
-| `previs_i2v` 폴백 **실행 단계**(파이프라인에서 호출) | **미구현** | 빌더만 있음 |
-| 후처리 카메라 이동 보정 `--stage fix`(무료) | **구현·검증**: 목표 30%에 28~34% 도달, 자동 측정은 불신뢰라 명시 입력 | `camera_fix.py`, `pipeline._stage_fix` |
+| `previs_i2v` 폴백 **실행 단계**(파이프라인에서 호출) | **구현** | `pipeline.py --stage i2v --fallback-reason <사유>`; 패널을 initial frame으로 쓰고 `--ref`를 붙이지 않으며 `v2v_result.json`에 `fallback_from`, `fallback_reason`, `camera_lock: not_fixed`를 기록 |
+| 후처리 카메라 이동 보정 `--stage fix`(무료) | **구현·검증**: 목표 30%에 28~34% 도달, 자동 측정은 불신뢰라 명시 입력. 측정 이동량이 목표보다 작으면 계획에 `camera_instability: growth_shortfall`을 기록 | `camera_fix.py`, `pipeline._stage_fix` |
 | 다운로드 실패(과금됐는데 `media-download`) 처리 | **구현**: `BLOCKED(recover_download)` + 회수 안내, 재제출 금지 | `gflow_runner.classify`, `pipeline._stage_v2v` |
 | `magnitude_gain`(배율) | **구현**(실험용). 효과는 입증되지 않음 | `bundle.apply_gain` |
-| 누수 자동 지표(§9) | **미구현** | 시각 QA 항목으로만 존재 |
+| 누수 자동 지표(§9) | **manual-only로 확정** | 평균 채도·저채도 픽셀 비율은 참조 화풍과 조명에 따라 달라 단독 신뢰 구간을 정하지 못했다. 시각 QA의 `REVIEW` 항목으로만 판정하고 자동 PASS/FAIL은 만들지 않는다 |
 | §9.1~9.3 G8 실험·재실험·편차·배율·입체 참조 | **실행함**: 외형·동선 유지는 재현, **카메라 이동량은 재현이 불안정**(2~22% vs 30%)하고 문장·배율·입체 참조로 개선되지 않음. 포스트 줌 보정 등은 **미실행**(§9.4) | `docs/research/2026-12-05-previs-bundle-g8/` |
 | 다른 공급자의 영상+이미지 동시 입력 | **미조회** | |
 | 실제 gflow·Blender 호출 | 단위 테스트는 가짜 러너. **실제 호출은 G8 실험으로 1쌍 검증**(`bundle`·`v2v`·크레딧 게이트·`--ref` 전달·시각 QA 기록). 폴백·`handoff`·다른 컷 유형은 실제 호출 검증 없음 | |
@@ -264,3 +264,17 @@ DES-35의 한 파이프라인(`plate → v2v → qa → handoff`)을 **무료 �
 - 모션 분류는 카메라 키프레임의 첫·끝만 본다(중간에 방향이 바뀌는 궤적은 단일 유형으로 뭉개짐). 사이드카 `extras.json`의 `gait`가 `idle/none/stand/still`이 아니면 움직이는 피사체로 센다.
 - `bundle-input.json`의 피사체 방향·동작 문장은 사람이 쓴다. 코드는 명세의 `facing_deg`를 문장으로 번역하지 않는다(좌표 규약을 확정하지 못해 추정하지 않음).
 - 번들 린트의 `prompt_chars_max`는 `model-facts`에 검증된 값이 없어서 기본으로는 검사하지 않는다.
+
+## 12. 카메라 재현 개선 계획 (2026-12-06, 작업지시서)
+
+문제: 생성 시점 카메라 이동 재현이 2~22%(명세 30%)로 불안정. 후처리 `fix`는 28~34%를 달성하므로 생성 단계의 구속이 약하다. 현재 컴파일 문장은 `the camera {move} over N seconds` 한 줄뿐이다.
+
+| 순서 | 실험/작업 | 비용 | 판정 |
+|---|---|---|---|
+| PC-1 | 커뮤니티 기법 조사 미완분: X 레이트 리밋으로 미확보(리서치 로그 참조). 알려진 포스트 URL 직접 수집 또는 간격을 둔 재검색 | 무료 | — |
+| PC-2 | 카메라 블록 변형 후보(종료 프레이밍 명시, 속도 부사, 음성 제약 "background moves, not the subject")를 `compile_prompt`의 실험 플래그로 구현. **기본 동작은 바꾸지 않고 `--variant` 실험 축으로만** | 무료 | 린트 회귀 없음 |
+| PC-3 | G8식 대조 실험: 같은 컷에 baseline vs variant 각 2회, 측정은 시각 QA + 명시 입력(자동 지표는 moving subject에서 불신뢰라는 기존 관찰 유지) | **유료(크레딧)** | 이동량 재현 중앙값 비교, 효과 없으면 "실험했으나 개선 안 됨" 기록 |
+| PC-4 | 실사풍·다인물·클로즈업 미검증 컷 유형 실험(§11.1) | 유료 | 평면 일러스트 결과의 일반화 여부 |
+| PC-5 | 효과 입증된 변형만 기본 컴파일에 반영하고 BN-P 린트 갱신 | 무료 | previs 테스트 215+ 통과 |
+
+원칙: 근거 없이 프롬프트 문장을 바꿔 커밋하지 않는다. 모든 변형은 측정 계획과 함께 실험 축으로 들어간다.

@@ -52,3 +52,14 @@ def test_ex02_cli(name, runtime, expected):
                              '--runtime', runtime, '--script', str(fixture/'SCR.md'), '--json'], capture_output=True, text=True)
     assert result.returncode == int(bool(expected)), result.stderr
     assert [(x['code'], x['target']) for x in json.loads(result.stdout)] == expected
+
+
+def test_tl06_warns_on_dead_air_in_long_dialogue_cut():
+    import timeline_check as tc
+    rows = [{"cut": "S01-C01", "t_start": "0", "t_end": "5.5", "dialogue": "D001", "segments": ""}]
+    speech = [{"ids": ["D001"], "start": 0.5, "end": 1.6, "lang": "ko", "text": "이거 좀 해줘..", "pauses": 0}]
+    findings = tc.check_timeline(rows, "5.5", speech)
+    tl06 = [f for f in findings if f["code"] == "TL06"]
+    assert len(tl06) == 1
+    assert tl06[0]["severity"] == "warning"
+    assert tl06[0]["target"] == "S01-C01"

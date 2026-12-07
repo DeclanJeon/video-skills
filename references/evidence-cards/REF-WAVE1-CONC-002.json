@@ -1,0 +1,14 @@
+{
+  "evidence_id": "REF-WAVE1-CONC-002",
+  "source": "docs/research/2026-12-01-genre-corpus-wave1.md",
+  "platform": "local-research",
+  "collected_at": "2026-12-01",
+  "license": "internal",
+  "rights": "analysis_only",
+  "confidence": "primary",
+  "claim": "제목·채널 기반 AI/사람 사전 분류와 시트 기반 모델 판정 모두 신뢰 불가 — 출처 판정은 장르 분석 근거로 사용 금지",
+  "applies_to": [
+    "concept-benchmark"
+  ],
+  "used_by_rules": []
+}

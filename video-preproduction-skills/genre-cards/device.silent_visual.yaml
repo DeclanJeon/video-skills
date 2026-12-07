@@ -1,0 +1,33 @@
+card_id: GDC-device.silent_visual
+facet:
+  axis: device
+  value: silent_visual
+version: 1
+status: active
+summary: 대사 없는 무성 시각 연출 (DM-09)
+emphasis:
+- story-writer
+- sound-designer
+- performance-director
+directives:
+- id: GDC-device.silent_visual.D01
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: must
+  rule: 대사·내레이션 0% 조건에서 표정·동작·블로킹·소품만으로 갈등과 결말이 100% 이해되도록 무음 시나리오를 설계한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (대사 없는 무성 시각 연출 (DM-09))
+  cliche_risk: low
+  basis: production_necessity
+- id: GDC-device.silent_visual.D02
+  dept: sound-designer
+  phase: P3
+  key: sound.diegetic_foley
+  strength: should
+  rule: 대사 공백을 정교한 폴리·환경음·음악 감정선으로 채워 언어 장벽 없는 글로벌 몰입을 구현한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 03_공통_연출모듈 (대사 없는 무성 시각 연출 (DM-09))
+  cliche_risk: low

@@ -1,0 +1,15 @@
+{
+  "evidence_id": "REF-WAVE1-CONC-001",
+  "source": "docs/research/2026-12-01-genre-corpus-wave1.md",
+  "platform": "local-research",
+  "collected_at": "2026-12-01",
+  "license": "internal",
+  "rights": "analysis_only",
+  "confidence": "primary",
+  "claim": "호러는 타 장르 대비 저조도 δ=+0.70·하이키 δ=−0.72·인물 없음이 유의하다(4장르 보정 p<0.0125). 단 이것은 장르 정의에 가까운 양성 대조다",
+  "applies_to": [
+    "concept-benchmark",
+    "storyboard-artist"
+  ],
+  "used_by_rules": []
+}

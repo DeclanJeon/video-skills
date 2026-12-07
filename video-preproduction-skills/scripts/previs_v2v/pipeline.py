@@ -27,6 +27,7 @@ _PREVIS_REF = re.compile(r"CAM-[0-9]{2}@v[1-9][0-9]*")
 
 EXIT_CODES = {"ok": 0, "FAIL": 1, "REVIEW": 2, "BLOCKED": 3}
 STAGES = ("plate", "bundle", "v2v", "qa", "fix", "handoff")
+FALLBACK_STAGES = ("i2v",)   # explicit fallback only: never part of --stage all
 AUTO = "auto"          # no explicit cap: none after a user-approved credit estimate, else the legacy 100
 Runner = Callable[[list], tuple]
 
@@ -232,6 +233,83 @@ def _stage_v2v(ctx):
     return _result("v2v", "ok")
 
 
+def _i2v_motion_prompt(v2v_prompt: str) -> str:
+    """DES-39 §10: keep the M block (camera + subject motion), drop V2V-only reference/gray-proxy instructions."""
+    head = v2v_prompt.split(" Image 1", 1)[0].strip()
+    return (head + " Use the initial frame as the exact first frame and preserve its characters, place, composition and style. "
+            "One continuous shot, no cuts, no on-screen text or logos, and no audio.").strip()
+
+
+def _stage_i2v(ctx):
+    """Execute the documented previs_i2v fallback: panel as initial frame, no --ref images (DES-39 §10)."""
+    cd, cut, run = ctx["cd"], ctx["cut"], ctx["run"]
+    if not ctx.get("fallback_reason"):
+        return _result("i2v", "FAIL", "pass --fallback-reason: PV09 requires the reason for leaving previs_v2v")
+    bundle_path = cd / bundle_mod.BUNDLE_NAME
+    plate_meta = cd / "plate_meta.json"
+    if not bundle_path.is_file() or not plate_meta.is_file():
+        return _result("i2v", "FAIL", "bundle and plate stages must complete before the previs_i2v fallback")
+    findings = bundle_mod.check_bundle(ctx["project"], cut)
+    if findings:
+        return _result("i2v", "FAIL", "motion bundle no longer matches its inputs (bundle_changed)", findings=findings)
+    data = _json(bundle_path)
+    panel = next((r for r in data.get("refs", []) if r.get("role") == "start_continuity"), None)
+    if panel is None:
+        return _result("i2v", "FAIL", "previs_i2v needs the shot's storyboard panel in the bundle as start_continuity")
+    panel_path = ctx["project"] / panel["path"]
+    if not panel_path.is_file():
+        return _result("i2v", "FAIL", f"panel image missing: {panel['path']}")
+    v2v_prompt = (cd / data["prompt"]["path"]).read_text(encoding="utf-8")
+    prompt = _i2v_motion_prompt(v2v_prompt)
+    (cd / "i2v_prompt.txt").write_text(prompt, encoding="utf-8")
+    from cp2 import credit_gate  # noqa: PLC0415
+    gate_on = credit_gate.gate_enabled()
+    if gate_on:
+        approval = credit_gate.check(ctx["project"])
+        if not approval["ok"]:
+            return _result("i2v", "BLOCKED", approval["reason"], blocked="credit_approval")
+    meta = _json(plate_meta)
+    duration_s = int(round(meta["frames"] / meta["fps"]))
+    aspect = str(ctx["header"].get("aspect", "16:9"))
+    if aspect not in ("9:16", "16:9"):
+        return _result("i2v", "FAIL", f"gflow video i2v supports only 9:16 or 16:9 output, not {aspect}")
+    _, models_out, _ = run(["gflow", "models", "--json"])
+    try:
+        model = gflow_runner.resolve_model(json.loads(models_out), clip_s=meta["frames"] / meta["fps"], ref_count=0)
+    except (gflow_runner.NoModelError, ValueError) as exc:
+        return _result("i2v", "FAIL", f"model resolution failed: {exc}")
+    cap = _credit_cap(ctx, gate_on)
+    before = _credits(run)
+    marker = ctx["board"] / "previs" / ".last_submit.json"
+    prev = _json(marker)["ts"] if marker.exists() else None
+    wait = gflow_runner.spacing_wait(prev, ctx["now"](), ctx["gap_s"])
+    if wait > 0:
+        ctx["sleeper"](wait)
+    out_file = cd / f"v2v_{cut}.mp4"  # downstream QA/handoff keep one current-clip path; v2v_result records the mode
+    cmd = gflow_runner.build_i2v_command(panel_path, prompt, model=model, aspect=aspect, out_file=out_file,
+                                         max_credits=cap, duration_s=duration_s)
+    res = gflow_runner.submit(cmd, runner=run, sleeper=ctx["sleeper"])
+    marker.write_text(json.dumps({"ts": ctx["now"]()}), encoding="utf-8")
+    _, ver, _ = run(["gflow", "--version"])
+    (cd / "v2v_result.json").write_text(json.dumps({
+        "tool": "gflow video i2v", "gflow_version": ver.strip().split()[-1] if ver.strip() else "unknown",
+        "model": model, "resolution": "720p", "aspect": aspect,
+        "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(), "refs": [],
+        "bundle": str(bundle_path.relative_to(ctx["project"])),
+        "fallback_from": "previs_v2v", "fallback_reason": ctx["fallback_reason"], "camera_lock": "not_fixed",
+        "max_credits": cap, "credits_before": before,
+        "credits_after": _credits(run) if res.status == "ok" else None, "attempts": res.attempts,
+        "status": res.status, "blocked": res.blocked,
+        "error": {k: str(v)[:300] for k, v in (res.result.get("error") or {}).items() if k in ("title", "detail", "type")}}),
+        encoding="utf-8")
+    if res.status == "BLOCKED":
+        return _result("i2v", "BLOCKED", f"gflow blocked: {res.blocked}", blocked=res.blocked)
+    if res.status != "ok" or not out_file.exists():
+        err = (res.result.get("error") or {})
+        return _result("i2v", "FAIL", f"gflow i2v submission failed: {err.get('title') or err.get('type') or 'unknown'}")
+    return _result("i2v", "ok", "previs_i2v fallback generated; camera trajectory is not fixed (accepted limitation)")
+
+
 def _has_moving_subject(ctx) -> bool:
     """True when the cut's spec/extras move a subject (walk, pose keys, subject_tracks): DES-39 §4."""
     try:
@@ -334,13 +412,19 @@ def _stage_handoff(ctx):
     v2v_info = {k: rec[k] for k in ("tool", "gflow_version", "model", "resolution", "aspect", "prompt_sha256", "refs",
                                     "max_credits", "credits_before", "credits_after", "attempts")}
     fix_plan = cd / camera_fix_plan_name()
+    for key in ("fallback_reason", "camera_lock"):
+        if key in rec:
+            v2v_info[key] = rec[key]
     if fix_plan.is_file():
         v2v_info["post_camera_fix"] = {k: _json(fix_plan).get(k) for k in ("scale", "target_growth", "measured_growth", "clamped")}
     v2v_info["output"] = {"path": final}
+    limits = [f"scope: {meta['frames'] / meta['fps']:.0f}s single shot"]
+    if rec.get("fallback_from") == "previs_v2v":
+        limits.append("previs_i2v fallback: the camera trajectory is not fixed; use the clip only after visual QA accepts the drift risk")
     manifest = mf.build_manifest(
         cut=cut, previs_ref=ctx["previs_ref"], spec_path=spec, plate_path=plate, plate_meta=meta, v2v=v2v_info,
         camera_qa=_json(qa_path), audio_stripped=True, base=cd,
-        limits=[f"scope: {meta['frames'] / meta['fps']:.0f}s single shot"])
+        fallback_from=rec.get("fallback_from"), limits=limits)
     findings = mf.validate_manifest(manifest, base=cd)
     if findings:
         return _result("handoff", "FAIL", "manifest validation failed", findings=findings)
@@ -350,7 +434,7 @@ def _stage_handoff(ctx):
 
 
 _RUNNERS = {"plate": _stage_plate, "bundle": _stage_bundle, "v2v": _stage_v2v, "qa": _stage_qa, "fix": _stage_fix,
-            "handoff": _stage_handoff}
+            "handoff": _stage_handoff, "i2v": _stage_i2v}
 
 
 def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Callable[[], float] = time.time,
@@ -358,14 +442,14 @@ def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Calla
             visual_evidence: str | None = None, visual_verdict: str | None = None, parallax: bool = False,
             adds_background: bool | None = None, max_credits: int | str | None = AUTO, gap_s: int = 600,
             max_clip_s: float = 15, shot_id: str | None = None, legacy_no_refs: bool = False,
-            measured_growth: float | None = None) -> dict:
+            measured_growth: float | None = None, fallback_reason: str | None = None) -> dict:
     project = Path(project)
     board = project / "04_board"
     for label, value in (("cut", cut), ("shot_id", shot_id or cut)):
         if not _SAFE_ID.fullmatch(value or ""):
             return _result(stage, "FAIL", f"invalid {label} id {value!r}: use letters, digits, . _ - (no path separators)")
     if stage != "all" and stage not in _RUNNERS:
-        return _result(stage, "FAIL", f"unknown stage {stage!r}; expected one of {STAGES + ('all',)}")
+        return _result(stage, "FAIL", f"unknown stage {stage!r}; expected one of {STAGES + FALLBACK_STAGES + ('all',)}")
     try:
         rows = [r for r in csv.DictReader((board / "index.csv").open(encoding="utf-8")) if r.get("cut") == cut]
         header = _json(board / "index-header.json")
@@ -382,7 +466,7 @@ def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Calla
     ctx = dict(project=project, board=board, cd=cd, cut=cut, shot_id=shot_id or cut, run=runners.run, now=now,
                sleeper=sleeper, prompt=prompt, visual_evidence=visual_evidence, visual_verdict=visual_verdict,
                parallax=parallax, adds_background=adds_background, max_credits=max_credits, gap_s=gap_s,
-               max_clip_s=max_clip_s, legacy_no_refs=legacy_no_refs, measured_growth=measured_growth, previs_ref=(rows[0].get("previs_ref") or "").strip(),
+               max_clip_s=max_clip_s, legacy_no_refs=legacy_no_refs, measured_growth=measured_growth, fallback_reason=fallback_reason, previs_ref=(rows[0].get("previs_ref") or "").strip(),
                header=header)
     try:
         with cut_lock(cd):
@@ -415,7 +499,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--project", type=Path)
     ap.add_argument("--cut")
-    ap.add_argument("--stage", choices=STAGES + ("all",), default="all")
+    ap.add_argument("--stage", choices=STAGES + FALLBACK_STAGES + ("all",), default="all")
     ap.add_argument("--prompt")
     ap.add_argument("--shot-id", help="spec shot id when it differs from the cut id")
     ap.add_argument("--visual-verdict", choices=("PASS", "REVIEW", "FAIL"))
@@ -425,6 +509,7 @@ def main(argv=None) -> int:
                     help="explicit gflow cap; default: no cap after a user-approved credit estimate (DES-36 8.3), 100 when the gate is off")
     ap.add_argument("--legacy-no-refs", action="store_true", help="send the plate alone without a motion bundle (DES-35 behaviour)")
     ap.add_argument("--measured-growth", type=float, help="your own measurement of the clip's growth for --stage fix (e.g. 0.09)")
+    ap.add_argument("--fallback-reason", help="required for --stage i2v: why previs_v2v was abandoned (PV09)")
     ap.add_argument("--no-credit-cap", action="store_true",
                     help="explicit opt-in when Flow cannot quote a price (cap cannot be enforced); recorded as max_credits=null")
     ap.add_argument("--gap-s", type=int, default=600)
@@ -441,7 +526,7 @@ def main(argv=None) -> int:
     result = run_cut(a.project, a.cut, stage=a.stage, runners=Runners(run=_default_run), prompt=a.prompt,
                      visual_verdict=a.visual_verdict, visual_evidence=a.visual_evidence, parallax=a.parallax,
                      max_credits=None if a.no_credit_cap else (AUTO if a.max_credits is None else a.max_credits), gap_s=a.gap_s,
-                     shot_id=a.shot_id, legacy_no_refs=a.legacy_no_refs, measured_growth=a.measured_growth)
+                     shot_id=a.shot_id, legacy_no_refs=a.legacy_no_refs, measured_growth=a.measured_growth, fallback_reason=a.fallback_reason)
     print(json.dumps(result, ensure_ascii=False, indent=1) if a.json else f"{result['stage']}: {result['status']} {result['message']}")
     return EXIT_CODES[result["status"]]
 

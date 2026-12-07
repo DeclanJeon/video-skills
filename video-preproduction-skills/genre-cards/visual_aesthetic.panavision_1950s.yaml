@@ -1,0 +1,56 @@
+card_id: GDC-visual_aesthetic.panavision_1950s
+facet:
+  axis: visual_aesthetic
+  value: panavision_1950s
+version: 1
+status: active
+summary: 1950년대 파나비전 · 테크니컬러 (ST-26)
+emphasis:
+- costume-designer
+- production-designer
+- lighting-director
+directives:
+- id: GDC-visual_aesthetic.panavision_1950s.D01
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 과포화 3-스트립 테크니컬러(선명한 적·청·금), 2.35:1 아나모픽, 고전 스튜디오 3점 조명을 고정한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (1950년대 파나비전 · 테크니컬러 (ST-26))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.panavision_1950s.D02
+  dept: lighting-director
+  phase: P2
+  key: visual.texture
+  strength: should
+  rule: 35mm 필름 그레인, 클래식 할리우드 백드롭·세트 질감, 연극적 의상과 메이크업을 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (1950년대 파나비전 · 테크니컬러 (ST-26))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.panavision_1950s.D03
+  dept: video-prompt-engineer
+  phase: P5
+  key: visual.framerate
+  strength: should
+  rule: 클래식 스튜디오 크레인·돌리 이동과 황금 3D 빈티지 타이틀 카드를 교차한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (1950년대 파나비전 · 테크니컬러 (ST-26))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.panavision_1950s.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - 스마트폰 세로 룩
+  - 무단 현대 소품
+  rule: 현대 스마트폰 촬영 룩, 의도치 않은 현대 소품 실수 혼입을 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 화풍 가드 (1950년대 파나비전 · 테크니컬러 (ST-26))
+  cliche_risk: high

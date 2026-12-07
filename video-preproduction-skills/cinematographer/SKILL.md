@@ -35,6 +35,8 @@ CNT·LOC 평면·DNT·연기 레이어.
 
 화면비가 `9:16`인 컷은 [세로 샷 설계](references/vertical-916.md)를 적용하고, 컷 표에 `aspect`·`safe_zone_ok`를 적는다. 상단 12%·하단 20% 안전영역과 상하 축 이동은 가로 기준 설계로 대체되지 않는다.
 
+광고(`O-AD`)는 드라마의 WS·CU 비율 규칙을 쓰지 않고 [광고 샷 사전](references/ad-shot-dictionary.md)의 카테고리별 샷 순서·전환 T10–T19·프레이밍을 따른다([DES-40](../docs/design/40-ad-blueprint-contract.md)).
+
 ## 산출물
 
 CAM 셋업과 컷별 카메라 레이어. [아티팩트 계약](../docs/design/03-artifact-index.md)의 ID를 쓴다.

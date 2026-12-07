@@ -75,7 +75,7 @@ dialogue := "D" nnn                         # 프로젝트 전역 일련번호 (
   03_conti/  CNT.md  CTY.md
   04_board/  STB.md  index.csv
   05_sheet/  IMG/  REF/  SHT-01.png
-  06_prompt/ GEN.md  VPR-01.md  VPR-01.map.json
+  06_prompt/ GEN-01.md(또는 루트 batch.json)  VPR-01.md  VPR-01.map.json
   07_takes/  TAK-01-1.mp4 …
   08_post/   EDL.md  mix/  subs/
   qa/        QAR-1.md …
@@ -130,7 +130,7 @@ v1 결정 승계: 프로젝트 산출물은 스킬 저장소 밖에 저장하고
 | `join_exception` | ○ | 체이닝 관계인데 `start_source=panel`일 때의 사유 | `provider has no end-frame input` |
 | `world_rules` | ○ | 세계관 금지/규칙 | `WLD#forbidden` |
 | `gen` | P6 | 생성 묶음 | `GEN-01` |
-| `panels` | ● | 패널 ID | `S01-C02-P1;P2;P3` |
+| `panels` | ● | 패널 ID. 첫 항목은 전체 ID(`S01-C02-P1`), 뒤 항목만 같은 컷의 `P2;P3` 축약 가능. 모든 패널은 해당 컷 ID에 속해야 함 | `S01-C02-P1;P2;P3` |
 | `scene_note` | ● | 연출 노트 | `DNT@v1#S01` |
 | `sheet` | P5 | 시트 이미지 | `SHT-01#cell-05` |
 | `audio_prompt` | P6 (`separate`/`hybrid`) | 오디오 프롬프트 | `APR-01#voice-D002` |

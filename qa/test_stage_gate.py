@@ -164,6 +164,26 @@ def test_inline_reviewer_warns(tmp_path: Path) -> None:
     assert any("inline" in w for w in ev(tmp_path)["warnings"])
 
 
+# ---- 11b: P6 generation-plan evidence
+def test_p6_accepts_batch_manifest_as_generation_plan_evidence(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P6")
+    (tmp_path / "06_prompt/GEN.md").unlink()
+    (tmp_path / "06_prompt/VPR-01.map.json").write_text(json.dumps({"id": "VPR-01", "gen": "GEN-01"}), encoding="utf-8")
+    (tmp_path / "batch.json").write_text(json.dumps({
+        "index": "04_board/index.csv",
+        "packets": [{"map": "06_prompt/VPR-01.map.json", "prompt": "06_prompt/VPR-01.md"}],
+    }), encoding="utf-8")
+    assert ev(tmp_path)["current"] == "QA4"
+
+
+def test_p6_fixed_block_baseline_json_is_not_generation_plan_evidence(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P6")
+    (tmp_path / "06_prompt/GEN.md").unlink()
+    (tmp_path / "06_prompt/GEN-01.json").write_text(json.dumps({"fixed_block_hash": {}}), encoding="utf-8")
+    r = ev(tmp_path)
+    assert r["current"] == "P6" and "GEN" in r["stages"]["P6"]["missing"]
+
+
 # ---- 12: routes and waivers
 def test_route_skip_allows_complete_without_prompts(tmp_path: Path) -> None:
     fx.build(tmp_path, "QA3", skip=("P5B_VOICE",), register=True)
@@ -348,3 +368,53 @@ def test_qa_gate_waiver_needs_the_user_not_the_agent(tmp_path: Path) -> None:
     rul2.write_text("waived_stage: P2\nreason: 경량 모드\napproved_by: director\n", encoding="utf-8")
     Ledger.load(tmp_path).register("RUL-02", "00_brief/RUL-02.md", 1, [])
     assert ev(tmp_path)["stages"]["P2"]["waived"]["approved_by"] == "director"   # non-gate stages: director may waive with a reason
+
+
+def test_single_gen_multishot_exempts_voice_lock_while_multi_gen_enforces_it(tmp_path: Path) -> None:
+    import json
+    import stage_bridge
+    (tmp_path / "04_board").mkdir(parents=True)
+    (tmp_path / "02_bible").mkdir(parents=True)
+    (tmp_path / "02_bible/model-facts.json").write_text(
+        json.dumps({"facts": {"max_duration_s": {"value": 15}, "voice_reference": {"value": {"custom_audio_clone": False}}}}),
+        encoding="utf-8",
+    )
+    (tmp_path / "04_board/index-header.json").write_text(
+        json.dumps({"audio_path": "native", "runtime_s": 15.0, "model_facts_ref": "02_bible/model-facts.json"}),
+        encoding="utf-8",
+    )
+    # Case 1: 3 cuts all in GEN-01 -> single_gen_multishot=True, no P5B_VOICE needed
+    (tmp_path / "04_board/index.csv").write_text(
+        "cut,dialogue,speakers_onscreen,speakers_offscreen,gen\n"
+        "S01-C01,D001,CHR-02@v1,none,GEN-01@v1\n"
+        "S02-C01,D002,CHR-02@v1,none,GEN-01@v1\n"
+        "S03-C01,D003,CHR-02@v1,none,GEN-01@v1\n",
+        encoding="utf-8",
+    )
+    assert stage_gate._voice_required(tmp_path) is False
+    audit1 = stage_bridge._audit_audio_path(
+        tmp_path,
+        json.loads((tmp_path / "04_board/index-header.json").read_text()),
+        [{"dialogue": "D001", "speakers_onscreen": "CHR-02@v1", "speakers_offscreen": "none", "gen": "GEN-01@v1"},
+         {"dialogue": "D002", "speakers_onscreen": "CHR-02@v1", "speakers_offscreen": "none", "gen": "GEN-01@v1"}],
+    )
+    assert audit1["single_gen_multishot"] is True
+    assert audit1["warnings"] == []
+
+    # Case 2: CHR-02 spans GEN-01 and GEN-02 -> P5B_VOICE required + Voice-Lock warning
+    (tmp_path / "04_board/index.csv").write_text(
+        "cut,dialogue,speakers_onscreen,speakers_offscreen,gen\n"
+        "S01-C01,D001,CHR-02@v1,none,GEN-01@v1\n"
+        "S02-C01,D002,CHR-02@v1,none,GEN-02@v1\n",
+        encoding="utf-8",
+    )
+    assert stage_gate._voice_required(tmp_path) is True
+    audit2 = stage_bridge._audit_audio_path(
+        tmp_path,
+        json.loads((tmp_path / "04_board/index-header.json").read_text()),
+        [{"dialogue": "D001", "speakers_onscreen": "CHR-02@v1", "speakers_offscreen": "none", "gen": "GEN-01@v1"},
+         {"dialogue": "D002", "speakers_onscreen": "CHR-02@v1", "speakers_offscreen": "none", "gen": "GEN-02@v1"}],
+    )
+    assert audit2["single_gen_multishot"] is False
+    assert audit2["recurring_speakers"] == ["CHR-02"]
+    assert audit2["warnings"]

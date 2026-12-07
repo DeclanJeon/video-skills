@@ -26,6 +26,7 @@ ASSETS = HERE.parent / "assets"
 if str(ASSETS) not in sys.path:
     sys.path.insert(0, str(ASSETS))
 
+from build_ass import apply_size_override  # noqa: E402
 from caption_design.profiles import (  # noqa: E402
     CaptionStyleProfile,
     list_profiles,
@@ -237,6 +238,8 @@ def main() -> None:
     ap.add_argument("outdir", nargs="?", help="출력 디렉터리")
     ap.add_argument("--profile", default=None, help="프로필 ID, 별칭 또는 JSON 경로")
     ap.add_argument("--mode", choices=("auto", "silent", "vo"), default="auto", help="CPS 검증 모드")
+    ap.add_argument("--size-preset", default=None, help="자막 크기 프리셋: small(작게)/medium(보통)/large(크게)/xlarge(특대)")
+    ap.add_argument("--font-size", type=int, default=None, help="자막 픽셀 크기 직접 지정 (예: 96)")
     ap.add_argument("--strict-orphan", action="store_true", help="고아 단어 2줄째 단독 배치 시 에러로 차단")
     ap.add_argument("--list-profiles", action="store_true", help="사용 가능한 실측 프로필 목록 출력")
     args = ap.parse_args()
@@ -252,6 +255,11 @@ def main() -> None:
     cues = json.loads(Path(args.cues).read_text(encoding="utf-8"))
     prof_arg = args.profile or cues.get("profile")
     prof = load_profile(prof_arg)
+    prof = apply_size_override(
+        prof,
+        size_preset=args.size_preset or cues.get("size_preset"),
+        font_size=args.font_size if args.font_size is not None else cues.get("font_size"),
+    )
     render_pngs(cues, args.outdir, prof, mode=args.mode, strict_orphan_guard=args.strict_orphan)
 
 

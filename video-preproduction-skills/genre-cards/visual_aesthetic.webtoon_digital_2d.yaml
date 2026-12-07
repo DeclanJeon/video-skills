@@ -1,0 +1,56 @@
+card_id: GDC-visual_aesthetic.webtoon_digital_2d
+facet:
+  axis: visual_aesthetic
+  value: webtoon_digital_2d
+version: 1
+status: active
+summary: 한국 웹툰 · 디지털 카툰 화풍 (ST-19)
+emphasis:
+- character-designer
+- storyboard-artist
+- image-prompt-engineer
+directives:
+- id: GDC-visual_aesthetic.webtoon_digital_2d.D01
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 깔끔한 디지털 선화, 부드러운 셀+그라데이션 채색, 감정 극대화 배경 효과(반짝임·어둠)를 고정한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (한국 웹툰 · 디지털 카툰 화풍 (ST-19))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.webtoon_digital_2d.D02
+  dept: lighting-director
+  phase: P2
+  key: visual.texture
+  strength: should
+  rule: 동일 캐릭터 디자인 시트를 전 컷 잠그고, 모바일 세로 화면에서도 0.5초 만에 읽히는 표정 과장을 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (한국 웹툰 · 디지털 카툰 화풍 (ST-19))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.webtoon_digital_2d.D03
+  dept: video-prompt-engineer
+  phase: P5
+  key: visual.framerate
+  strength: should
+  rule: 스틸 컷 모션(줌·패닝·진동) 또는 경쾌한 2D 컷 전환으로 내레이션·대화 리듬에 맞춘다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (한국 웹툰 · 디지털 카툰 화풍 (ST-19))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.webtoon_digital_2d.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - 화풍 드리프트
+  - 저대비 뭉개진 선화
+  rule: 컷마다 화풍이 바뀌는 드리프트, 어두워서 안 보이는 저대비 채색을 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 화풍 가드 (한국 웹툰 · 디지털 카툰 화풍 (ST-19))
+  cliche_risk: high

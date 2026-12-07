@@ -10,6 +10,8 @@
     "B8": "[B8]"
   },
   "gen": null,
+  "prompt_profile": "full_8block",
+  "provider_dialect": null,
   "global_offset_s": null,
   "duration_s": null,
   "screenplay": null,

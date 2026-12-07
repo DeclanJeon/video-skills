@@ -25,6 +25,7 @@ sys.path[:0] = [
 
 import prompt_batch_check  # noqa: E402
 from cp2.ledger import Ledger  # noqa: E402
+from cp2.prompt_compile import compile_prompt  # noqa: E402
 from production.adapters import resolve_legacy  # noqa: E402
 from production.contracts import validate_state  # noqa: E402
 from production.gmf import (  # noqa: E402
@@ -104,17 +105,33 @@ def freeze_gmf(project: Path, manifest: Path, *, batch_check=prompt_batch_check.
         if _blocking(findings):
             detail = "; ".join(f'{f["code"]}: {f["message"]}' for f in _blocking(findings)[:5])
             raise GmfError(f'{side.get("gen")}: reference plan is not clean: {detail}')
-        assets = []
-        for element in refplan["elements"]:
+        assets_indexed: list[tuple[int, str, str]] = []
+        seen_assets: set[tuple[str, str]] = set()
+        for idx, element in enumerate(refplan["elements"]):
             if element["delivery"] == "reference":
                 record = book.resolve(element["asset"])
-                assets.append((base(element["asset"]), record["sha256"]))
+                pair = (base(element["asset"]), record["sha256"])
+                if pair not in seen_assets:
+                    seen_assets.add(pair)
+                    slot_order = element.get("slot_index") if isinstance(element.get("slot_index"), int) else 10_000 + idx
+                    assets_indexed.append((slot_order, pair[0], pair[1]))
+        assets_indexed.sort(key=lambda item: (item[0], item[1], item[2]))
+        assets = [(aid, sha) for _, aid, sha in assets_indexed]
+        compiled_rel: str | None = None
+        compiled_digest: str | None = None
+        if side.get("prompt_profile") in ("multishot_compact", "action_timeline"):
+            compiled_text = compile_prompt(prompt.read_text(encoding="utf-8"), side, refplan=refplan)
+            compiled_file = prompt.with_suffix(".compiled.txt")
+            compiled_file.write_text(compiled_text, encoding="utf-8")
+            compiled_rel = compiled_file.relative_to(root).as_posix()
+            compiled_digest = _sha(compiled_file)
         gens.append(GmfGen(
             gen=side["gen"], vpr_path=entry["prompt"], vpr_sha256=_sha(prompt),
             map_path=entry["map"], map_sha256=_sha(_local(root, entry["map"])),
             refplan_path=_refplan_path(entry), refplan_sha256=_sha(refplan_file),
             duration_s=float(side["duration_s"]), audio_path=side.get("audio_path") or "separate",
-            reference_assets=tuple(sorted(set(assets)))))
+            reference_assets=tuple(assets),
+            compiled_path=compiled_rel, compiled_sha256=compiled_digest))
     approved = tuple(sorted({sha for g in gens for _, sha in g.reference_assets}))
     body = dict(batch_id=plan.get("batch_id") or root.name, gens=[g.model_dump(mode="json") for g in gens],
                 approved_asset_sha256=list(approved))
@@ -142,8 +159,11 @@ def verify_gmf(project: Path) -> list[str]:
     gmf = load_gmf(root)
     problems = []
     for gen in gmf.gens:
-        for label, name, expected in (("vpr", gen.vpr_path, gen.vpr_sha256), ("map", gen.map_path, gen.map_sha256),
-                                      ("refplan", gen.refplan_path, gen.refplan_sha256)):
+        checks = [("vpr", gen.vpr_path, gen.vpr_sha256), ("map", gen.map_path, gen.map_sha256),
+                  ("refplan", gen.refplan_path, gen.refplan_sha256)]
+        if gen.compiled_path and gen.compiled_sha256:
+            checks.append(("compiled", gen.compiled_path, gen.compiled_sha256))
+        for label, name, expected in checks:
             path = root / name
             if not path.is_file():
                 problems.append(f"{gen.gen}: {label} {name} is missing")
@@ -203,8 +223,12 @@ def compile_state(project: Path) -> State:
                 raise GmfError(f'{gen.gen}: voice reference {voice.pin.id} bytes differ from the sidecar sha256')
         paths = {s.get("cut_audio_path") for s in side["shots"]}
         silent = next((s["silent_basis"] for s in side["shots"] if s.get("silent_basis")), None)
-        prompt = Pin(id=Path(gen.vpr_path).stem, version=str(refplan.get("vpr", "@v1")).rsplit("@v", 1)[-1] or "1",
-                     sha256=gen.vpr_sha256, path=gen.vpr_path)
+        if gen.compiled_path and gen.compiled_sha256:
+            prompt = Pin(id=Path(gen.compiled_path).stem, version=str(refplan.get("vpr", "@v1")).rsplit("@v", 1)[-1] or "1",
+                         sha256=gen.compiled_sha256, path=gen.compiled_path)
+        else:
+            prompt = Pin(id=Path(gen.vpr_path).stem, version=str(refplan.get("vpr", "@v1")).rsplit("@v", 1)[-1] or "1",
+                         sha256=gen.vpr_sha256, path=gen.vpr_path)
         clips.append(Clip(
             id=gen.gen, shots=cuts, requirements=requirements, duration_s=gen.duration_s, prompt=prompt,
             assets=assets, dependencies=dependencies, references=references, audio_path=gen.audio_path,

@@ -1,0 +1,57 @@
+card_id: GDC-visual_aesthetic.engraving_linocut
+facet:
+  axis: visual_aesthetic
+  value: engraving_linocut
+version: 1
+status: active
+summary: 동판화 · 리노컷 다크 우화 (ST-07)
+emphasis:
+- production-designer
+- lighting-director
+- image-prompt-engineer
+directives:
+- id: GDC-visual_aesthetic.engraving_linocut.D01
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 순흑백 고대비 크로스해칭을 베이스로 두고 결정적 상징에만 단 1색(혈적 또는 금색) 포인트를 허용한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (동판화 · 리노컷 다크 우화 (ST-07))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.engraving_linocut.D02
+  dept: lighting-director
+  phase: P2
+  key: visual.texture
+  strength: should
+  rule: 조각칼의 날카로운 선과 촘촘한 해칭 음영, 고서 종이 텍스처를 일관 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (동판화 · 리노컷 다크 우화 (ST-07))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.engraving_linocut.D03
+  dept: video-prompt-engineer
+  phase: P5
+  key: visual.framerate
+  strength: should
+  rule: 어둠 속에서 촛불·선이 번지듯 드러나는 리빌과 느리고 서늘한 푸시인을 적용한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (동판화 · 리노컷 다크 우화 (ST-07))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.engraving_linocut.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - 다색 컬러 번짐
+  - 파스텔 에어브러시
+  - 밝은 카툰
+  rule: 무지개빛 다색 번짐, 부드러운 파스텔 에어브러시, 밝은 카툰 채색을 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 화풍 가드 (동판화 · 리노컷 다크 우화 (ST-07))
+  cliche_risk: high

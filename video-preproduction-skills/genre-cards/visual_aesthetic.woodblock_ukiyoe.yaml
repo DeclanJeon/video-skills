@@ -1,0 +1,57 @@
+card_id: GDC-visual_aesthetic.woodblock_ukiyoe
+facet:
+  axis: visual_aesthetic
+  value: woodblock_ukiyoe
+version: 1
+status: active
+summary: 우키요에 · 목판화 화풍 (ST-03)
+emphasis:
+- production-designer
+- image-prompt-engineer
+- cinematographer
+directives:
+- id: GDC-visual_aesthetic.woodblock_ukiyoe.D01
+  dept: production-designer
+  phase: P2
+  key: color.palette
+  strength: should
+  rule: 쪽빛(프러시안 블루)·주홍·황토·먹색 중심의 제한 판화 팔레트로 강렬한 명암 대비를 유지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (우키요에 · 목판화 화풍 (ST-03))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.woodblock_ukiyoe.D02
+  dept: lighting-director
+  phase: P2
+  key: visual.texture
+  strength: should
+  rule: 굵은 목판 칼선 윤곽, 은은한 나무결(woodgrain) 텍스처, 수작업 다색 판화의 미세 색판 어긋남을 표현한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (우키요에 · 목판화 화풍 (ST-03))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.woodblock_ukiyoe.D03
+  dept: video-prompt-engineer
+  phase: P5
+  key: visual.framerate
+  strength: should
+  rule: 강렬한 정지 구도에서 파도·불꽃·안개만 유동적으로 흐르는 24fps I2V 모션과 대담한 클로즈업을 교차한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 (우키요에 · 목판화 화풍 (ST-03))
+  cliche_risk: low
+- id: GDC-visual_aesthetic.woodblock_ukiyoe.D04
+  dept: image-prompt-engineer
+  phase: P4
+  key: design.forbidden
+  strength: never
+  basis: production_necessity
+  terms:
+  - 디지털 에어브러시
+  - 현대 3D 광택
+  - 글로시 CGI
+  rule: 매끈한 디지털 에어브러시 그라데이션과 현대 3D 광택 쉐이딩을 금지한다.
+  confidence: I
+  evidence:
+  - genre-master-catalog.xlsx 02_화풍_매체_매트릭스 화풍 가드 (우키요에 · 목판화 화풍 (ST-03))
+  cliche_risk: high

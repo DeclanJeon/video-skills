@@ -29,6 +29,8 @@ BRF·BOR, 있으면 번호가 있는 QA1 수정 지시.
 4. **선택 게이트(한국어 발화 후편집):** SCR 초안 뒤 대사가 한국어이고 사용자/BRF가 요청했거나 QA1이 부자연스러운 대사를 지적한 경우에만 [한국어 발화 후편집](references/korean-script-postediting.md)과 `scripts/korean_script_postediting.py`를 적용한다. `Dnnn` ID와 전달 메타를 보존하고 diff를 출력하며, 승인된 대사를 임의로 덮어쓰지 않는다.
 5. QA1 재작업은 fix 대상과 영향 비트만 수정하고 이전 ID를 보존한다. 새 버전과 바뀐 범위를 보고한다.
 
+광고(`O-AD`, `format=cf`)는 P1에서 아키타입을 고르고 `01_story/ad_blueprint.json`을 만든다(제품·브랜드 첫 노출 시각, 클로징, 공개 구조). 절차는 [광고 청사진 작성 절차](references/ad-blueprint-procedure.md), 계약은 [DES-40](../docs/design/40-ad-blueprint-contract.md).
+
 ## 산출물
 
 양식: [SYN](assets/SYN-template.md) · [PLT](assets/PLT-template.md) · [SCR](assets/SCR-template.md).
@@ -51,3 +53,4 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 
 - `O-POV-MASTERY` / `O-ANTI-AD` 활성 시 [DES-32](../docs/design/32-ai-pov-mastery-and-anti-ad-contract.md) §2(사칭 금지)·§5(5대 비트: 0~3초 작업 진입, 3~5사이클 에스컬레이션, `MCE >= 1`, 인간적 멈칫 1회, 내부자 진실+열린 결말)를 따른다.
 - `O-HIST-STORYBOOK` 활성 시 [DES-33](../docs/design/33-historical-storybook-i2v-contract.md) §5(80~90% 지점 지연 제목 공개, 연도 닻 3~4개, 전승 사료 추정 어미 `~전해집니다`, 3초 서술/1.4초 단문 교차)를 따른다.
+- **정지 만화·일러스트 원작 각색 시([DES-43](../docs/design/43-multishot-onetake-and-prompt-compilation.md))**: 원본 칸을 정적 복제하지 않고 컷 간 연속 동선(고개 돌림·시선 이동), 카메라 무빙, 물리적 펀치라인(소품 붕괴 등)을 각본 지문에 명시한다.

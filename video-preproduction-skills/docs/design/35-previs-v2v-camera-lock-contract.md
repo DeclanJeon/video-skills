@@ -31,7 +31,7 @@
 | PV06 | 서사에 중요한 소품은 대비 재질·충분한 크기로 플레이트에 있고, QA 필수 항목으로 등록된다(§4 R5, §6). |
 | PV07 | 카메라 일치 QA에는 **시각 검수 증거 파일 경로**가 필수다. 자동 지표만으로 PASS 불가(§6). 증거는 컷 디렉터리 안의 비어 있지 않은 이미지(`.png/.jpg/.jpeg/.webp`)여야 하며 절대경로·`../`·비이미지 파일은 증거로 인정하지 않는다(`manifest.evidence_ok`). |
 | PV08 | 외부 전송(영상 업로드)·크레딧 소비·원격 렌더는 승인 범위 안에서만(§7). 에이전트가 제3자 동의 창을 대신 수락하지 않는다. |
-| PV09 | 폴백으로 내려간 컷은 `render_mode`를 몰래 바꾸지 않고 매니페스트에 `fallback_from: previs_v2v`와 사유를 기록한다. |
+| PV09 | 폴백으로 내려간 컷은 `render_mode`를 몰래 바꾸지 않고 매니페스트에 `fallback_from: previs_v2v`와 사유를 기록한다. `previs_i2v`는 `camera_lock: not_fixed`와 카메라 궤적 비고정 한계를 함께 기록한다. |
 
 ## 3. 카메라 명세 = 우리의 카메라 라이브러리
 
@@ -96,7 +96,7 @@
 
 ### 6.1 폴백 사다리
 1. 프롬프트·방향 표지·소품 대비를 고쳐 재제출(최대 2회, 매번 `--max-credits` 안).
-2. `previs_i2v`: 플레이트의 시작(·끝) 프레임을 기준 이미지로 쓰는 I2V(카메라 중간 궤적은 비고정, 이득 제한됨을 기록).
+2. `previs_i2v`: 컷 패널을 시작 프레임으로 쓰는 I2V(카메라 중간 궤적은 비고정, 이득 제한됨을 기록). 실행은 `python3 video-preproduction-skills/scripts/previs_v2v/pipeline.py --project <ROOT> --cut <CUT> --stage i2v --fallback-reason "<사유>" --json`이며 `--fallback-reason`이 없으면 실패한다(PV09).
 3. 일반 `i2v`. 모든 폴백은 PV09에 따라 기록한다.
 
 ## 7. 운영 안전

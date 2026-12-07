@@ -61,6 +61,10 @@
     "R-LONG-TO-SHORTS": {
       "label": "롱폼→쇼츠 클리핑",
       "contract_doc": "docs/design/42-longform-to-shorts-route.md"
+    },
+    "R-DUB-LOCALIZE": {
+      "label": "번역·더빙·로컬라이제이션",
+      "contract_doc": "docs/design/43-dub-localize-route.md"
     }
   }
 }

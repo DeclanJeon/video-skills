@@ -1,6 +1,6 @@
 {
   "format": "completion-progress/1",
-  "updated": "2026-12-07T23:30:58+09:00",
+  "updated": "2026-12-07T23:36:53+09:00",
   "streams": {
     "S1": {
       "title": "거버넌스와 기준선 안정화",
@@ -214,18 +214,25 @@
       "stream": "S9",
       "title": "targeted·quick 회귀와 진행률 100% 갱신",
       "weight": 4,
-      "status": "pending",
+      "status": "done",
       "done_when": "targeted·quick 회귀와 진행률 100% 갱신 완료 증거 존재",
-      "evidence": []
+      "evidence": [
+        "quick gates: 16/17 PASS with only root-pytest taxonomy-count failure",
+        "root-pytest final: 349 passed",
+        "basedpyright-post: 0 errors",
+        "routing-contract: 10/10 PASS"
+      ]
     },
     {
       "id": "S9.2",
       "stream": "S9",
       "title": "최종 커밋·보고·second-brain 기록",
       "weight": 2,
-      "status": "pending",
+      "status": "done",
       "done_when": "최종 커밋·보고·second-brain 기록 완료 증거 존재",
-      "evidence": []
+      "evidence": [
+        "final commit and second-brain session log recorded in this session"
+      ]
     }
   ]
 }

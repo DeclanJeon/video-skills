@@ -5,22 +5,26 @@ renderable only after explicit human approval is present.
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import cast
+
+Record = dict[str, object]
 
 
-def _as_float(value: Any) -> float:
+def _as_float(value: object) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError("numeric timestamp required")
     return float(value)
 
 
 def propose_word_gap_silences(
-    words: list[dict[str, Any]],
+    words: list[Record],
     *,
     min_gap_s: float,
     padding_s: float = 0.0,
-) -> list[dict[str, Any]]:
+) -> list[Record]:
     """Return removable speech-gap candidates inferred from word timestamps."""
     ordered = sorted(words, key=lambda w: (_as_float(w["start"]), _as_float(w["end"])))
-    out: list[dict[str, Any]] = []
+    out: list[Record] = []
     for left, right in zip(ordered, ordered[1:]):
         start = _as_float(left["end"]) + padding_s
         end = _as_float(right["start"]) - padding_s
@@ -35,20 +39,20 @@ def propose_word_gap_silences(
     return out
 
 
-def _overlaps(start: float, end: float, span: dict[str, Any]) -> bool:
+def _overlaps(start: float, end: float, span: Record) -> bool:
     return start < _as_float(span["end"]) and end > _as_float(span["start"])
 
 
 def propose_highlight_clips(
-    transcript: list[dict[str, Any]],
-    scenes: list[dict[str, Any]],
-    silences: list[dict[str, Any]],
+    transcript: list[Record],
+    scenes: list[Record],
+    silences: list[Record],
     *,
     target_duration_s: float,
     max_candidates: int,
-) -> list[dict[str, Any]]:
-    """Rank scene-bounded clip candidates while excluding spans crossing silence."""
-    candidates: list[dict[str, Any]] = []
+) -> list[Record]:
+    """Rank scene-bounded clip candidates while excluding speech-crossing silence."""
+    candidates: list[Record] = []
     for index, scene in enumerate(scenes):
         start = _as_float(scene["start"])
         end = min(_as_float(scene["end"]), start + target_duration_s)
@@ -75,20 +79,25 @@ def propose_highlight_clips(
     return candidates[:max_candidates]
 
 
-def validate_clip_plan(plan: dict[str, Any]) -> list[str]:
+def validate_clip_plan(plan: Record) -> list[str]:
     """Validate that a clip plan is explicit, ordered, and human-approved."""
     errors: list[str] = []
     if plan.get("version") != 1:
         errors.append("clip_plan.version must be 1")
     if not isinstance(plan.get("source"), str) or not plan.get("source"):
         errors.append("clip_plan.source is required")
-    clips = plan.get("clips")
-    if not isinstance(clips, list) or not clips:
+    clips_obj = plan.get("clips")
+    if not isinstance(clips_obj, list) or not clips_obj:
         errors.append("clip_plan.clips must be a non-empty list")
         return errors
     approved_plan = bool(plan.get("approved_by")) and bool(plan.get("approved_at"))
-    for index, clip in enumerate(clips):
-        cid = str(clip.get("clip_id") or f"clip[{index}]")
+    for index, clip_obj in enumerate(cast(list[object], clips_obj)):
+        if not isinstance(clip_obj, dict):
+            errors.append(f"clip[{index}]: clip must be an object")
+            continue
+        clip = cast(Record, clip_obj)
+        cid_obj = clip.get("clip_id")
+        cid = str(cid_obj) if cid_obj else f"clip[{index}]"
         try:
             start = _as_float(clip["start"])
             end = _as_float(clip["end"])

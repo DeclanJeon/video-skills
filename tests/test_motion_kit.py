@@ -388,3 +388,41 @@ def test_taxonomy_csv_and_content_adaptive_technique_selector():
 
     bp = recommend_genre_blueprint("finance_biz")
     assert len(bp["top_infographics"]) == 8 and len(bp["top_motions"]) == 10
+
+
+def test_w11_easing_and_caption_lead_frames(tmp_path: Path):
+    from motion_kit.style_loader import ease_in_expo, ease_out_elastic, ease_spring, EASING_FUNCTIONS
+    from motion_kit.forced_captions import export_ass
+
+    for name in ("ease_in_expo", "ease_out_elastic", "ease_spring"):
+        assert name in EASING_FUNCTIONS
+        fn = EASING_FUNCTIONS[name]
+        assert abs(fn(0.0)) < 1e-6
+        assert abs(fn(1.0) - 1.0) < 1e-6
+
+    assert ease_in_expo(0.5) < 0.1
+    assert ease_out_elastic(0.4) > 1.0  # elastic overshoot
+    assert ease_spring(0.25) > 1.0  # spring overshoot
+
+    pages = [
+        {"start": 0.50, "end": 1.40, "lines": ["첫 번째 자막"]},
+        {"start": 1.60, "end": 2.50, "lines": ["강조 단어 테스트"]},
+    ]
+    ass_path = export_ass(
+        pages,
+        tmp_path / "lead.ass",
+        play_res=(1080, 1920),
+        scrim=True,
+        lead_frames=-3,
+        fps=30.0,
+        primary_hex="#EAF0F2",
+        accent_hex="#F6C453",
+        accent_words=["강조"],
+        kinetic_pop=True,
+    )
+    txt = ass_path.read_text(encoding="utf-8")
+    # 0.50s + (-3/30) = 0.40s -> 0:00:00.40
+    assert "Dialogue: 0,0:00:00.40,0:00:01.40" in txt
+    # #F6C453 -> BGR &H0053C4F6
+    assert "&H0053C4F6" in txt
+    assert r"\fscx92\fscy92" in txt

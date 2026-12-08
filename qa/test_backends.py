@@ -91,3 +91,52 @@ def test_transcript_unavailable_is_explicit_not_silent(tmp_path: Path):
 def test_heavy_whisper_model_refused_locally(tmp_path: Path):
     doc = transcribe_words(tmp_path / "x.wav", model_size="large-v3")
     assert doc["available"] is False and "remote-gpu" in doc["reason"]
+
+
+def test_whisperx_registry_uses_colab_probe():
+    wx = {b.name: b for b in load_registry()}["whisperx"]
+    assert wx.tier == "remote-gpu"
+    assert wx.probe_type == "command" and wx.probe_target == "colab"
+
+
+def test_whisperx_colab_batch_job_and_normalization(tmp_path: Path):
+    import json
+    from backends.analysis import build_whisperx_colab_job, load_whisperx_words, transcribe_words_auto
+
+    a1 = tmp_path / "source.wav"
+    a2 = tmp_path / "ref1.wav"
+    a1.write_bytes(b"RIFF0000")
+    a2.write_bytes(b"RIFF0000")
+
+    plan = build_whisperx_colab_job(tmp_path, [a1, a2], language="en", session_name="wx-test")
+    assert plan["format"] == "colab-job/1"
+    assert plan["backend"] == "whisperx-colab"
+    assert plan["batch_size"] == 2
+    assert (tmp_path / "whisperx_colab" / "colab_worker.py").is_file()
+    assert (tmp_path / "whisperx_colab" / "launch.py").is_file()
+    assert "Popen" in (tmp_path / "whisperx_colab" / "launch.py").read_text(encoding="utf-8")
+    assert (tmp_path / "whisperx_colab" / "manifest.json").is_file()
+    assert (tmp_path / "whisperx_colab" / "colab-job.json").is_file()
+    cmds = " ".join(s["cmd"] for s in plan["steps"])
+    assert "colab new -s wx-test --gpu T4" in cmds
+    assert "colab ls /content/out -s wx-test" in cmds and "colab stop -s wx-test" in cmds
+
+    raw_wx = tmp_path / "source.words.json"
+    raw_wx.write_text(json.dumps({
+        "language": "en",
+        "word_segments": [
+            {"word": "Hello", "start": 0.12, "end": 0.45, "score": 0.91},
+            {"word": "world.", "start": 0.50, "end": 0.92, "score": 0.88},
+        ],
+    }), encoding="utf-8")
+    norm = load_whisperx_words(raw_wx)
+    assert norm["backend"] == "whisperx-colab" and norm["timing_granularity"] == "word"
+    assert len(norm["words"]) == 2 and norm["words"][0]["word"] == "Hello"
+
+    auto_wx = transcribe_words_auto(a1, whisperx_words_path=raw_wx)
+    assert auto_wx["available"] is True and auto_wx["backend"] == "whisperx-colab"
+
+    auto_none = transcribe_words_auto(a1)
+    assert auto_none["version"] == 1
+    if not auto_none["available"]:
+        assert "build_whisperx_colab_job" in auto_none["reason"]

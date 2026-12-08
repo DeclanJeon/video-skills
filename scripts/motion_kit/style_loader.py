@@ -46,11 +46,42 @@ def ease_out_back(t: float) -> float:
     return 1.0 + c3 * math.pow(t - 1.0, 3) + c1 * math.pow(t - 1.0, 2)
 
 
+def ease_in_expo(t: float) -> float:
+    """Asymmetric fast-exit curve (GUIDE §6: out: 0.4s expo.in)."""
+    t = max(0.0, min(1.0, float(t)))
+    return 0.0 if t <= 0.0 else math.pow(2.0, 10.0 * t - 10.0)
+
+
+def ease_out_elastic(t: float) -> float:
+    """Elastic overshoot curve for kinetic badges/callouts."""
+    t = max(0.0, min(1.0, float(t)))
+    if t <= 0.0:
+        return 0.0
+    if t >= 1.0:
+        return 1.0
+    c4 = (2.0 * math.pi) / 3.0
+    return math.pow(2.0, -10.0 * t) * math.sin((t * 10.0 - 0.75) * c4) + 1.0
+
+
+def ease_spring(t: float, damping: float = 0.65, freq: float = 2.2) -> float:
+    """Damped spring curve for subtle bounce without harsh oscillation."""
+    t = max(0.0, min(1.0, float(t)))
+    if t <= 0.0:
+        return 0.0
+    if t >= 1.0:
+        return 1.0
+    decay = math.exp(-6.0 * max(0.1, damping) * t)
+    return 1.0 - decay * math.cos(2.0 * math.pi * freq * t)
+
+
 EASING_FUNCTIONS: dict[str, Callable[[float], float]] = {
     "ease_out_expo": ease_out_expo,
     "ease_out_quart": ease_out_quart,
     "ease_in_out_cubic": ease_in_out_cubic,
     "ease_out_back": ease_out_back,
+    "ease_in_expo": ease_in_expo,
+    "ease_out_elastic": ease_out_elastic,
+    "ease_spring": ease_spring,
 }
 
 

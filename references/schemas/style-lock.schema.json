@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "StyleLock",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "revision",
+    "approved_by",
+    "approved_at",
+    "selected_ids",
+    "forbidden_ids",
+    "primary_hex",
+    "accent_hex",
+    "gradient_vignette",
+    "font_family",
+    "emphasis_treatment",
+    "caption_hierarchy",
+    "broll_texture_rule",
+    "forbidden_styles",
+    "tone_frame_ref",
+    "caption_lead_frames",
+    "easing_in",
+    "easing_out",
+    "sha256"
+  ],
+  "properties": {
+    "format": { "const": "style-lock/1" },
+    "revision": { "type": "integer", "minimum": 1 },
+    "approved_by": { "type": "string", "minLength": 1 },
+    "approved_at": { "type": "string", "minLength": 1 },
+    "selected_ids": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^(LY|TY|TM|TR|CM|CL|FR|RH|SP|BR|GR|SD)[0-9]{2}$" }
+    },
+    "forbidden_ids": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^(LY|TY|TM|TR|CM|CL|FR|RH|SP|BR|GR|SD)[0-9]{2}$" }
+    },
+    "primary_hex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+    "accent_hex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+    "gradient_vignette": { "type": "boolean" },
+    "font_family": { "type": "string", "minLength": 1 },
+    "emphasis_treatment": { "type": "string", "minLength": 1 },
+    "caption_hierarchy": { "type": "string", "minLength": 1 },
+    "broll_texture_rule": { "type": "string", "minLength": 1 },
+    "forbidden_styles": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "tone_frame_ref": { "type": "string", "minLength": 1 },
+    "caption_lead_frames": { "type": "integer" },
+    "easing_in": { "type": "string", "minLength": 1 },
+    "easing_out": { "type": "string", "minLength": 1 },
+    "notes": { "type": "object", "additionalProperties": { "type": "string" } },
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+  }
+}

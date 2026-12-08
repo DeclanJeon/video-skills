@@ -30,8 +30,8 @@ backends:
     tier: remote-gpu
     provides: transcript_words
     canonical: false
-    probe: {type: import, target: whisperx}
-    install_hint: "heavy alignment — prefer remote-gpu worker; optional"
+    probe: {type: command, target: colab}
+    install_hint: "remote-gpu batch alignment via colab CLI (T4, async exec + file poll); falls back to local small whisper / existing ASS"
   - name: deepfilternet
     kind: analysis
     tier: local-cpu

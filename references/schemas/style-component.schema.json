@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "StyleComponentCard",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "id",
+    "axis",
+    "category",
+    "title",
+    "measured",
+    "implementation_hint",
+    "source_reference",
+    "adopted"
+  ],
+  "properties": {
+    "format": { "const": "style-component/1" },
+    "id": {
+      "type": "string",
+      "pattern": "^(LY|TY|TM|TR|CM|CL|FR|RH|SP|BR|GR|SD)[0-9]{2}$"
+    },
+    "axis": {
+      "type": "string",
+      "enum": [
+        "layout",
+        "typography",
+        "text_motion",
+        "transition",
+        "camera_motion",
+        "color",
+        "framing",
+        "cut_rhythm",
+        "speech_pace",
+        "broll_structure",
+        "graphics",
+        "sound_intro_outro"
+      ]
+    },
+    "category": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "measured": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["evidence_frames"],
+      "properties": {
+        "evidence_frames": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "implementation_hint": { "type": "string", "minLength": 1 },
+    "source_reference": { "type": "string", "minLength": 1 },
+    "adopted": { "type": "boolean" }
+  }
+}

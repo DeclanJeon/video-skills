@@ -157,14 +157,26 @@ def _ass_ts(sec: float) -> str:
     return f"{h}:{m:02d}:{s:05.2f}"
 
 
+def _hex_to_ass_bgr(hex_color: str) -> str:
+    """Convert `#RRGGBB` into ASS `&H00BBGGRR&` color literal."""
+    cleaned = hex_color.strip().lstrip("#")
+    if len(cleaned) != 6:
+        raise ValueError(f"expected #RRGGBB hex color, got: {hex_color}")
+    r, g, b = cleaned[0:2], cleaned[2:4], cleaned[4:6]
+    return f"&H00{b.upper()}{g.upper()}{r.upper()}"
+
+
 def _apply_ass_highlights(
     text: str,
     *,
     is_quote: bool,
     accent_words: list[str] | None = None,
     danger_words: list[str] | None = None,
+    primary_bgr: str | None = None,
+    accent_bgr: str | None = None,
 ) -> str:
-    base_tag = r"{\c&H8ED5F5&}" if is_quote else r"{\c&HEAF0F2&}"
+    base_tag = r"{\c&H8ED5F5&}" if is_quote else f"{{\\c{primary_bgr or '&HEAF0F2'}&}}"
+    acc_tag = f"{{\\c{accent_bgr or '&H6AFF39'}&}}"
     applied = 0
     for w in danger_words or []:
         if w and w in text and applied < 2:
@@ -172,7 +184,7 @@ def _apply_ass_highlights(
             applied += 1
     for w in accent_words or []:
         if w and w in text and applied < 2:
-            text = text.replace(w, f"{{\\c&H6AFF39&}}{w}{base_tag}", 1)
+            text = text.replace(w, f"{acc_tag}{w}{base_tag}", 1)
             applied += 1
     return text
 
@@ -189,19 +201,29 @@ def export_ass(
     quote_style: bool = False,
     accent_words: list[str] | None = None,
     danger_words: list[str] | None = None,
+    lead_frames: int = 0,
+    fps: float = 30.0,
+    primary_hex: str | None = None,
+    accent_hex: str | None = None,
+    kinetic_pop: bool = False,
+    alignment: int = 2,
 ) -> Path:
     pw, ph = play_res
+    primary_bgr = _hex_to_ass_bgr(primary_hex) if primary_hex else None
+    accent_bgr = _hex_to_ass_bgr(accent_hex) if accent_hex else None
     if scrim:
+        p_col = primary_bgr or "&H00EAF0F2"
         styles_block = (
-            f"Style: Default,{font_name},{max(48, font_size)},&H00EAF0F2,&H000000FF,&H400B0F14,&H400B0F14,"
-            f"-1,0,0,0,100,100,0,0,3,13,0,2,140,140,{margin_v},1\n"
+            f"Style: Default,{font_name},{max(48, font_size)},{p_col},&H000000FF,&H400B0F14,&H400B0F14,"
+            f"-1,0,0,0,100,100,0,0,3,13,0,{alignment},140,140,{margin_v},1\n"
             f"Style: Quote,NanumMyeongjo,{max(46, font_size - 2)},&H008ED5F5,&H000000FF,&H330B0F14,&H330B0F14,"
-            f"-1,0,0,0,100,100,0,0,3,13,0,2,140,140,{margin_v},1\n"
+            f"-1,0,0,0,100,100,0,0,3,13,0,{alignment},140,140,{margin_v},1\n"
         )
     else:
+        p_col = primary_bgr or "&H00FFFFFF"
         styles_block = (
-            f"Style: Default,{font_name},{font_size},&H00FFFFFF,&H0000FFFF,&H000A0E17,&H90000000,"
-            f"-1,0,0,0,100,100,0,0,1,3,1,2,40,40,{margin_v},1\n"
+            f"Style: Default,{font_name},{font_size},{p_col},&H0000FFFF,&H000A0E17,&H90000000,"
+            f"-1,0,0,0,100,100,0,0,1,3,1,{alignment},40,40,{margin_v},1\n"
         )
     header = (
         "[Script Info]\nScriptType: v4.00+\n"
@@ -214,15 +236,36 @@ def export_ass(
         "[Events]\n"
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     )
-    events = []
+    lead_sec = float(lead_frames) / max(1.0, float(fps)) if lead_frames else 0.0
+    shifted: list[tuple[float, float, dict[str, Any]]] = []
     for p in pages:
+        s0 = max(0.0, float(p["start"]) + lead_sec)
+        e0 = max(s0 + 0.15, float(p["end"]))
+        if shifted and s0 < shifted[-1][1]:
+            s0 = shifted[-1][1]
+            e0 = max(s0 + 0.15, e0)
+        shifted.append((s0, e0, p))
+
+    events = []
+    for s0, e0, p in shifted:
         raw = r"\N".join(p["lines"])
         is_q = quote_style and (raw.startswith('"') or raw.endswith('"'))
         style_name = "Quote" if (scrim and is_q) else "Default"
-        txt = _apply_ass_highlights(raw, is_quote=is_q, accent_words=accent_words, danger_words=danger_words)
-        if scrim:
-            txt = r"{\fad(75,55)}" + txt
-        events.append(f"Dialogue: 0,{_ass_ts(p['start'])},{_ass_ts(p['end'])},{style_name},,0,0,0,,{txt}")
+        txt = _apply_ass_highlights(
+            raw,
+            is_quote=is_q,
+            accent_words=accent_words,
+            danger_words=danger_words,
+            primary_bgr=primary_bgr,
+            accent_bgr=accent_bgr,
+        )
+        prefix = ""
+        if kinetic_pop:
+            prefix += r"{\fscx92\fscy92\t(0,110,\fscx104\fscy104)\t(110,190,\fscx100\fscy100)}"
+        elif scrim:
+            prefix += r"{\fad(75,55)}"
+        txt = prefix + txt
+        events.append(f"Dialogue: 0,{_ass_ts(s0)},{_ass_ts(e0)},{style_name},,0,0,0,,{txt}")
     out = Path(out_ass)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(header + "\n".join(events) + "\n", encoding="utf-8")

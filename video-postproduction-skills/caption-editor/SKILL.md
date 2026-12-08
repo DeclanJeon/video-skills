@@ -13,7 +13,7 @@ disable-model-invocation: true
 
 원문·화자·타임라인 매핑(`SourceCaption → CaptionCue`)은 이 역할이 소유하고, **스타일 프로필·조판·색·모션·ASS/EffectCraft/PNG 렌더·시각 QA**는 같은 포스트프로덕션 패키지의 [caption-direction](../caption-direction/SKILL.md)을 사용한다.
 
-- 3축 라이브러리(프레임 12종 · 실측 스타일 29종 · 모션 17종): [`../caption-direction/references/템플릿_모션_라이브러리.md`](../caption-direction/references/템플릿_모션_라이브러리.md) · [`스타일_실측카탈로그.md`](../caption-direction/references/스타일_실측카탈로그.md)
+- 3축 라이브러리(프레임 12종 · 실측 스타일 33종 · 모션 17종 = 총 62종): [`../caption-direction/references/템플릿_모션_라이브러리.md`](../caption-direction/references/템플릿_모션_라이브러리.md) · [`스타일_실측카탈로그.md`](../caption-direction/references/스타일_실측카탈로그.md)
 - 연동·검수 계약: [자막 연출 연동 계약](references/subtitle-direction.md)
 - 3축 통합 선택·합성: `../caption-direction/scripts/compose_kit.py` · `render_template.py`
 - 브리지 모듈: `caption_design.post_bridge` (`CaptionCue` → `DesignRequest` / `cues.json`; 파이프라인 `audio_path`와 무관하게 실제 발화 여부 `has_speech: bool`에 따라 `audio_mode`를 `True`→`"vo"`, `False`→`"silent"`로 매핑)

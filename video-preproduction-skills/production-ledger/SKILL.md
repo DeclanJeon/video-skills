@@ -19,7 +19,7 @@ disable-model-invocation: true
 2. [원장과 CLI 규약](references/ledger-schema.md)에 따라 해당 버전 파일을 등록한다. 기존 파일을 덮어쓰지 않고, 읽기 전용 검사에서는 원장을 쓰지 않는다.
 3. 변경 범위를 전파하고 해당 게이트의 인덱스·시간표 검사를 실행한다. 실패 코드를 해당 부서에 돌려보내며 산출물을 대신 고치지 않는다.
    사운드 소스는 [사운드 등록 계약](../docs/design/11-sound-sourcing-integration.md#3-파일과-증빙을-기존-id원장에-등록)의 기존 ID와 acyclic consumes 순서로 등록한다. rights REF → AMB/SFX/MUS 미디어 → review REF → 소스 원장 REF → SND → 실제 소비자 순서다. 계획 큐와 실제 미디어의 구분·source/rights/review 현재 핀을 납품하고, 권리 교체로 stale인 미디어는 새 권리를 소비하는 다음 버전으로 갱신한 뒤 리뷰를 등록한다. 등록 상태를 소스 준비/청취/권리 승인으로 판단하지 않는다.
-4. 실제 파일 생성·검사·납품 이력은 기존 `recording-production-history` 도구가 대상 프로젝트에서 준비됐을 때만 같은 작업 ID로 남긴다. 도구가 없거나 계약이 맞지 않으면 `UNVERIFIED`로 반환한다.
+4. 실제 파일 생성·검사·납품 이력은 루트 `scripts/stage_hook.py` · `scripts/production_journal.py` (또는 대상 프로젝트에 `recording-production-history`가 준비된 경우)로 같은 작업 ID에 남긴다. 도구가 없거나 계약이 맞지 않으면 `UNVERIFIED`로 반환한다.
 
 ## 산출물
 

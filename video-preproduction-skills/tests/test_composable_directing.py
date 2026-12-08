@@ -25,7 +25,7 @@ import genre_profile as gp  # noqa: E402
 def test_catalog_sync_matches_xlsx():
     assert cs.main(["--check"]) == 0
     data = cm.load_catalog()
-    assert data["counts"] == {"categories": 11, "items": 138, "styles": 28, "devices": 24}
+    assert data["counts"] == {"categories": 11, "items": 139, "styles": 28, "devices": 24}
 
 
 def test_catalog_menu_match_and_lookup():

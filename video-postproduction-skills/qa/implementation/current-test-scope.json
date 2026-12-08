@@ -11,11 +11,11 @@
     },
     {
       "path": "caption-direction/SKILL.md",
-      "sha256": "573ac268a27255d931615b75e37b290b28ef0125472c53033ec3131954cdccb7"
+      "sha256": "642289d79dc1ebd01de9e0aef3c1472901091b115fa0f4ed1ed53297650aa6bb"
     },
     {
       "path": "caption-editor/SKILL.md",
-      "sha256": "f7339b3789c08dad0fd3234a388a0661157f3a49763273cfd1d590daf4b1f346"
+      "sha256": "9bf47ebad3aaa320c4834f32c6524aa1624e293684888e20628b4cfba0a6117a"
     },
     {
       "path": "color-finisher/SKILL.md",
@@ -279,7 +279,7 @@
     },
     {
       "path": "postproduction/cli_work.py",
-      "sha256": "a0169108934b58d0e1d957847d3fbeba9b7f70e6997b8333c432c503476af856"
+      "sha256": "71d333e804ff5b5fd3ac6c94a7ec49c59038bb24203e1d0dc569982dc71d62c8"
     },
     {
       "path": "postproduction/clock.py",
@@ -336,6 +336,10 @@
     {
       "path": "postproduction/delivery_scope.py",
       "sha256": "26373f2b8f56196fe3a8c3c764c5d023cdcc6bef8d7469f3ab4fdc7ac4f3cfa4"
+    },
+    {
+      "path": "postproduction/dubbing_localize.py",
+      "sha256": "7cbb27c3d041b4f87116afc6b14fcaa073ac37d376c3734e7054e9924f05bc80"
     },
     {
       "path": "postproduction/edit_models.py",
@@ -519,7 +523,7 @@
     },
     {
       "path": "postproduction/intake.py",
-      "sha256": "a499ba7277d24ed92339b8d6e63e3d9f8183c705818211eacd40d4ce0adc6d63"
+      "sha256": "1f60fb2bd1d6fd786fb1e9a2e41ec2271d08252d5031df7e50ae18d3d7e9c160"
     },
     {
       "path": "postproduction/intake_checks.py",
@@ -527,7 +531,7 @@
     },
     {
       "path": "postproduction/intake_models.py",
-      "sha256": "1d526c1cf01710694456c5dbcc6813e1523abfdcdcc7e552128f88d42d0db00c"
+      "sha256": "3c4900b9b75858522edafda20f5bfc7582f9b03e090519b62929adfd4526be04"
     },
     {
       "path": "postproduction/invalidation_models.py",
@@ -536,6 +540,10 @@
     {
       "path": "postproduction/job_models.py",
       "sha256": "eaf18ec6509e97645ba1c9f3c2ff8933faf548782ab2f43a638bf1e9afc55ed4"
+    },
+    {
+      "path": "postproduction/job_session.py",
+      "sha256": "6db003197fb1034fc7741be3235872284a80cdf6ea545bffa881de99c379f255"
     },
     {
       "path": "postproduction/jobs.py",
@@ -548,6 +556,10 @@
     {
       "path": "postproduction/ledger_io.py",
       "sha256": "16309882ae54d70a250fb3faca5f7b6879882eda893dd8d2c10723200697375c"
+    },
+    {
+      "path": "postproduction/longform_shorts.py",
+      "sha256": "365aa29f32a20758055215b5843b29d1c36ee8ef0e2b1f9e5fd5008ea6cc6f06"
     },
     {
       "path": "postproduction/loudness.py",
@@ -679,7 +691,7 @@
     },
     {
       "path": "postproduction-supervisor/SKILL.md",
-      "sha256": "a1deae70377f91bf143c3033a052d93a490c8a8890831399e64caffafdb65e8b"
+      "sha256": "c4b4e20df39c2b3ecc2852546dea1bfee8942f7a8d2ab41bd2fc580353ffe23a"
     },
     {
       "path": "pyproject.toml",
@@ -747,15 +759,15 @@
     },
     {
       "path": "schemas/intake-request.schema.json",
-      "sha256": "5f680c3e33a9662df45fe99dd2f40f68772e238d6690af5661e2b78abbd0220d"
+      "sha256": "90baeb64b93660c0db571b92553fe115215af20037ca7eed34e4b0d1f72bb6e7"
     },
     {
       "path": "schemas/intake-revision.schema.json",
-      "sha256": "f12ef148851b06f27fc49468326624f6050206a8352718ec67aad49e370d2972"
+      "sha256": "5718a59004209caf74f217e70ffc0c192b91c3cb408021c94ed765885c01a6f9"
     },
     {
       "path": "schemas/post-state.schema.json",
-      "sha256": "c6a8af9d6a1257dc6fa17d653e90ad96034805b1ad4f3744bc76273c2866cace"
+      "sha256": "64a5052034c3b291b66797bf9aa0e41d08f28df0807268833fab9a5882e8abc6"
     },
     {
       "path": "schemas/quality-submission.schema.json",
@@ -914,6 +926,10 @@
       "sha256": "b6696c4059b7ee518cc2a3168c8ac82c4324b5ee88751b710f2fcf5197ae4862"
     },
     {
+      "path": "tests/test_dubbing_localize_contract.py",
+      "sha256": "3dd1901d6cc5d400d70a6500a62af8a5aecf30fbcf91d77790beb31d38a26d1a"
+    },
+    {
       "path": "tests/test_effectcraft.py",
       "sha256": "c844f108c40c556cde40e1495aa420a5b100d8d43de7cafee8ea816206635b89"
     },
@@ -982,12 +998,20 @@
       "sha256": "81fe2651abee9a84c95b5a05a817eb986e1ab4d265e94f35412c6898eaae3096"
     },
     {
+      "path": "tests/test_job_session_contract.py",
+      "sha256": "1e8b91ebc856bb786e27dfb0e6de0f68f08b548c3c424ae9e1f12a5fb64ca7a4"
+    },
+    {
       "path": "tests/test_jobs.py",
       "sha256": "aabb9a8dfbcce09cff40d5ee313b7e19423e0696e1c623212cbfa56c20f38db8"
     },
     {
       "path": "tests/test_ledger.py",
       "sha256": "fe0b36dae77596b273ee549fa1221f572a02aa3fd5ed73438f9fc3e911dbcaef"
+    },
+    {
+      "path": "tests/test_longform_shorts_primitives.py",
+      "sha256": "5640ce808404e325020fc9d07d2b2b556df1b957b5b04e12435654993c880636"
     },
     {
       "path": "tests/test_loudness.py",

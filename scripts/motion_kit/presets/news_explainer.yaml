@@ -1,0 +1,20 @@
+name: news_explainer
+genre: news_explainer
+sfx_pack: investigative_docu
+easing: ease_out_expo
+target_cut_cv_min: 0.30
+palette:
+  bg: "#0F172A"
+  surface: "#1E293B"
+  text: "#F8FAFC"
+  muted: "#94A3B8"
+  accent_primary: "#38BDF8"
+  accent_secondary: "#EF4444"
+  danger: "#DC2626"
+typography:
+  headline_size: 48
+  body_size: 28
+  caption_size: 54
+safe_zones:
+  landscape_inset: [272, 144, 1376, 750]
+  portrait_caption_y: [1260, 1490]

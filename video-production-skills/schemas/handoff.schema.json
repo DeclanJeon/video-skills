@@ -181,6 +181,36 @@
       "title": "Authority",
       "type": "object"
     },
+    "ClipAudioPath": {
+      "additionalProperties": false,
+      "properties": {
+        "clip_id": {
+          "minLength": 1,
+          "title": "Clip Id",
+          "type": "string"
+        },
+        "audio_path": {
+          "enum": [
+            "native",
+            "separate",
+            "silent"
+          ],
+          "title": "Audio Path",
+          "type": "string"
+        },
+        "has_speech": {
+          "default": false,
+          "title": "Has Speech",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "clip_id",
+        "audio_path"
+      ],
+      "title": "ClipAudioPath",
+      "type": "object"
+    },
     "DeferredCue": {
       "additionalProperties": false,
       "properties": {
@@ -822,6 +852,14 @@
       "title": "Audio Path",
       "type": "string"
     },
+    "clip_audio_paths": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ClipAudioPath"
+      },
+      "title": "Clip Audio Paths",
+      "type": "array"
+    },
     "post_deferred_cues": {
       "default": [],
       "items": {
@@ -829,6 +867,30 @@
       },
       "title": "Post Deferred Cues",
       "type": "array"
+    },
+    "delivery_aspect": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Delivery Aspect"
+    },
+    "vertical_mode": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Vertical Mode"
     }
   },
   "required": [

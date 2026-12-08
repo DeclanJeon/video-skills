@@ -406,6 +406,12 @@ class State(Frozen):
     observed_input_issues: tuple[str, ...] = ()
 
 
+class ClipAudioPath(Frozen):
+    clip_id: Nonempty
+    audio_path: CutAudioPath
+    has_speech: bool = False
+
+
 class Handoff(Frozen):
     batch_id: Nonempty
     scope_revision: Nonempty
@@ -418,7 +424,10 @@ class Handoff(Frozen):
     handles: tuple[tuple[str, int, int], ...]
     handle_policy: str = "No reviewed exterior handles supplied; zero certified. Raw margins remain available for separate post review."
     audio_path: AudioPath = "separate"
+    clip_audio_paths: tuple[ClipAudioPath, ...] = ()
     post_deferred_cues: tuple[DeferredCue, ...] = ()
+    delivery_aspect: str | None = None
+    vertical_mode: str | None = None
 
 
 class StateSnapshot(Frozen):

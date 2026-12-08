@@ -25,7 +25,10 @@ def transition_audio_path(
                     reason=reason, rule_pin=rule_pin, evidence=evidence,
                 ))
                 affected.add(clip.id)
-                new_clips.append(clip.model_copy(update={"audio_path": new_path}))
+                updates: dict[str, object] = {"audio_path": new_path}
+                if new_path == "separate" and clip.cut_audio_path == "native":
+                    updates["cut_audio_path"] = "separate"
+                new_clips.append(clip.model_copy(update=updates))
             else:
                 new_clips.append(clip)
         else:

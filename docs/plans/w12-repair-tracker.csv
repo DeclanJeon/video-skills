@@ -1,0 +1,19 @@
+id,wave,severity,item,files,verification,status,progress_pct,notes
+W12-01,W1,CRITICAL,직접 CLI import 크래시 수리(bundle.py/forced_captions.py),video-preproduction-skills/scripts/previs_v2v/bundle.py·scripts/motion_kit/forced_captions.py,bundle.py check --help & forced_captions.py --help,done,100,Wave 1 verified
+W12-02,W1,CRITICAL,rhythm-profile-map 실존 ID 교정 + stage_bridge --genre + DR03 보정,references/rhythm-profile-map.yaml·scripts/stage_bridge.py·drama_rhythm_lint.py,pytest qa/test_stage_bridge.py test_drama_rhythm_lint.py,done,100,Wave 1 verified
+W12-03,W1,CRITICAL,신설 3개 직행 경로 stage_gate/build_plan/suggest_cards 면제,cp2/stage_gate.py·scripts/stage_bridge.py·suggest_cards.py,pytest test_stage_gate.py test_suggest_cards.py,done,100,Wave 1 verified
+W12-04,W1,CRITICAL,project_home/folder-taxonomy 76개 카탈로그 차단 해소,references/folder-taxonomy.json·scripts/project_home.py,pytest project_home tests,done,100,Wave 1 verified
+W12-05,W1,HIGH,anim_style->visual_aesthetic 브리지 + 죽은 카드 2장 + genre_profile 보강,genre-aliases.yaml·genre_profile.py,pytest video-preproduction-skills/tests/ && gdk_build --check,done,100,Wave 1 verified
+W12-06,W1,CRITICAL,DES-42/DES-43 설계 문서 번호 충돌 해소,42-*.md·43-*.md·SKILL.md·4개 부서 SKILL.md,qa/check_md_links.py,done,100,Wave 1 verified
+W12-07,W1,HIGH,누락 6개 route 프롬프트 카드 추가 및 README 정정,prompt-guides/cards/*.md·prompt-guides/README.md,prompt-guides/verify.py -q,done,100,Wave 1 verified
+W12-08,W2,CRITICAL,cp2.Ledger production 네임스페이스 보호(무음 덮어쓰기 차단),video-preproduction-skills/scripts/cp2/ledger.py,pytest test_ledger.py,done,100,Wave 2 verified
+W12-09,W2,CRITICAL,credit-estimate 게이트별 파일 분리 및 AP-VID 검증,cp2/credit_gate.py·production/gmf.py·scripts/generation_manifest.py,pytest test_gmf.py,done,100,Wave 2 verified
+W12-10,W2,CRITICAL,hybrid/previs Pre->Pro 인계 + VPR 재귀 + silent/MUS-*/delivery 전파,scripts/project_pre_to_pro.py·scripts/generation_manifest.py,pytest qa/ tests/,done,100,Wave 2 verified
+W12-11,W2,CRITICAL,stage_bridge/production_journal/stage_hook 경로 통일 및 DES-44 실연결,scripts/production_journal.py·scripts/stage_bridge.py·scripts/stage_hook.py,pytest test_stage_bridge.py,done,100,Wave 2 verified
+W12-12,W2,HIGH,QA5 check_voice_consistency ledger 연동 + revisions/gmf 보강,check_voice_consistency.py·production/revisions.py·production/gmf.py,pytest video-production-skills/tests/ && basedpyright,done,100,Wave 2 verified
+W12-13,W2,HIGH,Pro->Post Handoff/Intake 연속성 + project_pro_to_post.py 신설,production/models.py·handoff.py·postproduction/intake*.py·scripts/project_pro_to_post.py,basedpyright + prod-pytest,done,100,Wave 2 verified
+W12-14,W3,HIGH,부서 SKILL.md 공용 스크립트 배선 및 깨진 경로 수정,pre/*/SKILL.md·pro/*/SKILL.md,check_md_links.py + check-skills + check-package,done,100,Wave 3 verified
+W12-15,W3,HIGH,genre-catalog C11 + motion_kit 프리셋 4종 + MG-18/DES-30 정정,genre-master-catalog.xlsx·presets/*.yaml·taxonomy.csv·30-*.md,catalog_sync.py --check + load_style_bible,done,100,Wave 3 verified
+W12-16,W3,HIGH,caption-direction 서브스킬/가드/수량 + postproduction validate-job-session 노출,caption-direction/SKILL.md·build_ass.py·cli_work.py,basedpyright postproduction + caption-standalone,done,100,Wave 3 verified
+W12-17,W3,CRITICAL,video-postproduction-skills acceptance 스냅샷 재생성(52/52),qa/implementation/current-test-results.xml·current-test-scope.json,check-acceptance video-postproduction-skills,done,100,616 passed + check-acceptance OK
+W12-18,W3,CRITICAL,W12 통합 회귀 테스트 + 전체 게이트 100% + 커밋/세컨드브레인 기록,qa/test_w12_repairs.py·w12-repair-tracker.csv·enhancement-tracker.csv,qa/run_gates.py --quick (17/17) + post-acceptance (52/52),done,100,18/18 (100.0%) complete

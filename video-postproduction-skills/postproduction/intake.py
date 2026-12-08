@@ -48,9 +48,19 @@ def adopt_request(root: Path, request: IntakeRequest, ledger: Path | None = None
         state = load_snapshot(root,request)
         snapshot_namespace_is_separate(state,root,root/request.snapshot.path,ledger)
         handoff = read_model(root,request.handoff,Handoff)
-        actual = build_handoff(state,handoff.flow,handoff.receiver,handoff.rights_evidence,root)
+        actual = build_handoff(
+            state,
+            handoff.flow,
+            handoff.receiver,
+            handoff.rights_evidence,
+            root,
+            delivery_aspect=handoff.delivery_aspect,
+            vertical_mode=handoff.vertical_mode,
+        )
         if actual != handoff or any(before or after for _,before,after in handoff.handles):
             raise ContractError("handoff", "current handoff differs; exterior handles are not certified")
+        if request.audio_path != handoff.audio_path:
+            raise ContractError("audio_path", f"request audio_path {request.audio_path!r} != handoff {handoff.audio_path!r}")
         sources = tuple(admit_source(state,selected,root) for selected in handoff.selections)
         intake = PostIntake(request=request,snapshot=state,handoff=handoff,sources=sources,
                             brief=read_model(root,request.brief,EditBrief),

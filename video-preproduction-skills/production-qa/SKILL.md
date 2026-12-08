@@ -51,4 +51,4 @@ QAR: 증거, PASS/REVISE/RETHINK, 수정 지시, reviewer_mode. [아티팩트 �
 
 ## 납품
 
-[납품 패킷](../production-director/assets/DLV-template.yaml)으로 핀·파일·검사 결과·미식별 항목을 반환한다. 원장을 직접 쓰지 않는다.
+[납품 패킷](../production-director/assets/DLV-template.yaml)으로 핀·파일·검사 결과·미식별 항목을 반환한다. 원장을 직접 쓰지 않는다. 공용 루트 도구: 얼굴/음성/크레딧 게이트 `scripts/face_gate.py` · `scripts/voice_gate.py` · `scripts/credit_spend.py`.

@@ -169,6 +169,16 @@ def verify_gmf(project: Path) -> list[str]:
                 problems.append(f"{gen.gen}: {label} {name} is missing")
             elif _sha(path) != expected:
                 problems.append(f"{gen.gen}: {label} {name} changed after freeze")
+        ledger_doc = _json(root / "ledger.json")
+        artifacts = ledger_doc.get("artifacts") or {}
+        for asset_id, expected_sha in gen.reference_assets:
+            versions = artifacts.get(asset_id) or []
+            if versions and versions[-1].get("path"):
+                apath = root / versions[-1]["path"]
+                if not apath.is_file():
+                    problems.append(f"{gen.gen}: reference asset {asset_id} ({versions[-1]['path']}) is missing")
+                elif _sha(apath) != expected_sha:
+                    problems.append(f"{gen.gen}: reference asset {asset_id} changed after freeze")
     return problems
 
 
@@ -181,6 +191,8 @@ def stamp_credit_report(project: Path) -> str:
     if not report.is_file():
         raise GmfError(f"no credit report ({CREDIT_NAME}); run credit_estimate.py report first")
     data = _json(report)
+    if data.get("gate", "AP-VID") != "AP-VID":
+        raise GmfError(f"{CREDIT_NAME} has gate={data.get('gate')}, expected AP-VID")
     data["gmf_sha256"] = digest
     report.write_text(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return digest
@@ -221,7 +233,15 @@ def compile_state(project: Path) -> State:
             declared = side["voice_references"][voice.character_id].get("sha256")
             if declared and declared != voice.pin.sha256:
                 raise GmfError(f'{gen.gen}: voice reference {voice.pin.id} bytes differ from the sidecar sha256')
-        paths = {s.get("cut_audio_path") for s in side["shots"]}
+        paths = {s.get("cut_audio_path") for s in side["shots"] if s.get("cut_audio_path")}
+        if len(paths) == 1:
+            resolved_cut_audio = paths.pop()
+        elif "native" in paths:
+            resolved_cut_audio = "native"
+        elif paths == {"silent"}:
+            resolved_cut_audio = "silent"
+        else:
+            resolved_cut_audio = "separate" if paths else None
         silent = next((s["silent_basis"] for s in side["shots"] if s.get("silent_basis")), None)
         if gen.compiled_path and gen.compiled_sha256:
             prompt = Pin(id=Path(gen.compiled_path).stem, version=str(refplan.get("vpr", "@v1")).rsplit("@v", 1)[-1] or "1",
@@ -229,12 +249,19 @@ def compile_state(project: Path) -> State:
         else:
             prompt = Pin(id=Path(gen.vpr_path).stem, version=str(refplan.get("vpr", "@v1")).rsplit("@v", 1)[-1] or "1",
                          sha256=gen.vpr_sha256, path=gen.vpr_path)
+        # Support multi-cut MUS-* cues from source_map.cues_multi if present
+        smap_path = root / "production-source-map-v1.json"
+        multi_cues = (_json(smap_path).get("deferred_cue_cuts") or {}) if smap_path.is_file() else {}
+        matched_cues = tuple(
+            c for c in envelope.deferred_post_cues
+            if c.shot_id in cuts or bool(set(multi_cues.get(c.id, [])) & set(cuts))
+        )
         clips.append(Clip(
             id=gen.gen, shots=cuts, requirements=requirements, duration_s=gen.duration_s, prompt=prompt,
             assets=assets, dependencies=dependencies, references=references, audio_path=gen.audio_path,
-            hybrid_strategy=side.get("hybrid_strategy"), cut_audio_path=paths.pop() if len(paths) == 1 else None,
+            hybrid_strategy=side.get("hybrid_strategy"), cut_audio_path=resolved_cut_audio,
             has_speech=bool(dialogue), character_voice_refs=voices, silent_basis=silent,
-            post_deferred_cues=tuple(c for c in envelope.deferred_post_cues if c.shot_id in cuts)))
+            post_deferred_cues=matched_cues))
     joins = []
     for before, after in zip(clips, clips[1:]):
         cut = firsts[after.id]

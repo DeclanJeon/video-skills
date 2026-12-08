@@ -2,7 +2,7 @@
 """설계 문서 기계 검사: 링크·앵커, 스킬 이름 일관성, ID 접두사 선언, REQ 추적."""
 import re, sys, pathlib, json
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-DOCS = [p for p in ROOT.rglob('*.md') if '/qa/tools/' not in str(p) and '/docs/work-orders/' not in str(p)]
+DOCS = [p for p in ROOT.rglob('*.md') if '/qa/tools/' not in str(p) and '/docs/work-orders/' not in str(p) and '/vendor/' not in str(p)]  # vendor/ is third-party pinned source, not our docs
 SKILLS = ["production-director","concept-benchmark","story-writer","audience-reaction-qa","world-designer",
  "character-designer","costume-designer","production-designer","sound-designer","assistant-director",
  "performance-director","cinematographer","lighting-director","vfx-supervisor","film-editor",

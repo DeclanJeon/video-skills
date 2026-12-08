@@ -86,5 +86,5 @@ AI 기반 자동 제작 영상이 "로봇 같다"고 느껴지는 주원인은 *
 | **씬/액트 전환** | 짧은 에어 후쉬 | 리버스 심벌 + 공백 | 디졸브 무음 | **액트·감정 전환에만 사용(전 컷 금지)** |
 | **반전 직전** | `0.30s` 무음 | `0.45s` 완전 무음 | `0.40s` 룸톤 여백 | 무음 구간 내 SFX 배치 금지 |
 
-- **SFX 밀도 예산**: 임의의 5초 슬라이딩 윈도우 내 비무음 SFX **최대 2개** (`rhythm_linter.py` 및 `sfx_engine.py --enforce-budget` 검증).
+- **SFX 밀도 예산**: 임의의 5초 슬라이딩 윈도우 내 비무음 SFX **최대 2개** (`scripts/motion_kit/rhythm_linter.py` 및 `scripts/motion_kit/sfx_engine.py` 기본 예산 강제, 해제 시 `--no-budget`).
 - **음량 계층**: 내레이션 기준 `-16 ~ -22 dB` (액트 전환 히트 최대 `-14 dB`), 합성 시 `np.maximum(0.0, np.sin(np.pi * t)) ** p` 클램프 필수.

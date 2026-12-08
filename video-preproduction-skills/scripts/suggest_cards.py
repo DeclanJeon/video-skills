@@ -32,7 +32,10 @@ FORMAT_FAMILY = {"short_drama": "drama", "micro_drama": "drama", "web_drama": "d
 HINTS = [("drama", r"드라마|극\b|시리즈|웹툰"), ("ad", r"광고|홍보|cf|commercial"), ("mv", r"뮤비|뮤직\s*비디오|mv\b"),
          ("doc", r"다큐"), ("long", r"먹방|브이로그|리액션|asmr|챌린지|사연|썰|요약|튜토리얼")]
 CONTENT_AXES = ("subgenre", "genre", "content_kind", "era", "story_nature")
-NOOP_ROUTES = {"R-CAPTION-ONLY", "R-REMIX-SHORTS", "R-CODE-MOTION"}
+NOOP_ROUTES = {
+    "R-CAPTION-ONLY", "R-REMIX-SHORTS", "R-CODE-MOTION",
+    "R-BRANDED-SHORTS-EDIT", "R-LONG-TO-SHORTS", "R-DUB-LOCALIZE",
+}
 LEN_PREF = {"youtube_shorts": "shorts", "ig_reels": "shorts", "tiktok": "shorts", "youtube_longform": "long"}
 NONE_LABEL = "none"
 

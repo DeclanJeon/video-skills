@@ -2,7 +2,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import RootModel
+from pydantic import RootModel, TypeAdapter, ValidationError
 import typer
 
 from postproduction.backend_registry import for_job, for_order
@@ -12,6 +12,7 @@ from postproduction.common import Frozen
 from postproduction.environment.models import Tool
 from postproduction.errors import ContractError
 from postproduction.job_models import ArtifactRef
+from postproduction.job_session import validate_job_session
 from postproduction.work_models import RequestPacket, WorkOrder
 
 
@@ -73,9 +74,26 @@ def observe(project: Path, job_id: str, facts_only: bool = False) -> None:
     emit(Observed(backend=job.packet.order.backend,artifact=artifact,native_readback=SourceIds(source_ids=ids)))
 
 
+class JobSessionCheck(Frozen):
+    ok: bool
+    errors: tuple[str, ...]
+
+
+def validate_job_session_cmd(session_file: Path) -> None:
+    try:
+        data = TypeAdapter(dict[str, object]).validate_json(session_file.read_bytes())
+    except (OSError, ValidationError) as exc:
+        raise ContractError("job_session", f"invalid job session JSON: {exc}") from exc
+    errors = validate_job_session(data)
+    emit(JobSessionCheck(ok=not errors, errors=tuple(errors)))
+    if errors:
+        raise ContractError("job_session", "; ".join(errors))
+
+
 def register(app: typer.Typer) -> None:
     _ = app.command("ready")(ready)
     _ = app.command("prepare")(prepare)
     _ = app.command("run")(run)
     _ = app.command("render")(run)
     _ = app.command("observe")(observe)
+    _ = app.command("validate-job-session")(validate_job_session_cmd)

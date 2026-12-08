@@ -113,7 +113,7 @@ def _stage_plate(ctx):
     else:
         try:
             extras = spec.with_name(f"{ctx['previs_ref']}.extras.json")
-            plate_mod.render_plate(spec, cd, shot_id=ctx["shot_id"], runner=run,
+            plate_mod.render_plate(spec, cd, shot_id=ctx["shot_id"], runner=run, engine=ctx["plate_engine"],
                                    extras=extras if extras.is_file() else None)
         except plate_mod.PlateRenderUnavailable as exc:
             return _result("plate", "BLOCKED", str(exc), blocked="user_action")
@@ -132,9 +132,18 @@ def _stage_plate(ctx):
                 pass
         return _result("plate", "FAIL", "plate validation failed", findings=findings, **extra)
     probed = plate_mod.probe_video(plate, runner=run)
-    _, version, _ = run(["blender", "--version"])
+    engine_name = {"bonedry": "BONEDRY", "workbench": "BLENDER_WORKBENCH", "adapter": "BLENDER_ADAPTER"}[ctx["plate_engine"]]
+    version_line = "unknown"
+    if ctx["plate_engine"] == "bonedry":
+        try:
+            version_line = "plateforge sha256:" + mf.sha256_file(Path(plate_mod.find_plateforge()))[:16]  # PL01 provenance
+        except Exception:
+            pass
+    else:
+        _, version, _ = run(["blender", "--version"])
+        version_line = (version.splitlines() or ["unknown"])[0].strip()
     meta_path.write_text(json.dumps({
-        "plate_sha256": mf.sha256_file(plate), "engine": "BLENDER_WORKBENCH", "blender": (version.splitlines() or ["unknown"])[0].strip(),
+        "plate_sha256": mf.sha256_file(plate), "engine": engine_name, "renderer": version_line,
         "w": probed.width, "h": probed.height, "fps": probed.fps, "frames": probed.frames,
         "render_host": "local", "spec": str(spec.relative_to(ctx["project"]))}), encoding="utf-8")
     return _result("plate", "ok")
@@ -442,7 +451,8 @@ def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Calla
             visual_evidence: str | None = None, visual_verdict: str | None = None, parallax: bool = False,
             adds_background: bool | None = None, max_credits: int | str | None = AUTO, gap_s: int = 600,
             max_clip_s: float = 15, shot_id: str | None = None, legacy_no_refs: bool = False,
-            measured_growth: float | None = None, fallback_reason: str | None = None) -> dict:
+            measured_growth: float | None = None, fallback_reason: str | None = None,
+            plate_engine: str = "bonedry") -> dict:
     project = Path(project)
     board = project / "04_board"
     for label, value in (("cut", cut), ("shot_id", shot_id or cut)):
@@ -467,7 +477,7 @@ def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Calla
                sleeper=sleeper, prompt=prompt, visual_evidence=visual_evidence, visual_verdict=visual_verdict,
                parallax=parallax, adds_background=adds_background, max_credits=max_credits, gap_s=gap_s,
                max_clip_s=max_clip_s, legacy_no_refs=legacy_no_refs, measured_growth=measured_growth, fallback_reason=fallback_reason, previs_ref=(rows[0].get("previs_ref") or "").strip(),
-               header=header)
+               plate_engine=plate_engine, header=header)
     try:
         with cut_lock(cd):
             return _run_stages(ctx, stage)
@@ -510,6 +520,8 @@ def main(argv=None) -> int:
     ap.add_argument("--legacy-no-refs", action="store_true", help="send the plate alone without a motion bundle (DES-35 behaviour)")
     ap.add_argument("--measured-growth", type=float, help="your own measurement of the clip's growth for --stage fix (e.g. 0.09)")
     ap.add_argument("--fallback-reason", help="required for --stage i2v: why previs_v2v was abandoned (PV09)")
+    ap.add_argument("--plate-engine", choices=("bonedry", "workbench", "adapter"), default="bonedry",
+                    help="plate renderer (DES-46): bonedry is the default; workbench/adapter are the Blender fallbacks")
     ap.add_argument("--no-credit-cap", action="store_true",
                     help="explicit opt-in when Flow cannot quote a price (cap cannot be enforced); recorded as max_credits=null")
     ap.add_argument("--gap-s", type=int, default=600)
@@ -526,7 +538,8 @@ def main(argv=None) -> int:
     result = run_cut(a.project, a.cut, stage=a.stage, runners=Runners(run=_default_run), prompt=a.prompt,
                      visual_verdict=a.visual_verdict, visual_evidence=a.visual_evidence, parallax=a.parallax,
                      max_credits=None if a.no_credit_cap else (AUTO if a.max_credits is None else a.max_credits), gap_s=a.gap_s,
-                     shot_id=a.shot_id, legacy_no_refs=a.legacy_no_refs, measured_growth=a.measured_growth, fallback_reason=a.fallback_reason)
+                     shot_id=a.shot_id, legacy_no_refs=a.legacy_no_refs, measured_growth=a.measured_growth, fallback_reason=a.fallback_reason,
+                     plate_engine=a.plate_engine)
     print(json.dumps(result, ensure_ascii=False, indent=1) if a.json else f"{result['stage']}: {result['status']} {result['message']}")
     return EXIT_CODES[result["status"]]
 

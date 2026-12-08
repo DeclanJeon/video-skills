@@ -1,0 +1,20 @@
+name: science_history
+genre: science_history
+sfx_pack: investigative_docu
+easing: ease_in_out_cubic
+target_cut_cv_min: 0.25
+palette:
+  bg: "#111318"
+  surface: "#1C2029"
+  text: "#F5F3EE"
+  muted: "#A1A1AA"
+  accent_primary: "#60A5FA"
+  accent_secondary: "#D97706"
+  danger: "#DC2626"
+typography:
+  headline_size: 44
+  body_size: 28
+  caption_size: 50
+safe_zones:
+  landscape_inset: [272, 144, 1376, 750]
+  portrait_caption_y: [1260, 1490]

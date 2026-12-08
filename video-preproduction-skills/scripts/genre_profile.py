@@ -27,6 +27,7 @@ AD_ROUTES = {"R-LIVE", "R-ANIM-2D", "R-ANIM-3D", "R-MOTION-COMIC", "R-HYBRID", "
 VERTICAL = {"youtube_shorts", "ig_reels", "tiktok"}
 EMPHASIS = {"R-ANIM-2D": ["character-designer", "performance-director", "film-editor"], "R-ANIM-3D": ["cinematographer", "lighting-director", "vfx-supervisor"],
             "R-MOTION-COMIC": ["storyboard-artist", "image-prompt-engineer"], "R-MV": ["sound-designer", "film-editor"],
+            "R-HYBRID": ["story-writer", "storyboard-artist", "film-editor"],
             "R-LIVE": ["performance-director", "cinematographer"], "R-NARRATION": ["story-writer", "sound-designer"],
             "R-CODE-MOTION": ["story-writer", "film-editor", "sound-designer"],
             "R-WEBTOON-SHORTS": ["storyboard-artist", "story-writer"], "R-ANIMATIC": ["storyboard-artist", "film-editor"], "R-STILLS": ["image-prompt-engineer", "film-editor"],
@@ -244,7 +245,12 @@ def build(text: str) -> dict:
     branded_clue = re.search(r"브랜딩|브랜디드|브랜드\s*(?:스타일|편집|쇼츠)|레퍼런스\s*스타일", reqn)
     shorts_clue = re.search(r"쇼츠|shorts|숏폼", reqn)
     edit_clue = re.search(r"재?편집|재가공|변환|만들어|제작|뽑|클리핑|clipping|edit|re-?edit|repurpose", reqn)
-    source_clue = VIDEO_FILE.search(reqn) or re.search(r"(?:기존|이)\s*(?:토킹헤드|인터뷰|강의|팟캐스트)?\s*(?:영상|클립)", reqn)
+    source_clue = (
+        VIDEO_FILE.search(reqn)
+        or FINISHED_REF.search(reqn)
+        or re.search(r"(?:기존|이|내|제)\s*(?:유튜브\s*)?(?:토킹헤드|인터뷰|강의|팟캐스트|롱폼)?\s*(?:영상|클립|파일|팟캐스트|강의)", reqn)
+        or re.search(r"\d+\s*(?:시간|분)\s*(?:짜리\s*)?(?:팟캐스트|강의|인터뷰|롱폼)", reqn)
+    )
     if source_clue and branded_clue and shorts_clue and edit_clue:
         notes.append("branded_shorts_edit")
     longform_clue = re.search(r"롱폼|원본|강의|인터뷰|팟캐스트|세미나|라이브|longform|podcast|lecture", reqn)
@@ -255,6 +261,12 @@ def build(text: str) -> dict:
     target_lang_clue = re.search(r"영어|일본어|중국어|스페인어|한국어|english|japanese|chinese|spanish|korean", reqn)
     if source_clue and dubbing_clue and target_lang_clue:
         notes.append("dub_localize")
+    if re.search(r"키네틱\s*타이포|kinetic\s*typograph", reqn) and not re.search(r"뮤비|뮤직\s*비디오|리릭\s*비디오|\bmv\b", reqn) and "code_motion" not in notes:
+        notes.append("code_motion")
+    if re.search(r"스틸\s*이미지\s*전용|승인된\s*스틸", reqn):
+        notes.append("stills_only_hint")
+    if re.search(r"웹툰\s*(?:사연\s*)?쇼츠", reqn):
+        notes.append("webtoon_shorts_hint")
     # 3a) 국가명과 문화권 별칭의 국가가 다르면 국가명을 따른다("일본 … 청춘 드라마"가 한국 청춘물로 가지 않게)
     country_of = lambda v: ("한국" if v.startswith(("kr_", "k_")) else "일본" if v.startswith("jp_") else "중국" if v.startswith("cn_") else
                             "미국" if v.startswith("us_") else "태국" if v.startswith(("th_", "thai")) else None)
@@ -372,7 +384,11 @@ def build(text: str) -> dict:
 
 # ───────────────────────── 세로 납품 (DES-18 §delivery) ─────────────────────────
 LETTERBOX_ROUTES = {"R-LIVE", "R-HYBRID", "R-ANIM-2D", "R-ANIM-3D", "R-MV"}   # 16:9로 생성하는 경로. 세로 명시가 없으면 레터박스가 기본
-NATIVE_VERTICAL_ROUTES = {"R-WEBTOON-SHORTS", "R-MOTION-COMIC", "R-ANIMATIC", "R-STILLS"}
+NATIVE_VERTICAL_ROUTES = {
+    "R-WEBTOON-SHORTS", "R-MOTION-COMIC", "R-ANIMATIC", "R-STILLS",
+    "R-NARRATION", "R-CODE-MOTION", "R-REMIX-SHORTS",
+    "R-BRANDED-SHORTS-EDIT", "R-LONG-TO-SHORTS", "R-DUB-LOCALIZE",
+}
 LETTERBOX_NOTICE = "delivery: 16:9로 생성하고 9:16 캔버스에 레터박스로 납품합니다(세로 네이티브가 필요하면 말씀해 주세요)"
 
 
@@ -463,6 +479,8 @@ def route_of(g: dict, medium: str | None = None) -> str:
     if "remix_shorts" in notes: return "R-REMIX-SHORTS"
     if "hybrid" in notes: return "R-HYBRID"
     if "code_motion" in notes: return "R-CODE-MOTION"
+    if "webtoon_shorts_hint" in notes: return "R-WEBTOON-SHORTS"
+    if "stills_only_hint" in notes: return "R-STILLS"
     if mf == "animatic" or pm == "live_animatic_method": return "R-ANIMATIC"
     if pm == "stills_only" or mf == "stills": return "R-WEBTOON-SHORTS" if fmt == "webtoon_video" else "R-STILLS"
     if fmt == "webtoon_video": return "R-WEBTOON-SHORTS"
@@ -476,6 +494,8 @@ def route_of(g: dict, medium: str | None = None) -> str:
 
 # 신규 경로의 전용 계약 문서와 상태. status가 implemented가 아니면 medium_gap=true 로 나간다.
 ROUTE_CONTRACT = {"R-CAPTION-ONLY": ("docs/design/34-caption-only-entry.md", "implemented"),
+                  "R-ANIMATIC": ("docs/design/15-silent-animatic-contract.md", "implemented"),
+                  "R-LIVE": ("docs/design/28-generation-output-constraints.md", "implemented"),
                   "R-MOTION-COMIC": ("docs/design/25-motion-comic-contract.md", "draft"),
                   "R-ANIM-2D": ("docs/design/26-anim-2d-contract.md", "draft"),
                   "R-ANIM-3D": ("docs/design/27-anim-3d-contract.md", "draft"),

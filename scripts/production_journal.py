@@ -129,7 +129,7 @@ def scan_project(root: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
             rel = str(rec["path"])
             full = root / rel
             ts = _mtime(full)
-            kind = "qa-report" if "02_qa/" in rel or art_id.startswith("QAR") else "doc"
+            kind = "qa-report" if ("02_qa/" in rel or "qa/" in rel or art_id.startswith("QAR")) else "doc"
             add_ev(
                 kind,
                 art_id,
@@ -152,7 +152,7 @@ def scan_project(root: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
             rel = f.relative_to(root).as_posix()
             if rel in seen_paths:
                 continue
-            kind = "qa-report" if dname == "02_qa" else "doc"
+            kind = "qa-report" if dname in ("02_qa", "qa") else "doc"
             add_ev(kind, f.stem, _mtime(f), path=rel, source="scan")
             seen_paths.add(rel)
 
@@ -233,7 +233,7 @@ def scan_project(root: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     ]:
         for f_str in sorted(glob.glob(str(root / pat))):
             f = Path(f_str)
-            if f.name.endswith("-P1.png"):
+            if "contact" in f.name.lower() or "sheet" in f.name.lower():
                 continue
             rel = f.relative_to(root).as_posix()
             ts = _mtime(f)
@@ -255,18 +255,25 @@ def scan_project(root: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     post_patterns = [
         ("07_post/nar*/*.wav", "narration"),
         ("07_post/nar*/*.mp3", "narration"),
+        ("08_post/nar*/*.wav", "narration"),
+        ("08_post/nar*/*.mp3", "narration"),
         ("07_post/MUS-*.mp3", "music"),
+        ("08_post/MUS-*.mp3", "music"),
         ("07_post/base-video.mp4", "assembly"),
+        ("08_post/base-video.mp4", "assembly"),
         ("07_post/master-audio.mp4", "master"),
+        ("08_post/master-audio.mp4", "master"),
         ("07_post/*final*.mp4", "final"),
+        ("08_post/*final*.mp4", "final"),
         ("08_final/*.mp4", "final"),
+        ("09_delivery/**/master*.mp4", "final"),
     ]
     for pat, kind in post_patterns:
-        for f_str in sorted(glob.glob(str(root / pat))):
+        for f_str in sorted(glob.glob(str(root / pat), recursive=True)):
             f = Path(f_str)
             rel = f.relative_to(root).as_posix()
             add_ev(kind, f.name, _mtime(f), path=rel)
-            if kind == "final" and ("08_final/" in rel or final_video is None):
+            if kind == "final" and ("08_final/" in rel or "09_delivery/" in rel or final_video is None):
                 final_video = rel
             elif kind == "music" and music_bed is None:
                 music_bed = rel
@@ -287,8 +294,8 @@ def scan_project(root: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         except OSError:
             pass
 
-    # 6. QA highlights & gate count from 02_qa/QAR-*.md
-    qa_reports = sorted(glob.glob(str(root / "02_qa/QAR-*.md")))
+    # 6. QA highlights & gate count from qa/QAR-*.md and 02_qa/QAR-*.md
+    qa_reports = sorted(set(glob.glob(str(root / "qa/QAR-*.md")) + glob.glob(str(root / "02_qa/QAR-*.md"))))
     gates_passed = 0
     qa_highlights: list[dict[str, str]] = []
     for qr_str in qa_reports:
@@ -326,8 +333,14 @@ def scan_project(root: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
                 models_used.append("whisper")
         except (OSError, json.JSONDecodeError):
             pass
-    if (root / "07_post/capwork/narration-60s-tc.json").is_file():
-        models_used.append("Typecast")
+    tc_json = root / "07_post/capwork/narration-60s-tc.json"
+    if tc_json.is_file():
+        try:
+            tc_data = json.loads(tc_json.read_text(encoding="utf-8"))
+            if isinstance(tc_data, dict) and (tc_data.get("provider") == "typecast" or tc_data.get("voice_id")):
+                models_used.append("Typecast")
+        except (OSError, json.JSONDecodeError):
+            pass
     if final_video:
         models_used.append("ffmpeg")
 

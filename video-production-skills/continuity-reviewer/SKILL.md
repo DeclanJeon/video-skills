@@ -16,4 +16,4 @@ disable-model-invocation: true
 5. 검수용 러프 연결본(`render-review` 단일 패스 `-filter_complex concat` conform 포함)을 승인된 순서로 끝까지 보고 전체 속도·감정/위협·중복/누락·재등장 상태를 검사한다. 후보·누락을 완성본으로 표시하지 않는다.
 
 ## 납품·완료
-JoinReview와 FlowReview, 수정 영향 목록을 총괄에게 반환한다. flow-hash는 검수할 선택 스냅샷이며 전체 재생 자체가 아니다. 파일 교체는 관련 경계·연결본을 다시 검수한다.
+JoinReview와 FlowReview, 수정 영향 목록을 총괄에게 반환한다. flow-hash는 검수할 선택 스냅샷이며 전체 재생 자체가 아니다. 파일 교체는 관련 경계·연결본을 다시 검수한다. 공용 루트 도구: 얼굴/음성 게이트 `scripts/face_gate.py` · `scripts/voice_gate.py`.

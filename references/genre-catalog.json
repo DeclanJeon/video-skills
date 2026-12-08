@@ -3,7 +3,7 @@
  "source_xlsx": "references/genre-master-catalog.xlsx",
  "counts": {
   "categories": 11,
-  "items": 138,
+  "items": 139,
   "styles": 28,
   "devices": 24
  },
@@ -135,9 +135,9 @@
    "summary": "가진 클립 브랜드 쇼츠 재편집, 롱투쇼츠 자동추출, 자막 전용, 몰아보기 합본, 아카이브 큐레이션",
    "intake_prompt": "신규 AI 생성 없이 보유 원본이나 아카이브를 재편집·자막화·합본하는 작업",
    "counts": {
-    "total": 5,
+    "total": 6,
     "built_in": 3,
-    "new": 2
+    "new": 3
    }
   }
  ],
@@ -3232,8 +3232,8 @@
    "origin": "신규 발굴",
    "keywords": "Long-to-Shorts, 1시간 팟캐스트/인터뷰에서 바이럴 30~60초 클립 다량 추출",
    "platform_len": "쇼츠 30~60초 × N편",
-   "route": "R-BRANDED-SHORTS-EDIT",
-   "contracts": "branded-shorts-edit",
+   "route": "R-LONG-TO-SHORTS",
+   "contracts": "longform-to-shorts, branded-shorts-edit",
    "bucket": "10_시리즈 / 20_단편",
    "status": "정본 구현",
    "pre": {
@@ -3314,6 +3314,29 @@
     "delivery_cap": "16:9 롱폼 / 9:16 쇼츠, 연도·출처 표기",
     "dir_emphasis": "story-writer, film-editor, sound-designer",
     "qa_guard": "저작권·재사용 콘텐츠 정책(충분한 변형/해설 비중) QA"
+   }
+  },
+  {
+   "id": "C11-06",
+   "category": "기존 영상 편집 · 가공",
+   "mid": "재편집 · 리패키징",
+   "sub": "다국어 더빙 · 로컬라이징 (Dub-Localize)",
+   "origin": "신규 발굴",
+   "keywords": "한국어↔영어·일본어 AI 보이스 더빙, 립싱크·자막 동시 로컬라이징",
+   "platform_len": "쇼츠 30~60초 / 롱폼 5~15분",
+   "route": "R-DUB-LOCALIZE",
+   "contracts": "DES-34, dub-localize",
+   "bucket": "20_단편",
+   "status": "정본 구현",
+   "pre": {
+    "scr_plt": "발화 전사(Whisper)에서 논쟁·인사이트·반전 구간 스코어링 → 독립 완결형 훅 재조립",
+    "look": "16:9 2인 화면을 9:16 화자 추적 크롭 또는 상하 2분할 레이아웃 변환",
+    "cam_trans": "화자 전환 자동 컷(Active Speaker Crop) + 핵심 키워드 줌인",
+    "rhythm_asl": "발화 침묵 제거(Jump Cut), 1.05x 미세 템포 보정 가능",
+    "audio_voc": "방송급 보이스 클린업 + -14 LUFS",
+    "delivery_cap": "세로 네이티브 9:16, 단어 강조 동적 자막",
+    "dir_emphasis": "film-editor, caption-direction, sound-designer",
+    "qa_guard": "문맥 절단 오류(앞뒤 말이 잘림) 전수 청취 QA"
    }
   }
  ],
@@ -3803,5 +3826,5 @@
    "action": "단계마다 '계속할까요?' 묻지 않고 요청 종료점까지 논스톱 진행 (소재 부재·권리/안전 차단·유료 승인만 예외)"
   }
  ],
- "catalog_version": "cat-5903258"
+ "catalog_version": "cat-72aa25e"
 }

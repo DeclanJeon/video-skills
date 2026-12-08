@@ -16,6 +16,11 @@
         },
         "audio_path": {
           "$ref": "#/$defs/CutAudioPath"
+        },
+        "has_speech": {
+          "default": false,
+          "title": "Has Speech",
+          "type": "boolean"
         }
       },
       "required": [
@@ -406,6 +411,30 @@
       },
       "title": "Protected Speech Ranges",
       "type": "array"
+    },
+    "delivery_aspect": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Delivery Aspect"
+    },
+    "vertical_mode": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Vertical Mode"
     }
   },
   "required": [

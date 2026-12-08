@@ -31,6 +31,8 @@ class Fake:
             return 0, "", ""
         if tool == "blender":
             return 0, "Blender 5.2.2 LTS", ""
+        if "plateforge" in str(tool):
+            return 0, "", ""
         if cmd[:3] == ["gflow", "video", "edit"]:
             Path(cmd[cmd.index("--out-file") + 1]).write_bytes(b"v2v")
             return 0, json.dumps({"status": "ok", "succeeded": True}), ""

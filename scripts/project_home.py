@@ -88,7 +88,7 @@ def add_bucket(proposal: dict, root=None, registry: dict | None = None) -> dict:
               "desc": proposal.get("desc") or f"{label} — 규칙 추가 시점에 생성"}
     registry["buckets"].append(bucket)
     registry["buckets"].sort(key=lambda b: b["number"])
-    if slug:
+    if slug and not any(r.get("bucket") == bucket_id for r in registry["rules"]):
         registry["rules"].append({"id": f"genre-{slug}", "priority": 65,
                                   "match": proposal.get("match") or {"any": [slug]},
                                   "bucket": bucket_id,
@@ -245,7 +245,8 @@ def classify(text: str | None = None, gpr: dict | None = None, scope: str = "ful
             number = next_free_number(registry, lo, hi)
             slug = _slug(rest or demand.get("slug") or rule["id"])
         proposal = {"number": number, "id": f"{number:02d}_{slug}", "label": demand["label"],
-                    "kind": demand.get("kind", registry["new_bucket"]["kind"])}
+                    "kind": demand.get("kind", registry["new_bucket"]["kind"]),
+                    "match": rule.get("match") or {}}
         return {**base, "action": "new_bucket", "bucket": None, "target": None, "rule": rule["id"],
                 "proposal": proposal,
                 "reason": f"'{proposal['label']}' 장르가 처음 나왔습니다. {proposal['id']} 폴더를 만들어 등록하세요."}

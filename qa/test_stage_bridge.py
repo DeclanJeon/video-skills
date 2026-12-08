@@ -301,3 +301,65 @@ def test_medium_gap_route_contract_is_mandatory_read(tmp_path: Path, route: str,
     assert any(doc in path for path in payload["mandatory_read_skills"])
     plan = stage_bridge.build_plan(project=tmp_path, goal="final", endpoint="full", genre=None)
     assert any(doc in path for step in plan["plan"] for path in step["read"])
+
+
+@pytest.mark.parametrize(
+    ("axes", "expected_profile"),
+    [
+        (
+            {
+                "subgenre": {"values": ["folklore_storybook", "fairy_tale"]},
+                "visual_aesthetic": {"values": ["stained_glass"]},
+                "format": {"values": ["micro_drama"]},
+            },
+            "historical_storybook",
+        ),
+        (
+            {
+                "subgenre": {"values": ["subversive_fairytale", "black_comedy_skit"]},
+                "format": {"values": ["micro_drama"]},
+            },
+            "microdrama_fast",
+        ),
+        (
+            {"subgenre": {"values": ["revenge_cider"]}, "format": {"values": ["micro_drama"]}},
+            "microdrama_fast",
+        ),
+        ({"subgenre": {"values": ["science_explainer"]}}, "doc_essay_slow"),
+        ({"subgenre": {"values": ["analog_horror"]}}, "analog_horror"),
+        ({"subgenre": {"values": ["slow_tv"]}}, "ambient_sleep"),
+        ({"subgenre": {"values": ["quiz_trivia"]}}, "quiz_loop"),
+        ({"subgenre": {"values": ["web_drama_ep"]}}, "standard_drama"),
+    ],
+)
+def test_gpr_axes_resolve_rhythm_profile_and_lint_command(
+    tmp_path: Path, axes: dict[str, object], expected_profile: str
+) -> None:
+    fx.build(tmp_path, "P4")
+    (tmp_path / "00_brief/GPR.json").write_text(json.dumps({"ready": True, "axes": axes}), encoding="utf-8")
+    payload = stage_bridge.build_bridge_payload(project=tmp_path, stage="P4", goal="final", genre=None)
+    assert payload["rhythm_profile"] == expected_profile
+    assert any(f"--profile {expected_profile}" in cmd for cmd in payload["mandatory_commands"])
+
+
+def test_ad_format_bypasses_rhythm_profile_for_ad_lint(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P4")
+    (tmp_path / "00_brief/GPR.json").write_text(
+        json.dumps({"ready": True, "axes": {"format": {"values": ["cf"]}, "subgenre": {"values": ["black_comedy_skit"]}}}),
+        encoding="utf-8",
+    )
+    payload = stage_bridge.build_bridge_payload(project=tmp_path, stage="P4", goal="final", genre=None)
+    assert payload["rhythm_profile"] is None
+    assert any("ad_lint.py" in cmd for cmd in payload["mandatory_commands"])
+
+
+def test_stage_bridge_detects_branded_shorts_edit_project(tmp_path: Path) -> None:
+    (tmp_path / "branded-edit-request.json").write_text(
+        json.dumps({"format": "branded-edit-request/1", "source_video": "clip.mp4"}),
+        encoding="utf-8",
+    )
+    payload = stage_bridge.build_bridge_payload(project=tmp_path, stage="auto", goal="final", genre=None)
+    assert payload["route"] == "R-BRANDED-SHORTS-EDIT"
+    assert payload["phase_owner"] == "postproduction"
+    assert any("branded-shorts-edit.md" in p for p in payload["mandatory_read_skills"])
+    assert any("branded_shorts.py" in cmd for cmd in payload["mandatory_commands"])

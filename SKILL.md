@@ -11,7 +11,7 @@ description: "Use when video preproduction, production, postproduction, still-on
 1. **프로덕션은 프리프로덕션이 전부 끝나야 시작한다.** 판정은 `video-preproduction-skills/scripts/cp2/stage_gate.py`(가장 낮은 미충족 게이트)가 하며, 파일이 일부만 있어도 앞 단계가 비면 그 단계가 현재 단계다([설계](video-preproduction-skills/docs/design/36-preproduction-completeness-contract.md)).
 2. 부족하면 `python3 scripts/stage_bridge.py --project <ROOT> --plan --json`(읽기 전용)으로 보충 계획을 받아, 요청 범위가 종합이면 **빠진 단계를 순서대로 보충**한다. 유효한 산출물은 재사용하고, 단계마다 "계속할까요?"는 묻지 않는다. 멈추는 경우는 소재 부재·권리/안전 차단·유료 승인뿐이다.
 3. 단계 완료는 산출물 + 원장 등록 + QAR 판정(`pass`/`pass_with_residual`)이다. 명령 성공(`--advance`)이나 파일 존재만으로 통과시키지 않는다.
-4. 등록·진입은 스크립트가 막는다: `ledger.py register`(앞 단계 미완이면 `blocked_by`로 거부), `project_pre_to_pro.py`(프리 미완결이면 `pre_incomplete`로 거부). 브릿지를 호출하지 않아도 동일하다([하네스 어댑터](references/harness-adapters.md)).
+4. 등록·진입은 스크립트가 막는다: `ledger.py register`(앞 단계 미완이면 `blocked_by`로 거부), `project_pre_to_pro.py`(프리 미완결이면 `pre_incomplete`로 거부), `project_pro_to_post.py`(프로덕션→포스트 인계 투영). 브릿지를 호출하지 않아도 동일하다([하네스 어댑터](references/harness-adapters.md)).
 5. 프리가 끝나면 생성 전에 `python3 scripts/credit_estimate.py report`로 **예상 크레딧을 사용자에게 알리고**, 사용자가 승인하면(`approve`, 원문 기록) 한도 없이 진행한다. 단가를 모르면 `unknown`과 사유를 알린다. 권리·게시는 별도 게이트다.
 
 ## 접수와 라우팅
@@ -40,7 +40,7 @@ AI 1인칭 숙련 POV(`O-POV-MASTERY`) 및 반-광고(`O-ANTI-AD`) 3.5~6.0초 �
 - S0 판정이 기본 형식(`web_drama`·`short_drama`)만 내서 장르 이름을 못 붙였는데 요청에는 장르가 분명하면, 감독이 이름을 정해 `--genre <slug>`(예: `asmr_visual`)를 붙여 다시 분류한다. 그래야 그 장르가 새 버킷으로 등록되고 다음부터 같은 곳으로 간다.
 - `action: no_project`(자막만 요청 등)이면 프로젝트를 만들지 않는다.
 - 기존 프로젝트를 이어받았으면 `python3 scripts/project_home.py check --project <ROOT> --request "<요청 문장>"`으로 제자리에 있는지 확인한다. `misplaced`면 옮길 목적지를 보고하고, 사용자가 승인하면 옮긴 뒤 절대경로를 치환한다.
-- 버킷 번호·규칙표는 [references/folder-taxonomy.json](references/folder-taxonomy.json)이 정본이고, 계약은 [DES-42](video-preproduction-skills/docs/design/42-project-home-and-genre-buckets.md)다. 버킷 이름을 바꾸거나 번호를 손으로 고치지 않는다.
+- 버킷 번호·규칙표는 [references/folder-taxonomy.json](references/folder-taxonomy.json)이 정본이고, 계약은 [DES-42-HOME](video-preproduction-skills/docs/design/42-project-home-and-genre-buckets.md)다. 버킷 이름을 바꾸거나 번호를 손으로 고치지 않는다.
 
 | `route` | 아래 표의 행 |
 |---|---|

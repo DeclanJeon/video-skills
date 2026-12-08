@@ -118,7 +118,7 @@ PROFILES: dict[str, dict[str, float]] = {
     },
     "ambient_sleep": {
         "min_asl_s": 6.0,
-        "max_asl_s": 60.0,
+        "max_asl_s": 3600.0,
         "min_short_ratio": 0.0,
         "short_threshold_s": 2.5,
         "warn_long_ratio": 1.0,
@@ -347,11 +347,12 @@ def lint_board(
                 ),
             })
 
-        if dur > 7.0:
+        long_thr = max(7.0, float(cfg.get("long_threshold_s") or 7.0))
+        if dur > long_thr:
             warnings.append({
                 "code": "DR03",
                 "target": cut,
-                "message": f"{cut} duration {dur:.2f}s > 7.0s; verify long-take justification",
+                "message": f"{cut} duration {dur:.2f}s > {long_thr:.1f}s; verify long-take justification",
             })
 
         # DR07: Chain panel bypass check

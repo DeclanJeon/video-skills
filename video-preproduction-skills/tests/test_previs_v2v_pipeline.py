@@ -32,6 +32,8 @@ class Fake:
             return 0, "", ""
         if tool == "blender":
             return 0, "Blender 5.2.2 LTS", ""
+        if "plateforge" in str(tool):
+            return 0, "", ""
         if cmd[:3] == ["gflow", "video", "edit"]:
             payload = self.gflow_payloads.pop(0)
             if payload.get("status") == "ok":
@@ -86,7 +88,7 @@ def test_stage_plate_creates_plate_and_checks_it(project):
 def test_resume_skips_existing_plate(project):
     fake = Fake()
     run(project, "plate", fake)
-    renders = lambda: len([c for c in fake.calls if c[0] == "blender" and "--output" in c])  # noqa: E731
+    renders = lambda: len([c for c in fake.calls if (c[0] == "blender" or "plateforge" in str(c[0])) and "--output" in c])  # noqa: E731
     assert renders() == 1
     run(project, "plate", fake)
     assert renders() == 1

@@ -114,8 +114,8 @@ def test_pipeline_uses_extras_sidecar_when_present(tmp_path, monkeypatch):
 
     r = pipeline.run_cut(tmp_path, "C1", stage="plate", runners=pipeline.Runners(run=run))
     assert r["status"] == "ok"
-    blender = [c for c in calls if c[0] == "blender" and "--output" in c][0]
-    assert blender[blender.index("--extras") + 1].endswith("CAM-03@v2.extras.json")
+    render = [c for c in calls if (c[0] == "blender" or "plateforge" in str(c[0])) and "--output" in c][0]
+    assert render[render.index("--extras") + 1].endswith("CAM-03@v2.extras.json")
 
 
 # ---- hand/arm pose keys and props ---------------------------------------------------------------
@@ -171,5 +171,6 @@ def test_render_plate_blender_exits_nonzero_on_script_errors(tmp_path):
     spec = tmp_path / "spec.json"
     spec.write_text(json.dumps({"fps": 24, "resolution": [1280, 720], "shots": [{"id": "SH01", "duration_frames": 12}]}))
     calls = []
-    render_plate(spec, tmp_path / "o", shot_id="SH01", runner=lambda c: (calls.append(c), (0, "", ""))[1])
+    render_plate(spec, tmp_path / "o", shot_id="SH01", runner=lambda c: (calls.append(c), (0, "", ""))[1],
+                 engine="workbench")
     assert calls[0][calls[0].index("--python-exit-code") + 1] == "1"

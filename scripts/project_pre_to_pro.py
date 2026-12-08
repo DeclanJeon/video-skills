@@ -246,6 +246,8 @@ def project_pre_to_pro(
     shots: list[Shot] = []
     panels: list[Panel] = []
     cues_by_id: dict[str, Cue] = {}
+    deferred_cue_cuts: dict[str, list[str]] = defaultdict(list)
+    non_packet_cuts: list[dict] = []
     characters: dict[str, Character] = {}
     dialogue_to_cuts: dict[str, list[str]] = defaultdict(list)
     cut_records: list[dict] = []
@@ -256,10 +258,8 @@ def project_pre_to_pro(
         t_end = float(row["t_end"])
         raw_cut_audio = (row.get("cut_audio_path") or "").strip()
         cut_audio_path = (
-            "separate"
-            if raw_cut_audio in ("separate", "silent")
-            else raw_cut_audio
-            if raw_cut_audio in ("native", "hybrid")
+            raw_cut_audio
+            if raw_cut_audio in ("native", "separate", "silent", "hybrid")
             else ("separate" if proj_audio_path == "separate" else "native")
         )
         d_raw = (row.get("dialogue") or "").strip()
@@ -307,6 +307,8 @@ def project_pre_to_pro(
             aids = _resolve_pin_map(ledger_path, book, refs, assets, artifacts)
             for aid in aids:
                 shot_cue_ids.append(aid)
+                if deferred and cut not in deferred_cue_cuts[aid]:
+                    deferred_cue_cuts[aid].append(cut)
                 if aid not in cues_by_id:
                     cues_by_id[aid] = Cue(
                         id=aid,
@@ -353,6 +355,10 @@ def project_pre_to_pro(
         render_mode = (row.get("render_mode") or "").strip() or (
             "still_motion" if header.get("production_tier") == "silent_animatic" else "i2v"
         )
+        if header.get("production_tier") == "hybrid_still_i2v" and render_mode == "still_motion":
+            shots.pop()
+            panels[:] = [p for p in panels if p.shot_id != cut]
+            non_packet_cuts.append({"cut": cut, "render_mode": render_mode, "still_motion_clip": still_clips.get(cut)})
         cut_records.append(
             {
                 "cut": cut,
@@ -450,6 +456,18 @@ def project_pre_to_pro(
     if isinstance(header.get("SCR"), str) and artifact_key(header["SCR"]) in assets:
         scr_rel = assets[artifact_key(header["SCR"])].path
         input_hashes["SCR"] = {"pin": header["SCR"], "path": scr_rel, "sha256": assets[artifact_key(header["SCR"])].sha256}
+    for extra_manifest in ("hybrid-still-manifest.json", "previs-v2v-manifest.json"):
+        ep = root / extra_manifest
+        if ep.is_file():
+            input_hashes[extra_manifest] = sha256_file(ep)
+
+    gpr_path = root / "00_brief/GPR.json"
+    gpr_delivery = {}
+    if gpr_path.is_file():
+        try:
+            gpr_delivery = (json.loads(gpr_path.read_text(encoding="utf-8")) or {}).get("delivery") or {}
+        except (OSError, json.JSONDecodeError):
+            gpr_delivery = {}
 
     source_map = {
         "schema_version": 1,
@@ -457,16 +475,20 @@ def project_pre_to_pro(
         "production_tier": header.get("production_tier") or "studio_full",
         "audio_path": proj_audio_path,
         "hybrid_strategy": header.get("hybrid_strategy"),
+        "delivery_aspect": header.get("delivery_aspect") or gpr_delivery.get("delivery_aspect"),
+        "vertical_mode": header.get("vertical_mode") or gpr_delivery.get("vertical_mode"),
         "source_map_is_not_rights_or_creative_approval": True,
         # DES-37: projects with generation prompts must freeze a manifest before any generation call,
         # even if `generation_manifest.py freeze` is skipped; production prepare then fails with gmf_missing.
-        "gmf_required": any((root / "06_prompt").glob("VPR*.md")) if (root / "06_prompt").is_dir() else False,
+        "gmf_required": any((root / "06_prompt").rglob("VPR*.md")) if (root / "06_prompt").is_dir() else False,
         "input_hashes": input_hashes,
         "output_hashes": {
             out_path.relative_to(root).as_posix(): sha256_file(out_path),
             cov_path.relative_to(root).as_posix(): sha256_file(cov_path),
         },
         "cuts": cut_records,
+        "non_packet_cuts": non_packet_cuts,
+        "deferred_cue_cuts": dict(deferred_cue_cuts),
         "deferred_post_cues": [c.model_dump(mode="json") for c in final_cov.deferred_post_cues],
     }
     map_path.write_text(json.dumps(source_map, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

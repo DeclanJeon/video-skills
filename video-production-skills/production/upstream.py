@@ -7,7 +7,7 @@ from typing import ClassVar, Literal, assert_never
 from pydantic import BaseModel, ConfigDict, TypeAdapter
 
 from production.files import verified_file
-from production.models import AudioPath, ContractError, DeferredCue, Frozen, Pin, Requirement, State
+from production.models import AudioPath, ContractError, CutAudioPath, DeferredCue, Frozen, Pin, Requirement, State
 
 
 class Upstream(BaseModel):
@@ -32,7 +32,7 @@ class Shot(Upstream):
     spatial: Spatial = Spatial()
     start_s: float | None = None
     end_s: float | None = None
-    audio_path: AudioPath | None = None
+    audio_path: AudioPath | CutAudioPath | None = None
     has_speech: bool | None = None
 
 

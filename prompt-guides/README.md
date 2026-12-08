@@ -16,6 +16,12 @@ video-skills에 **어떻게 말해야** 원하는 제작 경로가 켜지는지 
 | 핵심 컷만 영상 생성, 나머지 스틸 모션인 드라마 쇼츠 | [hybrid-drama-short](cards/hybrid-drama-short.md) | `R-HYBRID` (DES-16) |
 | 재료 없이 트렌드 영상 짜집기 쇼츠 | [remix-shorts](cards/remix-shorts.md) | `R-REMIX-SHORTS` |
 | 가진 클립을 브랜드 스타일 쇼츠로 재편집 | [branded-shorts-edit](cards/branded-shorts-edit.md) | `R-BRANDED-SHORTS-EDIT` |
+| 무성·스틸 애니매틱 콘티 영상 | [animatic](cards/animatic.md) | `R-ANIMATIC` (DES-15) |
+| 완성 영상에 자막만 입히기 | [caption-only](cards/caption-only.md) | `R-CAPTION-ONLY` (DES-34) |
+| 코드 기반 2D 모션그래픽 해설/비교 | [code-motion](cards/code-motion.md) | `R-CODE-MOTION` (DES-30) |
+| 기존 영상 외국어 번역·더빙·로컬라이즈 | [dub-localize](cards/dub-localize.md) | `R-DUB-LOCALIZE` (DES-43) |
+| 긴 강의·인터뷰에서 하이라이트 쇼츠 여러 개 추출 | [longform-to-shorts](cards/longform-to-shorts.md) | `R-LONG-TO-SHORTS` (DES-42) |
+| 웹툰·정지 일러스트 사연 쇼츠 | [webtoon-shorts](cards/webtoon-shorts.md) | `R-WEBTOON-SHORTS` |
 
 ### 카탈로그 (619장, 자동 생성·검증)
 시장조사(YouTube 3,897건)의 수요 상위 소재 × 연출 구조 교집합. 카드 한 장 = 파일 하나(`cards/catalog/<형식>/<카드ID>.md`). 복붙 문장·연출 포인트·수요 근거·검증 블록이 있다. 전체 목록: [INDEX](cards/catalog/INDEX.md)
@@ -41,9 +47,8 @@ video-skills에 **어떻게 말해야** 원하는 제작 경로가 켜지는지 
 | 승인 범위를 말한다 (유료 생성·TTS 허용 여부) | 외부 생성·비용·업로드는 승인 없이 진행되지 않는다 |
 | 제작 후 `delivery_manifest`·QA 시트 요구 | 완료는 증거(QA 시트·manifest)로만 판정된다 |
 
-## 라우터가 못 잡는 요청 (이 가이드의 한계)
-`genre_profile.py`는 아래를 인식하지 못한다(`R-LIVE` 기본값으로 떨어짐). 이들은 SKILL.md 접수 표가 직접 처리하므로 **요청 문장에 의도를 명확히 쓰면 오케스트레이터가 표에서 매칭**한다. 카드는 아직 없다.
-- **스틸 전용** 영상 조립 (영상 생성 모델 없음)
+## 경로 참고
+- `R-STILLS`("스틸 이미지 전용 영상으로 조립해줘")는 카탈로그 카드([cards/catalog/](cards/catalog/INDEX.md)) 및 `genre_profile.py`에서 직접 인식된다.
 
 ## 유지보수
 - 카드의 예시 문장은 `verify.py`가 실제 라우터에 돌려 기대값과 비교한다. 라우터·사전이 바뀌어 카드가 어긋나면 실패한다.

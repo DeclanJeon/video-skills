@@ -24,9 +24,10 @@ def artifact_key(ref: str) -> str:
 
 
 class Ledger:
-    def __init__(self, root: Path, artifacts: dict):
+    def __init__(self, root: Path, artifacts: dict, *, has_foreign_production: bool = False):
         self.root = root
         self.artifacts = artifacts
+        self.has_foreign_production = has_foreign_production
 
     @classmethod
     def load(cls, root: Path) -> 'Ledger':
@@ -39,10 +40,16 @@ class Ledger:
         data = json.loads(path.read_text(encoding='utf-8'))
         if data.get('schema_version') != 1 or not isinstance(data.get('artifacts'), dict):
             raise ValueError('invalid ledger schema')
-        return cls(root, data['artifacts'])
+        return cls(root, data['artifacts'], has_foreign_production=('production' in data))
 
     def _save(self, artifacts: dict) -> None:
         path = self.root / 'ledger.json'
+        if self.has_foreign_production:
+            raise ValueError("refusing to write ledger.json containing a 'production' namespace (DES-01)")
+        if path.exists():
+            existing = json.loads(path.read_text(encoding='utf-8'))
+            if isinstance(existing, dict) and 'production' in existing:
+                raise ValueError("refusing to overwrite ledger.json containing a 'production' namespace (DES-01)")
         with NamedTemporaryFile(dir=self.root, mode='w', encoding='utf-8', delete=False) as out:
             temp = Path(out.name)
             try:

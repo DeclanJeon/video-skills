@@ -95,15 +95,23 @@ def test_render_plate_without_adapter_is_unavailable(tmp_path, monkeypatch):
         render_plate(spec, tmp_path / "o", shot_id="SH01", runner=lambda c: (0, "", ""), engine="adapter")
 
 
-def test_default_engine_is_workbench_script_not_cycles_adapter(tmp_path):
+def test_default_engine_is_bonedry_workbench_is_explicit_fallback(tmp_path):
+    """DES-46: bonedry replaced Blender as the default plate engine; workbench/adapter survive as explicit fallbacks."""
     spec = tmp_path / "spec.json"
     spec.write_text(json.dumps(SPEC), encoding="utf-8")
+    fake = tmp_path / "fake-plateforge"
+    fake.write_text("#!/bin/sh\n", encoding="utf-8")
     calls = []
-    out = render_plate(spec, tmp_path / "out", shot_id="SH01", runner=lambda c: (calls.append(c), (0, "", ""))[1])
+    out = render_plate(spec, tmp_path / "out", shot_id="SH01", runner=lambda c: (calls.append(c), (0, "", ""))[1],
+                       plateforge_bin=fake)
+    assert calls[0][0].endswith("fake-plateforge") and calls[0][calls[0].index("--shot") + 1] == "SH01"
+    assert out == tmp_path / "out" / "plate_SH01.mp4"
+    calls.clear()
+    render_plate(spec, tmp_path / "out2", shot_id="SH01", runner=lambda c: (calls.append(c), (0, "", ""))[1],
+                 engine="workbench")
     blender = calls[0]
     assert blender[0] == "blender" and any(a.endswith("workbench_plate.py") for a in blender)
-    assert "--mode" not in blender and blender[blender.index("--shot") + 1] == "SH01"
-    assert out == tmp_path / "out" / "plate_SH01.mp4"
+    assert "--mode" not in blender
 
 
 def test_unknown_engine_rejected(tmp_path):

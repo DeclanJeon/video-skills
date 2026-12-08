@@ -42,6 +42,9 @@ ROUTE_SKIPS: dict[str, tuple[str, ...]] = {
     "R-CAPTION-ONLY": PRE_STAGES,
     "R-REMIX-SHORTS": PRE_STAGES,
     "R-CODE-MOTION": PRE_STAGES,
+    "R-BRANDED-SHORTS-EDIT": PRE_STAGES,
+    "R-LONG-TO-SHORTS": PRE_STAGES,
+    "R-DUB-LOCALIZE": PRE_STAGES,
 }
 
 # artifact id prefix -> stage (B5 registration lock). QAR handled separately.
@@ -629,7 +632,7 @@ def evaluate(project: Path | str, *, goal: str = "final", endpoint: str = "full"
 
     required = [s for s in PRE_STAGES if stages[s]["required"]]
     current = next((s for s in required if not stages[s]["exit"]), None)
-    pre_complete = current is None and endpoint != "text" and route not in ("R-CAPTION-ONLY", "R-REMIX-SHORTS", "R-CODE-MOTION") and ledger.exists
+    pre_complete = current is None and endpoint != "text" and ROUTE_SKIPS.get(route or "") != PRE_STAGES and ledger.exists
     entry_blockers: list[str] = []
     if current is not None:
         entry_blockers.append(f"stage {current} not complete")
@@ -637,7 +640,7 @@ def evaluate(project: Path | str, *, goal: str = "final", endpoint: str = "full"
         entry_blockers.append("text-only endpoint: production entry not in scope")
     if current is None and not ledger.exists and endpoint != "text":
         entry_blockers.append("ledger.json missing: artifacts are unregistered")
-    if route in ("R-CAPTION-ONLY", "R-REMIX-SHORTS", "R-CODE-MOTION"):
+    if ROUTE_SKIPS.get(route or "") == PRE_STAGES:
         entry_blockers.append(f"route {route} does not use the preproduction pipeline")
 
     orphaned: list[str] = []
@@ -666,7 +669,7 @@ def evaluate(project: Path | str, *, goal: str = "final", endpoint: str = "full"
         warnings.append("no_ledger: artifacts judged by file presence only; register them with ledger.py")
     return {
         "project": str(project),
-        "pipeline_exempt": route in ("R-CAPTION-ONLY", "R-REMIX-SHORTS", "R-CODE-MOTION"),
+        "pipeline_exempt": ROUTE_SKIPS.get(route or "") == PRE_STAGES,
         "route": route,
         "endpoint": endpoint,
         "ledger": ledger.exists,

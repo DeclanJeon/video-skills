@@ -106,6 +106,10 @@ def build_motion_tags(
     """Emit deterministic libass position + motion tags for the selected MotionPreset."""
     if motion is None:
         return f"\\an{an}\\pos({cx},{cy})\\fad({fade_ms},0)"
+    if "ass" not in motion.supported_renderers:
+        raise ValueError(
+            f"motion '{motion.id}' does not support ASS renderer (supported: {motion.supported_renderers})"
+        )
 
     ent = motion.entrance_ms
     recipe = motion.primary_recipe
@@ -193,6 +197,7 @@ def build_ass_text(
     monologue_hex = style.get("monologue_color", "#E6E6F2")
 
     fill_style = hex_to_ass_style(fill_hex)
+    accent_style = hex_to_ass_style(accent_hex)
     outline_style = hex_to_ass_style(outline_hex)
     back_alpha = opacity_to_ass_alpha(prof.backing_opacity if prof.backing_mode != "none" else 0.5)
     back_style = hex_to_ass_style(backing_hex if prof.backing_mode != "none" else "#000000", back_alpha)
@@ -200,6 +205,10 @@ def build_ass_text(
     accent_tag = hex_to_ass_tag(accent_hex)
     radio_tag = hex_to_ass_tag(radio_hex)
     monologue_tag = hex_to_ass_tag(monologue_hex)
+
+    is_karaoke = motion is not None and motion.primary_recipe == "karaoke_highlight"
+    primary_style = accent_style if is_karaoke else fill_style
+    secondary_style = fill_style
 
     w, h = prof.canvas
     cy = int(round(h * prof.band_center_y))
@@ -226,7 +235,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: {style_name},{font},{prof.font_px},{fill_style},{fill_style},{style_outline_color},{back_style},-1,0,0,0,100,100,0,0,{border_style},{outline_w},{prof.shadow_px},{an},{prof.margin_side_px},{prof.margin_side_px},0,1
+Style: {style_name},{font},{prof.font_px},{primary_style},{secondary_style},{style_outline_color},{back_style},-1,0,0,0,100,100,0,0,{border_style},{outline_w},{prof.shadow_px},{an},{prof.margin_side_px},{prof.margin_side_px},0,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -263,6 +272,35 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             variant_prefix = f"\\i1\\c{monologue_tag}"
 
         rendered_lines = [apply_emphasis(ln, emphs, accent_tag, page_fill_tag) for ln in p["lines"]]
+        if is_karaoke:
+            total_cs = max(1, round((float(p["end"]) - float(p["start"])) * 100))
+            words_meta = p.get("words") if isinstance(p.get("words"), list) else None
+            if words_meta:
+                k_parts = []
+                for wm in words_meta:
+                    w_txt = str(wm.get("text") or wm.get("word") or "")
+                    w_cs = max(1, round((float(wm["end"]) - float(wm["start"])) * 100)) if ("start" in wm and "end" in wm) else max(1, total_cs // max(1, len(words_meta)))
+                    k_parts.append(f"{{\\kf{w_cs}}}{w_txt}")
+                rendered_lines = [" ".join(k_parts)]
+            else:
+                all_tokens = [tok for ln in p["lines"] for tok in ln.split()]
+                n_tok = max(1, len(all_tokens))
+                per_cs = max(1, total_cs // n_tok)
+                rem_cs = max(0, total_cs - per_cs * n_tok)
+                k_lines: list[str] = []
+                tok_idx = 0
+                for ln in p["lines"]:
+                    toks = ln.split()
+                    if not toks:
+                        k_lines.append(ln)
+                        continue
+                    l_parts = []
+                    for tok in toks:
+                        cs = per_cs + (rem_cs if tok_idx == n_tok - 1 else 0)
+                        l_parts.append(f"{{\\kf{cs}}}{tok}")
+                        tok_idx += 1
+                    k_lines.append(" ".join(l_parts))
+                rendered_lines = k_lines
         if prof.name == "shorts-ko-clean-bilingual" and len(rendered_lines) == 2:
             sec_px = max(24, int(round(prof.font_px * 0.79)))
             rendered_lines[1] = f"{{\\fs{sec_px}\\c&H00E8E8E8&}}{rendered_lines[1]}"

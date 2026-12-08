@@ -7,7 +7,7 @@ import json
 
 from production.contracts import fingerprint, selection_for, usable, validate_state
 from production.models import (
-    AudioPath, ContractError, DeferredCue, FlowReview, Handoff, JoinReview, Selection, State, Verdict,
+    AudioPath, ClipAudioPath, ContractError, CutAudioPath, DeferredCue, FlowReview, Handoff, JoinReview, Selection, State, Verdict,
 )
 
 
@@ -72,7 +72,16 @@ def progress(state: State) -> Progress:
         joins_required=len(state.batch.joins), joins_passed=passed)
 
 
-def build_handoff(state: State, flow: FlowReview, receiver: str, rights_evidence: str, root: Path) -> Handoff:
+def build_handoff(
+    state: State,
+    flow: FlowReview,
+    receiver: str,
+    rights_evidence: str,
+    root: Path,
+    *,
+    delivery_aspect: str | None = None,
+    vertical_mode: str | None = None,
+) -> Handoff:
     validate_state(state)
     from production.upstream import verify_scope
     verify_scope(state,root)
@@ -107,8 +116,20 @@ def build_handoff(state: State, flow: FlowReview, receiver: str, rights_evidence
             if cue.id not in seen_cues:
                 seen_cues.add(cue.id)
                 deferred_list.append(cue)
+    ordered_clips = tuple(next(c for c in state.batch.clips if c.id == cid) for cid in state.batch.edit_order)
+    clip_audio_paths: tuple[ClipAudioPath, ...] = ()
+    if any(c.cut_audio_path is not None or c.has_speech for c in ordered_clips):
+        entries: list[ClipAudioPath] = []
+        for c in ordered_clips:
+            c_path: CutAudioPath = c.cut_audio_path if c.cut_audio_path is not None else (
+                "native" if c.audio_path == "native" else "separate"
+            )
+            entries.append(ClipAudioPath(clip_id=c.id, audio_path=c_path, has_speech=c.has_speech))
+        clip_audio_paths = tuple(entries)
     return Handoff(batch_id=state.batch.id, scope_revision=state.batch.scope_revision,
         selection_hash=selection_hash(state), selections=ordered, joins=state.join_reviews, flow=flow,
         receiver=receiver, rights_evidence=rights_evidence,
         handles=tuple((s.take.clip_id, 0, 0) for s in ordered),
-        audio_path=h_audio_path, post_deferred_cues=tuple(deferred_list))
+        audio_path=h_audio_path, clip_audio_paths=clip_audio_paths,
+        post_deferred_cues=tuple(deferred_list),
+        delivery_aspect=delivery_aspect, vertical_mode=vertical_mode)

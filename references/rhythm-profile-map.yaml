@@ -1,0 +1,214 @@
+version: 1
+description: >
+  Declarative mapping from project brief / GPR fields / CLI --genre overrides
+  to drama_rhythm_lint.py profiles (or ad_lint.py). Consumed by scripts/stage_bridge.py.
+
+# Profiles defined in video-preproduction-skills/scripts/drama_rhythm_lint.py:
+#   microdrama_fast, short_drama, standard_drama, pov_mastery,
+#   historical_storybook, doc_essay_slow, ambient_sleep, analog_horror, quiz_loop
+
+aliases:
+  hist_storybook: historical_storybook
+  competence_pov: pov_mastery
+  anti_ad: pov_mastery
+  anti_ad_pov: pov_mastery
+
+# Priority order when resolving from GPR.json / 00_brief/index.json / header.
+# Note: format=cf (is_ad) always routes to ad_lint.py unless explicitly overridden
+# by --genre pov_mastery.
+priority:
+  - pov_mastery
+  - analog_horror
+  - quiz_loop
+  - ambient_sleep
+  - microdrama_fast
+  - historical_storybook
+  - doc_essay_slow
+  - standard_drama
+  - short_drama
+
+profiles:
+  pov_mastery:
+    subgenres:
+      - competence_pov
+      - anti_ad_pov
+    keywords:
+      - o-pov-mastery
+      - o-anti-ad
+      - competence_pov
+      - anti_ad_pov
+      - 1인칭 알바
+      - 고인물 시점
+      - 반광고
+      - 반-광고
+      - pov_mastery
+
+  analog_horror:
+    subgenres:
+      - analog_horror
+      - found_footage
+      - found_footage_horror
+      - creepypasta
+      - liminal_horror
+      - mascot_horror
+    visual_aesthetics:
+      - vhs_analog
+      - crt_scanline
+      - analog_vhs_crt
+    keywords:
+      - analog_horror
+      - found_footage
+      - vhs
+      - crt
+      - 스캔라인
+      - 아날로그 호러
+      - 파운드 푸티지
+
+  quiz_loop:
+    subgenres:
+      - quiz_trivia
+      - would_you_rather
+      - odd_one_out
+      - spot_difference
+      - riddle_loop
+    content_kinds:
+      - quiz_loop_shorts
+    devices:
+      - engagement_quiz
+    keywords:
+      - quiz_loop
+      - 퀴즈 루프
+      - 틀린그림찾기
+
+  ambient_sleep:
+    subgenres:
+      - ambient_soundscape
+      - sleep_story
+      - study_with_me
+      - rain_fireplace
+      - slow_tv
+      - lofi_loop
+      - sleep_ambient_liminal
+    keywords:
+      - ambient_sleep
+      - slow_tv
+      - study_with_me
+      - 수면 영상
+      - 수면 역사
+      - 리미널 스페이스
+      - 백룸
+      - 빗소리
+      - 스터디윗미
+
+  microdrama_fast:
+    # Fast 1.2-2.4s cuts: makjang/revenge shorts and 25s subversive fairy-tale/myth comedy skits
+    subgenres:
+      - revenge_cider
+      - revenge_betrayal
+      - ceo_romance
+      - secret_heir
+      - black_comedy
+      - makjang_twist
+      - chaebol_secret
+      - black_comedy_skit
+      - subversive_fairytale
+      - satire_skit
+      - comedy_skit
+    formats:
+      - micro_drama
+    # Only promote format=micro_drama to microdrama_fast when paired with comedy/subversion
+    # or non-storybook drama subgenres; pure folklore_storybook without comedy stays in historical_storybook.
+    keywords:
+      - microdrama_fast
+      - 숏폼 막장
+      - 사이다 복수
+      - 재벌 복수
+      - 숏드라마
+      - 블랙코미디 비틀기
+      - after dark
+
+  historical_storybook:
+    # Includes handcrafted storybook aesthetics (stained_glass, sand_animation, kamishibai, etc.)
+    # which stay in 2.8-4.8s historical_storybook rather than doc_essay_slow to keep short-form engagement.
+    subgenres:
+      - folklore_storybook
+      - fairy_tale
+      - historical_biography
+      - historical_storybook
+      - mythology_epic
+      - fables_parables
+    visual_aesthetics:
+      - east_asian_ink_wash
+      - stained_glass
+      - sand_animation
+      - kamishibai
+      - illuminated_manuscript
+      - paint_on_glass
+      - ukiyoe
+      - woodblock_ukiyoe
+      - woodcut_print
+      - engraving_linocut
+    keywords:
+      - o-hist-storybook
+      - historical_biography
+      - historical_storybook
+      - hist_storybook
+      - east_asian_ink_wash
+      - 역사 인물
+      - 역사 그림동화
+      - 수묵담채
+      - 수묵 그림동화
+
+  doc_essay_slow:
+    subgenres:
+      - science_explainer
+      - philosophy_essay
+      - true_crime_doc
+      - history_doc
+      - mystery_iceberg
+      - biographical_doc
+      - literary_essay
+    content_kinds:
+      - science
+      - true_crime
+      - history
+      - mystery
+      - video_essay
+      - dark_psychology_essay
+    formats:
+      - short_doc
+      - explainer
+    keywords:
+      - doc_essay_slow
+      - 다큐 에세이
+      - 과학 다큐
+      - 범죄 다큐
+      - 비디오 에세이
+      - 미스터리 빙산
+
+  standard_drama:
+    subgenres:
+      - feature_drama
+      - longform_drama
+      - cinema_short
+      - web_drama_ep
+    formats:
+      - long_form
+      - standard_drama
+      - short_film
+      - feature_film
+      - web_drama
+    keywords:
+      - standard_drama
+      - 웹드라마
+      - 단편영화
+      - 장편 드라마
+
+  short_drama:
+    subgenres:
+      - short_drama
+      - webtoon_drama
+      - romance_melodrama
+      - thriller_mystery
+    keywords:
+      - short_drama

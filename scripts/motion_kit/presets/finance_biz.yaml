@@ -1,0 +1,20 @@
+name: finance_biz
+genre: finance_biz
+sfx_pack: tech_editorial
+easing: ease_out_expo
+target_cut_cv_min: 0.28
+palette:
+  bg: "#0B1120"
+  surface: "#162032"
+  text: "#F8FAFC"
+  muted: "#94A3B8"
+  accent_primary: "#10B981"
+  accent_secondary: "#F59E0B"
+  danger: "#EF4444"
+typography:
+  headline_size: 46
+  body_size: 28
+  caption_size: 52
+safe_zones:
+  landscape_inset: [272, 144, 1376, 750]
+  portrait_caption_y: [1260, 1490]

@@ -1,6 +1,6 @@
-# 42 — 프로젝트 홈과 장르 버킷 계약
+# 42-HOME — 프로젝트 홈과 장르 버킷 계약 (`DES-42-HOME`)
 
-- 문서 ID: `DES-42` · 상태: `draft-r1` · 정본 스크립트: `scripts/project_home.py` · 정본 규칙표: `references/folder-taxonomy.json`
+- 문서 ID: `DES-42-HOME` (구 `DES-42`; 롱폼→쇼츠 경로 계약인 [DES-42](42-longform-to-shorts-route.md)와 구분) · 상태: `draft-r1` · 정본 스크립트: `scripts/project_home.py` · 정본 규칙표: `references/folder-taxonomy.json`
 
 ## 1. 문제
 

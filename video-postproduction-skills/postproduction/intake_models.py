@@ -16,6 +16,7 @@ type CutAudioPath = Literal["native", "separate", "silent"]
 class ClipAudioPathEntry(Frozen):
     clip_id: Nonempty
     audio_path: CutAudioPath
+    has_speech: bool = False
 
 
 class DeferredCue(Frozen):
@@ -85,6 +86,8 @@ class IntakeRequest(Frozen):
     clip_audio_paths: tuple[ClipAudioPathEntry, ...] = ()
     post_deferred_cues: tuple[DeferredCue, ...] = ()
     protected_speech_ranges: tuple[ProtectedSpeechRange, ...] = ()
+    delivery_aspect: str | None = None
+    vertical_mode: str | None = None
 
 
 class PostIntake(Frozen):

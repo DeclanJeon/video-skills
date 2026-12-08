@@ -10,6 +10,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
+from pathlib import Path
+
+_SCRIPTS_DIR = str(Path(__file__).resolve().parents[1])
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+from previs_v2v import extras_schema as _xs
 import math
 import re
 from pathlib import Path
@@ -77,6 +85,8 @@ def _gait_moves(gait) -> bool:
     """`gait` is a bool in real sidecars (`true` = walking) or a name; idle-like names and false mean no motion."""
     if isinstance(gait, bool):
         return gait
+    if isinstance(gait, dict):
+        return True  # parameterized gait config implies walking
     return gait not in STATIC_GAITS
 
 
@@ -192,15 +202,20 @@ def classify_motion(shot: dict, extras: dict | None, *, fps: float, risk: list[s
             lateral = math.sqrt(max(_norm(dp) ** 2 - forward ** 2, 0.0))
             move = "truck" if parallel and lateral > abs(forward) else "track"
     walkers = [k for k, v in ((extras or {}).get("mannequins") or {}).items()
-               if isinstance(v, dict) and (_gait_moves(v.get("gait")) or _pose_moves(v.get("pose")))]
+               if isinstance(v, dict) and (_gait_moves(v.get("gait")) or _pose_moves(v.get("pose"))
+                                           or isinstance(v.get("motion_clip"), dict))]  # v2 clips always move (PL04: even idle sways)
     for track in shot.get("subject_tracks") or []:                       # the spec's own subject paths count too
         pts = sorted(track.get("keyframes") or [], key=lambda k: k.get("frame", 0))
         if len(pts) >= 2 and _norm(_sub(pts[-1].get("position", [0, 0, 0]), pts[0].get("position", [0, 0, 0]))) > POS_EPS:
             if track.get("subject_id") not in walkers:
                 walkers.append(track.get("subject_id"))
+    complex_subjects = [k for k, v in ((extras or {}).get("mannequins") or {}).items() if _xs.is_complex_motion(v)]
     risks = [r for r in risk if r in RISK_TERMS]
     reasons: list[str] = []
-    if risks or len(walkers) >= 3:
+    if complex_subjects:
+        cls = "M4"
+        reasons.append(f"complex motion clips on {', '.join(complex_subjects)} (DES-46; visual QA only)")
+    elif risks or len(walkers) >= 3:
         cls = "M3"
         if risks:
             reasons.append(f"risk: {', '.join(risks)} (DES-35 §9 unverified area)")
@@ -212,7 +227,7 @@ def classify_motion(shot: dict, extras: dict | None, *, fps: float, risk: list[s
         cls = "M1"
     else:
         cls = "M0"
-    if cls in ("M1", "M2"):
+    if cls in ("M1", "M2", "M4"):
         mode = "previs_v2v"
     elif cls == "M3":
         mode = "previs_v2v" if accepted_risk else "i2v"
@@ -221,6 +236,7 @@ def classify_motion(shot: dict, extras: dict | None, *, fps: float, risk: list[s
     magnitude = _magnitude(move, first, last, camera) if first is not None else None
     return {"class": cls, "camera_move": move, "magnitude": magnitude, "parallax": move in ("orbit", "crane", "track"),
             "subject_motion": bool(walkers), "moving_subjects": walkers, "duration_s": duration_s,
+            "complex_subjects": complex_subjects, "plate_engine_required": "bonedry" if complex_subjects else None,
             "recommended_mode": mode, "reasons": reasons}
 
 
@@ -408,6 +424,11 @@ def build_bundle(project: Path, cut: str, *, previs_ref: str, shot_id: str | Non
         return {"findings": findings, "register_candidates": []}
     if motion["class"] == "M3" and not inp.get("accepted_risk"):
         add("BN08", "M3 cut (" + "; ".join(motion["reasons"]) + "): record accepted_risk to keep previs_v2v, else use i2v")
+    if extras is not None:
+        for err in _xs.validate_extras(extras):
+            add("BN09", f"extras v2: {err}")
+    if motion["class"] == "M4" and meta.get("engine") != "BONEDRY":
+        add("BN10", "M4 complex motion requires plate engine BONEDRY (rerun --stage plate; the Blender mannequin cannot express these clips)")
     refplan = project / inp["refplan"]
     book = Ledger.load(project)
     candidates, problems = gather_candidates(project, refplan, book)
@@ -504,6 +525,8 @@ def check_bundle(project: Path, cut: str, *, prompt_chars_max: int | None = None
             if (cd / INPUT_NAME).is_file() else [], refs=refs, prompt_chars_max=prompt_chars_max))
     if data["motion"].get("class") == "M3" and not data.get("accepted_risk"):
         add("BN08", "M3 cut without accepted_risk")
+    if data["motion"].get("class") == "M4" and data["motion"].get("plate", {}).get("engine") != "BONEDRY":
+        add("BN10", "M4 bundle references a non-BONEDRY plate")
     return found
 
 

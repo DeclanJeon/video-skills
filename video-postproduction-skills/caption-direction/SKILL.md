@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 ## 1. 3축 통합 라이브러리 (프레임 12종 · 자막 스타일 33종 · 모션그래픽 17종 = 총 62종)
 
-매번 수치를 새로 찍지 않고, 영상 규격·국가(`region`)·장르·소스 비율·템포에 따라 **3개 라이브러리에서 검증된 조합을 선택해 적용**한다. 상세 규격은 [글로벌 58종 카탈로그](references/글로벌_국가별_스타일_50선.md) · [3축 라이브러리 안내](references/템플릿_모션_라이브러리.md) · [실측 스타일 카탈로그](references/스타일_실측카탈로그.md)를 따른다.
+매번 수치를 새로 찍지 않고, 영상 규격·국가(`region`)·장르·소스 비율·템포에 따라 **3개 라이브러리에서 검증된 조합을 선택해 적용**한다. 상세 규격은 [글로벌 62종 카탈로그](references/글로벌_국가별_스타일_50선.md) · [3축 라이브러리 안내](references/템플릿_모션_라이브러리.md) · [실측 스타일 카탈로그](references/스타일_실측카탈로그.md)를 따른다.
 
 | 축 | 위치 | 수량 | 역할 |
 |---|---|---|---|
@@ -55,7 +55,7 @@ python3 caption-direction/scripts/render_caption_pngs.py cues.json outdir --prof
 
 ## 3. 독립 부분 요청
 
-분석만 요청하면 [video-caption-analysis](skills/video-caption-analysis/SKILL.md), 타이포·색·모션·QA 원리 검토만 요청하면 해당 owner(`skills/subtitle-*/SKILL.md`)를 읽을 수 있다. 실제 영상 계획 생성·수정·렌더는 상위 오케스트레이션으로 돌아간다.
+분석만 요청하면 [video-caption-analysis](skills/video-caption-analysis/SKILL.md), 타이포·색·모션·QA 원리 검토만 요청하면 해당 owner([subtitle-typography](skills/subtitle-typography/SKILL.md) · [subtitle-color-design](skills/subtitle-color-design/SKILL.md) · [subtitle-motion-design](skills/subtitle-motion-design/SKILL.md) · [subtitle-visual-qa](skills/subtitle-visual-qa/SKILL.md))를 읽을 수 있다. 실제 영상 계획 생성·수정·렌더는 상위 오케스트레이션으로 돌아간다.
 
 ## 4. 공통 계약
 

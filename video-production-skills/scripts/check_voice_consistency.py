@@ -100,14 +100,54 @@ def estimate_voiced_f0_hz(samples: np.ndarray, sr: int = 16000, fmin: float = 75
     return f0s
 
 
-def build_manifest_from_board(board_csv: Path, takes_dir: Path) -> dict[str, Any]:
-    """Build a single-speaker voice manifest from 04_board/index.csv and 07_takes/."""
+def _ledger_take_map(ledger_path: Path | None) -> dict[str, str]:
+    if ledger_path is None or not ledger_path.is_file():
+        return {}
+    try:
+        data = json.loads(ledger_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    prod = data.get("production") if isinstance(data, dict) else None
+    if not isinstance(prod, dict):
+        prod = data if isinstance(data, dict) else {}
+    out: dict[str, str] = {}
+    for take in prod.get("takes") or []:
+        if not isinstance(take, dict):
+            continue
+        clip_id = str(take.get("clip_id") or "").strip()
+        asset = take.get("asset") if isinstance(take.get("asset"), dict) else {}
+        path_val = str(asset.get("path") or take.get("path") or take.get("id") or "").strip()
+        if clip_id and path_val:
+            out[clip_id] = path_val
+    for clip in prod.get("clips") or []:
+        if not isinstance(clip, dict):
+            continue
+        clip_id = str(clip.get("id") or "").strip()
+        acc = str(clip.get("accepted_take_id") or clip.get("adopted_take") or "").strip()
+        if clip_id and acc and clip_id not in out:
+            out[clip_id] = acc
+    return out
+
+
+def build_manifest_from_board(
+    board_csv: Path,
+    takes_dir: Path,
+    ledger_path: Path | None = None,
+) -> dict[str, Any]:
+    """Build a single-speaker voice manifest from 04_board/index.csv and 07_takes/ (+ optional production-ledger.json)."""
     if not takes_dir.is_dir():
         raise ValueError(f"takes directory not found: {takes_dir}")
     media_by_stem: dict[str, Path] = {}
     for p in sorted(takes_dir.rglob("*")):
         if p.is_file() and p.suffix.lower() in {".mp4", ".mov", ".mkv", ".wav", ".mp3"}:
             media_by_stem.setdefault(p.stem, p)
+            media_by_stem.setdefault(p.name, p)
+
+    if ledger_path is None:
+        candidate = board_csv.parent.parent / "production-ledger.json"
+        if candidate.is_file():
+            ledger_path = candidate
+    ledger_takes = _ledger_take_map(ledger_path)
 
     with board_csv.open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
@@ -130,10 +170,20 @@ def build_manifest_from_board(board_csv: Path, takes_dir: Path) -> dict[str, Any
         if len(spks) == 0:
             continue
         take_ref = (row.get("adopted_take") or "").strip().split("@")[0]
-        if not take_ref or take_ref not in media_by_stem:
+        if not take_ref:
+            gen_id = (row.get("gen_id") or row.get("clip_id") or "").strip()
+            take_ref = (ledger_takes.get(cut) or (ledger_takes.get(gen_id) if gen_id else "") or "").split("@")[0]
+        take_path = media_by_stem.get(take_ref) or media_by_stem.get(Path(take_ref).stem if take_ref else "")
+        if take_path is None and take_ref:
+            candidate_p = Path(take_ref)
+            if not candidate_p.is_absolute():
+                candidate_p = board_csv.parent.parent / take_ref
+            if candidate_p.is_file():
+                take_path = candidate_p
+        if take_path is None:
             missing_takes.append(f"{cut}:{take_ref or 'unset'}")
             continue
-        speakers[spks[0]].append({"cut_id": cut, "take_path": str(media_by_stem[take_ref])})
+        speakers[spks[0]].append({"cut_id": cut, "take_path": str(take_path)})
 
     return {
         "speakers": {spk: {"takes": items} for spk, items in sorted(speakers.items())},
@@ -195,10 +245,22 @@ def check_voice_manifest(manifest: dict[str, Any], *, default_max_drift_hz: floa
             "takes": take_details,
         }
 
+    missing_takes = list(manifest.get("missing_takes") or [])
+    total_measured = sum(int(r.get("cuts_measured") or 0) for r in speakers_report.values())
+    if missing_takes and total_measured == 0:
+        verdict = "UNVERIFIED"
+        defects.append({
+            "defect": "unverified_dialogue_takes",
+            "reason": f"0 dialogue cuts measured; missing takes: {', '.join(missing_takes[:10])}",
+        })
+    else:
+        verdict = "PASS" if not defects else "FAIL"
+
     return {
-        "verdict": "PASS" if not defects else "FAIL",
+        "verdict": verdict,
         "max_drift_hz": default_max_drift_hz,
         "skipped_multi_speaker_cuts": manifest.get("skipped_multi_speaker_cuts", []),
+        "missing_takes": missing_takes,
         "speakers": speakers_report,
         "defects": defects,
     }
@@ -342,6 +404,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--media", type=Path, help="Combined master/rough-cut MP4/WAV for cut-seam continuity check")
     parser.add_argument("--cuts", help="Comma-separated boundary timestamps in seconds")
     parser.add_argument("--board", type=Path, help="04_board/index.csv to derive cuts or auto-build voice manifest")
+    parser.add_argument("--ledger", type=Path, help="Optional production-ledger.json fallback when adopted_take is blank")
     parser.add_argument("--max-dip-ratio", type=float, default=0.10)
     parser.add_argument("--ost", type=Path, help="MUS stem WAV/MP3 for no_bare_sine_ost spectral check")
     parser.add_argument("--json", action="store_true", dest="as_json")
@@ -362,7 +425,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.takes_dir:
             if not args.board:
                 raise ValueError("--takes-dir requires --board <04_board/index.csv>")
-            manifest = build_manifest_from_board(args.board, args.takes_dir)
+            manifest = build_manifest_from_board(args.board, args.takes_dir, ledger_path=args.ledger)
             res = check_voice_manifest(manifest, default_max_drift_hz=args.max_drift_hz)
             results["voice_f0_drift"] = res
             all_defects.extend(res["defects"])
@@ -387,8 +450,11 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"error": str(exc)}), file=sys.stderr)
         return 2
 
+    verdict = "UNVERIFIED" if any(
+        isinstance(v, dict) and v.get("verdict") == "UNVERIFIED" for v in results.values()
+    ) else ("PASS" if not all_defects else "FAIL")
     payload = {
-        "verdict": "PASS" if not all_defects else "FAIL",
+        "verdict": verdict,
         "defects": all_defects,
         "checks": results,
     }
@@ -398,7 +464,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Voice & Audio Consistency Check: {payload['verdict']}")
         for d in all_defects:
             print(f"  DEFECT [{d.get('defect')}]: {d.get('reason')}")
-    return 0 if payload["verdict"] == "PASS" else 1
+    if verdict == "PASS":
+        return 0
+    return 3 if verdict == "UNVERIFIED" else 1
 
 
 if __name__ == "__main__":

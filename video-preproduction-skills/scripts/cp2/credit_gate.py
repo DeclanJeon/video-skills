@@ -16,9 +16,18 @@ import re
 from typing import Any, NotRequired, TypedDict
 
 REPORT_NAME = "credit-estimate-v1.json"
+GATE_REPORT_NAMES = {
+    "AP-VID": REPORT_NAME,
+    "AP-IMG": "credit-estimate-ap-img-v1.json",
+    "AP-AUD": "credit-estimate-ap-aud-v1.json",
+}
 GMF_NAME = "generation-manifest-v1.json"  # keep equal to production.gmf.GMF_NAME (a qa test pins it)
 GATES = ("AP-VID", "AP-IMG", "AP-AUD")
 DEVIATION_NOTICE_RATIO = 0.25
+
+
+def report_name_for(gate: str) -> str:
+    return GATE_REPORT_NAMES.get(gate, REPORT_NAME)
 
 
 class CreditCheckResult(TypedDict):
@@ -153,9 +162,10 @@ def build_report(project: Path | str, *, gate: str = "AP-VID", model: str | None
     return report
 
 
-def write_report(project: Path | str, report: dict, out_name: str = REPORT_NAME) -> Path:
+def write_report(project: Path | str, report: dict, out_name: str | None = None) -> Path:
     project = Path(project).resolve(strict=True)
-    out = (project / out_name).resolve()
+    target_name = out_name or report_name_for(str(report.get("gate") or "AP-VID"))
+    out = (project / target_name).resolve()
     if not out.is_relative_to(project):
         raise ValueError("report must stay inside the project")
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -167,17 +177,18 @@ def _next_rul(artifacts: dict) -> int:
     return (max(nums) + 1) if nums else 1
 
 
-def approve(project: Path | str, statement: str, *, gate: str = "AP-VID", report_name: str = REPORT_NAME) -> dict:
+def approve(project: Path | str, statement: str, *, gate: str = "AP-VID", report_name: str | None = None) -> dict:
     """Record the user's approval (verbatim statement) as a ledger RUL bound to the report hash."""
     from cp2.ledger import Ledger  # noqa: PLC0415
 
     project = Path(project).resolve(strict=True)
     if not statement.strip():
         raise ValueError("the user's approval statement (verbatim) is required")
-    report_path = project / report_name
+    rname = report_name or report_name_for(gate)
+    report_path = project / rname
     report = _json(report_path)
     if not isinstance(report, dict) or report.get("gate") != gate:
-        raise ValueError(f"no {gate} credit report at {report_name}; run `report` first")
+        raise ValueError(f"no {gate} credit report at {rname}; run `report` first")
     book = Ledger.load(project)
     number = _next_rul(book.artifacts)
     rul_id = f"RUL-{number:02d}"
@@ -186,7 +197,7 @@ def approve(project: Path | str, statement: str, *, gate: str = "AP-VID", report
     rul_path.write_text(
         f"# {rul_id} — credit approval ({gate})\n\n"
         f"gate: {gate}\n"
-        f"credit_report: {report_name}\n"
+        f"credit_report: {rname}\n"
         f"credit_report_sha256: {_sha(report_path)}\n"
         f"estimate_status: {report['estimate']['status']}\n"
         f"approved_statement: {statement.strip()}\n"
@@ -198,7 +209,7 @@ def approve(project: Path | str, statement: str, *, gate: str = "AP-VID", report
     return {"ok": True, "rul": rul_id, "path": rul_path.relative_to(project).as_posix(), "report_sha256": _sha(report_path)}
 
 
-def check(project: Path | str, *, gate: str = "AP-VID", report_name: str = REPORT_NAME,
+def check(project: Path | str, *, gate: str = "AP-VID", report_name: str | None = None,
           gen: str | None = None) -> CreditCheckResult:
     """ok=True only with a report for this gate and a user approval bound to the report's current hash.
 
@@ -209,8 +220,15 @@ def check(project: Path | str, *, gate: str = "AP-VID", report_name: str = REPOR
       limit block further paid retries. Without limits the approval is unlimited, as before.
     """
     project = Path(project).resolve()
-    report_path = project / report_name
+    rname = report_name or report_name_for(gate)
+    report_path = project / rname
     report = _json(report_path)
+    if (not isinstance(report, dict) or report.get("gate") != gate) and report_name is None and rname != REPORT_NAME:
+        # Fallback for legacy single-file reports
+        legacy_path = project / REPORT_NAME
+        legacy = _json(legacy_path)
+        if isinstance(legacy, dict) and legacy.get("gate") == gate:
+            report_path, report = legacy_path, legacy
     if not isinstance(report, dict) or report.get("gate") != gate:
         return {"ok": False, "reason": f"no {gate} credit report: run credit_estimate.py report first"}
     if report.get("free_path"):
@@ -252,9 +270,10 @@ def _enforce_limits(project: Path, report: dict, gen: str | None, approved: Cred
     return approved
 
 
-def actual(project: Path | str, spent: float, *, gate: str = "AP-VID", report_name: str = REPORT_NAME) -> dict:
+def actual(project: Path | str, spent: float, *, gate: str = "AP-VID", report_name: str | None = None) -> dict:
     """Report accumulated real spending next to the estimate. Never blocks anything."""
-    report = _json(Path(project).resolve() / report_name) or {}
+    rname = report_name or report_name_for(gate)
+    report = _json(Path(project).resolve() / rname) or {}
     est = (report.get("estimate") or {})
     out: dict[str, Any] = {"ok": True, "spent": spent, "estimate": est.get("value"), "unit": report.get("unit"), "halted": False}
     if isinstance(est.get("value"), (int, float)) and est["value"]:

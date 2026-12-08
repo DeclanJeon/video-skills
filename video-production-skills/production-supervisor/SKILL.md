@@ -16,4 +16,4 @@ disable-model-invocation: true
 5. 유음/무음 혼재 시 `render-review` 단일 패스 `-filter_complex concat`(`anullsrc` 패딩 포함) conform 및 모든 필수 coverage, 접합, 전체 흐름과 post 수령을 닫고 `Handoff`(`audio_path`, `post_deferred_cues` 포함)를 만든다. 차단이면 원인·남은 항목·정확한 재개점을 남긴다.
 
 ## 납품·완료
-progress와 handoff, 원격 ID/시도·핀/검수 증거를 반환한다. 100%는 G0–G5 정책 충족이며 제출률과 채택률은 별개다. 독립 리뷰를 실제로 수행하지 않았으면 자체 검수로 표시한다.
+progress와 handoff, 원격 ID/시도·핀/검수 증거를 반환한다. 100%는 G0–G5 정책 충족이며 제출률과 채택률은 별개다. 독립 리뷰를 실제로 수행하지 않았으면 자체 검수로 표시한다. 공용 루트 도구: 단계 브리지 `scripts/stage_bridge.py`, 크레딧 집행 `scripts/credit_spend.py`, 포스트 인계 투영 `scripts/project_pro_to_post.py`.

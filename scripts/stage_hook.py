@@ -85,9 +85,13 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     gate = data.get("gate") or {}
     findings = data.get("strict_findings") or []
-    print(f"stage_bridge: current={gate.get('current')} pre_complete={gate.get('pre_complete')} strict_findings={len(findings)}")
+    detected = data.get("stage") or (data.get("inspection") or {}).get("detected_stage")
+    bwarns = data.get("bridge_warnings") or []
+    print(f"stage_bridge: stage={detected} current={gate.get('current')} pre_complete={gate.get('pre_complete')} strict_findings={len(findings)}")
     for finding in findings:
         print(f"  - {finding}")
+    for bw in bwarns[:5]:
+        print(f"  warn: {bw}")
     if gate.get("current"):
         print(f"  next: python3 scripts/stage_bridge.py --project {project} --plan --json")
     # DES-44: non-blocking production journal & manifest update + auto making-of on final

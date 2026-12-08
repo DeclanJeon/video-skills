@@ -14,7 +14,11 @@ from typing import Any
 
 import numpy as np
 
-from .style_loader import check_no_emojis
+try:
+    from .style_loader import check_no_emojis
+except ImportError:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from style_loader import check_no_emojis
 
 
 def check_clauses_no_emoji(clauses: list[str]) -> list[str]:

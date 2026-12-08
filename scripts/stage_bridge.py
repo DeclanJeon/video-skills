@@ -26,6 +26,7 @@ import shlex
 import subprocess
 import sys
 from typing import Any
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 PRE_SCRIPTS = ROOT / "video-preproduction-skills" / "scripts"
@@ -229,6 +230,127 @@ def _detect_is_hist_storybook(genre_arg: str | None, project: Path | None, heade
     return False
 
 
+_RHYTHM_MAP_CACHE: dict[str, Any] | None = None
+_STORYBOOK_SUBGENRES = frozenset({
+    "folklore_storybook", "fairy_tale", "historical_biography",
+    "historical_storybook", "mythology_epic", "fables_parables",
+})
+_COMEDY_SUBVERSION_SIGNALS = frozenset({
+    "black_comedy_skit", "subversive_fairytale", "satire_skit",
+    "comedy_skit", "revenge_cider", "makjang_twist", "chaebol_secret",
+    "after dark", "블랙코미디 비틀기",
+})
+
+
+def _load_rhythm_profile_map() -> dict[str, Any]:
+    global _RHYTHM_MAP_CACHE
+    if _RHYTHM_MAP_CACHE is not None:
+        return _RHYTHM_MAP_CACHE
+    path = ROOT / "references" / "rhythm-profile-map.yaml"
+    if path.is_file():
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    else:
+        data = {}
+    _RHYTHM_MAP_CACHE = data if isinstance(data, dict) else {}
+    return _RHYTHM_MAP_CACHE
+
+
+def _gpr_values(gpr: dict[str, Any], key: str) -> set[str]:
+    axes = gpr.get("axes")
+    raw = gpr.get(key)
+    if raw is None and isinstance(axes, dict):
+        raw = axes.get(key)
+    if isinstance(raw, dict):
+        raw = raw.get("values") if "values" in raw else raw.get("value")
+    if isinstance(raw, str):
+        return {raw.strip().lower()} if raw.strip() else set()
+    if isinstance(raw, list):
+        return {str(v).strip().lower() for v in raw if str(v).strip()}
+    return set()
+
+
+def resolve_rhythm_profile(
+    genre_arg: str | None,
+    project: Path | None,
+    header: dict[str, Any] | None,
+    rows: list[dict[str, str]],
+    *,
+    is_ad: bool = False,
+    is_drama: bool = False,
+) -> str | None:
+    """Resolve the drama_rhythm_lint profile via CLI override, GPR.json, and brief keywords."""
+    rmap = _load_rhythm_profile_map()
+    aliases = rmap.get("aliases") or {}
+    profiles = rmap.get("profiles") or {}
+    priority = rmap.get("priority") or [
+        "pov_mastery", "analog_horror", "quiz_loop", "ambient_sleep",
+        "microdrama_fast", "historical_storybook", "doc_essay_slow",
+        "standard_drama", "short_drama",
+    ]
+
+    if genre_arg:
+        norm_arg = str(aliases.get(genre_arg, genre_arg)).strip().lower()
+        if norm_arg == "pov_mastery":
+            return "pov_mastery"
+        if is_ad:
+            return None
+        if norm_arg == "general":
+            return None
+        if norm_arg in profiles:
+            return norm_arg
+
+    if is_ad:
+        return None
+
+    gpr = (_read_json(project / "00_brief/GPR.json") or {}) if project is not None else {}
+    gpr_sub = _gpr_values(gpr, "subgenre")
+    gpr_aes = _gpr_values(gpr, "visual_aesthetic")
+    gpr_fmt = _gpr_values(gpr, "format")
+    gpr_ck = _gpr_values(gpr, "content_kind")
+    gpr_dev = _gpr_values(gpr, "device")
+
+    blob_parts: list[str] = []
+    if project is not None:
+        brief_idx = _read_json(project / "00_brief/index.json") or {}
+        if brief_idx:
+            blob_parts.append(json.dumps(brief_idx, ensure_ascii=False).lower())
+    if header:
+        blob_parts.append(json.dumps(header, ensure_ascii=False).lower())
+    if gpr:
+        blob_parts.append(json.dumps(gpr, ensure_ascii=False).lower())
+    blob = "\n".join(blob_parts)
+
+    has_comedy_subversion = bool(gpr_sub & _COMEDY_SUBVERSION_SIGNALS) or any(
+        sig in blob for sig in _COMEDY_SUBVERSION_SIGNALS
+    )
+    is_pure_storybook = bool(gpr_sub & _STORYBOOK_SUBGENRES) and not has_comedy_subversion
+
+    for prof in priority:
+        spec = profiles.get(prof) or {}
+        subgenres = {str(s).lower() for s in (spec.get("subgenres") or [])}
+        aesthetics = {str(s).lower() for s in (spec.get("visual_aesthetics") or [])}
+        formats = {str(s).lower() for s in (spec.get("formats") or [])}
+        content_kinds = {str(s).lower() for s in (spec.get("content_kinds") or [])}
+        devices = {str(s).lower() for s in (spec.get("devices") or [])}
+        keywords = [str(k).lower() for k in (spec.get("keywords") or [])]
+
+        if prof == "microdrama_fast":
+            if (gpr_sub & subgenres) or (gpr_ck & content_kinds) or any(kw in blob for kw in keywords):
+                return prof
+            if (gpr_fmt & formats) and not is_pure_storybook:
+                return prof
+            continue
+
+        if (gpr_sub & subgenres) or (gpr_aes & aesthetics) or (gpr_fmt & formats) or (gpr_ck & content_kinds) or (gpr_dev & devices):
+            return prof
+        if any(kw in blob for kw in keywords):
+            return prof
+
+    if genre_arg == "drama" or is_drama:
+        return "short_drama"
+    return None
+
+
 def _qar_status(project: Path, header: dict[str, Any] | None, prefix: str) -> str:
     """Status of QAR-n evidence: pass | pass_with_residual | blocked | fail | missing (DES-36 §5)."""
     return stage_gate.qar_report(project, header, prefix)["status"]
@@ -240,7 +362,7 @@ def inspect_project(project: Path, *, goal: str = "final", endpoint: str = "full
     brief_idx = _read_json(project / "00_brief/index.json")
     ledger = _read_json(project / "ledger.json")
     prod_ledger = _read_json(project / "production-ledger.json")
-    delivery_manifest = _read_json(project / "09_delivery/delivery_manifest.json")
+    delivery_manifest = _read_json(project / "09_delivery/delivery_manifest.json") or _read_json(project / "09_delivery/manifest.json")
 
     has_brief = _has_files(project / "00_brief")
     brief_ready = bool(brief_idx.get("ready", True)) if brief_idx is not None else has_brief
@@ -252,7 +374,7 @@ def inspect_project(project: Path, *, goal: str = "final", endpoint: str = "full
     has_prompts = _has_files(project / "06_prompt", "*.md", recursive=True)
     has_pro_input = (project / "production-input-v1.json").is_file()
     has_takes = _has_files(project / "07_takes", "*.mp4", recursive=True)
-    has_delivery = delivery_manifest is not None
+    has_delivery = delivery_manifest is not None or _has_files(project / "08_final", "*.mp4", recursive=True)
 
     qar1 = _qar_status(project, header, "QAR-1")
     qar2 = _qar_status(project, header, "QAR-2")
@@ -271,7 +393,7 @@ def inspect_project(project: Path, *, goal: str = "final", endpoint: str = "full
         detected = "QA4"                      # complete by files but unregistered/unusable for entry
     elif has_delivery and qar6 in accept:
         detected = "QAF"
-    elif has_delivery or _has_files(project / "08_post", recursive=True):
+    elif has_delivery or _any_dir_has_files(project, ("08_post", "07_post"), recursive=True):
         detected = "P7"
     elif has_takes and qar5 in accept:
         detected = "P7"
@@ -317,20 +439,32 @@ def _stage_spec(
     is_pov_mastery: bool = False,
     is_hist_storybook: bool = False,
     is_ad: bool = False,
+    rhythm_profile: str | None = None,
 ) -> dict[str, Any]:
     pre = "video-preproduction-skills"
     pro = "video-production-skills"
     post = "video-postproduction-skills"
 
-    drama_skills = [f"{pre}/docs/design/31-narrative-drama-rhythm-contract.md"] if is_drama else []
-    pov_skills = [f"{pre}/docs/design/32-ai-pov-mastery-and-anti-ad-contract.md"] if is_pov_mastery else []
-    hist_skills = [f"{pre}/docs/design/33-historical-storybook-i2v-contract.md"] if is_hist_storybook else []
-    if is_pov_mastery:
+    effective_profile = rhythm_profile
+    if effective_profile is None and not is_ad:
+        if is_pov_mastery:
+            effective_profile = "pov_mastery"
+        elif is_hist_storybook:
+            effective_profile = "historical_storybook"
+        elif is_drama:
+            effective_profile = "short_drama"
+
+    drama_skills = [f"{pre}/docs/design/31-narrative-drama-rhythm-contract.md"] if (is_drama or (effective_profile and not is_ad)) else []
+    pov_skills = [f"{pre}/docs/design/32-ai-pov-mastery-and-anti-ad-contract.md"] if (is_pov_mastery or effective_profile == "pov_mastery") else []
+    hist_skills = [f"{pre}/docs/design/33-historical-storybook-i2v-contract.md"] if (is_hist_storybook or effective_profile == "historical_storybook") else []
+    if is_pov_mastery or effective_profile == "pov_mastery":
         drama_lint_cmd = [f"python3 {pre}/scripts/drama_rhythm_lint.py --board {project_str}/04_board/index.csv --profile pov_mastery --json"]
-    elif is_hist_storybook:
-        drama_lint_cmd = [f"python3 {pre}/scripts/drama_rhythm_lint.py --board {project_str}/04_board/index.csv --profile historical_storybook --json"]
     elif is_ad:  # DES-40: 광고는 드라마 리듬 규칙을 적용하지 않는다
         drama_lint_cmd = [f"python3 {pre}/scripts/ad_lint.py --board {project_str}/04_board/index.csv --blueprint {project_str}/01_story/ad_blueprint.json --script {project_str}/01_story/SCR.md --json"]
+    elif effective_profile == "short_drama":
+        drama_lint_cmd = [f"python3 {pre}/scripts/drama_rhythm_lint.py --board {project_str}/04_board/index.csv --json"]
+    elif effective_profile:
+        drama_lint_cmd = [f"python3 {pre}/scripts/drama_rhythm_lint.py --board {project_str}/04_board/index.csv --profile {effective_profile} --json"]
     elif is_drama:
         drama_lint_cmd = [f"python3 {pre}/scripts/drama_rhythm_lint.py --board {project_str}/04_board/index.csv --json"]
     else:
@@ -628,10 +762,11 @@ def _stage_spec(
                 f"{pro}/docs/design/02-reference-continuity.md",
             ],
             "mandatory_commands": [
+                f"python3 scripts/generation_manifest.py compile-state --project {project_str}",
+                f"python3 {pro}/scripts/production.py init {project_str}/production-ledger.json {project_str}/production-input-v1.json",
                 f"python3 {pro}/scripts/production.py validate {project_str}/production-ledger.json",
                 f"python3 {pro}/scripts/production.py ready {project_str}/production-ledger.json",
                 f"python3 scripts/generation_manifest.py check --project {project_str}",
-                f"python3 scripts/generation_manifest.py compile-state --project {project_str}",
             ],
             "exit_gates": [
                 "Chain cuts use prev_tail/prev_ref after predecessor acceptance",
@@ -653,6 +788,7 @@ def _stage_spec(
             "mandatory_read_skills": [
                 f"{pro}/take-reviewer/SKILL.md",
                 f"{pro}/continuity-reviewer/SKILL.md",
+                f"{pro}/production-handoff/SKILL.md",
                 f"{pro}/docs/design/04-qa-handoff.md",
                 f"{pro}/take-reviewer/references/realism-defects.md",
                 *pov_skills,
@@ -689,6 +825,7 @@ def _stage_spec(
                 *hist_skills,
             ],
             "mandatory_commands": [
+                f"python3 scripts/project_pro_to_post.py --project {project_str} --json",
                 f"python3 {post}/scripts/postproduction.py inspect-env",
                 f"python3 {post}/scripts/postproduction.py finish <POST_PROJECT_JSON> <FINISH_SPEC_JSON>",
                 f"python3 {pro}/scripts/check_voice_consistency.py --media <MASTER_MP4> --board {project_str}/04_board/index.csv --ost <MUS_STEM_WAV> --json",
@@ -783,6 +920,137 @@ def _strict_findings(gate: dict[str, Any], stage_gap: list[str], goal_warnings: 
     return sorted(dict.fromkeys(out))
 
 
+def _detect_direct_route(project: Path | None, route: str | None) -> str | None:
+    if route in (
+        "R-BRANDED-SHORTS-EDIT", "R-LONG-TO-SHORTS", "R-DUB-LOCALIZE",
+        "R-CAPTION-ONLY", "R-CODE-MOTION", "R-REMIX-SHORTS",
+    ):
+        return route
+    if project is None or (project / "00_intake").is_dir():
+        return None
+    if (project / "branded-edit-request.json").is_file() or (project / "style_lock.json").is_file():
+        return "R-BRANDED-SHORTS-EDIT"
+    if (project / "analysis" / "highlight_proposals.json").is_file() or (project / "approval" / "clip_plan.approved.json").is_file():
+        return "R-LONG-TO-SHORTS"
+    if (project / "localization_plan.json").is_file():
+        return "R-DUB-LOCALIZE"
+    return None
+
+
+def _branded_shorts_commands(project: Path | None, project_str: str) -> list[str]:
+    if project is None:
+        return [f"python3 scripts/branded_shorts.py analyze-clip <SOURCE_VIDEO> --out {project_str} --rights-confirmed"]
+    cmds: list[str] = []
+    if not (project / "analysis" / "clip-analysis.json").is_file():
+        cmds.append(f"python3 scripts/branded_shorts.py analyze-clip <SOURCE_VIDEO> --out {project_str} --rights-confirmed")
+    if not (project / "library" / "index.json").is_file():
+        cmds.append(f"python3 scripts/branded_shorts.py extract-refs <REF_1> ... --out {project_str}")
+    if not (project / "style_lock.json").is_file():
+        cmds.append(f"python3 scripts/branded_shorts.py lock --project {project_str} --selection {project_str}/curation/selection.json --approved-by <NAME>")
+    elif not (project / "renders" / "proxy-receipt.json").is_file():
+        cmds.append(f"python3 scripts/branded_shorts.py render --project {project_str} --mode proxy")
+    else:
+        cmds.extend([
+            f"python3 scripts/branded_shorts.py render --project {project_str} --mode master",
+            f"python3 scripts/branded_shorts.py verify-style --video {project_str}/renders/master-r1.mp4 --style-lock {project_str}/style_lock.json --out {project_str} --expected-mode master",
+        ])
+    return cmds
+
+
+def _apply_direct_route_spec(spec: dict[str, Any], direct_route: str, project: Path | None, project_str: str) -> None:
+    spec["phase_owner"] = "postproduction"
+    if direct_route == "R-BRANDED-SHORTS-EDIT":
+        spec["mandatory_read_skills"] = list(dict.fromkeys([
+            *spec["mandatory_read_skills"],
+            "video-preproduction-skills/docs/design/41-branded-shorts-edit-route.md",
+            "video-postproduction-skills/references/branded-shorts-edit.md",
+            "references/backend-registry.yaml",
+            "references/schemas/branded-edit-request.schema.json",
+            "references/schemas/style-component.schema.json",
+            "references/schemas/style-lock.schema.json",
+        ]))
+        spec["mandatory_commands"] = _branded_shorts_commands(project, project_str)
+        spec["exit_gates"] = [
+            *spec["exit_gates"],
+            "BrandedEditRequest rights_declaration.confirmed=true and human curation frozen in style_lock.json",
+            "540x960 proxy render reviewed before 1080x1920 master render; verify-style reports 0 regressions",
+        ]
+        spec["forbidden_shortcuts"] = [
+            *spec["forbidden_shortcuts"],
+            "Creating a fake production Handoff for a user-owned clip",
+            "Auto-adopting 12-axis style component cards without human curation",
+            "Running heavy WhisperX locally instead of whisperx-colab remote-gpu or light fallback",
+        ]
+    elif direct_route == "R-LONG-TO-SHORTS":
+        spec["mandatory_read_skills"] = list(dict.fromkeys([
+            *spec["mandatory_read_skills"],
+            "video-preproduction-skills/docs/design/42-longform-to-shorts-route.md",
+            "references/backend-registry.yaml",
+        ]))
+        spec["mandatory_commands"] = [
+            f"python3 scripts/longform_to_shorts.py analyze <SOURCE_VIDEO> --out {project_str} --rights-confirmed",
+            f"python3 scripts/longform_to_shorts.py render {project_str}/approval/clip_plan.approved.json --out {project_str}/shorts",
+            f"python3 scripts/longform_to_shorts.py package --out {project_str}/shorts",
+        ]
+        spec["exit_gates"] = [
+            *spec["exit_gates"],
+            "Source rights confirmed and clip_plan.approved.json approved by human before render",
+        ]
+        spec["forbidden_shortcuts"] = [
+            *spec["forbidden_shortcuts"],
+            "Auto-cutting or rendering clips from unapproved proposal plans",
+        ]
+    elif direct_route == "R-DUB-LOCALIZE":
+        spec["mandatory_read_skills"] = list(dict.fromkeys([
+            *spec["mandatory_read_skills"],
+            "video-preproduction-skills/docs/design/43-dub-localize-route.md",
+            "references/backend-registry.yaml",
+        ]))
+        spec["mandatory_commands"] = [
+            f"python3 scripts/dub_localize.py validate {project_str}/localization_plan.json",
+            f"python3 scripts/dub_localize.py align {project_str}/localization_plan.json --out {project_str}/dub",
+            f"python3 scripts/dub_localize.py mix {project_str}/localization_plan.json --out {project_str}/dub",
+            f"python3 scripts/dub_localize.py qa {project_str}/dub",
+        ]
+        spec["exit_gates"] = [
+            *spec["exit_gates"],
+            "rights_confirmed and voice_consent_confirmed verified before synthesis or mixing",
+        ]
+        spec["forbidden_shortcuts"] = [
+            *spec["forbidden_shortcuts"],
+            "Synthesizing or cloning voice without explicit voice_consent_confirmed",
+        ]
+    elif direct_route == "R-CAPTION-ONLY":
+        spec["mandatory_read_skills"] = list(dict.fromkeys([
+            *spec["mandatory_read_skills"],
+            "video-preproduction-skills/docs/design/34-caption-only-entry.md",
+            "video-postproduction-skills/references/caption-only.md",
+        ]))
+        spec["mandatory_commands"] = ["python3 video-postproduction-skills/scripts/postproduction.py caption --help"]
+        spec["forbidden_shortcuts"] = [
+            *spec["forbidden_shortcuts"],
+            "Requiring fake PostIntake or PostState for caption-only requests",
+        ]
+    elif direct_route == "R-CODE-MOTION":
+        spec["mandatory_read_skills"] = list(dict.fromkeys([
+            *spec["mandatory_read_skills"],
+            "references/code-motion-pipeline.md",
+            "references/motion-graphics-and-broll-qa.md",
+            "video-preproduction-skills/docs/design/30-rhythm-dual-format-and-motion-sfx-contract.md",
+        ]))
+        spec["mandatory_commands"] = [
+            f"python3 scripts/motion_kit/source_audit.py {project_str}/06_sources",
+            f"python3 scripts/motion_kit/rhythm_linter.py {project_str}/RHYTHM_SHEET.json",
+        ]
+    elif direct_route == "R-REMIX-SHORTS":
+        spec["mandatory_read_skills"] = list(dict.fromkeys([
+            *spec["mandatory_read_skills"],
+            "references/remix-shorts-flucto.md",
+            "video-postproduction-skills/caption-direction/SKILL.md",
+        ]))
+        spec["mandatory_commands"] = ["flucto search \"<TOPIC>\" --platform youtube --json"]
+
+
 def build_bridge_payload(
     *,
     project: Path | None,
@@ -790,6 +1058,7 @@ def build_bridge_payload(
     goal: str,
     genre: str | None,
     endpoint: str = "full",
+    route_override: str | None = None,
 ) -> dict[str, Any]:
     inspection = inspect_project(project, goal=goal, endpoint=endpoint) if project is not None else None
     resolved_stage = inspection["detected_stage"] if (stage == "auto" and inspection) else stage
@@ -803,8 +1072,16 @@ def build_bridge_payload(
     is_ad = _detect_is_ad(project)
     if is_ad:
         is_drama = False  # DES-40: 광고 경로에서는 드라마 린트·계약을 붙이지 않는다
+    rhythm_profile = resolve_rhythm_profile(genre, project, header, rows, is_ad=is_ad, is_drama=is_drama)
+    if rhythm_profile == "historical_storybook":
+        is_hist_storybook = True
+    elif rhythm_profile == "pov_mastery":
+        is_pov_mastery = True
     project_str = shlex.quote(str(project)) if project is not None else "<PROJECT_ROOT>"
-    route = inspection["gate"]["route"] if inspection else None
+    route = route_override or (inspection["gate"]["route"] if inspection else None)
+    direct_route = _detect_direct_route(project, route)
+    if direct_route:
+        route = direct_route
     spec = _with_medium_contract(dict(_stage_spec(
         resolved_stage,
         project_str,
@@ -812,7 +1089,20 @@ def build_bridge_payload(
         is_pov_mastery=is_pov_mastery,
         is_hist_storybook=is_hist_storybook,
         is_ad=is_ad,
+        rhythm_profile=rhythm_profile,
     )), route)
+
+    if direct_route:
+        _apply_direct_route_spec(spec, direct_route, project, project_str)
+    if is_ad and resolved_stage in ("GEN", "P7"):
+        spec["mandatory_read_skills"] = list(dict.fromkeys([
+            *spec["mandatory_read_skills"],
+            "references/narrative-ad-production-contract.md",
+        ]))
+        spec["exit_gates"] = [
+            *spec["exit_gates"],
+            "Narrative-ad QA: face_gate.py, voice_gate.py, and color_grade.py checks pass",
+        ]
 
     if goal == "pre" and resolved_stage == "QA4":
         spec["next_stage"] = "DONE"
@@ -895,6 +1185,7 @@ def build_bridge_payload(
         "is_drama": is_drama,
         "is_pov_mastery": is_pov_mastery,
         "is_hist_storybook": is_hist_storybook,
+        "rhythm_profile": rhythm_profile,
         "route": route,
         "medium_gap": route in MEDIUM_CONTRACT_ROUTES,
         "production_tier": inspection["production_tier"] if inspection else "unknown",
@@ -922,6 +1213,30 @@ def build_bridge_payload(
 # ---------------------------------------------------------------- plan (DES-36 §8.4, read-only)
 def build_plan(*, project: Path, goal: str, endpoint: str, genre: str | None) -> dict[str, Any]:
     gate = stage_gate.evaluate(project, goal=goal, endpoint=endpoint)
+    direct = _detect_direct_route(project, gate["route"])
+    if direct:
+        project_str = shlex.quote(str(project))
+        spec = dict(_stage_spec("S0", project_str, False))
+        _apply_direct_route_spec(spec, direct, project, project_str)
+        return {
+            "project": str(project),
+            "route": direct,
+            "direct_route": True,
+            "current": None,
+            "pre_complete": True,
+            "plan": [{
+                "stage": "DIRECT",
+                "status": "todo",
+                "owner": spec["phase_owner"],
+                "read": spec["mandatory_read_skills"],
+                "commands": spec["mandatory_commands"],
+                "exit_gates": spec["exit_gates"],
+                "missing": [],
+                "problems": [],
+            }],
+            "stops": [],
+            "warnings": [],
+        }
     header = _read_json(project / "04_board/index-header.json")
     rows = _load_board_rows(project / "04_board/index.csv")
     is_drama = _detect_is_drama(genre, project, header, rows)
@@ -930,6 +1245,11 @@ def build_plan(*, project: Path, goal: str, endpoint: str, genre: str | None) ->
     is_ad = _detect_is_ad(project)
     if is_ad:
         is_drama = False
+    rhythm_profile = resolve_rhythm_profile(genre, project, header, rows, is_ad=is_ad, is_drama=is_drama)
+    if rhythm_profile == "historical_storybook":
+        hist = True
+    elif rhythm_profile == "pov_mastery":
+        pov = True
     project_str = shlex.quote(str(project))
     steps: list[dict[str, Any]] = []
     stops: list[dict[str, str]] = []
@@ -940,7 +1260,7 @@ def build_plan(*, project: Path, goal: str, endpoint: str, genre: str | None) ->
             e = gate["stages"][st]
             if not e["required"]:
                 continue
-            spec = _with_medium_contract(dict(_stage_spec(st, project_str, is_drama, is_pov_mastery=pov, is_hist_storybook=hist, is_ad=is_ad)), gate["route"])
+            spec = _with_medium_contract(dict(_stage_spec(st, project_str, is_drama, is_pov_mastery=pov, is_hist_storybook=hist, is_ad=is_ad, rhythm_profile=rhythm_profile)), gate["route"])
             unregistered = [Path(f).stem for f in e["found"] if f"unregistered: {Path(f).stem}" in e["problems"]]
             step = {
                 "stage": st,
@@ -1028,6 +1348,20 @@ def run_gate_command(cmd: str, project: Path, *, timeout: int = 300) -> dict[str
     return {"command": cmd, "status": "passed" if proc.returncode == 0 else "failed", "exit_code": proc.returncode, "output_tail": tail}
 
 
+def _run_stage_hook_nonblocking(project: Path) -> None:
+    try:
+        subprocess.run(
+            [sys.executable, str(ROOT / "scripts/stage_hook.py"), "--project", str(project)],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+            timeout=30,
+            shell=False,
+        )
+    except Exception:
+        pass
+
+
 def advance(*, project: Path, goal: str, endpoint: str, genre: str | None) -> dict[str, Any]:
     """Run the current stage's gate commands; at QA4 with pre_complete run the production projection."""
     gate = stage_gate.evaluate(project, goal=goal, endpoint=endpoint)
@@ -1036,6 +1370,8 @@ def advance(*, project: Path, goal: str, endpoint: str, genre: str | None) -> di
             return {"stage": None, "action": "blocked", "entry_blockers": gate["entry_blockers"], "results": []}
         cmd = f"python3 scripts/project_pre_to_pro.py --project {shlex.quote(str(project))} --json"
         result = run_gate_command(cmd, project)
+        if result["status"] == "passed":
+            _run_stage_hook_nonblocking(project)
         return {
             "stage": "QA4", "action": "entry", "results": [result],
             "all_passed": result["status"] == "passed",
@@ -1047,6 +1383,8 @@ def advance(*, project: Path, goal: str, endpoint: str, genre: str | None) -> di
     ok = all(r["status"] == "passed" for r in results)
     entry = gate["stages"][stage]
     advanced = ok and entry["exit"]
+    if advanced:
+        _run_stage_hook_nonblocking(project)
     return {
         "stage": stage, "action": "gate_commands", "results": results,
         "all_passed": ok, "stage_exit": entry["exit"], "missing": entry["missing"], "problems": entry["problems"],
@@ -1062,7 +1400,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--goal", default="final", choices=("final", "pre", "pro", "post"))
     parser.add_argument("--endpoint", default="full", choices=("full", "text"),
                         help="text = text-only preproduction (through QA2); never allows production entry")
-    parser.add_argument("--genre", choices=("drama", "general", "pov_mastery", "competence_pov", "anti_ad", "historical_storybook", "hist_storybook"))
+    parser.add_argument(
+        "--genre",
+        choices=(
+            "drama", "general", "pov_mastery", "competence_pov", "anti_ad", "anti_ad_pov",
+            "historical_storybook", "hist_storybook", "analog_horror", "quiz_loop",
+            "ambient_sleep", "microdrama_fast", "doc_essay_slow", "standard_drama", "short_drama",
+        ),
+    )
+    parser.add_argument("--route", default=None, help="Optional explicit route override (e.g. R-BRANDED-SHORTS-EDIT)")
     parser.add_argument("--strict", action="store_true", help="exit 3 on stage gaps, integrity problems or unmet gates")
     parser.add_argument("--plan", action="store_true", help="read-only backfill plan for the missing preproduction stages")
     parser.add_argument("--advance", action="store_true", help="run the current stage's gate commands (writes nothing to the ledger)")
@@ -1097,6 +1443,7 @@ def main(argv: list[str] | None = None) -> int:
         goal=args.goal,
         genre=args.genre,
         endpoint=args.endpoint,
+        route_override=args.route,
     )
     if args.as_json:
         print(json.dumps(payload, ensure_ascii=False, indent=2))

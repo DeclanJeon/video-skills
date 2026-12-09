@@ -5,6 +5,7 @@ from typing import assert_never
 
 from postproduction.backends.base import Backend, CapabilitySnapshot
 from postproduction.backends.effectcraft import EffectCraftBackend
+from postproduction.backends.ffmpeg_backend import FFMPEG_SUPPORTED_DOMAINS, FfmpegNativeBackend
 from postproduction.backends.filmcraft import FilmCraftBackend
 from postproduction.backends.finishing import FinishingBackend
 from postproduction.backends.soundcraft import SoundCraftBackend
@@ -48,7 +49,11 @@ class BackendWorkspace:
                 if order.domain!=Domain.SOUND:
                     raise ContractError("backend", "native sound domain required")
                 return SoundCraftBackend(self.store,self.workspace,self.binary)
-            case Tool.AUTOCLIP | Tool.RESOLVE | Tool.PREMIERE | Tool.AFTER_EFFECTS | Tool.FFMPEG | Tool.FFPROBE:
+            case Tool.FFMPEG:
+                if order.domain not in FFMPEG_SUPPORTED_DOMAINS:
+                    raise ContractError("backend", "unqualified FFmpeg domain")
+                return FfmpegNativeBackend(self.store, self.workspace, self.binary)
+            case Tool.AUTOCLIP | Tool.RESOLVE | Tool.PREMIERE | Tool.AFTER_EFFECTS | Tool.FFPROBE:
                 raise ContractError("backend", "this work domain has no qualified selected native adapter")
         assert_never(order.backend)
 

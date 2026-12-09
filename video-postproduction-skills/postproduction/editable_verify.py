@@ -42,7 +42,11 @@ def verify_relinked(inventory: EditableInventory, stage: Path, workspace: Path) 
                 session = SoundSummary.model_validate_json(result.stdout.decode().splitlines()[-1])
                 if not session.sources or any(not s.loaded for s in session.sources):
                     raise ContractError("editable", "actual reopened SoundCraft source media missing")
-            case Tool.AUTOCLIP | Tool.RESOLVE | Tool.PREMIERE | Tool.AFTER_EFFECTS | Tool.FFMPEG | Tool.FFPROBE:
+            case Tool.FFMPEG:
+                proj = stage / native.destination
+                if not proj.is_file():
+                    raise ContractError("editable", "actual FFmpeg project descriptor missing")
+            case Tool.AUTOCLIP | Tool.RESOLVE | Tool.PREMIERE | Tool.AFTER_EFFECTS | Tool.FFPROBE:
                 raise ContractError("editable", "unqualified native project type cannot claim editable delivery")
             case _:
                 assert_never(native.capability.tool)

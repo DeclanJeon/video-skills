@@ -177,6 +177,20 @@ def flow_hash(ledger: Path) -> None:
     typer.echo(json.dumps({"selection_hash": selection_hash(ProjectStore(ledger).read())}))
 
 
+@app.command("clip-hash")
+def clip_hash(ledger: Path, clip_id: str) -> None:
+    """Expose canonical clip configuration hash and fingerprint for Authority/Review authoring."""
+    from production.approval import clip_configuration_hash
+    from production.contracts import clip_for, fingerprint
+    state = ProjectStore(ledger).read()
+    clip = clip_for(state, clip_id)
+    typer.echo(json.dumps({
+        "clip_id": clip_id,
+        "clip_hash": clip_configuration_hash(clip),
+        "fingerprint": fingerprint(state, clip_id),
+    }))
+
+
 @app.command("handoff")
 def handoff(
     ledger: Path,
@@ -185,6 +199,7 @@ def handoff(
     rights_evidence: str,
     delivery_aspect: str | None = None,
     vertical_mode: str | None = None,
+    out: Path | None = None,
 ) -> None:
     from production.render import verify_render
     state = ProjectStore(ledger).read()
@@ -210,7 +225,11 @@ def handoff(
                     vm = raw_vm
         except (OSError, ValueError):
             pass
-    output(build_handoff(state, report, receiver, rights_evidence, ledger.parent, delivery_aspect=da, vertical_mode=vm))
+    built = build_handoff(state, report, receiver, rights_evidence, ledger.parent, delivery_aspect=da, vertical_mode=vm)
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        _ = out.write_text(built.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    output(built)
 
 
 def main() -> None:

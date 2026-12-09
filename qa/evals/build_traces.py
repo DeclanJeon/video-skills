@@ -239,7 +239,7 @@ def _probe_pipeline_and_genre_cases() -> list[dict[str, Any]]:
         (tmp / "06_prompts").mkdir()
         (tmp / "06_prompts" / "batch.json").write_text(json.dumps({"gens": []}), encoding="utf-8")
         try:
-            res = credit_gate.build_report(tmp, "AP-AUD", {})
+            res = credit_gate.build_report(tmp, gate="AP-AUD")
             ap_aud_ok = isinstance(res, dict) and "targets" in res
         except Exception:  # noqa: BLE001
             ap_aud_ok = False

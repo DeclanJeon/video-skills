@@ -143,7 +143,7 @@
     },
     {
       "path": "postproduction/backend_registry.py",
-      "sha256": "6819432e235446a7329e9c5d9782370b14a42d36e4cafa8d508e52134dcb1759"
+      "sha256": "c418c75d6ed361ff75077daf904c7d57a13b88f62d996805c8b915758a557b68"
     },
     {
       "path": "postproduction/backends/__init__.py",
@@ -168,6 +168,10 @@
     {
       "path": "postproduction/backends/effectcraft.py",
       "sha256": "9c44e73a8f05c3a1ad2d0262493fd6ae8fe079fbf3242f0c166b9797d7ab5c12"
+    },
+    {
+      "path": "postproduction/backends/ffmpeg_backend.py",
+      "sha256": "e0ca12ddec2deba2daf70a279760054dd39dd59907e5a88383bd49c620bfdc7c"
     },
     {
       "path": "postproduction/backends/film_models.py",
@@ -359,7 +363,7 @@
     },
     {
       "path": "postproduction/editable_verify.py",
-      "sha256": "94b124ea51721364cdfa5b91eb11e80be20766ed4dde4414ef74d51e50c3bdae"
+      "sha256": "d2645adef4919668146abd06de1e491652c7016688ed750f94a812a0596bbf65"
     },
     {
       "path": "postproduction/environment/__init__.py",
@@ -431,7 +435,7 @@
     },
     {
       "path": "postproduction/environment/native_smoke.py",
-      "sha256": "2d15c2da910914ae5ac5050251711a679b3ff3547a735e850cd267de2495fed8"
+      "sha256": "5d11e272548a09946b5ce854952631eb9920db1d1aa5cba2f226e8a76063d574"
     },
     {
       "path": "postproduction/environment/observation_models.py",
@@ -571,7 +575,7 @@
     },
     {
       "path": "postproduction/materialization.py",
-      "sha256": "ae8b3a30a0d53a3ed1e3fd6761d954a32b6993c4ab3c475f6ae96469a83d970a"
+      "sha256": "cb04110c11539b16568182f6a7f1c77ef145bcd400ba3403fa79f60fdbd54c56"
     },
     {
       "path": "postproduction/media.py",

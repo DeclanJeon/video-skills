@@ -100,6 +100,7 @@ def build_report(project: Path | str, *, gate: str = "AP-VID", model: str | None
     except OSError:
         board_rows = []
     cuts = len(board_rows)
+    gens = 0
     if gate == "AP-AUD":
         aud_refs = {
             tok.strip()
@@ -121,13 +122,22 @@ def build_report(project: Path | str, *, gate: str = "AP-VID", model: str | None
     try:
         with (project / "04_board/index.csv").open(newline="", encoding="utf-8-sig") as handle:
             for row in csv.DictReader(handle):
+                found_dur = False
                 for key in ("duration_s", "dur_s", "seconds"):
                     if row.get(key):
                         try:
                             durations.append(float(row[key]))
+                            found_dur = True
                         except (TypeError, ValueError):
                             pass
                         break
+                if not found_dur and row.get("t_start") and row.get("t_end"):
+                    try:
+                        dur = float(row["t_end"]) - float(row["t_start"])
+                        if dur > 0:
+                            durations.append(dur)
+                    except (TypeError, ValueError):
+                        pass
     except OSError:
         pass
     mean_duration = round(sum(durations) / len(durations), 3) if durations else None

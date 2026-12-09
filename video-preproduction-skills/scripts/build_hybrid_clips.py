@@ -79,7 +79,10 @@ def build_hybrid_clips(
     resolved_fps = int(fps or header.get("fps") or 24)
     target_dir = (out_dir or (root / "07_takes" / "hybrid_stills")).resolve()
     target_dir.mkdir(parents=True, exist_ok=True)
-    panels_dir = root / "05_panels"
+    panels_dir = next(
+        (cand for cand in (root / "05_panels", root / "05_sheet" / "images" / "panels", root / "05_sheets") if cand.is_dir()),
+        root / "05_panels",
+    )
     cut_filter = set(cuts or [])
 
     with index_path.open(newline="", encoding="utf-8-sig") as f:

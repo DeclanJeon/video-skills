@@ -148,10 +148,13 @@ def align_units(units_path: Path, wav_dir: Path, out_path: Path) -> Record:
 # ---------- mix ----------
 
 def mix_voiceover(original: Path, wav_dir: Path, alignment_path: Path, out_path: Path, *,
-                  bed_volume: float = 0.18) -> Record:
+                  bed_volume: float = 0.18, require_approved: bool = False) -> Record:
     alignment = _read_json(alignment_path)
-    units = [p for p in alignment["placements"] if p.get("status") == "measured"]  # type: ignore[index]
+    measured = [p for p in alignment["placements"] if p.get("status") == "measured"]  # type: ignore[index]
+    units = [p for p in measured if (p.get("placement") or {}).get("approved") is True] if require_approved else measured
     if not units:
+        if measured and require_approved:
+            raise SystemExit("measured units exist but none have placement.approved=true")
         raise SystemExit("no measured units to mix — synthesize the dubbing audio first")
     inputs = ["-i", str(original)]
     filters = [f"[0:a]volume={bed_volume}[bed]"]
@@ -220,6 +223,7 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--wav-dir", type=Path, required=True)
     m.add_argument("--out", type=Path, required=True)
     m.add_argument("--bed-volume", type=float, default=0.18)
+    m.add_argument("--strict-approved", action="store_true", help="Require placement.approved=true on measured units")
 
     q = sub.add_parser("qa")
     q.add_argument("plan", type=Path)
@@ -238,7 +242,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "align":
         result = align_units(args.units, args.wav_dir, args.out)
     elif args.command == "mix":
-        result = mix_voiceover(args.original, args.wav_dir, args.alignment, args.out, bed_volume=args.bed_volume)
+        result = mix_voiceover(
+            args.original, args.wav_dir, args.alignment, args.out,
+            bed_volume=args.bed_volume, require_approved=args.strict_approved,
+        )
     else:
         result = measure_loudness(args.media, target_lufs=args.target_lufs)
     print(json.dumps(result, ensure_ascii=False, indent=2))

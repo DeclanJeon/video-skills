@@ -141,7 +141,12 @@ class NativeSmoke:
                     effect_smoke(runner,binary)
                 case Tool.SOUNDCRAFT:
                     sound_smoke(runner,binary)
-                case Tool.AUTOCLIP | Tool.RESOLVE | Tool.PREMIERE | Tool.AFTER_EFFECTS | Tool.FFMPEG | Tool.FFPROBE:
+                case Tool.FFMPEG:
+                    if ffmpeg is None:
+                        raise ContractError("dependency", "existing FFmpeg synthetic fixture dependency missing; ask before setup")
+                    if runner.run((ffmpeg, "-version")).returncode != 0:
+                        raise ContractError("smoke", "actual isolated FFmpeg smoke failed")
+                case Tool.AUTOCLIP | Tool.RESOLVE | Tool.PREMIERE | Tool.AFTER_EFFECTS | Tool.FFPROBE:
                     raise ContractError("smoke", "actual native fixture route is not qualified for this tool")
                 case _:
                     assert_never(plan.tool)

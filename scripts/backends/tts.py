@@ -119,7 +119,7 @@ def verify_weights():
         sys.exit(f"weights sha256 mismatch: {{digest}} — refusing to synthesize with unverified weights")
 
 verify_weights()
-# synthesis writes /content/out/<unit_id>.wav per unit; the orchestrator polls for those files.
+sys.exit("voxcpm2-colab synthesis worker requires explicit model-inference hook; refusing silent 30m poll timeout")
 '''
 
 

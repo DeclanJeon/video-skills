@@ -361,7 +361,7 @@ def inspect_project(project: Path, *, goal: str = "final", endpoint: str = "full
     brief_idx = _read_json(project / "00_brief/index.json")
     ledger = _read_json(project / "ledger.json")
     prod_ledger = _read_json(project / "production-ledger.json")
-    delivery_manifest = _read_json(project / "09_delivery/delivery_manifest.json") or _read_json(project / "09_delivery/manifest.json")
+    delivery_manifest = _read_json(project / "09_delivery/manifest.json") or _read_json(project / "09_delivery/delivery_manifest.json")
 
     has_brief = _has_files(project / "00_brief")
     brief_ready = bool(brief_idx.get("ready", True)) if brief_idx is not None else has_brief
@@ -382,8 +382,10 @@ def inspect_project(project: Path, *, goal: str = "final", endpoint: str = "full
     qar2 = _qar_status(project, header, "QAR-2")
     qar3 = _qar_status(project, header, "QAR-3")
     qar4 = _qar_status(project, header, "QAR-4")
-    qar5 = _qar_status(project, header, "QAR-5")
-    qar6 = _qar_status(project, header, "QAR-6")
+    prod_ns = prod_ledger.get("production") if isinstance(prod_ledger, dict) and isinstance(prod_ledger.get("production"), dict) else (prod_ledger or {})
+    post_ns = prod_ledger.get("postproduction") if isinstance(prod_ledger, dict) and isinstance(prod_ledger.get("postproduction"), dict) else {}
+    prod_ready_for_post = bool(prod_ns.get("selections") and (prod_ns.get("flow_reviews") or (project / "handoff.json").is_file() or (project / "09_delivery/handoff.json").is_file()))
+    post_delivered = bool(post_ns.get("deliveries") or delivery_manifest is not None)
 
     gate = stage_gate.evaluate(project, goal=goal, endpoint=endpoint)
     accept = stage_gate.ACCEPT
@@ -393,11 +395,11 @@ def inspect_project(project: Path, *, goal: str = "final", endpoint: str = "full
         detected = "QA2"
     elif not gate["pre_complete"] and not gate["pipeline_exempt"]:
         detected = "QA4"                      # complete by files but unregistered/unusable for entry
-    elif has_delivery and qar6 in accept:
+    elif has_delivery and post_delivered:
         detected = "QAF"
     elif has_delivery or _any_dir_has_files(project, ("08_post", "07_post"), recursive=True):
         detected = "P7"
-    elif has_takes and qar5 in accept:
+    elif has_takes and prod_ready_for_post:
         detected = "P7"
     elif has_takes:
         detected = "QA5"
@@ -422,10 +424,11 @@ def inspect_project(project: Path, *, goal: str = "final", endpoint: str = "full
             "production_input": has_pro_input,
             "takes": has_takes,
             "delivery_manifest": has_delivery,
+            "prod_ready_for_post": prod_ready_for_post,
+            "post_delivered": post_delivered,
         },
         "qar_status": {
-            "QAR-1": qar1, "QAR-2": qar2, "QAR-3": qar3,
-            "QAR-4": qar4, "QAR-5": qar5, "QAR-6": qar6,
+            "QAR-1": qar1, "QAR-2": qar2, "QAR-3": qar3, "QAR-4": qar4,
         },
         "header": header,
         "rows": rows,
@@ -803,7 +806,7 @@ def _stage_spec(
                 f"python3 {pro}/scripts/check_voice_consistency.py --board {project_str}/04_board/index.csv --takes-dir {project_str}/07_takes --max-drift-hz 25 --json",
             ],
             "exit_gates": [
-                "All cuts accepted; QAR-5 PASS + G5 Handoff created",
+                "All cuts accepted; Join/Flow reviews + G5 Handoff created",
                 "check_voice_consistency.py passes (no F0 drift > 25Hz)",
                 "Zero rlm_expression_mismatch, rlm_headroom_cropped, or prop_invariance defects",
             ],
@@ -829,10 +832,10 @@ def _stage_spec(
                 *hist_skills,
             ],
             "mandatory_commands": [
-                f"python3 scripts/project_pro_to_post.py --project {project_str} --json",
-                f"python3 {post}/scripts/postproduction.py intake <POST_PROJECT_JSON> --request {project_str}/post-intake-request-v1.json",
+                f"python3 scripts/project_pro_to_post.py --project {project_str} --scaffold-missing --json",
+                f"python3 {post}/scripts/postproduction.py intake {project_str}/production-ledger.json --request {project_str}/post-intake-request-v1.json",
                 f"python3 {post}/scripts/postproduction.py inspect-env",
-                f"python3 {post}/scripts/postproduction.py finish <POST_PROJECT_JSON> <FINISH_SPEC_JSON>",
+                f"python3 {post}/scripts/postproduction.py finish {project_str}/production-ledger.json <FINISH_SPEC_JSON>",
                 f"python3 {pro}/scripts/check_voice_consistency.py --media <MASTER_MP4> --board {project_str}/04_board/index.csv --ost <MUS_STEM_WAV> --json",
                 f"python3 {post}/caption-direction/scripts/build_ass.py <CUES_JSON> <OUT_ASS> --strict-orphan",
             ],
@@ -1027,9 +1030,9 @@ def _apply_direct_route_spec(spec: dict[str, Any], direct_route: str, project: P
         ]))
         spec["mandatory_commands"] = [
             f"python3 scripts/dub_localize.py validate {project_str}/localization_plan.json",
-            f"python3 scripts/dub_localize.py align {project_str}/localization_plan.json --out {project_str}/dub",
-            f"python3 scripts/dub_localize.py mix {project_str}/localization_plan.json --out {project_str}/dub",
-            f"python3 scripts/dub_localize.py qa {project_str}/dub",
+            f"python3 scripts/dub_localize.py align {project_str}/localization_plan.json {project_str}/dub_units.json --wav-dir {project_str}/dub/wav --out {project_str}/dub/alignment.json",
+            f"python3 scripts/dub_localize.py mix {project_str}/localization_plan.json {project_str}/08_final/master.mp4 {project_str}/dub/alignment.json --wav-dir {project_str}/dub/wav --out {project_str}/dub/dub_master.mp4 --strict-approved",
+            f"python3 scripts/dub_localize.py qa {project_str}/localization_plan.json {project_str}/dub/dub_master.mp4",
         ]
         spec["exit_gates"] = [
             *spec["exit_gates"],
@@ -1341,10 +1344,25 @@ def build_plan(*, project: Path, goal: str, endpoint: str, genre: str | None) ->
 # ---------------------------------------------------------------- advance (DES-36 B1)
 def _resolve_placeholders(cmd: str, project: Path) -> str:
     header = _read_json(project / "04_board/index-header.json") or {}
+    voice_manifest = next(
+        (
+            str(project / rel)
+            for rel in (
+                "02_bible/voice/voice-manifest.json",
+                "02_assets/voice/voice-manifest.json",
+                "02_bible/voice-manifest.json",
+                "02_assets/voice-manifest.json",
+            )
+            if (project / rel).is_file()
+        ),
+        None,
+    )
     values = {
         "<RUNTIME_S>": str(header.get("runtime_s")) if header.get("runtime_s") not in (None, "") else None,
         "<GPR.json>": str(project / "00_brief/GPR.json") if (project / "00_brief/GPR.json").is_file() else None,
         "<BRF_SELECTION_JSON>": str(project / "00_brief/selection.json") if (project / "00_brief/selection.json").is_file() else None,
+        "<POST_PROJECT_JSON>": str(project / "production-ledger.json") if (project / "production-ledger.json").is_file() else None,
+        "<VOICE_MANIFEST_JSON>": voice_manifest,
     }
     for key, value in values.items():
         if key in cmd and value is not None:
@@ -1391,7 +1409,17 @@ def advance(*, project: Path, goal: str, endpoint: str, genre: str | None) -> di
         if not gate["pre_complete"]:
             return {"stage": None, "action": "blocked", "entry_blockers": gate["entry_blockers"], "results": []}
         if (project / "production-input-v1.json").is_file():
-            return {"stage": "GEN", "action": "already_projected", "results": [], "all_passed": True, "next": "GEN"}
+            info = inspect_project(project, goal=goal, endpoint=endpoint)
+            post_stage = info.get("detected_stage") or "GEN"
+            if post_stage in ("P7", "QAF") or _has_files(project / "08_final", "*.mp4", recursive=True):
+                _run_stage_hook_nonblocking(project)
+            return {
+                "stage": post_stage,
+                "action": "post_pre_stage",
+                "results": [],
+                "all_passed": True,
+                "next": "DONE" if post_stage == "QAF" else post_stage,
+            }
         cmd = f"python3 scripts/project_pre_to_pro.py --project {shlex.quote(str(project))} --json"
         result = run_gate_command(cmd, project)
         if result["status"] == "passed":

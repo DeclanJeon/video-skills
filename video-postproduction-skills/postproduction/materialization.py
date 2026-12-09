@@ -44,7 +44,11 @@ def observe_actual(store: ProjectPort, job: PostJob) -> JobObservation:
             from postproduction.backends.soundcraft import SoundCraftBackend
             sound = SoundPlan.model_validate_json(job.packet.payload)
             return SoundCraftBackend(store,sound.workspace.parent).observe(job)
-        case Tool.AUTOCLIP | Tool.RESOLVE | Tool.PREMIERE | Tool.AFTER_EFFECTS | Tool.FFMPEG | Tool.FFPROBE:
+        case Tool.FFMPEG:
+            from postproduction.backends.ffmpeg_backend import FfmpegNativeBackend, FfmpegPlan
+            ffplan = FfmpegPlan.model_validate_json(job.packet.payload)
+            return FfmpegNativeBackend(store, ffplan.workspace.parent).observe(job)
+        case Tool.AUTOCLIP | Tool.RESOLVE | Tool.PREMIERE | Tool.AFTER_EFFECTS | Tool.FFPROBE:
             raise ContractError("backend", "this native materialization route has no verified adapter")
     assert_never(job.packet.order.backend)
 

@@ -259,7 +259,9 @@ def project_pre_to_pro(
         )
         t_start = float(row["t_start"])
         t_end = float(row["t_end"])
-        if header.get("production_tier") == "hybrid_still_i2v" and render_mode == "still_motion":
+        if render_mode in ("previs_v2v", "still_motion") and (
+            render_mode == "previs_v2v" or header.get("production_tier") in ("hybrid_still_i2v", "silent_animatic")
+        ):
             non_packet_cuts.append({"cut": cut, "render_mode": render_mode, "still_motion_clip": still_clips.get(cut)})
             cut_records.append({
                 "cut": cut,

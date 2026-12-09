@@ -36,14 +36,23 @@ def _board_durations(project: Path) -> list[float]:
     durations = []
     with index.open(newline="", encoding="utf-8-sig") as handle:
         for row in csv.DictReader(handle):
+            found = False
             for key in ("duration_s", "dur_s", "seconds"):
                 value = row.get(key)
                 if value:
                     try:
                         durations.append(float(value))
+                        found = True
                     except ValueError:
                         pass
                     break
+            if not found and row.get("t_start") and row.get("t_end"):
+                try:
+                    dur = float(row["t_end"]) - float(row["t_start"])
+                    if dur > 0:
+                        durations.append(dur)
+                except ValueError:
+                    pass
     return durations
 
 

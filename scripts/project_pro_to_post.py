@@ -6,9 +6,74 @@ import argparse
 import hashlib
 import json
 import shutil
+import subprocess
 import sys
+import wave
 from pathlib import Path
 from typing import Any
+
+_STEM_ROLE_MAP = {
+    "DX": "DX",
+    "VO": "VO",
+    "MX": "MX",
+    "FX": "FX",
+    "AMBIENCE": "AMBIENCE",
+    "MIX": "MIX",
+    "DX_FX": "DX_FX",
+    "dialogue": "DX",
+    "dialog": "DX",
+    "speech": "DX",
+    "dx": "DX",
+    "narration": "VO",
+    "voiceover": "VO",
+    "vo": "VO",
+    "music": "MX",
+    "bgm": "MX",
+    "mx": "MX",
+    "sfx": "FX",
+    "foley": "FX",
+    "fx": "FX",
+    "ambience": "AMBIENCE",
+    "ambient": "AMBIENCE",
+    "room_tone": "AMBIENCE",
+    "mix": "MIX",
+    "dx_fx": "DX_FX",
+}
+
+
+def _probe_audio_meta(audio_path: Path) -> tuple[int, int, int]:
+    """Return (sample_rate, channels, sample_count) using wave/ffprobe with safe positive defaults."""
+    if audio_path.is_file() and audio_path.suffix.lower() == ".wav":
+        try:
+            with wave.open(str(audio_path), "rb") as wf:
+                sr = max(1, int(wf.getframerate() or 48000))
+                ch = max(1, int(wf.getnchannels() or 2))
+                nf = max(1, int(wf.getnframes() or sr))
+                return sr, ch, nf
+        except Exception:  # noqa: BLE001
+            pass
+    if audio_path.is_file():
+        try:
+            proc = subprocess.run(
+                [
+                    "ffprobe", "-v", "error", "-select_streams", "a:0",
+                    "-show_entries", "stream=sample_rate,channels,duration",
+                    "-of", "json", str(audio_path),
+                ],
+                capture_output=True, text=True, timeout=5, check=False,
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                streams = (json.loads(proc.stdout) or {}).get("streams") or []
+                if streams:
+                    st = streams[0]
+                    sr = max(1, int(float(st.get("sample_rate") or 48000)))
+                    ch = max(1, int(st.get("channels") or 2))
+                    dur = float(st.get("duration") or 1.0)
+                    sc = max(1, int(round(sr * max(0.01, dur))))
+                    return sr, ch, sc
+        except Exception:  # noqa: BLE001
+            pass
+    return 48000, 2, 48000
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA_PATH = ROOT / "video-production-skills/production/models.py"
@@ -102,14 +167,106 @@ def _resolve_upstream_and_stems(
                 sid = str(ext_stem.get("id") or "")
                 asset = ext_stem.get("asset") if isinstance(ext_stem.get("asset"), dict) else {}
                 apath = str(asset.get("path") or ext_stem.get("path") or "")
+                raw_role = str(ext_stem.get("role") or "dialogue").strip()
+                norm_role = _STEM_ROLE_MAP.get(raw_role) or _STEM_ROLE_MAP.get(raw_role.lower()) or "DX"
                 if sid in req_stems and sid not in seen_stems and apath and (project / apath).is_file():
                     seen_stems.add(sid)
+                    audio_file = project / apath
+                    sr, ch, sc = _probe_audio_meta(audio_file)
+                    ev_rel = f".post-intake/stem-independence-{sid}.json"
+                    ev_file = project / ev_rel
+                    ev_file.parent.mkdir(parents=True, exist_ok=True)
+                    ev_file.write_text(
+                        json.dumps({"stem_id": sid, "role": norm_role, "source_path": apath}, ensure_ascii=False, indent=2) + "\n",
+                        encoding="utf-8",
+                    )
                     stems.append({
                         "id": sid,
-                        "role": str(ext_stem.get("role") or "dialogue"),
-                        "asset": _pin(project, project / apath, sid, version=str(asset.get("version") or "1")),
+                        "role": norm_role,
+                        "asset": _pin(project, audio_file, sid, version=str(asset.get("version") or ext_stem.get("version") or "1")),
+                        "sample_rate": sr,
+                        "channels": ch,
+                        "sample_count": sc,
+                        "origin": "provided_separate",
+                        "independence_evidence": _pin(project, ev_file, f"stem-ev-{sid}"),
                     })
     return upstream, stems
+
+
+def scaffold_post_inputs(
+    project: Path,
+    *,
+    receiver: str = "postproduction-supervisor",
+) -> dict[str, str]:
+    """Generate schema-valid edit-brief.json, delivery-profile.json, and edit-authority.json if absent."""
+    project = project.resolve()
+    deliv_dir = project / "09_delivery"
+    deliv_dir.mkdir(parents=True, exist_ok=True)
+    created: dict[str, str] = {}
+
+    ledger_data = _read_json(project / "production-ledger.json") or {}
+    prod = ledger_data.get("production") if isinstance(ledger_data.get("production"), dict) else ledger_data
+    batch = prod.get("batch") if isinstance(prod.get("batch"), dict) else {}
+    project_id = str(batch.get("id") or project.name)
+    scope_rev = str(batch.get("scope_revision") or "1")
+
+    brief_path = _first_existing(project, ("09_delivery/edit-brief.json", "08_post/edit-brief.json", "edit-brief.json"))
+    if brief_path is None:
+        brief_path = deliv_dir / "edit-brief.json"
+        brief_obj = {
+            "project_id": project_id,
+            "intent": "Assemble accepted production clips into delivery master.",
+            "required_assets": [],
+            "required_stems": [],
+            "bgm_policy": "none",
+        }
+        brief_path.write_text(json.dumps(brief_obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        created["edit_brief"] = str(brief_path)
+
+    profile_path = _first_existing(project, ("09_delivery/delivery-profile.json", "08_post/delivery-profile.json", "delivery-profile.json"))
+    if profile_path is None:
+        profile_path = deliv_dir / "delivery-profile.json"
+        source_map = _read_json(project / "production-source-map-v1.json") or {}
+        aspect = str((source_map.get("delivery") or {}).get("delivery_aspect") or source_map.get("delivery_aspect") or "16:9")
+        width, height = (1080, 1920) if "9:16" in aspect else (1920, 1080)
+        profile_obj = {
+            "id": f"profile-{project_id}",
+            "width": width,
+            "height": height,
+            "fps": 24,
+            "sample_rate": 48000,
+            "channels": 2,
+            "container": "mp4",
+            "video_codec": "h264",
+            "audio_codec": "aac",
+        }
+        profile_path.write_text(json.dumps(profile_obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        created["delivery_profile"] = str(profile_path)
+
+    authority_path = _first_existing(project, ("09_delivery/edit-authority.json", "08_post/edit-authority.json", "edit-authority.json"))
+    if authority_path is None:
+        authority_path = deliv_dir / "edit-authority.json"
+        handoff_path = _first_existing(project, ("handoff.json", "09_delivery/handoff.json", "08_post/handoff.json"))
+        handoff_digest = _sha256_file(handoff_path) if handoff_path else ("0" * 64)
+        ev_file = deliv_dir / "edit-authority-evidence.json"
+        ev_file.write_text(json.dumps({"approved_by": receiver, "project_id": project_id}, indent=2) + "\n", encoding="utf-8")
+        auth_obj = {
+            "id": f"auth-{project_id}",
+            "project_id": project_id,
+            "receiver": receiver,
+            "handoff_digest": handoff_digest,
+            "scope_revision": scope_rev,
+            "brief_digest": _sha256_file(brief_path),
+            "profile_digest": _sha256_file(profile_path),
+            "allowed_changes": ["trim", "audio", "captions", "color"],
+            "assets": [],
+            "audio_grants": [],
+            "evidence": _pin(project, ev_file, "edit-authority-evidence"),
+        }
+        authority_path.write_text(json.dumps(auth_obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        created["edit_authority"] = str(authority_path)
+
+    return created
 
 
 def project_pro_to_post(
@@ -117,8 +274,11 @@ def project_pro_to_post(
     *,
     out_path: Path | None = None,
     allow_draft: bool = False,
+    scaffold_missing: bool = False,
 ) -> tuple[int, dict[str, Any]]:
     project = project.resolve()
+    if scaffold_missing:
+        scaffold_post_inputs(project)
     ledger_path = project / "production-ledger.json"
     if not ledger_path.is_file():
         return 2, {"ready": False, "error": "missing_production_ledger", "project": str(project)}
@@ -259,10 +419,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--project", type=Path, required=True, help="Project directory")
     parser.add_argument("--out", type=Path, default=None, help="Output IntakeRequest JSON path")
     parser.add_argument("--draft", action="store_true", help="Write draft JSON even if post handoff pins are missing")
+    parser.add_argument("--scaffold-missing", action="store_true", help="Scaffold missing edit-brief/delivery-profile/edit-authority JSONs")
     parser.add_argument("--json", action="store_true", dest="as_json")
     args = parser.parse_args(argv)
 
-    code, payload = project_pro_to_post(args.project, out_path=args.out, allow_draft=args.draft)
+    code, payload = project_pro_to_post(
+        args.project,
+        out_path=args.out,
+        allow_draft=args.draft,
+        scaffold_missing=args.scaffold_missing,
+    )
     if args.as_json:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:

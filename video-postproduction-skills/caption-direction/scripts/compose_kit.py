@@ -103,7 +103,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="3축(템플릿+자막스타일+모션) 자동 선택 및 합성 패키지 생성")
     ap.add_argument("--list-all", action="store_true", help="3축 전체 라이브러리 카탈로그 출력")
     ap.add_argument("--format", dest="format_kind", choices=("shorts", "longform"), default="shorts")
-    ap.add_argument("--genre", default="info", choices=("info", "explainer", "news", "vlog", "drama", "horror", "variety", "bilingual", "compare", "cinema", "docu", "tsukkomi", "huazi", "pov_mastery", "anti_ad", "historical_storybook", "tech", "story", "reaction"))
+    ap.add_argument("--genre", default="info", choices=("info", "story", "drama", "variety", "food_review", "vlog", "bilingual", "news", "tech_review", "explainer", "compare", "rapid_tip", "cinema", "docu", "tsukkomi", "huazi", "pov_mastery", "anti_ad", "historical_storybook"))
     ap.add_argument("--region", choices=("kr", "us_global", "jp", "cn_tw", "eu_broadcast"), default="kr")
     ap.add_argument("--source-aspect", choices=("9:16", "16:9", "4:5", "dual"), default=None)
     ap.add_argument("--vertical-mode", choices=("native_9x16", "letterbox_16x9", "dual"), default=None,

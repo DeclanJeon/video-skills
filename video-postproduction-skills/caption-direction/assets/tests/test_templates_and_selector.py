@@ -362,3 +362,13 @@ def test_selector_routes_historical_storybook_to_singleline():
     assert k_short.profile.name == "shorts-ko-storybook-singleline"
     k_long = select_kit(format_kind="longform", genre="historical_storybook", audio_mode="vo")
     assert k_long.profile.name == "longform-ko-storybook-singleline"
+
+
+@pytest.mark.parametrize("genre", ["food_review", "tech_review", "rapid_tip"])
+def test_compose_kit_cli_accepts_selector_canonical_genres(genre: str) -> None:
+    r = subprocess.run(
+        [sys.executable, str(COMPOSE_KIT), "--format", "shorts", "--genre", genre],
+        capture_output=True, text=True,
+    )
+    assert r.returncode == 0, r.stderr + r.stdout
+    assert '"template"' in r.stdout

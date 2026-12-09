@@ -744,6 +744,7 @@ def _stage_spec(
             ],
             "mandatory_commands": [
                 f"python3 scripts/project_pre_to_pro.py --project {project_str} --json",
+                f"python3 scripts/model_prompt_adapter.py compile --project {project_str} --model <MODEL_ID> --json",
                 f"python3 scripts/generation_manifest.py freeze --project {project_str} --manifest <BATCH_MANIFEST_JSON>",
             ],
             "exit_gates": [

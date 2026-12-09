@@ -467,6 +467,7 @@
       "title": "DerivedAssetLineage",
       "type": "object"
     },
+    "JsonValue": {},
     "ModeReferenceCap": {
       "additionalProperties": false,
       "properties": {
@@ -674,6 +675,25 @@
       ],
       "default": null,
       "title": "Palette Lock"
+    },
+    "negative_prompt": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Negative Prompt"
+    },
+    "provider_params": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "title": "Provider Params",
+      "type": "object"
     }
   },
   "required": [

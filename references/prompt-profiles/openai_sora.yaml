@@ -1,22 +1,23 @@
 id: openai_sora
 provider: OpenAI
 models:
-  - sora-2-pro
-  - sora-2
+- sora-2-pro
+- sora-2
 dialect: sora
 source_url: https://cookbook.openai.com/examples/sora/sora2_prompting_guide
-verified_at: "2026-12-09"
+verified_at: '2026-12-09'
 ttl_days: 14
-formula: "[Subject & Textures] + [Sequential Action Beats] + [Lighting Transitions] + [Environment & Style]"
+formula: '[Subject & Textures] + [Sequential Action Beats] + [Lighting Transitions]
+  + [Environment & Style]'
 block_order:
-  - b3_subject
-  - b5_action
-  - b4_setting
-  - b1_shot
-  - b2_intent
-  - references
-  - b6_audio
-  - b8_continuity
+- b3_subject
+- b5_action
+- b4_setting
+- b1_shot
+- b2_intent
+- references
+- b6_audio
+- b8_continuity
 negative_prompt_mode: positive_rewrite
 dialogue_syntax: inline_quoted
 supports_multishot_timeline: true
@@ -26,17 +27,18 @@ single_camera_move_per_shot: false
 max_prompt_chars: 3500
 advisory_max_duration_s: 20
 advisory_duration_quanta:
-  - 4
-  - 8
-  - 12
-  - 16
-  - 20
+- 4
+- 8
+- 12
+- 16
+- 20
 advisory_aspects:
-  - "16:9"
-  - "9:16"
+- '16:9'
+- '9:16'
 supported_modes:
-  - t2v
-  - i2v
+- t2v
+- i2v
 notes:
-  - "Never write duration/aspect/resolution inside prose; pass via API container parameters."
-  - "Use specific color anchors for props and wardrobe to keep temporal tracking stable."
+- Never write duration/aspect/resolution inside prose; pass via API container parameters.
+- Use specific color anchors for props and wardrobe to keep temporal tracking stable.
+verification_status: advisory_seed

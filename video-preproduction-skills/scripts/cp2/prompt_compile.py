@@ -13,7 +13,7 @@ import re
 from typing import Any
 
 from cp2 import model_facts as mf_mod
-from cp2.prompt_dialects import render_slot_mappings
+from cp2.prompt_dialects import bind_inline_references, render_slot_mappings
 from cp2.prompt_parse import split_blocks
 
 PROMPT_PROFILES = ('full_8block', 'multishot_compact', 'action_timeline')
@@ -38,10 +38,33 @@ def _clean_text(text: str) -> str:
     return ' '.join(lines).strip()
 
 
+def _parse_inline_shots(b5: str) -> dict[str, str]:
+    """Parse both standalone `Shot N` blocks and inline `Shot N (0-5s): Action: ...` headers."""
+    parsed: dict[str, list[str]] = {}
+    cur_idx: str | None = None
+    header_re = re.compile(r'^Shot\s+(\d+)(?:\s*\([^)]*\))?\s*:\s*(.*)$', re.I)
+    for raw in b5.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        m = header_re.match(line)
+        if m:
+            cur_idx = m.group(1)
+            parsed.setdefault(cur_idx, [])
+            rest = m.group(2).strip()
+            if rest:
+                parsed[cur_idx].append(rest)
+        elif cur_idx is not None:
+            parsed[cur_idx].append(line)
+    return {k: '\n'.join(v) for k, v in parsed.items() if v}
+
+
 def _format_shots(b5: str, side: dict[str, Any]) -> list[str]:
     shots = side.get('shots') or []
     markers = {str(i): f'Shot {i}' for i in range(1, len(shots) + 1)}
     shot_blocks = split_blocks(b5, markers) if shots else {}
+    if shots and not any(shot_blocks.values()):
+        shot_blocks = _parse_inline_shots(b5)
     out: list[str] = []
     for i, shot in enumerate(shots, 1):
         t0, t1 = shot.get('t', [0, 0])
@@ -170,16 +193,20 @@ def compile_prompt(
     return '\n\n'.join(parts).strip() + '\n'
 
 
-_CONTAINER_ASPECT_RE = re.compile(r'\b(?:16:9|9:16|1:1|4:5|21:9|4k|1080p|720p|480p)\b', re.I)
-_CONTAINER_DUR_RE = re.compile(r'\b\d+\s*(?:s|sec|secs|seconds|초)\b', re.I)
+_CONTAINER_ASPECT_RE = re.compile(r'(?:,\s*)?\b(?:16:9|9:16|1:1|4:5|21:9|4k|1080p|720p|480p)\b', re.I)
+# Match standalone duration specs like ", 10s" or "duration: 10s", never decades (1980s) or shot ranges (0-5s)
+_CONTAINER_DUR_RE = re.compile(r'(?<![0-9\(-])(?:,\s*|\bduration\s*:\s*)?\b([1-9]\d?(?:\.\d+)?)\s*(?:s|sec|secs|seconds|초)\b(?!\s*\))', re.I)
 _CAMERA_MOVE_PATTERNS: tuple[tuple[str, str], ...] = (
-    (r'\bpush(?:ing)?\s+in\b|\bdolly\s+in\b', 'push in'),
-    (r'\bpull(?:ing)?\s+(?:out|back)\b|\bdolly\s+out\b', 'pull out'),
-    (r'\bpan(?:ning)?(?:\s+left|\s+right)?\b', 'pan'),
-    (r'\btilt(?:ing)?(?:\s+up|\s+down)?\b', 'tilt'),
-    (r'\bzoom(?:ing)?(?:\s+in|\s+out)?\b', 'zoom'),
-    (r'\btracking\b|\bfollow\s+shot\b', 'tracking'),
-    (r'\bstatic\b|\blocked[\s-]off\b', 'static'),
+    (r'\bpush(?:ing)?\s+in\b|\bdolly\s+in\b|\bzoom(?:ing)?\s+in\b', 'Push in'),
+    (r'\bpull(?:ing)?\s+(?:out|back)\b|\bdolly\s+out\b|\bzoom(?:ing)?\s+out\b', 'Pull out'),
+    (r'\bpan(?:ning)?\s+left\b', 'Pan left'),
+    (r'\bpan(?:ning)?\s+right\b', 'Pan right'),
+    (r'\bpan(?:ning)?\b', 'Pan left'),
+    (r'\btilt(?:ing)?\s+up\b', 'Tilt up'),
+    (r'\btilt(?:ing)?\s+down\b', 'Tilt down'),
+    (r'\bpedestal\s+up\b', 'Pedestal up'),
+    (r'\btracking\b|\bfollow\s+shot\b', 'Tracking shot'),
+    (r'\bstatic\b|\blocked[\s-]off\b', 'Static shot'),
 )
 
 
@@ -196,39 +223,68 @@ def _rewrite_negative_to_positive(b7_text: str) -> list[str]:
     if 'duplicated prop' in lower or 'duplicate' in lower or '복제' in lower:
         notes.append('single distinct prop held cleanly with the other hand clearly empty')
     if 'bgm' in lower or 'background score' in lower or 'background music' in lower:
-        notes.append('clean diegetic sound only without background music')
+        notes.append('pure diegetic ambient sound only')
+    if 'watermark' in lower or 'logo' in lower:
+        notes.append('clean unobstructed photographic frame')
+    if 'text' in lower or 'subtitle' in lower or 'caption' in lower or '자막' in lower:
+        notes.append('pure visual frame free of burned-in typography')
+    if 'morph' in lower or 'distort' in lower:
+        notes.append('anatomically and geometrically consistent forms')
+    if 'shake' in lower or '흔들' in lower:
+        notes.append('stabilized cinema rig motion')
+    if 'finger' in lower or 'hand' in lower:
+        notes.append('natural five-finger hand anatomy')
     if not notes:
-        notes.append('clean natural rendering without visual artifacts')
+        notes.append('clean natural photographic rendering')
     return notes
 
 
-def _strip_container_params(text: str) -> tuple[str, dict[str, str]]:
-    found_params: dict[str, str] = {}
+def _strip_container_params(text: str, total_dur: float | None = None) -> tuple[str, dict[str, Any]]:
+    found_params: dict[str, Any] = {}
     m_asp = _CONTAINER_ASPECT_RE.search(text)
     if m_asp:
-        found_params['detected_aspect_or_res'] = m_asp.group(0)
+        found_params['detected_aspect_or_res'] = m_asp.group(0).lstrip(', ').strip()
     m_dur = _CONTAINER_DUR_RE.search(text)
     if m_dur:
-        found_params['detected_duration'] = m_dur.group(0)
-    stripped = _CONTAINER_ASPECT_RE.sub('', text)
-    stripped = _CONTAINER_DUR_RE.sub('', stripped)
-    stripped = re.sub(r'\s{2,}', ' ', stripped).strip(' ,;.')
+        found_params['detected_duration'] = f'{m_dur.group(1)}s'
+    elif total_dur is not None:
+        found_params['detected_duration'] = f'{total_dur:g}s'
+
+    out_lines: list[str] = []
+    for line in text.splitlines():
+        s = _CONTAINER_ASPECT_RE.sub('', line)
+        s = _CONTAINER_DUR_RE.sub('', s)
+        s = re.sub(r'[ \t]{2,}', ' ', s)
+        s = re.sub(r'\s+([,.;])', r'\1', s)
+        s = re.sub(r'(?:,\s*)+([.;]|$)', r'\1', s).strip()
+        out_lines.append(s)
+    stripped = '\n'.join(out_lines).strip()
     return stripped, found_params
 
 
-def _inject_inline_camera_tags(text: str) -> tuple[str, list[str]]:
+def _inject_inline_camera_tags(text: str, single_move: bool = True) -> tuple[str, list[str]]:
     found_tags: list[str] = []
     for pat, tag in _CAMERA_MOVE_PATTERNS:
-        if re.search(pat, text, re.I):
-            if tag not in found_tags:
-                found_tags.append(tag)
+        if re.search(pat, text, re.I) and tag not in found_tags:
+            found_tags.append(tag)
     warnings: list[str] = []
-    if len(found_tags) > 1:
+    if single_move and len(found_tags) > 1:
         warnings.append(f'multiple_camera_moves_in_single_shot: {found_tags} (prefer 1 primary move)')
     if found_tags:
-        tag_str = ' '.join(f'[{t}]' for t in found_tags[:1])
-        if tag_str not in text:
-            text = f'{text} {tag_str}'.strip()
+        primary = f'[{found_tags[0]}]'
+        lines = text.splitlines()
+        injected = False
+        new_lines: list[str] = []
+        for line in lines:
+            if not injected and re.match(r'^Shot\s+\d+', line.strip(), re.I):
+                if primary.lower() not in line.lower():
+                    line = f'{primary} {line}'
+                injected = True
+            new_lines.append(line)
+        if not injected and primary.lower() not in text.lower():
+            text = f'{primary} {text}'.strip()
+        else:
+            text = '\n'.join(new_lines)
     return text, warnings
 
 
@@ -250,7 +306,7 @@ def _doc_freshness(model_profile: dict[str, Any], facts: dict[str, Any] | None, 
     return {
         'profile_status': prof_status,
         'facts_status': facts_status,
-        'fetch_required': (prof_status != 'fresh') or (facts is not None and facts_status != 'fresh'),
+        'fetch_required': (prof_status != 'fresh') or (facts is None) or (facts_status != 'fresh'),
         'verified_at': verified_at,
         'ttl_days': ttl,
         'source_url': model_profile.get('source_url'),
@@ -263,6 +319,10 @@ def _compatibility_check(
     facts: dict[str, Any] | None,
     compiled_len: int,
     today: datetime.date,
+    *,
+    mode: str = 't2v',
+    refplan: dict[str, Any] | None = None,
+    b5_text: str = '',
 ) -> dict[str, Any]:
     blockers: list[str] = []
     warnings: list[str] = []
@@ -270,25 +330,95 @@ def _compatibility_check(
     if isinstance(max_chars, int) and compiled_len > max_chars:
         warnings.append(f'compiled_prompt length {compiled_len} > max_prompt_chars {max_chars}')
 
+    supported_modes = [str(m).lower() for m in (model_profile.get('supported_modes') or [])]
+    if supported_modes and mode not in supported_modes:
+        blockers.append(f'mode {mode!r} not in supported_modes {supported_modes}')
+
+    shots = side.get('shots') or []
+    if model_profile.get('supports_multishot_timeline') is False and len(shots) > 1:
+        warnings.append(f'multishot timeline ({len(shots)} shots) discouraged on single-shot model')
+
     dur = side.get('duration_s')
     adv_max = model_profile.get('advisory_max_duration_s')
-    if isinstance(dur, (int, float)) and isinstance(adv_max, (int, float)) and dur > adv_max and facts is None:
+    if isinstance(dur, (int, float)) and isinstance(adv_max, (int, float)) and dur > adv_max:
         warnings.append(f'duration_s {dur}s > advisory_max_duration_s {adv_max}s')
+
+    aspect = side.get('aspect')
+    adv_aspects = model_profile.get('advisory_aspects') or []
+    if isinstance(aspect, str) and adv_aspects and aspect not in adv_aspects:
+        warnings.append(f'aspect {aspect!r} not in advisory_aspects {adv_aspects}')
+
+    adv_quanta = model_profile.get('advisory_duration_quanta')
+    if isinstance(dur, (int, float)) and isinstance(adv_quanta, list) and adv_quanta:
+        if not any(abs(float(dur) - float(q)) < 0.05 for q in adv_quanta):
+            warnings.append(f'duration_s {dur}s not in advisory_duration_quanta {adv_quanta}')
 
     if isinstance(facts, dict):
         ok_gate, reasons = mf_mod.submission_gate(facts, today=today)
         if not ok_gate:
             blockers.extend(f'model_facts: {r}' for r in reasons)
+        fdict = facts.get('facts') or {}
+        ttl = int(facts.get('ttl_days') or 30)
+        max_dur_f = fdict.get('max_duration_s')
+        if isinstance(dur, (int, float)) and isinstance(max_dur_f, dict) and mf_mod.effective_status(max_dur_f, ttl, today=today) == 'verified':
+            if isinstance(max_dur_f.get('value'), (int, float)) and float(dur) > float(max_dur_f['value']):
+                blockers.append(f'duration_s {dur}s exceeds verified max_duration_s {max_dur_f["value"]}s')
+        aspects_f = fdict.get('aspects')
+        if isinstance(aspect, str) and isinstance(aspects_f, dict) and mf_mod.effective_status(aspects_f, ttl, today=today) == 'verified':
+            allowed_a = aspects_f.get('value') or []
+            if allowed_a and aspect not in allowed_a:
+                blockers.append(f'aspect {aspect!r} not in verified aspects {allowed_a}')
         if isinstance(dur, (int, float)):
-            q_errs = mf_mod.quanta_violations(facts, [float(dur)])
-            blockers.extend(q_errs)
+            q_errs = mf_mod.quanta_violations(facts, [float(dur)], today=today)
+            blockers.extend(e.get('message', str(e)) if isinstance(e, dict) else str(e) for e in q_errs)
+
+        # Reference cap & policy checks
+        refs = side.get('references') or []
+        mrc_f = fdict.get('mode_reference_caps')
+        if isinstance(mrc_f, dict) and mf_mod.effective_status(mrc_f, ttl, today=today) == 'verified':
+            cap = (mrc_f.get('value') or {}).get(mode) or {}
+            img_c = sum(1 for r in refs if isinstance(r, dict) and r.get('attach') not in ('prev_tail_video', 'prev_ref') and r.get('role') not in ('voice_sample', 'audio_ref', 'speech_video'))
+            if isinstance(cap.get('images'), int) and img_c > cap['images']:
+                blockers.append(f'image references {img_c} > verified {mode}.images cap {cap["images"]}')
+        face_f = fdict.get('external_face_ref_allowed')
+        if isinstance(face_f, dict) and mf_mod.effective_status(face_f, ttl, today=today) == 'verified' and face_f.get('value') is False:
+            if any(isinstance(r, dict) and 'face' in (r.get('imports') or []) and r.get('platform_native') is not True for r in refs):
+                warnings.append('external_face_ref_allowed=false: external face reference may be rejected')
+        combat_f = fdict.get('combat_weapon_policy')
+        if isinstance(combat_f, dict) and mf_mod.effective_status(combat_f, ttl, today=today) == 'verified' and combat_f.get('value') == 'strict':
+            if re.search(r'\b(?:arrow|bow|sword|gun|knife|stab|shoot|punch|kick|strike|blood|kill)\b', b5_text, re.I):
+                warnings.append('combat_weapon_policy=strict: combat/weapon cues may trigger provider safety refusal')
+
         ap = side.get('audio_path')
         if ap in ('native', 'separate', 'hybrid'):
-            a_ok, a_reasons = mf_mod.audio_gate(facts, ap, today=today)
+            a_ok, a_reasons = mf_mod.audio_gate(
+                facts,
+                ap,
+                dialogue_language=side.get('dialogue_language'),
+                require_voice_ref=bool(side.get('require_voice_ref', False)),
+                today=today,
+            )
             if not a_ok:
-                warnings.extend(f'audio_gate: {r}' for r in a_reasons)
+                blockers.extend(f'audio_gate: {r}' for r in a_reasons)
 
     return {'ok': not blockers, 'blockers': blockers, 'warnings': warnings}
+
+
+def _structure_veo_audio(b6_text: str) -> str:
+    if not b6_text.strip():
+        return ''
+    parts: list[str] = []
+    for seg in re.split(r'(?<=[.!?])\s+', b6_text.strip()):
+        s = seg.strip()
+        if not s:
+            continue
+        if re.search(r'\bsays?\s*:', s, re.I) or '"' in s:
+            parts.append(s if re.search(r'\bsays?\s*:', s, re.I) else f'Dialogue: {s}')
+        elif re.search(r'\b(?:rain|wind|room|ambien|street|workshop)\b', s, re.I):
+            parts.append(f'Ambient: {s}' if not s.lower().startswith('ambient:') else s)
+        else:
+            parts.append(f'SFX: {s}' if not s.lower().startswith('sfx:') else s)
+    return ' | '.join(parts)
 
 
 def compile_for_model(
@@ -300,28 +430,50 @@ def compile_for_model(
     model_facts: dict[str, Any] | None = None,
     target_model: str | None = None,
     today: datetime.date | None = None,
+    genre_context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Compile model-neutral VPR IR into a provider/model-specific prompt and payload (DES-47)."""
+    """Compile model-neutral VPR IR into a mode-aware provider/model-specific prompt and payload (DES-47)."""
     now = today or datetime.date.today()
     markers = side.get('block_markers') or {f'B{i}': f'[B{i}]' for i in range(1, 9)}
     blocks = split_blocks(vpr_text, markers)
     dialect = str(model_profile.get('dialect') or side.get('provider_dialect') or 'generic')
+    mode = str(side.get('generation_mode') or (refplan or {}).get('mode') or 't2v').lower()
+    resolved_model = target_model or (model_profile.get('models') or [model_profile.get('id')])[0]
 
     shot_list = _format_shots(blocks.get('B5', ''), side)
-    b5_text = '\n'.join(shot_list) if shot_list else _clean_text(blocks.get('B5', ''))
+    if model_profile.get('supports_multishot_timeline') is False and len(shot_list) > 1:
+        shot_list = shot_list[:1]
+    b5_raw = '\n'.join(shot_list) if shot_list else _clean_text(blocks.get('B5', ''))
+    b3_raw = _clean_text(blocks.get('B3', ''))
+    b4_raw = _clean_text(blocks.get('B4', ''))
+
+    # Runway I2V rule: never re-describe static subject/setting present in the input frame
+    if dialect == 'runway' and mode in ('i2v', 'flf2v'):
+        b3_raw = ''
+        b4_raw = ''
+
+    # Inline entity reference binding for Seedance / Kling / Flow
+    b3_raw = bind_inline_references(b3_raw, side, refplan, dialect=dialect)
+    b5_raw = bind_inline_references(b5_raw, side, refplan, dialect=dialect)
+
     slot_lines = render_slot_mappings(side, refplan, dialect=dialect)
+    b6_raw = _clean_text(blocks.get('B6', ''))
+    if dialect == 'flow_r2v' and b6_raw:
+        b6_raw = _structure_veo_audio(b6_raw)
 
     section_map: dict[str, str] = {
         'b1_shot': _clean_text(blocks.get('B1', '')),
         'b2_intent': _clean_text(blocks.get('B2', '')),
-        'b3_subject': _clean_text(blocks.get('B3', '')),
-        'b4_setting': _clean_text(blocks.get('B4', '')),
+        'b3_subject': b3_raw,
+        'b4_setting': b4_raw,
         'references': '\n'.join(slot_lines),
-        'b5_action': b5_text,
-        'b6_audio': _clean_text(blocks.get('B6', '')),
+        'b5_action': b5_raw,
+        'b6_audio': b6_raw,
         'b8_continuity': _clean_text(blocks.get('B8', '')),
         'b7_negative': _clean_text(blocks.get('B7', '')),
     }
+    if genre_context and isinstance(genre_context.get('prompt_style_lock'), str) and genre_context['prompt_style_lock'].strip():
+        section_map['b2_intent'] = (section_map['b2_intent'] + ' ' + genre_context['prompt_style_lock'].strip()).strip()
 
     neg_mode = str(model_profile.get('negative_prompt_mode') or 'inline_block')
     negative_prompt = ''
@@ -341,24 +493,71 @@ def compile_for_model(
         sections.append('Quality & style: ' + '; '.join(negative_rewrite_notes) + '.')
     compiled_prompt = '\n\n'.join(sections).strip() + '\n'
 
-    provider_params: dict[str, Any] = {}
+    provider_params: dict[str, Any] = {
+        'generation_mode': mode,
+    }
     if isinstance(side.get('duration_s'), (int, float)):
         provider_params['duration_s'] = side['duration_s']
     if isinstance(side.get('aspect'), str):
         provider_params['aspect'] = side['aspect']
+        provider_params['aspect_ratio'] = side['aspect']
+    if isinstance(side.get('resolution'), str):
+        provider_params['resolution'] = side['resolution']
+    if isinstance(side.get('seed'), int):
+        provider_params['seed'] = side['seed']
+    if side.get('start_frame'):
+        provider_params['start_frame'] = side['start_frame']
+    if side.get('end_frame'):
+        provider_params['end_frame'] = side['end_frame']
+
+    # Dialect-specific API payload parameters
+    if dialect == 'flow_r2v':
+        provider_params['generate_audio'] = side.get('audio_path') == 'native'
+    elif dialect == 'kling':
+        provider_params['cfg_scale'] = float(side.get('cfg_scale', 0.5))
+        provider_params['mode'] = str(side.get('kling_mode') or 'pro')
+        if side.get('camera_control') is not None:
+            provider_params['camera_control'] = side['camera_control']
+        elif section_map['b1_shot']:
+            provider_params['camera_control'] = {'type': 'custom', 'cue': section_map['b1_shot']}
+        if mode == 'flf2v' and side.get('end_frame'):
+            provider_params['image_tail'] = side['end_frame']
+    elif dialect == 'sora':
+        provider_params['seconds'] = int(round(float(side.get('duration_s') or 8)))
+        asp = str(side.get('aspect') or '16:9')
+        provider_params['size'] = '720x1280' if asp == '9:16' else '1280x720'
+        if side.get('start_frame'):
+            provider_params['input_reference'] = side['start_frame']
+    elif dialect == 'luma':
+        keyframes: dict[str, Any] = {}
+        if side.get('start_frame'):
+            keyframes['frame0'] = {'type': 'image', 'url': side['start_frame']}
+        if side.get('end_frame') and mode == 'flf2v':
+            keyframes['frame1'] = {'type': 'image', 'url': side['end_frame']}
+        provider_params['keyframes'] = keyframes
+    elif dialect == 'wan':
+        provider_params['cfg_scale'] = float(side.get('cfg_scale', 5.0))
+        provider_params['num_inference_steps'] = int(side.get('num_inference_steps', 30))
+        provider_params['prompt_extend'] = bool(side.get('prompt_extend', True))
+        provider_params['flow_shift'] = float(side.get('flow_shift', 5.0))
 
     if model_profile.get('strip_container_params_from_prose'):
-        compiled_prompt, stripped_params = _strip_container_params(compiled_prompt)
+        total_d = float(side['duration_s']) if isinstance(side.get('duration_s'), (int, float)) else None
+        compiled_prompt, stripped_params = _strip_container_params(compiled_prompt, total_dur=total_d)
         provider_params.update(stripped_params)
         compiled_prompt = compiled_prompt.strip() + '\n'
 
     extra_warnings: list[str] = []
     if model_profile.get('inline_camera_tags'):
-        compiled_prompt, cam_warns = _inject_inline_camera_tags(compiled_prompt.strip())
+        single_mv = bool(model_profile.get('single_camera_move_per_shot', True))
+        compiled_prompt, cam_warns = _inject_inline_camera_tags(compiled_prompt.strip(), single_move=single_mv)
         compiled_prompt = compiled_prompt.strip() + '\n'
         extra_warnings.extend(cam_warns)
 
-    compat = _compatibility_check(side, model_profile, model_facts, len(compiled_prompt), now)
+    compat = _compatibility_check(
+        side, model_profile, model_facts, len(compiled_prompt), now,
+        mode=mode, refplan=refplan, b5_text=b5_raw,
+    )
     compat['warnings'].extend(extra_warnings)
     freshness = _doc_freshness(model_profile, model_facts, now)
 
@@ -367,10 +566,12 @@ def compile_for_model(
     ).hexdigest()
 
     return {
-        'target_model': target_model or (model_profile.get('models') or [model_profile.get('id')])[0],
+        'target_model': resolved_model,
         'provider': model_profile.get('provider'),
         'profile_id': model_profile.get('id'),
         'dialect': dialect,
+        'generation_mode': mode,
+        'formula': model_profile.get('formula'),
         'compiled_prompt': compiled_prompt,
         'negative_prompt': negative_prompt,
         'negative_rewrite_notes': negative_rewrite_notes,

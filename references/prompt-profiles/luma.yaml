@@ -1,22 +1,22 @@
 id: luma
 provider: Luma AI
 models:
-  - luma-uni-1
-  - luma-ray-3
-  - luma-ray-2
+- luma-uni-1
+- luma-ray-3
+- luma-ray-2
 dialect: luma
 source_url: https://docs.lumalabs.ai/docs/video-generation
-verified_at: "2026-12-09"
+verified_at: '2026-12-09'
 ttl_days: 14
-formula: "[Camera & Framing] + [Subject & Motion] + [Environment & Lighting] + [Style]"
+formula: '[Camera & Framing] + [Subject & Motion] + [Environment & Lighting] + [Style]'
 block_order:
-  - b1_shot
-  - b3_subject
-  - b5_action
-  - b4_setting
-  - b2_intent
-  - references
-  - b8_continuity
+- b1_shot
+- b3_subject
+- b5_action
+- b4_setting
+- b2_intent
+- references
+- b8_continuity
 negative_prompt_mode: positive_rewrite
 dialogue_syntax: separate_only
 supports_multishot_timeline: false
@@ -26,11 +26,13 @@ single_camera_move_per_shot: false
 max_prompt_chars: 2000
 advisory_max_duration_s: 9
 advisory_aspects:
-  - "16:9"
-  - "9:16"
-  - "1:1"
+- '16:9'
+- '9:16'
+- '1:1'
 supported_modes:
-  - t2v
-  - i2v
+- t2v
+- i2v
 notes:
-  - "Express visual intent with natural descriptive phrasing and explicit start/end keyframe anchors."
+- Express visual intent with natural descriptive phrasing and explicit start/end keyframe
+  anchors.
+verification_status: advisory_seed

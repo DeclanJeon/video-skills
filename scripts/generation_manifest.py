@@ -105,6 +105,19 @@ def freeze_gmf(
         raise GmfError(f"QA4 checks are not clean ({len(pending)}): {detail}")
     book = Ledger.load(root)
     rows = _board(root, plan)
+    adapter_by_gen: dict[str, dict] = {}
+    adapter_manifest_path = root / "model-adapter-manifest-v1.json"
+    if adapter_manifest_path.is_file():
+        try:
+            am = _json(adapter_manifest_path)
+            for pkt in am.get("packets") or []:
+                if isinstance(pkt, dict) and pkt.get("gen"):
+                    adapter_by_gen[str(pkt["gen"])] = pkt
+            if not target_model and am.get("target_model"):
+                target_model = str(am["target_model"])
+        except (OSError, ValueError):
+            pass
+
     model_profile_sha: str | None = None
     model_profile: dict | None = None
     model_facts_data: dict | None = None
@@ -113,7 +126,9 @@ def freeze_gmf(
             prov, model_profile = doc_sync.resolve_provider(target_model)
         except KeyError as exc:
             raise GmfError(str(exc)) from exc
-        fpath = root / "model-facts" / f"{target_model}.json"
+        header = _json(root / "04_board/index-header.json") if (root / "04_board/index-header.json").is_file() else {}
+        ref_path = header.get("model_facts_ref") if isinstance(header, dict) else None
+        fpath = (root / ref_path) if (isinstance(ref_path, str) and (root / ref_path).is_file()) else (root / "model-facts" / f"{target_model}.json")
         if not fpath.is_file():
             fpath = root / "model-facts" / f"{prov['id']}.json"
         if fpath.is_file():
@@ -143,7 +158,25 @@ def freeze_gmf(
         assets = [(aid, sha) for _, aid, sha in assets_indexed]
         compiled_rel: str | None = None
         compiled_digest: str | None = None
-        if model_profile is not None:
+        payload_rel: str | None = None
+        payload_digest: str | None = None
+        gen_mode: str | None = str(side.get("generation_mode") or refplan.get("mode") or "t2v").lower() if side.get("generation_mode") or refplan.get("mode") else None
+        gen_target_model: str | None = target_model
+        adapted = adapter_by_gen.get(str(side.get("gen") or ""))
+        if adapted and not target_model:
+            c_txt = adapted.get("compiled_txt")
+            p_json = adapted.get("payload_json")
+            if isinstance(c_txt, str) and (root / c_txt).is_file():
+                compiled_rel = c_txt
+                compiled_digest = _sha(root / c_txt)
+            if isinstance(p_json, str) and (root / p_json).is_file():
+                payload_rel = p_json
+                payload_digest = _sha(root / p_json)
+            if adapted.get("target_model"):
+                gen_target_model = str(adapted["target_model"])
+            if adapted.get("generation_mode"):
+                gen_mode = str(adapted["generation_mode"])
+        elif model_profile is not None:
             m_res = compile_for_model(
                 prompt.read_text(encoding="utf-8"),
                 side,
@@ -164,11 +197,14 @@ def freeze_gmf(
                 "target_model": m_res["target_model"],
                 "provider": m_res["provider"],
                 "dialect": m_res["dialect"],
+                "generation_mode": m_res.get("generation_mode"),
                 "prompt": m_res["compiled_prompt"],
                 "negative_prompt": m_res["negative_prompt"],
                 "negative_rewrite_notes": m_res["negative_rewrite_notes"],
                 "provider_params": m_res["provider_params"],
             }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            payload_rel = payload_file.relative_to(root).as_posix()
+            payload_digest = _sha(payload_file)
         elif side.get("prompt_profile") in ("multishot_compact", "action_timeline"):
             compiled_text = compile_prompt(prompt.read_text(encoding="utf-8"), side, refplan=refplan)
             compiled_file = prompt.with_suffix(".compiled.txt")
@@ -181,7 +217,9 @@ def freeze_gmf(
             refplan_path=_refplan_path(entry), refplan_sha256=_sha(refplan_file),
             duration_s=float(side["duration_s"]), audio_path=side.get("audio_path") or "separate",
             reference_assets=tuple(assets),
-            compiled_path=compiled_rel, compiled_sha256=compiled_digest))
+            compiled_path=compiled_rel, compiled_sha256=compiled_digest,
+            target_model=gen_target_model, generation_mode=gen_mode,
+            payload_path=payload_rel, payload_sha256=payload_digest))
     approved = tuple(sorted({sha for g in gens for _, sha in g.reference_assets}))
     body = dict(batch_id=plan.get("batch_id") or root.name, gens=[g.model_dump(mode="json") for g in gens],
                 approved_asset_sha256=list(approved))
@@ -305,12 +343,23 @@ def compile_state(project: Path) -> State:
             c for c in envelope.deferred_post_cues
             if c.shot_id in cuts or bool(set(multi_cues.get(c.id, [])) & set(cuts))
         )
+        neg_prompt: str | None = None
+        prov_params: dict = {}
+        if gen.payload_path and (root / gen.payload_path).is_file():
+            try:
+                p_data = _json(root / gen.payload_path)
+                if p_data.get("negative_prompt"):
+                    neg_prompt = str(p_data["negative_prompt"])
+                if isinstance(p_data.get("provider_params"), dict):
+                    prov_params = p_data["provider_params"]
+            except (OSError, ValueError):
+                pass
         clips.append(Clip(
             id=gen.gen, shots=cuts, requirements=requirements, duration_s=gen.duration_s, prompt=prompt,
             assets=assets, dependencies=dependencies, references=references, audio_path=gen.audio_path,
             hybrid_strategy=side.get("hybrid_strategy"), cut_audio_path=resolved_cut_audio,
             has_speech=bool(dialogue), character_voice_refs=voices, silent_basis=silent,
-            post_deferred_cues=matched_cues))
+            post_deferred_cues=matched_cues, negative_prompt=neg_prompt, provider_params=prov_params))
     joins = []
     for before, after in zip(clips, clips[1:]):
         cut = firsts[after.id]

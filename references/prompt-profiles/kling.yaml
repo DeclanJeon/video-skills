@@ -1,23 +1,24 @@
 id: kling
 provider: Kuaishou Kling AI
 models:
-  - kling-3.0
-  - kling-2.1
-  - kling-2.0
+- kling-3.0
+- kling-2.1
+- kling-2.0
 dialect: kling
 source_url: https://docs.klingai.com/
-verified_at: "2026-12-09"
+verified_at: '2026-12-09'
 ttl_days: 14
-formula: "[Scene Setup] + [Subject] + [Action Beats] + [Lighting/Style] + [Camera] + [<<<image_N>>>]"
+formula: '[Scene Setup] + [Subject] + [Action Beats] + [Lighting/Style] + [Camera]
+  + [<<<image_N>>>]'
 block_order:
-  - b4_setting
-  - b3_subject
-  - b5_action
-  - b2_intent
-  - b1_shot
-  - references
-  - b6_audio
-  - b8_continuity
+- b4_setting
+- b3_subject
+- b5_action
+- b2_intent
+- b1_shot
+- references
+- b6_audio
+- b8_continuity
 negative_prompt_mode: separate_field
 dialogue_syntax: inline_quoted
 supports_multishot_timeline: true
@@ -27,13 +28,15 @@ single_camera_move_per_shot: false
 max_prompt_chars: 2500
 advisory_max_duration_s: 10
 advisory_aspects:
-  - "16:9"
-  - "9:16"
-  - "1:1"
+- '16:9'
+- '9:16'
+- '1:1'
 supported_modes:
-  - t2v
-  - i2v
-  - r2v
+- t2v
+- i2v
+- r2v
 notes:
-  - "Send negative constraints via the dedicated API negative_prompt field, not main prose."
-  - "Supports structured Shot 1 / Shot 2 multi-shot timeline beats."
+- Send negative constraints via the dedicated API negative_prompt field, not main
+  prose.
+- Supports structured Shot 1 / Shot 2 multi-shot timeline beats.
+verification_status: advisory_seed

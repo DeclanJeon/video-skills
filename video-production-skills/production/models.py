@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Annotated, ClassVar, Literal, NewType, override
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter, model_validator
 
 ClipId = NewType("ClipId", str)
 AttemptId = NewType("AttemptId", str)
@@ -134,6 +134,8 @@ class Clip(Frozen):
     silent_basis: SilentBasis | None = None
     seed: int | None = None
     palette_lock: str | None = None
+    negative_prompt: str | None = None
+    provider_params: dict[str, JsonValue] = Field(default_factory=dict)
 
 
 def clip_hash_payload(clip: Clip) -> dict[str, object]:
@@ -148,6 +150,8 @@ def clip_hash_payload(clip: Clip) -> dict[str, object]:
         "silent_basis": None,
         "seed": None,
         "palette_lock": None,
+        "negative_prompt": None,
+        "provider_params": {},
     }
     data: dict[str, object] = clip.model_dump(mode="json")
     for key, default in defaults.items():
@@ -348,6 +352,8 @@ class Prepared(Frozen):
     request_hash: Digest
     seed: int | None = None
     palette_lock: str | None = None
+    negative_prompt: str | None = None
+    provider_params: dict[str, JsonValue] = Field(default_factory=dict)
 
 
 class Attempt(Frozen):

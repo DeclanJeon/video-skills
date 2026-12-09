@@ -122,7 +122,7 @@ def _probe_prompt_cases() -> list[dict[str, Any]]:
         profile = yaml.safe_load(prof_path.read_text(encoding="utf-8"))
         vpr, side, refplan = _sample_prompt_inputs(model)
         try:
-            res = compile_for_model(vpr, side, refplan, profile=profile)
+            res = compile_for_model(vpr, side, model_profile=profile, refplan=refplan)
             payload = {
                 "model": model,
                 "mode": side["generation_mode"],

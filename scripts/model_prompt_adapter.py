@@ -111,10 +111,13 @@ def compile_project_for_model(
 
         compiled_entries.append({
             "gen": side.get("gen") or vpr_path.stem,
+            "target_model": res["target_model"],
+            "generation_mode": res.get("generation_mode"),
             "vpr": vpr_path.relative_to(project).as_posix(),
             "compiled_txt": txt_path.relative_to(project).as_posix() if txt_path.is_relative_to(project) else str(txt_path),
             "compiled_sha256": hashlib.sha256(txt_path.read_bytes()).hexdigest(),
             "payload_json": pay_path.relative_to(project).as_posix() if pay_path.is_relative_to(project) else str(pay_path),
+            "payload_sha256": hashlib.sha256(pay_path.read_bytes()).hexdigest(),
             "compatibility": res["compatibility"],
         })
 
@@ -136,7 +139,41 @@ def compile_project_for_model(
     return 0, adapter_manifest
 
 
-def compare_models(project: Path, models: list[str] | None = None) -> dict[str, Any]:
+def _score_model_for_packets(
+    mid: str,
+    profile: dict[str, Any],
+    packets: list[dict[str, Path]],
+    facts: dict[str, Any] | None,
+    genre_affinity: list[str] | None = None,
+) -> tuple[int, list[str], list[str]]:
+    blockers: list[str] = []
+    warnings: list[str] = []
+    fit_bonus = 0
+    for pkt in packets:
+        side = _read_json(pkt["map"]) or {}
+        refplan = _read_json(pkt["refplan"]) if pkt["refplan"].is_file() else None
+        res = compile_for_model(
+            pkt["vpr"].read_text(encoding="utf-8"),
+            side,
+            model_profile=profile,
+            refplan=refplan,
+            model_facts=facts,
+            target_model=mid,
+        )
+        blockers.extend(res["compatibility"]["blockers"])
+        warnings.extend(res["compatibility"]["warnings"])
+        if len(side.get("shots") or []) > 1 and profile.get("supports_multishot_timeline") is True:
+            fit_bonus += 4
+        if side.get("audio_path") == "native" and res["provider"] in ("google_veo", "bytedance_seedance", "kling", "openai_sora"):
+            fit_bonus += 4
+    if genre_affinity and profile.get("provider") in genre_affinity:
+        rank_idx = genre_affinity.index(profile.get("provider"))
+        fit_bonus += max(2, 10 - rank_idx * 3)
+    base_score = 90 - 30 * len(set(blockers)) - 7 * len(set(warnings)) + min(10, fit_bonus)
+    return max(0, min(100, base_score)), sorted(set(blockers)), sorted(set(warnings))
+
+
+def compare_models(project: Path, models: list[str] | None = None, genre_affinity: list[str] | None = None) -> dict[str, Any]:
     project = project.resolve()
     reg = doc_sync.load_registry()
     packets = _discover_packets(project)
@@ -148,35 +185,48 @@ def compare_models(project: Path, models: list[str] | None = None) -> dict[str, 
         _, profile = doc_sync.resolve_provider(mid, reg)
         fpath = Path(check["facts_path"]) if check.get("facts_path") else None
         facts = mf_mod.load(fpath) if (fpath is not None and fpath.is_file()) else None
-        blockers: list[str] = []
-        warnings: list[str] = []
-        for pkt in packets:
-            side = _read_json(pkt["map"]) or {}
-            refplan = _read_json(pkt["refplan"]) if pkt["refplan"].is_file() else None
-            res = compile_for_model(
-                pkt["vpr"].read_text(encoding="utf-8"),
-                side,
-                model_profile=profile,
-                refplan=refplan,
-                model_facts=facts,
-                target_model=mid,
-            )
-            blockers.extend(res["compatibility"]["blockers"])
-            warnings.extend(res["compatibility"]["warnings"])
-        score = max(0, 100 - 30 * len(set(blockers)) - 5 * len(set(warnings)))
+        score, uniq_blockers, uniq_warnings = _score_model_for_packets(mid, profile, packets, facts, genre_affinity=genre_affinity)
         ranked.append({
             "model": mid,
             "provider_id": check["provider_id"],
             "dialect": check["dialect"],
             "score": score,
-            "blockers": sorted(set(blockers)),
-            "warnings": sorted(set(warnings)),
+            "blockers": uniq_blockers,
+            "warnings": uniq_warnings,
             "profile_status": check["profile_status"],
             "facts_status": check["facts_status"],
             "official_docs_url": check["urls_to_fetch"]["official_docs_url"],
         })
     ranked.sort(key=lambda r: (-r["score"], r["model"]))
     return {"project": str(project), "packet_count": len(packets), "models": ranked}
+
+
+def route_project_models(project: Path, models: list[str] | None = None, genre_affinity: list[str] | None = None) -> dict[str, Any]:
+    """Recommend best-fit (target_model, generation_mode) per GEN packet."""
+    project = project.resolve()
+    reg = doc_sync.load_registry()
+    packets = _discover_packets(project)
+    candidates = models or [(p.get("models") or [p["id"]])[0] for p in (reg.get("providers") or [])]
+    routes: list[dict[str, Any]] = []
+    for pkt in packets:
+        side = _read_json(pkt["map"]) or {}
+        refplan = _read_json(pkt["refplan"]) if pkt["refplan"].is_file() else None
+        mode = str(side.get("generation_mode") or (refplan or {}).get("mode") or "t2v").lower()
+        best: dict[str, Any] | None = None
+        for mid in candidates:
+            _, profile = doc_sync.resolve_provider(mid, reg)
+            score, blockers, warnings = _score_model_for_packets(mid, profile, [pkt], None, genre_affinity=genre_affinity)
+            cand = {"model": mid, "provider": profile.get("provider"), "score": score, "blockers": blockers, "warnings": warnings}
+            if best is None or (cand["score"], -len(cand["blockers"])) > (best["score"], -len(best["blockers"])):
+                best = cand
+        routes.append({
+            "gen": side.get("gen") or pkt["vpr"].stem,
+            "generation_mode": mode,
+            "recommended_model": best["model"] if best else None,
+            "provider": best["provider"] if best else None,
+            "score": best["score"] if best else 0,
+        })
+    return {"project": str(project), "routes": routes}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -195,6 +245,11 @@ def main(argv: list[str] | None = None) -> int:
     p_cmp.add_argument("--project", type=Path, required=True)
     p_cmp.add_argument("--models", default=None, help="Comma-separated model IDs")
     p_cmp.add_argument("--json", action="store_true", dest="as_json")
+
+    p_route = sub.add_parser("route", help="Recommend optimal model + generation_mode per GEN packet")
+    p_route.add_argument("--project", type=Path, required=True)
+    p_route.add_argument("--models", default=None, help="Comma-separated model IDs")
+    p_route.add_argument("--json", action="store_true", dest="as_json")
 
     args = ap.parse_args(argv)
     if args.cmd == "compile":
@@ -216,6 +271,16 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"error": str(exc)}), file=sys.stderr)
             return 2
         print(json.dumps(payload, ensure_ascii=False, indent=2) if args.as_json else f"compared {len(payload['models'])} models")
+        return 0
+
+    if args.cmd == "route":
+        try:
+            m_list = [m.strip() for m in args.models.split(",") if m.strip()] if args.models else None
+            payload = route_project_models(args.project, models=m_list)
+        except KeyError as exc:
+            print(json.dumps({"error": str(exc)}), file=sys.stderr)
+            return 2
+        print(json.dumps(payload, ensure_ascii=False, indent=2) if args.as_json else f"routed {len(payload['routes'])} GENs")
         return 0
 
     return 2

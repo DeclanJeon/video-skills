@@ -114,5 +114,6 @@ def prepare_request(state: State, clip_id: str, capability: Capability, authorit
     packet = Prepared(clip_id=clip.id, fingerprint=fingerprint(state, clip.id),
         capability=capability, authority=authority, bindings=bindings, prompt=clip.prompt,
         prompt_text=prompt, audio_requested=needs_audio, audio_path=clip.audio_path, duration_s=clip.duration_s,
-        request_hash="0" * 64, seed=clip.seed, palette_lock=clip.palette_lock)
+        request_hash="0" * 64, seed=clip.seed, palette_lock=clip.palette_lock,
+        negative_prompt=clip.negative_prompt, provider_params=clip.provider_params)
     return packet.model_copy(update={"request_hash": packet_hash(packet)})

@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import hashlib
 import json
+import subprocess
 import sys
+import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import yaml
 
@@ -38,6 +41,17 @@ def resolve_provider(model_or_provider: str, registry: dict[str, Any] | None = N
 def _facts_path(project: Path | None, model_id: str, prov_id: str) -> Path | None:
     if project is None:
         return None
+    header_path = project / "04_board" / "index-header.json"
+    if header_path.is_file():
+        try:
+            header = json.loads(header_path.read_text(encoding="utf-8"))
+            ref = header.get("model_facts_ref") if isinstance(header, dict) else None
+            if isinstance(ref, str) and ref.strip():
+                ref_file = project / ref
+                if ref_file.is_file():
+                    return ref_file
+        except (OSError, json.JSONDecodeError):
+            pass
     for cand in (f"{model_id}.json", f"{prov_id}.json"):
         p = project / "model-facts" / cand
         if p.is_file():
@@ -53,6 +67,7 @@ def _freshness_for(
 ) -> dict[str, Any]:
     ttl = int(profile.get("ttl_days") or prov.get("ttl_days") or 14)
     verified_at = profile.get("verified_at")
+    ver_status = profile.get("verification_status")
     prof_status = "unverified"
     if isinstance(verified_at, str) and profile.get("source_url"):
         try:
@@ -72,6 +87,7 @@ def _freshness_for(
     fetch_required = (prof_status != "fresh") or (facts_file is not None and facts_status != "fresh")
     return {
         "profile_status": prof_status,
+        "verification_status": ver_status or ("verified" if prof_status == "fresh" else "unverified"),
         "facts_status": facts_status,
         "facts_reasons": facts_reasons,
         "fetch_required": fetch_required,
@@ -132,7 +148,7 @@ def init_facts_file(model_id: str, project: Path, *, force: bool = False) -> Pat
             "native_audio": {"value": "UNVERIFIED", "status": "unverified"},
             "native_sfx": {"value": False, "status": "unverified"},
             "dialogue_languages": {"value": [], "status": "unverified"},
-            "voice_reference": {"value": {"supported": False, "formats": [], "max_per_request": 0, "min_s": None, "max_s": None}, "status": "unverified"},
+            "voice_reference": {"value": {"supported": False, "custom_audio_clone": False, "formats": [], "max_per_request": 0, "min_s": None, "max_s": None}, "status": "unverified"},
             "speech_video_reference": {"value": {"supported": False, "formats": [], "max_per_request": 0, "min_s": None, "max_s": None}, "status": "unverified"},
             "max_dialogue_s": {"value": None, "status": "unverified"},
             "reference_images_max": {"value": None, "status": "unverified"},
@@ -154,6 +170,13 @@ def init_facts_file(model_id: str, project: Path, *, force: bool = False) -> Pat
     }
     out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return out
+
+
+def _validate_fact_entry(key: str, val: Any) -> None:
+    if key == "max_duration_s" and val is not None and not isinstance(val, (int, float)):
+        raise ValueError(f"max_duration_s must be numeric, got {type(val).__name__}")
+    if key == "aspects" and val is not None and not isinstance(val, list):
+        raise ValueError(f"aspects must be list[str], got {type(val).__name__}")
 
 
 def record_sync(
@@ -179,12 +202,14 @@ def record_sync(
     raw_facts = facts_data.get("facts") if isinstance(facts_data.get("facts"), dict) else facts_data
     for k, v in raw_facts.items():
         if isinstance(v, dict) and "value" in v:
+            _validate_fact_entry(k, v.get("value"))
             entry = dict(v)
             entry.setdefault("source", f"doc:{source_url}")
             entry.setdefault("verified_at", vdate)
             entry.setdefault("status", "verified")
             base["facts"][k] = entry
         else:
+            _validate_fact_entry(k, v)
             base["facts"][k] = {
                 "value": v,
                 "source": f"doc:{source_url}",
@@ -193,6 +218,75 @@ def record_sync(
             }
     out.write_text(json.dumps(base, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return out
+
+
+def probe_local_models(
+    *,
+    project: Path | None = None,
+    runner: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
+) -> dict[str, Any]:
+    """Probe locally installed gflow / dreamina CLIs for live model inventory."""
+    tools: dict[str, Any] = {}
+    for tool_name, cmd in (("gflow", ["gflow", "models", "--json"]), ("dreamina", ["dreamina-canvas", "--version"])):
+        try:
+            proc = runner(cmd, capture_output=True, text=True, timeout=10, check=False)
+            if proc.returncode == 0:
+                parsed: Any = None
+                try:
+                    parsed = json.loads(proc.stdout)
+                except json.JSONDecodeError:
+                    parsed = proc.stdout.strip()
+                tools[tool_name] = {"available": True, "output": parsed}
+            else:
+                tools[tool_name] = {"available": False, "returncode": proc.returncode}
+        except (OSError, subprocess.SubprocessError) as exc:
+            tools[tool_name] = {"available": False, "error": str(exc)}
+    return {"probed_at": datetime.date.today().isoformat(), "tools": tools}
+
+
+def fetch_registry_doc(
+    model_id: str,
+    *,
+    fetcher: Callable[[str], bytes] | None = None,
+    timeout: float = 10.0,
+) -> dict[str, Any]:
+    """Fetch official provider docs / aggregator page and return content sha256 + byte size."""
+    _, profile = resolve_provider(model_id)
+    url = str(profile.get("source_url") or "")
+    if not url:
+        raise ValueError(f"no source_url configured for {model_id}")
+    if fetcher is None:
+        def _default_fetch(target_url: str) -> bytes:
+            req = urllib.request.Request(target_url, headers={"User-Agent": "video-skills-doc-sync/1.0"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
+                return resp.read()
+        fetcher = _default_fetch
+    raw = fetcher(url)
+    return {
+        "model": model_id,
+        "source_url": url,
+        "fetched_at": datetime.date.today().isoformat(),
+        "bytes": len(raw),
+        "sha256": hashlib.sha256(raw).hexdigest(),
+    }
+
+
+def refresh_profile(
+    model_id: str,
+    *,
+    source_url: str | None = None,
+    verified_at: str | None = None,
+) -> Path:
+    """Update a prompt-profile YAML's verified_at, source_url, and verification_status='verified'."""
+    reg = load_registry()
+    prov, profile = resolve_provider(model_id, reg)
+    prof_path = ROOT / str(prov["prompt_profile"])
+    if source_url:
+        profile["source_url"] = source_url
+    profile["verified_at"] = verified_at or datetime.date.today().isoformat()
+    profile["verification_status"] = "verified"
+    prof_path.write_text(yaml.safe_dump(profile, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    return prof_path
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -222,6 +316,20 @@ def main(argv: list[str] | None = None) -> int:
     p_rec.add_argument("--source-url", required=True)
     p_rec.add_argument("--verified-at", default=None)
     p_rec.add_argument("--json", action="store_true", dest="as_json")
+
+    p_probe = sub.add_parser("probe-local", help="Probe local gflow/dreamina CLIs for live model capabilities")
+    p_probe.add_argument("--project", type=Path, default=None)
+    p_probe.add_argument("--json", action="store_true", dest="as_json")
+
+    p_fetch = sub.add_parser("fetch-registry", help="Fetch official provider docs URL and compute sha256")
+    p_fetch.add_argument("--model", required=True)
+    p_fetch.add_argument("--json", action="store_true", dest="as_json")
+
+    p_ref = sub.add_parser("refresh-profile", help="Refresh verified_at and verification_status on prompt profile YAML")
+    p_ref.add_argument("--model", required=True)
+    p_ref.add_argument("--source-url", default=None)
+    p_ref.add_argument("--verified-at", default=None)
+    p_ref.add_argument("--json", action="store_true", dest="as_json")
 
     args = ap.parse_args(argv)
     now = datetime.date.today()
@@ -275,6 +383,30 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"error": str(exc)}), file=sys.stderr)
             return 2
         payload = {"ok": True, "path": str(out), "status": "verified"}
+        print(json.dumps(payload, ensure_ascii=False, indent=2) if args.as_json else str(out))
+        return 0
+
+    if args.cmd == "probe-local":
+        payload = probe_local_models(project=args.project)
+        print(json.dumps(payload, ensure_ascii=False, indent=2) if args.as_json else f"probed {len(payload['tools'])} tools")
+        return 0
+
+    if args.cmd == "fetch-registry":
+        try:
+            payload = fetch_registry_doc(args.model)
+        except Exception as exc:  # noqa: BLE001
+            print(json.dumps({"error": str(exc)}), file=sys.stderr)
+            return 2
+        print(json.dumps(payload, ensure_ascii=False, indent=2) if args.as_json else f"fetched {payload['bytes']} bytes")
+        return 0
+
+    if args.cmd == "refresh-profile":
+        try:
+            out = refresh_profile(args.model, source_url=args.source_url, verified_at=args.verified_at)
+        except KeyError as exc:
+            print(json.dumps({"error": str(exc)}), file=sys.stderr)
+            return 2
+        payload = {"ok": True, "path": str(out), "verification_status": "verified"}
         print(json.dumps(payload, ensure_ascii=False, indent=2) if args.as_json else str(out))
         return 0
 

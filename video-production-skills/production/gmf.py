@@ -35,6 +35,10 @@ class GmfGen(Frozen):
     reference_assets: tuple[tuple[str, Digest], ...] = ()
     compiled_path: str | None = None
     compiled_sha256: Digest | None = None
+    target_model: str | None = None
+    generation_mode: str | None = None
+    payload_path: str | None = None
+    payload_sha256: Digest | None = None
 
 
 class Gmf(Frozen):
@@ -95,6 +99,10 @@ def enforce_prepare(state: State, clip: Clip, bindings: tuple[Binding, ...], roo
     expected_prompt_sha = gen.compiled_sha256 or gen.vpr_sha256
     if clip.prompt.sha256 != expected_prompt_sha:
         raise ContractError("prompt_not_qa4_approved", f"{clip.id}: prompt bytes differ from the QA4-approved VPR")
+    if gen.payload_path and gen.payload_sha256:
+        pfile = root / gen.payload_path
+        if not pfile.is_file() or hashlib.sha256(pfile.read_bytes()).hexdigest() != gen.payload_sha256:
+            raise ContractError("payload_not_qa4_approved", f"{clip.id}: compiled payload bytes differ from QA4 freeze")
     if abs(clip.duration_s - gen.duration_s) > 1e-6:
         raise ContractError("duration_mismatch", f"{clip.id}: clip duration {clip.duration_s}s != frozen {gen.duration_s}s")
     if clip.audio_path != gen.audio_path:

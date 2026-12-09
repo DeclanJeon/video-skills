@@ -1,22 +1,23 @@
 id: minimax_hailuo
 provider: MiniMax / Hailuo AI
 models:
-  - hailuo-3
-  - minimax-h3
-  - hailuo-02
+- hailuo-3
+- minimax-h3
+- hailuo-02
 dialect: hailuo
 source_url: https://platform.minimaxi.com/document/video_generation
-verified_at: "2026-12-09"
+verified_at: '2026-12-09'
 ttl_days: 14
-formula: "[Subject] + [Physical Action] + [Single Camera Move Tag] + [Lighting] + [Sound]"
+formula: '[Subject] + [Physical Action] + [Single Camera Move Tag] + [Lighting] +
+  [Sound]'
 block_order:
-  - b3_subject
-  - b5_action
-  - b1_shot
-  - b4_setting
-  - references
-  - b6_audio
-  - b8_continuity
+- b3_subject
+- b5_action
+- b1_shot
+- b4_setting
+- references
+- b6_audio
+- b8_continuity
 negative_prompt_mode: positive_rewrite
 dialogue_syntax: inline_quoted
 supports_multishot_timeline: false
@@ -26,11 +27,12 @@ single_camera_move_per_shot: true
 max_prompt_chars: 2000
 advisory_max_duration_s: 10
 advisory_aspects:
-  - "16:9"
-  - "9:16"
+- '16:9'
+- '9:16'
 supported_modes:
-  - t2v
-  - i2v
+- t2v
+- i2v
 notes:
-  - "Emit inline camera tags like [pan], [zoom in], [tracking], [static]."
-  - "Keep to one primary camera move per shot unless explicitly split."
+- Emit inline camera tags like [pan], [zoom in], [tracking], [static].
+- Keep to one primary camera move per shot unless explicitly split.
+verification_status: advisory_seed

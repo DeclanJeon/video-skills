@@ -129,8 +129,8 @@ TEMPLATE: dict = {
         "native_audio": {"value": "UNVERIFIED", "status": "unverified"},
         "native_sfx": {"value": False, "status": "unverified"},
         "dialogue_languages": {"value": [], "status": "unverified"},
-        "voice_reference": {"value": {"supported": False, "formats": [], "max_per_request": 0,
-                                      "min_s": None, "max_s": None}, "status": "unverified"},
+        "voice_reference": {"value": {"supported": False, "custom_audio_clone": False, "formats": [],
+                                      "max_per_request": 0, "min_s": None, "max_s": None}, "status": "unverified"},
         "speech_video_reference": {"value": {"supported": False, "formats": [], "max_per_request": 0,
                                              "min_s": None, "max_s": None}, "status": "unverified"},
         "max_dialogue_s": {"value": None, "status": "unverified"},
@@ -146,15 +146,15 @@ TEMPLATE: dict = {
 }
 
 
-def field_statuses(registry):
-    return {name: effective_status(field, registry.get('ttl_days', 30)) if isinstance(field, dict) else 'unverified'
+def field_statuses(registry, today=None):
+    return {name: effective_status(field, registry.get('ttl_days', 30), today=today) if isinstance(field, dict) else 'unverified'
             for name, field in (registry.get('facts') or {}).items()}
 
 
 def check_file(path, today=None):
     """Structured report: per-field effective status and whether submission-blocking facts are verified."""
     registry = load(path)
-    statuses = field_statuses(registry)
+    statuses = field_statuses(registry, today=today)
     blocking = [k for k in ('max_duration_s', 'aspects') if statuses.get(k) != 'verified']
     expired = sorted(k for k, v in statuses.items() if v == 'expired')
     return {
@@ -167,10 +167,10 @@ def check_file(path, today=None):
     }
 
 
-def quanta_violations(registry, durations):
+def quanta_violations(registry, durations, today=None):
     """Durations that verified `duration_quanta` cannot express. Empty when facts unverified."""
     fact = (registry.get('facts') or {}).get('duration_quanta') or {}
-    if effective_status(fact, registry.get('ttl_days', 30)) != 'verified' or not isinstance(fact.get('value'), dict):
+    if effective_status(fact, registry.get('ttl_days', 30), today=today) != 'verified' or not isinstance(fact.get('value'), dict):
         return []
     quanta = fact['value']
     allowed = quanta.get('allowed')

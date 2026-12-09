@@ -122,7 +122,7 @@ def test_w15_05_compile_for_model_semantics():
 
     hailuo = yaml.safe_load((ROOT / "references/prompt-profiles/minimax_hailuo.yaml").read_text(encoding="utf-8"))
     res_hailuo = compile_for_model(vpr, side, model_profile=hailuo, refplan=refplan, today=datetime.date(2026, 12, 9))
-    assert "[pan]" in res_hailuo["compiled_prompt"]
+    assert "[Pan left]" in res_hailuo["compiled_prompt"]
 
     for pname in ("runway", "luma", "alibaba_wan"):
         prof = yaml.safe_load((ROOT / f"references/prompt-profiles/{pname}.yaml").read_text(encoding="utf-8"))

@@ -19,13 +19,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [
+    str(ROOT / "scripts"),
     str(ROOT / "video-preproduction-skills" / "scripts"),
     str(ROOT / "video-production-skills"),
 ]
 
 import prompt_batch_check  # noqa: E402
+import provider_doc_sync as doc_sync  # noqa: E402
+from cp2 import model_facts as mf_mod  # noqa: E402
 from cp2.ledger import Ledger  # noqa: E402
-from cp2.prompt_compile import compile_prompt  # noqa: E402
+from cp2.prompt_compile import compile_for_model, compile_prompt  # noqa: E402
 from production.adapters import resolve_legacy  # noqa: E402
 from production.contracts import validate_state  # noqa: E402
 from production.gmf import (  # noqa: E402
@@ -82,7 +85,14 @@ def _blocking(findings: list[dict]) -> list[dict]:
     return [f for f in findings if f["severity"] in ("error", "unverified")]
 
 
-def freeze_gmf(project: Path, manifest: Path, *, batch_check=prompt_batch_check.check, force: bool = False) -> dict:
+def freeze_gmf(
+    project: Path,
+    manifest: Path,
+    *,
+    batch_check=prompt_batch_check.check,
+    force: bool = False,
+    target_model: str | None = None,
+) -> dict:
     root = project.resolve(strict=True)
     target = root / GMF_NAME
     if target.exists() and not force:
@@ -95,6 +105,20 @@ def freeze_gmf(project: Path, manifest: Path, *, batch_check=prompt_batch_check.
         raise GmfError(f"QA4 checks are not clean ({len(pending)}): {detail}")
     book = Ledger.load(root)
     rows = _board(root, plan)
+    model_profile_sha: str | None = None
+    model_profile: dict | None = None
+    model_facts_data: dict | None = None
+    if target_model:
+        try:
+            prov, model_profile = doc_sync.resolve_provider(target_model)
+        except KeyError as exc:
+            raise GmfError(str(exc)) from exc
+        fpath = root / "model-facts" / f"{target_model}.json"
+        if not fpath.is_file():
+            fpath = root / "model-facts" / f"{prov['id']}.json"
+        if fpath.is_file():
+            model_facts_data = mf_mod.load(fpath)
+
     gens: list[GmfGen] = []
     for entry in plan["packets"]:
         side = _json(_local(root, entry["map"]))
@@ -119,7 +143,33 @@ def freeze_gmf(project: Path, manifest: Path, *, batch_check=prompt_batch_check.
         assets = [(aid, sha) for _, aid, sha in assets_indexed]
         compiled_rel: str | None = None
         compiled_digest: str | None = None
-        if side.get("prompt_profile") in ("multishot_compact", "action_timeline"):
+        if model_profile is not None:
+            m_res = compile_for_model(
+                prompt.read_text(encoding="utf-8"),
+                side,
+                model_profile=model_profile,
+                refplan=refplan,
+                model_facts=model_facts_data,
+                target_model=target_model,
+            )
+            if not m_res["compatibility"]["ok"]:
+                raise GmfError(f'{side.get("gen")}: model compatibility failed for {target_model}: {m_res["compatibility"]["blockers"]}')
+            model_profile_sha = m_res["profile_sha256"]
+            compiled_file = prompt.with_suffix(".compiled.txt")
+            compiled_file.write_text(m_res["compiled_prompt"], encoding="utf-8")
+            compiled_rel = compiled_file.relative_to(root).as_posix()
+            compiled_digest = _sha(compiled_file)
+            payload_file = prompt.with_suffix(".payload.json")
+            payload_file.write_text(json.dumps({
+                "target_model": m_res["target_model"],
+                "provider": m_res["provider"],
+                "dialect": m_res["dialect"],
+                "prompt": m_res["compiled_prompt"],
+                "negative_prompt": m_res["negative_prompt"],
+                "negative_rewrite_notes": m_res["negative_rewrite_notes"],
+                "provider_params": m_res["provider_params"],
+            }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        elif side.get("prompt_profile") in ("multishot_compact", "action_timeline"):
             compiled_text = compile_prompt(prompt.read_text(encoding="utf-8"), side, refplan=refplan)
             compiled_file = prompt.with_suffix(".compiled.txt")
             compiled_file.write_text(compiled_text, encoding="utf-8")
@@ -137,7 +187,8 @@ def freeze_gmf(project: Path, manifest: Path, *, batch_check=prompt_batch_check.
                 approved_asset_sha256=list(approved))
     scope = "gmf-" + hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:12]
     gmf = Gmf(batch_id=body["batch_id"], scope_revision=scope, gens=tuple(gens), approved_asset_sha256=approved,
-              lint={"prompt_batch": 0, "reference_plan": 0})
+              lint={"prompt_batch": 0, "reference_plan": 0},
+              target_model=target_model, model_profile_sha256=model_profile_sha)
     target.write_text(gmf.model_dump_json(indent=2) + "\n", encoding="utf-8")
     latched = _latch(root)
     return {"ok": True, "path": GMF_NAME, "gmf_sha256": _sha(target), "scope_revision": scope, "latched": latched}
@@ -293,12 +344,13 @@ def main(argv: list[str] | None = None) -> int:
         sub.add_parser(name).add_argument("--project", type=Path, required=True)
     sub.choices["freeze"].add_argument("--manifest", type=Path, required=True)
     sub.choices["freeze"].add_argument("--force", action="store_true")
+    sub.choices["freeze"].add_argument("--model", default=None, help="Target video model ID for DES-47 compilation")
     sub.choices["compile-state"].add_argument("--out", default=STATE_NAME)
     sub.choices["compile-state"].add_argument("--force", action="store_true")
     args = parser.parse_args(argv)
     try:
         if args.cmd == "freeze":
-            print(json.dumps(freeze_gmf(args.project, args.manifest, force=args.force), ensure_ascii=False))
+            print(json.dumps(freeze_gmf(args.project, args.manifest, force=args.force, target_model=args.model), ensure_ascii=False))
         elif args.cmd == "check":
             problems = verify_gmf(args.project)
             print(json.dumps({"ok": not problems, "problems": problems}, ensure_ascii=False))

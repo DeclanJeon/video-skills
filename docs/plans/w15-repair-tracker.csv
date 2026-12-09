@@ -1,0 +1,11 @@
+id,wave,item,files,verification,status,progress_pct,notes
+W15-01,W15,DES-47 설계서·작업지시서·트래커 작성,47-*.md·w15-repair-tracker.csv,파일 생성 확인,done,100,Step 0 complete (10.0%)
+W15-02,W15,provider-doc-registry.yaml 작성(8모델+3허브+MCP),references/provider-doc-registry.yaml,YAML 스키마 검증,done,100,8 providers + 3 hubs + local MCP (20.0%)
+W15-03,W15,8개 모델 프롬프트 프로필 YAML 작성,references/prompt-profiles/*.yaml,프로필 로드 검증,done,100,8 profiles + _schema.yaml (30.0%)
+W15-04,W15,cp2/prompt_dialects.py 9개 방언 확장,cp2/prompt_dialects.py,test_prompt_compile.py,done,100,9 dialects verified (40.0%)
+W15-05,W15,cp2/prompt_compile.py compile_for_model + 호환성/TTL 게이트,cp2/prompt_compile.py,모델별 컴파일 단위 테스트,done,100,compile_for_model verified (55.0%)
+W15-06,W15,scripts/provider_doc_sync.py CLI 구현,scripts/provider_doc_sync.py,check --strict / record-sync 테스트,done,100,provider_doc_sync.py created (65.0%)
+W15-07,W15,scripts/model_prompt_adapter.py compile/compare CLI,scripts/model_prompt_adapter.py,compile/compare 테스트,done,100,model_prompt_adapter.py created (75.0%)
+W15-08,W15,generation_manifest/gmf/stage_bridge/SKILL.md 배선,gmf.py·generation_manifest.py·stage_bridge.py·SKILL.md,basedpyright + check_package + md-links,done,100,Wired across GMF/stage_bridge/SKILL.md (85.0%)
+W15-09,W15,qa/test_provider_prompt_compiler.py 회귀 테스트,qa/test_provider_prompt_compiler.py,pytest -q qa/test_provider_prompt_compiler.py,done,100,55 passed (95.0%)
+W15-10,W15,qa/run_gates.py --quick 17/17 + 100% 커밋/세컨드브레인,w15-repair-tracker.csv·enhancement-tracker.csv,17/17 PASS + check-acceptance OK,done,100,10/10 (100.0%) complete

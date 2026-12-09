@@ -1,0 +1,36 @@
+id: runway
+provider: Runway
+models:
+  - runway-gen4.5
+  - runway-gen4-turbo
+  - runway-gen3-alpha
+dialect: runway
+source_url: https://help.runwayml.com/hc/en-us/articles/30586818553107-Gen-3-Alpha-Prompting-Guide
+verified_at: "2026-12-09"
+ttl_days: 14
+formula: "[Camera/Lens] + [Subject & Attire] + [Action Sequence] + [Environment] + [Lighting/Style]"
+block_order:
+  - b1_shot
+  - b3_subject
+  - b5_action
+  - b4_setting
+  - b2_intent
+  - references
+  - b8_continuity
+negative_prompt_mode: positive_rewrite
+dialogue_syntax: separate_only
+supports_multishot_timeline: false
+strip_container_params_from_prose: false
+inline_camera_tags: false
+single_camera_move_per_shot: false
+max_prompt_chars: 1000
+advisory_max_duration_s: 10
+advisory_aspects:
+  - "16:9"
+  - "9:16"
+supported_modes:
+  - t2v
+  - i2v
+notes:
+  - "Keep prompts concise (<= 1000 chars); avoid buzzwords like 'photorealistic' or 'hyper-realistic'."
+  - "State camera movement and lens behavior cleanly at the opening."

@@ -1,0 +1,39 @@
+id: google_veo
+provider: Google DeepMind / Flow
+models:
+  - veo-3.1
+  - veo-3
+  - omni-1.2-flash
+dialect: flow_r2v
+source_url: https://ai.google.dev/gemini-api/docs/video
+verified_at: "2026-12-09"
+ttl_days: 14
+formula: "[Cinematography] + [Subject] + [Action] + [Context] + [Style & Ambiance] + [Audio/Dialogue]"
+block_order:
+  - b1_shot
+  - b3_subject
+  - b5_action
+  - b4_setting
+  - b2_intent
+  - references
+  - b6_audio
+  - b8_continuity
+negative_prompt_mode: positive_rewrite
+dialogue_syntax: inline_quoted
+supports_multishot_timeline: true
+strip_container_params_from_prose: false
+inline_camera_tags: false
+single_camera_move_per_shot: false
+max_prompt_chars: 2500
+advisory_max_duration_s: 8
+advisory_aspects:
+  - "16:9"
+  - "9:16"
+supported_modes:
+  - t2v
+  - i2v
+  - r2v
+notes:
+  - "Start with explicit shot size and camera movement (e.g., Medium close-up, slow dolly in)."
+  - "Avoid raw 'no/avoid' negative lists in main prose; rewrite constraints positively."
+  - "Omni/Flow models apply strict weapon/physical-strike safety filters."

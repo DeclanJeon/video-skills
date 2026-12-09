@@ -45,6 +45,8 @@ class Gmf(Frozen):
     approved_asset_sha256: tuple[Digest, ...]
     lint: dict[str, int]
     forbidden: tuple[str, ...] = FORBIDDEN
+    target_model: str | None = None
+    model_profile_sha256: Digest | None = None
 
 
 def _read_object(path: Path) -> dict[str, object]:

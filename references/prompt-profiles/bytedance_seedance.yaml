@@ -1,0 +1,40 @@
+id: bytedance_seedance
+provider: ByteDance / Dreamina
+models:
+  - seedance-2.5
+  - seedance-2.0
+dialect: seedance
+source_url: https://docs.byteplus.com/en/docs/ModelArk/1520757
+verified_at: "2026-12-09"
+ttl_days: 14
+formula: "[@Image/@Video Tags] + [Subject & Behavior] + [Setting & Aesthetics] + [Camera & Audio]"
+block_order:
+  - references
+  - b3_subject
+  - b5_action
+  - b4_setting
+  - b1_shot
+  - b2_intent
+  - b6_audio
+  - b8_continuity
+  - b7_negative
+negative_prompt_mode: inline_block
+dialogue_syntax: inline_quoted
+supports_multishot_timeline: true
+strip_container_params_from_prose: false
+inline_camera_tags: false
+single_camera_move_per_shot: false
+max_prompt_chars: 3000
+advisory_max_duration_s: 15
+advisory_aspects:
+  - "16:9"
+  - "9:16"
+  - "1:1"
+supported_modes:
+  - t2v
+  - i2v
+  - r2v
+notes:
+  - "Bind multi-modal references explicitly via @image1, @image2 tokens."
+  - "Prioritize concrete verb chains for physics and collision fidelity."
+  - "External photoreal human face uploads may require stylized/in-platform CHR generation."

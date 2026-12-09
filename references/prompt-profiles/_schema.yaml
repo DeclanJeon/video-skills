@@ -1,0 +1,26 @@
+# Schema contract for references/prompt-profiles/*.yaml (DES-47)
+required_keys:
+  - id
+  - provider
+  - models
+  - dialect
+  - source_url
+  - verified_at
+  - ttl_days
+  - formula
+  - block_order
+  - negative_prompt_mode
+allowed_block_keys:
+  - b1_shot
+  - b2_intent
+  - b3_subject
+  - b4_setting
+  - references
+  - b5_action
+  - b6_audio
+  - b8_continuity
+  - b7_negative
+allowed_negative_modes:
+  - separate_field
+  - inline_block
+  - positive_rewrite

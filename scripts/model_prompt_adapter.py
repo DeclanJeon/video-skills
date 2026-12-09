@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+"""Model-Aware Prompt Adapter CLI (DES-47): compile VPR IR for a target video model or compare all 8 models."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [
+    str(ROOT / "scripts"),
+    str(ROOT / "video-preproduction-skills" / "scripts"),
+]
+
+import provider_doc_sync as doc_sync  # noqa: E402
+from cp2 import model_facts as mf_mod  # noqa: E402
+from cp2.prompt_compile import compile_for_model  # noqa: E402
+
+
+def _read_json(path: Path) -> dict[str, Any] | None:
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else None
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def _discover_packets(project: Path, manifest: Path | None = None) -> list[dict[str, Path]]:
+    packets: list[dict[str, Path]] = []
+    if manifest and manifest.is_file():
+        plan = _read_json(manifest) or {}
+        for entry in plan.get("packets") or []:
+            vpr = project / str(entry["prompt"])
+            mp = project / str(entry["map"])
+            rp = project / str(entry.get("refplan") or str(entry["map"]).removesuffix(".map.json") + ".refplan.json")
+            if vpr.is_file() and mp.is_file():
+                packets.append({"vpr": vpr, "map": mp, "refplan": rp})
+        return packets
+
+    prompt_dir = project / "06_prompt"
+    if not prompt_dir.is_dir():
+        return packets
+    for vpr in sorted(prompt_dir.rglob("VPR*.md")):
+        mp = vpr.with_suffix(".map.json")
+        if not mp.is_file():
+            continue
+        rp = vpr.with_suffix(".refplan.json")
+        packets.append({"vpr": vpr, "map": mp, "refplan": rp})
+    return packets
+
+
+def compile_project_for_model(
+    project: Path,
+    model_id: str,
+    *,
+    manifest: Path | None = None,
+    out_dir: Path | None = None,
+    strict: bool = False,
+) -> tuple[int, dict[str, Any]]:
+    project = project.resolve()
+    check = doc_sync.build_check_report(model_id, project=project)
+    if strict and check["fetch_required"]:
+        return 3, {"ok": False, "error": "doc_sync_required", **check}
+
+    _, profile = doc_sync.resolve_provider(model_id)
+    fpath = Path(check["facts_path"]) if check.get("facts_path") else None
+    facts = mf_mod.load(fpath) if (fpath is not None and fpath.is_file()) else None
+
+    packets = _discover_packets(project, manifest)
+    if not packets:
+        return 2, {"ok": False, "error": "no_vpr_packets_found", "project": str(project)}
+
+    compiled_entries: list[dict[str, Any]] = []
+    all_ok = True
+    for pkt in packets:
+        vpr_path = pkt["vpr"]
+        side = _read_json(pkt["map"]) or {}
+        refplan = _read_json(pkt["refplan"]) if pkt["refplan"].is_file() else None
+        res = compile_for_model(
+            vpr_path.read_text(encoding="utf-8"),
+            side,
+            model_profile=profile,
+            refplan=refplan,
+            model_facts=facts,
+            target_model=model_id,
+        )
+        if not res["compatibility"]["ok"]:
+            all_ok = False
+
+        dest_dir = out_dir or vpr_path.parent
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        safe_model = model_id.replace("/", "_")
+        txt_path = dest_dir / f"{vpr_path.stem}.{safe_model}.compiled.txt"
+        pay_path = dest_dir / f"{vpr_path.stem}.{safe_model}.payload.json"
+        txt_path.write_text(res["compiled_prompt"], encoding="utf-8")
+        pay_path.write_text(json.dumps({
+            "target_model": res["target_model"],
+            "provider": res["provider"],
+            "dialect": res["dialect"],
+            "prompt": res["compiled_prompt"],
+            "negative_prompt": res["negative_prompt"],
+            "negative_rewrite_notes": res["negative_rewrite_notes"],
+            "provider_params": res["provider_params"],
+            "compatibility": res["compatibility"],
+        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+        compiled_entries.append({
+            "gen": side.get("gen") or vpr_path.stem,
+            "vpr": vpr_path.relative_to(project).as_posix(),
+            "compiled_txt": txt_path.relative_to(project).as_posix() if txt_path.is_relative_to(project) else str(txt_path),
+            "compiled_sha256": hashlib.sha256(txt_path.read_bytes()).hexdigest(),
+            "payload_json": pay_path.relative_to(project).as_posix() if pay_path.is_relative_to(project) else str(pay_path),
+            "compatibility": res["compatibility"],
+        })
+
+    adapter_manifest = {
+        "format": "model-adapter-manifest/1",
+        "target_model": model_id,
+        "provider": check["provider_id"],
+        "dialect": check["dialect"],
+        "doc_freshness": {
+            "profile_status": check["profile_status"],
+            "facts_status": check["facts_status"],
+            "fetch_required": check["fetch_required"],
+        },
+        "ok": all_ok,
+        "packets": compiled_entries,
+    }
+    manifest_out = project / "model-adapter-manifest-v1.json"
+    manifest_out.write_text(json.dumps(adapter_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return 0, adapter_manifest
+
+
+def compare_models(project: Path, models: list[str] | None = None) -> dict[str, Any]:
+    project = project.resolve()
+    reg = doc_sync.load_registry()
+    packets = _discover_packets(project)
+    candidates = models or [(p.get("models") or [p["id"]])[0] for p in (reg.get("providers") or [])]
+
+    ranked: list[dict[str, Any]] = []
+    for mid in candidates:
+        check = doc_sync.build_check_report(mid, project=project)
+        _, profile = doc_sync.resolve_provider(mid, reg)
+        fpath = Path(check["facts_path"]) if check.get("facts_path") else None
+        facts = mf_mod.load(fpath) if (fpath is not None and fpath.is_file()) else None
+        blockers: list[str] = []
+        warnings: list[str] = []
+        for pkt in packets:
+            side = _read_json(pkt["map"]) or {}
+            refplan = _read_json(pkt["refplan"]) if pkt["refplan"].is_file() else None
+            res = compile_for_model(
+                pkt["vpr"].read_text(encoding="utf-8"),
+                side,
+                model_profile=profile,
+                refplan=refplan,
+                model_facts=facts,
+                target_model=mid,
+            )
+            blockers.extend(res["compatibility"]["blockers"])
+            warnings.extend(res["compatibility"]["warnings"])
+        score = max(0, 100 - 30 * len(set(blockers)) - 5 * len(set(warnings)))
+        ranked.append({
+            "model": mid,
+            "provider_id": check["provider_id"],
+            "dialect": check["dialect"],
+            "score": score,
+            "blockers": sorted(set(blockers)),
+            "warnings": sorted(set(warnings)),
+            "profile_status": check["profile_status"],
+            "facts_status": check["facts_status"],
+            "official_docs_url": check["urls_to_fetch"]["official_docs_url"],
+        })
+    ranked.sort(key=lambda r: (-r["score"], r["model"]))
+    return {"project": str(project), "packet_count": len(packets), "models": ranked}
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p_comp = sub.add_parser("compile", help="Compile VPR IR packets for a target video model")
+    p_comp.add_argument("--project", type=Path, required=True)
+    p_comp.add_argument("--model", required=True)
+    p_comp.add_argument("--manifest", type=Path, default=None)
+    p_comp.add_argument("--out-dir", type=Path, default=None)
+    p_comp.add_argument("--strict", action="store_true")
+    p_comp.add_argument("--json", action="store_true", dest="as_json")
+
+    p_cmp = sub.add_parser("compare", help="Compare registered models against project VPR packets")
+    p_cmp.add_argument("--project", type=Path, required=True)
+    p_cmp.add_argument("--models", default=None, help="Comma-separated model IDs")
+    p_cmp.add_argument("--json", action="store_true", dest="as_json")
+
+    args = ap.parse_args(argv)
+    if args.cmd == "compile":
+        try:
+            code, payload = compile_project_for_model(
+                args.project, args.model, manifest=args.manifest, out_dir=args.out_dir, strict=args.strict
+            )
+        except KeyError as exc:
+            print(json.dumps({"error": str(exc)}), file=sys.stderr)
+            return 2
+        print(json.dumps(payload, ensure_ascii=False, indent=2) if args.as_json else f"compiled {len(payload.get('packets', []))} packets for {args.model}")
+        return code
+
+    if args.cmd == "compare":
+        try:
+            m_list = [m.strip() for m in args.models.split(",") if m.strip()] if args.models else None
+            payload = compare_models(args.project, models=m_list)
+        except KeyError as exc:
+            print(json.dumps({"error": str(exc)}), file=sys.stderr)
+            return 2
+        print(json.dumps(payload, ensure_ascii=False, indent=2) if args.as_json else f"compared {len(payload['models'])} models")
+        return 0
+
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

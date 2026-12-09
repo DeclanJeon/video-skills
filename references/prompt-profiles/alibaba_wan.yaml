@@ -1,0 +1,37 @@
+id: alibaba_wan
+provider: Alibaba Wan
+models:
+  - wan-3.0
+  - wan-2.6
+  - wan-2.2
+dialect: wan
+source_url: https://www.alibabacloud.com/help/en/model-studio/video-generation
+verified_at: "2026-12-09"
+ttl_days: 14
+formula: "[Subject] + [Action] + [Scene] + [Camera/Style] + [Audio]"
+block_order:
+  - b3_subject
+  - b5_action
+  - b4_setting
+  - b1_shot
+  - b2_intent
+  - references
+  - b6_audio
+  - b8_continuity
+negative_prompt_mode: separate_field
+dialogue_syntax: inline_quoted
+supports_multishot_timeline: true
+strip_container_params_from_prose: false
+inline_camera_tags: false
+single_camera_move_per_shot: false
+max_prompt_chars: 2000
+advisory_max_duration_s: 10
+advisory_aspects:
+  - "16:9"
+  - "9:16"
+  - "1:1"
+supported_modes:
+  - t2v
+  - i2v
+notes:
+  - "Supports dedicated negative_prompt parameter in API payloads."

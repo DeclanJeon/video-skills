@@ -35,7 +35,7 @@ GEN마다 재료별 전달 방식 계획 `VPR-nn.refplan.json`([템플릿](asset
 
 GEN 계획, VPR 텍스트, map, batch와 미확인 목록. [아티팩트 계약](../docs/design/03-artifact-index.md)의 ID를 쓴다.
 
-레퍼런스 프롬프트에서 뽑은 패턴의 판정·상태는 [패턴 원장](references/pattern-ledger.md)에 배치 단위로 누적한다([DES-09](../docs/design/09-reference-prompt-learning.md) §4). 원문과 내용 제거 골격은 저장소 밖에 둔다.
+레퍼런스 프롬프트에서 뽑은 패턴의 판정·상태는 [패턴 원장](references/pattern-ledger.md)에 배치 단위로 누적한다([DES-09](../docs/design/09-reference-prompt-learning.md) §4). 원문과 내용 제거 골격은 저장소 밖에 둔다. 프리에서는 모델 중립 8블록 정본 IR만 작성하며, 프로덕션 모델별 문법·슬롯 변환은 [DES-47](../docs/design/47-provider-doc-sync-and-model-prompt-compiler.md) (`scripts/provider_doc_sync.py` · `scripts/model_prompt_adapter.py`)이 담당한다.
 
 ## 다른 부서와의 경계
 

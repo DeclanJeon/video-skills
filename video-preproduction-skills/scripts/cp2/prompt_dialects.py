@@ -8,7 +8,17 @@ from __future__ import annotations
 
 from typing import Any
 
-PROVIDER_DIALECTS = ('generic', 'seedance', 'flow_r2v', 'kling')
+PROVIDER_DIALECTS = (
+    'generic',
+    'seedance',
+    'flow_r2v',
+    'kling',
+    'runway',
+    'sora',
+    'hailuo',
+    'luma',
+    'wan',
+)
 _IMAGE_ROLES = frozenset({
     'identity_ref', 'location_ref', 'prop_state', 'style_ref',
     'costume_ref', 'set_ref', 'env_ref', 'start_continuity',
@@ -28,6 +38,16 @@ def _slot_token(dialect: str, slot_num: int, name: str) -> str:
         return f'[Image {slot_num}] {name}'.strip()
     if dialect == 'kling':
         return f'<<<image_{slot_num}>>> {name}'.strip()
+    if dialect == 'runway':
+        return f'Reference Image {slot_num} ({name})' if name else f'Reference Image {slot_num}'
+    if dialect == 'sora':
+        return f'Asset Ref {slot_num} ({name})' if name else f'Asset Ref {slot_num}'
+    if dialect == 'hailuo':
+        return f'[Ref {slot_num}] {name}'.strip()
+    if dialect == 'luma':
+        return f'@img{slot_num} ({name})' if name else f'@img{slot_num}'
+    if dialect == 'wan':
+        return f'Image {slot_num} ({name})' if name else f'Image {slot_num}'
     return f'Reference {slot_num} ({name})' if name else f'Reference {slot_num}'
 
 

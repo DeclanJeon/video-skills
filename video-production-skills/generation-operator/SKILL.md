@@ -16,4 +16,4 @@ disable-model-invocation: true
 5. 해당 job 결과 원본을 다운로드하고 probe(`MediaProbe.audio_sample_rate`, `audio_channels` 포함)로 실제 길이/프레임/FPS/크기/음향·디코드를 확인한다. 참조 썸네일을 출력으로 오인하지 않는다.
 
 ## 납품·완료
-정확한 receipt·take 후보·해시·기술 probe와 남은 불확실성을 반환한다. 원격 성공/다운로드는 예술적 채택이 아니다. 개별 부서는 원장을 직접 갱신하지 않는다. 공용 루트 도구: 크레딧 집행 기록 `scripts/credit_spend.py`.
+정확한 receipt·take 후보·해시·기술 probe와 남은 불확실성을 반환한다. 원격 성공/다운로드는 예술적 채택이 아니다. 개별 부서는 원장을 직접 갱신하지 않는다. 공용 루트 도구: 공급자 문서 동기화 `scripts/provider_doc_sync.py`, 모델 프롬프트 어댑터 `scripts/model_prompt_adapter.py`, 크레딧 집행 기록 `scripts/credit_spend.py`.

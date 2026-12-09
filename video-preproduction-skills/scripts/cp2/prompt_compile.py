@@ -6,9 +6,13 @@ model-ready prompts (`<VPR-nn>.compiled.txt`) when `prompt_profile == 'multishot
 """
 from __future__ import annotations
 
+import datetime
+import hashlib
+import json
 import re
 from typing import Any
 
+from cp2 import model_facts as mf_mod
 from cp2.prompt_dialects import render_slot_mappings
 from cp2.prompt_parse import split_blocks
 
@@ -164,3 +168,214 @@ def compile_prompt(
         parts.append(tail)
 
     return '\n\n'.join(parts).strip() + '\n'
+
+
+_CONTAINER_ASPECT_RE = re.compile(r'\b(?:16:9|9:16|1:1|4:5|21:9|4k|1080p|720p|480p)\b', re.I)
+_CONTAINER_DUR_RE = re.compile(r'\b\d+\s*(?:s|sec|secs|seconds|초)\b', re.I)
+_CAMERA_MOVE_PATTERNS: tuple[tuple[str, str], ...] = (
+    (r'\bpush(?:ing)?\s+in\b|\bdolly\s+in\b', 'push in'),
+    (r'\bpull(?:ing)?\s+(?:out|back)\b|\bdolly\s+out\b', 'pull out'),
+    (r'\bpan(?:ning)?(?:\s+left|\s+right)?\b', 'pan'),
+    (r'\btilt(?:ing)?(?:\s+up|\s+down)?\b', 'tilt'),
+    (r'\bzoom(?:ing)?(?:\s+in|\s+out)?\b', 'zoom'),
+    (r'\btracking\b|\bfollow\s+shot\b', 'tracking'),
+    (r'\bstatic\b|\blocked[\s-]off\b', 'static'),
+)
+
+
+def _rewrite_negative_to_positive(b7_text: str) -> list[str]:
+    cleaned = _clean_text(b7_text)
+    if not cleaned:
+        return []
+    lower = cleaned.lower()
+    notes: list[str] = []
+    if 'slow motion' in lower or '슬로우' in lower:
+        notes.append('natural real-time motion speed')
+    if 'flicker' in lower or 'jitter' in lower or '깜빡' in lower:
+        notes.append('stable exposure and flicker-free frames')
+    if 'duplicated prop' in lower or 'duplicate' in lower or '복제' in lower:
+        notes.append('single distinct prop held cleanly with the other hand clearly empty')
+    if 'bgm' in lower or 'background score' in lower or 'background music' in lower:
+        notes.append('clean diegetic sound only without background music')
+    if not notes:
+        notes.append('clean natural rendering without visual artifacts')
+    return notes
+
+
+def _strip_container_params(text: str) -> tuple[str, dict[str, str]]:
+    found_params: dict[str, str] = {}
+    m_asp = _CONTAINER_ASPECT_RE.search(text)
+    if m_asp:
+        found_params['detected_aspect_or_res'] = m_asp.group(0)
+    m_dur = _CONTAINER_DUR_RE.search(text)
+    if m_dur:
+        found_params['detected_duration'] = m_dur.group(0)
+    stripped = _CONTAINER_ASPECT_RE.sub('', text)
+    stripped = _CONTAINER_DUR_RE.sub('', stripped)
+    stripped = re.sub(r'\s{2,}', ' ', stripped).strip(' ,;.')
+    return stripped, found_params
+
+
+def _inject_inline_camera_tags(text: str) -> tuple[str, list[str]]:
+    found_tags: list[str] = []
+    for pat, tag in _CAMERA_MOVE_PATTERNS:
+        if re.search(pat, text, re.I):
+            if tag not in found_tags:
+                found_tags.append(tag)
+    warnings: list[str] = []
+    if len(found_tags) > 1:
+        warnings.append(f'multiple_camera_moves_in_single_shot: {found_tags} (prefer 1 primary move)')
+    if found_tags:
+        tag_str = ' '.join(f'[{t}]' for t in found_tags[:1])
+        if tag_str not in text:
+            text = f'{text} {tag_str}'.strip()
+    return text, warnings
+
+
+def _doc_freshness(model_profile: dict[str, Any], facts: dict[str, Any] | None, today: datetime.date) -> dict[str, Any]:
+    ttl = int(model_profile.get('ttl_days') or 14)
+    verified_at = model_profile.get('verified_at')
+    prof_status = 'unverified'
+    if isinstance(verified_at, str) and model_profile.get('source_url'):
+        try:
+            age = (today - datetime.date.fromisoformat(verified_at)).days
+            prof_status = 'expired' if (age < 0 or age > ttl) else 'fresh'
+        except ValueError:
+            prof_status = 'unverified'
+
+    facts_status = 'missing'
+    if isinstance(facts, dict):
+        ok_gate, _ = mf_mod.submission_gate(facts, today=today)
+        facts_status = 'fresh' if ok_gate else 'unverified_or_expired'
+    return {
+        'profile_status': prof_status,
+        'facts_status': facts_status,
+        'fetch_required': (prof_status != 'fresh') or (facts is not None and facts_status != 'fresh'),
+        'verified_at': verified_at,
+        'ttl_days': ttl,
+        'source_url': model_profile.get('source_url'),
+    }
+
+
+def _compatibility_check(
+    side: dict[str, Any],
+    model_profile: dict[str, Any],
+    facts: dict[str, Any] | None,
+    compiled_len: int,
+    today: datetime.date,
+) -> dict[str, Any]:
+    blockers: list[str] = []
+    warnings: list[str] = []
+    max_chars = model_profile.get('max_prompt_chars')
+    if isinstance(max_chars, int) and compiled_len > max_chars:
+        warnings.append(f'compiled_prompt length {compiled_len} > max_prompt_chars {max_chars}')
+
+    dur = side.get('duration_s')
+    adv_max = model_profile.get('advisory_max_duration_s')
+    if isinstance(dur, (int, float)) and isinstance(adv_max, (int, float)) and dur > adv_max and facts is None:
+        warnings.append(f'duration_s {dur}s > advisory_max_duration_s {adv_max}s')
+
+    if isinstance(facts, dict):
+        ok_gate, reasons = mf_mod.submission_gate(facts, today=today)
+        if not ok_gate:
+            blockers.extend(f'model_facts: {r}' for r in reasons)
+        if isinstance(dur, (int, float)):
+            q_errs = mf_mod.quanta_violations(facts, [float(dur)])
+            blockers.extend(q_errs)
+        ap = side.get('audio_path')
+        if ap in ('native', 'separate', 'hybrid'):
+            a_ok, a_reasons = mf_mod.audio_gate(facts, ap, today=today)
+            if not a_ok:
+                warnings.extend(f'audio_gate: {r}' for r in a_reasons)
+
+    return {'ok': not blockers, 'blockers': blockers, 'warnings': warnings}
+
+
+def compile_for_model(
+    vpr_text: str,
+    side: dict[str, Any],
+    *,
+    model_profile: dict[str, Any],
+    refplan: dict[str, Any] | None = None,
+    model_facts: dict[str, Any] | None = None,
+    target_model: str | None = None,
+    today: datetime.date | None = None,
+) -> dict[str, Any]:
+    """Compile model-neutral VPR IR into a provider/model-specific prompt and payload (DES-47)."""
+    now = today or datetime.date.today()
+    markers = side.get('block_markers') or {f'B{i}': f'[B{i}]' for i in range(1, 9)}
+    blocks = split_blocks(vpr_text, markers)
+    dialect = str(model_profile.get('dialect') or side.get('provider_dialect') or 'generic')
+
+    shot_list = _format_shots(blocks.get('B5', ''), side)
+    b5_text = '\n'.join(shot_list) if shot_list else _clean_text(blocks.get('B5', ''))
+    slot_lines = render_slot_mappings(side, refplan, dialect=dialect)
+
+    section_map: dict[str, str] = {
+        'b1_shot': _clean_text(blocks.get('B1', '')),
+        'b2_intent': _clean_text(blocks.get('B2', '')),
+        'b3_subject': _clean_text(blocks.get('B3', '')),
+        'b4_setting': _clean_text(blocks.get('B4', '')),
+        'references': '\n'.join(slot_lines),
+        'b5_action': b5_text,
+        'b6_audio': _clean_text(blocks.get('B6', '')),
+        'b8_continuity': _clean_text(blocks.get('B8', '')),
+        'b7_negative': _clean_text(blocks.get('B7', '')),
+    }
+
+    neg_mode = str(model_profile.get('negative_prompt_mode') or 'inline_block')
+    negative_prompt = ''
+    negative_rewrite_notes: list[str] = []
+    if neg_mode == 'separate_field':
+        negative_prompt = section_map['b7_negative']
+        section_map['b7_negative'] = ''
+    elif neg_mode == 'positive_rewrite':
+        negative_rewrite_notes = _rewrite_negative_to_positive(section_map['b7_negative'])
+        section_map['b7_negative'] = ''
+
+    ordered_keys = list(model_profile.get('block_order') or [
+        'b1_shot', 'b2_intent', 'b3_subject', 'b4_setting', 'references', 'b5_action', 'b6_audio', 'b8_continuity', 'b7_negative'
+    ])
+    sections = [section_map[k] for k in ordered_keys if section_map.get(k)]
+    if negative_rewrite_notes:
+        sections.append('Quality & style: ' + '; '.join(negative_rewrite_notes) + '.')
+    compiled_prompt = '\n\n'.join(sections).strip() + '\n'
+
+    provider_params: dict[str, Any] = {}
+    if isinstance(side.get('duration_s'), (int, float)):
+        provider_params['duration_s'] = side['duration_s']
+    if isinstance(side.get('aspect'), str):
+        provider_params['aspect'] = side['aspect']
+
+    if model_profile.get('strip_container_params_from_prose'):
+        compiled_prompt, stripped_params = _strip_container_params(compiled_prompt)
+        provider_params.update(stripped_params)
+        compiled_prompt = compiled_prompt.strip() + '\n'
+
+    extra_warnings: list[str] = []
+    if model_profile.get('inline_camera_tags'):
+        compiled_prompt, cam_warns = _inject_inline_camera_tags(compiled_prompt.strip())
+        compiled_prompt = compiled_prompt.strip() + '\n'
+        extra_warnings.extend(cam_warns)
+
+    compat = _compatibility_check(side, model_profile, model_facts, len(compiled_prompt), now)
+    compat['warnings'].extend(extra_warnings)
+    freshness = _doc_freshness(model_profile, model_facts, now)
+
+    profile_sha = hashlib.sha256(
+        json.dumps(model_profile, sort_keys=True, ensure_ascii=False).encode('utf-8')
+    ).hexdigest()
+
+    return {
+        'target_model': target_model or (model_profile.get('models') or [model_profile.get('id')])[0],
+        'provider': model_profile.get('provider'),
+        'profile_id': model_profile.get('id'),
+        'dialect': dialect,
+        'compiled_prompt': compiled_prompt,
+        'negative_prompt': negative_prompt,
+        'negative_rewrite_notes': negative_rewrite_notes,
+        'provider_params': provider_params,
+        'compatibility': compat,
+        'doc_freshness': freshness,
+        'profile_sha256': profile_sha,
+    }

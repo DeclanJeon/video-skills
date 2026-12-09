@@ -1,0 +1,183 @@
+schema_version: 1
+doc: DES-47
+default_ttl_days: 14
+
+aggregators:
+  fal_ai:
+    url: https://fal.ai/models
+    role: api_schema_and_pricing
+    description: Unified JSON/OpenAPI parameter schemas and per-second pricing for commercial and open-weights video models
+  replicate:
+    url: https://replicate.com/collections/text-to-video
+    role: open_weights_and_api_schema
+    description: Standardized model schemas, payload examples, and open-weights version pins
+  artificial_analysis:
+    url: https://artificialanalysis.ai/text-to-video/arena
+    i2v_url: https://artificialanalysis.ai/image-to-video/arena
+    role: quality_speed_cost_leaderboard
+    description: Independent blind T2V/I2V Elo ratings, inference speed, and cost benchmarks
+  local_mcp:
+    tools:
+      - gflow_list_models
+      - dreamina-canvas
+    role: live_installed_provider_probe
+
+providers:
+  - id: google_veo
+    vendor: Google DeepMind / Flow
+    models:
+      - veo-3.1
+      - veo-3
+      - omni-1.2-flash
+    dialect: flow_r2v
+    prompt_profile: references/prompt-profiles/google_veo.yaml
+    official_docs_url: https://ai.google.dev/gemini-api/docs/video
+    prompt_guide_url: https://deepmind.google/models/veo/
+    aggregator_slug: fal-ai/veo3
+    ttl_days: 14
+    extraction_fields:
+      - max_duration_s
+      - duration_quanta
+      - aspects
+      - native_audio
+      - dialogue_languages
+      - mode_reference_caps
+      - combat_weapon_policy
+
+  - id: bytedance_seedance
+    vendor: ByteDance / Dreamina
+    models:
+      - seedance-2.5
+      - seedance-2.0
+    dialect: seedance
+    prompt_profile: references/prompt-profiles/bytedance_seedance.yaml
+    official_docs_url: https://docs.byteplus.com/en/docs/ModelArk/1366799
+    prompt_guide_url: https://docs.byteplus.com/en/docs/ModelArk/1520757
+    aggregator_slug: fal-ai/bytedance/seedance
+    ttl_days: 14
+    extraction_fields:
+      - max_duration_s
+      - duration_quanta
+      - aspects
+      - native_audio
+      - mode_reference_caps
+      - external_face_ref_allowed
+      - prompt_chars_max
+
+  - id: kling
+    vendor: Kuaishou Kling AI
+    models:
+      - kling-3.0
+      - kling-2.1
+      - kling-2.0
+    dialect: kling
+    prompt_profile: references/prompt-profiles/kling.yaml
+    official_docs_url: https://app.klingai.com/global/dev/document-api
+    prompt_guide_url: https://docs.klingai.com/
+    aggregator_slug: fal-ai/kling-video
+    ttl_days: 14
+    extraction_fields:
+      - max_duration_s
+      - duration_quanta
+      - aspects
+      - native_audio
+      - dialogue_languages
+      - mode_reference_caps
+      - prompt_chars_max
+
+  - id: runway
+    vendor: Runway
+    models:
+      - runway-gen4.5
+      - runway-gen4-turbo
+      - runway-gen3-alpha
+    dialect: runway
+    prompt_profile: references/prompt-profiles/runway.yaml
+    official_docs_url: https://docs.dev.runwayml.com/
+    prompt_guide_url: https://help.runwayml.com/hc/en-us/articles/30586818553107-Gen-3-Alpha-Prompting-Guide
+    aggregator_slug: fal-ai/runway
+    ttl_days: 14
+    extraction_fields:
+      - max_duration_s
+      - duration_quanta
+      - aspects
+      - mode_reference_caps
+      - prompt_chars_max
+
+  - id: openai_sora
+    vendor: OpenAI
+    models:
+      - sora-2-pro
+      - sora-2
+    dialect: sora
+    prompt_profile: references/prompt-profiles/openai_sora.yaml
+    official_docs_url: https://platform.openai.com/docs/guides/video-generation
+    prompt_guide_url: https://cookbook.openai.com/examples/sora/sora2_prompting_guide
+    aggregator_slug: openai/sora-2
+    ttl_days: 14
+    extraction_fields:
+      - max_duration_s
+      - duration_quanta
+      - aspects
+      - native_audio
+      - mode_reference_caps
+      - prompt_chars_max
+
+  - id: minimax_hailuo
+    vendor: MiniMax / Hailuo AI
+    models:
+      - hailuo-3
+      - minimax-h3
+      - hailuo-02
+    dialect: hailuo
+    prompt_profile: references/prompt-profiles/minimax_hailuo.yaml
+    official_docs_url: https://platform.minimaxi.com/document/video_generation
+    prompt_guide_url: https://hailuoai.video/
+    aggregator_slug: fal-ai/minimax/hailuo-02
+    ttl_days: 14
+    extraction_fields:
+      - max_duration_s
+      - duration_quanta
+      - aspects
+      - native_audio
+      - mode_reference_caps
+      - prompt_chars_max
+
+  - id: luma
+    vendor: Luma AI
+    models:
+      - luma-uni-1
+      - luma-ray-3
+      - luma-ray-2
+    dialect: luma
+    prompt_profile: references/prompt-profiles/luma.yaml
+    official_docs_url: https://docs.lumalabs.ai/docs/video-generation
+    prompt_guide_url: https://lumalabs.ai/learning-hub
+    aggregator_slug: fal-ai/luma-dream-machine
+    ttl_days: 14
+    extraction_fields:
+      - max_duration_s
+      - duration_quanta
+      - aspects
+      - mode_reference_caps
+      - prompt_chars_max
+
+  - id: alibaba_wan
+    vendor: Alibaba Wan
+    models:
+      - wan-3.0
+      - wan-2.6
+      - wan-2.2
+    dialect: wan
+    prompt_profile: references/prompt-profiles/alibaba_wan.yaml
+    official_docs_url: https://www.alibabacloud.com/help/en/model-studio/video-generation
+    prompt_guide_url: https://wan.video/
+    aggregator_slug: fal-ai/wan
+    ttl_days: 14
+    extraction_fields:
+      - max_duration_s
+      - duration_quanta
+      - aspects
+      - native_audio
+      - mode_reference_caps
+      - prompt_chars_max

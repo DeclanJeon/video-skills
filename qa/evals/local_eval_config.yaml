@@ -1,0 +1,17 @@
+metrics_to_run:
+  - prompt_compiler_score
+  - continuity_seam_score
+  - pipeline_genre_score
+
+custom_metrics:
+  - name: prompt_compiler_score
+    custom_function_file: metrics/prompt_compiler_metric.py
+    execution: local
+
+  - name: continuity_seam_score
+    custom_function_file: metrics/continuity_seam_metric.py
+    execution: local
+
+  - name: pipeline_genre_score
+    custom_function_file: metrics/pipeline_genre_metric.py
+    execution: local

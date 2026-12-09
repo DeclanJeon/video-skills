@@ -1,0 +1,22 @@
+id,workstream,task,deliverables,verification,status,percent,notes
+W20-01,W20,qa/evals/ 스위트 + build_traces.py + 로컬 코드 메트릭 3종 구축,qa/evals/build_traces.py;qa/evals/local_eval_config.yaml;qa/evals/metrics/*.py,python3 qa/evals/build_traces.py,done,5,16 cases built
+W20-02,W20,agents-cli eval grade Baseline 측정 및 저장,qa/evals/traces/baseline_traces.json;qa/evals/results/baseline/,agents-cli eval grade --config qa/evals/local_eval_config.yaml,done,5,prompt=0.5000 continuity=0.7500 pipeline_genre=0.7500 (target cases 0/16)
+W16-01,W16,credit_gate AP-AUD 크래시 수정 + t_start/t_end 듀레이션 복구 + build_hybrid_clips 경로,video-preproduction-skills/scripts/cp2/credit_gate.py;scripts/model_facts.py;build_hybrid_clips.py,pytest + model_facts quanta,pending,0,
+W16-02,W16,project_pre_to_pro previs_v2v 및 비패킷 still_motion 제외 처리,scripts/project_pre_to_pro.py,pytest,pending,0,
+W16-03,W16,project_pro_to_post StemAsset 스키마 수정 + Post/Pro 스캐폴더 CLI 추가,scripts/project_pro_to_post.py;video-production-skills/production/cli.py,pytest + intake verify,pending,0,
+W16-04,W16,FFmpeg 네이티브 포스트 백엔드 등록 및 finish 산출물 상태 등록 연결,video-postproduction-skills/postproduction/backends/ffmpeg_backend.py;backend_registry.py;cli_finish.py,post-pytest + check-acceptance 52/52 + basedpyright,pending,0,
+W16-05,W16,stage_bridge 유령파일/advance 정지/R-DUB-LOCALIZE/tts 스텁 수리,scripts/stage_bridge.py;scripts/dub_localize.py;scripts/backends/tts.py,qa/test_w16_pipeline_fixes.py + run_gates --quick,pending,0,
+W17-01,W17,DES-48 설계문서 + state_lint/timeline_check(jcut)/prompt_lint(L6/L17)/index_lint 보강,video-preproduction-skills/docs/design/48-continuity-seam-and-jump-cut-mitigation.md;state_lint.py;timeline_check.py;prompt_lint.py,pre-pytest,pending,0,
+W17-02,W17,prev_tail 파생 리니지 계약 + extract-tail 클린 프레임 추출기 + 실제 핸들 노출 + RLM 결함 동기화,production/models.py;bindings.py;gmf.py;tail_extract.py;handoff.py;quality.py,prod-pytest + basedpyright,pending,0,
+W17-03,W17,crossfade_join J-cut 립싱크 수정 + assemble_sequence 전환 엔진 + deflicker + AI 워블 트림 제안,video-postproduction-skills/postproduction/finish_ops.py;audio.py,post-pytest + check-acceptance,pending,0,
+W17-04,W17,visual_seam_check.py 신설 + audio_seam_check ±20ms 클릭/팝 탐지 + color_ops 경계 검사,video-production-skills/scripts/visual_seam_check.py;audio_seam_check.py;color_ops.py,pytest + basedpyright,pending,0,
+W17-05,W17,finish_evidence/cli_finish에 visual_seam_check·audio_seam_check·color_qa·deflicker 배선,video-postproduction-skills/postproduction/finish_evidence.py;cli_finish.py,post-pytest + check-acceptance + qa/test_w17_continuity_seam.py,pending,0,
+W18-01,W18,DES-47 P0 버그 4종 수정 (_format_shots/Sora정규식/quanta_violations/compatibility_check),video-preproduction-skills/scripts/cp2/prompt_compile.py;model_facts.py,pre-pytest + root-pytest,pending,0,
+W18-02,W18,모드(T2V/I2V/FLF2V/R2V/V2V) 인식 + 8개 모델 고유 문법 컴파일 + YAML 7개 데드필드 활성화,video-preproduction-skills/scripts/cp2/prompt_compile.py;prompt_dialects.py,root-pytest,pending,0,
+W18-03,W18,GmfGen/Prepared/stage_bridge 완전 배선 + 샷(GEN)별 모델 자동 라우팅(compare/route),production/gmf.py;models.py;generation_manifest.py;model_prompt_adapter.py;stage_bridge.py,prod-pytest + basedpyright + root-pytest,pending,0,
+W18-04,W18,provider_doc_sync 실조회(probe-local/fetch-registry/refresh-profile) + 정직한 메타데이터,scripts/provider_doc_sync.py;references/prompt-profiles/*.yaml,qa/test_w18_model_compiler_deep.py + run_gates --quick,pending,0,
+W19-01,W19,genre-crosswalk.yaml 신설 및 Pre→Pro→Post genre_context 전 단계 전달,references/genre-crosswalk.yaml;project_pre_to_pro.py;generation_manifest.py;gmf.py;project_pro_to_post.py,pytest + basedpyright,pending,0,
+W19-02,W19,prompt_compile/adapter/color_ops/caption selector/genre_dir 장르 파라미터 자동 반영,prompt_compile.py;model_prompt_adapter.py;color_ops.py;selector.py;genre_dir.py,post-pytest + check-acceptance + pytest,pending,0,
+W19-03,W19,Wave1 실증(COMEDY/OFFICE/ROFAN) 승격 + 공백 장르/R-MV/썸네일/P6 보강 + gdk_build,video-preproduction-skills/genre-cards/*.yaml;thumbnail-cards/*.yaml;genre_profile.py;stage_bridge.py,gdk_build + qa/test_w19_genre_integration.py + run_gates --quick,pending,0,
+W20-03,W20,LLM-Judge 및 멀티모달 영상 Eval 템플릿(qa/evals/llm_judge_eval.yaml 등) 구축,qa/evals/llm_judge_eval.yaml;qa/evals/multimodal_video_eval.yaml;qa/evals/README.md,YAML/JSON schema validation,pending,0,
+W20-04,W20,agents-cli eval Final 실행 + Baseline vs Final 비교 + 17/17 QA + 52/52 acceptance + 세컨드브레인,qa/evals/results/final/;docs/plans/w16-w20-repair-tracker.csv;enhancement-tracker.csv,eval compare + run_gates 17/17 + check-acceptance OK,pending,0,

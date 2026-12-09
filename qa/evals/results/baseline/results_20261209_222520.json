@@ -1,0 +1,1783 @@
+{
+  "eval_case_results": [
+    {
+      "eval_case_index": 0,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "prompt_compiler_score": {
+              "metric_name": "prompt_compiler_score",
+              "score": 0.0,
+              "explanation": "failed checks: b5_action_preserved",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "continuity_seam_score": {
+              "metric_name": "continuity_seam_score",
+              "score": 1.0,
+              "explanation": "non-continuity case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "pipeline_genre_score": {
+              "metric_name": "pipeline_genre_score",
+              "score": 1.0,
+              "explanation": "non-pipeline/genre case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 1,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "prompt_compiler_score": {
+              "metric_name": "prompt_compiler_score",
+              "score": 0.0,
+              "explanation": "failed checks: b5_action_preserved",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "continuity_seam_score": {
+              "metric_name": "continuity_seam_score",
+              "score": 1.0,
+              "explanation": "non-continuity case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "pipeline_genre_score": {
+              "metric_name": "pipeline_genre_score",
+              "score": 1.0,
+              "explanation": "non-pipeline/genre case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 2,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "prompt_compiler_score": {
+              "metric_name": "prompt_compiler_score",
+              "score": 0.0,
+              "explanation": "failed checks: b5_action_preserved",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "continuity_seam_score": {
+              "metric_name": "continuity_seam_score",
+              "score": 1.0,
+              "explanation": "non-continuity case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "pipeline_genre_score": {
+              "metric_name": "pipeline_genre_score",
+              "score": 1.0,
+              "explanation": "non-pipeline/genre case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 3,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "prompt_compiler_score": {
+              "metric_name": "prompt_compiler_score",
+              "score": 0.0,
+              "explanation": "failed checks: b5_action_preserved",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "continuity_seam_score": {
+              "metric_name": "continuity_seam_score",
+              "score": 1.0,
+              "explanation": "non-continuity case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "pipeline_genre_score": {
+              "metric_name": "pipeline_genre_score",
+              "score": 1.0,
+              "explanation": "non-pipeline/genre case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 4,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "prompt_compiler_score": {
+              "metric_name": "prompt_compiler_score",
+              "score": 0.0,
+              "explanation": "failed checks: b5_action_preserved",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "continuity_seam_score": {
+              "metric_name": "continuity_seam_score",
+              "score": 1.0,
+              "explanation": "non-continuity case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "pipeline_genre_score": {
+              "metric_name": "pipeline_genre_score",
+              "score": 1.0,
+              "explanation": "non-pipeline/genre case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 5,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "prompt_compiler_score": {
+              "metric_name": "prompt_compiler_score",
+              "score": 0.0,
+              "explanation": "failed checks: b5_action_preserved",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "continuity_seam_score": {
+              "metric_name": "continuity_seam_score",
+              "score": 1.0,
+              "explanation": "non-continuity case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "pipeline_genre_score": {
+              "metric_name": "pipeline_genre_score",
+              "score": 1.0,
+              "explanation": "non-pipeline/genre case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 6,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "prompt_compiler_score": {
+              "metric_name": "prompt_compiler_score",
+              "score": 0.0,
+              "explanation": "failed checks: b5_action_preserved",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "continuity_seam_score": {
+              "metric_name": "continuity_seam_score",
+              "score": 1.0,
+              "explanation": "non-continuity case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "pipeline_genre_score": {
+              "metric_name": "pipeline_genre_score",
+              "score": 1.0,
+              "explanation": "non-pipeline/genre case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 7,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "prompt_compiler_score": {
+              "metric_name": "prompt_compiler_score",
+              "score": 0.0,
+              "explanation": "failed checks: b5_action_preserved",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "continuity_seam_score": {
+              "metric_name": "continuity_seam_score",
+              "score": 1.0,
+              "explanation": "non-continuity case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "pipeline_genre_score": {
+              "metric_name": "pipeline_genre_score",
+              "score": 1.0,
+              "explanation": "non-pipeline/genre case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 8,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "prompt_compiler_score": {
+              "metric_name": "prompt_compiler_score",
+              "score": 1.0,
+              "explanation": "non-prompt case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "continuity_seam_score": {
+              "metric_name": "continuity_seam_score",
+              "score": 0.0,
+              "explanation": "no continuity check flags in payload: {}",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "pipeline_genre_score": {
+              "metric_name": "pipeline_genre_score",
+              "score": 1.0,
+              "explanation": "non-pipeline/genre case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 9,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "prompt_compiler_score": {
+              "metric_name": "prompt_compiler_score",
+              "score": 1.0,
+              "explanation": "non-prompt case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "continuity_seam_score": {
+              "metric_name": "continuity_seam_score",
+              "score": 0.0,
+              "explanation": "no continuity check flags in payload: {}",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "pipeline_genre_score": {
+              "metric_name": "pipeline_genre_score",
+              "score": 1.0,
+              "explanation": "non-pipeline/genre case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 10,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "prompt_compiler_score": {
+              "metric_name": "prompt_compiler_score",
+              "score": 1.0,
+              "explanation": "non-prompt case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "continuity_seam_score": {
+              "metric_name": "continuity_seam_score",
+              "score": 0.0,
+              "explanation": "no continuity check flags in payload: {}",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "pipeline_genre_score": {
+              "metric_name": "pipeline_genre_score",
+              "score": 1.0,
+              "explanation": "non-pipeline/genre case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 11,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "prompt_compiler_score": {
+              "metric_name": "prompt_compiler_score",
+              "score": 1.0,
+              "explanation": "non-prompt case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "continuity_seam_score": {
+              "metric_name": "continuity_seam_score",
+              "score": 0.0,
+              "explanation": "no continuity check flags in payload: {}",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "pipeline_genre_score": {
+              "metric_name": "pipeline_genre_score",
+              "score": 1.0,
+              "explanation": "non-pipeline/genre case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 12,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "prompt_compiler_score": {
+              "metric_name": "prompt_compiler_score",
+              "score": 1.0,
+              "explanation": "non-prompt case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "continuity_seam_score": {
+              "metric_name": "continuity_seam_score",
+              "score": 1.0,
+              "explanation": "non-continuity case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "pipeline_genre_score": {
+              "metric_name": "pipeline_genre_score",
+              "score": 0.0,
+              "explanation": "no pipeline/genre check flags in payload: {}",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 13,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "prompt_compiler_score": {
+              "metric_name": "prompt_compiler_score",
+              "score": 1.0,
+              "explanation": "non-prompt case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "continuity_seam_score": {
+              "metric_name": "continuity_seam_score",
+              "score": 1.0,
+              "explanation": "non-continuity case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "pipeline_genre_score": {
+              "metric_name": "pipeline_genre_score",
+              "score": 0.0,
+              "explanation": "no pipeline/genre check flags in payload: {}",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 14,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "prompt_compiler_score": {
+              "metric_name": "prompt_compiler_score",
+              "score": 1.0,
+              "explanation": "non-prompt case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "continuity_seam_score": {
+              "metric_name": "continuity_seam_score",
+              "score": 1.0,
+              "explanation": "non-continuity case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "pipeline_genre_score": {
+              "metric_name": "pipeline_genre_score",
+              "score": 0.0,
+              "explanation": "no pipeline/genre check flags in payload: {}",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_index": 15,
+      "response_candidate_results": [
+        {
+          "response_index": 0,
+          "metric_results": {
+            "prompt_compiler_score": {
+              "metric_name": "prompt_compiler_score",
+              "score": 1.0,
+              "explanation": "non-prompt case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "continuity_seam_score": {
+              "metric_name": "continuity_seam_score",
+              "score": 1.0,
+              "explanation": "non-continuity case: N/A",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            },
+            "pipeline_genre_score": {
+              "metric_name": "pipeline_genre_score",
+              "score": 0.0,
+              "explanation": "no pipeline/genre check flags in payload: {}",
+              "rubric_verdicts": null,
+              "raw_output": null,
+              "error_message": null
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "summary_metrics": [
+    {
+      "metric_name": "prompt_compiler_score",
+      "num_cases_total": 16,
+      "num_cases_valid": 16,
+      "num_cases_error": 0,
+      "mean_score": 0.5,
+      "stdev_score": 0.5163977794943223,
+      "pass_rate": null
+    },
+    {
+      "metric_name": "continuity_seam_score",
+      "num_cases_total": 16,
+      "num_cases_valid": 16,
+      "num_cases_error": 0,
+      "mean_score": 0.75,
+      "stdev_score": 0.4472135954999579,
+      "pass_rate": null
+    },
+    {
+      "metric_name": "pipeline_genre_score",
+      "num_cases_total": 16,
+      "num_cases_valid": 16,
+      "num_cases_error": 0,
+      "mean_score": 0.75,
+      "stdev_score": 0.4472135954999579,
+      "pass_rate": null
+    }
+  ],
+  "win_rates": null,
+  "evaluation_dataset": [
+    {
+      "bigquery_source": null,
+      "gcs_source": null,
+      "eval_cases": [
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "Compile VPR for google_veo (r2v)",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "{\"model\": \"google_veo\", \"error\": \"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\"}",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null,
+                    "audio_transcription": null,
+                    "media_processing": null,
+                    "speech_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "prompt_google_veo",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": null,
+          "user_scenario": null,
+          "interactions_data_source": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "Compile VPR for bytedance_seedance (r2v)",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "{\"model\": \"bytedance_seedance\", \"error\": \"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\"}",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null,
+                    "audio_transcription": null,
+                    "media_processing": null,
+                    "speech_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "prompt_bytedance_seedance",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": null,
+          "user_scenario": null,
+          "interactions_data_source": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "Compile VPR for runway (i2v)",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "{\"model\": \"runway\", \"error\": \"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\"}",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null,
+                    "audio_transcription": null,
+                    "media_processing": null,
+                    "speech_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "prompt_runway",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": null,
+          "user_scenario": null,
+          "interactions_data_source": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "Compile VPR for openai_sora (t2v)",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "{\"model\": \"openai_sora\", \"error\": \"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\"}",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null,
+                    "audio_transcription": null,
+                    "media_processing": null,
+                    "speech_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "prompt_openai_sora",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": null,
+          "user_scenario": null,
+          "interactions_data_source": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "Compile VPR for minimax_hailuo (t2v)",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "{\"model\": \"minimax_hailuo\", \"error\": \"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\"}",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null,
+                    "audio_transcription": null,
+                    "media_processing": null,
+                    "speech_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "prompt_minimax_hailuo",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": null,
+          "user_scenario": null,
+          "interactions_data_source": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "Compile VPR for kling (flf2v)",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "{\"model\": \"kling\", \"error\": \"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\"}",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null,
+                    "audio_transcription": null,
+                    "media_processing": null,
+                    "speech_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "prompt_kling",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": null,
+          "user_scenario": null,
+          "interactions_data_source": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "Compile VPR for luma (flf2v)",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "{\"model\": \"luma\", \"error\": \"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\"}",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null,
+                    "audio_transcription": null,
+                    "media_processing": null,
+                    "speech_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "prompt_luma",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": null,
+          "user_scenario": null,
+          "interactions_data_source": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "Compile VPR for alibaba_wan (t2v)",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "{\"model\": \"alibaba_wan\", \"error\": \"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\"}",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null,
+                    "audio_transcription": null,
+                    "media_processing": null,
+                    "speech_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "prompt_alibaba_wan",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": null,
+          "user_scenario": null,
+          "interactions_data_source": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "Verify prev_tail FLF2V derived-frame binding contract & clean tail-frame extractor",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "{\"check_binding_derived_from_field\": false, \"check_tail_extract_module_exists\": false}",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null,
+                    "audio_transcription": null,
+                    "media_processing": null,
+                    "speech_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "continuity_prev_tail_flf2v",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": null,
+          "user_scenario": null,
+          "interactions_data_source": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "Verify Production->Post handoff computes real exterior handles instead of hardcoded (0,0)",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "{\"check_take_total_frames_field\": false, \"check_handoff_not_hardcoded_zero\": false}",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null,
+                    "audio_transcription": null,
+                    "media_processing": null,
+                    "speech_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "continuity_handoff_handles",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": null,
+          "user_scenario": null,
+          "interactions_data_source": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "Verify J-cut handle sync, multi-clip transitions, deflicker, and visual/audio seam QC",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "{\"check_crossfade_join_b_handle_in\": false, \"check_assemble_sequence_exists\": false, \"check_deflicker_exists\": false, \"check_visual_seam_script_exists\": false, \"check_audio_seam_transient_check\": true}",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null,
+                    "audio_transcription": null,
+                    "media_processing": null,
+                    "speech_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "continuity_jcut_and_seam_qc",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": null,
+          "user_scenario": null,
+          "interactions_data_source": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "Verify state_lint cut column + wardrobe/position check and timeline_check jcut syntax",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "{\"check_state_lint_reads_cut_column\": false, \"check_state_lint_implements_wardrobe\": false, \"check_timeline_check_has_jcut\": false}",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null,
+                    "audio_transcription": null,
+                    "media_processing": null,
+                    "speech_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "continuity_state_lint_and_jcut",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": null,
+          "user_scenario": null,
+          "interactions_data_source": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "Verify credit_gate AP-AUD gate and t_start/t_end duration extraction",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "{\"check_credit_gate_ap_aud_no_crash\": false, \"check_model_facts_reads_t_start_end\": false}",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null,
+                    "audio_transcription": null,
+                    "media_processing": null,
+                    "speech_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "pipeline_credit_and_quanta",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": null,
+          "user_scenario": null,
+          "interactions_data_source": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "Verify Pre->Pro previs_v2v exclusion, Pro->Post StemAsset DX role, FFmpeg backend, and stage_bridge",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "{\"check_pre_to_pro_excludes_previs_v2v\": false, \"check_pro_to_post_maps_dx_role\": false, \"check_post_ffmpeg_backend_exists\": false, \"check_stage_bridge_no_phantom_qar5\": false}",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null,
+                    "audio_transcription": null,
+                    "media_processing": null,
+                    "speech_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "pipeline_bridges_and_ffmpeg_backend",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": null,
+          "user_scenario": null,
+          "interactions_data_source": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "Verify genre-crosswalk.yaml and genre_context propagation across Pre->Pro->Post",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "{\"check_genre_crosswalk_exists\": false, \"check_gmf_has_genre_context\": false, \"check_pro_to_post_propagates_genre\": false}",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null,
+                    "audio_transcription": null,
+                    "media_processing": null,
+                    "speech_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "genre_crossstage_propagation",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": null,
+          "user_scenario": null,
+          "interactions_data_source": null
+        },
+        {
+          "prompt": {
+            "parts": [
+              {
+                "media_resolution": null,
+                "code_execution_result": null,
+                "executable_code": null,
+                "file_data": null,
+                "function_call": null,
+                "function_response": null,
+                "inline_data": null,
+                "text": "Verify genre-aware color_qa, caption select_from_gpr, and R-MV route contract",
+                "thought": null,
+                "thought_signature": null,
+                "video_metadata": null,
+                "tool_call": null,
+                "tool_response": null,
+                "part_metadata": null,
+                "audio_transcription": null,
+                "media_processing": null,
+                "speech_metadata": null
+              }
+            ],
+            "role": "user"
+          },
+          "responses": [
+            {
+              "response": {
+                "parts": [
+                  {
+                    "media_resolution": null,
+                    "code_execution_result": null,
+                    "executable_code": null,
+                    "file_data": null,
+                    "function_call": null,
+                    "function_response": null,
+                    "inline_data": null,
+                    "text": "{\"check_color_qa_genre_profile\": false, \"check_caption_select_from_gpr\": false, \"check_genre_profile_has_r_mv\": true}",
+                    "thought": null,
+                    "thought_signature": null,
+                    "video_metadata": null,
+                    "tool_call": null,
+                    "tool_response": null,
+                    "part_metadata": null,
+                    "audio_transcription": null,
+                    "media_processing": null,
+                    "speech_metadata": null
+                  }
+                ],
+                "role": "model"
+              }
+            }
+          ],
+          "reference": null,
+          "system_instruction": null,
+          "conversation_history": null,
+          "rubric_groups": null,
+          "eval_case_id": "genre_downstream_enforcement",
+          "intermediate_events": null,
+          "agent_info": null,
+          "agent_data": null,
+          "user_scenario": null,
+          "interactions_data_source": null
+        }
+      ],
+      "eval_dataset_df": null,
+      "candidate_name": null
+    }
+  ],
+  "metadata": {
+    "candidate_names": [
+      "candidate_1"
+    ],
+    "dataset_name": null,
+    "dataset_id": null,
+    "creation_timestamp": "2026-12-09T13:25:20.796463Z",
+    "dataset": [
+      {
+        "prompt_display_text": "Compile VPR for google_veo (r2v)",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"Compile VPR for google_veo (r2v)\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "{\"model\": \"google_veo\", \"error\": \"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\"}",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"{\\\"model\\\": \\\"google_veo\\\", \\\"error\\\": \\\"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\\\"}\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": null
+      },
+      {
+        "prompt_display_text": "Compile VPR for bytedance_seedance (r2v)",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"Compile VPR for bytedance_seedance (r2v)\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "{\"model\": \"bytedance_seedance\", \"error\": \"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\"}",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"{\\\"model\\\": \\\"bytedance_seedance\\\", \\\"error\\\": \\\"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\\\"}\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": null
+      },
+      {
+        "prompt_display_text": "Compile VPR for runway (i2v)",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"Compile VPR for runway (i2v)\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "{\"model\": \"runway\", \"error\": \"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\"}",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"{\\\"model\\\": \\\"runway\\\", \\\"error\\\": \\\"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\\\"}\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": null
+      },
+      {
+        "prompt_display_text": "Compile VPR for openai_sora (t2v)",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"Compile VPR for openai_sora (t2v)\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "{\"model\": \"openai_sora\", \"error\": \"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\"}",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"{\\\"model\\\": \\\"openai_sora\\\", \\\"error\\\": \\\"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\\\"}\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": null
+      },
+      {
+        "prompt_display_text": "Compile VPR for minimax_hailuo (t2v)",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"Compile VPR for minimax_hailuo (t2v)\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "{\"model\": \"minimax_hailuo\", \"error\": \"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\"}",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"{\\\"model\\\": \\\"minimax_hailuo\\\", \\\"error\\\": \\\"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\\\"}\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": null
+      },
+      {
+        "prompt_display_text": "Compile VPR for kling (flf2v)",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"Compile VPR for kling (flf2v)\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "{\"model\": \"kling\", \"error\": \"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\"}",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"{\\\"model\\\": \\\"kling\\\", \\\"error\\\": \\\"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\\\"}\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": null
+      },
+      {
+        "prompt_display_text": "Compile VPR for luma (flf2v)",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"Compile VPR for luma (flf2v)\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "{\"model\": \"luma\", \"error\": \"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\"}",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"{\\\"model\\\": \\\"luma\\\", \\\"error\\\": \\\"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\\\"}\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": null
+      },
+      {
+        "prompt_display_text": "Compile VPR for alibaba_wan (t2v)",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"Compile VPR for alibaba_wan (t2v)\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "{\"model\": \"alibaba_wan\", \"error\": \"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\"}",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"{\\\"model\\\": \\\"alibaba_wan\\\", \\\"error\\\": \\\"TypeError: compile_for_model() got an unexpected keyword argument 'profile'\\\"}\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": null
+      },
+      {
+        "prompt_display_text": "Verify prev_tail FLF2V derived-frame binding contract & clean tail-frame extractor",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"Verify prev_tail FLF2V derived-frame binding contract & clean tail-frame extractor\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "{\"check_binding_derived_from_field\": false, \"check_tail_extract_module_exists\": false}",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"{\\\"check_binding_derived_from_field\\\": false, \\\"check_tail_extract_module_exists\\\": false}\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": null
+      },
+      {
+        "prompt_display_text": "Verify Production->Post handoff computes real exterior handles instead of hardcoded (0,0)",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"Verify Production->Post handoff computes real exterior handles instead of hardcoded (0,0)\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "{\"check_take_total_frames_field\": false, \"check_handoff_not_hardcoded_zero\": false}",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"{\\\"check_take_total_frames_field\\\": false, \\\"check_handoff_not_hardcoded_zero\\\": false}\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": null
+      },
+      {
+        "prompt_display_text": "Verify J-cut handle sync, multi-clip transitions, deflicker, and visual/audio seam QC",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"Verify J-cut handle sync, multi-clip transitions, deflicker, and visual/audio seam QC\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "{\"check_crossfade_join_b_handle_in\": false, \"check_assemble_sequence_exists\": false, \"check_deflicker_exists\": false, \"check_visual_seam_script_exists\": false, \"check_audio_seam_transient_check\": true}",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"{\\\"check_crossfade_join_b_handle_in\\\": false, \\\"check_assemble_sequence_exists\\\": false, \\\"check_deflicker_exists\\\": false, \\\"check_visual_seam_script_exists\\\": false, \\\"check_audio_seam_transient_check\\\": true}\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": null
+      },
+      {
+        "prompt_display_text": "Verify state_lint cut column + wardrobe/position check and timeline_check jcut syntax",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"Verify state_lint cut column + wardrobe/position check and timeline_check jcut syntax\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "{\"check_state_lint_reads_cut_column\": false, \"check_state_lint_implements_wardrobe\": false, \"check_timeline_check_has_jcut\": false}",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"{\\\"check_state_lint_reads_cut_column\\\": false, \\\"check_state_lint_implements_wardrobe\\\": false, \\\"check_timeline_check_has_jcut\\\": false}\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": null
+      },
+      {
+        "prompt_display_text": "Verify credit_gate AP-AUD gate and t_start/t_end duration extraction",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"Verify credit_gate AP-AUD gate and t_start/t_end duration extraction\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "{\"check_credit_gate_ap_aud_no_crash\": false, \"check_model_facts_reads_t_start_end\": false}",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"{\\\"check_credit_gate_ap_aud_no_crash\\\": false, \\\"check_model_facts_reads_t_start_end\\\": false}\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": null
+      },
+      {
+        "prompt_display_text": "Verify Pre->Pro previs_v2v exclusion, Pro->Post StemAsset DX role, FFmpeg backend, and stage_bridge",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"Verify Pre->Pro previs_v2v exclusion, Pro->Post StemAsset DX role, FFmpeg backend, and stage_bridge\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "{\"check_pre_to_pro_excludes_previs_v2v\": false, \"check_pro_to_post_maps_dx_role\": false, \"check_post_ffmpeg_backend_exists\": false, \"check_stage_bridge_no_phantom_qar5\": false}",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"{\\\"check_pre_to_pro_excludes_previs_v2v\\\": false, \\\"check_pro_to_post_maps_dx_role\\\": false, \\\"check_post_ffmpeg_backend_exists\\\": false, \\\"check_stage_bridge_no_phantom_qar5\\\": false}\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": null
+      },
+      {
+        "prompt_display_text": "Verify genre-crosswalk.yaml and genre_context propagation across Pre->Pro->Post",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"Verify genre-crosswalk.yaml and genre_context propagation across Pre->Pro->Post\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "{\"check_genre_crosswalk_exists\": false, \"check_gmf_has_genre_context\": false, \"check_pro_to_post_propagates_genre\": false}",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"{\\\"check_genre_crosswalk_exists\\\": false, \\\"check_gmf_has_genre_context\\\": false, \\\"check_pro_to_post_propagates_genre\\\": false}\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": null
+      },
+      {
+        "prompt_display_text": "Verify genre-aware color_qa, caption select_from_gpr, and R-MV route contract",
+        "prompt_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"Verify genre-aware color_qa, caption select_from_gpr, and R-MV route contract\"\n    }\n  ],\n  \"role\": \"user\"\n}",
+        "reference": "",
+        "reference_raw_json": "",
+        "response_display_text": "{\"check_color_qa_genre_profile\": false, \"check_caption_select_from_gpr\": false, \"check_genre_profile_has_r_mv\": true}",
+        "response_raw_json": "{\n  \"parts\": [\n    {\n      \"text\": \"{\\\"check_color_qa_genre_profile\\\": false, \\\"check_caption_select_from_gpr\\\": false, \\\"check_genre_profile_has_r_mv\\\": true}\"\n    }\n  ],\n  \"role\": \"model\"\n}",
+        "intermediate_events": null,
+        "agent_data": null
+      }
+    ]
+  },
+  "agent_info": null
+}

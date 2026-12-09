@@ -1,0 +1,30 @@
+{
+  "eval_cases": [
+    {
+      "eval_case_id": "sample_rendered_montage_seam_check",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Continuous action two-shot sequence: verify cut seam continuity, stable exposure, and absence of head/tail AI wobble."
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "file_data": {
+                  "mime_type": "video/mp4",
+                  "file_uri": "gs://replace-with-your-bucket/renders/review_montage.mp4"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

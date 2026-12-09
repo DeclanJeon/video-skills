@@ -1,0 +1,372 @@
+{
+  "eval_cases": [
+    {
+      "eval_case_id": "prompt_google_veo",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Compile VPR for google_veo (r2v)"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"model\": \"google_veo\", \"mode\": \"r2v\", \"compiled_prompt\": \"Medium close-up, slow pan left across the workshop.\\n\\nA watchmaker ([Image 1]) in a leather apron.\\n\\nShot 1 (0-5s): The watchmaker ([Image 1]) inspects a brass gear.\\nShot 2 (5-10s): He sets the gear down cleanly.\\n\\nRainy 1980s clockmaker studio, 16:9, 10s.\\n\\nWarm nostalgic editorial intent.\\n\\n[Image 1] watchmaker: use only for identity, face; do not copy background.\\n\\nAmbient: Ticking clockwork, soft rain outside. | Watchmaker says: \\\"Time waits for no one.\\\"\\n\\nMaintain brass watchmaker loupe continuity.\\n\\nQuality & style: natural real-time motion speed; stable exposure and flicker-free frames; single distinct prop held cleanly with the other hand clearly empty; pure diegetic ambient sound only.\\n\", \"provider_params\": {\"generation_mode\": \"r2v\", \"duration_s\": 10.0, \"aspect\": \"16:9\", \"aspect_ratio\": \"16:9\", \"generate_audio\": true}, \"compatibility\": {\"ok\": true, \"blockers\": [], \"warnings\": [\"duration_s 10.0s > advisory_max_duration_s 8s\"]}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_id": "prompt_bytedance_seedance",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Compile VPR for bytedance_seedance (r2v)"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"model\": \"bytedance_seedance\", \"mode\": \"r2v\", \"compiled_prompt\": \"@image1 (watchmaker): use only for identity, face; do not copy background.\\n\\nA watchmaker (@image1) in a leather apron.\\n\\nShot 1 (0-5s): The watchmaker (@image1) inspects a brass gear.\\nShot 2 (5-10s): He sets the gear down cleanly.\\n\\nRainy 1980s clockmaker studio, 16:9, 10s.\\n\\nMedium close-up, slow pan left across the workshop.\\n\\nWarm nostalgic editorial intent.\\n\\nTicking clockwork, soft rain outside. Watchmaker says: \\\"Time waits for no one.\\\"\\n\\nMaintain brass watchmaker loupe continuity.\\n\\nno slow motion, no flicker, no duplicated props, no background score\\n\", \"provider_params\": {\"generation_mode\": \"r2v\", \"duration_s\": 10.0, \"aspect\": \"16:9\", \"aspect_ratio\": \"16:9\"}, \"compatibility\": {\"ok\": true, \"blockers\": [], \"warnings\": []}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_id": "prompt_runway",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Compile VPR for runway (i2v)"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"model\": \"runway\", \"mode\": \"i2v\", \"compiled_prompt\": \"Medium close-up, slow pan left across the workshop.\\n\\nShot 1 (0-5s): The watchmaker inspects a brass gear.\\n\\nWarm nostalgic editorial intent.\\n\\nReference Image 1 (watchmaker): use only for identity, face; do not copy background.\\n\\nMaintain brass watchmaker loupe continuity.\\n\\nQuality & style: natural real-time motion speed; stable exposure and flicker-free frames; single distinct prop held cleanly with the other hand clearly empty; pure diegetic ambient sound only.\\n\", \"provider_params\": {\"generation_mode\": \"i2v\", \"duration_s\": 5.0, \"aspect\": \"16:9\", \"aspect_ratio\": \"16:9\", \"start_frame\": \"CHR-01@v1#start\"}, \"compatibility\": {\"ok\": true, \"blockers\": [], \"warnings\": []}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_id": "prompt_openai_sora",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Compile VPR for openai_sora (t2v)"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"model\": \"openai_sora\", \"mode\": \"t2v\", \"compiled_prompt\": \"A watchmaker in a leather apron.\\n\\nShot 1 (0-5s): The watchmaker inspects a brass gear.\\nShot 2 (5-10s): He sets the gear down cleanly.\\n\\nRainy 1980s clockmaker studio.\\n\\nMedium close-up, slow pan left across the workshop.\\n\\nWarm nostalgic editorial intent.\\n\\nAsset Ref 1 (watchmaker): use only for identity, face; do not copy background.\\n\\nTicking clockwork, soft rain outside. Watchmaker says: \\\"Time waits for no one.\\\"\\n\\nMaintain brass watchmaker loupe continuity.\\n\\nQuality & style: natural real-time motion speed; stable exposure and flicker-free frames; single distinct prop held cleanly with the other hand clearly empty; pure diegetic ambient sound only.\\n\", \"provider_params\": {\"generation_mode\": \"t2v\", \"duration_s\": 10.0, \"aspect\": \"16:9\", \"aspect_ratio\": \"16:9\", \"seconds\": 10, \"size\": \"1280x720\", \"detected_aspect_or_res\": \"16:9\", \"detected_duration\": \"10s\"}, \"compatibility\": {\"ok\": true, \"blockers\": [], \"warnings\": [\"duration_s 10.0s not in advisory_duration_quanta [4, 8, 12, 16, 20]\"]}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_id": "prompt_minimax_hailuo",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Compile VPR for minimax_hailuo (t2v)"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"model\": \"minimax_hailuo\", \"mode\": \"t2v\", \"compiled_prompt\": \"A watchmaker in a leather apron.\\n\\n[Pan left] Shot 1 (0-5s): The watchmaker inspects a brass gear.\\n\\nMedium close-up, slow pan left across the workshop.\\n\\nRainy 1980s clockmaker studio, 16:9, 10s.\\n\\n[Ref 1] watchmaker: use only for identity, face; do not copy background.\\n\\nTicking clockwork, soft rain outside. Watchmaker says: \\\"Time waits for no one.\\\"\\n\\nMaintain brass watchmaker loupe continuity.\\n\\nQuality & style: natural real-time motion speed; stable exposure and flicker-free frames; single distinct prop held cleanly with the other hand clearly empty; pure diegetic ambient sound only.\\n\", \"provider_params\": {\"generation_mode\": \"t2v\", \"duration_s\": 10.0, \"aspect\": \"16:9\", \"aspect_ratio\": \"16:9\"}, \"compatibility\": {\"ok\": true, \"blockers\": [], \"warnings\": [\"multishot timeline (2 shots) discouraged on single-shot model\"]}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_id": "prompt_kling",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Compile VPR for kling (flf2v)"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"model\": \"kling\", \"mode\": \"flf2v\", \"compiled_prompt\": \"Rainy 1980s clockmaker studio, 16:9, 10s.\\n\\nA watchmaker (<<<image_1>>>) in a leather apron.\\n\\nShot 1 (0-5s): The watchmaker (<<<image_1>>>) inspects a brass gear.\\nShot 2 (5-10s): He sets the gear down cleanly.\\n\\nWarm nostalgic editorial intent.\\n\\nMedium close-up, slow pan left across the workshop.\\n\\n<<<image_1>>> watchmaker: use only for identity, face; do not copy background.\\n\\nTicking clockwork, soft rain outside. Watchmaker says: \\\"Time waits for no one.\\\"\\n\\nMaintain brass watchmaker loupe continuity.\\n\", \"provider_params\": {\"generation_mode\": \"flf2v\", \"duration_s\": 10.0, \"aspect\": \"16:9\", \"aspect_ratio\": \"16:9\", \"start_frame\": \"CHR-01@v1#start\", \"end_frame\": \"CHR-01@v1#end\", \"cfg_scale\": 0.5, \"mode\": \"pro\", \"camera_control\": {\"type\": \"custom\", \"cue\": \"Medium close-up, slow pan left across the workshop.\"}, \"image_tail\": \"CHR-01@v1#end\"}, \"compatibility\": {\"ok\": false, \"blockers\": [\"mode 'flf2v' not in supported_modes ['t2v', 'i2v', 'r2v']\"], \"warnings\": []}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_id": "prompt_luma",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Compile VPR for luma (flf2v)"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"model\": \"luma\", \"mode\": \"flf2v\", \"compiled_prompt\": \"Medium close-up, slow pan left across the workshop.\\n\\nA watchmaker in a leather apron.\\n\\nShot 1 (0-5s): The watchmaker inspects a brass gear.\\n\\nRainy 1980s clockmaker studio, 16:9, 10s.\\n\\nWarm nostalgic editorial intent.\\n\\nKeyframe 1 (watchmaker): use only for identity, face; do not copy background.\\n\\nMaintain brass watchmaker loupe continuity.\\n\\nQuality & style: natural real-time motion speed; stable exposure and flicker-free frames; single distinct prop held cleanly with the other hand clearly empty; pure diegetic ambient sound only.\\n\", \"provider_params\": {\"generation_mode\": \"flf2v\", \"duration_s\": 10.0, \"aspect\": \"16:9\", \"aspect_ratio\": \"16:9\", \"start_frame\": \"CHR-01@v1#start\", \"end_frame\": \"CHR-01@v1#end\", \"keyframes\": {\"frame0\": {\"type\": \"image\", \"url\": \"CHR-01@v1#start\"}, \"frame1\": {\"type\": \"image\", \"url\": \"CHR-01@v1#end\"}}}, \"compatibility\": {\"ok\": false, \"blockers\": [\"mode 'flf2v' not in supported_modes ['t2v', 'i2v']\"], \"warnings\": [\"multishot timeline (2 shots) discouraged on single-shot model\", \"duration_s 10.0s > advisory_max_duration_s 9s\"]}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_id": "prompt_alibaba_wan",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Compile VPR for alibaba_wan (t2v)"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"model\": \"alibaba_wan\", \"mode\": \"t2v\", \"compiled_prompt\": \"A watchmaker in a leather apron.\\n\\nShot 1 (0-5s): The watchmaker inspects a brass gear.\\nShot 2 (5-10s): He sets the gear down cleanly.\\n\\nRainy 1980s clockmaker studio, 16:9, 10s.\\n\\nMedium close-up, slow pan left across the workshop.\\n\\nWarm nostalgic editorial intent.\\n\\nImage 1 (watchmaker): use only for identity, face; do not copy background.\\n\\nTicking clockwork, soft rain outside. Watchmaker says: \\\"Time waits for no one.\\\"\\n\\nMaintain brass watchmaker loupe continuity.\\n\", \"provider_params\": {\"generation_mode\": \"t2v\", \"duration_s\": 10.0, \"aspect\": \"16:9\", \"aspect_ratio\": \"16:9\", \"cfg_scale\": 5.0, \"num_inference_steps\": 30, \"prompt_extend\": true, \"flow_shift\": 5.0}, \"compatibility\": {\"ok\": true, \"blockers\": [], \"warnings\": []}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_id": "continuity_prev_tail_flf2v",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Verify prev_tail FLF2V derived-frame binding contract & clean tail-frame extractor"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"check_binding_derived_from_field\": true, \"check_tail_extract_module_exists\": true}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_id": "continuity_handoff_handles",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Verify Production->Post handoff computes real exterior handles instead of hardcoded (0,0)"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"check_take_total_frames_field\": true, \"check_handoff_not_hardcoded_zero\": true}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_id": "continuity_jcut_and_seam_qc",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Verify J-cut handle sync, multi-clip transitions, deflicker, and visual/audio seam QC"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"check_crossfade_join_b_handle_in\": true, \"check_assemble_sequence_exists\": true, \"check_deflicker_exists\": true, \"check_visual_seam_script_exists\": true, \"check_audio_seam_transient_check\": true}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_id": "continuity_state_lint_and_jcut",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Verify state_lint cut column + wardrobe/position check and timeline_check jcut syntax"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"check_state_lint_reads_cut_column\": true, \"check_state_lint_implements_wardrobe\": true, \"check_timeline_check_has_jcut\": true}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_id": "pipeline_credit_and_quanta",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Verify credit_gate AP-AUD gate and t_start/t_end duration extraction"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"check_credit_gate_ap_aud_no_crash\": true, \"check_model_facts_reads_t_start_end\": true}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_id": "pipeline_bridges_and_ffmpeg_backend",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Verify Pre->Pro previs_v2v exclusion, Pro->Post StemAsset DX role, FFmpeg backend, and stage_bridge"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"check_pre_to_pro_excludes_previs_v2v\": true, \"check_pro_to_post_maps_dx_role\": true, \"check_post_ffmpeg_backend_exists\": true, \"check_stage_bridge_no_phantom_qar5\": true}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_id": "genre_crossstage_propagation",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Verify genre-crosswalk.yaml and genre_context propagation across Pre->Pro->Post"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"check_genre_crosswalk_exists\": true, \"check_gmf_has_genre_context\": true, \"check_pro_to_post_propagates_genre\": true}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_case_id": "genre_downstream_enforcement",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Verify genre-aware color_qa, caption select_from_gpr, and R-MV route contract"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "{\"check_color_qa_genre_profile\": true, \"check_caption_select_from_gpr\": true, \"check_genre_profile_has_r_mv\": true}"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

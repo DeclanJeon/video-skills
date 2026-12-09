@@ -1,0 +1,24 @@
+# LLM-Judge Eval Config for semantic QA of DES-47 prompts, genre fidelity, and continuity
+# Usage:
+#   agents-cli eval grade --traces qa/evals/traces/final_traces.json --config qa/evals/llm_judge_eval.yaml --output qa/evals/results/llm_judge
+
+metrics_to_run:
+  - semantic_model_and_genre_fidelity
+
+thresholds:
+  semantic_model_and_genre_fidelity: 0.85
+
+custom_metrics:
+  - name: semantic_model_and_genre_fidelity
+    prompt_template: |
+      Evaluate the agent's compiled video generation prompt or pipeline check output against these pass/fail claims:
+      1. Action beats and subject intent from the user prompt are preserved (no silent B5 action loss).
+      2. Model-specific syntax matches the requested model/mode (e.g., Runway I2V omits static subject re-description; Seedance uses @imageN; Hailuo uses directional [Pan left]/[Push in]; Veo 3 separates dialogue/SFX without negative "without" phrasing; Sora preserves era/timestamps).
+      3. Continuity or genre rules named in the request are honored without contradiction.
+
+      Request: {prompt}
+      Output: {response}
+
+      Return JSON only: {"score": <fraction of claims met 0.0-1.0>, "explanation": "<failed claims if any>"}
+    judge_model: gemini-3.8-flash
+    judge_model_sampling_count: 3

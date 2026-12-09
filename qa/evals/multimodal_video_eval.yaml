@@ -1,0 +1,24 @@
+# Multimodal Video Seam Eval Config for rendered review montages / master MP4s
+# Usage:
+#   agents-cli eval grade --traces qa/evals/multimodal_video_sample.json --config qa/evals/multimodal_video_eval.yaml --output qa/evals/results/video
+
+metrics_to_run:
+  - video_cut_continuity_and_seam_quality
+
+thresholds:
+  video_cut_continuity_and_seam_quality: 0.80
+
+custom_metrics:
+  - name: video_cut_continuity_and_seam_quality
+    prompt_template: |
+      Inspect the rendered video sequence and grade each continuity claim (pass/fail):
+      1. Cut boundaries show no jarring unintentional jump cuts (abrupt pose, 180-degree axis flip, or mismatched eyeline).
+      2. Exposure, white balance, and color grade remain consistent across adjacent cuts (no sudden brightness/color pop or flicker).
+      3. No visible AI generation wobble, morphing artifacts, or frozen/black dead frames appear at clip heads/tails.
+
+      Target specification: {prompt}
+      Rendered video: {response}
+
+      Return JSON only: {"score": <fraction of claims met 0.0-1.0>, "explanation": "<specific seam timestamps and defects if any>"}
+    judge_model: gemini-3.8-flash
+    judge_model_sampling_count: 3

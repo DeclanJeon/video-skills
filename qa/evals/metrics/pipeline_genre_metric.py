@@ -6,13 +6,22 @@ from typing import Any
 
 
 def _extract_payload(instance: dict[str, Any]) -> dict[str, Any]:
-    responses = instance.get("responses") or []
-    if not responses:
+    text = ""
+    resp = instance.get("response")
+    if isinstance(resp, str):
+        text = resp
+    elif isinstance(resp, dict):
+        parts = resp.get("parts") or ((resp.get("response") or {}).get("parts") if isinstance(resp.get("response"), dict) else None) or []
+        if parts:
+            text = parts[0].get("text") or ""
+    if not text:
+        responses = instance.get("responses") or []
+        if responses:
+            parts = ((responses[0].get("response") or {}).get("parts") or [])
+            if parts:
+                text = parts[0].get("text") or ""
+    if not text:
         return {}
-    parts = ((responses[0].get("response") or {}).get("parts") or [])
-    if not parts:
-        return {}
-    text = parts[0].get("text") or ""
     try:
         data = json.loads(text)
         return data if isinstance(data, dict) else {}

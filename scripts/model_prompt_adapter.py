@@ -54,6 +54,14 @@ def _discover_packets(project: Path, manifest: Path | None = None) -> list[dict[
     return packets
 
 
+def _project_genre_context(project: Path) -> dict[str, Any] | None:
+    gpr = _read_json(project / "00_brief" / "GPR.json")
+    if not gpr:
+        return None
+    from genre_crosswalk import resolve_genre_context
+    return resolve_genre_context(gpr)
+
+
 def compile_project_for_model(
     project: Path,
     model_id: str,
@@ -63,6 +71,7 @@ def compile_project_for_model(
     strict: bool = False,
 ) -> tuple[int, dict[str, Any]]:
     project = project.resolve()
+    genre_ctx = _project_genre_context(project)
     check = doc_sync.build_check_report(model_id, project=project)
     if strict and check["fetch_required"]:
         return 3, {"ok": False, "error": "doc_sync_required", **check}
@@ -88,6 +97,7 @@ def compile_project_for_model(
             refplan=refplan,
             model_facts=facts,
             target_model=model_id,
+            genre_context=genre_ctx,
         )
         if not res["compatibility"]["ok"]:
             all_ok = False
@@ -175,6 +185,10 @@ def _score_model_for_packets(
 
 def compare_models(project: Path, models: list[str] | None = None, genre_affinity: list[str] | None = None) -> dict[str, Any]:
     project = project.resolve()
+    if genre_affinity is None:
+        gctx = _project_genre_context(project)
+        if gctx and isinstance(gctx.get("model_affinity"), list):
+            genre_affinity = [str(m) for m in gctx["model_affinity"]]
     reg = doc_sync.load_registry()
     packets = _discover_packets(project)
     candidates = models or [(p.get("models") or [p["id"]])[0] for p in (reg.get("providers") or [])]
@@ -204,6 +218,10 @@ def compare_models(project: Path, models: list[str] | None = None, genre_affinit
 def route_project_models(project: Path, models: list[str] | None = None, genre_affinity: list[str] | None = None) -> dict[str, Any]:
     """Recommend best-fit (target_model, generation_mode) per GEN packet."""
     project = project.resolve()
+    if genre_affinity is None:
+        gctx = _project_genre_context(project)
+        if gctx and isinstance(gctx.get("model_affinity"), list):
+            genre_affinity = [str(m) for m in gctx["model_affinity"]]
     reg = doc_sync.load_registry()
     packets = _discover_packets(project)
     candidates = models or [(p.get("models") or [p["id"]])[0] for p in (reg.get("providers") or [])]

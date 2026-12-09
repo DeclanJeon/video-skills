@@ -31,6 +31,8 @@ _KIT_BY_FORMAT = {
     "explainer": {"thumbnail_card": "thumbnail-cards/thumb.kr_ai_money_explainer.yaml", "motion_preset": "scripts/motion_kit/presets/ai_tech_explainer.yaml"},
     "short_doc": {"thumbnail_card": "thumbnail-cards/thumb.investigative_docu.yaml", "motion_preset": "scripts/motion_kit/presets/investigative_docu.yaml"},
     "emotional_essay": {"thumbnail_card": "thumbnail-cards/thumb.emotional_essay.yaml", "motion_preset": "scripts/motion_kit/presets/cultural_essay.yaml"},
+    "cf": {"thumbnail_card": "thumbnail-cards/thumb.cf_product_hero.yaml", "motion_preset": "scripts/motion_kit/presets/shorts_viral.yaml"},
+    "music_video": {"thumbnail_card": "thumbnail-cards/thumb.music_video_icon.yaml", "motion_preset": "scripts/motion_kit/presets/shorts_viral.yaml"},
 }
 
 
@@ -38,6 +40,18 @@ _KIT_BY_SUBGENRE = {
     "counterfactual_life_sim": {"thumbnail_card": "thumbnail-cards/thumb.counterfactual_life_sim.yaml", "motion_preset": "scripts/motion_kit/presets/cultural_essay.yaml"},
     "science_why_mystery": {"thumbnail_card": "thumbnail-cards/thumb.science_why_mystery.yaml", "motion_preset": "scripts/motion_kit/presets/investigative_docu.yaml"},
     "animal_rescue_reunion": {"thumbnail_card": "thumbnail-cards/thumb.animal_rescue_reunion.yaml", "motion_preset": "scripts/motion_kit/presets/cultural_essay.yaml"},
+    "finance_biz": {"motion_preset": "scripts/motion_kit/presets/finance_biz.yaml"},
+    "news_explainer": {"motion_preset": "scripts/motion_kit/presets/news_explainer.yaml"},
+    "science_history": {"thumbnail_card": "thumbnail-cards/thumb.science_why_mystery.yaml", "motion_preset": "scripts/motion_kit/presets/science_history.yaml"},
+}
+
+
+_KIT_BY_GENRE = {
+    "horror": {"thumbnail_card": "thumbnail-cards/thumb.horror_dread.yaml"},
+    "comedy": {"thumbnail_card": "thumbnail-cards/thumb.comedy_punchline.yaml"},
+    "romance": {"thumbnail_card": "thumbnail-cards/thumb.drama_conflict.yaml"},
+    "melodrama": {"thumbnail_card": "thumbnail-cards/thumb.drama_conflict.yaml"},
+    "action": {"thumbnail_card": "thumbnail-cards/thumb.anime_action.yaml"},
 }
 
 
@@ -48,6 +62,9 @@ def _recommended_kits(gpr: dict) -> dict | None:
     fmt = (gpr.get("axes", {}).get("format", {}).get("values") or [None])[0]
     if fmt in _KIT_BY_FORMAT:
         return dict(_KIT_BY_FORMAT[fmt])
+    genre = (gpr.get("axes", {}).get("genre", {}).get("values") or [None])[0]
+    if genre in _KIT_BY_GENRE:
+        return dict(_KIT_BY_GENRE[genre])
     if gpr.get("route") == "R-CODE-MOTION":
         return dict(_KIT_BY_FORMAT["explainer"])
     return None

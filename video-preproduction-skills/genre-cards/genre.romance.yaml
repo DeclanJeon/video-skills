@@ -74,6 +74,27 @@ directives:
   key: edit.cut_rhythm
   strength: should
   rule: 시선 교환 컷은 반응 컷을 한 박자 더 길게 유지한다.
-  confidence: I
-  evidence: *id001
+  confidence: O
+  evidence:
+  - REF-CORPUS-ROFAN-01..11 / REF-CORPUS-OFFICE-01..12 실측 코퍼스
+  cliche_risk: high
+- id: GDC-genre.romance.D08
+  dept: video-prompt-engineer
+  phase: P6
+  key: prompt.style_lock
+  strength: must
+  rule: 투샷·OTS 프롬프트에 두 인물의 시선 축(eyeline)과 피부 톤을 해치지 않는 따뜻한 키라이트를 명시한다.
+  confidence: O
+  evidence:
+  - REF-CORPUS-ROFAN-01..11 / REF-CORPUS-OFFICE-01..12 실측 코퍼스
+  cliche_risk: low
+- id: GDC-genre.romance.D09
+  dept: cinematographer
+  phase: P3
+  key: camera.coverage
+  strength: never
+  rule: 시선 교환 중 180도 축을 예고 없이 뒤집어 두 인물이 같은 방향을 보게 만들지 않는다.
+  confidence: O
+  evidence:
+  - REF-CORPUS-ROFAN-01..11 실측 코퍼스
   cliche_risk: high

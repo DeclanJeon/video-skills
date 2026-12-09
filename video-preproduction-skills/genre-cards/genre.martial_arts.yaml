@@ -47,3 +47,13 @@ directives:
   confidence: I
   evidence: *id001
   cliche_risk: medium
+- id: GDC-genre.martial_arts.D05
+  dept: video-prompt-engineer
+  phase: P6
+  key: prompt.style_lock
+  strength: should
+  rule: 동작 시작 자세→타격 궤적→피격/회피 착지를 한 샷 1동작 원칙으로 서술하고 컷 사이 화면 방향을 유지한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: high

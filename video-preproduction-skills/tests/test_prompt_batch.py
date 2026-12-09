@@ -116,3 +116,43 @@ def test_batch_supports_split_from_partition_and_blocks_mid_dialogue_split_PBG06
     packets_dup = deepcopy(packets_ok)
     packets_dup[1]['shots'][0]['segments'] = [{'t': [0, 6], 'dialogue': ['D001', 'D002']}]
     assert 'PBG06' in {f['code'] for f in check_batch(board, packets_dup, '12')}
+
+
+def _lcut_board_and_packet():
+    board = [
+        {'cut': 'S01-C01', 't_start': '0', 't_end': '2', 'dialogue': 'D001', 'segments': 'lcut:D001>S01-C02'},
+        {'cut': 'S01-C02', 't_start': '2', 't_end': '4', 'dialogue': 'D001', 'segments': ''},
+        {'cut': 'S01-C03', 't_start': '4', 't_end': '6', 'dialogue': 'D002', 'segments': ''},
+    ]
+    packet = {
+        'gen': 'GEN-01', 'global_offset_s': 0, 'duration_s': 6,
+        'screenplay': 'SCR@v1', 'fixed_block_baseline': 'GEN-01@v1',
+        'shots': [
+            {'cut': 'S01-C01', 't': [0, 2], 'segments': [{'t': [0, 2], 'dialogue': ['D001']}]},
+            {'cut': 'S01-C02', 't': [2, 4], 'continues': ['D001'], 'segments': [{'t': [2, 4]}]},
+            {'cut': 'S01-C03', 't': [4, 6], 'segments': [{'t': [4, 6], 'dialogue': ['D002']}]},
+        ],
+    }
+    return board, [packet]
+
+
+def test_batch_accepts_lcut_continuation_across_consecutive_shots():
+    board, packets = _lcut_board_and_packet()
+    assert check_batch(board, packets, '6') == []
+
+
+def test_batch_rejects_continuation_without_preceding_line_PBG03():
+    board, packets = _lcut_board_and_packet()
+    bad = deepcopy(packets)
+    bad[0]['shots'][2]['continues'] = ['D001']  # no lcut C02>C03 on the board
+    assert any('continues without' in f['message'] for f in check_batch(board, bad, '6'))
+    orphan = deepcopy(packets)
+    orphan[0]['shots'][0]['segments'][0]['dialogue'] = []
+    orphan[0]['shots'][0]['continues'] = ['D001']  # first shot cannot continue anything
+    assert any(f['message'].startswith('S01-C01/D001: continues without') for f in check_batch(board, orphan, '6'))
+
+
+def test_batch_rejects_continuation_without_board_lcut_PBG03():
+    board, packets = _lcut_board_and_packet()
+    board[0]['segments'] = ''
+    assert any(f['message'].startswith('S01-C02/D001: continues without') for f in check_batch(board, packets, '6'))

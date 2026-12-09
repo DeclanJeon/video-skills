@@ -1,0 +1,32 @@
+card_id: GDC-format.brand_film
+facet:
+  axis: format
+  value: brand_film
+version: 1
+status: seed
+summary: 브랜드 필름 — 무드 아크와 내러티브 톤 일관성
+emphasis:
+- cinematographer
+- lighting-director
+- video-prompt-engineer
+directives:
+- id: GDC-format.brand_film.D01
+  dept: lighting-director
+  phase: P3
+  key: color.temp
+  strength: should
+  rule: 브랜드 팔레트 2색 이내로 전 씬의 키라이트·환경광 색온도를 통일한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-format.brand_film.D02
+  dept: video-prompt-engineer
+  phase: P6
+  key: prompt.style_lock
+  strength: should
+  rule: 과도한 과장 수식어 대신 질감·빛·렌즈 초점거리 중심의 절제된 시네마틱 문체를 사용한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

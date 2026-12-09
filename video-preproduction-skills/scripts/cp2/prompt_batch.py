@@ -4,7 +4,7 @@ from decimal import Decimal
 import re
 
 from cp2.ledger import Ledger
-from timeline_check import DIALOGUE, seconds
+from timeline_check import DIALOGUE, LCUT, seconds
 
 NON_PACKET_MODES = ('still_motion', 'previs_v2v')  # standalone clips: never inside a GEN packet (DES-16, DES-35)
 
@@ -36,6 +36,38 @@ def _split_boundary_violation(parts: list[tuple[Decimal, Decimal, list[dict]]], 
     return None
 
 
+def _board_lcuts(board: list[dict]) -> set[tuple[str, str, str]]:
+    """(line, from_cut, to_cut) L-cut links declared in the board ``segments`` column."""
+    links = set()
+    for row in board:
+        for token in (row.get('segments') or '').split(';'):
+            m = LCUT.fullmatch(token.strip())
+            if m:
+                links.add((m.group(1), row['cut'], m.group(2)))
+    return links
+
+
+def _shot_dialogue(shot: dict, previous: dict | None, links: set, add) -> Counter:
+    """Dialogue a shot carries: lines spoken in its segments plus L-cut lines it ``continues``.
+
+    A line that runs across a cut boundary is spoken once (in the shot where it starts) and is
+    listed under ``continues`` in each following shot it spills into. A continuation is valid only
+    when the immediately preceding shot of the same packet carries the line and the board declares
+    the matching ``lcut:Dnnn>Snn-Cnn`` link.
+    """
+    spoken = Counter(line for seg in shot['segments'] for line in seg.get('dialogue', []))
+    carried = Counter(shot.get('continues') or [])
+    prior = set()
+    if previous is not None:
+        prior = {line for seg in previous['segments'] for line in seg.get('dialogue', [])} | set(previous.get('continues') or [])
+    for line in carried:
+        base_prev = previous and (previous.get('split_from') or previous['cut'])
+        base = shot.get('split_from') or shot['cut']
+        if line not in prior or (line, base_prev, base) not in links:
+            add('PBG03', f'{shot["cut"]}/{line}: continues without the line in the preceding shot and a board lcut link')
+    return spoken + carried
+
+
 def check_batch(board: list[dict], packets: list[dict], runtime: str, *, project=None) -> list[dict]:
     findings = []
 
@@ -43,6 +75,7 @@ def check_batch(board: list[dict], packets: list[dict], runtime: str, *, project
         findings.append(dict(code=code, message=message, severity='error'))
 
     duration = seconds(runtime)
+    links = _board_lcuts(board)
     has_still = any((row.get('render_mode') or '').strip() in NON_PACKET_MODES for row in board)
     if not has_still:
         if not packets or not board or not duration:
@@ -63,6 +96,7 @@ def check_batch(board: list[dict], packets: list[dict], runtime: str, *, project
                 add('PBG01', f'{gen}: invalid/duplicate ID or expected global start {cursor} with positive duration')
             seen.add(gen)
             local = seconds(0)
+            previous = None
             for shot in packet['shots']:
                 left, right = map(seconds, shot['t'])
                 if left != local or not left < right <= span:
@@ -72,7 +106,8 @@ def check_batch(board: list[dict], packets: list[dict], runtime: str, *, project
                 if shot.get('split_from'):
                     has_split = True
                     split_parts[base_cut].append((offset, right + offset, shot.get('segments', [])))
-                dialogue = Counter(line for seg in shot['segments'] for line in seg.get('dialogue', []))
+                dialogue = _shot_dialogue(shot, previous, links, add)
+                previous = shot
                 for line in dialogue:
                     global_line_packets[line].add(gen)
                 actual.append((base_cut, left + offset, right + offset, dialogue))
@@ -135,6 +170,7 @@ def check_batch(board: list[dict], packets: list[dict], runtime: str, *, project
                 add('PBG01', f'{gen}: invalid/duplicate ID or overlapping/out-of-bounds global window')
             seen.add(gen)
             local = seconds(0)
+            previous = None
             for shot in packet['shots']:
                 left, right = map(seconds, shot['t'])
                 if left != local or not left < right <= span:
@@ -146,7 +182,8 @@ def check_batch(board: list[dict], packets: list[dict], runtime: str, *, project
                 if shot.get('split_from'):
                     has_split = True
                     split_parts[base_cut].append((offset, right + offset, shot.get('segments', [])))
-                dialogue = Counter(line for seg in shot['segments'] for line in seg.get('dialogue', []))
+                dialogue = _shot_dialogue(shot, previous, links, add)
+                previous = shot
                 for line in dialogue:
                     global_line_packets[line].add(gen)
                 actual.append((base_cut, left + offset, right + offset, dialogue))

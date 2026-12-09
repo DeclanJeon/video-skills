@@ -462,6 +462,21 @@
           },
           "title": "Joins",
           "type": "array"
+        },
+        "genre_context": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Genre Context"
         }
       },
       "required": [
@@ -1944,6 +1959,21 @@
           ],
           "default": null,
           "title": "Vertical Mode"
+        },
+        "genre_context": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Genre Context"
         }
       },
       "required": [

@@ -39,3 +39,23 @@ directives:
   evidence:
   - 관행 기반(공개 연출 상식)
   cliche_risk: medium
+- id: GDC-genre.melodrama.D04
+  dept: video-prompt-engineer
+  phase: P6
+  key: prompt.style_lock
+  strength: should
+  rule: 인물 클로즈업에 눈빛·미세 떨림·따뜻하거나 차가운 역광 대비를 명확히 지시한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.melodrama.D05
+  dept: film-editor
+  phase: P3
+  key: edit.cut_rhythm
+  strength: should
+  rule: 감정 고백 직후 1.5~2초 침묵 반응 컷을 유지한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

@@ -180,6 +180,7 @@ class Batch(Frozen):
     clips: tuple[Clip, ...]
     edit_order: tuple[ClipId, ...]
     joins: tuple[JoinPlan, ...] = ()
+    genre_context: dict[str, JsonValue] | None = None
 
 
 class Playback(Frozen):
@@ -451,6 +452,7 @@ class Handoff(Frozen):
     post_deferred_cues: tuple[DeferredCue, ...] = ()
     delivery_aspect: str | tuple[str, ...] | None = None
     vertical_mode: str | None = None
+    genre_context: dict[str, JsonValue] | None = None
 
 
 class StateSnapshot(Frozen):

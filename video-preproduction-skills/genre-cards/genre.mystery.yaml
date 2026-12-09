@@ -1,0 +1,32 @@
+card_id: GDC-genre.mystery
+facet:
+  axis: genre
+  value: mystery
+version: 1
+status: seed
+summary: 미스터리 — 단서 암시와 시선 서스펜스
+emphasis:
+- story-writer
+- cinematographer
+- video-prompt-engineer
+directives:
+- id: GDC-genre.mystery.D01
+  dept: story-writer
+  phase: P1
+  key: story.trope_beat
+  strength: should
+  rule: 단서는 대사 설명 대신 화면 구석 인서트·시선 멈춤으로 최소 2회 선행 배치한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.mystery.D02
+  dept: video-prompt-engineer
+  phase: P6
+  key: prompt.style_lock
+  strength: should
+  rule: 로우키 그림자와 부분 조명을 활용해 정보 공개 속도를 컷 단위로 제어한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

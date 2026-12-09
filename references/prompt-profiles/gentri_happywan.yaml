@@ -1,0 +1,41 @@
+id: gentri_happywan
+provider: gentri.ai HappyWan
+models:
+- happywan
+dialect: wan
+source_url: https://gentri.ai/works
+verified_at: '2026-12-10'
+ttl_days: 14
+formula: '[Subject] + [References] + [Timed action] + [Scene] + [Camera/Style] + [Audio] + [Exclusions]'
+block_order:
+- b3_subject
+- references
+- b5_action
+- b4_setting
+- b1_shot
+- b2_intent
+- b6_audio
+- b8_continuity
+- b7_negative
+negative_prompt_mode: inline_block
+dialogue_syntax: inline_quoted
+supports_multishot_timeline: true
+strip_container_params_from_prose: false
+inline_camera_tags: false
+single_camera_move_per_shot: false
+max_prompt_chars: 9000
+advisory_max_duration_s: 45
+advisory_aspects:
+- '16:9'
+- '9:16'
+- '1:1'
+supported_modes:
+- t2v
+- i2v
+- r2v
+notes:
+- Web UI only (gentri.ai /works). Reference mode (r2v) takes up to 20 images, 4 videos and 4 audio; it is mutually exclusive with start/end frames (i2v).
+- No negative prompt field in the UI, so exclusions are written inline (inline_block).
+- Lengths 5-45 s in 5 s steps; 480p 9 credits/s (measured on the generate button, 2026-12-10).
+- max_prompt_chars 9000 is the editor-accepted length measured in the tiptap prompt box (no counter); a server-side limit is unverified.
+verification_status: experiment

@@ -508,6 +508,7 @@ ROUTE_CONTRACT = {"R-CAPTION-ONLY": ("docs/design/34-caption-only-entry.md", "im
                   "R-ANIM-2D": ("docs/design/26-anim-2d-contract.md", "draft"),
                   "R-ANIM-3D": ("docs/design/27-anim-3d-contract.md", "draft"),
                   "R-CODE-MOTION": ("docs/design/30-rhythm-dual-format-and-motion-sfx-contract.md", "implemented"),
+                  "R-MV": ("docs/design/38-music-prompt-and-gemflow-routing.md", "implemented"),
                   "R-BRANDED-SHORTS-EDIT": ("docs/design/41-branded-shorts-edit-route.md", "implemented"),
                   "R-LONG-TO-SHORTS": ("docs/design/42-longform-to-shorts-route.md", "implemented"),
                   "R-DUB-LOCALIZE": ("docs/design/43-dub-localize-route.md", "implemented")}

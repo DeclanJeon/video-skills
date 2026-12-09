@@ -224,9 +224,12 @@ def freeze_gmf(
     body = dict(batch_id=plan.get("batch_id") or root.name, gens=[g.model_dump(mode="json") for g in gens],
                 approved_asset_sha256=list(approved))
     scope = "gmf-" + hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:12]
+    smap_for_genre = _json(root / SOURCE_MAP_NAME) if (root / SOURCE_MAP_NAME).is_file() else {}
+    genre_ctx = smap_for_genre.get("genre_context") if isinstance(smap_for_genre, dict) else None
     gmf = Gmf(batch_id=body["batch_id"], scope_revision=scope, gens=tuple(gens), approved_asset_sha256=approved,
               lint={"prompt_batch": 0, "reference_plan": 0},
-              target_model=target_model, model_profile_sha256=model_profile_sha)
+              target_model=target_model, model_profile_sha256=model_profile_sha,
+              genre_context=genre_ctx)
     target.write_text(gmf.model_dump_json(indent=2) + "\n", encoding="utf-8")
     latched = _latch(root)
     return {"ok": True, "path": GMF_NAME, "gmf_sha256": _sha(target), "scope_revision": scope, "latched": latched}
@@ -376,7 +379,8 @@ def compile_state(project: Path) -> State:
     digest = _sha(coverage_file)
     coverage_pin = Pin(id="production-coverage", version=digest[:12], sha256=digest, path=COVERAGE_NAME)
     batch = Batch(id=gmf.batch_id, scope_revision=gmf.scope_revision, coverage=envelope.requirements,
-                  clips=tuple(clips), edit_order=tuple(c.id for c in clips), joins=tuple(joins))
+                  clips=tuple(clips), edit_order=tuple(c.id for c in clips), joins=tuple(joins),
+                  genre_context=gmf.genre_context)
     state = State(batch=batch, approved_coverage=envelope.requirements, coverage_source=coverage_pin)
     try:
         validate_state(state)

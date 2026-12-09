@@ -1,0 +1,42 @@
+card_id: GDC-format.product_ad
+facet:
+  axis: format
+  value: product_ad
+version: 1
+status: seed
+summary: 제품 광고·데모 — 핵심 기능 3초 실증과 매크로 텍스처
+emphasis:
+- video-prompt-engineer
+- cinematographer
+- film-editor
+directives:
+- id: GDC-format.product_ad.D01
+  dept: film-editor
+  phase: P3
+  key: edit.cut_rhythm
+  strength: should
+  rule: 첫 3초 안에 제품 사용 전후 결과 또는 핵심 동작을 먼저 보여준다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: high
+- id: GDC-format.product_ad.D02
+  dept: cinematographer
+  phase: P3
+  key: camera.coverage
+  strength: should
+  rule: 매크로 디테일 컷과 실사용 미디엄 컷을 1:1로 교차해 신뢰감을 만든다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-format.product_ad.D03
+  dept: video-prompt-engineer
+  phase: P6
+  key: prompt.style_lock
+  strength: should
+  rule: 로고·버튼·라벨 왜곡을 막기 위해 참조 이미지와 정지-모션 분리 프롬프트를 고정한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: high

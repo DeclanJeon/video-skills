@@ -1,0 +1,32 @@
+card_id: GDC-format.tutorial
+facet:
+  axis: format
+  value: tutorial
+version: 1
+status: seed
+summary: 튜토리얼 — 단계 번호화와 명확한 시선 안내
+emphasis:
+- film-editor
+- performance-director
+- video-prompt-engineer
+directives:
+- id: GDC-format.tutorial.D01
+  dept: film-editor
+  phase: P3
+  key: edit.cut_rhythm
+  strength: should
+  rule: 단계 전환 시 화면 위치/시선 앵커를 유지하고 자막 단계 번호와 컷 경계를 일치시킨다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-format.tutorial.D02
+  dept: video-prompt-engineer
+  phase: P6
+  key: prompt.style_lock
+  strength: should
+  rule: 손·도구·인터페이스 조작 컷은 정돈된 배경과 5손가락 해부학 명세를 명시한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: high

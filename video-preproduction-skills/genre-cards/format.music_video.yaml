@@ -4,18 +4,19 @@ facet:
   value: music_video
 version: 1
 status: seed
-summary: 뮤직비디오 — 음악 구조에 맞춘 시각 배치
+summary: 뮤직비디오 — 비트그리드 동기화와 퍼포먼스/서사 교차
 emphasis:
 - film-editor
 - cinematographer
 - sound-designer
+- video-prompt-engineer
 directives:
 - id: GDC-format.music_video.D01
   dept: film-editor
   phase: P7
   key: edit.cut_rhythm
   strength: should
-  rule: 컷 전환은 박자·악절 경계에 맞추고 후렴에서 컷 밀도를 높인다.
+  rule: 컷 전환은 beatgrid.json의 다운비트·악절 경계에 맞추고 후렴에서 컷 밀도를 1.5배 이상 높인다.
   confidence: I
   evidence: &id001
   - 관행 기반(공개 연출 상식)
@@ -34,7 +35,26 @@ directives:
   phase: P7
   key: sound.music_role
   strength: should
-  rule: 원곡 음원을 기준 트랙으로 고정하고 효과음은 최소로 쓴다.
+  rule: 원곡 음원을 마스터 타임코드 기준 트랙으로 고정하고 효과음은 전환 임팩트 외에 최소로 쓴다.
   confidence: I
   evidence: *id001
   cliche_risk: low
+- id: GDC-format.music_video.D04
+  dept: video-prompt-engineer
+  phase: P6
+  key: prompt.style_lock
+  strength: should
+  rule: 퍼포먼스 립싱크 컷과 서사 B-roll 컷의 조명·컬러 팔레트 일관성을 B2/B8 블록에 고정하고 보컬 립싱크 컷은 정면/준정면 얼굴
+    구도를 유지한다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: medium
+- id: GDC-format.music_video.D05
+  dept: film-editor
+  phase: P4
+  key: edit.rhythm_variance
+  strength: should
+  rule: 프리코러스→코러스 전환 시 카메라 속도·조명 대비·프레임 스케일 변화 중 최소 2가지를 동시에 점프시켜 카타르시스를 만든다.
+  confidence: I
+  evidence: *id001
+  cliche_risk: medium

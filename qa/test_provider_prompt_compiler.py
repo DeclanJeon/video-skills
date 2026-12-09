@@ -68,7 +68,7 @@ def test_w15_02_03_registry_and_all_8_profiles_valid():
 
     reg = yaml.safe_load((ROOT / "references/provider-doc-registry.yaml").read_text(encoding="utf-8"))
     schema = yaml.safe_load((ROOT / "references/prompt-profiles/_schema.yaml").read_text(encoding="utf-8"))
-    assert len(reg["providers"]) == 8
+    assert len(reg["providers"]) >= 8
     assert {"fal_ai", "replicate", "artificial_analysis", "local_mcp"} <= set(reg["aggregators"])
 
     for prov in reg["providers"]:
@@ -174,7 +174,7 @@ def test_w15_07_model_prompt_adapter_compile_and_compare(tmp_path: Path):
     p_cmp = subprocess.run([sys.executable, cli, "compare", "--project", str(tmp_path), "--json"], capture_output=True, text=True)
     assert p_cmp.returncode == 0, p_cmp.stderr
     data = json.loads(p_cmp.stdout)
-    assert len(data["models"]) == 8
+    assert len(data["models"]) >= 8
 
 
 def test_w15_08_generation_manifest_freeze_with_target_model(project: Path):

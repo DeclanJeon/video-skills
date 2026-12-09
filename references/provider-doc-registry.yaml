@@ -181,3 +181,20 @@ providers:
       - native_audio
       - mode_reference_caps
       - prompt_chars_max
+  - id: gentri_happywan
+    vendor: gentri.ai HappyWan (Wan-based, web UI)
+    models:
+      - happywan
+    dialect: wan
+    prompt_profile: references/prompt-profiles/gentri_happywan.yaml
+    official_docs_url: https://gentri.ai/works
+    prompt_guide_url: https://gentri.ai/works
+    ttl_days: 14
+    extraction_fields:
+      - max_duration_s
+      - duration_quanta
+      - aspects
+      - native_audio
+      - voice_reference
+      - mode_reference_caps
+      - pricing

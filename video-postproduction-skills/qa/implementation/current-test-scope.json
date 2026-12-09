@@ -299,7 +299,7 @@
     },
     {
       "path": "postproduction/color_ops.py",
-      "sha256": "312921f45c533fe9985a6326375edc2ce7c9867a2fd6d3bc5b1a2d0b4effdfe1"
+      "sha256": "039b06bc5e1e08f5b16d301027af0ebf3f21fb1b7ce82a52bc8fbfae5ec5d674"
     },
     {
       "path": "postproduction/common.py",
@@ -767,11 +767,11 @@
     },
     {
       "path": "schemas/intake-revision.schema.json",
-      "sha256": "d477c7fbf59ff01674658f6c29b9799a3b8d755eb2a1e97b5b57b21ca9480b96"
+      "sha256": "465e49a5d99c641fab1e0c26d56efdd0709c9dbe272b83fdc8b84c36e0ae78ab"
     },
     {
       "path": "schemas/post-state.schema.json",
-      "sha256": "42fd496866bf4136aa5720f9ccb8df995071e44628466a6ec42ff049f7f31f7e"
+      "sha256": "142a2137fc96e61ba0de7e126ae4c0834f937d7fae8ccbc6e7e15b433b64a8b3"
     },
     {
       "path": "schemas/quality-submission.schema.json",

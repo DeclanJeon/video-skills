@@ -476,12 +476,17 @@ def project_pre_to_pro(
             input_hashes[rel_pm] = sha256_file(pm)
 
     gpr_path = root / "00_brief/GPR.json"
+    gpr_data = {}
     gpr_delivery = {}
     if gpr_path.is_file():
         try:
-            gpr_delivery = (json.loads(gpr_path.read_text(encoding="utf-8")) or {}).get("delivery") or {}
+            gpr_data = json.loads(gpr_path.read_text(encoding="utf-8")) or {}
+            gpr_delivery = gpr_data.get("delivery") or {}
         except (OSError, json.JSONDecodeError):
+            gpr_data = {}
             gpr_delivery = {}
+    from genre_crosswalk import resolve_genre_context  # noqa: E402
+    genre_context = resolve_genre_context(gpr_data) if gpr_data else None
 
     source_map = {
         "schema_version": 1,
@@ -491,6 +496,7 @@ def project_pre_to_pro(
         "hybrid_strategy": header.get("hybrid_strategy"),
         "delivery_aspect": header.get("delivery_aspect") or gpr_delivery.get("delivery_aspect"),
         "vertical_mode": header.get("vertical_mode") or gpr_delivery.get("vertical_mode"),
+        "genre_context": genre_context,
         "source_map_is_not_rights_or_creative_approval": True,
         # DES-37: projects with generation prompts must freeze a manifest before any generation call,
         # even if `generation_manifest.py freeze` is skipped; production prepare then fails with gmf_missing.

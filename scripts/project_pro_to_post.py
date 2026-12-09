@@ -379,6 +379,15 @@ def project_pro_to_post(
         version="1",
     )
 
+    genre_context = (
+        (handoff_data or {}).get("genre_context")
+        or batch.get("genre_context")
+        or source_map.get("genre_context")
+    )
+    if genre_context is None and (project / "00_brief/GPR.json").is_file():
+        from genre_crosswalk import resolve_genre_context
+        genre_context = resolve_genre_context(_read_json(project / "00_brief/GPR.json"))
+
     projected: dict[str, Any] = {
         "project_id": str(batch.get("id") or project.name),
         "snapshot": snapshot_pin,
@@ -399,6 +408,10 @@ def project_pro_to_post(
     target = out_path or (project / "post-intake-request-v1.json")
     if not missing or allow_draft:
         target.write_text(json.dumps(projected, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        if genre_context is not None:
+            (project / "genre-context-v1.json").write_text(
+                json.dumps(genre_context, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
 
     result = {
         "ready": len(missing) == 0,
@@ -409,6 +422,7 @@ def project_pro_to_post(
         "post_deferred_cues_count": len(deferred_cues),
         "delivery_aspect": delivery_aspect,
         "vertical_mode": vertical_mode,
+        "genre_context": genre_context,
         "request": projected,
     }
     return (0 if not missing else 1), result

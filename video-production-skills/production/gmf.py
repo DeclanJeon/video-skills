@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 from typing import Literal, cast
 
+from pydantic import JsonValue
 from production.models import AudioPath, Binding, Clip, ContractError, Digest, Frozen, Nonempty, State
 
 GMF_NAME = "generation-manifest-v1.json"
@@ -51,6 +52,7 @@ class Gmf(Frozen):
     forbidden: tuple[str, ...] = FORBIDDEN
     target_model: str | None = None
     model_profile_sha256: Digest | None = None
+    genre_context: dict[str, JsonValue] | None = None
 
 
 def _read_object(path: Path) -> dict[str, object]:

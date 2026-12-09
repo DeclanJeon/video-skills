@@ -141,4 +141,5 @@ def build_handoff(
         ),
         audio_path=h_audio_path, clip_audio_paths=clip_audio_paths,
         post_deferred_cues=tuple(deferred_list),
-        delivery_aspect=delivery_aspect, vertical_mode=vertical_mode)
+        delivery_aspect=delivery_aspect, vertical_mode=vertical_mode,
+        genre_context=state.batch.genre_context)

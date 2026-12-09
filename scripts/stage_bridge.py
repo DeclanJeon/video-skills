@@ -1043,6 +1043,11 @@ def _apply_direct_route_spec(spec: dict[str, Any], direct_route: str, project: P
             *spec["forbidden_shortcuts"],
             "Synthesizing or cloning voice without explicit voice_consent_confirmed",
         ]
+    elif direct_route == "R-MV":
+        spec["mandatory_commands"] = [
+            f"python3 scripts/beatgrid.py <AUDIO_PATH> --out {project_str}/04_board/beatgrid.json",
+            *spec.get("mandatory_commands", []),
+        ]
     elif direct_route == "R-CAPTION-ONLY":
         spec["mandatory_read_skills"] = list(dict.fromkeys([
             *spec["mandatory_read_skills"],

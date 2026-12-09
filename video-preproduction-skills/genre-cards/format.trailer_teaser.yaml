@@ -1,0 +1,42 @@
+card_id: GDC-format.trailer_teaser
+facet:
+  axis: format
+  value: trailer_teaser
+version: 1
+status: seed
+summary: 예고편·티저 — 3막 고조와 오디오 스팅
+emphasis:
+- film-editor
+- sound-designer
+- video-prompt-engineer
+directives:
+- id: GDC-format.trailer_teaser.D01
+  dept: film-editor
+  phase: P4
+  key: edit.cut_rhythm
+  strength: should
+  rule: 도입 느림→중반 리듬 가속→후반 0.5초 스냅 몽타주 3단 가속 구조를 유지한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: high
+- id: GDC-format.trailer_teaser.D02
+  dept: sound-designer
+  phase: P3
+  key: sound.sting
+  strength: should
+  rule: 대사/타이틀 카드 앞뒤에 짧은 무음(0.3s)과 저음 스팅을 배치해 임팩트를 극대화한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-format.trailer_teaser.D03
+  dept: video-prompt-engineer
+  phase: P6
+  key: prompt.style_lock
+  strength: should
+  rule: 티저 컷마다 단일 핵심 동작과 고대비 실루엣·rim light를 명확히 지정한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

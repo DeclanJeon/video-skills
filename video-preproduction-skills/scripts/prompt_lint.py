@@ -356,6 +356,12 @@ def lint(kind: str, prompt: str, side: dict, project: Path) -> list[dict]:
     audio_path = side.get('audio_path')
     hybrid_strategy = side.get('hybrid_strategy')
     labels = side.get('labels', {})
+    # L-cut: a line spoken in one shot and listed under ``continues`` in the following shots is
+    # measured over its whole window, up to the end of the last shot that carries it.
+    carry_end = {}
+    for shot in shots:
+        for line in shot.get('continues') or []:
+            carry_end[line] = interval(shot)[1]
     for shot in shots:
         shot_audio = shot.get('cut_audio_path')
         for seg in shot.get('segments', []):
@@ -376,6 +382,7 @@ def lint(kind: str, prompt: str, side: dict, project: Path) -> list[dict]:
                 continue
             expected.extend(source[line] for line in ids)
             t0, t1 = interval(seg)
+            t1 = max([t1] + [carry_end[line] for line in ids if line in carry_end])
             try:
                 lang = side['dialogue_language']
                 units, trusted = count_units(' '.join(source[line] for line in ids), lang)

@@ -1,0 +1,253 @@
+schema_version: 1
+description: Canonical cross-stage genre mapping linking GPR.json axes to Pre/Pro/Post parameters.
+
+defaults:
+  rhythm_profile: standard_drama
+  prompt_profile: full_8block
+  motion_kit_preset: ai_tech_explainer
+  caption_genre: drama
+  color_profile:
+    look: docu_neutral
+    max_clip_pct: 5.0
+    delta_e_max: 8.0
+  audio_profile:
+    target_lufs: -14.0
+    jl_cut_min_ratio: 0.25
+  model_affinity:
+    - google_veo
+    - bytedance_seedance
+    - kling
+    - runway
+
+by_genre:
+  action:
+    rhythm_profile: microdrama_fast
+    prompt_profile: action_timeline
+    caption_genre: cinema
+    color_profile:
+      look: cf_crisp
+      max_clip_pct: 7.0
+      delta_e_max: 9.0
+    model_affinity: [kling, bytedance_seedance, minimax_hailuo, alibaba_wan]
+  horror:
+    rhythm_profile: analog_horror
+    prompt_profile: full_8block
+    caption_genre: story
+    color_profile:
+      look: horror_cold
+      max_clip_pct: 18.0
+      delta_e_max: 10.0
+    model_affinity: [kling, runway, minimax_hailuo, google_veo]
+  thriller:
+    rhythm_profile: short_drama
+    prompt_profile: full_8block
+    caption_genre: story
+    color_profile:
+      look: noir_lowkey
+      max_clip_pct: 16.0
+      delta_e_max: 9.0
+    model_affinity: [google_veo, kling, runway, openai_sora]
+  mystery:
+    rhythm_profile: short_drama
+    prompt_profile: full_8block
+    caption_genre: story
+    color_profile:
+      look: noir_lowkey
+      max_clip_pct: 15.0
+      delta_e_max: 9.0
+    model_affinity: [google_veo, runway, kling, openai_sora]
+  psychological:
+    rhythm_profile: short_drama
+    prompt_profile: full_8block
+    caption_genre: cinema
+    color_profile:
+      look: noir_lowkey
+      max_clip_pct: 15.0
+      delta_e_max: 8.0
+    model_affinity: [google_veo, luma, runway, openai_sora]
+  romance:
+    rhythm_profile: short_drama
+    prompt_profile: full_8block
+    caption_genre: drama
+    color_profile:
+      look: kdrama_warm
+      max_clip_pct: 5.0
+      delta_e_max: 7.0
+    model_affinity: [google_veo, bytedance_seedance, kling, luma]
+  melodrama:
+    rhythm_profile: standard_drama
+    prompt_profile: full_8block
+    caption_genre: drama
+    color_profile:
+      look: kdrama_warm
+      max_clip_pct: 5.0
+      delta_e_max: 7.0
+    model_affinity: [google_veo, bytedance_seedance, kling, openai_sora]
+  comedy:
+    rhythm_profile: microdrama_fast
+    prompt_profile: multishot_compact
+    caption_genre: variety
+    color_profile:
+      look: cf_crisp
+      max_clip_pct: 5.0
+      delta_e_max: 8.0
+    model_affinity: [bytedance_seedance, google_veo, kling, minimax_hailuo]
+  martial_arts:
+    rhythm_profile: microdrama_fast
+    prompt_profile: action_timeline
+    caption_genre: cinema
+    color_profile:
+      look: cf_crisp
+      max_clip_pct: 7.0
+      delta_e_max: 9.0
+    model_affinity: [kling, bytedance_seedance, alibaba_wan, minimax_hailuo]
+  historical:
+    rhythm_profile: historical_storybook
+    prompt_profile: full_8block
+    caption_genre: historical_storybook
+    color_profile:
+      look: kdrama_warm
+      max_clip_pct: 6.0
+      delta_e_max: 8.0
+    model_affinity: [bytedance_seedance, kling, google_veo, alibaba_wan]
+  sf:
+    rhythm_profile: standard_drama
+    prompt_profile: full_8block
+    caption_genre: cinema
+    color_profile:
+      look: horror_cold
+      max_clip_pct: 8.0
+      delta_e_max: 8.0
+    model_affinity: [openai_sora, runway, kling, google_veo]
+  fantasy:
+    rhythm_profile: standard_drama
+    prompt_profile: full_8block
+    caption_genre: story
+    color_profile:
+      look: anime_vibrant
+      max_clip_pct: 6.0
+      delta_e_max: 8.0
+    model_affinity: [kling, luma, openai_sora, bytedance_seedance]
+
+by_format:
+  cf:
+    rhythm_profile: microdrama_fast
+    prompt_profile: multishot_compact
+    motion_kit_preset: shorts_viral
+    caption_genre: rapid_tip
+    color_profile:
+      look: cf_crisp
+      max_clip_pct: 5.0
+      delta_e_max: 6.0
+    model_affinity: [google_veo, kling, runway, bytedance_seedance]
+  product_demo:
+    rhythm_profile: microdrama_fast
+    prompt_profile: multishot_compact
+    motion_kit_preset: ai_tech_explainer
+    caption_genre: tech_review
+    color_profile:
+      look: cf_crisp
+      max_clip_pct: 5.0
+      delta_e_max: 6.0
+    model_affinity: [runway, kling, google_veo, luma]
+  brand_film:
+    rhythm_profile: standard_drama
+    prompt_profile: full_8block
+    motion_kit_preset: cultural_essay
+    caption_genre: cinema
+    color_profile:
+      look: cf_crisp
+      max_clip_pct: 6.0
+      delta_e_max: 7.0
+    model_affinity: [google_veo, openai_sora, runway, luma]
+  trailer_teaser:
+    rhythm_profile: microdrama_fast
+    prompt_profile: action_timeline
+    motion_kit_preset: shorts_viral
+    caption_genre: cinema
+    color_profile:
+      look: noir_lowkey
+      max_clip_pct: 12.0
+      delta_e_max: 9.0
+    model_affinity: [kling, openai_sora, google_veo, runway]
+  tutorial:
+    rhythm_profile: doc_essay_slow
+    prompt_profile: multishot_compact
+    motion_kit_preset: ai_tech_explainer
+    caption_genre: explainer
+    color_profile:
+      look: docu_neutral
+      max_clip_pct: 5.0
+      delta_e_max: 8.0
+    model_affinity: [google_veo, runway, luma, bytedance_seedance]
+  explainer:
+    rhythm_profile: doc_essay_slow
+    prompt_profile: multishot_compact
+    motion_kit_preset: ai_tech_explainer
+    caption_genre: explainer
+    thumbnail_card: thumbnail-cards/thumb.kr_ai_money_explainer.yaml
+    model_affinity: [google_veo, runway, openai_sora, luma]
+  short_doc:
+    rhythm_profile: doc_essay_slow
+    prompt_profile: full_8block
+    motion_kit_preset: investigative_docu
+    caption_genre: docu
+    thumbnail_card: thumbnail-cards/thumb.investigative_docu.yaml
+    model_affinity: [google_veo, openai_sora, runway, luma]
+  emotional_essay:
+    rhythm_profile: doc_essay_slow
+    prompt_profile: full_8block
+    motion_kit_preset: cultural_essay
+    caption_genre: story
+    thumbnail_card: thumbnail-cards/thumb.emotional_essay.yaml
+    model_affinity: [google_veo, luma, runway, openai_sora]
+  music_video:
+    rhythm_profile: microdrama_fast
+    prompt_profile: action_timeline
+    motion_kit_preset: shorts_viral
+    caption_genre: cinema
+    color_profile:
+      look: anime_vibrant
+      max_clip_pct: 8.0
+      delta_e_max: 10.0
+    model_affinity: [kling, runway, luma, bytedance_seedance]
+  vlog:
+    rhythm_profile: standard_drama
+    prompt_profile: multishot_compact
+    motion_kit_preset: shorts_viral
+    caption_genre: vlog
+    model_affinity: [google_veo, bytedance_seedance, runway, kling]
+
+by_subgenre:
+  finance_biz:
+    motion_kit_preset: finance_biz
+    caption_genre: info
+  news_explainer:
+    motion_kit_preset: news_explainer
+    caption_genre: news
+  science_history:
+    motion_kit_preset: science_history
+    caption_genre: docu
+    thumbnail_card: thumbnail-cards/thumb.science_why_mystery.yaml
+  counterfactual_life_sim:
+    motion_kit_preset: cultural_essay
+    thumbnail_card: thumbnail-cards/thumb.counterfactual_life_sim.yaml
+  animal_rescue_reunion:
+    motion_kit_preset: cultural_essay
+    thumbnail_card: thumbnail-cards/thumb.animal_rescue_reunion.yaml
+
+by_medium_family:
+  anim_2d:
+    color_profile:
+      look: anime_vibrant
+      max_clip_pct: 6.0
+      delta_e_max: 8.0
+    model_affinity: [kling, bytedance_seedance, alibaba_wan, luma]
+  anim_3d:
+    color_profile:
+      look: anime_vibrant
+      max_clip_pct: 6.0
+      delta_e_max: 8.0
+    model_affinity: [kling, openai_sora, luma, bytedance_seedance]
+  comic:
+    model_affinity: [kling, bytedance_seedance, alibaba_wan, runway]

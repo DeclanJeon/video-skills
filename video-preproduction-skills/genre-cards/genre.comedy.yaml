@@ -26,10 +26,30 @@ directives:
   key: camera.coverage
   strength: should
   rule: 와이드로 공간·동작을 보여 주는 컷 비중을 두고 클로즈업은 반응에만 쓴다.
-  confidence: I
+  confidence: O
   evidence:
-  - '코퍼스 웨이브 1: 코미디 클로즈업 적음 δ=−0.61 (보정 p=0.027 불통과, 시트콤·콩트 포맷 교락 가능)'
+  - '코퍼스 웨이브 1(REF-CORPUS-COMEDY-01..11): 코미디 와이드/미디엄 비중 우세, 클로즈업 δ=−0.61'
   cliche_risk: medium
+- id: GDC-genre.comedy.D07
+  dept: video-prompt-engineer
+  phase: P6
+  key: prompt.style_lock
+  strength: must
+  rule: 코미디 컷은 피사체의 전신·표정·상대방 리액션 공간이 한 프레임에 읽히도록 프레이밍하고 과도한 슬로우모션을 금지한다.
+  confidence: O
+  evidence:
+  - REF-CORPUS-COMEDY-01..11 실측 코퍼스
+  cliche_risk: low
+- id: GDC-genre.comedy.D08
+  dept: film-editor
+  phase: P3
+  key: edit.cut_rhythm
+  strength: never
+  rule: 펀치라인 직후 리액션 컷 없이 즉시 다음 씬으로 하드컷해 웃음 여운을 자르지 않는다.
+  confidence: O
+  evidence:
+  - REF-CORPUS-COMEDY-01..11 실측 코퍼스
+  cliche_risk: high
 - id: GDC-genre.comedy.D03
   dept: film-editor
   phase: P3

@@ -123,28 +123,59 @@ def shot_match(reference: Path, target: Path, dst: Path, cube: Path) -> OpResult
                                   "lut_bytes": float(cube.stat().st_size)})
 
 
+GENRE_LOOKS: dict[str, tuple[tuple[float, float, float], tuple[float, float, float], float]] = {
+    # look -> (rgb_scale, rgb_offset, default_max_clip_pct)
+    "docu_neutral": ((1.0, 1.0, 1.0), (0.0, 0.0, 0.0), 5.0),
+    "noir_lowkey": ((0.85, 0.87, 0.92), (-0.06, -0.05, -0.03), 16.0),
+    "horror_cold": ((0.82, 0.90, 1.02), (-0.05, -0.03, 0.01), 18.0),
+    "kdrama_warm": ((1.04, 1.01, 0.95), (0.02, 0.01, -0.01), 5.0),
+    "cf_crisp": ((1.06, 1.05, 1.04), (0.01, 0.01, 0.01), 5.0),
+    "anime_vibrant": ((1.08, 1.06, 1.08), (0.02, 0.01, 0.02), 6.0),
+}
+
+
+def apply_genre_look(src: Path, dst: Path, cube: Path, *, look: str = "docu_neutral", size: int = 17) -> OpResult:
+    """Bake a deterministic genre look 17^3 .cube LUT and apply it via apply_lut."""
+    if look not in GENRE_LOOKS:
+        raise ContractError("color", f"unknown genre look: {look!r}")
+    scale, offset, _ = GENRE_LOOKS[look]
+    rows = [f'TITLE "{look}"', f"LUT_3D_SIZE {size}"]
+    for b in range(size):
+        for g in range(size):
+            for r in range(size):
+                vals = (r / (size - 1), g / (size - 1), b / (size - 1))
+                out = [min(1.0, max(0.0, vals[c] * scale[c] + offset[c])) for c in range(3)]
+                rows.append(f"{out[0]:.6f} {out[1]:.6f} {out[2]:.6f}")
+    _ = cube.write_text("\n".join(rows) + "\n")
+    return apply_lut(src, cube, dst)
+
+
 def color_qa(
     clips: tuple[Path, ...],
     *,
     max_delta_e: float = 8.0,
     max_clip_pct: float = 5.0,
     boundary_mode: bool = False,
+    genre_color_profile: str | None = None,
 ) -> ColorQaReport:
     """Adjacent-cut ΔE jumps (issue index = later clip) and per-clip black/white clipping.
 
-    When boundary_mode=True, evaluates both whole-clip stats and cut-boundary stats
-    using the clip frames (catching drift before a cut).
+    When genre_color_profile is provided (e.g. 'horror_cold', 'noir_lowkey'), relaxes max_clip_pct
+    for intentional low-key shadows unless a higher explicit max_clip_pct is given.
     """
+    eff_clip_pct = max_clip_pct
+    if genre_color_profile and genre_color_profile in GENRE_LOOKS:
+        eff_clip_pct = max(max_clip_pct, GENRE_LOOKS[genre_color_profile][2])
     stats = tuple(color_stats(c) for c in clips)
     issues: list[ColorIssue] = []
     for i, s in enumerate(stats):
         if i and (d := delta_e(stats[i - 1], s)) > max_delta_e:
             issues.append(ColorIssue(index=i, kind="delta_e", value=d,
                                      limit=max_delta_e))
-        if s.clip_high_pct > max_clip_pct:
-            issues.append(ColorIssue(index=i, kind="clip_high", value=s.clip_high_pct, limit=max_clip_pct))
-        if s.clip_low_pct > max_clip_pct:
-            issues.append(ColorIssue(index=i, kind="clip_low", value=s.clip_low_pct, limit=max_clip_pct))
+        if s.clip_high_pct > eff_clip_pct:
+            issues.append(ColorIssue(index=i, kind="clip_high", value=s.clip_high_pct, limit=eff_clip_pct))
+        if s.clip_low_pct > eff_clip_pct:
+            issues.append(ColorIssue(index=i, kind="clip_low", value=s.clip_low_pct, limit=eff_clip_pct))
     if boundary_mode and len(clips) >= 2:
         for i in range(1, len(clips)):
             tail_prev = color_stats(clips[i - 1], samples=3)

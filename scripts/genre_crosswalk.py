@@ -1,0 +1,72 @@
+"""Resolve canonical cross-stage genre_context from GPR.json and references/genre-crosswalk.yaml."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+CROSSWALK_PATH = ROOT / "references" / "genre-crosswalk.yaml"
+
+
+def load_crosswalk(path: Path | None = None) -> dict[str, Any]:
+    target = path or CROSSWALK_PATH
+    if not target.is_file():
+        return {}
+    return yaml.safe_load(target.read_text(encoding="utf-8")) or {}
+
+
+def resolve_genre_context(gpr: dict[str, Any] | None, *, crosswalk: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Merge GPR.json axes with genre-crosswalk.yaml defaults -> canonical genre_context."""
+    cw = crosswalk if crosswalk is not None else load_crosswalk()
+    defaults = dict(cw.get("defaults") or {})
+    ctx: dict[str, Any] = {
+        "rhythm_profile": defaults.get("rhythm_profile", "standard_drama"),
+        "prompt_profile": defaults.get("prompt_profile", "full_8block"),
+        "motion_kit_preset": defaults.get("motion_kit_preset", "ai_tech_explainer"),
+        "caption_genre": defaults.get("caption_genre", "drama"),
+        "color_profile": dict(defaults.get("color_profile") or {"look": "docu_neutral", "max_clip_pct": 5.0, "delta_e_max": 8.0}),
+        "audio_profile": dict(defaults.get("audio_profile") or {"target_lufs": -14.0, "jl_cut_min_ratio": 0.25}),
+        "model_affinity": list(defaults.get("model_affinity") or []),
+        "thumbnail_card": None,
+        "axes_summary": {},
+        "overlays": list((gpr or {}).get("overlays") or []),
+        "route": (gpr or {}).get("route"),
+    }
+    if not isinstance(gpr, dict) or not gpr:
+        return ctx
+
+    axes = gpr.get("axes") or {}
+    summary: dict[str, list[str]] = {}
+    for axis_name in ("genre", "format", "subgenre", "medium_family", "culture_style", "visual_aesthetic"):
+        vals = (axes.get(axis_name) or {}).get("values") or []
+        if vals:
+            summary[axis_name] = [str(v) for v in vals]
+    ctx["axes_summary"] = summary
+
+    def _apply(section_name: str, key: str) -> None:
+        sec = cw.get(section_name) or {}
+        ov = sec.get(key)
+        if not isinstance(ov, dict):
+            return
+        for k in ("rhythm_profile", "prompt_profile", "motion_kit_preset", "caption_genre", "thumbnail_card"):
+            if ov.get(k):
+                ctx[k] = ov[k]
+        if isinstance(ov.get("color_profile"), dict):
+            ctx["color_profile"].update(ov["color_profile"])
+        if isinstance(ov.get("audio_profile"), dict):
+            ctx["audio_profile"].update(ov["audio_profile"])
+        if isinstance(ov.get("model_affinity"), list) and ov["model_affinity"]:
+            ctx["model_affinity"] = list(ov["model_affinity"])
+
+    for g in summary.get("genre", []):
+        _apply("by_genre", g)
+    for fmt in summary.get("format", []):
+        _apply("by_format", fmt)
+    for sub in summary.get("subgenre", []):
+        _apply("by_subgenre", sub)
+    for mf in summary.get("medium_family", []):
+        _apply("by_medium_family", mf)
+
+    return ctx

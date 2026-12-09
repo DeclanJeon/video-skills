@@ -1,0 +1,29 @@
+card_id: THUMB-horror_dread
+genre_key: horror_dread
+aspect: '16:9'
+version: 1
+status: seed
+confidence: I
+sample_size: 0
+evidence_source: 장르별 핵심 썸네일 시드
+slots:
+- id: slot_a_primary
+  name: 어둠 속 단일 실루엣 + 최소 텍스트
+  layout: 화면 70% 저조도 어둠 + 부분 림라이트로 드러난 기이한 피사체
+  when_to_use: horror_dread 기본 썸네일
+- id: slot_b_secondary
+  name: CCTV/문틈 시점 + 시각 단서
+  layout: 문틈·모니터 프레임 안에 작은 이상 징후 1개 배치, 텍스트 무배치 또는 2음절
+  when_to_use: 파운드 푸티지·심리 공포 A/B 테스트용
+typography:
+  max_lines: 1
+  syllables_per_line: 4~10음절
+color_rules:
+  background: 장르 톤 일관성 유지
+  accent_discipline: 텍스트 대비 확보
+cliche_risks:
+- pattern: 과도한 배지·화살표 남발
+  cliche_risk: high
+qa_checks:
+- 시선 앵커 <= 2개
+- 168x94 축소 가독성 확인

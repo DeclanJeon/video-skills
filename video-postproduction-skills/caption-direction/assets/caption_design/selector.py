@@ -269,3 +269,34 @@ def select_kit(
         reasons=tuple(reasons),
         warnings=tuple(warnings),
     )
+
+
+def select_from_gpr(
+    gpr_or_genre_context: dict[str, object],
+    *,
+    format_kind: FormatKind = "longform",
+    region: Region = "ko",
+    has_narration: bool = True,
+) -> ProductionKit:
+    """Resolve GPR.json or genre_context (via references/genre-crosswalk.yaml) into a ProductionKit."""
+    from pathlib import Path
+    from typing import cast
+    import yaml
+
+    raw_cap = gpr_or_genre_context.get("caption_genre")
+    if not isinstance(raw_cap, str):
+        crosswalk_path = Path(__file__).resolve().parents[4] / "references" / "genre-crosswalk.yaml"
+        cw = yaml.safe_load(crosswalk_path.read_text(encoding="utf-8")) if crosswalk_path.is_file() else {}
+        axes = gpr_or_genre_context.get("axes")
+        raw_cap = "drama"
+        if isinstance(axes, dict):
+            for ax_name, sec_name in (("genre", "by_genre"), ("format", "by_format"), ("subgenre", "by_subgenre")):
+                ax = axes.get(ax_name)
+                vals = ax.get("values") if isinstance(ax, dict) else None
+                if isinstance(vals, list) and vals:
+                    ov = (cw.get(sec_name) or {}).get(str(vals[0]))
+                    if isinstance(ov, dict) and isinstance(ov.get("caption_genre"), str):
+                        raw_cap = ov["caption_genre"]
+    valid_genres = set(SHORTS_ROUTING.keys())
+    chosen = cast("Genre", raw_cap if raw_cap in valid_genres else "drama")
+    return select_kit(format_kind=format_kind, genre=chosen, region=region, audio_mode="vo" if has_narration else "silent")

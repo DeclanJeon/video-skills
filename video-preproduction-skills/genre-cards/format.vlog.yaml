@@ -38,3 +38,13 @@ directives:
   confidence: I
   evidence: *id001
   cliche_risk: medium
+- id: GDC-format.vlog.D04
+  dept: video-prompt-engineer
+  phase: P6
+  key: prompt.style_lock
+  strength: should
+  rule: 스튜디오 조명 대신 자연광·핸드헬드 1인칭 시점·일상 공간 질감을 우선한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

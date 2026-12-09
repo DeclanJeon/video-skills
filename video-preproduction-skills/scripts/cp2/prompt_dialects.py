@@ -52,7 +52,8 @@ def _slot_token(dialect: str, slot_num: int, name: str, media_kind: str = 'image
     if dialect == 'luma':
         return f'Keyframe {slot_num} ({name})' if name else f'Keyframe {slot_num}'
     if dialect == 'wan':
-        return f'Image {slot_num} ({name})' if name else f'Image {slot_num}'
+        prefix = {'video': 'Video', 'audio': 'Audio'}.get(media_kind, 'Image')
+        return f'{prefix} {slot_num} ({name})' if name else f'{prefix} {slot_num}'
     return f'Reference {slot_num} ({name})' if name else f'Reference {slot_num}'
 
 

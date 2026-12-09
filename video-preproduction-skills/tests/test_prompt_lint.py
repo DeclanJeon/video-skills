@@ -401,3 +401,24 @@ def test_affirmative_score_requests_are_still_blocked_L21(packet, phrase):
     side['audio_path'] = 'native'
     blocks['B6'] = phrase
     assert 'L21' in codes(packet)
+
+
+def _lcut_rate_packet(tmp_path):
+    script = tmp_path / 'SCR.md'
+    script.write_text('- D001: Do not make trouble here, the owner likes obedient staff.\n', encoding='utf-8')
+    Ledger.load(tmp_path).register('SCR', script, 1, [])
+    blocks = {f'B{i}': 'note' for i in range(1, 9)}
+    blocks.update(B5='"Do not make trouble here, the owner likes obedient staff."', B7='No captions, no text, no watermarks.')
+    side = dict(duration_s=4, screenplay='SCR@v1', dialogue_language='en', labels={'CHR-01': 'Caleb'},
+                block_markers={b: f'[{b}]' for b in blocks},
+                shots=[dict(cut='S01-C01', t=[0, 1], segments=[dict(t=[0, 1], dialogue=['D001'], speaker='CHR-01', onscreen=True)]),
+                       dict(cut='S01-C02', t=[1, 4], continues=['D001'], segments=[dict(t=[1, 4])])])
+    prompt = '\n'.join(f'[{k}]\n{v}' for k, v in blocks.items())
+    return tmp_path, prompt, side
+
+
+def test_speech_rate_spans_lcut_continuation(tmp_path):
+    root, prompt, side = _lcut_rate_packet(tmp_path)
+    assert 'L3' not in {f['code'] for f in lint('video', prompt, deepcopy(side), root) if f['severity'] == 'error'}
+    side['shots'][1].pop('continues')
+    assert 'L3' in {f['code'] for f in lint('video', prompt, deepcopy(side), root) if f['severity'] == 'error'}

@@ -1,0 +1,29 @@
+card_id: THUMB-drama_conflict
+genre_key: drama_conflict
+aspect: '16:9'
+version: 1
+status: seed
+confidence: I
+sample_size: 0
+evidence_source: 장르별 핵심 썸네일 시드
+slots:
+- id: slot_a_primary
+  name: 대립 투샷 + 감정 1줄
+  layout: 좌우 대립 인물 클로즈업 + 상/하단 1줄 강렬한 갈등 대사
+  when_to_use: drama_conflict 기본 썸네일
+- id: slot_b_secondary
+  name: 단독 표정 클로즈업 + 반전 질문
+  layout: 화면 65% 단일 인물 정서 클로즈업 + 여백 35% 짧은 질문형 카피
+  when_to_use: 회차 후반 반전·감정선 강조 A/B 테스트용
+typography:
+  max_lines: 1
+  syllables_per_line: 4~10음절
+color_rules:
+  background: 장르 톤 일관성 유지
+  accent_discipline: 텍스트 대비 확보
+cliche_risks:
+- pattern: 과도한 배지·화살표 남발
+  cliche_risk: high
+qa_checks:
+- 시선 앵커 <= 2개
+- 168x94 축소 가독성 확인

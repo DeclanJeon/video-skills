@@ -1,0 +1,32 @@
+card_id: GDC-genre.psychological
+facet:
+  axis: genre
+  value: psychological
+version: 1
+status: seed
+summary: 심리극 — 클로즈업 압박과 정적 사운드
+emphasis:
+- cinematographer
+- sound-designer
+- video-prompt-engineer
+directives:
+- id: GDC-genre.psychological.D01
+  dept: cinematographer
+  phase: P3
+  key: camera.coverage
+  strength: should
+  rule: 주관적 압박감을 위해 타이트 클로즈업과 얕은 심도 비중을 높인다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium
+- id: GDC-genre.psychological.D02
+  dept: video-prompt-engineer
+  phase: P6
+  key: prompt.style_lock
+  strength: should
+  rule: B5 액션에 시선 회피·호흡·손가락 미세 움직임 등 내면 서브텍스트 동작을 구체화한다.
+  confidence: I
+  evidence:
+  - 관행 기반(공개 연출 상식)
+  cliche_risk: medium

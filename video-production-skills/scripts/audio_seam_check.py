@@ -38,6 +38,8 @@ SEAM_SIDE_S = 0.45  # each side of the seam
 SEAM_GUARD_S = 0.05
 DEFAULT_BAND_DISTANCE_DB = 6.0   # hypothesis: mean |dB-shape difference| across six bands
 DEFAULT_LEVEL_STEP_DB = 6.0      # same figure the existing seam dip check uses
+DEFAULT_TRANSIENT_SPIKE_RATIO = 8.0
+TRANSIENT_WINDOW_S = 0.02
 DRONE_WINDOW_S = 1.0
 DRONE_HOP_S = 0.5
 DRONE_BAND_HZ = (60.0, 400.0)
@@ -118,7 +120,20 @@ def check_seams(media: Path, boundaries_s: list[float], *, band_distance_db: flo
             step = abs(ll - rl)
             raw_jump = bool(distance >= band_distance_db or step >= level_step_db)
             excused = bool(raw_jump and events_s and any(abs(t - e) <= EVENT_TOLERANCE_S for e in events_s))
-            entry.update(band_distance=round(distance, 2), level_step=round(step, 2), jump=raw_jump and not excused,
+            # Click/pop transient check across [t - 20ms, t + 20ms] (not masked by SEAM_GUARD_S)
+            w_samples = int(TRANSIENT_WINDOW_S * SR)
+            c_idx = int(t * SR)
+            seam_win = samples[max(0, c_idx - w_samples):min(len(samples), c_idx + w_samples)]
+            transient_ratio = 0.0
+            click_detected = False
+            if len(seam_win) >= 8:
+                diffs = np.abs(np.diff(seam_win))
+                med = float(np.median(diffs)) + 1e-6
+                transient_ratio = float(np.max(diffs) / med)
+                click_detected = bool(transient_ratio >= DEFAULT_TRANSIENT_SPIKE_RATIO and float(np.max(diffs)) > 0.05)
+            entry.update(band_distance=round(distance, 2), level_step=round(step, 2),
+                         transient_ratio=round(transient_ratio, 2), click_detected=click_detected,
+                         jump=(raw_jump or click_detected) and not excused,
                          excused_by_planned_event=excused)
         else:
             entry.update(band_distance=None, level_step=None, jump=False, excused_by_planned_event=False)

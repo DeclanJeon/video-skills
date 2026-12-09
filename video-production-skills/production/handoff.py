@@ -129,7 +129,16 @@ def build_handoff(
     return Handoff(batch_id=state.batch.id, scope_revision=state.batch.scope_revision,
         selection_hash=selection_hash(state), selections=ordered, joins=state.join_reviews, flow=flow,
         receiver=receiver, rights_evidence=rights_evidence,
-        handles=tuple((s.take.clip_id, 0, 0) for s in ordered),
+        handles=tuple(
+            (
+                s.take.clip_id,
+                s.take.source_range.start,
+                max(0, s.take.total_frames - s.take.source_range.end),
+            )
+            if s.take.total_frames is not None
+            else (s.take.clip_id, 0, 0)
+            for s in ordered
+        ),
         audio_path=h_audio_path, clip_audio_paths=clip_audio_paths,
         post_deferred_cues=tuple(deferred_list),
         delivery_aspect=delivery_aspect, vertical_mode=vertical_mode)

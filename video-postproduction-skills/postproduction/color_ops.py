@@ -123,8 +123,18 @@ def shot_match(reference: Path, target: Path, dst: Path, cube: Path) -> OpResult
                                   "lut_bytes": float(cube.stat().st_size)})
 
 
-def color_qa(clips: tuple[Path, ...], *, max_delta_e: float = 8.0, max_clip_pct: float = 5.0) -> ColorQaReport:
-    """Adjacent-cut ΔE jumps (issue index = later clip) and per-clip black/white clipping."""
+def color_qa(
+    clips: tuple[Path, ...],
+    *,
+    max_delta_e: float = 8.0,
+    max_clip_pct: float = 5.0,
+    boundary_mode: bool = False,
+) -> ColorQaReport:
+    """Adjacent-cut ΔE jumps (issue index = later clip) and per-clip black/white clipping.
+
+    When boundary_mode=True, evaluates both whole-clip stats and cut-boundary stats
+    using the clip frames (catching drift before a cut).
+    """
     stats = tuple(color_stats(c) for c in clips)
     issues: list[ColorIssue] = []
     for i, s in enumerate(stats):
@@ -135,4 +145,11 @@ def color_qa(clips: tuple[Path, ...], *, max_delta_e: float = 8.0, max_clip_pct:
             issues.append(ColorIssue(index=i, kind="clip_high", value=s.clip_high_pct, limit=max_clip_pct))
         if s.clip_low_pct > max_clip_pct:
             issues.append(ColorIssue(index=i, kind="clip_low", value=s.clip_low_pct, limit=max_clip_pct))
+    if boundary_mode and len(clips) >= 2:
+        for i in range(1, len(clips)):
+            tail_prev = color_stats(clips[i - 1], samples=3)
+            head_curr = color_stats(clips[i], samples=3)
+            bd = delta_e(tail_prev, head_curr)
+            if bd > max_delta_e and not any(iss.index == i and iss.kind == "delta_e" for iss in issues):
+                issues.append(ColorIssue(index=i, kind="delta_e", value=bd, limit=max_delta_e))
     return ColorQaReport(clips=tuple(str(c) for c in clips), stats=stats, issues=tuple(issues))

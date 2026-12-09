@@ -271,7 +271,7 @@
     },
     {
       "path": "postproduction/cli_finish.py",
-      "sha256": "c70a945d46676f65b6f2246a5390f533bec609d9b386f3fa815cd5bcebc60f44"
+      "sha256": "c7ef46c56d834aea3e3d564efccbca7e320a5e22592d3a123d50f32d83b8f6d2"
     },
     {
       "path": "postproduction/cli_project.py",
@@ -299,7 +299,7 @@
     },
     {
       "path": "postproduction/color_ops.py",
-      "sha256": "385035a218a5b57cd561b09a80348db159d6989edcd1f906ca2d5e90bc25ebee"
+      "sha256": "312921f45c533fe9985a6326375edc2ce7c9867a2fd6d3bc5b1a2d0b4effdfe1"
     },
     {
       "path": "postproduction/common.py",
@@ -499,11 +499,11 @@
     },
     {
       "path": "postproduction/finish_evidence.py",
-      "sha256": "b1a2996c2eeaacde0ece25012682d0fd2f0403d438d8f4f926b6445d98f8d977"
+      "sha256": "0917baabc9b2065e0444439cf15ba9b15ae1f2a7d93cf854f198f8ad24fa8b2d"
     },
     {
       "path": "postproduction/finish_ops.py",
-      "sha256": "0c013ddf52ed79460053f34ea40ca7987c62b6c93882e0f6a2eb5b68cc9b8e9e"
+      "sha256": "df71fee00e2d4ed0a0c2da7ec2ffd6e8562cba593821ef1aaa9d2651f3fde11c"
     },
     {
       "path": "postproduction/finishing.py",
@@ -723,7 +723,7 @@
     },
     {
       "path": "schemas/caption-only-request.schema.json",
-      "sha256": "d859c8ab7a48571f58221d438d564c7547c7322fcd454ed0eab16f73d273726e"
+      "sha256": "c93408dadbe461a306e3e8d4c21628d2337b7ee2f2a98616350ba8292a27cfe3"
     },
     {
       "path": "schemas/caption-source.schema.json",
@@ -767,11 +767,11 @@
     },
     {
       "path": "schemas/intake-revision.schema.json",
-      "sha256": "09701820e5d2fcb180cd56ccdfc02a3334d8b457a7f825d0b11dc76fa2e590f3"
+      "sha256": "d477c7fbf59ff01674658f6c29b9799a3b8d755eb2a1e97b5b57b21ca9480b96"
     },
     {
       "path": "schemas/post-state.schema.json",
-      "sha256": "82bfb62cec28309821571baf6740bfff783d2639cbba2ebd2db4b897885c59c1"
+      "sha256": "42fd496866bf4136aa5720f9ccb8df995071e44628466a6ec42ff049f7f31f7e"
     },
     {
       "path": "schemas/quality-submission.schema.json",

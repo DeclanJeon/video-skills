@@ -89,7 +89,17 @@ def prepare_request(state: State, clip_id: str, capability: Capability, authorit
                 raise ContractError("binding", "source is not accepted for this role")
             ref = refs[0]
             _ = verified_file(root, source.approval.evidence)
-            if (binding.pin != source.take.asset or binding.source_range != source.take.source_range
+            derived_ok = (
+                binding.derived_from is not None
+                and binding.derived_from.source_asset_sha256 == source.take.asset.sha256
+                and binding.derived_from.source_range == source.take.source_range
+                and binding.derived_from.output_sha256 == binding.pin.sha256
+                and (
+                    (binding.modality == "image" and binding.derived_from.transform == "extract_tail_frame")
+                    or (binding.modality == "video" and binding.derived_from.transform == "extract_tail_slice")
+                )
+            )
+            if ((not derived_ok and binding.pin != source.take.asset) or binding.source_range != source.take.source_range
                 or binding.range_revision != source.take.range_revision
                 or binding.acceptance_revision != source.acceptance_revision
                 or binding.imports != ref.imports or binding.excludes != ref.excludes):
@@ -103,5 +113,6 @@ def prepare_request(state: State, clip_id: str, capability: Capability, authorit
             raise ContractError("binding", "missing required predecessor role")
     packet = Prepared(clip_id=clip.id, fingerprint=fingerprint(state, clip.id),
         capability=capability, authority=authority, bindings=bindings, prompt=clip.prompt,
-        prompt_text=prompt, audio_requested=needs_audio, audio_path=clip.audio_path, duration_s=clip.duration_s, request_hash="0" * 64)
+        prompt_text=prompt, audio_requested=needs_audio, audio_path=clip.audio_path, duration_s=clip.duration_s,
+        request_hash="0" * 64, seed=clip.seed, palette_lock=clip.palette_lock)
     return packet.model_copy(update={"request_hash": packet_hash(packet)})

@@ -36,6 +36,8 @@ CODES = {
 _DROP_WORDS = ("drop", "discard", "throw", "leave", "lose", "hands over", "gives")
 _PICKUP_WORDS = ("pick", "grab", "take", "retrieve", "recover")
 _EXIT_WORDS = ("exit", "leave", "fall", "down", "collapse", "flee", "run off", "die", "killed")
+_WARDROBE_WORDS = ("change", "wear", "put on", "take off", "dress", "undress", "coat", "jacket", "costume", "outfit", "swap")
+_MOVE_WORDS = ("move", "walk", "run", "step", "sit", "stand", "cross", "turn", "enter", "exit", "approach", "retreat")
 
 
 def load_state(project: Path | str) -> dict:
@@ -51,7 +53,7 @@ def cut_order(project: Path | str) -> list[str]:
         return []
     with path.open(encoding="utf-8-sig") as handle:
         rows = list(csv.DictReader(handle))
-    key = "cut_id" if rows and "cut_id" in rows[0] else ("id" if rows and "id" in rows[0] else None)
+    key = next((cand for cand in ("cut", "cut_id", "id") if rows and cand in rows[0]), None)
     if key is None:
         return []
     return [r[key] for r in rows if r.get(key)]
@@ -109,6 +111,20 @@ def _compare(prev_id: str, prev: dict, cid: str, cur: dict) -> list[dict]:
         if same_scene and cur.get("landmarks") is not None and lm not in (cur.get("landmarks") or []):
             out.append({"code": CODES["landmark"], "cut": cid,
                         "msg": f"landmark '{lm}' required since {prev_id} missing in same scene"})
+
+    # wardrobe drift inside the same scene
+    pw, cw = prev.get("wardrobe"), cur.get("wardrobe")
+    if same_scene and pw is not None and cw is not None and pw != cw:
+        if not any(w in actions for w in _WARDROBE_WORDS):
+            out.append({"code": CODES["wardrobe"], "cut": cid,
+                        "msg": f"wardrobe changed {pw!r}->{cw!r} from {prev_id} in same scene with no causal action"})
+
+    # spatial position jump inside the same scene
+    ppos, cpos = prev.get("position"), cur.get("position")
+    if same_scene and ppos is not None and cpos is not None and ppos != cpos:
+        if not any(w in actions for w in _MOVE_WORDS):
+            out.append({"code": CODES["position"], "cut": cid,
+                        "msg": f"position jumped {ppos!r}->{cpos!r} from {prev_id} in same scene with no movement action"})
     return out
 
 

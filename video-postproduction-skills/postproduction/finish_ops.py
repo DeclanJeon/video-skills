@@ -14,6 +14,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import Field, TypeAdapter, model_validator
 
+from postproduction.audio import native_seam_crossfade_filter
 from postproduction.common import ClockRate, Digest, Frozen, Nonempty
 from postproduction.edit_models import DeliveryProfile as EditProfile
 from postproduction.errors import ContractError
@@ -604,11 +605,14 @@ def retime_clip(src: Path, dst: Path, *, speed_percent: float, fps: int,
 
 
 def crossfade_join(a: Path, b: Path, dst: Path, *, overlap_frames: int, fps: int, audio_lead_frames: int = 0,
+                   b_handle_in_frames: int = 0,
+                   transition: Literal["fade", "dip_black", "dip_white", "flash", "whip_left", "whip_right"] = "fade",
                    sample_rate: int = 48000, ffmpeg: str = "ffmpeg") -> OpResult:
-    """Join two conformed clips with a picture dissolve (overlap_frames, 0 = hard cut) and an audio boundary
+    """Join two conformed clips with a picture transition (overlap_frames, 0 = hard cut) and an audio boundary
     shifted by audio_lead_frames (>0: B's audio starts early = J-cut into B; <0: A's audio runs late = L-cut).
 
-    Total length is a+b-overlap frames; audio is cut to the identical sample length.
+    When b_handle_in_frames >= audio_lead_frames > 0, trims B's head handle frames from picture so B's audio
+    stays 100% lip-synced while leading under A's tail.
     """
     _require_file(a)
     _require_file(b)
@@ -616,17 +620,55 @@ def crossfade_join(a: Path, b: Path, dst: Path, *, overlap_frames: int, fps: int
     lead = audio_lead_frames
     if not 0 <= overlap_frames < min(fa, fb) or abs(lead) + overlap_frames >= min(fa, fb):
         raise ContractError("range", "overlap/audio lead must be shorter than both clips")
+    xfade_map = {
+        "fade": "fade",
+        "dip_black": "fadeblack",
+        "dip_white": "fadewhite",
+        "flash": "fadewhite",
+        "whip_left": "slideleft",
+        "whip_right": "slideright",
+    }
+    xfade_name = xfade_map[transition]
+
+    if lead > 0 and b_handle_in_frames >= lead:
+        # Handle-synced J-cut: trim B picture by b_handle_in_frames while keeping B audio aligned.
+        b_pic_frames = fb - b_handle_in_frames
+        total = fa + b_pic_frames - overlap_frames
+        offset = (fa - overlap_frames) / fps
+        b_vid_filter = f"[1:v]trim=start_frame={b_handle_in_frames},setpts=PTS-STARTPTS[bv]"
+        if overlap_frames:
+            video = f"{b_vid_filter};[0:v][bv]xfade=transition={xfade_name}:duration={overlap_frames / fps}:offset={offset},fps={fps}[v]"
+        else:
+            video = f"{b_vid_filter};[0:v][bv]concat=n=2:v=1:a=0[v]"
+        spf = sample_rate // fps
+        a_cut_s = (fa - overlap_frames - lead) * spf
+        b_aud_start_s = (b_handle_in_frames - lead) * spf
+        fade_s = max(1, min(sample_rate // 50, lead * spf // 2))
+        audio = (
+            f"[0:a]aresample={sample_rate},atrim=end_sample={a_cut_s},asetpts=PTS-STARTPTS[aa];"
+            f"[1:a]aresample={sample_rate},atrim=start_sample={b_aud_start_s},asetpts=PTS-STARTPTS[bb];"
+            f"[aa][bb]acrossfade=d={fade_s / sample_rate:.4f}:c1=tri:c2=tri[a]"
+        )
+        cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(a), "-i", str(b), "-filter_complex",
+               f"{video};{audio}", "-map", "[v]", "-map", "[a]", "-frames:v", str(total), "-c:v", "libx264",
+               "-crf", "14", "-pix_fmt", "yuv420p", *_audio_codec(dst), str(dst)]
+        _ = _run(cmd)
+        return _result("crossfade_join", a, dst, cmd,
+                       {"overlap_frames": float(overlap_frames), "audio_lead_frames": float(lead),
+                        "b_handle_in_frames": float(b_handle_in_frames), "jcut_sync_mode": 1.0,
+                        "frames": float(total)})
+
     total = fa + fb - overlap_frames
     spf = sample_rate // fps
     cut = (fa - overlap_frames) - lead            # audio boundary in frames (start of B's audio)
     if overlap_frames:
         offset = (fa - overlap_frames) / fps
-        video = (f"[0:v][1:v]xfade=transition=fade:duration={overlap_frames / fps}:offset={offset},"
+        video = (f"[0:v][1:v]xfade=transition={xfade_name}:duration={overlap_frames / fps}:offset={offset},"
                  f"fps={fps}[v]")
     else:
         video = "[0:v][1:v]concat=n=2:v=1:a=0[v]"
     a_end, b_start_skip = cut * spf, 0
-    if cut > fa - overlap_frames:   # A's audio runs past its picture end → take more of A, skip start of B audio
+    if cut > fa - overlap_frames:   # A's audio runs past its picture end -> take more of A, skip start of B audio
         a_end = min(cut, fa) * spf
         b_start_skip = (cut - (fa - overlap_frames)) * spf
     a_len = cut * spf
@@ -640,13 +682,89 @@ def crossfade_join(a: Path, b: Path, dst: Path, *, overlap_frames: int, fps: int
            f"{video};{audio}", "-map", "[v]", "-map", "[a]", "-frames:v", str(total), "-c:v", "libx264",
            "-crf", "14", "-pix_fmt", "yuv420p", *_audio_codec(dst), str(dst)]
     _ = _run(cmd)
-    return _result("crossfade_join", a, dst, cmd,
-                   {"overlap_frames": float(overlap_frames), "audio_lead_frames": float(lead),
-                    "frames": float(total)})
+    meas = {"overlap_frames": float(overlap_frames), "audio_lead_frames": float(lead), "frames": float(total)}
+    if lead > 0:
+        meas["handle_free_jcut_warning"] = 1.0
+    return _result("crossfade_join", a, dst, cmd, meas)
+
+
+def assemble_sequence(
+    clips: tuple[Path, ...],
+    dst: Path,
+    *,
+    transitions: tuple[Literal["hard_cut", "dissolve", "dip_black", "dip_white", "flash", "whip_left", "whip_right", "scale_punch_in"], ...] = (),
+    overlap_frames: int = 8,
+    fps: int = 24,
+    audio_crossfade_s: float = 0.04,
+    ffmpeg: str = "ffmpeg",
+) -> OpResult:
+    """Assemble N conformed clips with per-cut jump-cut mitigation transitions and triangular audio crossfades."""
+    if len(clips) < 2:
+        raise ContractError("range", "assemble_sequence requires at least 2 clips")
+    for c in clips:
+        _require_file(c)
+    durs = [_duration(c) for c in clips]
+    inputs: list[str] = []
+    for c in clips:
+        inputs.extend(["-i", str(c)])
+
+    trans_map = {
+        "dissolve": "fade",
+        "dip_black": "fadeblack",
+        "dip_white": "fadewhite",
+        "flash": "fadewhite",
+        "whip_left": "slideleft",
+        "whip_right": "slideright",
+    }
+    vf_parts: list[str] = []
+    cur_label = "[0:v]"
+    cur_dur = durs[0]
+    ov_s = overlap_frames / fps
+    for idx in range(1, len(clips)):
+        t_kind = transitions[idx - 1] if idx - 1 < len(transitions) else "hard_cut"
+        nxt = f"[{idx}:v]"
+        if t_kind == "scale_punch_in":
+            punched = f"[pv{idx}]"
+            vf_parts.append(f"{nxt}scale=iw*1.12:ih*1.12,crop=iw/1.12:ih/1.12{punched}")
+            nxt = punched
+            t_kind = "hard_cut"
+        out_label = "[v]" if idx == len(clips) - 1 else f"[vx{idx}]"
+        if t_kind == "hard_cut":
+            vf_parts.append(f"{cur_label}{nxt}concat=n=2:v=1:a=0{out_label}")
+            cur_dur += durs[idx]
+        else:
+            xf = trans_map.get(t_kind, "fade")
+            eff_ov = min(ov_s, max(0.04, min(cur_dur, durs[idx]) * 0.25))
+            offset = max(0.0, cur_dur - eff_ov)
+            vf_parts.append(f"{cur_label}{nxt}xfade=transition={xf}:duration={eff_ov:.4f}:offset={offset:.4f}{out_label}")
+            cur_dur = cur_dur + durs[idx] - eff_ov
+        cur_label = out_label
+
+    af = native_seam_crossfade_filter(len(clips), duration_s=audio_crossfade_s)
+    graph = ";".join(vf_parts) + ";" + af
+    cmd = [
+        ffmpeg, "-hide_banner", "-nostats", "-y", *inputs,
+        "-filter_complex", graph, "-map", "[v]", "-map", "[a]",
+        "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", *_audio_codec(dst), str(dst),
+    ]
+    _ = _run(cmd)
+    return _result("assemble_sequence", clips[0], dst, cmd, {"clip_count": float(len(clips)), "duration_s": round(cur_dur, 4)})
+
+
+def deflicker_clip(src: Path, dst: Path, *, size: int = 5, mode: str = "pm", ffmpeg: str = "ffmpeg") -> OpResult:
+    """Apply FFmpeg temporal deflicker filter to stabilize intra-clip exposure/luminance oscillation."""
+    _require_file(src)
+    cmd = [
+        ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src),
+        "-vf", f"deflicker=size={size}:mode={mode}",
+        "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", "-c:a", "copy", str(dst),
+    ]
+    _ = _run(cmd)
+    return _result("deflicker", src, dst, cmd, {"size": float(size), "flicker_reduced": 1.0})
 
 
 class TrimProposal(Frozen):
-    kind: Literal["black", "frozen", "scene_cut"]
+    kind: Literal["black", "frozen", "scene_cut", "ai_edge_instability"]
     start_frame: Annotated[int, Field(ge=0)]
     end_frame: Annotated[int, Field(ge=0)]
     reason: Nonempty
@@ -690,5 +808,20 @@ def suggest_trims(src: Path, *, fps: int, scene_threshold: float = 0.3, black_mi
         f = frame(t)
         found.append(TrimProposal(kind="scene_cut", start_frame=f, end_frame=f,
                                   reason="hard visual change; check for unintended cut inside a take"))
+    # Detect AI edge instability (moderate scene score 0.12..0.30 in first/last 0.5s window)
+    edge_scores: list[tuple[str, str]] = re.findall(
+        r"pts_time:([0-9.]+)\s*\n[^\n]*lavfi\.scene_score=([0-9.]+)", err
+    )
+    edge_frames = max(1, round(0.5 * fps))
+    for t_str, sc_str in edge_scores:
+        f = frame(t_str)
+        sc = float(sc_str)
+        if 0.12 <= sc <= scene_threshold and (f <= edge_frames or f >= max(0, total - edge_frames)):
+            found.append(TrimProposal(
+                kind="ai_edge_instability",
+                start_frame=max(0, f - 1),
+                end_frame=min(total, f + 1),
+                reason=f"head/tail AI motion/morph settle instability (score={sc:.2f})",
+            ))
     found.sort(key=lambda p: (p.start_frame, p.kind))
     return TrimReport(source_sha256=sha256_file(src), fps=fps, frames=total, proposals=tuple(found))

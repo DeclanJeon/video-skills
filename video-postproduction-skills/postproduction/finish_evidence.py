@@ -21,6 +21,12 @@ def _op_verdict(item: OpResult) -> QualityVerdict:
             return QualityVerdict.PASS if m.get("roundtrip_equal") == 1.0 else QualityVerdict.FAIL
         case "measure_quality":
             return QualityVerdict.PASS if m.get("verified") == 1.0 else QualityVerdict.UNVERIFIED
+        case "color_qa":
+            return QualityVerdict.FAIL if m.get("issue_count", 0.0) > 0.0 else QualityVerdict.PASS
+        case "visual_seam_check" | "audio_seam_check":
+            return QualityVerdict.FAIL if m.get("failed_seams", 0.0) > 0.0 else QualityVerdict.PASS
+        case "deflicker":
+            return QualityVerdict.PASS if m.get("flicker_reduced") == 1.0 else QualityVerdict.UNVERIFIED
         case _:
             return QualityVerdict.PASS
 

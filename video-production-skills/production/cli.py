@@ -191,6 +191,25 @@ def clip_hash(ledger: Path, clip_id: str) -> None:
     }))
 
 
+@app.command("extract-tail")
+def extract_tail(
+    ledger: Path,
+    clip_id: str,
+    out_png: Path,
+    tail_window_frames: int = 8,
+) -> None:
+    """Extract the sharpest clean tail frame from an accepted take for FLF2V/prev_tail chaining."""
+    from production.tail_extract import extract_clean_tail_frame
+    state = ProjectStore(ledger).read()
+    pin, lineage = extract_clean_tail_frame(
+        state, clip_id, ledger.parent, out_png, tail_window_frames=tail_window_frames
+    )
+    typer.echo(json.dumps({
+        "pin": pin.model_dump(mode="json"),
+        "derived_from": lineage.model_dump(mode="json"),
+    }, indent=2))
+
+
 @app.command("handoff")
 def handoff(
     ledger: Path,

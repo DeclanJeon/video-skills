@@ -132,6 +132,8 @@ class Clip(Frozen):
     character_voice_refs: tuple[VoiceRefBinding, ...] = ()
     post_deferred_cues: tuple[DeferredCue, ...] = ()
     silent_basis: SilentBasis | None = None
+    seed: int | None = None
+    palette_lock: str | None = None
 
 
 def clip_hash_payload(clip: Clip) -> dict[str, object]:
@@ -144,6 +146,8 @@ def clip_hash_payload(clip: Clip) -> dict[str, object]:
         "character_voice_refs": [],
         "post_deferred_cues": [],
         "silent_basis": None,
+        "seed": None,
+        "palette_lock": None,
     }
     data: dict[str, object] = clip.model_dump(mode="json")
     for key, default in defaults.items():
@@ -203,6 +207,7 @@ class Take(Frozen):
     fingerprint: Digest
     audio_path: AudioPath = "separate"
     external_audio_stems: tuple[Pin, ...] = ()
+    total_frames: Positive | None = None
 
     @model_validator(mode="after")
     def within_source(self) -> Take:
@@ -304,6 +309,15 @@ class Authority(Frozen):
     evidence: Pin
 
 
+class DerivedAssetLineage(Frozen):
+    source_asset_sha256: Digest
+    source_range: SourceRange
+    transform: Literal["extract_tail_frame", "extract_tail_slice"]
+    selected_frame_index: int
+    sharpness_score: float
+    output_sha256: Digest
+
+
 class Binding(Frozen):
     pin: Pin
     source_clip: ClipId | None = None
@@ -317,6 +331,7 @@ class Binding(Frozen):
     native_asset_id: Nonempty
     native_reference_id: Nonempty
     ready: bool
+    derived_from: DerivedAssetLineage | None = None
 
 
 class Prepared(Frozen):
@@ -331,6 +346,8 @@ class Prepared(Frozen):
     audio_path: AudioPath = "separate"
     duration_s: Annotated[float, Field(gt=0)]
     request_hash: Digest
+    seed: int | None = None
+    palette_lock: str | None = None
 
 
 class Attempt(Frozen):

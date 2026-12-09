@@ -322,6 +322,10 @@ def _timeline_findings(project: Path) -> list[str]:
     silent = all((r.get("cut_audio_path") or "").strip() in ("silent", "") for r in rows) and (header.get("audio_path") == "silent")
     if has_dialogue and not speech and not silent:
         problems.append("SP01 SCR: no speech-timing block; dialogue cut lengths are unverified (DES-07 §3 rule 7)")
+    if (project / "04_board/cut-state.json").is_file():
+        from cp2 import state_lint  # noqa: PLC0415
+        for finding in state_lint.lint(project):
+            problems.append(f"{finding['code']} {finding['cut']}: {finding['msg']}")
     return problems
 
 

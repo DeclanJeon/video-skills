@@ -93,6 +93,12 @@ def check_join_contract(rows: list[dict], add) -> None:
             state = None
         if not isinstance(state, dict) or any(not str(state.get(key, '')).strip() for key in END_STATE_KEYS):
             add('IX14', f'{cut}.end_state', f'end_state must be a JSON object with non-empty {list(END_STATE_KEYS)}')
+        bridge = (row.get('bridge_strategy') or '').strip()
+        if bridge and bridge not in {
+            'none', 'prev_tail_flf2v', 'video_extend', 'j_cut', 'l_cut',
+            'match_cut', 'dissolve', 'dip', 'whip_pan', 'cutaway', 'scale_punch_in',
+        }:
+            add('IX15', f'{cut}.bridge_strategy', f'unknown bridge_strategy: {bridge}')
         previous_scene = scene
 
 

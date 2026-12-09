@@ -11,8 +11,11 @@ from production.models import Authority, Binding, ContractError, Phase, Pin, Rev
 from production.revisions import replace_selection, transition_audio_path
 
 # Defects that can never be waived by a conditional acceptance.
-NON_CONDITIONAL_DEFECTS: frozenset[str] = frozenset(
-    {"identity", "contact", "dialogue", "required_action", "voice_drift", "unwanted_bgm", "unwanted_speech"})
+NON_CONDITIONAL_DEFECTS: frozenset[str] = frozenset({
+    "identity", "contact", "dialogue", "required_action", "voice_drift", "unwanted_bgm", "unwanted_speech",
+    "rlm_expression_mismatch", "rlm_headroom_cropped", "rlm_form_break", "rlm_light_flip",
+    "rlm_duplicate_actor", "rlm_hand_tool_fusion",
+})
 
 _MAX_VOL_RE = re.compile(r"max_volume:\s*(-?[0-9]+(?:\.[0-9]+)?)\s*dB")
 

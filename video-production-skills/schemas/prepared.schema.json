@@ -272,6 +272,17 @@
         "ready": {
           "title": "Ready",
           "type": "boolean"
+        },
+        "derived_from": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DerivedAssetLineage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -410,6 +421,50 @@
         "observed_mode"
       ],
       "title": "Capability",
+      "type": "object"
+    },
+    "DerivedAssetLineage": {
+      "additionalProperties": false,
+      "properties": {
+        "source_asset_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Source Asset Sha256",
+          "type": "string"
+        },
+        "source_range": {
+          "$ref": "#/$defs/SourceRange"
+        },
+        "transform": {
+          "enum": [
+            "extract_tail_frame",
+            "extract_tail_slice"
+          ],
+          "title": "Transform",
+          "type": "string"
+        },
+        "selected_frame_index": {
+          "title": "Selected Frame Index",
+          "type": "integer"
+        },
+        "sharpness_score": {
+          "title": "Sharpness Score",
+          "type": "number"
+        },
+        "output_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Output Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_asset_sha256",
+        "source_range",
+        "transform",
+        "selected_frame_index",
+        "sharpness_score",
+        "output_sha256"
+      ],
+      "title": "DerivedAssetLineage",
       "type": "object"
     },
     "ModeReferenceCap": {
@@ -595,6 +650,30 @@
       "pattern": "^[0-9a-f]{64}$",
       "title": "Request Hash",
       "type": "string"
+    },
+    "seed": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Seed"
+    },
+    "palette_lock": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Palette Lock"
     }
   },
   "required": [

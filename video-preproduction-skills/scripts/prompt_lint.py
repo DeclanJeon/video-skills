@@ -543,7 +543,21 @@ def lint(kind: str, prompt: str, side: dict, project: Path) -> list[dict]:
         if re.search(r'\b(?:arrow|bow|sword|gun|knife|stab|shoot|punch|kick|strike|blood|kill)\b|화살|칼|총|펀치|발차기|타격', blocks.get('B5', ''), re.I):
             add('L10', 'combat_weapon_policy=strict: combat/weapon cues in B5 may trigger provider safety refusal; route to permissive model or use non-combat choreography', 'warning')
     shot_text = split_blocks(blocks.get('B5', ''), {str(i): f'Shot {i}' for i in range(1, len(shots) + 1)})
-    if not compact_profile:
+    if compact_profile:
+        # In compact profiles, inline Axis:/Light: lines are optional, but registered sidecar
+        # direction sources must still resolve cleanly to valid CTY/LGT pins.
+        for i, shot in enumerate(shots, 1):
+            for rule, pin, pattern, key in (
+                ('L6', side.get('axis_source'), 'CTY', 'axis_by_cut'),
+                ('L17', shot.get('lighting'), r'LGT-[0-9]{2}', 'light_by_cut'),
+            ):
+                if pin:
+                    try:
+                        canon = canonical_json(project, pin, pattern)
+                        _ = canon[key][shot['cut']]
+                    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+                        add(rule, f'shot {i}: {error}', 'unverified')
+    else:
         for i, shot in enumerate(shots, 1):
             for rule, pin, pattern, key, prefix in (
                 ('L6', side.get('axis_source'), 'CTY', 'axis_by_cut', 'Axis:'),

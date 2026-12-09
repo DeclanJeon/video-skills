@@ -42,7 +42,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "`PostIntake`(7필수) 대신 쓰는 4입력 계약. 제작 문맥은 애초에 받지 않는다(`extra=forbid`).",
+  "description": "`PostIntake`(7\ud544\uc218) \ub300\uc2e0 \uc4f0\ub294 4\uc785\ub825 \uacc4\uc57d. \uc81c\uc791 \ubb38\ub9e5\uc740 \uc560\ucd08\uc5d0 \ubc1b\uc9c0 \uc54a\ub294\ub2e4(`extra=forbid`).",
   "properties": {
     "video": {
       "$ref": "#/$defs/Pin"

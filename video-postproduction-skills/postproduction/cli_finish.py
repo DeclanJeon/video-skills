@@ -15,9 +15,9 @@ from postproduction.common import Frozen, Nonempty, Pin
 from postproduction.errors import ContractError
 from postproduction.files import confined_path
 from postproduction.finish_ops import (
-    PROFILES, OpResult, TrimReport, apply_lut, clean_dialogue, conform_clip, crossfade_join, dialogue_chain,
-    encode_delivery, export_otio, retime_clip, room_tone_fill, suggest_trims, verify_stem_sum, interpolate_fps, measure_quality,
-    normalize_loudness, verify_quality,
+    PROFILES, OpResult, TrimReport, apply_lut, assemble_sequence, clean_dialogue, conform_clip, crossfade_join,
+    deflicker_clip, dialogue_chain, encode_delivery, export_otio, retime_clip, room_tone_fill, suggest_trims,
+    verify_stem_sum, interpolate_fps, measure_quality, normalize_loudness, verify_quality,
 )
 from postproduction.caption_master import caption_master
 from postproduction.color_ops import color_qa, shot_match
@@ -32,7 +32,7 @@ class _Cues(RootModel[tuple[SubCue, ...]]):
 class FinishSpec(Frozen):
     op: Literal["apply_lut", "normalize_loudness", "clean_dialogue", "interpolate_fps", "encode_delivery", "measure_quality", "export_otio",
                 "dialogue_chain", "room_tone_fill", "verify_stem_sum", "conform_clip", "retime_clip",
-                "crossfade_join", "suggest_trims", "shot_match", "color_qa", "caption_master"]
+                "crossfade_join", "assemble_sequence", "deflicker", "suggest_trims", "shot_match", "color_qa", "caption_master"]
     source: Nonempty
     output: Nonempty
     lut: Nonempty | None = None
@@ -127,6 +127,16 @@ def _run_op(root: Path, value: FinishSpec) -> OpResult:
             return OpResult(op="caption_master", input_sha256=report.input_sha256,
                             output_sha256=report.output_sha256, command=report.command,
                             measurements=report.measurements)
+        case "deflicker":
+            return deflicker_clip(src, dst)
+        case "assemble_sequence":
+            if len(value.clips) < 2:
+                raise ContractError("spec", "assemble_sequence requires at least 2 clips")
+            return assemble_sequence(
+                tuple(confined_path(root, c) for c in value.clips),
+                dst,
+                fps=value.fps or 24,
+            )
         case "suggest_trims" | "color_qa":
             raise ContractError("spec", f"{value.op} returns a report, not an OpResult")
         case "encode_delivery":
@@ -150,10 +160,21 @@ def finish(project: Path, spec: Path,
     root = project.absolute().parent
     value = input_model(spec, root, FinishSpec)
     if value.op == "color_qa":
-        if attach is not None or len(value.clips) < 1:
-            raise ContractError("spec", "color_qa needs clips and returns a report only (no --attach)")
-        qa = color_qa(tuple(confined_path(root, c) for c in value.clips), max_delta_e=value.max_delta_e,
-                      max_clip_pct=value.max_clip_pct)
+        if len(value.clips) < 1:
+            raise ContractError("spec", "color_qa needs clips")
+        clip_paths = tuple(confined_path(root, c) for c in value.clips)
+        qa = color_qa(clip_paths, max_delta_e=value.max_delta_e, max_clip_pct=value.max_clip_pct)
+        if attach is not None:
+            from postproduction.finish_ops import sha256_file
+            first_sha = sha256_file(clip_paths[0])
+            ev = OpResult(
+                op="color_qa",
+                input_sha256=first_sha,
+                output_sha256=first_sha,
+                command=("color_qa", *(str(p) for p in clip_paths)),
+                measurements={"issue_count": float(len(qa.issues)), "max_delta_e": float(value.max_delta_e)},
+            )
+            _attach(root, attach, ev)
         emit(qa)
         if not qa.ok:
             raise ContractError("color", f"{len(qa.issues)} color QA issue(s)")

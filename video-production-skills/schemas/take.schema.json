@@ -166,6 +166,19 @@
       },
       "title": "External Audio Stems",
       "type": "array"
+    },
+    "total_frames": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Total Frames"
     }
   },
   "required": [

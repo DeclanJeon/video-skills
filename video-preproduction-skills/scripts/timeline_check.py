@@ -15,6 +15,7 @@ NUM = r'[0-9]+(?:\.[0-9]+)?'
 SEGMENT = re.compile(rf'b[1-9][0-9]*:({NUM})-({NUM})')
 OVERLAP = re.compile(rf'overlap:(D\d{{3}})\+(D\d{{3}})@({NUM})-({NUM})')
 LCUT = re.compile(r'lcut:(D\d{3})>(S\d{2}-C\d{2})')
+JCUT = re.compile(r'jcut:(D\d{3})<(S\d{2}-C\d{2})')
 DIALOGUE = re.compile(r'D[0-9]{3}')
 
 
@@ -68,6 +69,9 @@ def check_timeline(rows: list[dict], runtime: str, speech: list[dict] | None = N
             elif m := LCUT.fullmatch(token):
                 line, target = m.groups()
                 links.add((line, cut, target))
+            elif m := JCUT.fullmatch(token):
+                line, source_cut = m.groups()
+                links.add((line, source_cut, cut))
             else:
                 add('TL03', cut, f'unknown segment notation: {token}')
         if has_segments and point != end:

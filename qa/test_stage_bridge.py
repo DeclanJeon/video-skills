@@ -316,20 +316,20 @@ def test_medium_gap_route_contract_is_mandatory_read(tmp_path: Path, route: str,
         ),
         (
             {
-                "subgenre": {"values": ["subversive_fairytale", "black_comedy_skit"]},
+                "subgenre": {"values": ["black_comedy", "fairy_tale"]},
                 "format": {"values": ["micro_drama"]},
             },
             "microdrama_fast",
         ),
         (
-            {"subgenre": {"values": ["revenge_cider"]}, "format": {"values": ["micro_drama"]}},
+            {"subgenre": {"values": ["revenge_betrayal"]}, "format": {"values": ["micro_drama"]}},
             "microdrama_fast",
         ),
-        ({"subgenre": {"values": ["science_explainer"]}}, "doc_essay_slow"),
+        ({"content_kind": {"values": ["science"]}}, "doc_essay_slow"),
         ({"subgenre": {"values": ["analog_horror"]}}, "analog_horror"),
-        ({"subgenre": {"values": ["slow_tv"]}}, "ambient_sleep"),
-        ({"subgenre": {"values": ["quiz_trivia"]}}, "quiz_loop"),
-        ({"subgenre": {"values": ["web_drama_ep"]}}, "standard_drama"),
+        ({"subgenre": {"values": ["sleep_ambient_liminal"]}}, "ambient_sleep"),
+        ({"content_kind": {"values": ["quiz_loop_shorts"]}}, "quiz_loop"),
+        ({"format": {"values": ["web_drama"]}}, "standard_drama"),
     ],
 )
 def test_gpr_axes_resolve_rhythm_profile_and_lint_command(

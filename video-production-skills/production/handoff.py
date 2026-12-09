@@ -79,7 +79,7 @@ def build_handoff(
     rights_evidence: str,
     root: Path,
     *,
-    delivery_aspect: str | None = None,
+    delivery_aspect: str | tuple[str, ...] | None = None,
     vertical_mode: str | None = None,
 ) -> Handoff:
     validate_state(state)

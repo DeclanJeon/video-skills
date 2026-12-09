@@ -28,7 +28,7 @@
     },
     "R-HYBRID": {
       "label": "하이브리드",
-      "contract_doc": null
+      "contract_doc": "docs/design/16-hybrid-still-i2v-contract.md"
     },
     "R-LIVE": {
       "label": "실사 생성",

@@ -111,6 +111,30 @@ def _ledger_take_map(ledger_path: Path | None) -> dict[str, str]:
     if not isinstance(prod, dict):
         prod = data if isinstance(data, dict) else {}
     out: dict[str, str] = {}
+    # Canonical production.models.State schema: selections[*].take + batch.clips[*].shots
+    batch = prod.get("batch") if isinstance(prod.get("batch"), dict) else {}
+    clip_shots: dict[str, list[str]] = {}
+    for clip in batch.get("clips") or []:
+        if not isinstance(clip, dict):
+            continue
+        cid = str(clip.get("id") or "").strip()
+        if cid:
+            clip_shots[cid] = [str(s).strip() for s in (clip.get("shots") or []) if str(s).strip()]
+    for sel in prod.get("selections") or []:
+        if not isinstance(sel, dict) or not sel.get("valid", True):
+            continue
+        rev = sel.get("review") if isinstance(sel.get("review"), dict) else {}
+        if rev.get("verdict") not in ("accepted", "conditional"):
+            continue
+        take = sel.get("take") if isinstance(sel.get("take"), dict) else {}
+        cid = str(take.get("clip_id") or "").strip()
+        asset = take.get("asset") if isinstance(take.get("asset"), dict) else {}
+        path_val = str(asset.get("path") or take.get("id") or "").strip()
+        if cid and path_val:
+            out[cid] = path_val
+            for shot_id in clip_shots.get(cid, ()):
+                out.setdefault(shot_id, path_val)
+    # Legacy fallback keys
     for take in prod.get("takes") or []:
         if not isinstance(take, dict):
             continue
@@ -118,14 +142,14 @@ def _ledger_take_map(ledger_path: Path | None) -> dict[str, str]:
         asset = take.get("asset") if isinstance(take.get("asset"), dict) else {}
         path_val = str(asset.get("path") or take.get("path") or take.get("id") or "").strip()
         if clip_id and path_val:
-            out[clip_id] = path_val
+            out.setdefault(clip_id, path_val)
     for clip in prod.get("clips") or []:
         if not isinstance(clip, dict):
             continue
         clip_id = str(clip.get("id") or "").strip()
         acc = str(clip.get("accepted_take_id") or clip.get("adopted_take") or "").strip()
-        if clip_id and acc and clip_id not in out:
-            out[clip_id] = acc
+        if clip_id and acc:
+            out.setdefault(clip_id, acc)
     return out
 
 
@@ -149,7 +173,7 @@ def build_manifest_from_board(
             ledger_path = candidate
     ledger_takes = _ledger_take_map(ledger_path)
 
-    with board_csv.open(newline="", encoding="utf-8") as handle:
+    with board_csv.open(newline="", encoding="utf-8-sig") as handle:
         rows = list(csv.DictReader(handle))
 
     speakers: dict[str, list[dict[str, str]]] = defaultdict(list)
@@ -171,7 +195,7 @@ def build_manifest_from_board(
             continue
         take_ref = (row.get("adopted_take") or "").strip().split("@")[0]
         if not take_ref:
-            gen_id = (row.get("gen_id") or row.get("clip_id") or "").strip()
+            gen_id = (row.get("gen") or row.get("gen_id") or row.get("clip_id") or "").strip().split("@")[0]
             take_ref = (ledger_takes.get(cut) or (ledger_takes.get(gen_id) if gen_id else "") or "").split("@")[0]
         take_path = media_by_stem.get(take_ref) or media_by_stem.get(Path(take_ref).stem if take_ref else "")
         if take_path is None and take_ref:
@@ -247,11 +271,12 @@ def check_voice_manifest(manifest: dict[str, Any], *, default_max_drift_hz: floa
 
     missing_takes = list(manifest.get("missing_takes") or [])
     total_measured = sum(int(r.get("cuts_measured") or 0) for r in speakers_report.values())
-    if missing_takes and total_measured == 0:
+    max_measured = max((int(r.get("cuts_measured") or 0) for r in speakers_report.values()), default=0)
+    if missing_takes and (total_measured == 0 or max_measured < 2):
         verdict = "UNVERIFIED"
         defects.append({
             "defect": "unverified_dialogue_takes",
-            "reason": f"0 dialogue cuts measured; missing takes: {', '.join(missing_takes[:10])}",
+            "reason": f"{total_measured} dialogue cuts measured (<2 comparable); missing takes: {', '.join(missing_takes[:10])}",
         })
     else:
         verdict = "PASS" if not defects else "FAIL"
@@ -381,7 +406,7 @@ def check_ost_spectral_richness(ost_path: Path, *, max_top4_ratio: float = 0.85)
 
 
 def _boundaries_from_board(board_csv: Path) -> list[float]:
-    with board_csv.open(newline="", encoding="utf-8") as handle:
+    with board_csv.open(newline="", encoding="utf-8-sig") as handle:
         rows = list(csv.DictReader(handle))
     boundaries: list[float] = []
     for prev_row, next_row in zip(rows, rows[1:]):
@@ -444,8 +469,11 @@ def main(argv: list[str] | None = None) -> int:
             results["ost_spectral_richness"] = res
             all_defects.extend(res["defects"])
     except FileNotFoundError as exc:
-        print(json.dumps({"verdict": "UNVERIFIED", "error": str(exc)}), file=sys.stderr)
-        return 3
+        if "ffmpeg" in str(exc).lower():
+            print(json.dumps({"verdict": "UNVERIFIED", "error": str(exc)}), file=sys.stderr)
+            return 3
+        print(json.dumps({"error": str(exc)}), file=sys.stderr)
+        return 2
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(json.dumps({"error": str(exc)}), file=sys.stderr)
         return 2

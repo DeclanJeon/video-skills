@@ -7,7 +7,7 @@ description: Use when assigning caption fade, slide, wipe, bounce, shake, karaok
 
 **Input:** timed TextEvent, semantic purpose, explicit recipe or auto, actual source samples, backend, typed graphic/reveal data. **Output:** supported recipe/intensity and reasons, peak bounds, native editable composition or explicit UnsupportedCapability.
 
-For new text motion, typed options, cue batches, readable windows, group bounds or2.0 recovery, **read [motion2.1 semantics](../../references/caption-motion-v2.1.md) before choosing/executing**. Then use [v2 reference](../../references/caption-v2.md), [schema](../../schemas/direction-v2.schema.json), [capability/evidence catalog](../../catalogs/motion-recipes-v1.json), and the reusable bundles in `../../motions/*.json` ([3축 라이브러리](../../references/템플릿_모션_라이브러리.md)). Catalog evidence_refs resolve relative to `caption-direction/`.
+For new text motion, typed options, cue batches, readable windows, group bounds or 2.0 recovery, **read [motion2.1 semantics](../../references/caption-motion-v2.1.md) before choosing/executing**. Then use [v2 reference](../../references/caption-v2.md), [schema](../../schemas/direction-v2.schema.json), [capability/evidence catalog](../../catalogs/motion-recipes-v1.json), and the reusable bundles in `../../motions/*.json` ([3축 라이브러리](../../references/템플릿_모션_라이브러리.md)). Catalog evidence_refs resolve relative to `caption-direction/`.
 
 | Purpose | Recipe / prerequisites |
 |---|---|

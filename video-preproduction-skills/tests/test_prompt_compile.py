@@ -1,4 +1,4 @@
-"""Tests for prompt_compile.py and multishot_compact profile (DES-43)."""
+"""Tests for prompt_compile.py and multishot_compact profile (DES-43-MULTISHOT)."""
 import hashlib
 import json
 import sys

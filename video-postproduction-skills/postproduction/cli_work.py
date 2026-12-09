@@ -13,6 +13,7 @@ from postproduction.environment.models import Tool
 from postproduction.errors import ContractError
 from postproduction.job_models import ArtifactRef
 from postproduction.job_session import validate_job_session
+from postproduction.repair import RepairWindow, plan_repair, qa_repair, splice_audio, splice_media
 from postproduction.work_models import RequestPacket, WorkOrder
 
 
@@ -79,6 +80,12 @@ class JobSessionCheck(Frozen):
     errors: tuple[str, ...]
 
 
+class RepairSpliceResult(Frozen):
+    status: Literal["spliced"] = "spliced"
+    mode: Literal["audio", "media"]
+    out: str
+
+
 def validate_job_session_cmd(session_file: Path) -> None:
     try:
         data = TypeAdapter(dict[str, object]).validate_json(session_file.read_bytes())
@@ -90,6 +97,32 @@ def validate_job_session_cmd(session_file: Path) -> None:
         raise ContractError("job_session", "; ".join(errors))
 
 
+def repair_plan_cmd(alignment_file: Path, defect_word: str, pad_s: float = 0.08) -> None:
+    try:
+        alignment = TypeAdapter(list[dict[str, object]]).validate_json(alignment_file.read_bytes())
+    except (OSError, ValidationError) as exc:
+        raise ContractError("repair", f"invalid alignment JSON: {exc}") from exc
+    emit(plan_repair(alignment, defect_word, pad_s=pad_s))
+
+
+def repair_splice_cmd(
+    main: Path,
+    patch: Path,
+    start_s: float,
+    end_s: float,
+    out: Path,
+    media: bool = False,
+) -> None:
+    window = RepairWindow(start_s=start_s, end_s=end_s)
+    use_media = media or main.suffix.lower() in {".mp4", ".mov", ".mkv"}
+    result = splice_media(main, patch, window, out) if use_media else splice_audio(main, patch, window, out)
+    emit(RepairSpliceResult(mode="media" if use_media else "audio", out=str(result)))
+
+
+def repair_qa_cmd(before: Path, after: Path, start_s: float, end_s: float, crossfade_ms: int = 20) -> None:
+    emit(qa_repair(before, after, RepairWindow(start_s=start_s, end_s=end_s), crossfade_ms=crossfade_ms))
+
+
 def register(app: typer.Typer) -> None:
     _ = app.command("ready")(ready)
     _ = app.command("prepare")(prepare)
@@ -97,3 +130,6 @@ def register(app: typer.Typer) -> None:
     _ = app.command("render")(run)
     _ = app.command("observe")(observe)
     _ = app.command("validate-job-session")(validate_job_session_cmd)
+    _ = app.command("repair-plan")(repair_plan_cmd)
+    _ = app.command("repair-splice")(repair_splice_cmd)
+    _ = app.command("repair-qa")(repair_qa_cmd)

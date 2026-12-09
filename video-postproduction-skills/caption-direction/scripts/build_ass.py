@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""자막 ASS 생성기 — 실측 프로필 기반 (숏폼 6종 · 롱폼 5종).
+"""자막 ASS 생성기 — 실측 프로필 33종 기반.
 
 정본 프로필과 검증 규칙은 caption_design.profiles 를 공유한다.
 
@@ -207,8 +207,9 @@ def build_ass_text(
     monologue_tag = hex_to_ass_tag(monologue_hex)
 
     is_karaoke = motion is not None and motion.primary_recipe == "karaoke_highlight"
+    is_typewriter = motion is not None and motion.ass_entrance_override == "typewriter_docu"
     primary_style = accent_style if is_karaoke else fill_style
-    secondary_style = fill_style
+    secondary_style = "&HFF000000" if is_typewriter else fill_style
 
     w, h = prof.canvas
     cy = int(round(h * prof.band_center_y))
@@ -266,10 +267,10 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         variant_prefix = ""
         if variant in ("radio", "offscreen"):
             page_fill_tag = radio_tag
-            variant_prefix = f"\\i1\\c{radio_tag}"
+            variant_prefix = f"\\i1\\2c{radio_tag}" if is_karaoke else f"\\i1\\c{radio_tag}"
         elif variant == "monologue":
             page_fill_tag = monologue_tag
-            variant_prefix = f"\\i1\\c{monologue_tag}"
+            variant_prefix = f"\\i1\\2c{monologue_tag}" if is_karaoke else f"\\i1\\c{monologue_tag}"
 
         rendered_lines = [apply_emphasis(ln, emphs, accent_tag, page_fill_tag) for ln in p["lines"]]
         if is_karaoke:
@@ -280,8 +281,22 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 for wm in words_meta:
                     w_txt = str(wm.get("text") or wm.get("word") or "")
                     w_cs = max(1, round((float(wm["end"]) - float(wm["start"])) * 100)) if ("start" in wm and "end" in wm) else max(1, total_cs // max(1, len(words_meta)))
-                    k_parts.append(f"{{\\kf{w_cs}}}{w_txt}")
-                rendered_lines = [" ".join(k_parts)]
+                    tok_rendered = apply_emphasis(w_txt, emphs, accent_tag, page_fill_tag)
+                    k_parts.append(f"{{\\kf{w_cs}}}{tok_rendered}")
+                if len(p["lines"]) > 1:
+                    # Preserve original multi-line breaks across supplied words
+                    line_out: list[str] = []
+                    w_idx = 0
+                    for ln in p["lines"]:
+                        n_words_in_line = max(1, len(ln.split()))
+                        chunk = k_parts[w_idx:w_idx + n_words_in_line]
+                        w_idx += n_words_in_line
+                        line_out.append(" ".join(chunk) if chunk else apply_emphasis(ln, emphs, accent_tag, page_fill_tag))
+                    if w_idx < len(k_parts) and line_out:
+                        line_out[-1] = line_out[-1] + " " + " ".join(k_parts[w_idx:])
+                    rendered_lines = line_out
+                else:
+                    rendered_lines = [" ".join(k_parts)]
             else:
                 all_tokens = [tok for ln in p["lines"] for tok in ln.split()]
                 n_tok = max(1, len(all_tokens))
@@ -297,10 +312,21 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     l_parts = []
                     for tok in toks:
                         cs = per_cs + (rem_cs if tok_idx == n_tok - 1 else 0)
-                        l_parts.append(f"{{\\kf{cs}}}{tok}")
+                        tok_rendered = apply_emphasis(tok, emphs, accent_tag, page_fill_tag)
+                        l_parts.append(f"{{\\kf{cs}}}{tok_rendered}")
                         tok_idx += 1
                     k_lines.append(" ".join(l_parts))
                 rendered_lines = k_lines
+        elif is_typewriter:
+            total_cs = max(1, round((float(p["end"]) - float(p["start"])) * 100))
+            reveal_cs = max(1, min(total_cs, round(total_cs * 0.75)))
+            all_chars = [ch for ln in p["lines"] for ch in ln]
+            n_ch = max(1, len(all_chars))
+            per_ch = max(1, reveal_cs // n_ch)
+            rendered_lines = [
+                "".join(f"{{\\k{per_ch}}}{ch}" for ch in ln) if ln else ""
+                for ln in p["lines"]
+            ]
         if prof.name == "shorts-ko-clean-bilingual" and len(rendered_lines) == 2:
             sec_px = max(24, int(round(prof.font_px * 0.79)))
             rendered_lines[1] = f"{{\\fs{sec_px}\\c&H00E8E8E8&}}{rendered_lines[1]}"

@@ -2,7 +2,7 @@
 
 - 문서 ID: `DES-30` · 상태: `draft-r1` · 작성일: 2026-12-02
 - 연결: [DES-18 장르 판정](18-genre-profile-and-routing.md) · [DES-22 음향·VFX 계약](22-voice-music-vfx-design-contract.md) · [코드 모션 파이프라인](../../../references/code-motion-pipeline.md) · [모션·B-roll QA](../../../references/motion-graphics-and-broll-qa.md)
-- 구현 도구: `scripts/motion_kit/` (`style_loader.py`, `storyboard_compiler.py`, `source_audit.py`, `technique_selector.py`, `motion_fx.py`, `rhythm_linter.py`, `sfx_engine.py`, `forced_captions.py`, `primitives.py`) · 분류표: `references/motion-infographic-taxonomy.csv` (60종)
+- 구현 도구: `scripts/motion_kit/` (`style_loader.py`, `storyboard_compiler.py`, `source_audit.py`, `technique_selector.py`, `motion_fx.py`, `rhythm_linter.py`, `sfx_engine.py`, `forced_captions.py`, `primitives.py`) · 분류표: `references/motion-infographic-taxonomy.csv` (61종)
 
 ---
 
@@ -61,13 +61,17 @@ AI 기반 자동 제작 영상이 "로봇 같다"고 느껴지는 주원인은 *
 
 ## 4. 장르별 연출 문법 분기
 
-`scripts/motion_kit/presets/*.yaml`은 아래 3개 대표 장르 프리셋을 제공하며, 프로젝트마다 복사·커스터마이즈(`STYLE_BIBLE.yaml`)해 씁니다.
+`scripts/motion_kit/presets/*.yaml`은 아래 7개 대표 장르 프리셋을 제공하며, 프로젝트마다 복사·커스터마이즈(`STYLE_BIBLE.yaml`)해 씁니다.
 
 | 장르 프리셋 | 리듬 특성 | 모션 물리(Easing) | 전환 문법 |
 |---|---|---|---|
 | `ai_tech_explainer` | Hit·Proof 교차 빈번, 평균 컷 6~9초 | `ease_out_expo` (날카로운 착지) | 카드 스냅, 슬라이드, 하드 컷 |
 | `investigative_docu` | 느린 빌드 → 급정지(0.45s 무음) → 폭로 | `ease_in_out_cubic` (묵직한 드리프트) | 딥 페이드, 필름 컷, 레드액션 |
 | `cultural_essay` | 문장 끝 여유, 평균 컷 10~16초 | `ease_out_quart` (부드러운 감속) | 크로스 디졸브, 완만한 패럴랙스 |
+| `finance_biz` | 숫자·차트 히트 중심, 평균 컷 5~8초 | `ease_out_expo` | 카드 스냅, 카운터 롤링, 하드 컷 |
+| `science_history` | 사료·타임라인 전개, 평균 컷 7~11초 | `ease_in_out_cubic` | 딥 페이드, 아카이브 디졸브 |
+| `shorts_viral` | 1.5~3.5초 고밀도 훅·리빌 | `ease_out_back` | 글리치 플래시, 스냅 컷 |
+| `news_explainer` | 브리핑·팩트체크, 평균 컷 4~7초 | `ease_out_expo` | 하이라이터 스윕, 분할 컷 |
 
 ---
 

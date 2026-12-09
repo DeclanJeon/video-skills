@@ -46,15 +46,16 @@ profiles:
   analog_horror:
     subgenres:
       - analog_horror
-      - found_footage
       - found_footage_horror
-      - creepypasta
-      - liminal_horror
-      - mascot_horror
+      - eas_scenario
+      - urban_legend_horror
+      - psychological_horror
+    formats:
+      - found_footage
+      - screenlife
     visual_aesthetics:
-      - vhs_analog
-      - crt_scanline
       - analog_vhs_crt
+      - liminal_space
     keywords:
       - analog_horror
       - found_footage
@@ -65,16 +66,13 @@ profiles:
       - 파운드 푸티지
 
   quiz_loop:
-    subgenres:
-      - quiz_trivia
-      - would_you_rather
-      - odd_one_out
-      - spot_difference
-      - riddle_loop
+    formats:
+      - game_show
     content_kinds:
       - quiz_loop_shorts
     devices:
       - engagement_quiz
+      - seamless_loop
     keywords:
       - quiz_loop
       - 퀴즈 루프
@@ -82,13 +80,14 @@ profiles:
 
   ambient_sleep:
     subgenres:
-      - ambient_soundscape
-      - sleep_story
-      - study_with_me
-      - rain_fireplace
-      - slow_tv
-      - lofi_loop
       - sleep_ambient_liminal
+    formats:
+      - slow_cinema
+      - asmr
+    visual_aesthetics:
+      - liminal_space
+    content_kinds:
+      - asmr
     keywords:
       - ambient_sleep
       - slow_tv
@@ -103,19 +102,19 @@ profiles:
   microdrama_fast:
     # Fast 1.2-2.4s cuts: makjang/revenge shorts and 25s subversive fairy-tale/myth comedy skits
     subgenres:
-      - revenge_cider
       - revenge_betrayal
       - ceo_romance
       - secret_heir
       - black_comedy
-      - makjang_twist
-      - chaebol_secret
-      - black_comedy_skit
-      - subversive_fairytale
-      - satire_skit
-      - comedy_skit
+      - school_bully_revenge
+      - divorce_regret
+      - parody
+      - slapstick
+      - social_satire
     formats:
       - micro_drama
+      - sketch_comedy
+      - parody
     # Only promote format=micro_drama to microdrama_fast when paired with comedy/subversion
     # or non-storybook drama subgenres; pure folklore_storybook without comedy stays in historical_storybook.
     keywords:
@@ -128,26 +127,26 @@ profiles:
       - after dark
 
   historical_storybook:
-    # Includes handcrafted storybook aesthetics (stained_glass, sand_animation, kamishibai, etc.)
+    # Includes handcrafted storybook aesthetics (stained_glass, sand_animation, woodblock_ukiyoe, etc.)
     # which stay in 2.8-4.8s historical_storybook rather than doc_essay_slow to keep short-form engagement.
     subgenres:
       - folklore_storybook
       - fairy_tale
       - historical_biography
-      - historical_storybook
-      - mythology_epic
-      - fables_parables
+      - tactile_stage_story
+      - faith_bible_shorts
     visual_aesthetics:
       - east_asian_ink_wash
       - stained_glass
       - sand_animation
-      - kamishibai
       - illuminated_manuscript
       - paint_on_glass
-      - ukiyoe
       - woodblock_ukiyoe
-      - woodcut_print
       - engraving_linocut
+      - korean_minhwa
+      - western_watercolor
+      - shadow_puppetry
+      - papercraft_popup
     keywords:
       - o-hist-storybook
       - historical_biography
@@ -161,13 +160,9 @@ profiles:
 
   doc_essay_slow:
     subgenres:
-      - science_explainer
-      - philosophy_essay
-      - true_crime_doc
-      - history_doc
-      - mystery_iceberg
-      - biographical_doc
-      - literary_essay
+      - science_why_mystery
+      - true_crime_style
+      - mystery
     content_kinds:
       - science
       - true_crime
@@ -177,7 +172,10 @@ profiles:
       - dark_psychology_essay
     formats:
       - short_doc
+      - history_doc
+      - crime_doc
       - explainer
+      - emotional_essay
     keywords:
       - doc_essay_slow
       - 다큐 에세이
@@ -188,16 +186,14 @@ profiles:
 
   standard_drama:
     subgenres:
-      - feature_drama
-      - longform_drama
-      - cinema_short
-      - web_drama_ep
+      - human_drama
+      - family_love
+      - coming_of_age
     formats:
-      - long_form
-      - standard_drama
       - short_film
       - feature_film
       - web_drama
+      - cinematic_short
     keywords:
       - standard_drama
       - 웹드라마
@@ -206,9 +202,11 @@ profiles:
 
   short_drama:
     subgenres:
+      - contemporary_romance
+      - historical_romance
+      - suspense
+      - psychological_thriller
+    formats:
       - short_drama
-      - webtoon_drama
-      - romance_melodrama
-      - thriller_mystery
     keywords:
       - short_drama

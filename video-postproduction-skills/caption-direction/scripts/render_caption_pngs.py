@@ -23,6 +23,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parent / "assets"
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
 if str(ASSETS) not in sys.path:
     sys.path.insert(0, str(ASSETS))
 
@@ -112,12 +114,18 @@ def draw_page(page: dict[str, Any], out_png: Path, style: dict[str, Any], prof: 
 
     line_metrics = []
     max_line_w = 0.0
-    for ln in lines:
+    for idx, ln in enumerate(lines):
+        line_font = font
+        line_fill = fill
+        if prof.name == "shorts-ko-clean-bilingual" and len(lines) == 2 and idx == 1:
+            sec_px = max(24, int(round(font_px * 0.79)))
+            line_font = ImageFont.truetype(font_file, sec_px)
+            line_fill = hex_rgba("#E8E8E8")
         segs = split_emphasis_segments(ln, emphs)
-        widths = [draw.textlength(t, font=font) for t, _ in segs]
+        widths = [draw.textlength(t, font=line_font) for t, _ in segs]
         lw = sum(widths)
         max_line_w = max(max_line_w, lw)
-        line_metrics.append((segs, widths, lw))
+        line_metrics.append((segs, widths, lw, line_font, line_fill))
 
     # Draw backing layer according to profile backing_mode.
     if prof.backing_mode == "full_bar":
@@ -140,7 +148,7 @@ def draw_page(page: dict[str, Any], out_png: Path, style: dict[str, Any], prof: 
         draw.rounded_rectangle([(bx0, top - pad_y), (bx1, top + total_h + pad_y)], radius=8, fill=backing)
 
     shadow_offset = prof.shadow_px
-    for idx, (segs, widths, lw) in enumerate(line_metrics):
+    for idx, (segs, widths, lw, line_font, line_fill) in enumerate(line_metrics):
         x = float(prof.margin_side_px) if prof.alignment == "left" else (w - lw) / 2.0
         y = top + idx * font_px * LINE_GAP
         for (txt, is_emph), seg_w in zip(segs, widths):
@@ -148,14 +156,14 @@ def draw_page(page: dict[str, Any], out_png: Path, style: dict[str, Any], prof: 
                 draw.text(
                     (x + shadow_offset, y + shadow_offset),
                     txt,
-                    font=font,
+                    font=line_font,
                     fill=(0, 0, 0, 150),
                 )
             draw.text(
                 (x, y),
                 txt,
-                font=font,
-                fill=accent if is_emph else fill,
+                font=line_font,
+                fill=accent if is_emph else line_fill,
                 stroke_width=prof.outline_px,
                 stroke_fill=outline if prof.outline_px > 0 else None,
             )

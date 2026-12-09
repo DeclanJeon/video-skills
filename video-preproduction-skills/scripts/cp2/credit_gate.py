@@ -96,11 +96,22 @@ def build_report(project: Path | str, *, gate: str = "AP-VID", model: str | None
     header = _json(project / "04_board/index-header.json") or {}
     try:
         with (project / "04_board/index.csv").open(newline="", encoding="utf-8-sig") as handle:
-            cuts = len(list(csv.DictReader(handle)))
+            board_rows = list(csv.DictReader(handle))
     except OSError:
-        cuts = 0
-    gens = len(list((project / "06_prompt").rglob("VPR*.md"))) if (project / "06_prompt").is_dir() else 0
-    count = gens or cuts
+        board_rows = []
+    cuts = len(board_rows)
+    if gate == "AP-AUD":
+        aud_refs = {
+            tok.strip()
+            for r in board_rows
+            for col in ("voice_ref", "sfx", "ambience", "voice")
+            for tok in (r.get(col) or "").replace(";", ",").split(",")
+            if tok.strip() and tok.strip().lower() not in ("none", "-", "n/a")
+        }
+        count = len(aud_refs) or cuts
+    else:
+        gens = len(list((project / "06_prompt").rglob("VPR*.md"))) if (project / "06_prompt").is_dir() else 0
+        count = gens or cuts
     if model is None:
         ref = header.get("model_facts_ref")
         facts_file = (_json(project / ref) if isinstance(ref, str) else None) or {}

@@ -44,4 +44,4 @@ BRF·BMK·BOR. [부서와 산출물 정본](../docs/design/02-crew-roster.md)와
 
 ## 납품
 
-[납품 패킷](../production-director/assets/DLV-template.yaml)으로 입력 핀, 산출물, 점검, 미확인 사항을 감독에게 반환한다. 원장을 직접 쓰지 않는다.
+[납품 패킷](../production-director/assets/DLV-template.yaml)으로 입력 핀, 산출물, 점검, 미확인 사항을 감독에게 반환한다. 원장을 직접 쓰지 않는다. 공용 도구: 장르 카드 승격 파일럿 상태기 `../scripts/genre_pilot.py`.

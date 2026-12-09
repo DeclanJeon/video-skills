@@ -3278,7 +3278,7 @@
    "origin": "기존 내장",
    "keywords": "1~10화 몰아보기, 전체 합본, 오프닝/엔딩 중복 제거, 챕터 타임스탬프",
    "platform_len": "롱폼 15~60분+",
-   "route": "R-LIVE (포스트 직행)",
+   "route": "R-LIVE",
    "contracts": "O-SERIAL, kr-yt-series-packaging",
    "bucket": "10_시리즈",
    "status": "정본 구현",
@@ -3826,5 +3826,5 @@
    "action": "단계마다 '계속할까요?' 묻지 않고 요청 종료점까지 논스톱 진행 (소재 부재·권리/안전 차단·유료 승인만 예외)"
   }
  ],
- "catalog_version": "cat-72aa25e"
+ "catalog_version": "cat-534798c"
 }

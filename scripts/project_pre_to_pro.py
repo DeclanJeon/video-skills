@@ -254,12 +254,27 @@ def project_pre_to_pro(
 
     for row_idx, row in enumerate(rows, start=2):
         cut = row["cut"].strip()
+        render_mode = (row.get("render_mode") or "").strip() or (
+            "still_motion" if header.get("production_tier") == "silent_animatic" else "i2v"
+        )
         t_start = float(row["t_start"])
         t_end = float(row["t_end"])
+        if header.get("production_tier") == "hybrid_still_i2v" and render_mode == "still_motion":
+            non_packet_cuts.append({"cut": cut, "render_mode": render_mode, "still_motion_clip": still_clips.get(cut)})
+            cut_records.append({
+                "cut": cut,
+                "row_number": row_idx,
+                "t_start": t_start,
+                "t_end": t_end,
+                "render_mode": render_mode,
+                "dialogue": [],
+                "still_motion_clip": still_clips.get(cut),
+            })
+            continue
         raw_cut_audio = (row.get("cut_audio_path") or "").strip()
         cut_audio_path = (
             raw_cut_audio
-            if raw_cut_audio in ("native", "separate", "silent", "hybrid")
+            if raw_cut_audio in ("native", "separate", "silent")
             else ("separate" if proj_audio_path == "separate" else "native")
         )
         d_raw = (row.get("dialogue") or "").strip()
@@ -352,13 +367,6 @@ def project_pre_to_pro(
         for pid in _expand_panels(row.get("panels", ""), cut):
             panels.append(Panel(id=pid, shot_id=cut, beat_ids=beat_ids))
 
-        render_mode = (row.get("render_mode") or "").strip() or (
-            "still_motion" if header.get("production_tier") == "silent_animatic" else "i2v"
-        )
-        if header.get("production_tier") == "hybrid_still_i2v" and render_mode == "still_motion":
-            shots.pop()
-            panels[:] = [p for p in panels if p.shot_id != cut]
-            non_packet_cuts.append({"cut": cut, "render_mode": render_mode, "still_motion_clip": still_clips.get(cut)})
         cut_records.append(
             {
                 "cut": cut,
@@ -456,10 +464,14 @@ def project_pre_to_pro(
     if isinstance(header.get("SCR"), str) and artifact_key(header["SCR"]) in assets:
         scr_rel = assets[artifact_key(header["SCR"])].path
         input_hashes["SCR"] = {"pin": header["SCR"], "path": scr_rel, "sha256": assets[artifact_key(header["SCR"])].sha256}
-    for extra_manifest in ("hybrid-still-manifest.json", "previs-v2v-manifest.json"):
-        ep = root / extra_manifest
-        if ep.is_file():
-            input_hashes[extra_manifest] = sha256_file(ep)
+    hybrid_manifest = root / "07_takes/hybrid_stills/hybrid-still-manifest.json"
+    if hybrid_manifest.is_file():
+        input_hashes["07_takes/hybrid_stills/hybrid-still-manifest.json"] = sha256_file(hybrid_manifest)
+    previs_dir = root / "04_board/previs"
+    if previs_dir.is_dir():
+        for pm in sorted(previs_dir.rglob("previs-v2v-manifest.json")):
+            rel_pm = pm.relative_to(root).as_posix()
+            input_hashes[rel_pm] = sha256_file(pm)
 
     gpr_path = root / "00_brief/GPR.json"
     gpr_delivery = {}

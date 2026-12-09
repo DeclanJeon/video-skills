@@ -14,6 +14,8 @@ def transition_audio_path(
     """Record an explicit audio_path fallback/rollback without wiping unrelated join_reviews."""
     if not reason:
         raise ContractError("evidence", "audio_path transition requires an explicit reason")
+    if clip_id is not None:
+        _ = clip_for(state, clip_id)
     transitions: list[AudioPolicyTransition] = []
     new_clips: list[Clip] = []
     affected: set[str] = set()
@@ -28,6 +30,8 @@ def transition_audio_path(
                 updates: dict[str, object] = {"audio_path": new_path}
                 if new_path == "separate" and clip.cut_audio_path == "native":
                     updates["cut_audio_path"] = "separate"
+                elif new_path == "native" and clip.cut_audio_path == "separate":
+                    updates["cut_audio_path"] = "native"
                 new_clips.append(clip.model_copy(update=updates))
             else:
                 new_clips.append(clip)

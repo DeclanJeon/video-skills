@@ -1,4 +1,4 @@
-"""Deterministic prompt compilation for provider submission (DES-43).
+"""Deterministic prompt compilation for provider submission (DES-43-MULTISHOT).
 
 Separates audit-grade 8-block VPR documents (`VPR-nn.md`) from concise
 model-ready prompts (`<VPR-nn>.compiled.txt`) when `prompt_profile == 'multishot_compact'`.

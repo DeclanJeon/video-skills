@@ -151,8 +151,8 @@ def ready_clips(state: State) -> tuple[ClipId, ...]:
         own = selection_for(state, clip.id)
         if clip.id in busy or usable(own):
             continue
-        # A stale selection must be explicitly revalidated, not silently rescheduled.
-        if own is not None and not own.valid:
+        # A stale selection must be explicitly revalidated, not silently rescheduled (unless REJECTED for regeneration).
+        if own is not None and not own.valid and own.review.verdict != Verdict.REJECTED:
             continue
         satisfied = True
         for ref in clip.references:

@@ -1,0 +1,15 @@
+id,wave,severity,item,files,verification,status,progress_pct,notes
+W14-01,W1,CRITICAL,anim_style->visual_aesthetic implies 브리지 및 genre_profile 라우팅/계약 보강,genre-aliases.yaml·genre_profile.py·route-registry.json,pytest test_genre_profile.py test_genre_dir.py test_route_registry.py,done,100,Wave 1 verified
+W14-02,W1,CRITICAL,rhythm-profile-map 47개 ID taxonomy_v2 실존 교정 + stage_bridge/drama_rhythm_lint,rhythm-profile-map.yaml·stage_bridge.py·drama_rhythm_lint.py,pytest test_drama_rhythm_lint.py test_stage_bridge.py,done,100,Wave 1 verified
+W14-03,W1,CRITICAL,folder-taxonomy 45_애니-웹툰 및 generic_signals 전수 등록(139/139 0 blocked),folder-taxonomy.json·project_home.py,pytest test_project_home.py + 139/139 classify,done,100,Wave 1 verified
+W14-04,W1,HIGH,MG-37 프리셋 + DES-30/SKILL.md 수량 + C11-04 + DES-42/43 잔여 정리,motion-infographic-taxonomy.csv·30-*.md·SKILL.md·catalog·DES-42/43,catalog_sync --check + check_md_links.py,done,100,Wave 1 verified
+W14-05,W2,CRITICAL,stage_bridge GEN init/P7 intake/advance 재평가/hybrid_stills + journal 08_post,stage_bridge.py·production_journal.py,pytest test_stage_bridge.py test_stage_plan.py,done,100,Wave 2 verified
+W14-06,W2,HIGH,project_pre_to_pro still_motion 선제외/해시경로 + upstream silent + cp2/ledger·credit_gate,project_pre_to_pro.py·upstream.py·cp2/ledger.py·cp2/credit_gate.py,pytest test_project_pre_to_pro.py test_ledger.py,done,100,Wave 2 verified
+W14-07,W2,CRITICAL,check_voice_consistency State 스키마/gen컬럼 + transition_audio_path/ready_clips/gmf 데드락 해제,check_voice_consistency.py·revisions.py·contracts.py·gmf.py,basedpyright production + prod-pytest,done,100,Wave 2 verified
+W14-08,W2,CRITICAL,project_pro_to_post Pin.version/상대경로/스냅샷/stems + dual delivery_aspect + 스키마 4종,project_pro_to_post.py·cli.py·models.py·intake_models.py·schemas/,IntakeRequest/load_intake E2E + check_package,done,100,Wave 2 verified
+W14-09,W2,CRITICAL,Wave 2 전체 검증 및 64.3% 트래커 마감,docs/plans/w14-repair-tracker.csv,Wave 2 test sweep,done,100,Wave 2 verified (9/14 = 64.3%)
+W14-10,W3,HIGH,caption-direction selector 190/190·compose_kit effectcraft·build_ass karaoke/typewriter·PNG·문서수량,selector.py·compose_kit.py·build_ass.py·render_caption_pngs.py·templates/*.json·docs,caption-standalone + 190 combos check,done,100,Wave 3 verified
+W14-11,W3,HIGH,postproduction/repair.py CLI 노출(repair-plan/repair-splice/repair-qa),cli_work.py·postproduction-supervisor/SKILL.md,basedpyright postproduction + CLI --help,done,100,Wave 3 verified
+W14-12,W3,HIGH,7개 오펀 스크립트 SKILL.md/references 배선 및 혼재 CWD 경로 통일,pre/*/SKILL.md·pro/*/SKILL.md·post/*/SKILL.md·code-motion-pipeline.md,check_md_links.py + check-skills + check-package,done,100,Wave 3 verified
+W14-13,W3,CRITICAL,video-postproduction-skills acceptance 스냅샷 재생성,qa/implementation/current-test-results.xml·current-test-scope.json,check-acceptance video-postproduction-skills: OK,done,100,616 passed + check-acceptance OK
+W14-14,W3,CRITICAL,qa/test_w14_repairs.py + 17/17 전체 게이트 + 100% 커밋/세컨드브레인 기록,qa/test_w14_repairs.py·w14-repair-tracker.csv·enhancement-tracker.csv,qa/run_gates.py --quick (17/17) + check-acceptance,done,100,14/14 (100.0%) complete

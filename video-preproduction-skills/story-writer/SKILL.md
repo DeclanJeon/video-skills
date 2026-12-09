@@ -54,4 +54,4 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 - `O-POV-MASTERY` / `O-ANTI-AD` 활성 시 [DES-32](../docs/design/32-ai-pov-mastery-and-anti-ad-contract.md) §2(사칭 금지)·§5(5대 비트: 0~3초 작업 진입, 3~5사이클 에스컬레이션, `MCE >= 1`, 인간적 멈칫 1회, 내부자 진실+열린 결말)를 따른다.
 - `O-HIST-STORYBOOK` 활성 시 [DES-33](../docs/design/33-historical-storybook-i2v-contract.md) §5(80~90% 지점 지연 제목 공개, 연도 닻 3~4개, 전승 사료 추정 어미 `~전해집니다`, 3초 서술/1.4초 단문 교차)를 따른다.
 - **정지 만화·일러스트 원작 각색 시([DES-43-MULTISHOT](../docs/design/43-multishot-onetake-and-prompt-compilation.md))**: 원본 칸을 정적 복제하지 않고 컷 간 연속 동선(고개 돌림·시선 이동), 카메라 무빙, 물리적 펀치라인(소품 붕괴 등)을 각본 지문에 명시한다.
-- 공용 루트 도구: 소스 수집 `scripts/source_ingest.py`, 연출 바이블 `scripts/director_bible.py`.
+- 공용 루트 도구: 소스 수집 `scripts/source_ingest.py`, 연출 바이블 `scripts/director_bible.py`, 발화 속도 보정 `../scripts/calibrate_speech_rate.py`.

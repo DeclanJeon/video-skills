@@ -46,14 +46,18 @@ class Ledger:
         path = self.root / 'ledger.json'
         if self.has_foreign_production:
             raise ValueError("refusing to write ledger.json containing a 'production' namespace (DES-01)")
+        preserved: dict = {}
         if path.exists():
             existing = json.loads(path.read_text(encoding='utf-8'))
             if isinstance(existing, dict) and 'production' in existing:
                 raise ValueError("refusing to overwrite ledger.json containing a 'production' namespace (DES-01)")
+            if isinstance(existing, dict):
+                preserved = {k: v for k, v in existing.items() if k not in ('schema_version', 'artifacts')}
+        payload = {**preserved, 'schema_version': 1, 'artifacts': artifacts}
         with NamedTemporaryFile(dir=self.root, mode='w', encoding='utf-8', delete=False) as out:
             temp = Path(out.name)
             try:
-                json.dump({'schema_version': 1, 'artifacts': artifacts}, out, ensure_ascii=False, indent=2)
+                json.dump(payload, out, ensure_ascii=False, indent=2)
                 out.write('\n')
                 out.flush()
                 os.fsync(out.fileno())

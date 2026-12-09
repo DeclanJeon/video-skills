@@ -1,7 +1,7 @@
-# 22 — 만화·모션코믹 제작 계약 (`R-MOTION-COMIC`)
+# 25 — 만화·모션코믹 제작 계약 (`R-MOTION-COMIC`)
 
 - 문서 ID: `DES-25` · 상태: `draft` · 작성일: 2026-12-01
-- 진입: [DES-18](18-genre-profile-and-routing.md) 경로 `R-MOTION-COMIC` (`medium_family=comic`, 또는 `production_method=motion_comic_method`). `format=webtoon_video`(정지 일러스트 쇼츠)는 `R-WEBTOON-SHORTS`(선택형 `webtoon-shorts` 경계)로 간다. **만화 이미지를 원작으로 풀프레임 2D/3D 애니메이션 각색을 요청하면 `R-MOTION-COMIC` 대신 `R-ANIM-2D`/`R-ANIM-3D`로 분기한다(DES-43).**
+- 진입: [DES-18](18-genre-profile-and-routing.md) 경로 `R-MOTION-COMIC` (`medium_family=comic`, 또는 `production_method=motion_comic_method`). `format=webtoon_video`(정지 일러스트 쇼츠)는 `R-WEBTOON-SHORTS`(선택형 `webtoon-shorts` 경계)로 간다. **만화 이미지를 원작으로 풀프레임 2D/3D 애니메이션 각색을 요청하면 `R-MOTION-COMIC` 대신 `R-ANIM-2D`/`R-ANIM-3D`로 분기한다(DES-43-MULTISHOT).**
 - 적용 부서: `storyboard-artist`(P4/P5 주도), `image-prompt-engineer`, `film-editor`, `caption-direction`(포스트), `story-writer`, `sound-designer`
 - **구현 상태: 계약만. 칸 린트·말풍선 배치 검사 등 전용 도구는 없다.** 이 문서가 요구하는 것은 부서 지침과 QA 점검으로만 수행한다.
 

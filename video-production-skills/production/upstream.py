@@ -229,7 +229,7 @@ def derive_asset_uses(path: Path) -> tuple[AssetUse, ...]:
                     pending_assets.append(char.identity_sheet_asset_id)
                     if char.ssot_artifact_id:
                         pending_artifacts.append(char.ssot_artifact_id)
-                    if shot.audio_path != "separate":
+                    if shot.audio_path not in ("separate", "silent"):
                         if char.voice_reference_asset_id:
                             pending_assets.append(char.voice_reference_asset_id)
                         if char.speech_video_reference_asset_id:

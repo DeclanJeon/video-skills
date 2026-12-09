@@ -33,7 +33,9 @@ EMPHASIS = {"R-ANIM-2D": ["character-designer", "performance-director", "film-ed
             "R-WEBTOON-SHORTS": ["storyboard-artist", "story-writer"], "R-ANIMATIC": ["storyboard-artist", "film-editor"], "R-STILLS": ["image-prompt-engineer", "film-editor"],
             "R-BRANDED-SHORTS-EDIT": ["film-editor", "sound-designer", "motion-compositor", "color-finisher"],
             "R-LONG-TO-SHORTS": ["film-editor", "sound-designer", "story-writer", "motion-compositor"],
-            "R-DUB-LOCALIZE": ["sound-designer", "film-editor", "production-qa"]}
+            "R-DUB-LOCALIZE": ["sound-designer", "film-editor", "production-qa"],
+            "R-CAPTION-ONLY": ["caption-editor", "caption-direction"],
+            "R-REMIX-SHORTS": ["film-editor", "sound-designer", "caption-editor"]}
 GENRE_EMPHASIS = {"horror": ["lighting-director", "sound-designer"], "action": ["cinematographer", "film-editor"], "fantasy": ["production-designer", "vfx-supervisor"],
                   "comedy": ["film-editor", "performance-director"], "romance": ["performance-director", "cinematographer"], "historical": ["costume-designer", "production-designer"]}
 
@@ -254,12 +256,15 @@ def build(text: str) -> dict:
     if source_clue and branded_clue and shorts_clue and edit_clue:
         notes.append("branded_shorts_edit")
     longform_clue = re.search(r"롱폼|원본|강의|인터뷰|팟캐스트|세미나|라이브|longform|podcast|lecture", reqn)
-    clip_clue = re.search(r"하이라이트|여러|다중|복수|\d+\s*개|뽑|클리핑|클립\s*후보|highlight|clipping", reqn)
-    if source_clue and shorts_clue and edit_clue and longform_clue and clip_clue and not branded_clue:
+    clip_clue = re.search(r"하이라이트|여러|다중|복수|\d+\s*개|뽑|클리핑|클립\s*후보|다량\s*추출|핵심\s*자동\s*추출|highlight|clipping", reqn)
+    if (
+        (source_clue and shorts_clue and edit_clue and longform_clue and clip_clue and not branded_clue)
+        or (re.search(r"롱투쇼츠|long[\s-]*to[\s-]*shorts", reqn) and not branded_clue)
+    ):
         notes.append("longform_to_shorts")
-    dubbing_clue = re.search(r"더빙|dub(?:bing)?|음성\s*(?:번역|로컬라이즈|현지화)|보이스\s*(?:번역|로컬)|로컬라이[즈즈]|locali[sz]e", reqn)
+    dubbing_clue = re.search(r"더빙|dub(?:bing)?|음성\s*(?:번역|로컬라이즈|현지화)|보이스\s*(?:번역|로컬)|로컬라이[즈징]|locali[sz]e", reqn)
     target_lang_clue = re.search(r"영어|일본어|중국어|스페인어|한국어|english|japanese|chinese|spanish|korean", reqn)
-    if source_clue and dubbing_clue and target_lang_clue:
+    if dubbing_clue and target_lang_clue and (source_clue or re.search(r"다국어\s*더빙|로컬라이징|ai\s*보이스\s*더빙", reqn)):
         notes.append("dub_localize")
     if re.search(r"키네틱\s*타이포|kinetic\s*typograph", reqn) and not re.search(r"뮤비|뮤직\s*비디오|리릭\s*비디오|\bmv\b", reqn) and "code_motion" not in notes:
         notes.append("code_motion")
@@ -388,6 +393,7 @@ NATIVE_VERTICAL_ROUTES = {
     "R-WEBTOON-SHORTS", "R-MOTION-COMIC", "R-ANIMATIC", "R-STILLS",
     "R-NARRATION", "R-CODE-MOTION", "R-REMIX-SHORTS",
     "R-BRANDED-SHORTS-EDIT", "R-LONG-TO-SHORTS", "R-DUB-LOCALIZE",
+    "R-CAPTION-ONLY",
 }
 LETTERBOX_NOTICE = "delivery: 16:9로 생성하고 9:16 캔버스에 레터박스로 납품합니다(세로 네이티브가 필요하면 말씀해 주세요)"
 
@@ -475,10 +481,11 @@ def route_of(g: dict, medium: str | None = None) -> str:
     if "dub_localize" in notes: return "R-DUB-LOCALIZE"
     if "branded_shorts_edit" in notes: return "R-BRANDED-SHORTS-EDIT"   # 기존 클립 재편집은 caption-only보다 먼저다
     if "longform_to_shorts" in notes: return "R-LONG-TO-SHORTS"
-    if "caption_only" in notes or "caption_only_probable" in notes: return "R-CAPTION-ONLY"   # 완성 영상+자막은 다른 경로보다 먼저다
+    if "caption_only" in notes: return "R-CAPTION-ONLY"   # 명시적 완성 영상+자막은 다른 경로보다 먼저다
     if "remix_shorts" in notes: return "R-REMIX-SHORTS"
     if "hybrid" in notes: return "R-HYBRID"
     if "code_motion" in notes: return "R-CODE-MOTION"
+    if "caption_only_probable" in notes: return "R-CAPTION-ONLY"
     if "webtoon_shorts_hint" in notes: return "R-WEBTOON-SHORTS"
     if "stills_only_hint" in notes: return "R-STILLS"
     if mf == "animatic" or pm == "live_animatic_method": return "R-ANIMATIC"
@@ -495,6 +502,7 @@ def route_of(g: dict, medium: str | None = None) -> str:
 # 신규 경로의 전용 계약 문서와 상태. status가 implemented가 아니면 medium_gap=true 로 나간다.
 ROUTE_CONTRACT = {"R-CAPTION-ONLY": ("docs/design/34-caption-only-entry.md", "implemented"),
                   "R-ANIMATIC": ("docs/design/15-silent-animatic-contract.md", "implemented"),
+                  "R-HYBRID": ("docs/design/16-hybrid-still-i2v-contract.md", "implemented"),
                   "R-LIVE": ("docs/design/28-generation-output-constraints.md", "implemented"),
                   "R-MOTION-COMIC": ("docs/design/25-motion-comic-contract.md", "draft"),
                   "R-ANIM-2D": ("docs/design/26-anim-2d-contract.md", "draft"),

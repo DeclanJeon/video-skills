@@ -1,4 +1,4 @@
-# 24 — 3D 애니메이션 제작 계약 (`R-ANIM-3D`)
+# 27 — 3D 애니메이션 제작 계약 (`R-ANIM-3D`)
 
 - 문서 ID: `DES-27` · 상태: `draft` · 작성일: 2026-12-01
 - 진입: [DES-18](18-genre-profile-and-routing.md) 경로 `R-ANIM-3D` (`medium_family=anim_3d`). `anim_style`(스타일라이즈 3D·셀룩 3D·광택 CGI·누아르 3D 등)을 렌더 스타일 줄의 근거로 쓴다.

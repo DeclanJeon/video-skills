@@ -24,7 +24,11 @@
     "longform-ko-explainer-bar",
     "longform-ko-cozy-vlog",
     "longform-ko-news-ticker",
-    "longform-ko-rapid-impact"
+    "longform-ko-rapid-impact",
+    "longform-jp-tsukkomi-plate",
+    "longform-cn-huazi-variety",
+    "longform-ko-insider-dry",
+    "longform-ko-storybook-singleline"
   ],
   "recommended_motions": [
     "motion-editorial-slide",

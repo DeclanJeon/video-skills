@@ -286,7 +286,7 @@ def scan_project(root: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
 
     # Caption pages from ASS file if present
     caption_pages = 0
-    for ass_str in sorted(glob.glob(str(root / "07_post/**/*.ass"), recursive=True)):
+    for ass_str in sorted(set(glob.glob(str(root / "07_post/**/*.ass"), recursive=True) + glob.glob(str(root / "08_post/**/*.ass"), recursive=True))):
         try:
             ass_lines = Path(ass_str).read_text(encoding="utf-8", errors="ignore").splitlines()
             cnt = sum(1 for ln in ass_lines if ln.startswith("Dialogue:"))
@@ -304,7 +304,7 @@ def scan_project(root: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
             txt = qr.read_text(encoding="utf-8", errors="ignore")
         except OSError:
             continue
-        if re.search(r"판정:\s*PASS", txt):
+        if re.search(r"(?:판정|Verdict):\s*\**\s*PASS", txt, re.IGNORECASE):
             gates_passed += 1
         m_hist = re.search(r"검수 중 실제 수정 이력:\s*(.+)", txt)
         if m_hist and len(qa_highlights) < 3:
@@ -325,22 +325,24 @@ def scan_project(root: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     elif panels or refs:
         models_used.append("AI Image Gen")
 
-    req_json = root / "07_post/capwork/request.json"
-    if req_json.is_file():
-        try:
-            req = json.loads(req_json.read_text(encoding="utf-8"))
-            if req.get("transcript_source") == "asr":
-                models_used.append("whisper")
-        except (OSError, json.JSONDecodeError):
-            pass
-    tc_json = root / "07_post/capwork/narration-60s-tc.json"
-    if tc_json.is_file():
-        try:
-            tc_data = json.loads(tc_json.read_text(encoding="utf-8"))
-            if isinstance(tc_data, dict) and (tc_data.get("provider") == "typecast" or tc_data.get("voice_id")):
-                models_used.append("Typecast")
-        except (OSError, json.JSONDecodeError):
-            pass
+    for req_json in (root / "07_post/capwork/request.json", root / "08_post/capwork/request.json"):
+        if req_json.is_file():
+            try:
+                req = json.loads(req_json.read_text(encoding="utf-8"))
+                if req.get("transcript_source") == "asr":
+                    models_used.append("whisper")
+                    break
+            except (OSError, json.JSONDecodeError):
+                pass
+    for tc_json in (root / "07_post/capwork/narration-60s-tc.json", root / "08_post/capwork/narration-60s-tc.json"):
+        if tc_json.is_file():
+            try:
+                tc_data = json.loads(tc_json.read_text(encoding="utf-8"))
+                if isinstance(tc_data, dict) and (tc_data.get("provider") == "typecast" or tc_data.get("voice_id")):
+                    models_used.append("Typecast")
+                    break
+            except (OSError, json.JSONDecodeError):
+                pass
     if final_video:
         models_used.append("ffmpeg")
 

@@ -426,7 +426,7 @@ class Handoff(Frozen):
     audio_path: AudioPath = "separate"
     clip_audio_paths: tuple[ClipAudioPath, ...] = ()
     post_deferred_cues: tuple[DeferredCue, ...] = ()
-    delivery_aspect: str | None = None
+    delivery_aspect: str | tuple[str, ...] | None = None
     vertical_mode: str | None = None
 
 

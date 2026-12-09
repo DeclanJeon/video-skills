@@ -1,4 +1,4 @@
-"""프로젝트 홈(폴더 분류) — DES-42.
+"""프로젝트 홈(폴더 분류) — DES-42-HOME.
 
 영상 프로젝트를 `<Media_Studio>/<장르 버킷>/<project_id>/` 안에만 만들게 한다. 분류 근거는
 `genre_profile.py`의 S0 판정 결과(route·format·subgenre·episode_structure)이고, 규칙표는
@@ -331,7 +331,7 @@ def check_project(project: str | os.PathLike, text: str | None = None, gpr: dict
 # ── CLI ─────────────────────────────────────────────────────────────────────
 
 def main(argv=None) -> int:
-    p = argparse.ArgumentParser(description="영상 프로젝트 홈 분류 (DES-42)")
+    p = argparse.ArgumentParser(description="영상 프로젝트 홈 분류 (DES-42-HOME)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     c = sub.add_parser("classify", help="요청을 어느 버킷으로 보낼지 판정")

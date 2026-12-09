@@ -86,7 +86,7 @@ class IntakeRequest(Frozen):
     clip_audio_paths: tuple[ClipAudioPathEntry, ...] = ()
     post_deferred_cues: tuple[DeferredCue, ...] = ()
     protected_speech_ranges: tuple[ProtectedSpeechRange, ...] = ()
-    delivery_aspect: str | None = None
+    delivery_aspect: str | tuple[str, ...] | None = None
     vertical_mode: str | None = None
 
 

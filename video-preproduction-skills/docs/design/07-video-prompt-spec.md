@@ -89,7 +89,7 @@ ta—tb초: …
 
 - 근거: [패턴 원장](../../video-prompt-engineer/references/pattern-ledger.md) §3.5–§3.8(`observed-in-reference`, n=1/형식). 화면 판정은 사람이 한다(§6).
 
-### 2.3 멀티샷 컴파일 프로필 (`prompt_profile: multishot_compact`, DES-43)
+### 2.3 멀티샷 컴파일 프로필 (`prompt_profile: multishot_compact`, DES-43-MULTISHOT)
 
 감사·린트용 정본(`VPR-nn.md`, 8블록)과 모델 제출문(`<VPR-nn>.compiled.txt`)을 분리할 수 있다. 사이드카에 `"prompt_profile": "multishot_compact"`를 지정하면:
 1. `prompt_lint.py`는 `L1`(타임라인)·`L2`(대사 원문)·`L7`(자막/글자/워터마크 금지)·`L8`(내부 ID 금지)·`L10`(모델 한도)·`L15`·`L21`(비배경음악 금지)·`L25`/`L28`(참조 계약)을 그대로 강제하되, 장황한 `Axis:`/`Light:`/`Props:` 접두사 검사는 면제한다.

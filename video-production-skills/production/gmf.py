@@ -96,7 +96,8 @@ def enforce_prepare(state: State, clip: Clip, bindings: tuple[Binding, ...], roo
     if abs(clip.duration_s - gen.duration_s) > 1e-6:
         raise ContractError("duration_mismatch", f"{clip.id}: clip duration {clip.duration_s}s != frozen {gen.duration_s}s")
     if clip.audio_path != gen.audio_path:
-        raise ContractError("audio_path_mismatch", f"{clip.id}: clip audio_path {clip.audio_path!r} != frozen {gen.audio_path!r}")
+        if not any(t.clip_id == clip.id and t.new_path == clip.audio_path for t in state.audio_history):
+            raise ContractError("audio_path_mismatch", f"{clip.id}: clip audio_path {clip.audio_path!r} != frozen {gen.audio_path!r}")
     planned = set(gen.reference_assets)
     approved = set(gmf.approved_asset_sha256)
     used = {(b.pin.id, b.pin.sha256) for b in bindings if b.source_clip is None}
@@ -115,8 +116,7 @@ def enforce_prepare(state: State, clip: Clip, bindings: tuple[Binding, ...], roo
             if rep_data.get("gate", "AP-VID") != "AP-VID":
                 rep_data = None
             bound = rep_data.get("gmf_sha256") if rep_data is not None else None
-        except (OSError, ValueError):
-            rep_data = None
-            bound = None
+        except (OSError, ValueError) as exc:
+            raise ContractError("gmf_credit_unbound", f"credit estimate unreadable: {exc}") from exc
         if rep_data is not None and bound != gmf_sha256(root):
             raise ContractError("gmf_credit_unbound", "credit estimate was not made for this generation manifest")

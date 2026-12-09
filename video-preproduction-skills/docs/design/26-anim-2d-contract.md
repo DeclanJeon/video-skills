@@ -1,4 +1,4 @@
-# 23 — 2D 애니메이션 제작 계약 (`R-ANIM-2D`)
+# 26 — 2D 애니메이션 제작 계약 (`R-ANIM-2D`)
 
 - 문서 ID: `DES-26` · 상태: `draft` · 작성일: 2026-12-01
 - 진입: [DES-18](18-genre-profile-and-routing.md) 경로 `R-ANIM-2D` (`medium_family=anim_2d`: 2D 애니·스틱맨·컷아웃·스톱모션 계열 기본). `anim_style`(소년만화풍·순정만화풍·지브리풍·웹툰체 등)이 있으면 스타일 줄의 근거로 쓴다.

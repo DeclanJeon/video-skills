@@ -233,12 +233,11 @@ def _detect_is_hist_storybook(genre_arg: str | None, project: Path | None, heade
 _RHYTHM_MAP_CACHE: dict[str, Any] | None = None
 _STORYBOOK_SUBGENRES = frozenset({
     "folklore_storybook", "fairy_tale", "historical_biography",
-    "historical_storybook", "mythology_epic", "fables_parables",
+    "tactile_stage_story", "faith_bible_shorts",
 })
 _COMEDY_SUBVERSION_SIGNALS = frozenset({
-    "black_comedy_skit", "subversive_fairytale", "satire_skit",
-    "comedy_skit", "revenge_cider", "makjang_twist", "chaebol_secret",
-    "after dark", "블랙코미디 비틀기",
+    "black_comedy", "parody", "slapstick", "social_satire",
+    "revenge_betrayal", "secret_heir", "after dark", "블랙코미디 비틀기",
 })
 
 
@@ -373,7 +372,10 @@ def inspect_project(project: Path, *, goal: str = "final", endpoint: str = "full
     has_sheets = _any_dir_has_files(project, ("05_sheet", "05_panels", "05_sheets"), recursive=True)
     has_prompts = _has_files(project / "06_prompt", "*.md", recursive=True)
     has_pro_input = (project / "production-input-v1.json").is_file()
-    has_takes = _has_files(project / "07_takes", "*.mp4", recursive=True)
+    takes_dir = project / "07_takes"
+    has_takes = takes_dir.is_dir() and any(
+        p.is_file() and "hybrid_stills" not in p.parts for p in takes_dir.rglob("*.mp4")
+    )
     has_delivery = delivery_manifest is not None or _has_files(project / "08_final", "*.mp4", recursive=True)
 
     qar1 = _qar_status(project, header, "QAR-1")
@@ -493,7 +495,7 @@ def _stage_spec(
             ],
             "forbidden_shortcuts": [
                 "Skipping genre_profile.py or preflight.py",
-                "Creating a project directory directly under Media_Studio (DES-42)",
+                "Creating a project directory directly under Media_Studio (DES-42-HOME)",
                 "Treating planning text as production completion",
             ],
         },
@@ -763,7 +765,7 @@ def _stage_spec(
             ],
             "mandatory_commands": [
                 f"python3 scripts/generation_manifest.py compile-state --project {project_str}",
-                f"python3 {pro}/scripts/production.py init {project_str}/production-ledger.json {project_str}/production-input-v1.json",
+                f"python3 {pro}/scripts/production.py init {project_str}/production-ledger.json {project_str}/production-state-v1.json",
                 f"python3 {pro}/scripts/production.py validate {project_str}/production-ledger.json",
                 f"python3 {pro}/scripts/production.py ready {project_str}/production-ledger.json",
                 f"python3 scripts/generation_manifest.py check --project {project_str}",
@@ -826,6 +828,7 @@ def _stage_spec(
             ],
             "mandatory_commands": [
                 f"python3 scripts/project_pro_to_post.py --project {project_str} --json",
+                f"python3 {post}/scripts/postproduction.py intake <POST_PROJECT_JSON> --request {project_str}/post-intake-request-v1.json",
                 f"python3 {post}/scripts/postproduction.py inspect-env",
                 f"python3 {post}/scripts/postproduction.py finish <POST_PROJECT_JSON> <FINISH_SPEC_JSON>",
                 f"python3 {pro}/scripts/check_voice_consistency.py --media <MASTER_MP4> --board {project_str}/04_board/index.csv --ost <MUS_STEM_WAV> --json",
@@ -1379,9 +1382,14 @@ def _run_stage_hook_nonblocking(project: Path) -> None:
 def advance(*, project: Path, goal: str, endpoint: str, genre: str | None) -> dict[str, Any]:
     """Run the current stage's gate commands; at QA4 with pre_complete run the production projection."""
     gate = stage_gate.evaluate(project, goal=goal, endpoint=endpoint)
+    direct = _detect_direct_route(project, gate["route"])
+    if direct:
+        return {"stage": "DIRECT", "action": "direct_route", "route": direct, "results": [], "all_passed": True, "next": "DIRECT"}
     if gate["current"] is None:
         if not gate["pre_complete"]:
             return {"stage": None, "action": "blocked", "entry_blockers": gate["entry_blockers"], "results": []}
+        if (project / "production-input-v1.json").is_file():
+            return {"stage": "GEN", "action": "already_projected", "results": [], "all_passed": True, "next": "GEN"}
         cmd = f"python3 scripts/project_pre_to_pro.py --project {shlex.quote(str(project))} --json"
         result = run_gate_command(cmd, project)
         if result["status"] == "passed":
@@ -1395,7 +1403,8 @@ def advance(*, project: Path, goal: str, endpoint: str, genre: str | None) -> di
     payload = build_bridge_payload(project=project, stage=stage, goal=goal, genre=genre, endpoint=endpoint)
     results = [run_gate_command(c, project) for c in payload["mandatory_commands"]]
     ok = all(r["status"] == "passed" for r in results)
-    entry = gate["stages"][stage]
+    gate_after = stage_gate.evaluate(project, goal=goal, endpoint=endpoint)
+    entry = gate_after["stages"][stage]
     advanced = ok and entry["exit"]
     if advanced:
         _run_stage_hook_nonblocking(project)

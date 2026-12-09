@@ -197,7 +197,9 @@ def select_kit(
         if rprof and profile_id is None:
             default_prof = rprof
         if rmot and motion_id is None:
-            default_mot = rmot
+            rmot_preset = load_motion_preset(rmot)
+            if genre not in rmot_preset.forbidden_genres:
+                default_mot = rmot
         reasons.append(f"region={region} 지역 규격 적용")
 
     # Smart overrides based on source aspect, audio mode, speech/audience, pace, and renderer

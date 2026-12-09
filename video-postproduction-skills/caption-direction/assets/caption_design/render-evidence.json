@@ -2,7 +2,7 @@
   "renderers": [
     {
       "renderer": "ass",
-      "fingerprint": "5b66f09b86e835015d1a655ef31dfea2f2a230948909a548ebaf83480c8129be",
+      "fingerprint": "cd1f1697a2d83072a911fd49540bf7158ab95179ed75cebe9f318bf69d543fa0",
       "runtime_signature": "0c703cfe7f52c5993ab8f027bef604474a2aae6a9bf58cd4be088fa2f732b0c612.1.1|2.5.4|2.14.13.14.4",
       "recipes": [
         "fade",
@@ -20,7 +20,7 @@
     },
     {
       "renderer": "effectcraft",
-      "fingerprint": "aa785cbb3104660d13d5b4cbc67d3c8868b56d1e2bbbc0707bc7e525fb8d58d6",
+      "fingerprint": "19db932dc8185f32ce8666c45631471326328a46529f1e9a2ad54f3b1e31201c",
       "runtime_signature": "800fe9f639d79ff73918c332c86b1ff90a74e3a6ed260b04753397c3e7ee079712.1.1|2.5.4|2.14.13.14.4",
       "recipes": [
         "fade",

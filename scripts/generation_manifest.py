@@ -238,8 +238,6 @@ def compile_state(project: Path) -> State:
             resolved_cut_audio = paths.pop()
         elif "native" in paths:
             resolved_cut_audio = "native"
-        elif paths == {"silent"}:
-            resolved_cut_audio = "silent"
         else:
             resolved_cut_audio = "separate" if paths else None
         silent = next((s["silent_basis"] for s in side["shots"] if s.get("silent_basis")), None)

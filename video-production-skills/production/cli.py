@@ -178,12 +178,39 @@ def flow_hash(ledger: Path) -> None:
 
 
 @app.command("handoff")
-def handoff(ledger: Path, flow: Path, receiver: str, rights_evidence: str) -> None:
+def handoff(
+    ledger: Path,
+    flow: Path,
+    receiver: str,
+    rights_evidence: str,
+    delivery_aspect: str | None = None,
+    vertical_mode: str | None = None,
+) -> None:
     from production.render import verify_render
     state = ProjectStore(ledger).read()
     report = load(flow, FlowReview)
     verify_render(state, ledger.parent, report.review_render)
-    output(build_handoff(state, report, receiver, rights_evidence, ledger.parent))
+    da: str | tuple[str, ...] | None = delivery_aspect
+    vm: str | None = vertical_mode
+    smap_path = ledger.parent / "production-source-map-v1.json"
+    if smap_path.is_file() and (da is None or vm is None):
+        try:
+            from typing import cast
+            from pydantic import TypeAdapter
+            smap = TypeAdapter(dict[str, object]).validate_json(smap_path.read_bytes())
+            if da is None:
+                raw_da = smap.get("delivery_aspect")
+                if isinstance(raw_da, list):
+                    da = tuple(str(x) for x in cast("list[object]", raw_da))
+                elif isinstance(raw_da, str):
+                    da = raw_da
+            if vm is None:
+                raw_vm = smap.get("vertical_mode")
+                if isinstance(raw_vm, str):
+                    vm = raw_vm
+        except (OSError, ValueError):
+            pass
+    output(build_handoff(state, report, receiver, rights_evidence, ledger.parent, delivery_aspect=da, vertical_mode=vm))
 
 
 def main() -> None:

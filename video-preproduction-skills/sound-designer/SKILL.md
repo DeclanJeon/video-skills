@@ -57,4 +57,4 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 
 레퍼런스 음악을 쓰는 큐는 프로젝트 루트 `cue-sheet.json`에 3가지 결정적 특징(`tempo_groove`/`instrumentation`/`emotional_arc`) 프로파일과 `sync_point_s`·`perceptual_peak_s`를 기록하고, 레퍼런스 사운드트랙 샘플링은 금지한다(`sampled_reference`). 대사 아래 큐는 덕킹으로 대사를 보존한다. 형식은 `python3 ../../scripts/cue_sheet.py <project>` 린트가 검사한다(W8-1).
 
-스톡 SFX 소스 검토(W8-A): Sonniss #GameAudioGDC 번들은 로열티프리·상업 사용·무제한 프로젝트에 채택 가능하나 ①SFX 파일 자체를 저장소·샘플 라이브러리로 재배포 금지(프로젝트별 로컬 다운로드만) ②완성 영상 내 싱크 사용만 ③AI/ML 학습 입력 금지. 근거: `../../references/evidence-cards/REF-SONNISS-001.json`. SFX 인덱스 조회는 `python3 ../../scripts/sfx_indexer.py`를 사용한다.
+스톡 SFX 소스 검토(W8-A): Sonniss #GameAudioGDC 번들은 로열티프리·상업 사용·무제한 프로젝트에 채택 가능하나 ①SFX 파일 자체를 저장소·샘플 라이브러리로 재배포 금지(프로젝트별 로컬 다운로드만) ②완성 영상 내 싱크 사용만 ③AI/ML 학습 입력 금지. 근거: `../../references/evidence-cards/REF-SONNISS-001.json`. SFX 인덱스 조회는 `python3 ../../scripts/sfx_indexer.py`, TTS 백엔드 어댑터는 `scripts/backends/tts.py`, 발화 속도 보정은 `../scripts/calibrate_speech_rate.py`를 사용한다.

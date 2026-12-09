@@ -583,7 +583,10 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print(f"DES-31 Drama Rhythm Lint ({report['profile']}): {report['verdict']}")
         m = report["metrics"]
-        print(f"  cuts={m['cut_count']}, ASL={m['asl_s']}s, <2.5s={m['short_cut_ratio']*100:.1f}%, >5s={m['long_cut_ratio']*100:.1f}%, CV={m['cv']}")
+        th = report.get("thresholds", {})
+        st = th.get("short_threshold_s", 2.5)
+        lt = th.get("long_threshold_s", 5.0)
+        print(f"  cuts={m['cut_count']}, ASL={m['asl_s']}s, <{st}s={m['short_cut_ratio']*100:.1f}%, >{lt}s={m['long_cut_ratio']*100:.1f}%, CV={m['cv']}")
         for item in report["errors"]:
             print(f"  ERROR [{item['code']}] {item['target']}: {item['message']}")
         for item in report["warnings"]:

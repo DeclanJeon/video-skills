@@ -103,7 +103,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="3축(템플릿+자막스타일+모션) 자동 선택 및 합성 패키지 생성")
     ap.add_argument("--list-all", action="store_true", help="3축 전체 라이브러리 카탈로그 출력")
     ap.add_argument("--format", dest="format_kind", choices=("shorts", "longform"), default="shorts")
-    ap.add_argument("--genre", default="info")
+    ap.add_argument("--genre", default="info", choices=("info", "explainer", "news", "vlog", "drama", "horror", "variety", "bilingual", "compare", "cinema", "docu", "tsukkomi", "huazi", "pov_mastery", "anti_ad", "historical_storybook", "tech", "story", "reaction"))
     ap.add_argument("--region", choices=("kr", "us_global", "jp", "cn_tw", "eu_broadcast"), default="kr")
     ap.add_argument("--source-aspect", choices=("9:16", "16:9", "4:5", "dual"), default=None)
     ap.add_argument("--vertical-mode", choices=("native_9x16", "letterbox_16x9", "dual"), default=None,
@@ -207,23 +207,43 @@ def main() -> None:
         if kit.caption_language_mode == "ko+en":
             if any(len(p.get("lines") or []) < 2 for p in cues.get("pages") or []):
                 summary["warnings"].append("한국인 대상 발화 영상은 한국어+영어 2줄 자막(ko+en)을 권장합니다.")
-        ass_text, warns = build_ass_text(cues, active_profile, mode=kit.audio_mode, motion=kit.motion)
-        ass_path = out / "captions.ass"
-        ass_path.write_text(ass_text, encoding="utf-8")
-        dual = len(active_template.content_windows) >= 2 and args.source_aspect == "dual"
-        compose_sh = out / "compose.sh"
-        compose_sh.write_text(
-            build_compose_script(active_template, frame_png, ass_path, dual_input=dual, video_fit=args.video_fit),
-            encoding="utf-8",
-        )
-        summary["warnings"].extend(warns)
-        summary["outputs"] = {
-            "kit": str(out / "kit-selection.json"),
-            "frame": str(frame_png),
-            "safezone": str(out / "safezone-qa.png"),
-            "ass": str(ass_path),
-            "compose_sh": str(compose_sh),
-        }
+        if "ass" in kit.motion.supported_renderers:
+            ass_text, warns = build_ass_text(cues, active_profile, mode=kit.audio_mode, motion=kit.motion)
+            ass_path = out / "captions.ass"
+            ass_path.write_text(ass_text, encoding="utf-8")
+            dual = len(active_template.content_windows) >= 2 and args.source_aspect == "dual"
+            compose_sh = out / "compose.sh"
+            compose_sh.write_text(
+                build_compose_script(active_template, frame_png, ass_path, dual_input=dual, video_fit=args.video_fit),
+                encoding="utf-8",
+            )
+            summary["warnings"].extend(warns)
+            summary["outputs"] = {
+                "kit": str(out / "kit-selection.json"),
+                "frame": str(frame_png),
+                "safezone": str(out / "safezone-qa.png"),
+                "ass": str(ass_path),
+                "compose_sh": str(compose_sh),
+            }
+        else:
+            ec_path = out / "effectcraft-cues.json"
+            ec_payload = {
+                "renderer": args.renderer,
+                "motion": kit.motion.id,
+                "profile": active_profile.name,
+                "template": active_template.id,
+                "cues": cues,
+            }
+            ec_path.write_text(json.dumps(ec_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            summary["warnings"].append(
+                f"모션 '{kit.motion.id}'는 {kit.motion.supported_renderers} 전용이므로 ASS 컴파일을 건너뛰고 effectcraft-cues.json을 생성했습니다."
+            )
+            summary["outputs"] = {
+                "kit": str(out / "kit-selection.json"),
+                "frame": str(frame_png),
+                "safezone": str(out / "safezone-qa.png"),
+                "effectcraft_cues": str(ec_path),
+            }
     print(json.dumps(summary, ensure_ascii=False, indent=2))
 
 

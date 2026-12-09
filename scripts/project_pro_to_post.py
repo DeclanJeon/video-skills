@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Project production state/handoff into a postproduction IntakeRequest (DES-36/W12-13)."""
+"""Project production state/handoff into a postproduction IntakeRequest (DES-36/W12-13/W14-08)."""
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import shutil
 import sys
 from pathlib import Path
 from typing import Any
@@ -17,13 +18,13 @@ def _sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _pin(project: Path, rel_or_abs: Path, pin_id: str) -> dict[str, str]:
+def _pin(project: Path, rel_or_abs: Path, pin_id: str, version: str = "1") -> dict[str, str]:
     p = rel_or_abs if rel_or_abs.is_absolute() else (project / rel_or_abs)
     try:
-        rel = str(p.resolve().relative_to(project.resolve()))
+        rel = p.resolve().relative_to(project.resolve()).as_posix()
     except ValueError:
-        rel = str(p)
-    return {"id": pin_id, "path": rel, "sha256": _sha256_file(p)}
+        rel = p.as_posix()
+    return {"id": pin_id, "version": str(version or "1"), "path": rel, "sha256": _sha256_file(p)}
 
 
 def _read_json(path: Path) -> dict[str, Any] | None:
@@ -42,6 +43,73 @@ def _first_existing(project: Path, candidates: tuple[str, ...]) -> Path | None:
         if p.is_file():
             return p
     return None
+
+
+def _materialize_internal_pin(project: Path, src: Path, rel_dest: str, pin_id: str, version: str = "1") -> dict[str, str]:
+    dest = project / rel_dest
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.is_symlink():
+        dest.unlink()
+    shutil.copyfile(src, dest)
+    return _pin(project, dest, pin_id, version=version)
+
+
+def _resolve_upstream_and_stems(
+    project: Path,
+    brief_data: dict[str, Any] | None,
+    prod: dict[str, Any],
+) -> tuple[list[dict[str, str]], list[dict[str, Any]]]:
+    upstream: list[dict[str, str]] = []
+    stems: list[dict[str, Any]] = []
+    if not brief_data:
+        return upstream, stems
+
+    req_assets = {str(x) for x in (brief_data.get("required_assets") or []) if x}
+    if req_assets:
+        seen_up: set[str] = set()
+        for sel in prod.get("selections") or []:
+            if not isinstance(sel, dict):
+                continue
+            take = sel.get("take") if isinstance(sel.get("take"), dict) else {}
+            asset = take.get("asset") if isinstance(take.get("asset"), dict) else {}
+            aid = str(asset.get("id") or "")
+            apath = str(asset.get("path") or "")
+            if aid in req_assets and aid not in seen_up and apath and (project / apath).is_file():
+                seen_up.add(aid)
+                upstream.append(_pin(project, project / apath, aid, version=str(asset.get("version") or "1")))
+        for clip in (prod.get("batch") or {}).get("clips") or []:
+            if not isinstance(clip, dict):
+                continue
+            for asset in clip.get("assets") or []:
+                if not isinstance(asset, dict):
+                    continue
+                aid = str(asset.get("id") or "")
+                apath = str(asset.get("path") or "")
+                if aid in req_assets and aid not in seen_up and apath and (project / apath).is_file():
+                    seen_up.add(aid)
+                    upstream.append(_pin(project, project / apath, aid, version=str(asset.get("version") or "1")))
+
+    req_stems = {str(x) for x in (brief_data.get("required_stems") or []) if x}
+    if req_stems:
+        seen_stems: set[str] = set()
+        for sel in prod.get("selections") or []:
+            if not isinstance(sel, dict):
+                continue
+            take = sel.get("take") if isinstance(sel.get("take"), dict) else {}
+            for ext_stem in take.get("external_audio_stems") or []:
+                if not isinstance(ext_stem, dict):
+                    continue
+                sid = str(ext_stem.get("id") or "")
+                asset = ext_stem.get("asset") if isinstance(ext_stem.get("asset"), dict) else {}
+                apath = str(asset.get("path") or ext_stem.get("path") or "")
+                if sid in req_stems and sid not in seen_stems and apath and (project / apath).is_file():
+                    seen_stems.add(sid)
+                    stems.append({
+                        "id": sid,
+                        "role": str(ext_stem.get("role") or "dialogue"),
+                        "asset": _pin(project, project / apath, sid, version=str(asset.get("version") or "1")),
+                    })
+    return upstream, stems
 
 
 def project_pro_to_post(
@@ -67,6 +135,7 @@ def project_pro_to_post(
     handoff_data = _read_json(handoff_path) if handoff_path else None
 
     brief_path = _first_existing(project, ("09_delivery/edit-brief.json", "08_post/edit-brief.json", "edit-brief.json"))
+    brief_data = _read_json(brief_path) if brief_path else None
     authority_path = _first_existing(project, ("09_delivery/edit-authority.json", "08_post/edit-authority.json", "edit-authority.json"))
     profile_path = _first_existing(project, ("09_delivery/delivery-profile.json", "08_post/delivery-profile.json", "delivery-profile.json"))
 
@@ -116,6 +185,8 @@ def project_pro_to_post(
         or board_header.get("delivery_aspect")
         or board_header.get("aspect_ratio")
     )
+    if isinstance(delivery_aspect, list):
+        delivery_aspect = [str(x) for x in delivery_aspect]
     vertical_mode = (
         (handoff_data.get("vertical_mode") if handoff_data else None)
         or source_map.get("vertical_mode")
@@ -132,20 +203,32 @@ def project_pro_to_post(
     if profile_path is None:
         missing.append("delivery-profile.json")
 
-    schema_rel = str(SCHEMA_PATH)
-    try:
-        schema_rel = str(SCHEMA_PATH.resolve().relative_to(project))
-    except ValueError:
-        schema_rel = str(SCHEMA_PATH)
+    upstream, stems = _resolve_upstream_and_stems(project, brief_data, prod)
+    snapshot_pin = _materialize_internal_pin(
+        project,
+        ledger_path,
+        ".post-intake/production-snapshot.json",
+        "production-snapshot",
+        version=str(batch.get("revision") or "1"),
+    )
+    schema_pin = _materialize_internal_pin(
+        project,
+        SCHEMA_PATH,
+        ".post-intake/production-models.py",
+        "production-models",
+        version="1",
+    )
 
     projected: dict[str, Any] = {
         "project_id": str(batch.get("id") or project.name),
-        "snapshot": _pin(project, ledger_path, "production-snapshot"),
+        "snapshot": snapshot_pin,
         "handoff": _pin(project, handoff_path, "production-handoff") if handoff_path else None,
-        "schema": {"id": "production-models", "path": schema_rel, "sha256": _sha256_file(SCHEMA_PATH)},
+        "schema": schema_pin,
         "brief": _pin(project, brief_path, "edit-brief") if brief_path else None,
         "authority": _pin(project, authority_path, "edit-authority") if authority_path else None,
         "profile": _pin(project, profile_path, "delivery-profile") if profile_path else None,
+        "upstream": upstream,
+        "stems": stems,
         "audio_path": audio_path,
         "clip_audio_paths": clip_audio_paths,
         "post_deferred_cues": deferred_cues,

@@ -947,10 +947,22 @@ def _branded_shorts_commands(project: Path | None, project_str: str) -> list[str
         cmds.append(f"python3 scripts/branded_shorts.py extract-refs <REF_1> ... --out {project_str}")
     if not (project / "style_lock.json").is_file():
         cmds.append(f"python3 scripts/branded_shorts.py lock --project {project_str} --selection {project_str}/curation/selection.json --approved-by <NAME>")
-    elif not (project / "renders" / "proxy-receipt.json").is_file():
-        cmds.append(f"python3 scripts/branded_shorts.py render --project {project_str} --mode proxy")
+    if not (project / "pipeline" / "storyboard-plan.json").is_file():
+        cmds.extend([
+            f"python3 scripts/branded_shorts.py init-pipeline --project {project_str}",
+            f"python3 scripts/branded_shorts.py approve-pipeline --project {project_str} --stage roughcut --approved-by <NAME>",
+            f"python3 scripts/branded_shorts.py approve-pipeline --project {project_str} --stage storyboard --approved-by <NAME>",
+        ])
+    if not (project / "renders" / "proxy-receipt.json").is_file():
+        cmds.extend([
+            f"python3 scripts/branded_shorts.py check-pipeline --project {project_str} --mode proxy",
+            f"python3 scripts/branded_shorts.py render --project {project_str} --mode proxy",
+        ])
     else:
         cmds.extend([
+            f"python3 scripts/branded_shorts.py approve-pipeline --project {project_str} --stage sound --approved-by <NAME>",
+            f"python3 scripts/branded_shorts.py hardware-report --project {project_str}",
+            f"python3 scripts/branded_shorts.py check-pipeline --project {project_str} --mode master",
             f"python3 scripts/branded_shorts.py render --project {project_str} --mode master",
             f"python3 scripts/branded_shorts.py verify-style --video {project_str}/renders/master-r1.mp4 --style-lock {project_str}/style_lock.json --out {project_str} --expected-mode master",
         ])
@@ -964,6 +976,7 @@ def _apply_direct_route_spec(spec: dict[str, Any], direct_route: str, project: P
             *spec["mandatory_read_skills"],
             "video-preproduction-skills/docs/design/41-branded-shorts-edit-route.md",
             "video-postproduction-skills/references/branded-shorts-edit.md",
+            "references/creator-editing-playbook.md",
             "references/backend-registry.yaml",
             "references/schemas/branded-edit-request.schema.json",
             "references/schemas/style-component.schema.json",
@@ -973,6 +986,7 @@ def _apply_direct_route_spec(spec: dict[str, Any], direct_route: str, project: P
         spec["exit_gates"] = [
             *spec["exit_gates"],
             "BrandedEditRequest rights_declaration.confirmed=true and human curation frozen in style_lock.json",
+            "roughcut/storyboard human approval before proxy render; sound curation + hardware report before master render",
             "540x960 proxy render reviewed before 1080x1920 master render; verify-style reports 0 regressions",
         ]
         spec["forbidden_shortcuts"] = [

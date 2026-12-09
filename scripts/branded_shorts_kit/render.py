@@ -19,6 +19,7 @@ if str(ROOT / "scripts") not in sys.path:
 from motion_kit import forced_captions  # noqa: E402
 from . import refuse  # noqa: E402
 from .forensics import probe_video_meta  # noqa: E402
+from .edit_pipeline import validate_pipeline  # noqa: E402
 from .schemas import CARD_ID_RE, compute_canonical_sha256, validate_style_lock  # noqa: E402
 
 
@@ -171,6 +172,10 @@ def render_branded(
     edit_spec = _load_json(spec_path)
     if edit_spec.get("style_lock_sha256") != style_lock["sha256"]:
         refuse("render refused: edit-spec.json style_lock_sha256 mismatch (style regression guard)")
+
+    pipeline_gate = validate_pipeline(project_dir, mode=mode)
+    if not pipeline_gate["ok"]:
+        refuse("render refused: creator pipeline gate failed: " + "; ".join(pipeline_gate["errors"]))
 
     source_video = Path(str(edit_spec.get("source_video") or ""))
     if not source_video.is_file():

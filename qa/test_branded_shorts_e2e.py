@@ -16,6 +16,15 @@ def cli(*args: str | Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run([*CLI, *[str(a) for a in args]], capture_output=True, text=True, timeout=600)
 
 
+
+def approve_creator_pipeline(proj: Path, *, master: bool = False) -> None:
+    assert cli("init-pipeline", "--project", proj).returncode == 0
+    for stage in (["roughcut", "storyboard"] + (["sound"] if master else [])):
+        assert cli("approve-pipeline", "--project", proj, "--stage", stage, "--approved-by", "declan").returncode == 0
+    if master:
+        assert cli("hardware-report", "--project", proj).returncode == 0
+
+
 @pytest.fixture(scope="module")
 def fixtures(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
     base = tmp_path_factory.mktemp("branded_fx")
@@ -113,6 +122,7 @@ def test_branded_shorts_full_e2e_and_gates(fixtures: dict[str, Path], tmp_path: 
     assert (proj / "style_lock.json").is_file()
     assert (proj / "requirements.md").is_file()
     lock_doc = json.loads((proj / "style_lock.json").read_text())
+    approve_creator_pipeline(proj, master=True)
 
     # 6. master render refused before 540x960 proxy
     r_no_proxy = cli("render", "--project", proj, "--mode", "master")
@@ -209,6 +219,7 @@ def test_w11_7_real_compositor_and_merge_observations(fixtures: dict[str, Path],
     }), encoding="utf-8")
     assert cli("lock", "--project", proj, "--selection", sel).returncode == 0
     assert json.loads((proj / "style_lock.json").read_text())["caption_lead_frames"] == -4
+    approve_creator_pipeline(proj, master=True)
 
     # Create synthetic B-roll image (amber) and synthetic BGM WAV
     broll_png = proj / "broll_amber.png"
@@ -265,3 +276,39 @@ def test_w11_7_real_compositor_and_merge_observations(fixtures: dict[str, Path],
     assert (master_out["width"], master_out["height"]) == (1080, 1920)
     r_vs = cli("verify-style", "--video", master_out["output_video"], "--style-lock", proj / "style_lock.json", "--out", proj, "--expected-mode", "master")
     assert r_vs.returncode == 0, r_vs.stdout + r_vs.stderr
+
+
+def test_creator_pipeline_scaffold_approval_and_render_gates(fixtures: dict[str, Path], tmp_path: Path) -> None:
+    """W13: creator-editing playbook gates — roughcut/storyboard/sound approval + hardware report."""
+    proj = tmp_path / "proj_pipeline"
+    assert cli("analyze-clip", fixtures["src"], "--out", proj, "--rights-confirmed").returncode == 0
+    assert cli("extract-refs", fixtures["ref1"], fixtures["ref2"], "--out", proj).returncode == 0
+    sel = proj / "curation" / "selection.json"
+    sel.write_text(json.dumps({
+        "approved_by": "declan",
+        "selected_ids": ["LY01", "TY01", "TM01", "CL01", "FR01", "SD01"],
+        "forbidden_ids": [],
+        "forbidden_styles": ["washed_white_background", "flat_bright"],
+    }), encoding="utf-8")
+    assert cli("lock", "--project", proj, "--selection", sel).returncode == 0
+
+    r_init = cli("init-pipeline", "--project", proj)
+    assert r_init.returncode == 0, r_init.stderr
+    assert (proj / "pipeline" / "roughcut-plan.json").is_file()
+    assert (proj / "pipeline" / "storyboard-plan.json").is_file()
+    assert (proj / "pipeline" / "sound-curation.json").is_file()
+    assert (proj / "pipeline" / "roughcut-waveform.png").is_file()
+
+    # Proxy render is refused until the cheap creative decisions are approved.
+    assert cli("render", "--project", proj, "--mode", "proxy").returncode == 2
+
+    assert cli("approve-pipeline", "--project", proj, "--stage", "roughcut", "--approved-by", "declan").returncode == 0
+    assert cli("approve-pipeline", "--project", proj, "--stage", "storyboard", "--approved-by", "declan").returncode == 0
+    assert cli("check-pipeline", "--project", proj, "--mode", "proxy").returncode == 0
+
+    # Master additionally requires sound curation approval and a hardware report.
+    assert cli("render", "--project", proj, "--mode", "proxy").returncode == 0
+    assert cli("check-pipeline", "--project", proj, "--mode", "master").returncode == 2
+    assert cli("approve-pipeline", "--project", proj, "--stage", "sound", "--approved-by", "declan").returncode == 0
+    assert cli("hardware-report", "--project", proj).returncode == 0
+    assert cli("check-pipeline", "--project", proj, "--mode", "master").returncode == 0

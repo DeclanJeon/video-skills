@@ -18,3 +18,7 @@
 - 포스트프로덕션의 브랜디드 쇼츠 재편집 참조를 따라 실제 파일·권리·플랫폼·스타일 지시를 수령한다.
 - 스타일 부품은 사람/감독이 큐레이션하고 `style_lock`으로 동결한다.
 - 고해상도 렌더 전 저해상도 프록시 반복을 거치고, 프록시 통과가 PG4/PG6를 대체하지 않는다.
+
+## W13 크리에이터 편집 게이트
+
+`style_lock` 동결 이후에는 [creator-editing-playbook](../../../references/creator-editing-playbook.md)을 따라 `pipeline/roughcut-plan.json`과 `pipeline/storyboard-plan.json`을 사람이 승인한 뒤에만 프록시 렌더한다. 마스터 렌더 전에는 `pipeline/sound-curation.json` 승인과 `pipeline/hardware-report.json`이 필요하다. 이 게이트는 실행 CLI가 차단하며, 기존 `style_lock`/프록시/스타일 회귀 게이트를 대체하지 않는다.

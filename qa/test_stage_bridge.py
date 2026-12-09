@@ -362,4 +362,6 @@ def test_stage_bridge_detects_branded_shorts_edit_project(tmp_path: Path) -> Non
     assert payload["route"] == "R-BRANDED-SHORTS-EDIT"
     assert payload["phase_owner"] == "postproduction"
     assert any("branded-shorts-edit.md" in p for p in payload["mandatory_read_skills"])
-    assert any("branded_shorts.py" in cmd for cmd in payload["mandatory_commands"])
+    assert any("creator-editing-playbook.md" in p for p in payload["mandatory_read_skills"])
+    assert any("init-pipeline" in cmd for cmd in payload["mandatory_commands"])
+    assert any("check-pipeline" in cmd for cmd in payload["mandatory_commands"])

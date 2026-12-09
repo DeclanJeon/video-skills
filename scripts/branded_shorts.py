@@ -6,6 +6,10 @@ Subcommands:
   prepare-whisperx   Generate 1-session batch Colab T4 job plan for source + ref audios
   extract-refs       Decompose 1..5 reference shorts into 12-axis Style Cards + Guide/Style/*.md
   lock               Freeze human curation selection -> style_lock.json + requirements.md + edit-spec.json
+  init-pipeline      Scaffold roughcut/storyboard/sound curation gate artifacts
+  approve-pipeline   Human-approve roughcut, storyboard, or sound stage
+  check-pipeline     Validate creator pipeline gates before proxy/master render
+  hardware-report    Record actual CPU/OS/ffmpeg/encoder/GPU probe before master
   render             Render 540x960 proxy or 1080x1920 master (proxy required before master)
   patch              Apply part_id + timecode delta without style regression
   verify-style       Check rendered MP4 against style_lock.json (exit 1 on regression)
@@ -25,6 +29,7 @@ if str(ROOT / "scripts") not in sys.path:
 
 from backends import analysis  # noqa: E402
 from branded_shorts_kit.curation import lock_style  # noqa: E402
+from branded_shorts_kit.edit_pipeline import approve_pipeline, check_pipeline, hardware_report, init_pipeline  # noqa: E402
 from branded_shorts_kit.forensics import analyze_clip  # noqa: E402
 from branded_shorts_kit.ref_library import extract_refs, merge_observations  # noqa: E402
 from branded_shorts_kit.render import apply_pack, export_pack, patch_spec, render_branded  # noqa: E402
@@ -65,6 +70,21 @@ def main(argv: list[str] | None = None) -> int:
     lk.add_argument("--project", type=Path, required=True)
     lk.add_argument("--selection", type=Path, required=True)
     lk.add_argument("--approved-by", default=None)
+
+    ip = sub.add_parser("init-pipeline")
+    ip.add_argument("--project", type=Path, required=True)
+
+    apv = sub.add_parser("approve-pipeline")
+    apv.add_argument("--project", type=Path, required=True)
+    apv.add_argument("--stage", choices=("roughcut", "storyboard", "sound"), required=True)
+    apv.add_argument("--approved-by", required=True)
+
+    cp = sub.add_parser("check-pipeline")
+    cp.add_argument("--project", type=Path, required=True)
+    cp.add_argument("--mode", choices=("proxy", "master"), default="proxy")
+
+    hr = sub.add_parser("hardware-report")
+    hr.add_argument("--project", type=Path, required=True)
 
     rn = sub.add_parser("render")
     rn.add_argument("--project", type=Path, required=True)
@@ -137,6 +157,22 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "lock":
         res = lock_style(args.project, args.selection, approved_by=args.approved_by)
         print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "init-pipeline":
+        print(json.dumps(init_pipeline(args.project), ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "approve-pipeline":
+        print(json.dumps(approve_pipeline(args.project, args.stage, args.approved_by), ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "check-pipeline":
+        print(json.dumps(check_pipeline(args.project, mode=args.mode), ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "hardware-report":
+        print(json.dumps(hardware_report(args.project), ensure_ascii=False, indent=2))
         return 0
 
     if args.command == "render":

@@ -27,7 +27,7 @@ CNT·LOC 평면·DNT·연기 레이어.
 
 대사 없이 감정·관계·서브텍스트를 전달해야 하는 구간은 [비언어·무성 시각 서사 계약](../docs/design/14-nonverbal-visual-storytelling-contract.md)에 따라 전/중/배경 깊이 평면, 블로킹과 가림(occlusion), 프레임 내 갇힘, 샷 스케일·앵글의 지위 근거, 시각 구조 대비를 컷 설계에 반영한다. 배경이 인물을 이기지 않도록 인물 중심 컷에서는 심도·대비를 조절한다. 무성 애니매틱(`DES-15`) 구간은 [무성 애니매틱 계약](../docs/design/15-silent-animatic-contract.md)에 따라 로우 앵글 지위 역전, 컷 간 아이 트레이스(Eye-trace) 좌표, Pan 리빌·Crash Zoom 앵커를 함께 지정한다.
 
-내러티브 드라마는 [DES-31 드라마 리듬·SRS 계약](../docs/design/31-narrative-drama-rhythm-contract.md)에 따라 `WS/EWS <= 30%`, `CU/MCU/ECU >= 35%`(대화 씬 내 인물 `CU/MCU` 최소 10초당 1회)를 배분하고, 의도된 공포 정적이 아니면 연속 3컷 이상 `static` 카메라를 금지한다. 모든 인물 대사·감정 컷에서 머리 상단·목 위가 잘리지 않는 headroom 안전 프레이밍을 유지한다.
+내러티브 드라마는 [DES-31 드라마 리듬·SRS 계약](../docs/design/31-narrative-drama-rhythm-contract.md) 및 [카메라 샷 문법 매트릭스](references/shot-grammar-matrix.yaml)([CSV](references/shot-grammar-matrix.csv))에 따라 `WS/EWS <= 30%`, `CU/MCU/ECU >= 35%`(대화 씬 내 인물 `CU/MCU` 최소 10초당 1회)를 배분하고, 의도된 공포 정적이 아니면 연속 3컷 이상 `static` 카메라를 금지한다. 컷별 감정·서사 비트에 맞는 샷 사이즈·앵글·렌즈·배경/환경 연출·9:16 프레이밍은 `python3 scripts/shot_grammar.py match --query "<비트>" --aspect <비율> --json`으로 조회한다. 모든 온스크린 대사·호통·감정 비트는 **DES-31 §3.1 감정·발화 카메라 샷 설계 조합표**에 따라 `OTS`·`MCU`·`CU`·`ECU`를 조합해 화자의 얼굴·입 모양·감정 묘사가 선명히 드러나게 설계하며(`DR10`: 온스크린 대사 블록을 `WS`/`MS` 전신에만 두지 않는다), 모든 인물 대사·감정 컷에서 머리 상단·목 위가 잘리지 않는 headroom 안전 프레이밍을 유지한다.
 
 `O-POV-MASTERY` / `O-ANTI-AD` 활성 시에는 [DES-32 AI 1인칭 숙련 POV 계약](../docs/design/32-ai-pov-mastery-and-anti-ad-contract.md)을 우선 적용한다: 45° 작업대 하향 POV를 유지하고, 장갑·도구 우선(`AI-POV-H1`) 및 컷당 조작 소품 2개 이하로 `rlm_form_break`를 방지하며, `POV_HAND/CU/ECU >= 60%`·`WS <= 15%`로 배분한다(얼굴 CU 강제 면제).
 
@@ -53,4 +53,4 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 
 ## 납품
 
-[납품 패킷](../production-director/assets/DLV-template.yaml)으로 핀·파일·검사 결과·미식별 항목을 반환한다. 원장을 직접 쓰지 않는다. 공용 도구: 카메라 모션 어휘 사전 `../scripts/camera_motion_lexicon.py`.
+[납품 패킷](../production-director/assets/DLV-template.yaml)으로 핀·파일·검사 결과·미식별 항목을 반환한다. 원장을 직접 쓰지 않는다. 공용 도구: 카메라 모션 어휘 사전 `../scripts/camera_motion_lexicon.py`, 샷 문법 매트릭스 `../scripts/shot_grammar.py`.

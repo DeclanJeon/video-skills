@@ -1,0 +1,492 @@
+version: 1
+purpose: 카메라 샷 사이즈·앵글·렌즈·무빙·표정·블로킹·배경/환경 연출·9:16 프레이밍을 감정 및 서사 비트와 1:1 매칭하는 정본 매트릭스.
+rules:
+  - rule_id: SG-01
+    category: dialogue_conflict
+    slug: command_shout_anger
+    beat_name_ko: 호통·명령·분노
+    beat_name_en: Command / Shout / Anger
+    keywords: [호통, 명령, 분노, 고함, 꾸짖, 지적, 지목, 강압, yell, shout, command, demand, scold, furious, order]
+    primary_shot_size: OTS
+    allowed_shot_sizes: [OTS, MCU, CU]
+    forbidden_shot_sizes: [WS, EWS]
+    camera_angle: slight_low_on_aggressor_or_high_OTS_over_subordinate
+    lens_focal_mm: "50-85mm"
+    depth_of_field: shallow_foreground_shoulder_sharp_speaker
+    camera_motion: slow_push_in_or_tight_static
+    subject_expression_cues:
+      - "화자: 입 크게 벌림, 눈썹 안쪽 수축, 턱 들림, 목 힘줄 긴장"
+      - "청자: 시선 아래/회피, 입 굳게 닫음, 턱 악묾"
+    blocking_and_eyeline: "화자는 화면 상단·우측 점유, 청자 어깨 전경 OTS로 시선 수직 위계 고정(카메라 직시 금지)"
+    environment_background_role: "배경 흐림으로 인물 간 위계 압박만 부각, 권력자 뒤 대리석 기둥·조명 림라이트로 위압감 강화"
+    lighting_contrast_cue: "화자 얼굴 측면 강한 키라이트 + 전경 청자 어깨 어두운 실루엣 대비"
+    vertical_916_rule: "상단 12% headroom 유지, 전경 어깨를 하단 25% 안에 두고 화자 얼굴·입을 중앙 상단에 배치"
+    cut_transition_next: "청자 리액션 CU 또는 손/소품 ECU로 컷"
+    anti_patterns:
+      - "WS/EWS 전신 풀샷에서 입 모양 안 보이게 호통치기"
+      - "카메라 렌즈를 정면으로 보며 대사하기"
+    sources: ["StudioBinder Shot Sizes & Angles", "Mercado The Filmmaker's Eye", "DES-31 §3.1"]
+
+  - rule_id: SG-02
+    category: dialogue_conflict
+    slug: furtive_whisper_threat
+    beat_name_ko: 은밀한 위협·속삭임
+    beat_name_en: Furtive Warning / Whisper
+    keywords: [속삭, 귓속말, 은밀, 경고, 위협, 지나가며, 낮게, whisper, murmur, warn, threat, furtive, quiet]
+    primary_shot_size: OTS
+    allowed_shot_sizes: [OTS, MCU, CU, ECU]
+    forbidden_shot_sizes: [WS, EWS]
+    camera_angle: eye_level_or_slight_low_passing
+    lens_focal_mm: "50-85mm"
+    depth_of_field: very_shallow_isolating_lips_and_eyes
+    camera_motion: subtle_lateral_track_or_slow_push_in
+    subject_expression_cues:
+      - "화자: 입술 최소 움직임, 턱 긴장, 시선 정면/회피, 미소 0"
+      - "청자: 고개 숙인 채 눈동자만 옆으로 추적"
+    blocking_and_eyeline: "근접 거리(1피트 내외) 스쳐 지나가며 시선 마주치지 않음, 청자 전경 어깨 너머 반측면 화자"
+    environment_background_role: "주변 군중/공간을 얕은 심도로 뭉개 두 사람만의 밀폐된 긴장감 형성"
+    lighting_contrast_cue: "화자 반측면에 차가운 측면광, 그림자 진 입가"
+    vertical_916_rule: "9:16 세로축 깊이(전경 청자 + 중경 화자)를 활용해 좌우 협소함을 압박감으로 전환"
+    cut_transition_next: "청자 눈동자 CU/ECU로 시선 추적 연결"
+    anti_patterns:
+      - "두 인물이 멀리 떨어진 풀샷에서 속삭이기"
+      - "화자가 대사 도중 환하게 웃기"
+    sources: ["Katz Film Directing Shot by Shot", "DES-31 §3.1"]
+
+  - rule_id: SG-03
+    category: dialogue_conflict
+    slug: deception_smug_triumph
+    beat_name_ko: 거짓말·비열한 우월감
+    beat_name_en: Deception / Smug Triumph
+    keywords: [거짓, 가로채, 공, 우월, 비열, 냉소, 비웃, 거만, smug, lie, steal_credit, smirk, arrogant, boast]
+    primary_shot_size: MCU
+    allowed_shot_sizes: [OTS, MCU, CU, ECU]
+    forbidden_shot_sizes: [EWS, WS]
+    camera_angle: eye_level_off_axis_or_slight_low
+    lens_focal_mm: "50-85mm"
+    depth_of_field: shallow_foreground_soft
+    camera_motion: slight_push_in_or_step_in_hold
+    subject_expression_cues:
+      - "반쪽 입꼬리 비틀림(냉소), 턱 치켜듦, 상대 곁눈질"
+      - "광고 모델 같은 환한 미소 절대 금지"
+    blocking_and_eyeline: "상대 공간 앞으로 한 발 침범해 중앙 점유, 시선은 권력자 또는 피해자 곁눈질(렌즈 금지)"
+    environment_background_role: "피해자를 프레임 뒤나 아래로 가려 공간적·서사적 탈취를 시각화"
+    lighting_contrast_cue: "화려한 림라이트 + 눈에 차가운 반사광, 배경 어둡게 눌러 자기과시 강조"
+    vertical_916_rule: "피사체 얼굴을 중앙 상단에 두고 머리 위 과도한 여백 제거"
+    cut_transition_next: "피해자 로우앵글 CU 또는 주먹/소품 ECU로 감정 대비"
+    anti_patterns:
+      - "원경 정면 화보 미소 구도"
+      - "피해자 리액션 없이 혼자만 길게 말하기"
+    sources: ["StudioBinder Angles", "DES-31 §3.1"]
+
+  - rule_id: SG-04
+    category: dialogue_conflict
+    slug: suppressed_rage_resolve
+    beat_name_ko: 억누른 분노·차가운 결의
+    beat_name_en: Suppressed Rage / Cold Resolve
+    keywords: [억누른, 분노, 결의, 참, 악물, 주먹, 차가운, 냉정, 결심, rage, resolve, clench, fist, cold, determined]
+    primary_shot_size: CU
+    allowed_shot_sizes: [MS, MCU, CU, ECU]
+    forbidden_shot_sizes: [EWS]
+    camera_angle: low_angle_up_or_eye_level_tight
+    lens_focal_mm: "65-100mm"
+    depth_of_field: shallow_compressing_background
+    camera_motion: accelerating_push_in_or_slow_dolly_in
+    subject_expression_cues:
+      - "눈물 0, 입술 굳게 닫음, 턱선 경직, 눈썹 미세 하강"
+      - "신체: 주먹 하얗게 악묾 또는 손가락 관절 긴장"
+    blocking_and_eyeline: "정지한 자세에서 내적 압력 축적, 시선은 목표 방향 오프스크린 고정"
+    environment_background_role: "배경을 망원 압축·어두운 비네트로 지워 인물의 내면 결의만 남김"
+    lighting_contrast_cue: "주변 명도 낮추고 눈동자에만 샹들리에/키라이트 반사광 집중"
+    vertical_916_rule: "MS→MCU→CU→ECU 단계적 타이트닝으로 세로 화면을 얼굴과 눈으로 채움"
+    cut_transition_next: "손/주먹 ECU 또는 눈 ECU로 극대화 후 다음 씬 전환"
+    anti_patterns:
+      - "같은 샷 사이즈로 정지 컷 3회 연속 반복"
+      - "울먹이거나 약한 표정으로 결의 표현"
+    sources: ["Mercado The Filmmaker's Eye", "Vertical 9:16 Drama Framing", "DES-31 §3.1"]
+
+  - rule_id: SG-05
+    category: dialogue_conflict
+    slug: panic_crisis_chaos
+    beat_name_ko: 패닉·긴급 위기
+    beat_name_en: Panic / Crisis / Chaos
+    keywords: [패닉, 혼란, 당황, 외치, 소동, 위기, 다급, 전화, 항의, panic, chaos, crisis, frantic, yell, urgent, phone]
+    primary_shot_size: CU
+    allowed_shot_sizes: [MCU, CU, OTS, MS]
+    forbidden_shot_sizes: [EWS]
+    camera_angle: eye_level_or_slight_canted_handheld
+    lens_focal_mm: "28-40mm"
+    depth_of_field: medium_deep_showing_crowd_pressure
+    camera_motion: handheld_urgency_or_whip_pan
+    subject_expression_cues:
+      - "눈 크게 뜸, 이마 찌푸림, 입 크게 벌려 다급한 발화, 관자놀이 땀"
+    blocking_and_eyeline: "다수 인물이 카운터/좁은 구역에 밀집, 전경 항의자 어깨 너머 화자 타이트 프레이밍"
+    environment_background_role: "좁고 붐비는 공간(링 울리는 전화기, 흔드는 서류, 군중)으로 물리적·시간적 압박 극대화"
+    lighting_contrast_cue: "차갑고 밝은 실무 조명(형광/데스크 스필)으로 불안·현실감 강조"
+    vertical_916_rule: "군중 속에서도 화자 얼굴이 세로 중앙 컬럼 40% 이상을 차지하도록 타이트하게 잡음"
+    cut_transition_next: "해결자 MCU/행동 컷으로 급정지 대비"
+    anti_patterns:
+      - "배경 군중에 화자가 파묻히는 와이드 샷 단독 사용"
+    sources: ["StudioBinder Camera Movement", "Katz Shot by Shot", "DES-31 §3.1"]
+
+  - rule_id: SG-06
+    category: dialogue_conflict
+    slug: cold_order_surveillance
+    beat_name_ko: 차가운 명령·관찰
+    beat_name_en: Cold Order / Surveillance
+    keywords: [관찰, 지켜보, 훑, 알아내, 정체, 지시, 수행원, 냉정, watch, observe, investigate, order, aide, surveillance]
+    primary_shot_size: MCU
+    allowed_shot_sizes: [MCU, CU, ECU, MS]
+    forbidden_shot_sizes: [EWS]
+    camera_angle: eye_level_profile_or_three_quarter
+    lens_focal_mm: "85-135mm"
+    depth_of_field: very_shallow_isolating_watcher
+    camera_motion: slow_push_in_or_locked_static_hold
+    subject_expression_cues:
+      - "얼굴 미동 없음, 입술 최소 움직임, 미소 0, 차가운 눈매"
+      - "수행원: 짧은 끄덕임, 엄숙한 무표정"
+    blocking_and_eyeline: "고개를 돌리지 않고 오프스크린 타겟을 응시한 채 부하에게 명령(코앞 대면 금지)"
+    environment_background_role: "군중보다 반 스톱 어둡게 눌러 그림자 속 관찰자/지배자 지위 표현"
+    lighting_contrast_cue: "반 스톱 언더 노출 + 어깨 림라이트"
+    vertical_916_rule: "망원 렌즈 압축으로 주변 군중을 흐린 벽처럼 배치해 감시 느낌 강화"
+    cut_transition_next: "수행원 끄덕임 CU → 관찰 대상 역쇼트"
+    anti_patterns:
+      - "시선 대상 없는 정면 응시 컷 반복"
+      - "지시하는 상사와 부하가 코를 맞대고 마주 보기"
+    sources: ["Katz Shot by Shot", "Vertical 9:16 Drama Framing"]
+
+  - rule_id: SG-07
+    category: dialogue_conflict
+    slug: humiliation_subjugation
+    beat_name_ko: 굴욕·위계 압박·패배
+    beat_name_en: Humiliation / Subjugation
+    keywords: [무릎, 굴욕, 바닥, 꿇, 내려다, 압박, 패배, 닦, kneel, humiliate, floor, scrub, look_down, defeat]
+    primary_shot_size: MS
+    allowed_shot_sizes: [WS, MS, MCU, CU]
+    forbidden_shot_sizes: [ECU]
+    camera_angle: high_angle_downward
+    lens_focal_mm: "24-35mm"
+    depth_of_field: deep_showing_floor_and_superior
+    camera_motion: slow_descend_or_static_weight
+    subject_expression_cues:
+      - "고개 숙임, 시선 바닥 고정, 입 다문 억제"
+    blocking_and_eyeline: "피압자는 화면 하단 1/3 저지위, 권력자·구경꾼은 상단 고지위(수직 위계 스택)"
+    environment_background_role: "넓은 바닥·높은 천장 네거티브 스페이스가 캐릭터를 아래로 짓누름"
+    lighting_contrast_cue: "상단 샹들리에 역광/탑라이트로 바닥 인물을 어둡고 작게 압축"
+    vertical_916_rule: "9:16 세로 길이의 하단부에 인물을 배치하고 상단에 압도적 빈 공간/권력자를 배치"
+    cut_transition_next: "눈/손 CU 또는 바닥에서 올려다보는 로우앵글로 역전 씨앗 심기"
+    anti_patterns:
+      - "수평 눈높이에서 평등하게 찍어 위계 박탈감 소멸"
+    sources: ["StudioBinder High Angle", "Vertical 9:16 Dominance Stack"]
+
+  - rule_id: SG-08
+    category: dialogue_conflict
+    slug: status_reversal_counter
+    beat_name_ko: 지위 역전·반격 전환
+    beat_name_en: Status Reversal / Counterattack
+    keywords: [반격, 역전, 붙잡, 소매, 멈춰, 확신, 턱을 들, reversal, counter, catch, sleeve, resolve, lift_chin]
+    primary_shot_size: MCU
+    allowed_shot_sizes: [MS, MCU, CU, OTS]
+    forbidden_shot_sizes: [EWS]
+    camera_angle: eye_level_to_slight_low_rise
+    lens_focal_mm: "35-50mm"
+    depth_of_field: medium_shallow_focus_on_contact
+    camera_motion: camera_rises_or_pushes_in_to_eye_level
+    subject_expression_cues:
+      - "턱 들어 올림, 흔들림 없는 눈빛, 정확하고 낮은 발성"
+    blocking_and_eyeline: "물리적 접촉(소매 잡기 등)으로 상대 동선을 정지시키며 저자세에서도 주도권 탈환"
+    environment_background_role: "배경 혼란이 잦아들며 인물 중심으로 정돈됨"
+    lighting_contrast_cue: "얼굴에 정면/측면 키라이트 회복, 어둠에서 벗어나는 명도 전환"
+    vertical_916_rule: "로우앵글→아이레벨 상승 무빙으로 세로축 위계 반전을 직관적으로 전달"
+    cut_transition_next: "상대방 놀람/수긍 리액션 컷"
+    anti_patterns:
+      - "계속 하이앵글에만 머물러 주도권 변화가 안 보임"
+    sources: ["DES-14 Nonverbal Visual Storytelling", "Katz Shot by Shot"]
+
+  - rule_id: SG-09
+    category: dialogue_conflict
+    slug: vulnerability_grief_confession
+    beat_name_ko: 취약함·오열·고백
+    beat_name_en: Vulnerability / Grief / Confession
+    keywords: [눈물, 오열, 슬픔, 고백, 상처, 떨림, 회한, cry, tears, grief, confession, vulnerable, heartbreak]
+    primary_shot_size: CU
+    allowed_shot_sizes: [MCU, CU, ECU]
+    forbidden_shot_sizes: [EWS, WS]
+    camera_angle: eye_level_honest
+    lens_focal_mm: "50-85mm"
+    depth_of_field: shallow_soft_background
+    camera_motion: subtle_handheld_drift_or_very_slow_push_in
+    subject_expression_cues:
+      - "눈시울 붉어짐, 아랫입술 미세 떨림, 호흡 멈칫, 시선 흔들림"
+    blocking_and_eyeline: "단독 프레임으로 보호/방어벽 제거, 미세 표정이 읽히는 거리"
+    environment_background_role: "부드러운 보케·따뜻하거나 차가운 단색 톤으로 배경 소음 제거"
+    lighting_contrast_cue: "부드러운 소프트 키라이트 + 눈물 반사 캐치라이트"
+    vertical_916_rule: "모바일 화면을 채우는 CU로 시청자와 1:1 정서적 공감 형성"
+    cut_transition_next: "상대방 침묵 리액션 또는 풀아웃으로 여운"
+    anti_patterns:
+      - "와이드 샷으로 인물의 미세한 떨림을 놓침"
+    sources: ["StudioBinder Close-Up", "Mercado The Filmmaker's Eye"]
+
+  - rule_id: SG-10
+    category: dialogue_conflict
+    slug: intimacy_longing_romance
+    beat_name_ko: 로맨틱 친밀감·설렘
+    beat_name_en: Intimacy / Longing / Romance
+    keywords: [설렘, 친밀, 로맨스, 그리움, 마주보, 숨결, 사랑, romance, intimacy, longing, tender, gaze]
+    primary_shot_size: MCU
+    allowed_shot_sizes: [OTS, MCU, CU, ECU]
+    forbidden_shot_sizes: [EWS, WS]
+    camera_angle: eye_level_gentle
+    lens_focal_mm: "50-85mm"
+    depth_of_field: shallow_creamy_bokeh
+    camera_motion: gentle_handheld_drift_or_slow_arc
+    subject_expression_cues:
+      - "눈꺼풀 부드러워짐, 입술 미세 이완, 시선 상대 입술·눈 교차"
+    blocking_and_eyeline: "친밀 거리(1.5피트), 두 인물이 얕은 심도 안에 겹치는 OTS/반측면"
+    environment_background_role: "따뜻한 실용 조명(보케)이 감싸는 아늑한 배경"
+    lighting_contrast_cue: "따뜻한 키라이트 + 부드러운 림라이트, 낮은 대비"
+    vertical_916_rule: "9:16 세로 프레임에서 두 얼굴이 위아래/대각으로 겹치도록 근접 배치"
+    cut_transition_next: "상대 리액션 CU 또는 손 접촉 인서트"
+    anti_patterns:
+      - "차가운 광각 왜곡으로 인물 거리감 파괴"
+    sources: ["StudioBinder Shot Sizes", "Vertical 9:16 Framing"]
+
+  - rule_id: SG-11
+    category: internal_psychology
+    slug: realization_shock_reveal
+    beat_name_ko: 깨달음·충격·진실 발각
+    beat_name_en: Realization / Shock / Reveal
+    keywords: [깨달, 충격, 발각, 들킴, 정지, 얼어붙, 알아채, shock, realization, freeze, reveal, stunned, gasp]
+    primary_shot_size: CU
+    allowed_shot_sizes: [MCU, CU, ECU]
+    forbidden_shot_sizes: [EWS]
+    camera_angle: eye_level_or_slight_low
+    lens_focal_mm: "50-85mm"
+    depth_of_field: shallow_instant_isolation
+    camera_motion: crisp_dolly_in_or_sudden_static_freeze
+    subject_expression_cues:
+      - "동공 확대, 호흡 일시 정지, 눈 깜빡임 멈춤, 입술 살짝 벌어지거나 굳음"
+    blocking_and_eyeline: "동작을 순간 정지시키고 오프스크린 진실/대상 방향으로 시선 고정"
+    environment_background_role: "배경 소리와 움직임이 순간 멎은 듯한 정적 공간감"
+    lighting_contrast_cue: "얼굴 중심 노출 변화 또는 그림자/빛의 미세 이동"
+    vertical_916_rule: "리액션 컷에서 충분히 머물러(1.2-2.0s) 관객이 충격을 흡수하게 함"
+    cut_transition_next: "원인 대상 POV/인서트 또는 다음 비트 전환"
+    anti_patterns:
+      - "사건 직후 리액션 없이 바로 다음 장면으로 넘기기"
+    sources: ["Vertical 9:16 Cut on Reaction", "camera-motion-lexicon.yaml"]
+
+  - rule_id: SG-12
+    category: internal_psychology
+    slug: anxiety_disorientation
+    beat_name_ko: 불안·심리 붕괴·불균형
+    beat_name_en: Anxiety / Disorientation
+    keywords: [불안, 혼란, 붕괴, 어지러, 흔들, 공포, 트라우마, anxiety, disorient, canted, dutch, unstable, fear]
+    primary_shot_size: MCU
+    allowed_shot_sizes: [MS, MCU, CU, ECU]
+    forbidden_shot_sizes: [EWS]
+    camera_angle: canted_dutch_or_tight_low
+    lens_focal_mm: "24-35mm"
+    depth_of_field: medium_warped_perspective
+    camera_motion: uneasy_handheld_drift_or_tightening_push
+    subject_expression_cues:
+      - "초점 흔들리는 눈, 빠른 호흡, 턱/목 경직"
+    blocking_and_eyeline: "벽 모서리나 좁은 통로에 몰린 블로킹"
+    environment_background_role: "기울어진 수직선·닫히는 벽면으로 심리적 출구 없음을 시각화"
+    lighting_contrast_cue: "강한 명암비(Chiaroscuro) + 깜빡이거나 치우친 광원"
+    vertical_916_rule: "광각 근접 + 좌우 암부 압축(negative fill)으로 폐쇄공포감 극대화"
+    cut_transition_next: "ECU(눈/손)로 압박 정점 후 컷아웃"
+    anti_patterns:
+      - "편안한 대칭 아이레벨로 불안감 희석"
+    sources: ["StudioBinder Dutch Angle", "Pixflow Psychology", "Vertical 9:16 Claustrophobia"]
+
+  - rule_id: SG-13
+    category: internal_psychology
+    slug: isolation_overwhelm
+    beat_name_ko: 고립·소외·압도
+    beat_name_en: Isolation / Overwhelm
+    keywords: [고립, 고립된, 외면, 군중, 홀로, 작은, 압도, 실루엣, 소외, 넓은 공간, isolated, alone, crowd, ignore, overwhelm, small]
+    primary_shot_size: WS
+    allowed_shot_sizes: [EWS, WS, MS]
+    forbidden_shot_sizes: [ECU]
+    camera_angle: high_angle_or_eye_level_distant
+    lens_focal_mm: "24-35mm"
+    depth_of_field: deep_focus_environment_dominant
+    camera_motion: slow_pull_back_or_subtle_drift
+    subject_expression_cues:
+      - "얼굴 세부보다 웅크린/고립된 전신 실루엣과 정지 자세"
+    blocking_and_eyeline: "주인공은 정지해 있고 주변 군중/투숙객은 거리를 두고 흐르듯 지나감"
+    environment_background_role: "거대한 건축물·빈 공간·흐르는 군중이 인물을 압도하는 주역 역할"
+    lighting_contrast_cue: "차가운 주변광 속 작은 인물, 주변부 어둡거나 차가운 대조"
+    vertical_916_rule: "인물을 프레임 하단·중앙에 작게 두고 상단 수직 건축/천장 여백을 극대화"
+    cut_transition_next: "점프 없이 MCU/CU로 확 당겨 내면 진입"
+    anti_patterns:
+      - "고립 비트인데 배경이 안 보이는 CU만 쓰기"
+    sources: ["StudioBinder Wide Shot", "Vertical 9:16 Isolation"]
+
+  - rule_id: SG-14
+    category: internal_psychology
+    slug: silent_tension_watcher
+    beat_name_ko: 침묵의 긴장·관찰자 시선
+    beat_name_en: Silent Tension / Watcher
+    keywords: [침묵, 정적, 지켜보, 몰래, 뒤에서, 멈춰, 시선, silent, still, watcher, gaze, tension, stare]
+    primary_shot_size: MS
+    allowed_shot_sizes: [WS, MS, MCU, CU]
+    forbidden_shot_sizes: []
+    camera_angle: eye_level_depth_layered
+    lens_focal_mm: "50-85mm"
+    depth_of_field: layered_foreground_or_deep_background_focus
+    camera_motion: locked_static_or_creeping_push_in
+    subject_expression_cues:
+      - "완전 정지, 깜빡임 최소화, 미소 0, 시선 고정"
+    blocking_and_eyeline: "전경/중경/배경 깊이 평면 활용(전경 인물은 움직이고 배경 관찰자는 미동 없음)"
+    environment_background_role: "기둥·문틀·군중 틈을 가림(occlusion) 프레임으로 활용해 엿보기 시선 형성"
+    lighting_contrast_cue: "관찰자 측 어두운 노출 + 피관찰자 밝은 노출 대비"
+    vertical_916_rule: "9:16 전후 깊이 적층(foreground/background stacking)으로 한 화면에 시선 긴장 배치"
+    cut_transition_next: "관찰자 눈 ECU 또는 시선 매치 역쇼트"
+    anti_patterns:
+      - "관찰자와 대상을 평면적으로 나란히 세우기"
+    sources: ["DES-14 Nonverbal Visual Storytelling", "Vertical 9:16 Depth Stacking"]
+
+  - rule_id: SG-15
+    category: scene_environment
+    slug: establishing_world_tone
+    beat_name_ko: 공간·세계관 도입
+    beat_name_en: Establishing World & Tone
+    keywords: [로비, 도입, 공간, 배경, 전경, 건물, 실내, 분위기, establish, lobby, world, interior, exterior, tone]
+    primary_shot_size: WS
+    allowed_shot_sizes: [EWS, WS, MS]
+    forbidden_shot_sizes: [ECU]
+    camera_angle: eye_level_or_high_architectural
+    lens_focal_mm: "24-35mm"
+    depth_of_field: deep_focus
+    camera_motion: slow_pan_crane_or_gentle_dolly
+    subject_expression_cues:
+      - "인물은 공간 규모와 계급/분위기를 설명하는 스케일 요소로 배치"
+    blocking_and_eyeline: "공간의 핵심 지형(출입구, 카운터, 중앙 동선, 소품 위치)을 한눈에 인지시킴"
+    environment_background_role: "조명·질감·건축 양식으로 작품의 계급·장르·시간대를 즉시 선언"
+    lighting_contrast_cue: "전체 씬의 기준 키/필/색온도(예: 금빛 샹들리에 vs 차가운 대리석) 확립"
+    vertical_916_rule: "수직 건축 선(기둥, 샹들리에, 층고)을 살리고 플랫폼 UI 하단 20%에 핵심 정보 금지"
+    cut_transition_next: "스케일 컷인(MS/MCU/CU)으로 주인공 행동에 진입"
+    anti_patterns:
+      - "연재 드라마 첫 컷을 인물 없는 빈 배경 단독으로만 채우기(DES-17)"
+    sources: ["Katz Shot by Shot", "DES-17 Episodic Serial Contract"]
+
+  - rule_id: SG-16
+    category: scene_environment
+    slug: dominant_entrance
+    beat_name_ko: 위압적 등장·권위 진입
+    beat_name_en: Dominant Entrance / Authority
+    keywords: [등장, 걸어, 들어오, 권위, 회장, 상사, 압도적, entrance, stride, enter, authority, boss, dominant]
+    primary_shot_size: MS
+    allowed_shot_sizes: [WS, MS, MCU]
+    forbidden_shot_sizes: [ECU]
+    camera_angle: low_angle_upward
+    lens_focal_mm: "28-40mm"
+    depth_of_field: medium_deep_with_power_backdrop
+    camera_motion: tracking_backward_or_low_static_push
+    subject_expression_cues:
+      - "엄중한 눈썹, 굳은 턱, 흔들림 없는 걸음, 미소 0"
+    blocking_and_eyeline: "화면 우측/중앙으로 당당히 진입하며 주변 시선을 집중시킴"
+    environment_background_role: "천장·샹들리에·대형 공간이 등장인물 뒤로 솟아오르며 권위를 배가"
+    lighting_contrast_cue: "상단 림라이트 + 선명한 윤곽, 인물 뒤 배경 정돈"
+    vertical_916_rule: "로우앵글로 인물의 전신~상반신이 세로 프레임을 위압적으로 채우게 함"
+    cut_transition_next: "권위자 질문 MCU → 기존 인물들 리액션"
+    anti_patterns:
+      - "권위자 등장인데 하이앵글로 찍어 작아 보이게 함"
+    sources: ["StudioBinder Low Angle", "Mercado The Filmmaker's Eye"]
+
+  - rule_id: SG-17
+    category: scene_environment
+    slug: narrative_prop_insert
+    beat_name_ko: 핵심 소품·행동 인서트
+    beat_name_en: Narrative Prop / Hand Insert
+    keywords: [인서트, 소품, 천, 얼룩, 손, 쟁반, 잔, 반지, 문서, insert, prop, cloth, stain, hand, ring, document]
+    primary_shot_size: ECU
+    allowed_shot_sizes: [CU, ECU]
+    forbidden_shot_sizes: [EWS, WS]
+    camera_angle: high_detail_macro_or_45deg_tabletop
+    lens_focal_mm: "85-100mm"
+    depth_of_field: very_shallow_macro_plane
+    camera_motion: locked_static_or_micro_push
+    subject_expression_cues:
+      - "손가락 관절 힘, 하얗게 질린 손마디, 천 쥐는 압력 등 신체 말단의 감정 표현"
+    blocking_and_eyeline: "서사 핵심 소품과 손 동작만 프레임에 남겨 정보 전달 100% 집중"
+    environment_background_role: "배경을 완전히 날리고 바닥 질감·물성(와인, 대리석, 천, 종이)만 강조"
+    lighting_contrast_cue: "소품 질감을 살리는 측면/상단 하이라이트"
+    vertical_916_rule: "중요 소품을 정중앙에 배치해 모바일에서도 0.8초 안에 즉시 읽히게 함"
+    cut_transition_next: "사운드 브리지(L컷) 또는 인물 얼굴로 점프 없는 컷아웃"
+    anti_patterns:
+      - "소품 크기가 너무 작아 320px/모바일 화면에서 식별 불가"
+    sources: ["DES-14", "DES-31 §3.1"]
+
+  - rule_id: SG-18
+    category: scene_environment
+    slug: kinetic_action_chase
+    beat_name_ko: 동선·추격·물리 행동
+    beat_name_en: Kinetic Action / Movement
+    keywords: [달려, 질주, 이동, 추격, 회전, 움직, 급보, sprint, run, rush, chase, move, kinetic]
+    primary_shot_size: MS
+    allowed_shot_sizes: [WS, MS, MCU, CU, ECU]
+    forbidden_shot_sizes: []
+    camera_angle: dynamic_eye_level_or_low_tracking
+    lens_focal_mm: "24-35mm"
+    depth_of_field: medium_preserving_motion_space
+    camera_motion: lateral_tracking_or_handheld_follow
+    subject_expression_cues:
+      - "고개 끄덕임 후 즉각 출발, 팔 흔들림, 급한 시선 방향 전환"
+    blocking_and_eyeline: "전경 가림물/인물을 스치며 대각선·전후 깊이로 동선 속도감 형성"
+    environment_background_role: "배경의 기둥·군중·카운터가 카메라 트래킹과 함께 스쳐 지나가며 속도 체감"
+    lighting_contrast_cue: "이동 경로를 따라 이어지는 동적 하이라이트"
+    vertical_916_rule: "9:16에서는 좌우 횡단보다 전후 깊이(카메라 쪽/멀어지는 방향) 동선이 더 역동적"
+    cut_transition_next: "행동 완료 또는 멈춘 표정 컷으로 완급 조절"
+    anti_patterns:
+      - "정면 일렬 구도에서 고정 카메라로만 달리기 찍기"
+    sources: ["DES-12 Action Direction Contract", "Katz Shot by Shot"]
+
+  - rule_id: SG-19
+    category: scene_environment
+    slug: relief_release_aftermath
+    beat_name_ko: 안도·해소·여운
+    beat_name_en: Relief / Release / Aftermath
+    keywords: [안도, 해소, 진정, 조용, 여운, 숨, 평온, relief, calm, settle, quiet, aftermath, release]
+    primary_shot_size: MS
+    allowed_shot_sizes: [WS, MS, MCU, CU]
+    forbidden_shot_sizes: [ECU]
+    camera_angle: eye_level_balanced
+    lens_focal_mm: "35-50mm"
+    depth_of_field: medium_opening_space
+    camera_motion: slow_pull_back_or_gentle_static_settle
+    subject_expression_cues:
+      - "어깨 힘 풀림, 길게 내쉬는 호흡, 굳었던 표정 미세 이완"
+    blocking_and_eyeline: "좁았던 프레이밍에서 한 걸음 물러나 인물 주변 호흡 공간 확보"
+    environment_background_role: "압박하던 배경 요소가 가라앉거나 따뜻한 자연광/주변광이 퍼짐"
+    lighting_contrast_cue: "명암 대비 완화, 부드럽고 따뜻한 앰비언트 확산"
+    vertical_916_rule: "근접 압박 컷 뒤 MS/WS로 열어주며 세로 화면에 숨 쉴 여백 복원"
+    cut_transition_next: "다음 서사 훅이나 차분한 엔딩으로 연결"
+    anti_patterns:
+      - "안도 씬인데 계속 불쾌한 더치 앵글/극근접 유지"
+    sources: ["Vertical 9:16 Tension & Relief", "camera-motion-lexicon.yaml"]
+
+  - rule_id: SG-20
+    category: scene_environment
+    slug: cliffhanger_hook_ending
+    beat_name_ko: 클리프행어·엔딩 훅
+    beat_name_en: Cliffhanger / Hook Ending
+    keywords: [엔딩, 동공, 눈동자, 정지, 암전, 실수, 훅, 클리프행어, ending, pupil, iris, cliffhanger, hook, blackout]
+    primary_shot_size: ECU
+    allowed_shot_sizes: [MCU, CU, ECU, WS]
+    forbidden_shot_sizes: []
+    camera_angle: eye_level_locked_axis
+    lens_focal_mm: "85-100mm"
+    depth_of_field: ultra_shallow_iris_lock
+    camera_motion: accelerating_push_in_to_locked_hold
+    subject_expression_cues:
+      - "눈동자 흔들림 없음, 차가운 결의, 입 다문 정적 압박"
+    blocking_and_eyeline: "가속 푸시인으로 주변 정보를 지우고 마지막 0.8초 눈동자 정지(포스트 광학줌/타이틀 인계)"
+    environment_background_role: "주변 배경을 비네트/암전으로 소거해 오직 질문과 눈빛만 남김"
+    lighting_contrast_cue: "주변부 어두운 비네트 + 눈동자 속 따뜻한 샹들리에/키라이트 반사"
+    vertical_916_rule: "정중앙 동공 앵커 고정(좌우 쏠림 금지)으로 타이틀 카드 암전 전환에 최적화"
+    cut_transition_next: "0.5s 암전 + 타이틀 카드 + 다음 화 훅"
+    anti_patterns:
+      - "엔딩 눈 ECU에서 조명/머리 스타일이 직전 컷과 급변함"
+    sources: ["DES-17 Episodic Serial Contract", "RUL-04 Ending Spec"]

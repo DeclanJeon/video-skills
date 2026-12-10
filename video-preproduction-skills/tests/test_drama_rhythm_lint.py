@@ -139,3 +139,21 @@ def test_historical_storybook_profile_passes_and_fails():
     res_bad = lint.lint_board(bad_rows, profile_name="historical_storybook")
     assert res_bad["verdict"] == "FAIL"
     assert {"DR06", "DR07"} <= {e["code"] for e in res_bad["errors"]}
+
+
+def test_dr10_onscreen_dialogue_requires_speaker_closeup_or_ots() -> None:
+    bad_rows = [
+        _make_row("S01-C01", 0.0, 2.5, dialogue="D001", speakers="CHR-01@v1", rel="new_scene", src="panel", shot_size="WS", transition_in="L-cut"),
+        _make_row("S01-C02", 2.5, 4.5, dialogue="none", speakers="CHR-02@v1", rel="reaction", src="prev_ref", shot_size="CU"),
+        _make_row("S01-C03", 4.5, 6.7, dialogue="D002", speakers="CHR-02@v1", rel="angle_change", src="prev_tail", shot_size="MCU"),
+        _make_row("S01-C04", 6.7, 8.2, dialogue="none", speakers="none", rel="spatial_move", src="prev_ref", shot_size="ECU"),
+    ]
+    res_bad = lint.lint_board(bad_rows, profile_name="short_drama")
+    assert res_bad["verdict"] == "FAIL"
+    dr10 = [e for e in res_bad["errors"] if e["code"] == "DR10"]
+    assert len(dr10) == 1 and dr10[0]["target"] == "S01-C01"
+
+    ok_rows = [dict(r) for r in bad_rows]
+    ok_rows[0]["shot_size"] = "MCU"
+    res_ok = lint.lint_board(ok_rows, profile_name="short_drama")
+    assert not [e for e in res_ok["errors"] if e["code"] == "DR10"]

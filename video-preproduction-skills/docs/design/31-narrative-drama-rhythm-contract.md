@@ -37,6 +37,23 @@
 | **머리 여백(Headroom) 가드** | 인물 대사·감정 컷에서 머리 상단이나 목 위가 프레임 밖으로 잘리지 않는다 (`QA3`/`QA5` `rlm_headroom_cropped` 즉시 반려). |
 | **카메라 무브먼트** | 의도된 정적 공포 홀드(`DES-14`/`DES-15`)가 아닌 한 **연속 3컷 이상 `static` 고정 카메라를 금지**한다 (`slow push-in`, `handheld subtle drift`, `OTS rack-focus`, `whip-tilt` 등 배분). |
 
+### 3.1 감정·발화 카메라 샷 설계 조합표 (Emotion-to-Shot Grammar & `DR10`)
+
+캐릭터가 대사를 말하거나 감정을 표현할 때는 전신 풀샷(`WS`/`MS`)에만 머무르지 않고, **오버 더 숄더(`OTS`)·미디엄 클로즈업(`MCU`)·클로즈업(`CU`)·익스트림 클로즈업(`ECU`)** 을 감정 비트에 맞춰 조합해 화자의 얼굴과 감정 묘사가 화면에 선명히 드러나게 연출한다.
+
+| 감정·발화 비트 | 권장 카메라 샷 설계 조합 | 금지 사항 |
+|---|---|---|
+| **호통·명령·분노** (`Command / Shout / Anger`) | `OTS MCU`(압박 위계 설정) ↔ `타이트 CU`(입 열림·눈썹·턱 근육) | `WS`/`MS` 전신 단독 호통 금지 |
+| **은밀한 위협·속삭임** (`Furtive Warning / Whisper`) | `타이트 OTS MCU`(청자 어깨 전경 + 화자 반측면 발화) → `청자 눈 CU/ECU` | 두 인물 전신 풀샷에서 속삭임 금지 |
+| **거짓말·비열한 우월감** (`Deception / Smug Triumph`) | `오프액시스 MCU / 전경 OTS` → `피해자 로우앵글 CU` 또는 `손 ECU` | 원경 정면 화보 구도 금지 |
+| **억누른 분노·차가운 결의** (`Suppressed Rage / Cold Resolve`) | `MS 푸시인 → MCU → 타이트 CU → 눈/손 ECU` (단계적 타이트닝) | 동일 샷 사이즈·정면 응시 반복 금지 |
+| **패닉·긴급 위기** (`Panic / Crisis`) | `핸드헬드 타이트 MCU/CU`(입 벌린 발화) + 짧은 상대/군중 `OTS` 교차 | 배경 군중 속에 화자가 묻히는 와이드 단독 금지 |
+| **차가운 명령·관찰** (`Cold Order / Calculation`) | `오프액시스 MCU/CU`(시선 목표 고정) + `청자 리액션 CU` | 시선 대상 없는 단조로운 정면 컷 연타 금지 |
+
+- **`DR10` (보드 기계 검사):** 모든 온스크린 대사·호통 블록(`Dnnn`, `speakers_onscreen` 비-`NAR` 존재)은 화자의 얼굴·감정을 선명히 비추는 **`MCU`/`CU`/`OTS` 컷을 최소 1컷 이상** 포함해야 한다(`WS`/`MS`만 존재 시 `DR10` FAIL).
+- **20종 샷 문법 매트릭스 연동:** 감정·서사 비트별 샷 사이즈·앵글·렌즈·배경/환경 연출·9:16 규칙 정본은 [shot-grammar-matrix.yaml](../../cinematographer/references/shot-grammar-matrix.yaml)([CSV](../../cinematographer/references/shot-grammar-matrix.csv))이며 `scripts/shot_grammar.py match` / `check-board`로 조회·검증한다.
+- **`rlm_shot_scale_mismatch` (QA3/QA5 시각 검수):** 보드에서 `MCU`/`CU`/`OTS`로 지정된 대사·감정 컷이 실제 생성된 패널·테이크에서 전신 풀샷(`WS`/전신 투샷)으로 밀려 화자 얼굴·입 모양·감정이 작아지면 즉시 반려(`REVISE`)한다.
+
 ---
 
 ## 4. J/L-컷 오버랩, 체이닝, 소품 불변성

@@ -11,6 +11,7 @@ Checks:
   DR07  Same-scene chain start_source='panel' bypasses <= 40%
   DR08  No >=3 consecutive non-silent static camera cuts
   DR09  J/L-cut dialogue transition budget >= 25% (warn by default, error with --strict-jl)
+  DR10  Every on-screen dialogue block includes >=1 speaker MCU/CU/OTS cut
 
 Exit codes:
   0  PASS (0 errors)
@@ -316,6 +317,8 @@ def lint_board(
     dialogue_cut_count = 0
     dialogue_total_s = 0.0
     jl_cuts = 0
+    onscreen_dialogue_scales: dict[str, set[str]] = {}
+    onscreen_dialogue_cuts: dict[str, list[str]] = {}
 
     for row in rows:
         cut = (row.get("cut") or "").strip() or "?"
@@ -372,10 +375,17 @@ def lint_board(
 
         # Shot scale & motion
         raw_scale = (row.get("shot_size") or "").strip().upper() or doc_scales.get(cut, "")
+        onscreen_human = {s for s in onscreen if s != "NAR"}
         if raw_scale:
             scales.append(raw_scale)
-            if dialogues and onscreen and raw_scale in {"CU", "MCU"}:
+            if dialogues and onscreen_human and raw_scale in {"CU", "MCU"}:
                 dialogue_human_close += 1
+        if dialogues and onscreen_human and raw_scale:
+            cam_blob = f"{row.get('camera_motion') or ''} {row.get('note') or ''}".lower()
+            is_ots = raw_scale == "OTS" or ("ots" in cam_blob)
+            for did in dialogues:
+                onscreen_dialogue_scales.setdefault(did, set()).add("OTS" if is_ots and raw_scale == "MS" else raw_scale)
+                onscreen_dialogue_cuts.setdefault(did, []).append(cut)
 
         raw_motion = (row.get("camera_motion") or "").strip().lower() or doc_motions.get(cut)
         is_silent = (row.get("cut_audio_path") or "").strip() == "silent"
@@ -489,6 +499,23 @@ def lint_board(
                         "target": "board",
                         "message": f"Dialogue human CU/MCU count {dialogue_human_close} < recommended {needed} (>=1 per 15s)",
                     })
+
+        # DR10: Every on-screen dialogue block must include >=1 speaker MCU/CU/OTS cut
+        if cfg.get("require_human_face_cu", True) and onscreen_dialogue_scales:
+            missing_close_dialogues: list[str] = []
+            for did, d_scales in onscreen_dialogue_scales.items():
+                if not (d_scales & {"CU", "MCU", "BCU", "OTS"}):
+                    missing_close_dialogues.append(did)
+                    cuts_str = ",".join(onscreen_dialogue_cuts.get(did, []))
+                    errors.append({
+                        "code": "DR10",
+                        "target": cuts_str or did,
+                        "message": (
+                            f"On-screen dialogue {did} ({cuts_str}) uses only {sorted(d_scales)} — "
+                            "must include at least 1 MCU/CU/OTS cut showing speaker face and emotion (DES-31 §3.1)"
+                        ),
+                    })
+            scale_stats["onscreen_dialogues_without_closeup"] = missing_close_dialogues
 
     # DR08: Consecutive >=3 non-silent static camera cuts
     known_motions = sum(1 for _, m, _ in motions if m is not None)

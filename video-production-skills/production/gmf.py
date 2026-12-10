@@ -101,6 +101,11 @@ def enforce_prepare(state: State, clip: Clip, bindings: tuple[Binding, ...], roo
     expected_prompt_sha = gen.compiled_sha256 or gen.vpr_sha256
     if clip.prompt.sha256 != expected_prompt_sha:
         raise ContractError("prompt_not_qa4_approved", f"{clip.id}: prompt bytes differ from the QA4-approved VPR")
+    if gen.compiled_sha256:
+        # the submitted text is the compiled prompt, but its QA4-approved source must not move either
+        vfile = root / gen.vpr_path
+        if not vfile.is_file() or hashlib.sha256(vfile.read_bytes()).hexdigest() != gen.vpr_sha256:
+            raise ContractError("prompt_not_qa4_approved", f"{clip.id}: the VPR changed after the QA4 freeze")
     if gen.payload_path and gen.payload_sha256:
         pfile = root / gen.payload_path
         if not pfile.is_file() or hashlib.sha256(pfile.read_bytes()).hexdigest() != gen.payload_sha256:

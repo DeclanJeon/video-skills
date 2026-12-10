@@ -395,8 +395,14 @@ def _compatibility_check(
     if isinstance(max_chars, int) and compiled_len > max_chars:
         # the compiler already compressed to the limit; what is left is dialogue + binding rules,
         # which the encoder would silently truncate, so the IR itself must be shortened
-        blockers.append(f'compiled_prompt length {compiled_len} > max_prompt_chars {max_chars} after restructuring; '
-                        'shorten dialogue, cast or sound rules in the IR')
+        msg = (f'compiled_prompt length {compiled_len} > max_prompt_chars {max_chars} after restructuring; '
+               'shorten dialogue, cast or sound rules in the IR')
+        if limit['status'] == 'policy':
+            # no model chosen: the generic limit is a house policy, not an encoder that truncates,
+            # so it warns; a chosen model's limit (verified or estimated) blocks
+            warnings.append(msg + ' (generic policy limit; choose the target model to enforce its own)')
+        else:
+            blockers.append(msg)
 
     supported_modes = [str(m).lower() for m in (model_profile.get('supported_modes') or [])]
     if supported_modes and mode not in supported_modes:

@@ -382,3 +382,11 @@ def test_final_fit_keeps_beat_opening_staging_even_on_voiced_shots():
     out = '\n'.join(render_timeline(entries, len(STEPS), max_beats=4, fit_chars=230))
     assert 'Dana still kneels at the stain' in out and '"Who did it?"' in out
     assert len(out) <= 230
+
+
+def test_generic_policy_limit_warns_instead_of_blocking():
+    profile = dict(PROFILE, dialect='generic', id='generic', prompt_budget_chars=200, max_prompt_chars=300,
+                   max_prompt_chars_status='policy')
+    res = _compile(profile, extra_shots=4)
+    assert res['compatibility']['ok'] is True
+    assert any('generic policy limit' in w for w in res['compatibility']['warnings'])

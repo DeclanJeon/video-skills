@@ -208,7 +208,10 @@ def test_compile_state_is_a_valid_batch_for_the_projection(project):
     assert [(v.character_id, v.kind) for v in clip.character_voice_refs] == [("CHR-01", "voice_sample")]
     assert [c.id for c in clip.post_deferred_cues] == ["MUS-01"]
     assert state.batch.scope_revision == load_gmf(project).scope_revision
-    assert clip.prompt.sha256 == load_gmf(project).gens[0].vpr_sha256
+    frozen = load_gmf(project).gens[0]
+    # DES-47: with no model chosen the prompt is restructured with the generic profile, and the
+    # compiled text (not the audit VPR) is what production submits
+    assert clip.prompt.sha256 == (frozen.compiled_sha256 or frozen.vpr_sha256)
 
 
 def test_compiled_clip_passes_the_guard_and_a_swapped_asset_does_not(project):

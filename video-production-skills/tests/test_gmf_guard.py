@@ -110,8 +110,15 @@ def test_explicit_override_unlocks_with_a_warning(seed, capability, authority, t
 
 def test_compiled_prompt_sha_takes_precedence_when_present(seed, capability, authority, tmp_path):
     clip = seed.batch.clips[0]
-    write_gmf(tmp_path, seed, vpr_sha="f" * 64, compiled_sha=clip.prompt.sha256)
+    write_gmf(tmp_path, seed, compiled_sha=clip.prompt.sha256)
     assert prepare(seed, capability, authority, tmp_path).clip_id == "C1"
-    write_gmf(tmp_path, seed, compiled_sha="e" * 64)
+    write_gmf(tmp_path, seed, compiled_sha="e" * 64)  # the VPR still matches, but the compiled text decides
     with pytest.raises(ContractError, match="prompt_not_qa4_approved"):
+        prepare(seed, capability, authority, tmp_path)
+
+
+def test_a_vpr_edited_after_the_freeze_is_refused_even_when_the_compiled_prompt_matches(seed, capability, authority, tmp_path):
+    clip = seed.batch.clips[0]
+    write_gmf(tmp_path, seed, vpr_sha="f" * 64, compiled_sha=clip.prompt.sha256)
+    with pytest.raises(ContractError, match="the VPR changed after the QA4 freeze"):
         prepare(seed, capability, authority, tmp_path)

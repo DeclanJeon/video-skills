@@ -1,0 +1,42 @@
+id: generic
+provider: Generic (no target model chosen)
+models:
+- generic
+dialect: generic
+source_url: references/prompt-profiles/generic.yaml
+verified_at: '2026-12-10'
+ttl_days: 365
+formula: '[Look] + [References] + [Cast] + [Sound rules] + [Exclusions] + [Setting] + [Timed beats] + [Ending]'
+block_order:
+- b1_shot
+- references
+- b3_subject
+- b6_audio
+- b7_negative
+- b4_setting
+- b5_action
+- b8_continuity
+- b2_intent
+negative_prompt_mode: inline_block
+dialogue_syntax: inline_quoted
+supports_multishot_timeline: true
+strip_container_params_from_prose: false
+inline_camera_tags: false
+single_camera_move_per_shot: false
+prompt_budget_chars: 2000
+max_beats: 8
+max_prompt_chars: 2500
+advisory_aspects:
+- '16:9'
+- '9:16'
+- '1:1'
+supported_modes:
+- t2v
+- i2v
+- r2v
+- flf2v
+notes:
+- Used when the user has not chosen a video model. Conservative shape that most text-to-video encoders read fully (~512 tokens).
+- Critical rules (references, cast, sound, exclusions) come first; timeline beats are compressed into prompt_budget_chars. Over max_prompt_chars after compression blocks freeze: tighten the IR.
+- Re-compile with --model once a model is chosen; the frozen manifest records which profile produced the prompt.
+verification_status: policy

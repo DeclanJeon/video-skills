@@ -198,3 +198,13 @@ providers:
       - voice_reference
       - mode_reference_caps
       - pricing
+  - id: generic
+    vendor: Generic profile (no target model chosen)
+    models:
+      - generic
+    dialect: generic
+    prompt_profile: references/prompt-profiles/generic.yaml
+    official_docs_url: references/prompt-profiles/generic.yaml
+    prompt_guide_url: references/prompt-profiles/generic.yaml
+    ttl_days: 365
+    extraction_fields: []

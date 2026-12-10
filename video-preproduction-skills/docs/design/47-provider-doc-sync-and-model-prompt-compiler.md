@@ -26,3 +26,19 @@
      - `strip_container_params_from_prose`(예: Sora의 `16:9`·`10s` 분리) 및 `inline_camera_tags`(예: Hailuo의 `[pan]`/`[zoom]`) 적용
      - `<VPR>.compiled.txt` + `<VPR>.payload.json` + `model-adapter-manifest-v1.json` 생성
      - `generation_manifest.py freeze --model <id>` 실행 시 `target_model`, `model_profile_sha256`, `compiled_sha256`를 `generation-manifest-v1.json`에 동결한다.
+
+4. **Model-Compatible Restructuring (`cp2/prompt_restructure.py`, called by `compile_for_model`)** (2026-12-10)
+   - 8블록 IR은 감사 문서라 그대로 보내면 모델이 읽지 못한다(전 대사 인용·B2 레퍼런스 규칙 반복·시리즈 전체 캐스트·보드 컷 전부). 컴파일 시 결정적으로 다음을 적용하며 저자 문장을 새로 만들지 않는다(삭제·병합만):
+     1. `cut_audio_path`가 `separate`/`silent`인 줄(내레이션 등)은 인용하지 않고 입을 다문 무음 비트로 바꾼다. 원문은 IR·sidecar에 남아 L2/PBG03은 그대로 통과한다.
+     2. 발화 줄마다 화자의 오디오 슬롯을 붙인다(`Name, in the voice of Audio N: "…"`). `voice_references` ↔ refplan `voice_sample` 행으로 결정.
+     3. B3 캐스트는 해당 테이크에 등장하는 인물(화자·`shots[].characters`·본문 언급)만 남긴다.
+     4. 레퍼런스 사용 규칙은 슬롯 매핑에만 한 번 둔다(B2의 렌더 문장 제거). 슬롯 번호는 매체별(`Image N`/`Video N`/`Audio N`).
+     5. 모델 제한선에 맞을 때까지 단계 압축한다. 목표는 프로필 `prompt_budget_chars`, 없으면 `max_prompt_chars`(모든 등록 프로필에 적용). 순서(덜 중요한 것부터): `drop_props` → `drop_idle_emotion` → `merge_beats`(`max_beats`개 시간 비트) → `first_sentence` → `digest_beats` → `drop_intent` → `compact_refs` → `face_only_emotion` → `cast_essentials`(얼굴은 이미지가 담당, 인물별 첫 절+의상·표식 절만) → `trim_scene`(B1/B4/B6 첫 문장+규칙 문장) → `drop_face` → `fewer_beats` → `trim_delivery`(대사 지시문을 이름+첫 수식어로) → `fit_sections`.
+        - `fit_sections`(최종 배분): 레퍼런스·제외·룩(B1)·엔딩(B8)은 통째로 유지, 타임라인은 예산의 최소 45%(대사 길이보다 작아지지 않음)를 받고, 캐스트·공간·음향은 남은 몫을 길이 비례로 나눠 **쉼표/세미콜론 절 단위**로 줄인다. 금지 문장(no/never/not/music/score)과 B3 공통 규칙(의상 고정·명찰)은 자르지 않으며, 단어 중간 절단·말줄임표는 쓰지 않는다.
+        - 대사는 어떤 단계에서도 지우지 않는다. 모든 단계 후에도 `max_prompt_chars`를 넘으면 차단(대사·캐스트·음향 규칙을 IR에서 줄여야 함), 예산만 넘으면 경고.
+        - 실측(EP02, HappyWan 2200/2500): 8,982자 → 2,480자, 8,020자 → 2,115자.
+   - 해석 규칙: 인용문은 줄 머리에 대기 중인 화자 이름이 있거나 콜론으로 시작할 때만 대사로 보고(`A sign reads "OPEN".`은 동작), 화자 이름으로 대사 ID를 맞춘 뒤 순서로 보충한다. 화자는 `speaker`와 `speakers[]`를 모두 읽고, 등장 판단은 화자·세그먼트/샷 `characters`·`characters_visible`·본문 언급을 합친다(정보가 전혀 없으면 캐스트를 줄이지 않음). 번호 없는 슬롯은 매체별로 따로 센다(이미지 2장+음성 1개 → Audio 1). 인라인 `Shot N (0-5s): ...` 헤더도 읽으며, 샷 안의 동작·대사 순서는 원문 순서를 유지한다.
+   - 적용 범위: `max_prompt_chars`가 있는 모든 등록 프로필에 압축이 적용되고, 압축 후에도 넘으면 모든 프로필에서 차단된다(이전에는 경고).
+   - 결과 `restructure`(level, steps, cast_dropped, unvoiced_lines, voice_bound)를 반환한다.
+   - **모델 미선택 시**: `--model` → `04_board/index-header.json`의 `target_model` → 없으면 `generic` 프로필(`references/prompt-profiles/generic.yaml`: 앞쪽에 레퍼런스·캐스트·음향·제외 규칙, 예산 2000자, 매체별 슬롯 토큰, 인라인 네거티브). `model_prompt_adapter.py compile`과 `generation_manifest.py freeze` 모두 같은 규칙으로 해석하며, 원본 IR을 그대로 동결하는 경로는 더 이상 없다(어댑터 매니페스트가 있으면 그것을 우선).
+   - 사용자가 영상 모델을 고르면 `index-header.json`에 `target_model`을 기록해 P6·QA4·freeze가 같은 모델로 재구성되게 한다.

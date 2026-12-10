@@ -117,6 +117,11 @@ def freeze_gmf(
                 target_model = str(am["target_model"])
         except (OSError, ValueError):
             pass
+    if not target_model and not adapter_by_gen:
+        # No chosen model: still restructure into the generic, widely compatible prompt shape (DES-47).
+        header0 = _json(root / "04_board/index-header.json") if (root / "04_board/index-header.json").is_file() else {}
+        chosen = header0.get("target_model") if isinstance(header0, dict) else None
+        target_model = str(chosen) if isinstance(chosen, str) and chosen.strip() else "generic"
 
     model_profile_sha: str | None = None
     model_profile: dict | None = None

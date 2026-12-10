@@ -14,6 +14,7 @@ from typing import Any
 
 from cp2 import model_facts as mf_mod
 from cp2.prompt_dialects import bind_inline_references, render_slot_mappings
+from cp2 import prompt_restructure as rs
 from cp2.prompt_parse import split_blocks
 
 PROMPT_PROFILES = ('full_8block', 'multishot_compact', 'action_timeline')
@@ -328,7 +329,10 @@ def _compatibility_check(
     warnings: list[str] = []
     max_chars = model_profile.get('max_prompt_chars')
     if isinstance(max_chars, int) and compiled_len > max_chars:
-        warnings.append(f'compiled_prompt length {compiled_len} > max_prompt_chars {max_chars}')
+        # the compiler already compressed to the limit; what is left is dialogue + binding rules,
+        # which the encoder would silently truncate, so the IR itself must be shortened
+        blockers.append(f'compiled_prompt length {compiled_len} > max_prompt_chars {max_chars} after restructuring; '
+                        'shorten dialogue, cast or sound rules in the IR')
 
     supported_modes = [str(m).lower() for m in (model_profile.get('supported_modes') or [])]
     if supported_modes and mode not in supported_modes:
@@ -440,11 +444,11 @@ def compile_for_model(
     mode = str(side.get('generation_mode') or (refplan or {}).get('mode') or 't2v').lower()
     resolved_model = target_model or (model_profile.get('models') or [model_profile.get('id')])[0]
 
-    shot_list = _format_shots(blocks.get('B5', ''), side)
-    if model_profile.get('supports_multishot_timeline') is False and len(shot_list) > 1:
-        shot_list = shot_list[:1]
-    b5_raw = '\n'.join(shot_list) if shot_list else _clean_text(blocks.get('B5', ''))
-    b3_raw = _clean_text(blocks.get('B3', ''))
+    prep = rs.prepare(blocks, side, refplan, dialect)
+    entries = prep['entries']
+    if model_profile.get('supports_multishot_timeline') is False and len(entries) > 1:
+        entries = entries[:1]
+    b3_raw = _clean_text(prep['b3'])
     b4_raw = _clean_text(blocks.get('B4', ''))
 
     # Runway I2V rule: never re-describe static subject/setting present in the input frame
@@ -454,44 +458,97 @@ def compile_for_model(
 
     # Inline entity reference binding for Seedance / Kling / Flow
     b3_raw = bind_inline_references(b3_raw, side, refplan, dialect=dialect)
-    b5_raw = bind_inline_references(b5_raw, side, refplan, dialect=dialect)
 
     slot_lines = render_slot_mappings(side, refplan, dialect=dialect)
     b6_raw = _clean_text(blocks.get('B6', ''))
     if dialect == 'flow_r2v' and b6_raw:
         b6_raw = _structure_veo_audio(b6_raw)
 
-    section_map: dict[str, str] = {
-        'b1_shot': _clean_text(blocks.get('B1', '')),
-        'b2_intent': _clean_text(blocks.get('B2', '')),
-        'b3_subject': b3_raw,
-        'b4_setting': b4_raw,
-        'references': '\n'.join(slot_lines),
-        'b5_action': b5_raw,
-        'b6_audio': b6_raw,
-        'b8_continuity': _clean_text(blocks.get('B8', '')),
-        'b7_negative': _clean_text(blocks.get('B7', '')),
-    }
-    if genre_context and isinstance(genre_context.get('prompt_style_lock'), str) and genre_context['prompt_style_lock'].strip():
-        section_map['b2_intent'] = (section_map['b2_intent'] + ' ' + genre_context['prompt_style_lock'].strip()).strip()
-
     neg_mode = str(model_profile.get('negative_prompt_mode') or 'inline_block')
+    b7_raw = _clean_text(blocks.get('B7', ''))
     negative_prompt = ''
     negative_rewrite_notes: list[str] = []
     if neg_mode == 'separate_field':
-        negative_prompt = section_map['b7_negative']
-        section_map['b7_negative'] = ''
+        negative_prompt, b7_raw = b7_raw, ''
     elif neg_mode == 'positive_rewrite':
-        negative_rewrite_notes = _rewrite_negative_to_positive(section_map['b7_negative'])
-        section_map['b7_negative'] = ''
+        negative_rewrite_notes, b7_raw = _rewrite_negative_to_positive(b7_raw), ''
 
     ordered_keys = list(model_profile.get('block_order') or [
         'b1_shot', 'b2_intent', 'b3_subject', 'b4_setting', 'references', 'b5_action', 'b6_audio', 'b8_continuity', 'b7_negative'
     ])
-    sections = [section_map[k] for k in ordered_keys if section_map.get(k)]
-    if negative_rewrite_notes:
-        sections.append('Quality & style: ' + '; '.join(negative_rewrite_notes) + '.')
-    compiled_prompt = '\n\n'.join(sections).strip() + '\n'
+    # Fit target: the profile's working budget, else the model's hard prompt limit.
+    budget = model_profile.get('prompt_budget_chars')
+    if not (isinstance(budget, int) and budget > 0):
+        budget = model_profile.get('max_prompt_chars')
+    budget = budget if isinstance(budget, int) and budget > 0 else None
+    max_beats = int(model_profile.get('max_beats') or 8)
+    b2_full = _clean_text(rs.strip_reference_sentences(blocks.get('B2', '')))
+    if genre_context and isinstance(genre_context.get('prompt_style_lock'), str) and genre_context['prompt_style_lock'].strip():
+        b2_full = (b2_full + ' ' + genre_context['prompt_style_lock'].strip()).strip()
+
+    labels = side.get('labels') or {}
+
+    def assemble(level: int, fit_chars: int | None = None,
+                 caps: dict[str, int] | None = None) -> tuple[str, str, dict[str, str]]:
+        timeline = rs.render_timeline(entries, level, max_beats, fit_chars) if entries else []
+        b5_text = '\n'.join(timeline) if timeline else _clean_text(blocks.get('B5', ''))
+        b5_text = bind_inline_references(b5_text, side, refplan, dialect=dialect)
+        b1 = _clean_text(blocks.get('B1', ''))
+        b3, b4, b6, b8 = b3_raw, b4_raw, b6_raw, _clean_text(blocks.get('B8', ''))
+        if rs.has(level, 'cast_essentials'):
+            b3 = rs.cast_essentials(b3, labels)
+        if rs.has(level, 'trim_scene'):
+            b1 = rs.trim_scene(b1, rs.SCENE_RULE)
+            b4 = rs.trim_scene(b4, rs.SCENE_RULE)
+            b6 = rs.trim_scene(b6, rs.SOUND_RULE)
+        section_map: dict[str, str] = {
+            'b1_shot': b1,
+            'b2_intent': '' if rs.has(level, 'drop_intent') else b2_full,
+            'b3_subject': b3,
+            'b4_setting': b4,
+            'references': '\n'.join(
+                rs.plain_slot_lines(side, refplan, dialect, compact=rs.has(level, 'compact_refs'))
+                if dialect in rs.PLAIN_DIALECTS else slot_lines),
+            'b5_action': b5_text,
+            'b6_audio': b6,
+            'b8_continuity': b8,
+            'b7_negative': b7_raw,
+        }
+        for key, cap in (caps or {}).items():
+            section_map[key] = rs.fit_text(section_map[key], cap,
+                                           rs.cast_note(labels) if key == 'b3_subject' else rs.hard_rule)
+        sections = [section_map[k] for k in ordered_keys if section_map.get(k)]
+        if negative_rewrite_notes:
+            sections.append('Quality & style: ' + '; '.join(negative_rewrite_notes) + '.')
+        return '\n\n'.join(sections).strip() + '\n', b5_text, section_map
+
+    level = 0
+    compiled_prompt, b5_raw, smap = assemble(0)
+    while budget and len(compiled_prompt) > budget and level < len(rs.STEPS):
+        level += 1
+        compiled_prompt, b5_raw, smap = assemble(level)
+        if rs.STEPS[level - 1] == 'fit_sections' and len(compiled_prompt) > budget:
+            # Final fit: references and exclusions stay whole, the timeline keeps at least
+            # TIMELINE_SHARE of the budget (never less than its dialogue), and the descriptive
+            # sections share what is left in proportion to their length.
+            whole = ('references', 'b7_negative', 'b1_shot', 'b8_continuity')
+            shrink = [k for k in ordered_keys if k not in whole and k != 'b5_action' and smap.get(k)]
+            seps = 2 * len([k for k in ordered_keys if smap.get(k)]) + 2
+            beats = len(rs.render_timeline(entries, level, max_beats)) if entries else 1
+            floor = rs.speech_floor(entries, beats)
+            fixed = sum(len(smap[k]) for k in whole if smap.get(k)) + len(' '.join(negative_rewrite_notes))
+            timeline_min = max(int(budget * rs.TIMELINE_SHARE), floor)
+            pool = max(0, budget - fixed - seps - timeline_min)
+            total = sum(len(smap[k]) for k in shrink) or 1
+            caps = {k: int(len(smap[k]) * min(1.0, pool / total)) for k in shrink}
+            compiled_prompt, b5_raw, smap = assemble(level, caps=caps)
+            others = len(compiled_prompt) - len(smap['b5_action'])
+            compiled_prompt, b5_raw, smap = assemble(level, fit_chars=max(floor, budget - others), caps=caps)
+    restructure = {
+        'level': level, 'steps': list(rs.STEPS[:level]), 'budget_chars': budget,
+        'cast_dropped': prep['cast_dropped'], 'unvoiced_lines': prep['unvoiced_lines'],
+        'voice_bound': prep['voice_bound'],
+    }
 
     provider_params: dict[str, Any] = {
         'generation_mode': mode,
@@ -518,8 +575,8 @@ def compile_for_model(
         provider_params['mode'] = str(side.get('kling_mode') or 'pro')
         if side.get('camera_control') is not None:
             provider_params['camera_control'] = side['camera_control']
-        elif section_map['b1_shot']:
-            provider_params['camera_control'] = {'type': 'custom', 'cue': section_map['b1_shot']}
+        elif _clean_text(blocks.get('B1', '')):
+            provider_params['camera_control'] = {'type': 'custom', 'cue': _clean_text(blocks.get('B1', ''))}
         if mode == 'flf2v' and side.get('end_frame'):
             provider_params['image_tail'] = side['end_frame']
     elif dialect == 'sora':
@@ -559,6 +616,8 @@ def compile_for_model(
         mode=mode, refplan=refplan, b5_text=b5_raw,
     )
     compat['warnings'].extend(extra_warnings)
+    if budget and len(compiled_prompt) > budget:
+        compat['warnings'].append(f'compiled_prompt length {len(compiled_prompt)} > prompt_budget_chars {budget} after restructuring')
     freshness = _doc_freshness(model_profile, model_facts, now)
 
     profile_sha = hashlib.sha256(
@@ -579,4 +638,5 @@ def compile_for_model(
         'compatibility': compat,
         'doc_freshness': freshness,
         'profile_sha256': profile_sha,
+        'restructure': restructure,
     }

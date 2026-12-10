@@ -54,7 +54,8 @@ def _slot_token(dialect: str, slot_num: int, name: str, media_kind: str = 'image
     if dialect == 'wan':
         prefix = {'video': 'Video', 'audio': 'Audio'}.get(media_kind, 'Image')
         return f'{prefix} {slot_num} ({name})' if name else f'{prefix} {slot_num}'
-    return f'Reference {slot_num} ({name})' if name else f'Reference {slot_num}'
+    prefix = {'video': 'Video', 'audio': 'Audio'}.get(media_kind, 'Image')
+    return f'{prefix} {slot_num} ({name})' if name else f'{prefix} {slot_num}'
 
 
 def _bare_token(dialect: str, slot_num: int, media_kind: str = 'image') -> str:
@@ -95,6 +96,7 @@ def _collect_image_refs(side: dict[str, Any], refplan: dict[str, Any] | None) ->
                 'imports': el.get('imports') or sref.get('imports') or [],
                 'excludes': el.get('excludes') or sref.get('excludes') or [],
                 'media_kind': media_kind,
+                'asset': el.get('asset'),
             })
     else:
         for r in (side.get('references') or []):
@@ -114,6 +116,7 @@ def _collect_image_refs(side: dict[str, Any], refplan: dict[str, Any] | None) ->
                 'imports': r.get('imports') or [],
                 'excludes': r.get('excludes') or [],
                 'media_kind': media_kind,
+                'asset': r.get('ref'),
             })
 
     indexed = [
@@ -122,8 +125,11 @@ def _collect_image_refs(side: dict[str, Any], refplan: dict[str, Any] | None) ->
     ]
     indexed.sort(key=lambda pair: (pair[0], pair[1]))
     result: list[dict[str, Any]] = []
-    for pos, (_, _, it) in enumerate(indexed, 1):
-        slot_num = it['slot_index'] if isinstance(it.get('slot_index'), int) and it['slot_index'] > 0 else pos
+    per_kind: dict[str, int] = {}
+    for _, _, it in indexed:
+        kind = str(it.get('media_kind') or 'image')
+        per_kind[kind] = per_kind.get(kind, 0) + 1  # unnumbered slots count within their own media kind
+        slot_num = it['slot_index'] if isinstance(it.get('slot_index'), int) and it['slot_index'] > 0 else per_kind[kind]
         result.append({**it, 'resolved_slot': slot_num})
     return result
 

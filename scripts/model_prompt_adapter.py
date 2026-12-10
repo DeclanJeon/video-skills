@@ -62,6 +62,18 @@ def _project_genre_context(project: Path) -> dict[str, Any] | None:
     return resolve_genre_context(gpr)
 
 
+GENERIC_MODEL = "generic"
+
+
+def resolve_target_model(project: Path, model_id: str | None) -> str:
+    """The user's chosen video model: --model, else index-header target_model, else the generic profile."""
+    if model_id:
+        return model_id
+    header = _read_json(Path(project) / "04_board/index-header.json") or {}
+    chosen = header.get("target_model") if isinstance(header, dict) else None
+    return str(chosen) if isinstance(chosen, str) and chosen.strip() else GENERIC_MODEL
+
+
 def compile_project_for_model(
     project: Path,
     model_id: str,
@@ -191,7 +203,7 @@ def compare_models(project: Path, models: list[str] | None = None, genre_affinit
             genre_affinity = [str(m) for m in gctx["model_affinity"]]
     reg = doc_sync.load_registry()
     packets = _discover_packets(project)
-    candidates = models or [(p.get("models") or [p["id"]])[0] for p in (reg.get("providers") or [])]
+    candidates = models or [(p.get("models") or [p["id"]])[0] for p in (reg.get("providers") or []) if p.get("id") != GENERIC_MODEL]
 
     ranked: list[dict[str, Any]] = []
     for mid in candidates:
@@ -224,7 +236,7 @@ def route_project_models(project: Path, models: list[str] | None = None, genre_a
             genre_affinity = [str(m) for m in gctx["model_affinity"]]
     reg = doc_sync.load_registry()
     packets = _discover_packets(project)
-    candidates = models or [(p.get("models") or [p["id"]])[0] for p in (reg.get("providers") or [])]
+    candidates = models or [(p.get("models") or [p["id"]])[0] for p in (reg.get("providers") or []) if p.get("id") != GENERIC_MODEL]
     routes: list[dict[str, Any]] = []
     for pkt in packets:
         side = _read_json(pkt["map"]) or {}
@@ -253,7 +265,8 @@ def main(argv: list[str] | None = None) -> int:
 
     p_comp = sub.add_parser("compile", help="Compile VPR IR packets for a target video model")
     p_comp.add_argument("--project", type=Path, required=True)
-    p_comp.add_argument("--model", required=True)
+    p_comp.add_argument("--model", default=None,
+                        help="Target video model; defaults to index-header target_model, else the generic profile")
     p_comp.add_argument("--manifest", type=Path, default=None)
     p_comp.add_argument("--out-dir", type=Path, default=None)
     p_comp.add_argument("--strict", action="store_true")
@@ -271,6 +284,7 @@ def main(argv: list[str] | None = None) -> int:
 
     args = ap.parse_args(argv)
     if args.cmd == "compile":
+        args.model = resolve_target_model(args.project, args.model)
         try:
             code, payload = compile_project_for_model(
                 args.project, args.model, manifest=args.manifest, out_dir=args.out_dir, strict=args.strict

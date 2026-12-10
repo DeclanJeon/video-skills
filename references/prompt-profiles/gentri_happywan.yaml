@@ -8,22 +8,24 @@ verified_at: '2026-12-10'
 ttl_days: 14
 formula: '[Subject] + [References] + [Timed action] + [Scene] + [Camera/Style] + [Audio] + [Exclusions]'
 block_order:
-- b3_subject
-- references
-- b5_action
-- b4_setting
 - b1_shot
-- b2_intent
+- references
+- b3_subject
 - b6_audio
-- b8_continuity
 - b7_negative
+- b4_setting
+- b5_action
+- b8_continuity
+- b2_intent
 negative_prompt_mode: inline_block
 dialogue_syntax: inline_quoted
 supports_multishot_timeline: true
 strip_container_params_from_prose: false
 inline_camera_tags: false
 single_camera_move_per_shot: false
-max_prompt_chars: 9000
+prompt_budget_chars: 2200
+max_beats: 8
+max_prompt_chars: 2500
 advisory_max_duration_s: 45
 advisory_aspects:
 - '16:9'
@@ -37,5 +39,5 @@ notes:
 - Web UI only (gentri.ai /works). Reference mode (r2v) takes up to 20 images, 4 videos and 4 audio; it is mutually exclusive with start/end frames (i2v).
 - No negative prompt field in the UI, so exclusions are written inline (inline_block).
 - Lengths 5-45 s in 5 s steps; 480p 9 credits/s (measured on the generate button, 2026-12-10).
-- max_prompt_chars 9000 is the editor-accepted length measured in the tiptap prompt box (no counter); a server-side limit is unverified.
+- The tiptap editor accepts 9000+ chars, but the text encoder is the binding limit: public Wan uses umT5 (~512 tokens, ~2000-2300 English chars). Prompts that rendered well on gentri were 465-691 chars, so the compiler restructures into prompt_budget_chars 2200 (max 2500, a freeze blocker). Server-side truncation is unverified, so the binding rules (references, cast, sound, exclusions) come first and the timeline after.
 verification_status: experiment

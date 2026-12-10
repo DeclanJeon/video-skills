@@ -97,6 +97,7 @@ def _collect_image_refs(side: dict[str, Any], refplan: dict[str, Any] | None) ->
                 'excludes': el.get('excludes') or sref.get('excludes') or [],
                 'media_kind': media_kind,
                 'asset': el.get('asset'),
+                'role': role,
             })
     else:
         for r in (side.get('references') or []):

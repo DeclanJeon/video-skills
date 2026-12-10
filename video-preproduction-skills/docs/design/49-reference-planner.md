@@ -6,7 +6,7 @@
 
 1. **한도 확인(모델 사실)**: `06_prompt/model-facts/<model>.json`의 `mode_reference_caps[mode]`(검증 상태만 사용)와 프롬프트 글자 한도(DES-47). 한도가 검증되지 않으면 계획을 만들지 않는다(`refplan_build` exit 3).
 2. **필수 자료**: 보드 행의 `characters_visible`(화면 시간 순)·`location`·고정 의상·네이티브 대사 화자(`has_speech=true`, `cut_audio_path=native`, 첫 발화 순)를 레퍼런스로 먼저 배정한다. 잠금 자료(CHR/LOC)는 다운그레이드하지 않으며, 한도에 안 맞으면 `PlanError`로 GEN 분할을 요구한다(exit 1).
-3. **스토리보드 패널**: 남은 이미지 슬롯(한도 − 필수 − 예비 1)과 프롬프트 슬롯 줄 예산(`--slot-chars-budget`, 줄당 ~105자)에서 점수 순으로 고른다. 점수 = 컷 길이 비중 + 오프닝/클로징 + 샷 크기 변화 + 새 인물 + 카메라 움직임 + 다인 블로킹 + 발화. 패널은 `storyboard_ref` 역할로 `composition`(구도·포즈·카메라)만 가져오고 `identity`·`face`·`costume`·`color`·`text`는 제외한다. 얼굴·의상은 전용 레퍼런스가 정한다.
+3. **스토리보드 패널**: 남은 이미지 슬롯(한도 − 필수 − 예비 1)과 프롬프트 슬롯 줄 예산(`--slot-chars-budget`, 줄당 ~85자(압축 줄 기준))에서 점수 순으로 고른다. 점수 = 컷 길이 비중 + 오프닝/클로징 + 샷 크기 변화 + 새 인물 + 카메라 움직임 + 다인 블로킹 + 발화. 패널은 `storyboard_ref` 역할로 `composition`(구도·포즈·카메라)만 가져오고 `identity`·`face`·`costume`·`color`·`text`는 제외한다. 얼굴·의상은 전용 레퍼런스가 정한다.
 4. **결정 기록**: 테이크의 모든 패널이 `panel_plan`에 `reference | dropped | not_applicable`(+사유)로 남는다.
 5. **제출 순서 동결**: `uploads`(이미지→오디오, 슬롯 순, 경로)가 refplan에 들어가 동결 해시에 포함된다. 제출기는 이 목록만 따른다(`refplan_build --print-uploads`).
 

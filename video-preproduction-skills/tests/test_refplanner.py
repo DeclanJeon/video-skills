@@ -95,7 +95,7 @@ def test_blocklisted_and_unregistered_panels_are_dropped_with_a_reason():
 
 
 def test_prompt_budget_limits_the_number_of_panel_slots():
-    out = plan(slot_chars_budget=700)          # 700 // 105 = 6 slot lines; 3 images + 2 audio already use 5
+    out = plan(slot_chars_budget=510)          # 510 // 85 = 6 slot lines; 3 images + 2 audio already use 5
     assert out['planner']['panel_slots'] == 1
     out = plan(max_panels=0)
     assert out['planner']['panel_slots'] == 0 and all(d['decision'] == 'dropped' for d in out['panel_plan'])

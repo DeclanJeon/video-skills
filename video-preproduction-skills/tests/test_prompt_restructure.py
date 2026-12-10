@@ -401,5 +401,4 @@ def test_storyboard_panel_slots_read_as_framing_guides_only():
     full = rs.plain_slot_lines({}, plan, 'wan', compact=False)
     assert full == ['Image 1 (storyboard frame 12.2-14.4s): take only its composition, pose, camera motion; '
                     'ignore its identity, face, outfit, colour grade, text.']
-    assert rs.plain_slot_lines({}, plan, 'wan', compact=True) == [
-        'Image 1 (storyboard frame 12.2-14.4s): composition, pose, camera motion only.']
+    assert rs.plain_slot_lines({}, plan, 'wan', compact=True) == ['Image 1 (storyboard frame 12.2-14.4s): framing only.']

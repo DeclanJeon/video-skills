@@ -22,7 +22,7 @@ from typing import Any
 PLANNER_VERSION = 1
 PANEL_IMPORTS = ['composition', 'pose', 'camera_motion']
 PANEL_EXCLUDES = ['identity', 'face', 'costume', 'color', 'text']
-SLOT_LINE_CHARS = 105          # one rendered "Image N (...): take only ..." line
+SLOT_LINE_CHARS = 85           # one compact "Image N (...): composition only." slot line (the compiler compacts when tight)
 DEFAULT_RESERVE = 1            # image slots left free for a retry or a late fix
 SHOT_RANK = {'ECU': 5, 'CU': 4, 'MCU': 3, 'MS': 2, 'MWS': 2, 'WS': 1, 'EWS': 0, 'OTS': 3, 'INSERT': 4}
 

@@ -182,6 +182,8 @@ def plain_slot_lines(side: dict[str, Any], refplan: dict[str, Any] | None, diale
         if kind == 'audio':
             lines.append(f'{token}: voice timbre only.' if compact else
                          f'{token}: voice timbre only; the spoken words come from this prompt.')
+        elif compact and item.get('role') == 'storyboard_ref':
+            lines.append(f'{token}: framing only.')
         elif compact:
             lines.append(f'{token}: {_plain(item.get("imports"))} only.')
         else:
@@ -460,11 +462,16 @@ def render_timeline(entries: list[dict[str, Any]], level: int, max_beats: int = 
             return False
 
         ranked = [sorted(keep, key=lambda e: roles.get(id(e), 3)) for keep in keeps]
-        # pass 1: every beat gets its best-ranked sentence in its shortest form
+        # pass 1: every beat gets its best-ranked sentence in its shortest form, cheapest beats first,
+        # so that as many beats as possible keep some staging when the room is small
+        firsts = []
         for beat in ranked:
             for e in beat:
-                if take(e, options(e)[1]):
+                if options(e)[1]:
+                    firsts.append((len(options(e)[1]), e))
                     break
+        for _, e in sorted(firsts, key=lambda pair: pair[0]):
+            take(e, options(e)[1])
         # pass 2: in priority order, upgrade to whole sentences and add the rest
         for e in sorted((e for beat in ranked for e in beat), key=lambda e: roles.get(id(e), 3)):
             sent, clause = options(e)
@@ -481,9 +488,12 @@ def render_timeline(entries: list[dict[str, Any]], level: int, max_beats: int = 
                     out.append(picked[id(e)])
         return ' '.join(out).strip()
 
-    out = []
-    for n, (group, keep) in enumerate(zip(groups, keeps), 1):
+    spans: list[list[Any]] = []
+    for group, keep in zip(groups, keeps):
         render = body_fit if picked is not None else body
         text = ' '.join(b for b in (render(e) for e in keep) if b)
-        out.append(f'{kind} {n} ({group[0]["t0"]:g}-{group[-1]["t1"]:g}s): {text}'.rstrip(': '))
-    return out
+        if not text and spans:       # a beat with nothing to say is folded into the previous one
+            spans[-1][1] = group[-1]['t1']
+            continue
+        spans.append([group[0]['t0'], group[-1]['t1'], text])
+    return [f'{kind} {n} ({t0:g}-{t1:g}s): {text}'.rstrip(': ') for n, (t0, t1, text) in enumerate(spans, 1)]

@@ -147,7 +147,8 @@ def plan_references(gen: str, rows: list[dict], catalog: dict, caps: dict, *, vp
         costume reference in every panel of the sheet; a panel showing one of them is dropped (a prompt-level
         "ignore the costume" instruction does not hold: the pilot copied the panel's clothes).
     catalog['panel_conformance']: {panel_id: {'costume_mismatch': [subjects]}} per-panel override of the default
-        (an empty list marks a panel that conforms).
+        (an empty list marks a panel that conforms; a listed subject blocks the panel even if the board row does
+        not list that character as visible - the sheet may draw people the board forgot).
     catalog['panels_disabled']: reason; when present no panel is uploaded and every panel records that reason.
     panel_assets: {panel_id: {asset, path, sheet}} for panels that can be registered and uploaded.
     """
@@ -230,8 +231,9 @@ def plan_references(gen: str, rows: list[dict], catalog: dict, caps: dict, *, vp
 
     def costume_conflict(panel: str, cut: str) -> list[str]:
         marked = conformance.get(panel, {}).get('costume_mismatch')
-        bad = {base(x) for x in marked} if marked is not None else mismatch_default
-        return sorted(bad & visible_by_cut.get(cut, set()))
+        if marked is not None:  # an explicit per-panel finding stands even when the board does not list the character
+            return sorted({base(x) for x in marked})
+        return sorted(mismatch_default & visible_by_cut.get(cut, set()))
 
     disabled = catalog.get('panels_disabled')
     if disabled:

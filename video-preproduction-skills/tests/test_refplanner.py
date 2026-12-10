@@ -241,3 +241,12 @@ def test_a_characters_costume_follows_its_face_in_the_slot_order():
     out = plan_references('GEN-01', ROWS, catalog, CAPS, panel_assets={})
     images = [e['asset'] for e in out['elements'] if e['delivery'] == 'reference' and e['role'] != 'voice_sample']
     assert images[:4] == ['REF-a-face@v1', 'REF-a-wardrobe@v1', 'REF-b-face@v1', 'REF-lobby@v1']
+
+
+def test_an_explicit_panel_finding_blocks_even_when_the_board_row_omits_the_character():
+    rows = [dict(r) for r in ROWS]
+    rows[1] = dict(rows[1], characters_visible='CHR-02@v1')      # the board forgot that Dana is drawn in S01-C02
+    catalog = dict(CATALOG, panel_conformance={'S01-C02-P1': {'costume_mismatch': ['CHR-01']}})
+    out = plan_references('GEN-01', rows, catalog, CAPS, panel_assets=panels(rows))
+    blocked = next(d for d in out['panel_plan'] if d['panel'] == 'S01-C02-P1')
+    assert blocked['decision'] == 'dropped' and blocked['costume_conflict'] == ['CHR-01']

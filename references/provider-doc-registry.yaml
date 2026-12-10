@@ -197,6 +197,7 @@ providers:
       - native_audio
       - voice_reference
       - mode_reference_caps
+      - prompt_chars_max
       - pricing
   - id: generic
     vendor: Generic profile (no target model chosen)

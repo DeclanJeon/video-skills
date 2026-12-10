@@ -25,7 +25,6 @@ supports_multishot_timeline: true
 strip_container_params_from_prose: false
 inline_camera_tags: false
 single_camera_move_per_shot: false
-max_prompt_chars: 3000
 advisory_max_duration_s: 15
 advisory_aspects:
 - '16:9'
@@ -35,6 +34,10 @@ supported_modes:
 - t2v
 - i2v
 - r2v
+max_prompt_chars: 5000
+prompt_budget_chars: 3000
+max_prompt_chars_status: official
+max_prompt_chars_source: 'https://docs.byteplus.com/docs/en/modelark/create-video-generation-task-api.md content.text: recommended no more than 500 Chinese characters or 1,000 English words (no hard cap); researched 2026-12-10.'
 notes:
 - Bind multi-modal references explicitly via @image1, @image2 tokens.
 - Prioritize concrete verb chains for physics and collision fidelity.

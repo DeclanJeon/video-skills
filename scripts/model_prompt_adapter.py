@@ -141,6 +141,8 @@ def compile_project_for_model(
             "payload_json": pay_path.relative_to(project).as_posix() if pay_path.is_relative_to(project) else str(pay_path),
             "payload_sha256": hashlib.sha256(pay_path.read_bytes()).hexdigest(),
             "compatibility": res["compatibility"],
+            "prompt_limit": res["restructure"]["limit"],
+            "compiled_chars": len(res["compiled_prompt"]),
         })
 
     adapter_manifest = {

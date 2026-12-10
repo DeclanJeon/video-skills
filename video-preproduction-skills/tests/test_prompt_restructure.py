@@ -126,13 +126,13 @@ def test_budget_compresses_into_beats_and_keeps_dialogue():
     assert '"On your knees. Now."' in out
     assert 'Shot 22' not in out and 'Beat 1 (' in out
     assert res['restructure']['steps']
-    assert not any('prompt_budget_chars' in w for w in res['compatibility']['warnings'])
+    assert not any('working budget' in w for w in res['compatibility']['warnings'])
 
 
 def test_budget_overrun_is_reported_when_compression_cannot_fit():
     profile = dict(PROFILE, prompt_budget_chars=200)
     res = _compile(profile, extra_shots=4)
-    assert any('prompt_budget_chars' in w for w in res['compatibility']['warnings'])
+    assert any('working budget' in w for w in res['compatibility']['warnings'])
 
 
 def test_generic_profile_is_registered_and_default(tmp_path):
@@ -271,3 +271,82 @@ def test_dialogue_keeps_author_order_within_a_shot():
     shots = [{'t': [0, 10], 'segments': [{'t': [0, 10], 'dialogue': ['D1'], 'speaker': 'MINA'}]}]
     out = _mini('Shot 1\nMina: "Wait."\nShe runs to the door.', shots)['compiled_prompt']
     assert out.index('"Wait."') < out.index('She runs to the door.')
+
+
+# --- prompt limit comes from the model's spec (model facts) first -------------------------
+
+import datetime  # noqa: E402
+
+TODAY = datetime.date(2026, 12, 10)
+
+
+def _facts(**fields):
+    return {'model': 'test-wan', 'ttl_days': 30, 'facts': {
+        k: {'value': v, 'status': 'verified', 'source': 'doc:https://example.test/api', 'verified_at': '2026-12-01'}
+        for k, v in fields.items()}}
+
+
+def test_verified_spec_limit_overrides_profile_estimate():
+    from cp2.prompt_compile import resolve_prompt_limit
+    prof = dict(PROFILE, max_prompt_chars=2500, prompt_budget_chars=2200, verification_status='advisory_seed')
+    lim = resolve_prompt_limit(prof, _facts(prompt_chars_max=1200), TODAY)
+    assert lim['chars'] == 1200 and lim['budget'] == 1200
+    assert lim['source'] == 'model_facts' and lim['status'] == 'verified'
+
+
+def test_token_limit_converts_to_chars():
+    from cp2.prompt_compile import resolve_prompt_limit
+    lim = resolve_prompt_limit(dict(PROFILE, chars_per_token=4.0), _facts(prompt_tokens_max=512), TODAY)
+    assert lim['chars'] == 2048 and lim['unit'] == 'tokens' and lim['status'] == 'verified'
+
+
+def test_unverified_limit_is_flagged_and_uses_profile_estimate():
+    from cp2.prompt_compile import resolve_prompt_limit
+    prof = dict(PROFILE, max_prompt_chars=2500, prompt_budget_chars=2200, verification_status='advisory_seed')
+    lim = resolve_prompt_limit(prof, {'facts': {'prompt_chars_max': {'value': None, 'status': 'unverified'}}}, TODAY)
+    assert (lim['chars'], lim['budget'], lim['source'], lim['status']) == (2500, 2200, 'profile', 'estimate')
+    prompt, side = _packet()
+    res = compile_for_model(prompt, side, model_profile=prof, refplan=REFPLAN, today=TODAY)
+    assert any('prompt limit' in w and 'unverified' in w for w in res['compatibility']['warnings'])
+    assert res['restructure']['limit']['status'] == 'estimate'
+
+
+def test_no_limit_anywhere_falls_back_to_generic_default():
+    from cp2.prompt_compile import GENERIC_PROMPT_CHARS, resolve_prompt_limit
+    lim = resolve_prompt_limit(dict(PROFILE), None, TODAY)
+    assert lim['chars'] == GENERIC_PROMPT_CHARS and lim['source'] == 'default'
+
+
+def test_compression_follows_the_verified_spec_limit():
+    prompt, side = _packet(extra_shots=20)
+    prof = dict(PROFILE, max_prompt_chars=5000, verification_status='advisory_seed')
+    res = compile_for_model(prompt, side, model_profile=prof, refplan=REFPLAN, today=TODAY,
+                            model_facts=_facts(prompt_chars_max=1800))
+    assert len(res['compiled_prompt']) <= 1800
+    assert not any('prompt limit' in w for w in res['compatibility']['warnings'])
+
+
+def test_profile_limit_per_model_version_and_tokens():
+    from cp2.prompt_compile import resolve_prompt_limit
+    prof = dict(PROFILE, max_prompt_chars=1500, max_prompt_chars_status='official',
+                max_prompt_chars_by_model={'wan-2.2': 800, 'wan-3.0': 5000})
+    assert resolve_prompt_limit(prof, None, TODAY, target_model='wan-2.2')['chars'] == 800
+    assert resolve_prompt_limit(prof, None, TODAY, target_model='wan-2.6')['chars'] == 1500
+    lim = resolve_prompt_limit(dict(PROFILE, max_prompt_tokens=1024, max_prompt_chars_status='official'), None, TODAY)
+    assert (lim['chars'], lim['unit'], lim['status']) == (4096, 'tokens', 'verified')
+
+
+def test_limit_status_is_separate_from_profile_verification():
+    from cp2.prompt_compile import resolve_prompt_limit
+    prof = dict(PROFILE, max_prompt_chars=2500, verification_status='experiment', max_prompt_chars_status='estimate')
+    assert resolve_prompt_limit(prof, None, TODAY)['status'] == 'estimate'
+
+
+def test_every_registered_profile_states_how_its_limit_was_found():
+    import provider_doc_sync as doc_sync
+    from cp2.prompt_compile import resolve_prompt_limit
+    for prov in doc_sync.load_registry()['providers']:
+        _, prof = doc_sync.resolve_provider(prov['id'])
+        assert prof.get('max_prompt_chars_status') in ('official', 'estimate', 'policy'), prov['id']
+        assert prof.get('max_prompt_chars_source'), prov['id']
+        assert resolve_prompt_limit(prof, None, TODAY)['chars'] > 0

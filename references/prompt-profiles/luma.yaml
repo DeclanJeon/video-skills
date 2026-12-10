@@ -23,7 +23,6 @@ supports_multishot_timeline: false
 strip_container_params_from_prose: false
 inline_camera_tags: false
 single_camera_move_per_shot: false
-max_prompt_chars: 2000
 advisory_max_duration_s: 9
 advisory_aspects:
 - '16:9'
@@ -32,6 +31,9 @@ advisory_aspects:
 supported_modes:
 - t2v
 - i2v
+max_prompt_chars: 2000
+max_prompt_chars_status: estimate
+max_prompt_chars_source: 'Dream Machine API states no limit (docs.lumalabs.ai/reference/creategeneration); Bedrock Ray 2: 1-5000 chars and 300 tokens; Luma Agents API: 1-6000 chars; researched 2026-12-10. 2000 kept as a conservative estimate - record prompt_chars_max in model facts for the host in use.'
 notes:
 - Express visual intent with natural descriptive phrasing and explicit start/end keyframe
   anchors.

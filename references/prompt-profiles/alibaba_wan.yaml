@@ -24,7 +24,6 @@ supports_multishot_timeline: true
 strip_container_params_from_prose: false
 inline_camera_tags: false
 single_camera_move_per_shot: false
-max_prompt_chars: 2000
 advisory_max_duration_s: 10
 advisory_aspects:
 - '16:9'
@@ -33,6 +32,12 @@ advisory_aspects:
 supported_modes:
 - t2v
 - i2v
+max_prompt_chars: 5000
+max_prompt_chars_by_model:
+  wan-2.6: 1500
+  wan-2.2: 800
+max_prompt_chars_status: official
+max_prompt_chars_source: 'https://help.aliyun.com/en/model-studio/text-to-video-api-reference (current API, 5000; excess silently truncated; negative 500) and legacy-wan-text-to-video-api-reference (2.6/2.5: 1500, 2.2/2.1: 800); researched 2026-12-10. wan-3.0 assumed to follow the current API reference.'
 notes:
 - Supports dedicated negative_prompt parameter in API payloads.
 verification_status: advisory_seed

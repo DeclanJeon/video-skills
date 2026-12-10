@@ -25,7 +25,6 @@ supports_multishot_timeline: true
 strip_container_params_from_prose: false
 inline_camera_tags: false
 single_camera_move_per_shot: false
-max_prompt_chars: 2500
 advisory_max_duration_s: 8
 advisory_aspects:
 - '16:9'
@@ -34,6 +33,10 @@ supported_modes:
 - t2v
 - i2v
 - r2v
+max_prompt_chars: 2500
+max_prompt_tokens: 1024
+max_prompt_chars_status: official
+max_prompt_chars_source: 'https://aistudio.google.com/docs/models/veo-3.1-generate-preview (Text input: 1,024 tokens); GA veo-3.1-generate-001 states no limit; researched 2026-12-10. English prompts only.'
 notes:
 - Start with explicit shot size and camera movement (e.g., Medium close-up, slow dolly
   in).

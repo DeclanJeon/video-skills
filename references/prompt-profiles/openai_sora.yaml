@@ -24,7 +24,6 @@ supports_multishot_timeline: true
 strip_container_params_from_prose: true
 inline_camera_tags: false
 single_camera_move_per_shot: false
-max_prompt_chars: 3500
 advisory_max_duration_s: 20
 advisory_duration_quanta:
 - 4
@@ -38,6 +37,10 @@ advisory_aspects:
 supported_modes:
 - t2v
 - i2v
+max_prompt_chars: 32000
+prompt_budget_chars: 3500
+max_prompt_chars_status: official
+max_prompt_chars_source: 'https://developers.openai.com/api/reference/resources/videos/methods/create prompt maxLength 32000; the page states Sora 2 / Videos API shut down 2026-09-24; researched 2026-12-10. Budget 3500 is a prompt-adherence working target.'
 notes:
 - Never write duration/aspect/resolution inside prose; pass via API container parameters.
 - Use specific color anchors for props and wardrobe to keep temporal tracking stable.

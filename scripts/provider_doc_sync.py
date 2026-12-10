@@ -107,6 +107,16 @@ def build_check_report(
     prov, profile = resolve_provider(model_id, reg)
     fpath = _facts_path(project, model_id, str(prov["id"]))
     fresh = _freshness_for(prov, profile, fpath, now)
+    # Prompt length limit: researched spec (model facts) first, then the profile. An unverified limit
+    # means the docs must be read before the compiler can trust its compression target.
+    from cp2.prompt_compile import resolve_prompt_limit  # local import: prompt_compile imports model_facts
+    facts_data = mf_mod.load(fpath) if (fpath is not None and fpath.is_file()) else None
+    prompt_limit = resolve_prompt_limit(profile, facts_data, now, target_model=model_id)
+    checklist = list(prov.get("extraction_fields") or [])
+    if prompt_limit["status"] == "estimate":
+        fresh["fetch_required"] = True
+        if "prompt_chars_max" not in checklist:
+            checklist.append("prompt_chars_max")
     aggs = reg.get("aggregators") or {}
     urls = {
         "official_docs_url": prov.get("official_docs_url"),
@@ -125,7 +135,8 @@ def build_check_report(
         "facts_path": str(fpath) if fpath is not None else None,
         **fresh,
         "urls_to_fetch": urls,
-        "extraction_checklist": prov.get("extraction_fields") or [],
+        "extraction_checklist": checklist,
+        "prompt_limit": prompt_limit,
     }
 
 
@@ -162,6 +173,7 @@ def init_facts_file(model_id: str, project: Path, *, force: bool = False) -> Pat
                 "status": "unverified",
             },
             "prompt_chars_max": {"value": None, "status": "unverified"},
+            "prompt_tokens_max": {"value": None, "status": "unverified"},
             "external_face_ref_allowed": {"value": None, "status": "unverified"},
             "combat_weapon_policy": {"value": None, "status": "unverified"},
             "duration_quanta": {"value": None, "status": "unverified"},
@@ -360,7 +372,7 @@ def main(argv: list[str] | None = None) -> int:
         except KeyError as exc:
             print(json.dumps({"error": str(exc)}), file=sys.stderr)
             return 2
-        print(json.dumps(rep, ensure_ascii=False, indent=2) if args.as_json else f"{rep['model']}: profile={rep['profile_status']} facts={rep['facts_status']} fetch_required={rep['fetch_required']}")
+        print(json.dumps(rep, ensure_ascii=False, indent=2) if args.as_json else f"{rep['model']}: profile={rep['profile_status']} facts={rep['facts_status']} prompt_limit={rep['prompt_limit']['chars']}({rep['prompt_limit']['status']}) fetch_required={rep['fetch_required']}")
         if args.strict and rep["fetch_required"]:
             return 3
         return 0

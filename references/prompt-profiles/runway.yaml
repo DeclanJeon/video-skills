@@ -24,7 +24,6 @@ supports_multishot_timeline: false
 strip_container_params_from_prose: false
 inline_camera_tags: false
 single_camera_move_per_shot: false
-max_prompt_chars: 1000
 advisory_max_duration_s: 10
 advisory_aspects:
 - '16:9'
@@ -32,6 +31,9 @@ advisory_aspects:
 supported_modes:
 - t2v
 - i2v
+max_prompt_chars: 1000
+max_prompt_chars_status: official
+max_prompt_chars_source: 'https://docs.dev.runwayml.com/api/ promptText max length 1000 (UTF-16 code units) for gen4.5/gen4_turbo; researched 2026-12-10.'
 notes:
 - Keep prompts concise (<= 1000 chars); avoid buzzwords like 'photorealistic' or 'hyper-realistic'.
 - State camera movement and lens behavior cleanly at the opening.

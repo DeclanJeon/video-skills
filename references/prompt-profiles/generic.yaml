@@ -25,7 +25,6 @@ inline_camera_tags: false
 single_camera_move_per_shot: false
 prompt_budget_chars: 2000
 max_beats: 8
-max_prompt_chars: 2500
 advisory_aspects:
 - '16:9'
 - '9:16'
@@ -35,6 +34,9 @@ supported_modes:
 - i2v
 - r2v
 - flf2v
+max_prompt_chars: 2500
+max_prompt_chars_status: policy
+max_prompt_chars_source: 'policy: conservative shape most text encoders read in full (Wan umT5 512 tokens, Veo 1024 tokens, Hailuo 2000 chars, Runway 1000 chars is the strictest - choose the model to lift this).'
 notes:
 - Used when the user has not chosen a video model. Conservative shape that most text-to-video encoders read fully (~512 tokens).
 - Critical rules (references, cast, sound, exclusions) come first; timeline beats are compressed into prompt_budget_chars. Over max_prompt_chars after compression blocks freeze: tighten the IR.

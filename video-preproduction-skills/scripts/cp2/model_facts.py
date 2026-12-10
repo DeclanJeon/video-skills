@@ -137,6 +137,7 @@ TEMPLATE: dict = {
         "reference_images_max": {"value": None, "status": "unverified"},
         "mode_reference_caps": {"value": None, "status": "unverified"},
         "prompt_chars_max": {"value": None, "status": "unverified"},
+        "prompt_tokens_max": {"value": None, "status": "unverified"},
         "external_face_ref_allowed": {"value": None, "status": "unverified"},
         "combat_weapon_policy": {"value": None, "status": "unverified"},
         "duration_quanta": {"value": None, "status": "unverified"},

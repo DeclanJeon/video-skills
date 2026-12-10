@@ -314,6 +314,62 @@ def _doc_freshness(model_profile: dict[str, Any], facts: dict[str, Any] | None, 
     }
 
 
+GENERIC_PROMPT_CHARS = 2000  # conservative default when neither the spec nor the profile states a limit
+VERIFIED_LIMIT_STATUSES = ('verified', 'official')
+
+
+def resolve_prompt_limit(model_profile: dict[str, Any], facts: dict[str, Any] | None,
+                         today: datetime.date, *, target_model: str | None = None) -> dict[str, Any]:
+    """The model's prompt length limit, from its researched spec first.
+
+    1. model facts ``prompt_chars_max`` (verified, within TTL) for the project's model/host
+    2. model facts ``prompt_tokens_max`` (verified) x profile ``chars_per_token`` (default 4.0, English)
+    3. profile ``max_prompt_chars_by_model[target_model]``, else ``max_prompt_tokens`` x chars_per_token,
+       else ``max_prompt_chars``. Its trust comes from ``max_prompt_chars_status`` (official => verified;
+       estimate/policy => estimate), never from the profile's general verification_status.
+    4. ``GENERIC_PROMPT_CHARS``
+    The working budget is the profile's ``prompt_budget_chars`` when it is below the limit, else the limit.
+    """
+    chars: int | None = None
+    unit, source, status, ref = 'chars', 'default', 'default', None
+    fdict = (facts or {}).get('facts') or {}
+    ttl = int((facts or {}).get('ttl_days') or 30)
+    cpt = float(model_profile.get('chars_per_token') or 4.0)
+
+    def verified(key: str) -> dict[str, Any] | None:
+        f = fdict.get(key)
+        if isinstance(f, dict) and isinstance(f.get('value'), (int, float)) and f['value'] > 0 \
+                and mf_mod.effective_status(f, ttl, today=today) == 'verified':
+            return f
+        return None
+
+    def positive(v: Any) -> bool:
+        return isinstance(v, int) and v > 0
+
+    by_model = model_profile.get('max_prompt_chars_by_model') or {}
+    if (f := verified('prompt_chars_max')) is not None:
+        chars, source, status, ref = int(f['value']), 'model_facts', 'verified', f.get('source')
+    elif (f := verified('prompt_tokens_max')) is not None:
+        chars, unit, source, status, ref = int(f['value'] * cpt), 'tokens', 'model_facts', 'verified', f.get('source')
+    else:
+        if target_model and positive(by_model.get(target_model)):
+            chars = by_model[target_model]
+        elif positive(model_profile.get('max_prompt_tokens')):
+            chars, unit = int(model_profile['max_prompt_tokens'] * cpt), 'tokens'
+        elif positive(model_profile.get('max_prompt_chars')):
+            chars = model_profile['max_prompt_chars']
+        if chars:
+            source = 'profile'
+            declared = str(model_profile.get('max_prompt_chars_status') or '')
+            status = 'verified' if declared in VERIFIED_LIMIT_STATUSES else ('policy' if declared == 'policy' else 'estimate')
+            ref = model_profile.get('max_prompt_chars_source') or model_profile.get('source_url')
+        else:
+            chars = GENERIC_PROMPT_CHARS
+    budget = model_profile.get('prompt_budget_chars')
+    budget = budget if positive(budget) and budget < chars else chars
+    return {'chars': chars, 'budget': budget, 'unit': unit, 'source': source, 'status': status, 'ref': ref}
+
+
 def _compatibility_check(
     side: dict[str, Any],
     model_profile: dict[str, Any],
@@ -324,10 +380,18 @@ def _compatibility_check(
     mode: str = 't2v',
     refplan: dict[str, Any] | None = None,
     b5_text: str = '',
+    prompt_limit: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     blockers: list[str] = []
     warnings: list[str] = []
-    max_chars = model_profile.get('max_prompt_chars')
+    limit = prompt_limit or resolve_prompt_limit(model_profile, facts, today)
+    max_chars = limit['chars']
+    if limit['status'] == 'policy':
+        warnings.append(f"no video model chosen: generic prompt limit {max_chars} chars applies; "
+                        "choose the target model to compile against its own limit")
+    elif limit['status'] != 'verified':
+        warnings.append(f"prompt limit {max_chars} chars is unverified ({limit['source']}: {limit['status']}); "
+                        "check the model's spec with provider_doc_sync and record prompt_chars_max in model facts")
     if isinstance(max_chars, int) and compiled_len > max_chars:
         # the compiler already compressed to the limit; what is left is dialogue + binding rules,
         # which the encoder would silently truncate, so the IR itself must be shortened
@@ -476,11 +540,9 @@ def compile_for_model(
     ordered_keys = list(model_profile.get('block_order') or [
         'b1_shot', 'b2_intent', 'b3_subject', 'b4_setting', 'references', 'b5_action', 'b6_audio', 'b8_continuity', 'b7_negative'
     ])
-    # Fit target: the profile's working budget, else the model's hard prompt limit.
-    budget = model_profile.get('prompt_budget_chars')
-    if not (isinstance(budget, int) and budget > 0):
-        budget = model_profile.get('max_prompt_chars')
-    budget = budget if isinstance(budget, int) and budget > 0 else None
+    # Fit target: the limit from the model's researched spec (model facts), else the profile.
+    prompt_limit = resolve_prompt_limit(model_profile, model_facts, now, target_model=resolved_model)
+    budget = prompt_limit['budget']
     max_beats = int(model_profile.get('max_beats') or 8)
     b2_full = _clean_text(rs.strip_reference_sentences(blocks.get('B2', '')))
     if genre_context and isinstance(genre_context.get('prompt_style_lock'), str) and genre_context['prompt_style_lock'].strip():
@@ -547,7 +609,7 @@ def compile_for_model(
     restructure = {
         'level': level, 'steps': list(rs.STEPS[:level]), 'budget_chars': budget,
         'cast_dropped': prep['cast_dropped'], 'unvoiced_lines': prep['unvoiced_lines'],
-        'voice_bound': prep['voice_bound'],
+        'voice_bound': prep['voice_bound'], 'limit': prompt_limit,
     }
 
     provider_params: dict[str, Any] = {
@@ -613,11 +675,11 @@ def compile_for_model(
 
     compat = _compatibility_check(
         side, model_profile, model_facts, len(compiled_prompt), now,
-        mode=mode, refplan=refplan, b5_text=b5_raw,
+        mode=mode, refplan=refplan, b5_text=b5_raw, prompt_limit=prompt_limit,
     )
     compat['warnings'].extend(extra_warnings)
     if budget and len(compiled_prompt) > budget:
-        compat['warnings'].append(f'compiled_prompt length {len(compiled_prompt)} > prompt_budget_chars {budget} after restructuring')
+        compat['warnings'].append(f'compiled_prompt length {len(compiled_prompt)} > working budget {budget} after restructuring')
     freshness = _doc_freshness(model_profile, model_facts, now)
 
     profile_sha = hashlib.sha256(

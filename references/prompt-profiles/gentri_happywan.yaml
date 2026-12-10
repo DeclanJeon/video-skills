@@ -25,7 +25,6 @@ inline_camera_tags: false
 single_camera_move_per_shot: false
 prompt_budget_chars: 2200
 max_beats: 8
-max_prompt_chars: 2500
 advisory_max_duration_s: 45
 advisory_aspects:
 - '16:9'
@@ -35,6 +34,9 @@ supported_modes:
 - t2v
 - i2v
 - r2v
+max_prompt_chars: 2500
+max_prompt_chars_status: estimate
+max_prompt_chars_source: 'gentri.ai publishes no limit (researched 2026-12-10). Runway hosts happywan at 25000 chars, but that is a different host. Estimate from the open-source Wan text encoder (umT5 text_len 512 tokens, github.com/Wan-Video/Wan2.2 shared_config.py) and prompts that rendered well on gentri (465-691 chars).'
 notes:
 - Web UI only (gentri.ai /works). Reference mode (r2v) takes up to 20 images, 4 videos and 4 audio; it is mutually exclusive with start/end frames (i2v).
 - No negative prompt field in the UI, so exclusions are written inline (inline_block).

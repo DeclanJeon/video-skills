@@ -25,7 +25,6 @@ supports_multishot_timeline: true
 strip_container_params_from_prose: false
 inline_camera_tags: false
 single_camera_move_per_shot: false
-max_prompt_chars: 2500
 advisory_max_duration_s: 10
 advisory_aspects:
 - '16:9'
@@ -35,6 +34,9 @@ supported_modes:
 - t2v
 - i2v
 - r2v
+max_prompt_chars: 2500
+max_prompt_chars_status: official
+max_prompt_chars_source: 'https://kling.ai/document-api/api/video/2-1-master/text-to-video.md prompt and negative_prompt max 2500 chars (also Novita/WaveSpeed); researched 2026-12-10.'
 notes:
 - Send negative constraints via the dedicated API negative_prompt field, not main
   prose.

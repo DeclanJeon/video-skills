@@ -10,6 +10,15 @@
 4. **결정 기록**: 테이크의 모든 패널이 `panel_plan`에 `reference | dropped | not_applicable`(+사유)로 남는다.
 5. **제출 순서 동결**: `uploads`(이미지→오디오, 슬롯 순, 경로)가 refplan에 들어가 동결 해시에 포함된다. 제출기는 이 목록만 따른다(`refplan_build --print-uploads`).
 
+## 패널 의상 일치(파일럿 근거)
+
+프롬프트의 "의상은 무시" 지시는 패널의 옷이 따라오는 것을 막지 못한다(EP02 파일럿 2: 흰 셔츠 정본인 다나가 패널의 회색 유니폼으로 생성됨). 그래서 플래너는 지시에 기대지 않고 **후보에서 제외**한다.
+
+- 카탈로그 `costume_mismatch_default`: 시트 전체에서 정본 의상과 다르게 그려진 인물. 그 인물이 보이는 패널은 `dropped`(+`costume_conflict`, 사유 기록).
+- 카탈로그 `panel_conformance{panel:{costume_mismatch:[...]}}`: 패널별 예외(빈 목록 = 일치).
+- 카탈로그 `panels_disabled: 사유`: 이번 계획에서 패널을 쓰지 않는다. 모든 패널에 그 사유가 남는다.
+- RP8: `costume_conflict`가 있는 패널을 reference로 결정하면 차단.
+
 ## 검사
 
 | 코드 | 내용 |

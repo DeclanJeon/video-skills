@@ -202,3 +202,35 @@ def test_cli_builds_registers_and_writes_the_plan(tmp_path, monkeypatch):
     written = json.loads(out.read_text())
     assert written['planner']['panel_slots'] == 4
     assert Ledger.load(tmp_path).resolve('REF-panel-S01-C01-P1@v1')['status'] == 'current'
+
+
+# --- DES-49: panels whose costume contradicts the locked costume are never uploaded -----------------------------
+def test_panels_that_contradict_a_locked_costume_are_dropped_not_uploaded():
+    catalog = dict(CATALOG, costume_mismatch_default=['CHR-01'])
+    out = plan_references('GEN-01', ROWS, catalog, CAPS, panel_assets=panels(ROWS))
+    decisions = {d['panel']: d for d in out['panel_plan']}
+    # CHR-01 is visible in every cut, so every panel is rejected
+    assert all(d['decision'] == 'dropped' and d['costume_conflict'] == ['CHR-01'] for d in decisions.values())
+    assert out['planner']['panel_slots'] == 0
+
+
+def test_per_panel_conformance_overrides_the_default():
+    catalog = dict(CATALOG, costume_mismatch_default=['CHR-01'],
+                   panel_conformance={'S01-C05-P1': {'costume_mismatch': []}})
+    out = plan_references('GEN-01', ROWS, catalog, CAPS, panel_assets=panels(ROWS))
+    chosen = [d['panel'] for d in out['panel_plan'] if d['decision'] == 'reference']
+    assert chosen == ['S01-C05-P1']
+
+
+def test_panels_can_be_disabled_with_a_recorded_reason():
+    out = plan_references('GEN-01', ROWS, dict(CATALOG, panels_disabled='pilot showed the panel clothes leak'), CAPS,
+                          panel_assets=panels(ROWS))
+    assert out['planner']['panel_slots'] == 0
+    assert all(d['decision'] == 'dropped' and 'pilot showed' in d['reason'] for d in out['panel_plan'])
+    assert checked(out) == []                       # RP8 accepts a fully dropped, reasoned panel plan
+
+
+def test_check_rejects_a_costume_conflicting_panel_marked_as_reference():
+    out = plan()
+    next(d for d in out['panel_plan'] if d['decision'] == 'reference')['costume_conflict'] = ['CHR-01']
+    assert any('contradicts the locked costume' in f['message'] for f in checked(out))

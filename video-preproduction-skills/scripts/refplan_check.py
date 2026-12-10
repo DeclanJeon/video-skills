@@ -311,6 +311,8 @@ def _panel_decisions(plan: dict, elements: list[dict], rows: list[dict], cuts: s
             add('RP8', f'{panel}: decision must be reference, dropped or not_applicable')
         elif decision != 'reference' and not (isinstance(item.get('reason'), str) and item['reason'].strip()):
             add('RP8', f'{panel}: a {decision} panel needs a stated reason')
+        elif decision == 'reference' and item.get('costume_conflict'):
+            add('RP8', f'{panel}: a panel that contradicts the locked costume of {item["costume_conflict"]} cannot be a reference')
         elif decision == 'reference' and base(item.get('asset') or '') not in panel_refs:
             add('RP8', f'{panel}: decided as reference but no storyboard_ref element delivers {item.get("asset")}')
     for panel in sorted(expected - set(seen)):

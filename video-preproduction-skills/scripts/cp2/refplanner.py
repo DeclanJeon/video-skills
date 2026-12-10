@@ -143,6 +143,12 @@ def plan_references(gen: str, rows: list[dict], catalog: dict, caps: dict, *, vp
     catalog['elements']: pass-through delivery rows (text anchors, model_native, not_applicable), each with an
     optional `subjects` list: kept only when one of the subjects (CHR/LOC/PRP) is used by the take.
     catalog['panel_blocklist']: {panel_id: reason} for panels that must not be uploaded.
+    catalog['costume_mismatch_default']: subjects (CHR ids) drawn in a wardrobe that contradicts their locked
+        costume reference in every panel of the sheet; a panel showing one of them is dropped (a prompt-level
+        "ignore the costume" instruction does not hold: the pilot copied the panel's clothes).
+    catalog['panel_conformance']: {panel_id: {'costume_mismatch': [subjects]}} per-panel override of the default
+        (an empty list marks a panel that conforms).
+    catalog['panels_disabled']: reason; when present no panel is uploaded and every panel records that reason.
     panel_assets: {panel_id: {asset, path, sheet}} for panels that can be registered and uploaded.
     """
     if not rows:
@@ -220,10 +226,25 @@ def plan_references(gen: str, rows: list[dict], catalog: dict, caps: dict, *, vp
         if panel not in panel_assets:
             continue
         candidates.append((panel, info))
-    ranked = sorted(candidates, key=lambda pi: (-pi[1]['score'], pi[1]['t_start']))
-    chosen = {p for p, _ in ranked[:free]}
-    cutoff = ranked[free - 1][1]['score'] if free and len(ranked) >= free else None
+    cutoff = None
 
+    mismatch_default = {base(x) for x in catalog.get('costume_mismatch_default', []) or []}
+    conformance = catalog.get('panel_conformance', {}) or {}
+    visible_by_cut = {r['cut']: {base(c) for c in parts(r.get('characters_visible'))} for r in rows}
+
+    def costume_conflict(panel: str, cut: str) -> list[str]:
+        marked = conformance.get(panel, {}).get('costume_mismatch')
+        bad = {base(x) for x in marked} if marked is not None else mismatch_default
+        return sorted(bad & visible_by_cut.get(cut, set()))
+
+    disabled = catalog.get('panels_disabled')
+    if disabled:
+        chosen = set()
+    else:  # a panel that contradicts a locked costume is not a candidate at all
+        candidates = [(p, i) for p, i in candidates if not costume_conflict(p, i['cut'])]
+        ranked = sorted(candidates, key=lambda pi: (-pi[1]['score'], pi[1]['t_start']))
+        chosen = {p for p, _ in ranked[:free]}
+        cutoff = ranked[free - 1][1]['score'] if free and len(ranked) >= free else None
     panel_plan = []
     panel_elements = []
     for panel, info in sorted(scores.items(), key=lambda pi: pi[1]['t_start']):
@@ -237,8 +258,14 @@ def plan_references(gen: str, rows: list[dict], catalog: dict, caps: dict, *, vp
                 excludes=list(PANEL_EXCLUDES), panel=panel, cut=info['cut'],
                 t_start=info['t_start'], t_end=info['t_end']))
             entry.update(decision='reference', asset=meta['asset'], why=info['why'])
+        elif disabled:
+            entry.update(decision='dropped', reason=f'panels disabled for this plan: {disabled}')
         elif panel in blocked:
             entry.update(decision='dropped', reason=f'blocked: {blocked[panel]}')
+        elif costume_conflict(panel, info['cut']):
+            who = ', '.join(costume_conflict(panel, info['cut']))
+            entry.update(decision='dropped', costume_conflict=costume_conflict(panel, info['cut']),
+                         reason=f'costume mismatch: the panel draws {who} in a wardrobe that contradicts the locked costume reference')
         elif panel not in panel_assets:
             entry.update(decision='dropped', reason='panel file is not registered as an uploadable asset')
         else:

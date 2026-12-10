@@ -21,7 +21,7 @@ PRE_ROOT = SCRIPT_DIR.parent
 DEFAULT_MATRIX = PRE_ROOT / "cinematographer" / "references" / "shot-grammar-matrix.yaml"
 DEFAULT_CSV = PRE_ROOT / "cinematographer" / "references" / "shot-grammar-matrix.csv"
 
-VALID_SHOT_SIZES = {"EWS", "WS", "MS", "MCU", "CU", "ECU", "OTS"}
+VALID_SHOT_SIZES = {"ELS", "EWS", "LS", "WS", "FS", "MFS", "MS", "MCU", "CU", "ECU", "OTS"}
 REQUIRED_FIELDS = (
     "rule_id",
     "category",
@@ -32,10 +32,12 @@ REQUIRED_FIELDS = (
     "primary_shot_size",
     "allowed_shot_sizes",
     "forbidden_shot_sizes",
+    "body_crop",
     "camera_angle",
     "lens_focal_mm",
     "depth_of_field",
     "camera_motion",
+    "ai_prompt_prefix",
     "subject_expression_cues",
     "blocking_and_eyeline",
     "environment_background_role",
@@ -54,10 +56,12 @@ CSV_COLUMNS = [
     "primary_shot_size",
     "allowed_shot_sizes",
     "forbidden_shot_sizes",
+    "body_crop",
     "camera_angle",
     "lens_focal_mm",
     "depth_of_field",
     "camera_motion",
+    "ai_prompt_prefix",
     "subject_expression_cues",
     "blocking_and_eyeline",
     "environment_background_role",
@@ -105,6 +109,13 @@ def validate_matrix(
     rules = data.get("rules") or []
     if not rules:
         return {"ok": False, "rule_count": 0, "errors": ["rules must be non-empty"]}
+
+    shot_types = data.get("shot_types") or []
+    if len(shot_types) != 9:
+        errors.append(f"shot_types must have 9 entries, got {len(shot_types)}")
+    camera_angles = data.get("camera_angles") or {}
+    if not isinstance(camera_angles, dict) or len(camera_angles) < 7:
+        errors.append(f"camera_angles must have >= 7 entries, got {len(camera_angles)}")
 
     seen_ids: set[str] = set()
     seen_slugs: set[str] = set()
@@ -221,10 +232,12 @@ def match_query(
             "primary_shot_size": rule["primary_shot_size"],
             "allowed_shot_sizes": rule["allowed_shot_sizes"],
             "forbidden_shot_sizes": rule["forbidden_shot_sizes"],
+            "body_crop": rule["body_crop"],
             "camera_angle": rule["camera_angle"],
             "lens_focal_mm": rule["lens_focal_mm"],
             "depth_of_field": rule["depth_of_field"],
             "camera_motion": rule["camera_motion"],
+            "ai_prompt_prefix": rule["ai_prompt_prefix"],
             "subject_expression_cues": rule["subject_expression_cues"],
             "blocking_and_eyeline": rule["blocking_and_eyeline"],
             "environment_background_role": rule["environment_background_role"],

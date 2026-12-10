@@ -19,7 +19,13 @@ def test_validate_matrix_and_csv_sync() -> None:
         check_csv_path=shot_grammar.DEFAULT_CSV,
     )
     assert res["ok"] is True, res["errors"]
-    assert res["rule_count"] == 20
+    assert res["rule_count"] == 22
+    data = shot_grammar.load_matrix()
+    codes = [s["code"] for s in data["shot_types"]]
+    assert codes == ["ELS", "LS", "FS", "MFS", "MS", "MCU", "CU", "ECU", "OTS"]
+    for r in data["rules"]:
+        assert r["body_crop"]
+        assert r["ai_prompt_prefix"]
 
 
 def test_match_query_korean_beats() -> None:
@@ -34,6 +40,12 @@ def test_match_query_korean_beats() -> None:
 
     m4 = shot_grammar.match_query("소품 손 클로즈업 인서트")
     assert m4["matches"][0]["rule_id"] == "SG-17"
+
+    m5 = shot_grammar.match_query("일상 대화 허리 위")
+    assert m5["matches"][0]["rule_id"] == "SG-21"
+
+    m6 = shot_grammar.match_query("전신 동작 풀샷 무릎 위")
+    assert m6["matches"][0]["rule_id"] == "SG-22"
 
 
 def test_check_board_flags_sg01_on_ws_shout_and_passes_on_mcu(tmp_path: Path) -> None:

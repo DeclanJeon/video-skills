@@ -170,16 +170,12 @@ def plan_references(gen: str, rows: list[dict], catalog: dict, caps: dict, *, vp
 
     required: list[dict] = []     # images, in slot order
     notes: list[str] = []
-    for char in chars:
-        for a in by_subject.get(char, []):
-            if a.get('kind', 'image') == 'image' and a.get('role') == 'identity_ref':
-                required.append(a)
-                break
-    for char in chars:
-        for a in by_subject.get(char, []):
-            if a.get('kind', 'image') == 'image' and a.get('role') == 'costume_ref':
-                required.append(a)
-                break
+    for char in chars:               # per character: the face, then its costume (the order the pilots validated)
+        for role in ('identity_ref', 'costume_ref'):
+            for a in by_subject.get(char, []):
+                if a.get('kind', 'image') == 'image' and a.get('role') == role:
+                    required.append(a)
+                    break
     for loc in locations:
         for a in by_subject.get(loc, []):
             if a.get('kind', 'image') == 'image' and a.get('role') in ('location_ref', 'set_ref'):

@@ -234,3 +234,10 @@ def test_check_rejects_a_costume_conflicting_panel_marked_as_reference():
     out = plan()
     next(d for d in out['panel_plan'] if d['decision'] == 'reference')['costume_conflict'] = ['CHR-01']
     assert any('contradicts the locked costume' in f['message'] for f in checked(out))
+
+
+def test_a_characters_costume_follows_its_face_in_the_slot_order():
+    catalog = dict(CATALOG, assets=CATALOG['assets'] + [asset('REF-a-wardrobe', 'costume_ref', 'CHR-01')])
+    out = plan_references('GEN-01', ROWS, catalog, CAPS, panel_assets={})
+    images = [e['asset'] for e in out['elements'] if e['delivery'] == 'reference' and e['role'] != 'voice_sample']
+    assert images[:4] == ['REF-a-face@v1', 'REF-a-wardrobe@v1', 'REF-b-face@v1', 'REF-lobby@v1']

@@ -39,7 +39,7 @@ _PROPS = re.compile(r'^(?:Props|Hands|소품|손)\s*:\s*', re.I)
 _EMOTION = re.compile(r'^(?:Emotion|감정)\s*:\s*', re.I)
 _ACTION = re.compile(r'^(?:Action|동작)\s*:\s*', re.I)
 UNVOICED_PATHS = ('separate', 'silent')
-SILENT_OFFSCREEN = 'Silence; every mouth stays closed.'
+SILENT_OFFSCREEN = 'A wordless pause, mouths closed.'
 # Compression ladder, least important first. Each step keeps every earlier one. Dialogue lines,
 # reference slots, the outfit lock, sound policy and exclusions are never dropped.
 STEPS = ('drop_props', 'drop_idle_emotion', 'merge_beats', 'first_sentence', 'digest_beats', 'drop_intent',
@@ -106,15 +106,17 @@ def fit_text(text: str, limit: int, keep_whole=None) -> str:
     return ' '.join(s if w else _cut_clauses(s, int(len(s) * ratio)) for s, w in zip(sents, whole))
 
 
-def _cut_clauses(sentence: str, limit: int, allow_empty: bool = False) -> str:
-    """Keep leading clauses (split at , and ;) up to ``limit`` and close the sentence.
+def _cut_clauses(sentence: str, limit: int, allow_empty: bool = False, sep: str = r'[,;]') -> str:
+    """Keep leading clauses (split at ``sep``) up to ``limit`` and close the sentence.
 
+    Lists (cast, setting, sound) split at commas; action prose splits only at semicolons, because a
+    comma inside a clause ("as Dana, finished, lifts her chin") is not a safe cut point.
     The first clause is kept even when it alone is over ``limit``, unless ``allow_empty``.
     """
     if len(sentence) <= limit:
         return sentence
     end = sentence[-1] if sentence[-1] in '.!?' else '.'
-    clauses = [c.strip() for c in re.split(r'[,;]', sentence.rstrip('.!?')) if c.strip()]
+    clauses = [c.strip() for c in re.split(sep, sentence.rstrip('.!?')) if c.strip()]
     if allow_empty and (not clauses or len(clauses[0]) + 1 > limit):
         return ''
     kept = clauses[:1]
@@ -315,7 +317,8 @@ def prepare(blocks: dict[str, str], side: dict[str, Any], refplan: dict[str, Any
                 items.append(('action', _ACTION.sub('', line)))
         for key in ('characters', 'characters_visible'):
             present.update(_base(c) for c in (shot.get(key) or []))
-        entries.append({'t0': t0, 't1': t1, 'items': items,
+        weight = max([s.get('intensity') or 0 for s in shot.get('segments', [])] or [0])
+        entries.append({'t0': t0, 't1': t1, 'items': items, 'weight': weight,
                         'speech': [x for k, x in items if k == 'speech']})
 
     text_of_take = ' '.join(x for e in entries for _, x in e['items']) + ' ' + blocks.get('B8', '')
@@ -394,7 +397,7 @@ def render_timeline(entries: list[dict[str, Any]], level: int, max_beats: int = 
                     continue  # compressed shots keep only their first action sentence
                 text = _first_sentence(text)
                 if room is not None:
-                    text = _cut_clauses(text, max(0, room - speech_len - 1), allow_empty=voiced)
+                    text = _cut_clauses(text, max(0, room - speech_len - 1), allow_empty=voiced, sep=r';')
             if kind == 'action':
                 first_prose = False
             if text:
@@ -409,16 +412,78 @@ def render_timeline(entries: list[dict[str, Any]], level: int, max_beats: int = 
         size = -(-len(entries) // beats_cap)
         groups = [entries[k:k + size] for k in range(0, len(entries), size)]
         kind = 'Beat'
-    out = []
-    room = None
-    if fit_chars is not None and groups:
-        room = max(0, fit_chars // len(groups) - 18)  # 18 ~ header "Beat n (aa-bbs): " + newline
+    keeps: list[list[dict[str, Any]]] = []
+    roles: dict[int, int] = {}  # id(entry) -> prose priority (lower = kept first)
     for n, group in enumerate(groups, 1):
         keep = group
         if kind == 'Beat' and has(level, 'digest_beats'):
+            # digest: voiced shots stay; of the silent shots keep the strongest one (highest
+            # intensity, later on ties) and, in the final beat, the closing shot (the payoff).
+            # The beat's opening shot always stays: it carries the staging (who is where).
             idle = [e for e in group if not e['speech']]
-            keep = [e for e in group if e['speech'] or (idle and e is idle[0])]
-        per = None if room is None else max(0, room // max(1, len(keep)))
-        text = ' '.join(b for b in (body(e, per) for e in keep) if b)
+            chosen = [max(reversed(idle), key=lambda e: e.get('weight', 0))] if idle else []
+            if n == len(groups) and idle and idle[-1] not in chosen:
+                chosen.append(idle[-1])
+            keep = [e for e in group if e is group[0] or e['speech'] or any(e is c for c in chosen)]
+            for c in chosen:
+                roles.setdefault(id(c), 1 if c is not group[-1] or n != len(groups) else 2)
+        if n == 1 or group[0]['speech']:
+            roles[id(group[0])] = 0  # staging: the take's first shot and voiced beat openers
+        keeps.append(keep)
+
+    picked: dict[int, str] | None = None
+    if fit_chars is not None:
+        # Final fit: dialogue and beat headers are fixed; the remaining room goes to one action
+        # sentence per shot in priority order - beat openers (staging), strongest silent shot,
+        # closing shot, then the other voiced shots - whole sentence if it fits, else its first
+        # semicolon clause, else nothing.
+        def speech_of(e):
+            return [trim_delivery(x) if has(level, 'trim_delivery') else x for x in e['speech']]
+        fixed = sum(22 + sum(len(x) + 1 for e in keep for x in speech_of(e)) for keep in keeps)
+        room = fit_chars - fixed
+        picked = {}
+
+        def options(e):
+            first = next((x for k, x in e['items'] if k == 'action'), '')
+            sent = _first_sentence(first) if first else ''
+            clause = _cut_clauses(sent, 0, sep=r';') if sent else ''
+            return sent, clause
+
+        def take(e, text):
+            nonlocal room
+            old = picked.get(id(e))
+            extra = len(text) + (0 if old else 1) - (len(old) if old else 0)
+            if text and extra <= room:
+                picked[id(e)] = text
+                room -= extra
+                return True
+            return False
+
+        ranked = [sorted(keep, key=lambda e: roles.get(id(e), 3)) for keep in keeps]
+        # pass 1: every beat gets its best-ranked sentence in its shortest form
+        for beat in ranked:
+            for e in beat:
+                if take(e, options(e)[1]):
+                    break
+        # pass 2: in priority order, upgrade to whole sentences and add the rest
+        for e in sorted((e for beat in ranked for e in beat), key=lambda e: roles.get(id(e), 3)):
+            sent, clause = options(e)
+            take(e, sent) or (id(e) not in picked and take(e, clause))
+
+    def body_fit(e: dict[str, Any]) -> str:
+        out, done = [], False
+        for k, x in e['items']:
+            if k == 'speech':
+                out.append(trim_delivery(x) if has(level, 'trim_delivery') else x)
+            elif k == 'action' and not done:
+                done = True
+                if id(e) in picked:
+                    out.append(picked[id(e)])
+        return ' '.join(out).strip()
+
+    out = []
+    for n, (group, keep) in enumerate(zip(groups, keeps), 1):
+        render = body_fit if picked is not None else body
+        text = ' '.join(b for b in (render(e) for e in keep) if b)
         out.append(f'{kind} {n} ({group[0]["t0"]:g}-{group[-1]["t1"]:g}s): {text}'.rstrip(': '))
     return out

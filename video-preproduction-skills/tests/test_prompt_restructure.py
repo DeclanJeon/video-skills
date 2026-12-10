@@ -196,10 +196,10 @@ def test_final_fit_shrinks_long_descriptions_but_keeps_prohibitions_and_timeline
     long_setting = ('A luxury hotel lobby with a red wine stain on the marble, ' + ', '.join(
         f'a carved pillar number {i}' for i in range(60)) + '. No guest face is shown up close.')
     prompt = prompt.replace('A luxury hotel lobby with a red wine stain on the marble.', long_setting)
-    res = compile_for_model(prompt, side, model_profile=dict(PROFILE, prompt_budget_chars=1600), refplan=REFPLAN)
+    res = compile_for_model(prompt, side, model_profile=dict(PROFILE, prompt_budget_chars=1600, max_prompt_chars=1700), refplan=REFPLAN)
     out = res['compiled_prompt']
     assert 'fit_sections' in res['restructure']['steps']
-    assert len(out) <= 1600, len(out)
+    assert len(out) <= 1700, len(out)  # timeline may use room up to the hard limit
     assert 'No guest face is shown up close.' in out
     assert 'carved pillar number 59' not in out
     assert 'Beat 1 (' in out and '"On your knees. Now."' in out
@@ -350,3 +350,35 @@ def test_every_registered_profile_states_how_its_limit_was_found():
         assert prof.get('max_prompt_chars_status') in ('official', 'estimate', 'policy'), prov['id']
         assert prof.get('max_prompt_chars_source'), prov['id']
         assert resolve_prompt_limit(prof, None, TODAY)['chars'] > 0
+
+
+def test_digest_keeps_strongest_silent_shot_and_the_closing_shot():
+    from cp2.prompt_restructure import render_timeline, STEPS
+    def e(t, text, w, speech=None):
+        items = [('action', text)] + ([('speech', speech)] if speech else [])
+        return {'t0': t, 't1': t + 1, 'items': items, 'weight': w, 'speech': [speech] if speech else []}
+    entries = [e(0, 'Calm.', 1), e(1, 'Peak chaos.', 5), e(2, 'Lull.', 2),
+               e(3, 'Mid.', 1), e(4, 'Rise.', 4), e(5, 'Final payoff.', 2)]
+    level = STEPS.index('digest_beats') + 1
+    out = '\n'.join(render_timeline(entries, level, max_beats=2))
+    assert 'Calm.' in out and 'Peak chaos.' in out and 'Lull.' not in out  # opener + strongest
+    assert 'Rise.' in out and 'Final payoff.' in out
+
+
+def test_action_prose_is_never_cut_inside_a_comma_clause():
+    from cp2.prompt_restructure import _cut_clauses
+    s = 'The camera pushes in as Dana, finished, lifts her chin and looks screen right; the noise has died down.'
+    assert _cut_clauses(s, 40, sep=r';') == 'The camera pushes in as Dana, finished, lifts her chin and looks screen right.'
+
+
+def test_final_fit_keeps_beat_opening_staging_even_on_voiced_shots():
+    from cp2.prompt_restructure import render_timeline, STEPS
+    def e(t, text, w, speech=None):
+        items = [('action', text)] + ([('speech', speech)] if speech else [])
+        return {'t0': t, 't1': t + 1, 'items': items, 'weight': w, 'speech': [speech] if speech else []}
+    entries = [e(0, 'Dana still kneels at the stain; Harold strides in.', 2, 'Harold: "Who did it?"'),
+               e(1, 'Long idle description of the chandelier and the guests and the marble.', 1),
+               e(2, 'Filler.', 1), e(3, 'Alex stands still in the crowd.', 3), e(4, 'Close.', 2), e(5, 'End.', 1)]
+    out = '\n'.join(render_timeline(entries, len(STEPS), max_beats=4, fit_chars=230))
+    assert 'Dana still kneels at the stain' in out and '"Who did it?"' in out
+    assert len(out) <= 230

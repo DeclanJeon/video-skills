@@ -605,7 +605,10 @@ def compile_for_model(
             caps = {k: int(len(smap[k]) * min(1.0, pool / total)) for k in shrink}
             compiled_prompt, b5_raw, smap = assemble(level, caps=caps)
             others = len(compiled_prompt) - len(smap['b5_action'])
-            compiled_prompt, b5_raw, smap = assemble(level, fit_chars=max(floor, budget - others), caps=caps)
+            # descriptive sections are held to the working budget; the timeline (staging, story
+            # beats, dialogue) may use the room up to the model's hard limit
+            compiled_prompt, b5_raw, smap = assemble(level, fit_chars=max(floor, prompt_limit['chars'] - others),
+                                                     caps=caps)
     restructure = {
         'level': level, 'steps': list(rs.STEPS[:level]), 'budget_chars': budget,
         'cast_dropped': prep['cast_dropped'], 'unvoiced_lines': prep['unvoiced_lines'],
@@ -657,7 +660,9 @@ def compile_for_model(
     elif dialect == 'wan':
         provider_params['cfg_scale'] = float(side.get('cfg_scale', 5.0))
         provider_params['num_inference_steps'] = int(side.get('num_inference_steps', 30))
-        provider_params['prompt_extend'] = bool(side.get('prompt_extend', True))
+        # off by default: the provider's prompt rewriter can paraphrase quoted lines and drop the
+        # Audio N voice bindings the restructuring step wrote
+        provider_params['prompt_extend'] = bool(side.get('prompt_extend', False))
         provider_params['flow_shift'] = float(side.get('flow_shift', 5.0))
 
     if model_profile.get('strip_container_params_from_prose'):

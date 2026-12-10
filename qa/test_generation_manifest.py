@@ -52,7 +52,7 @@ def unverified_batch(root, manifest):
     return {"batch": [], "packets": {"GEN-01": [{"code": "L5", "message": "baseline not pinned", "severity": "unverified"}]}}
 
 
-def refplan_for(gen, cuts_voice):
+def refplan_for(gen, cuts_voice, shots=()):
     elements = [
         dict(element="face", design="CHR-01@v1#anchor", delivery="reference", asset="REF-CHR-01-front@v1",
              role="identity_ref", imports=["identity", "face"], excludes=["costume", "background"]),
@@ -63,8 +63,10 @@ def refplan_for(gen, cuts_voice):
             dict(element="voice", design="VOC-01@v1", delivery="reference", asset="REF-CHR-01-voice@v1",
                  role="voice_sample", imports=["audio_voice"], excludes=["face"]),
         ]
+    panel_plan = [dict(cut=x["cut"], panel=f'{x["cut"]}-P1', decision="not_applicable",
+                       reason="fixture: identity reference carries the take") for x in shots]
     return dict(gen=gen, vpr=f"VPR-0{gen[-1]}@v1", model="m", mode="r2v",
-                slot_budget=dict(images=2, videos=1, audio=1), elements=elements)
+                slot_budget=dict(images=2, videos=1, audio=1), elements=elements, panel_plan=panel_plan)
 
 
 def sidecar(gen, shots, *, voice, extra_refs=()):
@@ -105,7 +107,7 @@ def lay_out(root: Path, gens: list[tuple[str, list[dict], bool, tuple]]) -> Path
             side["voice_references"]["CHR-01"]["sha256"] = voice_sha
         write(root / f"06_prompt/VPR-{n}.md", PROMPT)
         write(root / f"06_prompt/VPR-{n}.map.json", side)
-        write(root / f"06_prompt/VPR-{n}.refplan.json", refplan_for(gen, voice))
+        write(root / f"06_prompt/VPR-{n}.refplan.json", refplan_for(gen, voice, shots))
         packets.append(dict(map=f"06_prompt/VPR-{n}.map.json", prompt=f"06_prompt/VPR-{n}.md"))
     manifest = root / "batch.json"
     write(manifest, dict(index="04_board/index.csv", runtime_s=4.0, packets=packets))

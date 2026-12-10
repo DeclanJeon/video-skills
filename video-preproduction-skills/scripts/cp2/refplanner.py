@@ -1,0 +1,304 @@
+"""Reference planner (DES-49): decide what a generation (take) receives from the preproduction material.
+
+Inputs are the board rows of one GEN, a catalog of the project's uploadable assets, and the verified
+reference caps of the chosen model/mode. The output is a reference plan (DES-37) that
+
+  * gives every visible character, location and native speaker its reference first (locked materials
+    are never downgraded; if they do not fit the cap the GEN must be split),
+  * spends the remaining image slots on the storyboard panels that carry the most framing information,
+    keeping a reserve and the share of the prompt that slot lines may take,
+  * records a decision for every panel of the take (`panel_plan`), so a dropped panel is a stated choice,
+  * lists the exact upload order (`uploads`), so submission can never reorder slots.
+
+Pure functions only; the CLI (scripts/refplan_build.py) does the file work.
+"""
+from __future__ import annotations
+
+import hashlib
+import re
+from pathlib import Path
+from typing import Any
+
+PLANNER_VERSION = 1
+PANEL_IMPORTS = ['composition', 'pose', 'camera_motion']
+PANEL_EXCLUDES = ['identity', 'face', 'costume', 'color', 'text']
+SLOT_LINE_CHARS = 105          # one rendered "Image N (...): take only ..." line
+DEFAULT_RESERVE = 1            # image slots left free for a retry or a late fix
+SHOT_RANK = {'ECU': 5, 'CU': 4, 'MCU': 3, 'MS': 2, 'MWS': 2, 'WS': 1, 'EWS': 0, 'OTS': 3, 'INSERT': 4}
+
+
+class PlanError(ValueError):
+    """The GEN cannot be planned inside the model caps (split the take or change the model/mode)."""
+
+
+def base(ref: Any) -> str:
+    return str(ref or '').strip().split('@', 1)[0].split('#', 1)[0].split('(', 1)[0].strip()
+
+
+def parts(value: Any) -> list[str]:
+    out = []
+    for item in str(value or '').split(';'):
+        item = item.strip()
+        if item and not re.match(r'^(none|n/a)\b', item, re.I) and item != 'TBD':
+            out.append(item)
+    return out
+
+
+def window(row: dict) -> tuple[float, float]:
+    return float(row['t_start']), float(row['t_end'])
+
+
+def panel_ids(row: dict) -> list[str]:
+    cut = row['cut']
+    ids = []
+    for index, part in enumerate(parts(row.get('panels'))):
+        ids.append(f'{cut}-{part}' if part.startswith('P') and index else part)
+    return ids
+
+
+def _fmt(seconds: float) -> str:
+    return f'{seconds:.1f}'.rstrip('0').rstrip('.') if seconds % 1 else str(int(seconds))
+
+
+def panel_scores(rows: list[dict]) -> dict[str, dict[str, Any]]:
+    """How much framing information each panel carries for the take (higher = keep first)."""
+    total = sum(window(r)[1] - window(r)[0] for r in rows) or 1.0
+    seen: set[str] = set()
+    scores: dict[str, dict[str, Any]] = {}
+    previous_size = None
+    last = len(rows) - 1
+    for index, row in enumerate(rows):
+        start, end = window(row)
+        size = str(row.get('shot_size') or '').upper().split('/')[0].strip()
+        chars = {base(c) for c in parts(row.get('characters_visible'))}
+        reasons, score = [], 0.0
+        share = (end - start) / total
+        score += 4.0 * share
+        if share >= 0.12:
+            reasons.append('long cut')
+        if index == 0:
+            score += 3.0
+            reasons.append('opening frame')
+        if index == last:
+            score += 2.0
+            reasons.append('closing frame')
+        if previous_size is not None and size != previous_size and size in SHOT_RANK and previous_size in SHOT_RANK:
+            jump = abs(SHOT_RANK[size] - SHOT_RANK[previous_size])
+            score += 0.6 * jump
+            if jump >= 2:
+                reasons.append('shot size change')
+        new = chars - seen
+        if new and index:
+            score += 1.2
+            reasons.append('new character in frame')
+        motion = str(row.get('camera_motion') or '').lower()
+        if motion and not re.search(r'\bstatic\b', motion):
+            score += 0.8
+            reasons.append('camera move')
+        if len(chars) >= 2:
+            score += 0.6
+            reasons.append('blocking of several people')
+        if str(row.get('has_speech')).lower() == 'true':
+            score += 0.5
+        seen |= chars
+        previous_size = size or previous_size
+        for panel in panel_ids(row):
+            scores[panel] = dict(cut=row['cut'], score=round(score, 3), t_start=start, t_end=end,
+                                 why=', '.join(reasons) or 'continuity')
+    return scores
+
+
+def _screen_time(rows: list[dict]) -> dict[str, float]:
+    time: dict[str, float] = {}
+    for row in rows:
+        start, end = window(row)
+        for char in parts(row.get('characters_visible')):
+            time[base(char)] = time.get(base(char), 0.0) + (end - start)
+    return time
+
+
+def _first_speech(rows: list[dict]) -> dict[str, float]:
+    first: dict[str, float] = {}
+    for row in rows:
+        if str(row.get('has_speech')).lower() != 'true' or str(row.get('cut_audio_path') or 'native') != 'native':
+            continue
+        key = base(row.get('voice_ref'))
+        if key and key not in first:
+            first[key] = window(row)[0]
+    return first
+
+
+def _element(asset: dict) -> dict:
+    keys = ('element', 'design', 'asset', 'role', 'imports', 'excludes')
+    return {k: asset[k] for k in keys if k in asset} | {'delivery': 'reference'}
+
+
+def plan_references(gen: str, rows: list[dict], catalog: dict, caps: dict, *, vpr: str | None = None,
+                    model: str | None = None, mode: str = 'r2v', reserve: int = DEFAULT_RESERVE,
+                    max_panels: int | None = None, slot_chars_budget: int | None = None,
+                    panel_assets: dict[str, dict] | None = None) -> dict:
+    """Plan one GEN. `caps` = {'images': n, 'videos': n, 'audio': n} for the chosen mode.
+
+    catalog['assets'] rows: asset, element, kind (image|audio), role, subject, imports, excludes, design, path.
+    catalog['elements']: pass-through delivery rows (text anchors, model_native, not_applicable), each with an
+    optional `subjects` list: kept only when one of the subjects (CHR/LOC/PRP) is used by the take.
+    catalog['panel_blocklist']: {panel_id: reason} for panels that must not be uploaded.
+    panel_assets: {panel_id: {asset, path, sheet}} for panels that can be registered and uploaded.
+    """
+    if not rows:
+        raise PlanError(f'{gen}: no board rows')
+    rows = sorted(rows, key=lambda r: window(r))
+    image_cap, audio_cap = int(caps.get('images', 0)), int(caps.get('audio', 0))
+    assets = [a for a in catalog.get('assets', []) if isinstance(a, dict)]
+    by_subject: dict[str, list[dict]] = {}
+    for a in assets:
+        by_subject.setdefault(base(a.get('subject')), []).append(a)
+
+    screen = _screen_time(rows)
+    chars = sorted(screen, key=lambda c: (-screen[c], c))
+    locations = []
+    for row in rows:
+        for loc in parts(row.get('location')):
+            if base(loc) not in locations:
+                locations.append(base(loc))
+
+    required: list[dict] = []     # images, in slot order
+    notes: list[str] = []
+    for char in chars:
+        for a in by_subject.get(char, []):
+            if a.get('kind', 'image') == 'image' and a.get('role') == 'identity_ref':
+                required.append(a)
+                break
+    for char in chars:
+        for a in by_subject.get(char, []):
+            if a.get('kind', 'image') == 'image' and a.get('role') == 'costume_ref':
+                required.append(a)
+                break
+    for loc in locations:
+        for a in by_subject.get(loc, []):
+            if a.get('kind', 'image') == 'image' and a.get('role') in ('location_ref', 'set_ref'):
+                required.append(a)
+                break
+    for a in assets:  # pinned materials the author marked as always needed (e.g. a hero prop)
+        if a.get('always') and a.get('kind', 'image') == 'image' and a not in required:
+            required.append(a)
+    for char in chars:
+        if char not in by_subject and not any(base(s) == char for e in catalog.get('elements', [])
+                                              for s in e.get('subjects', [])):
+            notes.append(f'{char} is on screen for {screen[char]:.1f}s but the catalog has no asset or text anchor for it')
+
+    voices = _first_speech(rows)
+    audio_assets = []
+    for key in sorted(voices, key=lambda k: voices[k]):
+        match = next((a for a in assets if a.get('kind') == 'audio' and base(a.get('asset')) == key), None)
+        if match is None:
+            notes.append(f'{key}: native speech without a voice sample in the catalog')
+        else:
+            audio_assets.append(match)
+
+    if len(required) > image_cap:
+        raise PlanError(f'{gen}: {len(required)} required image references exceed the cap of {image_cap}; '
+                        'split the take or choose a mode/model with more slots (locked materials are not downgraded)')
+    if len(audio_assets) > audio_cap:
+        raise PlanError(f'{gen}: {len(audio_assets)} native speakers exceed the audio cap of {audio_cap}; '
+                        'split the take so that each GEN has at most that many voices')
+
+    free = image_cap - len(required) - max(0, reserve)
+    if slot_chars_budget is not None:
+        free = min(free, max(0, slot_chars_budget // SLOT_LINE_CHARS - len(required) - len(audio_assets)))
+    if max_panels is not None:
+        free = min(free, max_panels)
+    free = max(0, free)
+
+    scores = panel_scores(rows)
+    panel_assets = panel_assets or {}
+    blocked = catalog.get('panel_blocklist', {}) or {}
+    candidates = []
+    for panel, info in scores.items():
+        if panel in blocked:
+            continue
+        if panel not in panel_assets:
+            continue
+        candidates.append((panel, info))
+    ranked = sorted(candidates, key=lambda pi: (-pi[1]['score'], pi[1]['t_start']))
+    chosen = {p for p, _ in ranked[:free]}
+    cutoff = ranked[free - 1][1]['score'] if free and len(ranked) >= free else None
+
+    panel_plan = []
+    panel_elements = []
+    for panel, info in sorted(scores.items(), key=lambda pi: pi[1]['t_start']):
+        entry = dict(cut=info['cut'], panel=panel, score=info['score'])
+        if panel in chosen:
+            meta = panel_assets[panel]
+            label = f'storyboard frame {_fmt(info["t_start"])}-{_fmt(info["t_end"])}s'
+            panel_elements.append(dict(
+                element=label, design=meta.get('design') or meta.get('sheet'), delivery='reference',
+                asset=meta['asset'], role='storyboard_ref', imports=list(PANEL_IMPORTS),
+                excludes=list(PANEL_EXCLUDES), panel=panel, cut=info['cut'],
+                t_start=info['t_start'], t_end=info['t_end']))
+            entry.update(decision='reference', asset=meta['asset'], why=info['why'])
+        elif panel in blocked:
+            entry.update(decision='dropped', reason=f'blocked: {blocked[panel]}')
+        elif panel not in panel_assets:
+            entry.update(decision='dropped', reason='panel file is not registered as an uploadable asset')
+        else:
+            entry.update(decision='dropped', reason=(
+                f'slot budget: {free} panel slot(s) after {len(required)} required images and a reserve of '
+                f'{max(0, reserve)}; score {info["score"]} is below the cutoff {cutoff}' if free else
+                f'no free image slot after {len(required)} required images and a reserve of {max(0, reserve)}'))
+        panel_plan.append(entry)
+
+    elements: list[dict] = []
+    slot = 0
+    for a in required + [dict(e, role=e['role']) for e in panel_elements]:
+        slot += 1
+        el = _element(a)
+        el['slot_index'] = slot
+        for key in ('panel', 'cut', 't_start', 't_end'):
+            if key in a:
+                el[key] = a[key]
+        elements.append(el)
+    audio_slot = 0
+    for a in audio_assets:
+        audio_slot += 1
+        elements.append(_element(a) | {'slot_index': audio_slot})
+
+    used = {base(a.get('subject')) for a in required + audio_assets}
+    used |= set(chars) | set(locations)
+    for row in rows:
+        used |= {base(p) for p in parts(row.get('props'))}
+    for static in catalog.get('elements', []):
+        subjects = [base(s) for s in static.get('subjects', [])]
+        if subjects and not (set(subjects) & used):
+            continue
+        elements.append({k: v for k, v in static.items() if k != 'subjects'})
+
+    uploads = [dict(slot_index=el['slot_index'], kind='audio' if el['role'] == 'voice_sample' else 'image',
+                    asset=el['asset'], role=el['role'],
+                    path=next((a.get('path') for a in assets if a.get('asset') == el['asset']),
+                              (panel_assets.get(el.get('panel', ''), {}) or {}).get('path')))
+               for el in elements if el.get('delivery') == 'reference']
+    return dict(
+        gen=gen, vpr=vpr, model=model, mode=mode,
+        slot_budget=dict(images=len(required) + len(panel_elements), videos=0, audio=len(audio_assets)),
+        elements=elements, panel_plan=panel_plan, uploads=uploads,
+        planner=dict(version=PLANNER_VERSION, caps=dict(images=image_cap, audio=audio_cap), reserve=reserve,
+                     required_images=len(required), panel_slots=len(panel_elements), notes=notes))
+
+
+def file_sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def upload_order(plan: dict, project: Path | None = None) -> list[dict]:
+    """The upload sequence for the submitter: images then audio, each in slot order, with file hashes."""
+    rows = []
+    for kind in ('image', 'audio'):
+        for item in sorted((u for u in plan.get('uploads', []) if u.get('kind') == kind), key=lambda u: u['slot_index']):
+            row = dict(item)
+            if project is not None and item.get('path'):
+                file = (project / item['path']).resolve()
+                row['file'] = str(file)
+                row['sha256'] = file_sha256(file) if file.is_file() else None
+            rows.append(row)
+    return rows

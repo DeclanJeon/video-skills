@@ -12,6 +12,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(REPO / 'video-preproduction-skills/scripts'), str(REPO / 'scripts')]
 
+from cp2 import prompt_restructure as rs  # noqa: E402
 from cp2.prompt_compile import compile_for_model  # noqa: E402
 from cp2.references import render_reference_statements  # noqa: E402
 
@@ -390,3 +391,15 @@ def test_generic_policy_limit_warns_instead_of_blocking():
     res = _compile(profile, extra_shots=4)
     assert res['compatibility']['ok'] is True
     assert any('generic policy limit' in w for w in res['compatibility']['warnings'])
+
+
+def test_storyboard_panel_slots_read_as_framing_guides_only():
+    plan = {'elements': [
+        {'element': 'storyboard frame 12.2-14.4s', 'delivery': 'reference', 'role': 'storyboard_ref',
+         'asset': 'REF-panel-S01-C06-P1@v1', 'slot_index': 1, 'imports': ['composition', 'pose', 'camera_motion'],
+         'excludes': ['identity', 'face', 'costume', 'color', 'text']}]}
+    full = rs.plain_slot_lines({}, plan, 'wan', compact=False)
+    assert full == ['Image 1 (storyboard frame 12.2-14.4s): take only its composition, pose, camera motion; '
+                    'ignore its identity, face, outfit, colour grade, text.']
+    assert rs.plain_slot_lines({}, plan, 'wan', compact=True) == [
+        'Image 1 (storyboard frame 12.2-14.4s): composition, pose, camera motion only.']

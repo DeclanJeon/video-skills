@@ -18,6 +18,7 @@ from cp2.ledger import Ledger, artifact_key
 from cp2.model_facts import effective_status
 from cp2.prompt_parse import split_blocks
 from cp2.references import ATTRIBUTES, ROLES, declared_refs
+from cp2.refplanner import panel_ids
 from index_lint import is_none
 from prompt_lint import pinned_bytes
 
@@ -29,7 +30,7 @@ MATERIAL_COLUMNS = ('characters_visible', 'wardrobe', 'location', 'props', 'ligh
                     'voice', 'voice_ref', 'ambience', 'sfx')
 ROLE_MODALITY = {
     'identity_ref': 'images', 'location_ref': 'images', 'prop_state': 'images', 'style_ref': 'images',
-    'costume_ref': 'images', 'set_ref': 'images', 'env_ref': 'images',
+    'costume_ref': 'images', 'set_ref': 'images', 'env_ref': 'images', 'storyboard_ref': 'images',
     'motion_ref': 'videos', 'camera_motion': 'videos', 'start_continuity': 'videos', 'speech_video': 'videos',
     'voice_sample': 'audio', 'audio_ambience_ref': 'audio',
 }
@@ -152,7 +153,7 @@ def check_refplan(plan: dict, side: dict, rows: list[dict], *, project: Path | N
         if mus not in designs:
             add('RP1', f'{mus}: music listed on the board must appear as not_applicable (post_only)')
     for key, el in designs.items():
-        if key not in needed and key not in music and el['delivery'] != 'not_applicable':
+        if key not in needed and key not in music and el['delivery'] != 'not_applicable' and el.get('role') != 'storyboard_ref':
             add('RP1', f'{key}: not used by these cuts', 'warning')
 
     # RP2 canonical sentence for text_anchor
@@ -268,7 +269,88 @@ def check_refplan(plan: dict, side: dict, rows: list[dict], *, project: Path | N
     voices_plan = {base(e['asset']) for e in elements if e['delivery'] == 'reference' and e['role'] in VOICE_ROLES}
     if voices_side != voices_plan:
         add('RP6', f'voice references differ: sidecar {sorted(voices_side)} vs plan {sorted(voices_plan)}')
+    _panel_decisions(plan, elements, rows, cuts, add)
+    _upload_order(plan, elements, project, add)
     return findings
+
+
+PANEL_FORBIDDEN_IMPORTS = ('identity', 'face', 'costume')
+
+
+def _panel_decisions(plan: dict, elements: list[dict], rows: list[dict], cuts: set[str], add) -> None:
+    """RP8: every storyboard panel of the take is either uploaded as a framing guide or dropped with a reason."""
+    expected: set[str] = set()
+    for row in rows:
+        if row.get('cut') in cuts and (row.get('panels') or '').strip() and not is_none((row.get('panels') or '').strip()):
+            expected |= set(panel_ids(row))
+    panel_refs = {base(e['asset']): e for e in elements if e['delivery'] == 'reference' and e['role'] == 'storyboard_ref'}
+    for key, el in panel_refs.items():
+        bad = [v for v in PANEL_FORBIDDEN_IMPORTS if v in (el.get('imports') or [])]
+        if bad:
+            add('RP8', f'{el["element"]}: a storyboard panel is a framing guide and must not import {bad}')
+        if 'composition' not in (el.get('imports') or []):
+            add('RP8', f'{el["element"]}: a storyboard panel must import composition')
+    if not expected and not panel_refs:
+        return
+    decisions = plan.get('panel_plan')
+    if not isinstance(decisions, list):
+        add('RP8', f'the board has {len(expected)} storyboard panel(s) for these cuts but the plan has no panel_plan; '
+                   'run refplan_build or record a decision (reference | dropped | not_applicable) for each panel')
+        return
+    seen: dict[str, dict] = {}
+    for item in decisions:
+        if not isinstance(item, dict) or not isinstance(item.get('panel'), str):
+            add('RP8', 'panel_plan entries need a panel id')
+            continue
+        panel = item['panel']
+        if panel in seen:
+            add('RP8', f'{panel}: decided twice')
+        seen[panel] = item
+        decision = item.get('decision')
+        if decision not in ('reference', 'dropped', 'not_applicable'):
+            add('RP8', f'{panel}: decision must be reference, dropped or not_applicable')
+        elif decision != 'reference' and not (isinstance(item.get('reason'), str) and item['reason'].strip()):
+            add('RP8', f'{panel}: a {decision} panel needs a stated reason')
+        elif decision == 'reference' and base(item.get('asset') or '') not in panel_refs:
+            add('RP8', f'{panel}: decided as reference but no storyboard_ref element delivers {item.get("asset")}')
+    for panel in sorted(expected - set(seen)):
+        add('RP8', f'{panel}: storyboard panel has no decision in panel_plan')
+    for panel in sorted(set(seen) - expected):
+        add('RP8', f'{panel}: panel_plan names a panel that is not on the board for these cuts')
+    delivered = {base(i.get('asset') or '') for i in seen.values() if i.get('decision') == 'reference'}
+    for key, el in panel_refs.items():
+        if key not in delivered:
+            add('RP8', f'{el["element"]}: storyboard_ref is delivered but panel_plan does not decide it as reference')
+
+
+def _upload_order(plan: dict, elements: list[dict], project: Path | None, add) -> None:
+    """RP9: the frozen upload order equals the slot order, so a submitter cannot reorder references."""
+    refs = [e for e in elements if e['delivery'] == 'reference']
+    uploads = plan.get('uploads')
+    if not isinstance(uploads, list):
+        return  # hand-written plans (DES-37) stay valid; refplan_build always writes the list
+    def kind(role: str) -> str:
+        return 'audio' if role in VOICE_ROLES and role == 'voice_sample' else 'image'
+    want = {(kind(e['role']), e.get('slot_index')): base(e['asset']) for e in refs if e.get('slot_index')}
+    have = {}
+    for item in uploads:
+        if not isinstance(item, dict):
+            add('RP9', 'uploads entries must be objects')
+            continue
+        key = (item.get('kind'), item.get('slot_index'))
+        if key in have:
+            add('RP9', f'upload slot {key} is listed twice')
+        have[key] = base(item.get('asset') or '')
+    if want != have:
+        add('RP9', f'uploads differ from the planned slots: plan {sorted(want.items(), key=str)} vs uploads {sorted(have.items(), key=str)}')
+    for knd in ('image', 'audio'):
+        numbers = sorted(n for (k, n) in want if k == knd)
+        if numbers != list(range(1, len(numbers) + 1)):
+            add('RP9', f'{knd} slots must be numbered 1..{len(numbers)} without gaps, got {numbers}')
+    if project is not None:
+        for item in uploads:
+            if isinstance(item, dict) and item.get('path') and not (project / item['path']).is_file():
+                add('RP9', f'{item.get("asset")}: upload file {item["path"]} does not exist')
 
 
 def main(argv: list[str] | None = None) -> int:

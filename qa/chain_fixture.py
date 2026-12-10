@@ -232,6 +232,9 @@ class Rehearsal:
             dict(element='room tone', design='AMB-01@v1', delivery='model_native', reason='native audio; described in B6'),
             dict(element='cloth and steel', design='SFX-01@v1', delivery='model_native', reason='native audio; described in B6'),
         ])
+        plan['panel_plan'] = [dict(cut=f'S01-C0{i}', panel=f'S01-C0{i}-P1', decision='not_applicable',
+                                   reason='rehearsal: identity references carry the take; no panel is uploaded')
+                              for i in range(1, 5)]
         plan.update(over)
         self.w('06_prompt/VPR-01.refplan.json', json.dumps(plan))
         return plan

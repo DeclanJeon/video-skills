@@ -34,6 +34,8 @@
 | RP0 | 구조·어휘·`slot_budget` 정수 | ● |
 | RP1 | GEN 컷의 인덱스 재료(`characters_visible`·`wardrobe`·`location`·`props`·`lighting`·`voice`·`voice_ref`·`ambience`·`sfx`)가 모두 한 행에 매핑. `MUS`는 `not_applicable`로만 | ● |
 | RP2 | `text_anchor` 문장이 정본 섹션(`#anchor`/`#prompt` 등)과 문자 단위 동일(공백 정규화) | ● (프로젝트·프롬프트 없으면 미검증) |
+| RP8 | 보드 패널마다 `panel_plan` 결정(DES-49) | ● |
+| RP9 | `uploads` 제출 순서 동결·슬롯 일치(DES-49) | ● |
 | RP3 | 모달리티별 `reference` 수(+사이드카 `attach: prev_*` 슬롯) ≤ `slot_budget` ≤ 검증된 `mode_reference_caps` | ● (캡 미검증이면 미검증) |
 | RP4 | `CHR`·`LOC`·`SET`과 `hero: true` PRP는 `reference`여야 함. 예외는 현재 `RUL`(`rul_exception`) | ● |
 | RP5 | `reference` 자산이 원장에 현재 등록·해시 일치 | ● |

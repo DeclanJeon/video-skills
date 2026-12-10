@@ -22,7 +22,7 @@ PROVIDER_DIALECTS = (
 )
 _IMAGE_ROLES = frozenset({
     'identity_ref', 'location_ref', 'prop_state', 'style_ref',
-    'costume_ref', 'set_ref', 'env_ref', 'start_continuity',
+    'costume_ref', 'set_ref', 'env_ref', 'start_continuity', 'storyboard_ref',
 })
 _VIDEO_ROLES = frozenset({'prev_tail_video', 'prev_ref', 'speech_video', 'video_ref'})
 _AUDIO_ROLES = frozenset({'voice_sample', 'audio_ref', 'bgm_ref'})

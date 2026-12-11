@@ -37,3 +37,4 @@
 - 백업: `/tmp/mc_common.py.bak`, `/tmp/migrated_video_edit.py.bak`. 원복은
   `uv tool install --force --reinstall gflow-cli` 또는 다음 업그레이드 시 자동.
 - upstream에 패치가 머지되면 로컬 패치는 필요 없어진다.
+- PR 유효성 증거(실과금 2/2 성공)를 upstream 이슈에 보고함: https://github.com/ffroliva/gflow-cli/issues/1946#issuecomment-7623055875

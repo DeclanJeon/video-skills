@@ -35,8 +35,16 @@ jobs:
       - name: Install three.js plate renderer deps
         run: npm ci
         working-directory: video-preproduction-skills/scripts/previs_v2v/threejs
+      # render-evidence needs the private effectcraft-cli renderer, which cannot exist on CI;
+      # every other quick gate runs in full. Skips inside the suites are printed by the runner.
       - name: Quick gates
-        run: python3 qa/run_gates.py --quick
+        run: python3 qa/run_gates.py --quick --without render-evidence
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: quick-gate-logs
+          path: qa/.gate-logs/
+          retention-days: 14
 
   full:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -61,4 +69,10 @@ jobs:
         run: npm ci
         working-directory: video-preproduction-skills/scripts/previs_v2v/threejs
       - name: Full gates
-        run: python3 qa/run_gates.py --full
+        run: python3 qa/run_gates.py --full --without render-evidence
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: full-gate-logs
+          path: qa/.gate-logs/
+          retention-days: 14

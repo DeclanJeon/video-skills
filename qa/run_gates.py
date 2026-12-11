@@ -70,7 +70,7 @@ def run_gate(gate: Gate, root: Path, log_dir: Path, jobs: int | None = None) -> 
     return GateResult(gate.name, ok, time.monotonic() - started, log, (lines[-1] if lines else "")[:120])
 
 
-def select(gates: tuple[Gate, ...], tier: str, only: list[str] | None) -> list[Gate]:
+def select(gates: tuple[Gate, ...], tier: str, only: list[str] | None, without: list[str] | None = None) -> list[Gate]:
     chosen = [g for g in gates if tier == "full" or g.tier == "quick"]
     if only:
         known = {g.name for g in gates}
@@ -78,6 +78,12 @@ def select(gates: tuple[Gate, ...], tier: str, only: list[str] | None) -> list[G
         if unknown:
             raise SystemExit(f"unknown gate(s): {', '.join(unknown)} (known: {', '.join(sorted(known))})")
         chosen = [g for g in gates if g.name in only]
+    if without:
+        known = {g.name for g in gates}
+        unknown = sorted(set(without) - known)
+        if unknown:
+            raise SystemExit(f"unknown gate(s): {', '.join(unknown)} (known: {', '.join(sorted(known))})")
+        chosen = [g for g in chosen if g.name not in without]
     return chosen
 
 
@@ -88,6 +94,7 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--full", action="store_true")
     mode.add_argument("--list", action="store_true")
     ap.add_argument("--only", nargs="+")
+    ap.add_argument("--without", nargs="+", help="exclude named gates (e.g. ones needing private tools absent on CI)")
     ap.add_argument("--serial", action="store_true", help="run every gate as a single process (no sharding)")
     ap.add_argument("--jobs", type=int, help="override the shard count of sharded gates")
     ap.add_argument("--config", type=Path, default=DEFAULT)
@@ -100,7 +107,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{g.name:22} {g.tier:6} {g.cwd}")
         return 0
     jobs = 1 if args.serial else args.jobs
-    results = [run_gate(g, args.root, args.log_dir, jobs) for g in select(gates, "full" if args.full else "quick", args.only)]
+    results = [run_gate(g, args.root, args.log_dir, jobs) for g in select(gates, "full" if args.full else "quick", args.only, args.without)]
     width = max((len(r.name) for r in results), default=4)
     for r in results:
         print(f"{'PASS' if r.ok else 'FAIL'}  {r.name:{width}}  {r.seconds:7.1f}s  {r.summary}")

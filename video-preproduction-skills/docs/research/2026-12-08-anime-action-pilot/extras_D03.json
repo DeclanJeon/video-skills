@@ -1,0 +1,33 @@
+{
+ "mannequins": {
+  "ATK": {
+   "facing_deg": "auto",
+   "height": 1.75,
+   "motion_clip": {
+    "clip": "run_cycle",
+    "speed": 3.4,
+    "stride": 1.2
+   },
+   "upper_layer": {
+    "clip": "swing_attack",
+    "arm": "right",
+    "at": 1.9
+   },
+   "equip": [
+    {
+     "kind": "sword",
+     "socket": "weapon_R"
+    }
+   ]
+  },
+  "DEF": {
+   "facing_deg": -90,
+   "height": 1.7,
+   "motion_clip": {
+    "clip": "dodge_roll",
+    "distance": 1.6,
+    "at": 2.2
+   }
+  }
+ }
+}

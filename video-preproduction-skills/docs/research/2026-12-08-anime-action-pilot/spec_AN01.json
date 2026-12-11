@@ -1,0 +1,129 @@
+{
+ "schema_version": "camera-spatial-1.0",
+ "version": "1.0",
+ "artifact_id": "CAM-AN01",
+ "project_id": "anime-pilot",
+ "fps": 24,
+ "resolution": [
+  1280,
+  720
+ ],
+ "subjects": [
+  {
+   "id": "CH01",
+   "size_m": [
+    0.5,
+    0.35,
+    1.75
+   ],
+   "position": [
+    0.8,
+    0,
+    0
+   ]
+  }
+ ],
+ "obstacles": [
+  {
+   "id": "PIL1",
+   "size_m": [
+    0.4,
+    0.4,
+    3.0
+   ],
+   "position": [
+    -3.0,
+    2.5,
+    0
+   ]
+  },
+  {
+   "id": "PIL2",
+   "size_m": [
+    0.4,
+    0.4,
+    3.0
+   ],
+   "position": [
+    3.0,
+    2.5,
+    0
+   ]
+  }
+ ],
+ "shots": [
+  {
+   "id": "AN01",
+   "scene_id": "S01",
+   "purpose": "anime style transfer pilot",
+   "motion_reason": "dodge roll escape",
+   "duration_frames": 96,
+   "subject_ids": [
+    "CH01"
+   ],
+   "subject_tracks": [
+    {
+     "subject_id": "CH01",
+     "interpolation": "linear",
+     "keyframes": [
+      {
+       "frame": 0,
+       "position": [
+        0.8,
+        0,
+        0
+       ]
+      },
+      {
+       "frame": 95,
+       "position": [
+        -1.2,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   ],
+   "camera": {
+    "sensor_width_mm": 36,
+    "lens_mm": 32,
+    "clip_start_m": 0.1,
+    "clip_end_m": 100,
+    "roll_deg": 0,
+    "clearance_radius_m": 0.2,
+    "interpolation": "linear",
+    "keyframes": [
+     {
+      "frame": 0,
+      "position": [
+       0,
+       -5.5,
+       1.4
+      ],
+      "target": [
+       0,
+       0,
+       1.0
+      ],
+      "lens_mm": 32
+     },
+     {
+      "frame": 95,
+      "position": [
+       0,
+       -5.5,
+       1.4
+      ],
+      "target": [
+       0,
+       0,
+       1.0
+      ],
+      "lens_mm": 32
+     }
+    ]
+   }
+  }
+ ]
+}

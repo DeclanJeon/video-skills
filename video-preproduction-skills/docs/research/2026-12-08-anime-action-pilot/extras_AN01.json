@@ -1,0 +1,13 @@
+{
+ "mannequins": {
+  "CH01": {
+   "facing_deg": -90,
+   "height": 1.7,
+   "motion_clip": {
+    "clip": "dodge_roll",
+    "distance": 1.6,
+    "at": 0.7
+   }
+  }
+ }
+}

@@ -46,3 +46,6 @@ scripts/models/*.onnx
 
 # vendored bonedry build artifacts — rebuild with scripts/previs_v2v/build_plateforge.sh
 /video-preproduction-skills/vendor/bonedry/target/
+
+# extracted frame sequences under research kits are regenerable from the plate mp4s — evidence strips and mp4s are tracked instead
+video-preproduction-skills/docs/research/**/frame_*.png

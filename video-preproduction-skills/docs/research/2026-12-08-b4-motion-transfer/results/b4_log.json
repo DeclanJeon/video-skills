@@ -1,0 +1,55 @@
+{
+ "model": "omni-1.2-flash",
+ "started": "2026-12-08T05:19:51",
+ "cuts": [
+  {
+   "cut": "B4-WALK",
+   "prompt": "A man in a navy jacket and gray trousers walks steadily from left to right across an empty concrete plaza, overcast daylight, documentary style, static wide shot",
+   "credits_before": 1994,
+   "rc": 0,
+   "stdout_tail": "eproduction-skills/docs/research/2026-12-08-b4-motion-transfer/results/v2v_B4-WALK.mp4\",\n  \"failure_reasons\": [],\n  \"error_message\": null,\n  \"request\": {\n    \"source_video\": \"/home/declan/Documents/Projects/Products/04_Skills/Skills-and-Automation/video-skills/video-preproduction-skills/docs/research/2026-12-08-b4-motion-transfer/plates/B4-WALK.mp4\",\n    \"source_media_id\": null,\n    \"model\": \"omni_1_2_flash\",\n    \"mode\": \"edit\",\n    \"aspect\": \"landscape\",\n    \"resolution\": \"720p\",\n    \"reference_count\": 0\n  },\n  \"route\": \"ui\",\n  \"visibility\": null,\n  \"retried\": false,\n  \"quoted_credits\": 15\n}\n",
+   "stderr_tail": "A newer gflow-cli is available: 0.115.0 (installed 0.114.0). Run `gflow update` to upgrade. Set GFLOW_CLI_UPDATE_CHECK=0 to silence.\n",
+   "elapsed_s": 163.2,
+   "out_exists": true,
+   "out_bytes": 1669984,
+   "credits_after": 1979
+  },
+  {
+   "cut": "B4-JUMP",
+   "prompt": "A person in dark athletic wear jumps straight up into the air in the middle of an empty gym floor, knees tucking at the apex, then lands back on the floor, static wide shot, bright even lighting",
+   "credits_before": 1979,
+   "rc": 0,
+   "stdout_tail": "eproduction-skills/docs/research/2026-12-08-b4-motion-transfer/results/v2v_B4-JUMP.mp4\",\n  \"failure_reasons\": [],\n  \"error_message\": null,\n  \"request\": {\n    \"source_video\": \"/home/declan/Documents/Projects/Products/04_Skills/Skills-and-Automation/video-skills/video-preproduction-skills/docs/research/2026-12-08-b4-motion-transfer/plates/B4-JUMP.mp4\",\n    \"source_media_id\": null,\n    \"model\": \"omni_1_2_flash\",\n    \"mode\": \"edit\",\n    \"aspect\": \"landscape\",\n    \"resolution\": \"720p\",\n    \"reference_count\": 0\n  },\n  \"route\": \"ui\",\n  \"visibility\": null,\n  \"retried\": false,\n  \"quoted_credits\": 12\n}\n",
+   "stderr_tail": "A newer gflow-cli is available: 0.115.0 (installed 0.114.0). Run `gflow update` to upgrade. Set GFLOW_CLI_UPDATE_CHECK=0 to silence.\n",
+   "elapsed_s": 125.6,
+   "out_exists": true,
+   "out_bytes": 1553895,
+   "credits_after": 1967
+  },
+  {
+   "cut": "B4-FIGHT",
+   "prompt": "Two swordsmen in medieval training gear duel in a stone courtyard: the swordsman on the left raises his sword high and strikes down, the swordsman on the right recoils backward from the impact, static wide shot, daylight",
+   "credits_before": 1967,
+   "rc": 0,
+   "stdout_tail": "roduction-skills/docs/research/2026-12-08-b4-motion-transfer/results/v2v_B4-FIGHT.mp4\",\n  \"failure_reasons\": [],\n  \"error_message\": null,\n  \"request\": {\n    \"source_video\": \"/home/declan/Documents/Projects/Products/04_Skills/Skills-and-Automation/video-skills/video-preproduction-skills/docs/research/2026-12-08-b4-motion-transfer/plates/B4-FIGHT.mp4\",\n    \"source_media_id\": null,\n    \"model\": \"omni_1_2_flash\",\n    \"mode\": \"edit\",\n    \"aspect\": \"landscape\",\n    \"resolution\": \"720p\",\n    \"reference_count\": 0\n  },\n  \"route\": \"ui\",\n  \"visibility\": null,\n  \"retried\": false,\n  \"quoted_credits\": 12\n}\n",
+   "stderr_tail": "A newer gflow-cli is available: 0.115.0 (installed 0.114.0). Run `gflow update` to upgrade. Set GFLOW_CLI_UPDATE_CHECK=0 to silence.\n",
+   "elapsed_s": 126.5,
+   "out_exists": true,
+   "out_bytes": 1864911,
+   "credits_after": 1955
+  },
+  {
+   "cut": "B4-WOLF",
+   "prompt": "A gray wolf trots from left to right across a snowy forest clearing, static wide shot, overcast winter daylight, realistic fur",
+   "credits_before": 1955,
+   "rc": 0,
+   "stdout_tail": "eproduction-skills/docs/research/2026-12-08-b4-motion-transfer/results/v2v_B4-WOLF.mp4\",\n  \"failure_reasons\": [],\n  \"error_message\": null,\n  \"request\": {\n    \"source_video\": \"/home/declan/Documents/Projects/Products/04_Skills/Skills-and-Automation/video-skills/video-preproduction-skills/docs/research/2026-12-08-b4-motion-transfer/plates/B4-WOLF.mp4\",\n    \"source_media_id\": null,\n    \"model\": \"omni_1_2_flash\",\n    \"mode\": \"edit\",\n    \"aspect\": \"landscape\",\n    \"resolution\": \"720p\",\n    \"reference_count\": 0\n  },\n  \"route\": \"ui\",\n  \"visibility\": null,\n  \"retried\": false,\n  \"quoted_credits\": 15\n}\n",
+   "stderr_tail": "A newer gflow-cli is available: 0.115.0 (installed 0.114.0). Run `gflow update` to upgrade. Set GFLOW_CLI_UPDATE_CHECK=0 to silence.\n",
+   "elapsed_s": 129.4,
+   "out_exists": true,
+   "out_bytes": 2053454,
+   "credits_after": 1940
+  }
+ ],
+ "finished": "2026-12-08T05:35:23"
+}

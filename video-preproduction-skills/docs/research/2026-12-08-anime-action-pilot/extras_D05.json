@@ -1,0 +1,73 @@
+{
+ "mannequins": {
+  "HERO": {
+   "facing_deg": "auto",
+   "height": 1.75,
+   "motion_clip": {
+    "sequence": [
+     {
+      "clip": "idle_breathe",
+      "duration": 0.8
+     },
+     {
+      "clip": "dodge_roll"
+     },
+     {
+      "clip": "run_cycle",
+      "duration": 1.8
+     },
+     {
+      "clip": "idle_breathe",
+      "duration": 1.2
+     }
+    ]
+   },
+   "upper_layer": {
+    "clip": "swing_attack",
+    "arm": "right",
+    "at": 3.2
+   },
+   "equip": [
+    {
+     "kind": "sword",
+     "socket": "weapon_R"
+    }
+   ]
+  },
+  "EN1": {
+   "facing_deg": -90,
+   "height": 1.78,
+   "motion_clip": {
+    "sequence": [
+     {
+      "clip": "idle_breathe",
+      "duration": 3.4
+     },
+     {
+      "clip": "hit_react"
+     },
+     {
+      "clip": "idle_breathe",
+      "duration": 1.0
+     }
+    ]
+   }
+  },
+  "EN2": {
+   "facing_deg": "auto",
+   "height": 1.72,
+   "motion_clip": {
+    "sequence": [
+     {
+      "clip": "idle_breathe",
+      "duration": 2.5
+     },
+     {
+      "clip": "run_cycle",
+      "duration": 2.5
+     }
+    ]
+   }
+  }
+ }
+}

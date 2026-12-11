@@ -1,0 +1,14 @@
+{
+ "mannequins": {
+  "WOLF": {
+   "rig": "quadruped",
+   "height": 0.95,
+   "facing_deg": "auto",
+   "motion_clip": {
+    "clip": "quadruped_gait",
+    "gait": "trot",
+    "speed": 2.0
+   }
+  }
+ }
+}

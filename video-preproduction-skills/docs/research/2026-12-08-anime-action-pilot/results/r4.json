@@ -1,0 +1,25 @@
+{
+  "status": "ok",
+  "command": "video edit",
+  "media_id": "a677c581-8d25-48c3-abc5-ba045c287f32",
+  "project_id": "6f5f9fc5-0e1d-4c4d-b6e2-7545ac075811",
+  "workflow_id": "7b893456-8978-4d96-bcf3-4fc99289ef13",
+  "generation_status": "MEDIA_GENERATION_STATUS_SUCCESSFUL",
+  "succeeded": true,
+  "local_path": "results/v2v_D03_r4.mp4",
+  "failure_reasons": [],
+  "error_message": null,
+  "request": {
+    "source_video": "/home/declan/Documents/Projects/Products/04_Skills/Skills-and-Automation/video-skills/video-preproduction-skills/docs/research/2026-12-08-anime-action-pilot/plates/D03.mp4",
+    "source_media_id": null,
+    "model": "omni_1_2_flash",
+    "mode": "edit",
+    "aspect": "landscape",
+    "resolution": "720p",
+    "reference_count": 0
+  },
+  "route": "ui",
+  "visibility": null,
+  "retried": false,
+  "quoted_credits": 12
+}

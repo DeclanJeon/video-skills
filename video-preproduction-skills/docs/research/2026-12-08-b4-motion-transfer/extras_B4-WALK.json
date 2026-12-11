@@ -1,0 +1,12 @@
+{
+ "mannequins": {
+  "CH01": {
+   "facing_deg": "auto",
+   "height": 1.75,
+   "motion_clip": {
+    "clip": "walk_cycle",
+    "speed": 1.3
+   }
+  }
+ }
+}

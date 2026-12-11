@@ -1,0 +1,14 @@
+{
+ "mannequins": {
+  "CH01": {
+   "facing_deg": 0,
+   "height": 1.75,
+   "motion_clip": {
+    "clip": "jump_arc",
+    "height": 0.7,
+    "forward": 0.4,
+    "at": 0.8
+   }
+  }
+ }
+}

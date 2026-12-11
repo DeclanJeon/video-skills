@@ -1,0 +1,143 @@
+{
+ "schema_version": "camera-spatial-1.0",
+ "version": "1.0",
+ "artifact_id": "CAM-D01",
+ "project_id": "anime-pilot",
+ "fps": 24,
+ "resolution": [
+  1280,
+  720
+ ],
+ "subjects": [
+  {
+   "id": "CH01",
+   "size_m": [
+    0.5,
+    0.35,
+    1.75
+   ],
+   "position": [
+    -3.2,
+    1.8,
+    0
+   ]
+  }
+ ],
+ "obstacles": [
+  {
+   "id": "PIL1",
+   "size_m": [
+    0.4,
+    0.4,
+    3.0
+   ],
+   "position": [
+    -2.5,
+    3.5,
+    0
+   ]
+  },
+  {
+   "id": "PIL2",
+   "size_m": [
+    0.4,
+    0.4,
+    3.0
+   ],
+   "position": [
+    2.5,
+    3.5,
+    0
+   ]
+  }
+ ],
+ "shots": [
+  {
+   "id": "D02",
+   "scene_id": "S01",
+   "purpose": "dynamic anime action iteration",
+   "motion_reason": "running slash with tracking camera",
+   "duration_frames": 96,
+   "subject_ids": [
+    "CH01"
+   ],
+   "subject_tracks": [
+    {
+     "subject_id": "CH01",
+     "interpolation": "linear",
+     "keyframes": [
+      {
+       "frame": 0,
+       "position": [
+        -3.6,
+        0.8,
+        0
+       ]
+      },
+      {
+       "frame": 95,
+       "position": [
+        2.4,
+        0.8,
+        0
+       ]
+      }
+     ]
+    }
+   ],
+   "camera": {
+    "sensor_width_mm": 36,
+    "lens_mm": 30,
+    "clip_start_m": 0.1,
+    "clip_end_m": 100,
+    "roll_deg": 0,
+    "clearance_radius_m": 0.2,
+    "interpolation": "linear",
+    "keyframes": [
+     {
+      "frame": 0,
+      "position": [
+       0.2,
+       -1.6,
+       0.5
+      ],
+      "target": [
+       -2.6,
+       0.8,
+       1.25
+      ],
+      "lens_mm": 28
+     },
+     {
+      "frame": 48,
+      "position": [
+       0.2,
+       -1.6,
+       0.5
+      ],
+      "target": [
+       -0.5,
+       0.8,
+       1.2
+      ],
+      "lens_mm": 28
+     },
+     {
+      "frame": 95,
+      "position": [
+       0.2,
+       -1.6,
+       0.5
+      ],
+      "target": [
+       2.2,
+       0.8,
+       1.1
+      ],
+      "lens_mm": 28
+     }
+    ]
+   }
+  }
+ ]
+}

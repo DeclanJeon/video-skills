@@ -1,0 +1,38 @@
+{
+ "mannequins": {
+  "CH01": {
+   "facing_deg": "auto",
+   "height": 1.72,
+   "motion_clip": {
+    "sequence": [
+     {
+      "clip": "idle_breathe",
+      "duration": 1.0
+     },
+     {
+      "clip": "dodge_roll"
+     },
+     {
+      "clip": "run_cycle",
+      "duration": 1.9
+     },
+     {
+      "clip": "idle_breathe",
+      "duration": 1.0
+     }
+    ]
+   },
+   "upper_layer": {
+    "clip": "swing_attack",
+    "arm": "right",
+    "at": 3.1
+   },
+   "equip": [
+    {
+     "kind": "sword",
+     "socket": "weapon_R"
+    }
+   ]
+  }
+ }
+}

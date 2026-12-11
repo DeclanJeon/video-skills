@@ -1,0 +1,28 @@
+{
+ "mannequins": {
+  "CH01": {
+   "facing_deg": 90,
+   "height": 1.75,
+   "motion_clip": {
+    "clip": "swing_attack",
+    "arm": "right",
+    "at": 0.6
+   },
+   "equip": [
+    {
+     "kind": "sword",
+     "socket": "weapon_R"
+    }
+   ]
+  },
+  "CH02": {
+   "facing_deg": -90,
+   "height": 1.78,
+   "motion_clip": {
+    "clip": "hit_react",
+    "strength": 1.1,
+    "at": 1.3
+   }
+  }
+ }
+}

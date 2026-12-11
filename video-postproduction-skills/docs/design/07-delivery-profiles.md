@@ -6,7 +6,7 @@
 - 근거가 있는 값만 채운다. 근거가 없는 칸은 `unverified`이고, 코드는 `None`으로 두며 그 항목은 PASS로 판정하지 않는다(04 §3).
 - 프리셋은 **인코딩 기본값**이다. 플랫폼 정책 준수 보증이 아니다. 업로드는 이 패키지의 범위 밖이다(04 §5).
 - 사용자가 승인한 `DeliveryProfile`이 있으면 그 값이 우선한다.
-- 음량 목표는 플랫폼 문서·X 게시물 기준이다(`x-postproduction-knowhow-01.md` §3.4). 원 문서 직접 확인 전까지 `loudness_basis = "x-post-reported"`로 표시한다.
+- 음량 목표 −14/−1.0은 플랫폼 사양이 아니라 관행이다(2026-12-11 공식 문서 재조사, `sound-editor-mixer/references/loudness-targets.md`). YouTube는 공식 수치가 없고 Stable volume이 연속 조정하며, TikTok/Instagram은 사양 자체가 없다. 표의 값은 "플랫폼 재압축을 견디는 보수적 관행"으로 유지하되 사양 준수로 보고하지 않는다.
 
 ## 표
 

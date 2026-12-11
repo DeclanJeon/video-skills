@@ -20,9 +20,15 @@ def find_test_font() -> Path:
     if env and Path(env).is_file():
         return Path(env).resolve()
     for query in CANDIDATE_QUERIES:
-        res = subprocess.run(["fc-match", "-f", "%{file}", query], capture_output=True, text=True, check=False)
-        path = Path(res.stdout.strip())
-        if path.is_file():
+        family = query.split(":", 1)[0]
+        res = subprocess.run(["fc-match", "-f", "%{file}|%{family}", query], capture_output=True, text=True, check=False)
+        file_part, _, matched_family = res.stdout.strip().partition("|")
+        path = Path(file_part)
+        # fc-match never reports "not found": an absent family falls back approximately to an
+        # unrelated installed font (e.g. DejaVu), and the file existing proves nothing. Only a
+        # family match is the requested font — the fallback chain otherwise ended in glyph_missing
+        # on the CI runner where Wanted Sans/Pretendard are not installed (2026-12-11).
+        if path.is_file() and family in matched_family:
             return path.resolve()
     raise FileNotFoundError(
         "No Korean test font installed (set CAPTION_TEST_FONT or install Wanted Sans / NanumSquare Neo / Pretendard / Noto Sans CJK KR)"

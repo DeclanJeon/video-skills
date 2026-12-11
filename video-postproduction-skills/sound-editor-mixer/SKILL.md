@@ -29,7 +29,8 @@ disable-model-invocation: true
    - `O-POV-MASTERY` / `O-ANTI-AD` 프리셋(`diegetic_asmr_only`, `DES-32`): BGM 트랙을 **0%**로 비우고 현장 폴리/작업음(`DX_FX`/`SFX`)을 `-14 LUFS`(트루피크 `<= -1.5 dBFS`) 주연 오디오로 유지한다. 4~7kHz 금속성 치찰음만 미세 디에서 처리하고, 인간적 멈칫/리커버리 구간의 `0.3~0.5s` 룸톤 여백을 보존한다.
    - `O-HIST-STORYBOOK` 프리셋(`DES-33`): `DES-30` 1.5x 과속을 면제하고 `5.0~6.2음절/초` 낭독 + 전환 직전 `0.28~0.45s` 정적 구간을 보존하며 `-14 LUFS` · `LRA <= 4.0 LU`로 마스터링한다.
 
-8. 음량·납품 수치는 [라우드니스 목표](references/loudness-targets.md)의 확인 출처 값만 목표로 쓴다. 미확인 플랫폼(YouTube/SNS/OTT 등)은 임의 수치 대신 수령자 사양서·사용자 지시를 받고, 없으면 "목표 미정"으로 기록한다(`finish_ops.PROFILES`의 SNS `-14.0 LUFS`는 명시 지시 시 쓰는 편의 기본값일 뿐 공식 보증이 아니다).
+8. DX/MX 스템이 존재하는 프로젝트에서는 믹스 단계에서 stem 균형을 측정한다([DES-52](../../video-preproduction-skills/docs/design/52-loudness-stem-balance-measurement.md)): `python3 scripts/loudness_balance_check.py --dx <DX 스템> --mx <MX 스템> --mix <최종 믹스> --json`. 음악이 대사보다 기본 6 LU 이내로 따라붙으면(headroom 미달) 실패다 — 통합 LUFS가 맞아도 대사가 파묻히는 실패를 이 측정이 잡는다. 스템을 임의로 분해해 만들지 않으며, 스템이 없는 프로젝트에는 적용하지 않는다. LRA는 프로젝트 명시(`--max-lra-lu`)가 있을 때만 판정하고 아니면 보고만 한다. 이 측정은 전구간 실청취를 대체하지 않는다.
+9. 음량·납품 수치는 [라우드니스 목표](references/loudness-targets.md)의 확인 출처 값만 목표로 쓴다. 미확인 플랫폼(YouTube/SNS/OTT 등)은 임의 수치 대신 수령자 사양서·사용자 지시를 받고, 없으면 "목표 미정"으로 기록한다(`finish_ops.PROFILES`의 SNS `-14.0 LUFS`는 명시 지시 시 쓰는 편의 기본값일 뿐 공식 보증이 아니다).
 
 ## 반환
 현재 real stem inventory/sample map, native session·sidecar·mix/output hash, 독립 측정과 청취 verified/unverified, master 변경 영향. native meter/exit0은 청취 PASS가 아니다.

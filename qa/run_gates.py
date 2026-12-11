@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 import time
@@ -105,6 +106,26 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{'PASS' if r.ok else 'FAIL'}  {r.name:{width}}  {r.seconds:7.1f}s  {r.summary}")
     failed = [r.name for r in results if not r.ok]
     print(f"\n{len(results) - len(failed)}/{len(results)} gates passed" + (f"; failed: {', '.join(failed)} (logs: {args.log_dir})" if failed else ""))
+
+    skip_notes = []
+    for r in results:
+        texts = []
+        try:
+            texts.append(r.log_path.read_text(encoding="utf-8", errors="replace"))
+        except OSError:
+            pass
+        junit = args.log_dir / f"{r.name}.junit.xml"
+        if junit.is_file():
+            try:
+                texts.append(junit.read_text(encoding="utf-8", errors="replace"))
+            except OSError:
+                pass
+        skipped = sum(int(m) for text in texts for m in re.findall(r"(\d+) skipped", text))
+        skipped += sum(int(m) for text in texts for m in re.findall(r'skipped="(\d+)"', text))
+        if skipped:
+            skip_notes.append(f"{r.name}: {skipped}")
+    if skip_notes:
+        print("environment-dependent skips (these tests measured nothing in this run): " + "; ".join(skip_notes))
     return 1 if failed else 0
 
 

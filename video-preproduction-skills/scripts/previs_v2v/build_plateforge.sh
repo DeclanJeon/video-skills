@@ -2,7 +2,7 @@
 # Build the vendored plateforge binary (DES-46). Pinned bonedry workspace, no network beyond crates.io index.
 # This machine has no system cc: if `cc` is missing we fall back to zig cc when available.
 set -e
-ROOT="$(cd "$(dirname "$0")/../vendor/bonedry" && pwd)"
+ROOT="$(cd "$(dirname "$0")/../../vendor/bonedry" && pwd)"
 cd "$ROOT"
 if command -v cc >/dev/null 2>&1; then
     cargo build --release -p plateforge

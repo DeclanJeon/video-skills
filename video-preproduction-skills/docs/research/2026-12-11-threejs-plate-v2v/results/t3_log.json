@@ -15,6 +15,18 @@
    "out_exists": true,
    "out_bytes": 1741165,
    "credits_after": 1909
+  },
+  {
+   "run": "t2",
+   "credits_before": 1909,
+   "rc": 0,
+   "stdout_tail": "eproduction-skills/docs/research/2026-12-11-threejs-plate-v2v/results/v2v_t2.mp4\",\n  \"failure_reasons\": [],\n  \"error_message\": null,\n  \"request\": {\n    \"source_video\": \"/home/declan/Documents/Projects/Products/04_Skills/Skills-and-Automation/video-skills/video-preproduction-skills/docs/research/2026-12-11-threejs-plate-v2v/plate_threejs_B4-WALK.mp4\",\n    \"source_media_id\": null,\n    \"model\": \"omni_1_2_flash\",\n    \"mode\": \"edit\",\n    \"aspect\": \"landscape\",\n    \"resolution\": \"720p\",\n    \"reference_count\": 0\n  },\n  \"route\": \"ui\",\n  \"visibility\": null,\n  \"retried\": false,\n  \"quoted_credits\": 15\n}\n",
+   "stderr_tail": "{\"model\": \"omni_1_2_flash\", \"note\": \"relying on the pre-attach bind and the jIps6 wire check\", \"event\": \"migrated_video_edit.model_picker_absent_after_attach\", \"correlation_id\": \"960d558a-d55d-4b3a-8a76-4cc5fee16c38\", \"cli_command\": \"video edit\", \"cli_version\": \"0.117.0\", \"level\": \"warning\", \"timestamp\": \"2026-12-11T04:05:15.740638Z\"}\n",
+   "elapsed_s": 131.6,
+   "out_exists": true,
+   "out_bytes": 1676754,
+   "credits_after": 1894
   }
- ]
+ ],
+ "finished": "2026-12-11T13:08:31"
 }

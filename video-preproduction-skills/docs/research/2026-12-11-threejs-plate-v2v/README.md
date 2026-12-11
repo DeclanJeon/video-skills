@@ -1,17 +1,39 @@
 # Three.js 플레이트 V2V 전이 실험 (2026-12-11) — DES-50 §5
 
-**상태: BLOCKED(외부)** — Flow UI가 2026-12-08 이후 바뀌어 gflow-cli(0.116.0·0.117.0)가 로컬 파일 `video edit`을 제출하지 못한다. 크레딧 차감 없음(1924 유지). upstream 이슈 ffroliva/gflow-cli#1946과 같은 부류의 셀렉터 드리프트(`UiSelectorDriftError`, exit 23).
+**상태: 완료 — PASS(시각 QA)**, 2회 생성, 30크레딧(1924→1894).
 
-## 시도 기록
-- t1/t2 (0.116.0): exit 23, `charged: no`. 인시던트 스크린샷(`incident_flow_ui.png`)은 업로드 메뉴만 열린 채 클립이 붙지 않은 상태.
-- gflow-cli를 0.117.0으로 업그레이드 후 t1/t2 재시도: 동일. 2026-12-11 세 번째 재시도(같은 날 추가)도 동일하게 exit 23, 크레딧 1924 유지. #1893에서 말한 일시적 보너스 대화상자 형태가 아니라 구조적 UI 변경으로 판단(2회 연속 동일 지점 실패).
+## 결과 요약
 
-## 준비된 것(무료, 완료)
-- `plate_threejs_B4-WALK.mp4` — B4-WALK 명세+extras를 Three.js 엔진으로 렌더(120프레임 720p24). `plate_strip.png` 검증: 좌→우 보행·방향 표지 정상.
-- `frame-script_B4-WALK.json` — 렌더 입력.
-- `submit_t3.py` — 대조 실험 스크립트. gflow-cli가 고쳐지면 `python3 submit_t3.py` 한 줄로 재실행(같은 프롬프트·모델·설정, `--max-credits 30`, 2회+120초 간격).
-- 대조군: `../2026-12-08-b4-motion-transfer/results/v2v_B4-WALK.mp4`(BoneDry 플레이트, PASS, 15cr).
+| 실행 | 결과 | 크레딧 | 시간 |
+|---|---|---|---|
+| t1 | rc=0, 1.74MB, 5.03s | 15 | 120.5s |
+| t2 | rc=0, 1.67MB, 5.03s | 15 | 131.6s |
 
-## 재개 조건
-1. gflow-cli 업데이트로 #1946 계열이 해결되거나(`uv tool upgrade gflow-cli` 후 `gflow video edit` 스모크),
-2. 실패 지점이 달라지면 인시던트 번들을 근거로 판단을 갱신한다.
+두 출력 모두 명세대로 **좌→우 보행, 피사체 정체성·의상 유지, 걸음 연속성**을 보였다.
+판정 근거(시각 스트립, 6프레임 등간격):
+- `t1_control_bonedry.png` — 대조군(BoneDry 플레이트, 2026-12-08)
+- `t1_candidate_threejs.png` / `t2_candidate_threejs.png` — Three.js 플레이트 결과
+- `plate_strip.png` — 입력 플레이트(기둥 사이를 걷는 스틱 마네킹)
+
+## 핵심 발견
+
+1. **t2는 플레이트의 기둥(pillar) 프롭까지 전이했다.** 출력에서 남자가 기둥들 사이를 지나가는
+   공간 구조가 플레이트와 같은 배열로 나타난다. 스틱 마네킹·박스 프록시 수준의 플레이트도
+   V2V가 동작뿐 아니라 공간 단서를 읽는다는 증거.
+2. t1은 보행은 정확하나 기둥이 난간/벽 형태로 변형됐다(장면 전이 부분 성공). 생성 분산 범위.
+3. 대조군(BoneDry)과 비교해 품질 차이를 식별할 수 없다. 같은 프롬프트·설정에서 같은 수준의
+   보행 컷이 나왔다. **Three.js 폴백 플레이트는 V2V 입력으로 사용 가능**하다(DES-50 §5의 유료 검증 완료).
+4. 카메라 이동량 재현이 낮은 기존 한계(2~22%)는 엔진과 무관하게 동일하게 적용된다. 이 실험의
+   B4-WALK는 정적/완만 추적 카메라라 해당하지 않는다.
+
+## 차단과 우회 기록 (재현 시 참고)
+
+- gflow-cli 0.116.0/0.117.0은 Flow UI 변경(ffroliva/gflow-cli#1946)으로 로컬 파일 `video edit`이
+  `UiSelectorDriftError`(exit 23, 미과금)로 실패했다 — 첨부 후 두 번째 설정 패스에서 모델 피커
+  (`arrow_drop_down`)를 찾지 못하는 형태.
+- **로컬 패치로 해결**: PR #1947(draft)을 설치본(`~/.local/share/uv/tools/gflow-cli/`)에 적용 —
+  첨부 후 패스에서 피커가 완전히 없을 때만 경고 후 진행(사전 바인딩 + jIps6 와이어 검사·크레딧
+  상한 fail-closed는 그대로). 패치 후 첫 실행에서 2/2 성공.
+- 백업: `/tmp/mc_common.py.bak`, `/tmp/migrated_video_edit.py.bak`. 원복은
+  `uv tool install --force --reinstall gflow-cli` 또는 다음 업그레이드 시 자동.
+- upstream에 패치가 머지되면 로컬 패치는 필요 없어진다.

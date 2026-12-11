@@ -1,0 +1,64 @@
+name: gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  COLUMNS: "200"
+  NO_COLOR: "1"
+
+jobs:
+  quick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg poppler-utils
+      - run: python -m pip install -r qa/requirements-gates.txt
+      - uses: actions/cache@v4
+        with:
+          path: video-preproduction-skills/vendor/bonedry/target
+          key: plateforge-${{ runner.os }}-${{ hashFiles('video-preproduction-skills/vendor/bonedry/Cargo.lock') }}
+      - name: Build vendored plateforge
+        run: sh video-preproduction-skills/scripts/previs_v2v/build_plateforge.sh
+      - name: Install three.js plate renderer deps
+        run: npm ci
+        working-directory: video-preproduction-skills/scripts/previs_v2v/threejs
+      - name: Quick gates
+        run: python3 qa/run_gates.py --quick
+
+  full:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg poppler-utils
+      - run: python -m pip install -r qa/requirements-gates.txt
+      - name: Heavy coverage deps (torch/spandrel tests)
+        run: python -m pip install torch==2.15.0 spandrel==0.4.2 --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+      - uses: actions/cache@v4
+        with:
+          path: video-preproduction-skills/vendor/bonedry/target
+          key: plateforge-${{ runner.os }}-${{ hashFiles('video-preproduction-skills/vendor/bonedry/Cargo.lock') }}
+      - name: Build vendored plateforge
+        run: sh video-preproduction-skills/scripts/previs_v2v/build_plateforge.sh
+      - name: Install three.js plate renderer deps
+        run: npm ci
+        working-directory: video-preproduction-skills/scripts/previs_v2v/threejs
+      - name: Full gates
+        run: python3 qa/run_gates.py --full

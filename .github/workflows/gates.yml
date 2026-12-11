@@ -25,6 +25,19 @@ jobs:
         with:
           python-version: "3.14"
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg poppler-utils fonts-noto-cjk fonts-dejavu fonts-nanum
+      - name: Install the pinned production caption font
+        # The caption suite's pixel/geometry assertions are calibrated against Wanted Sans —
+        # the font production actually uses. A different font is not a test failure, but these
+        # tests are fixture-calibrated by design, so CI reproduces the production environment
+        # exactly: release v1.0.3 is byte-identical to the producer machines' installed copy.
+        run: |
+          curl -sL -o /tmp/wsans.zip "https://github.com/wanteddev/wanted-sans/releases/download/v1.0.3/WantedSans-1.0.3.zip"
+          echo "e0734c1e29426d2a6213650383fec37051145fccaed8360c8fe30d75321d98ab  /tmp/wsans.zip" | sha256sum -c -
+          mkdir -p ~/.fonts /tmp/wsans-x
+          python3 -c "import zipfile; zipfile.ZipFile('/tmp/wsans.zip').extract('ttf/WantedSans-Black.ttf', '/tmp/wsans-x')"
+          cp /tmp/wsans-x/ttf/WantedSans-Black.ttf ~/.fonts/
+          echo "02092d69b9518a541eb2dd96037e50f2a2d660bbf3168f987f38fa9718cf362b  $HOME/.fonts/WantedSans-Black.ttf" | sha256sum -c -
+          fc-cache -f >/dev/null
       - run: python -m pip install -r qa/requirements-gates.txt
       - uses: actions/cache@v4
         with:
@@ -57,6 +70,19 @@ jobs:
         with:
           python-version: "3.14"
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg poppler-utils fonts-noto-cjk fonts-dejavu fonts-nanum
+      - name: Install the pinned production caption font
+        # The caption suite's pixel/geometry assertions are calibrated against Wanted Sans —
+        # the font production actually uses. A different font is not a test failure, but these
+        # tests are fixture-calibrated by design, so CI reproduces the production environment
+        # exactly: release v1.0.3 is byte-identical to the producer machines' installed copy.
+        run: |
+          curl -sL -o /tmp/wsans.zip "https://github.com/wanteddev/wanted-sans/releases/download/v1.0.3/WantedSans-1.0.3.zip"
+          echo "e0734c1e29426d2a6213650383fec37051145fccaed8360c8fe30d75321d98ab  /tmp/wsans.zip" | sha256sum -c -
+          mkdir -p ~/.fonts /tmp/wsans-x
+          python3 -c "import zipfile; zipfile.ZipFile('/tmp/wsans.zip').extract('ttf/WantedSans-Black.ttf', '/tmp/wsans-x')"
+          cp /tmp/wsans-x/ttf/WantedSans-Black.ttf ~/.fonts/
+          echo "02092d69b9518a541eb2dd96037e50f2a2d660bbf3168f987f38fa9718cf362b  $HOME/.fonts/WantedSans-Black.ttf" | sha256sum -c -
+          fc-cache -f >/dev/null
       - run: python -m pip install -r qa/requirements-gates.txt
       - name: Heavy coverage deps (torch/spandrel tests)
         run: python -m pip install torch==2.15.0 spandrel==0.4.2 --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple

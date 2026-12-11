@@ -27,7 +27,8 @@ def _tracked(root: Path) -> set[str]:
 def find_broken_links(root: Path) -> list[tuple[str, str]]:
     tracked = _tracked(root)
     broken: list[tuple[str, str]] = []
-    for rel in sorted(p for p in tracked if p.endswith(".md")):
+    for rel in sorted(p for p in tracked if p.endswith(".md") and "/vendor/" not in f"/{p}"):
+        # vendored upstream docs link to files outside the trimmed vendor copy; they are not our documentation
         if not (root / rel).is_file():
             continue
         text = INLINE_CODE.sub("", FENCE.sub("", (root / rel).read_text(encoding="utf-8")))

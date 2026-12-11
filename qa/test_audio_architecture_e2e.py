@@ -10,6 +10,7 @@ from array import array
 import hashlib
 import json
 import math
+import shutil
 import subprocess
 import sys
 import wave
@@ -88,6 +89,7 @@ def _has_libx264() -> bool:
 
 
 requires_libx264 = pytest.mark.skipif(not _has_libx264(), reason="ffmpeg built without libx264 (see references/prerequisites.md)")
+requires_soundcraft = pytest.mark.skipif(shutil.which("soundcraft-cli") is None, reason="private soundcraft-cli absent")
 
 
 def _make_video(
@@ -167,6 +169,7 @@ def _single_clip_submission(state: PostState, artifact_id: str, root: Path, *, a
     )
 
 
+@requires_soundcraft
 @requires_libx264
 def test_e2e_scenario_1_native_dialogue_sfx_and_post_bgm_cuesheet(tmp_path: Path) -> None:
     import datetime

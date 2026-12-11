@@ -16,7 +16,7 @@ import re
 
 from cp2.ids import parse_cut
 
-CAPTIONS = ('id', 'time', 'hold', 'aspect', 'scale', 'dialogue', 'camera')
+CAPTIONS = ('id', 'time', 'hold', 'aspect', 'scale', 'dialogue', 'camera', 'emotion')
 MIN_DISPLAY_WIDTH = 240     # A4/PDF 검토에서 패널이 읽히는 최소 표시 폭(px)
 MAX_UPSCALE_WARN = 1.5      # 이보다 크게 확대해 쓰면 가독성 확인 대상
 
@@ -49,6 +49,8 @@ def _cell_caption(row: dict, panel: str, name: str) -> str:
         return row.get('dialogue', '') or ''
     if name == 'camera':
         return row.get('camera', '') or ''
+    if name == 'emotion':
+        return row.get('emotion_tag', '') or ''
     if name == 'aspect':
         return row.get('aspect', '') or ''
     if name == 'scale':

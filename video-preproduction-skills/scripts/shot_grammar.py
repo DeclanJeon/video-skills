@@ -183,6 +183,29 @@ def export_csv(matrix_path: Path = DEFAULT_MATRIX, out_path: Path = DEFAULT_CSV)
     return out_path
 
 
+def _common_prefix_len(a: str, b: str) -> int:
+    n = 0
+    for ca, cb in zip(a, b):
+        if ca != cb:
+            break
+        n += 1
+    return n
+
+
+def _stem_hit(kw_l: str, query_tokens: set[str]) -> bool:
+    """한국어 어미 변형 매칭: 키워드와 쿼리 토큰이 공유 접두 2자 이상.
+
+    "떨림"↔"떨며"(공유 "떨"), "들어오"↔"들어오며" 같은 활용형을 잡는다.
+    정확 부분문자열 히트보다 낮은 점수로 랭킹만 보조한다.
+    """
+    if len(kw_l) < 2:
+        return False
+    for tok in query_tokens:
+        if len(tok) >= 2 and _common_prefix_len(kw_l, tok) >= 2:
+            return True
+    return False
+
+
 def _score_rule(rule: dict[str, Any], query_lower: str, query_tokens: set[str]) -> tuple[int, list[str]]:
     hits: list[str] = []
     score = 0
@@ -191,6 +214,11 @@ def _score_rule(rule: dict[str, Any], query_lower: str, query_tokens: set[str]) 
         if kw_l and kw_l in query_lower:
             score += 3 if len(kw_l) >= 2 else 1
             hits.append(str(kw))
+        elif len(kw_l) >= 2 and _stem_hit(kw_l, query_tokens):
+            score += 2
+            stem_label = f"{kw}~"
+            if stem_label not in hits:
+                hits.append(stem_label)
     meta_text = " ".join(
         [
             str(rule.get("beat_name_ko") or ""),
@@ -223,11 +251,13 @@ def match_query(
     scored.sort(key=lambda item: (-item[0], item[2]["rule_id"]))
     results = []
     for sc, hits, rule in scored[:top]:
+        exact_hit = any(not h.endswith("~") for h in hits)
         entry = {
             "rule_id": rule["rule_id"],
             "beat_name_ko": rule["beat_name_ko"],
             "beat_name_en": rule["beat_name_en"],
             "score": sc,
+            "confidence": "high" if exact_hit and sc >= 3 else "low",
             "matched_keywords": hits,
             "primary_shot_size": rule["primary_shot_size"],
             "allowed_shot_sizes": rule["allowed_shot_sizes"],
@@ -327,18 +357,37 @@ def check_board(
                 row.get("action") or "",
                 row.get("dialogue_text") or "",
                 row.get("scene_note") or "",
+                row.get("emotion_tag") or "",
                 perf_map.get(cut, ""),
             ]
         )
         q_lower = text.lower()
         q_tokens = set(re.findall(r"[가-힣a-z0-9]+", q_lower))
-        best: tuple[int, list[str], dict[str, Any]] | None = None
-        for rule in rules:
-            sc, hits = _score_rule(rule, q_lower, q_tokens)
-            if sc >= 3 and (best is None or sc > best[0]):
-                best = (sc, hits, rule)
-        if not best:
-            continue
+
+        pinned_id = (row.get("sg_rule") or "").strip().upper()
+        pinned = False
+        if pinned_id:
+            rule_by_id = {r["rule_id"]: r for r in rules}
+            if pinned_id not in rule_by_id:
+                errors.append(
+                    {
+                        "code": "SG04",
+                        "cut": cut,
+                        "rule_id": pinned_id,
+                        "message": f"{cut}: sg_rule pin '{pinned_id}' does not exist in the matrix",
+                    }
+                )
+                continue
+            best = (0, [], rule_by_id[pinned_id])
+            pinned = True
+        else:
+            best: tuple[int, list[str], dict[str, Any]] | None = None
+            for rule in rules:
+                sc, hits = _score_rule(rule, q_lower, q_tokens)
+                if sc >= 3 and (best is None or sc > best[0]):
+                    best = (sc, hits, rule)
+            if not best:
+                continue
 
         matched_cuts += 1
         sc, hits, rule = best
@@ -362,7 +411,9 @@ def check_board(
                     f"(use {rule['allowed_shot_sizes']}; env: {rule['environment_background_role']})"
                 ),
             }
-            if onscreen_spk and rule["category"] == "dialogue_conflict":
+            if pinned:
+                issue["pinned"] = True
+            if pinned or (onscreen_spk and rule["category"] == "dialogue_conflict"):
                 errors.append(issue)
             else:
                 warnings.append(issue)

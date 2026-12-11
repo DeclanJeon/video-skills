@@ -318,7 +318,7 @@ rules:
     slug: vulnerability_grief_confession
     beat_name_ko: 취약함·오열·고백
     beat_name_en: Vulnerability / Grief / Confession
-    keywords: [눈물, 오열, 슬픔, 고백, 상처, 떨림, 회한, cry, tears, grief, confession, vulnerable, heartbreak]
+    keywords: [눈물, 오열, 슬픔, 고백, 상처, 떨림, 회한, cry, tears, grief, confession, vulnerable, heartbreak, 울음, 무너]
     primary_shot_size: CU
     allowed_shot_sizes: [MCU, CU, ECU]
     forbidden_shot_sizes: [ELS, EWS, LS, WS]
@@ -344,7 +344,7 @@ rules:
     slug: intimacy_longing_romance
     beat_name_ko: 로맨틱 친밀감·설렘
     beat_name_en: Intimacy / Longing / Romance
-    keywords: [설렘, 친밀, 로맨스, 그리움, 마주보, 숨결, 사랑, romance, intimacy, longing, tender, gaze]
+    keywords: [설렘, 친밀, 로맨스, 그리움, 마주보, 숨결, 사랑, romance, intimacy, longing, tender, gaze, 연인, 재회, 가까워, love]
     primary_shot_size: MCU
     allowed_shot_sizes: [OTS, MCU, CU, ECU]
     forbidden_shot_sizes: [ELS, EWS, LS, WS]
@@ -396,7 +396,7 @@ rules:
     slug: anxiety_disorientation
     beat_name_ko: 불안·심리 붕괴·불균형
     beat_name_en: Anxiety / Disorientation
-    keywords: [불안, 혼란, 붕괴, 어지러, 흔들, 공포, 트라우마, anxiety, disorient, canted, dutch, unstable, fear]
+    keywords: [불안, 혼란, 붕괴, 어지러, 흔들, 공포, 트라우마, anxiety, disorient, canted, dutch, unstable, fear, 두려움, 겁, 무서움, terror, dread]
     primary_shot_size: MCU
     allowed_shot_sizes: [MS, MCU, CU, ECU]
     forbidden_shot_sizes: [ELS, EWS]
@@ -500,7 +500,7 @@ rules:
     slug: dominant_entrance
     beat_name_ko: 위압적 등장·권위 진입
     beat_name_en: Dominant Entrance / Authority
-    keywords: [등장, 걸어, 들어오, 권위, 회장, 상사, 압도적, entrance, stride, enter, authority, boss, dominant]
+    keywords: [등장, 걸어, 들어오, 권위, 회장, 상사, 압도적, entrance, stride, enter, authority, boss, dominant, 위풍당당, 나타나]
     primary_shot_size: MS
     allowed_shot_sizes: [LS, WS, FS, MFS, MS, MCU]
     forbidden_shot_sizes: [ECU]

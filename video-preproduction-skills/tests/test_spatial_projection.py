@@ -400,3 +400,34 @@ def test_render_projection_cli_creates_png_and_rejects_invalid(tmp_path: Path):
     )
     assert res_bad.returncode != 0
     assert not bad_out.exists()
+
+
+def test_validate_intent_block_optional_and_shaped():
+    spec = tiny_spec()
+    # 없으면 무오류(하위호환)
+    assert validate(spec) == []
+
+    # 올바른 intent는 통과
+    spec2 = copy.deepcopy(spec)
+    spec2["shots"][0]["intent"] = {
+        "emotion_tag": "공포",
+        "sg_rule": "SG-12",
+        "target_size": "MCU",
+        "target_angle": "high",
+        "rationale": "불안 비트라 피사체를 작게 누른다",
+    }
+    assert validate(spec2) == []
+
+    # 잘못된 형태는 오류
+    bad1 = copy.deepcopy(spec)
+    bad1["shots"][0]["intent"] = {"sg_rule": "XX-99"}
+    errs1 = validate(bad1)
+    assert any("intent" in e for e in errs1)
+
+    bad2 = copy.deepcopy(spec)
+    bad2["shots"][0]["intent"] = {"emotion_tag": 42}
+    assert any("intent" in e for e in validate(bad2))
+
+    bad3 = copy.deepcopy(spec)
+    bad3["shots"][0]["intent"] = "공포"
+    assert any("intent" in e for e in validate(bad3))

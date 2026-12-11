@@ -212,3 +212,55 @@ def test_failed_submission_records_error_summary(project):
     assert r["status"] == "FAIL" and rec["attempts"] == 2
     assert rec["error"]["title"] == "Flow UI selector drift" and "did not respond" in rec["error"]["detail"]
     assert "Flow UI selector drift" in r["message"]
+
+
+def test_plate_meta_records_emotion_grammar_when_intent(project):
+    spec_path = project / "04_board" / "previs" / "specs" / "CAM-03@v2.json"
+    spec = json.loads(spec_path.read_text())
+    spec["subjects"] = [
+        {"id": "CHR-01", "size_m": [0.5, 0.35, 1.7], "position": [0, 0, 0], "color_rgba": [1, 1, 1, 1]}
+    ]
+    shot = spec["shots"][0]
+    shot["subject_ids"] = ["CHR-01"]
+    shot["camera"] = {
+        "sensor_width_mm": 36, "lens_mm": 65, "clip_start_m": 0.1, "clip_end_m": 100,
+        "interpolation": "linear",
+        "keyframes": [
+            {"frame": 0, "position": [0, -1.2, 2.0], "target": [0, 0, 1.28]},
+            {"frame": 119, "position": [0, -1.2, 2.0], "target": [0, 0, 1.28]},
+        ],
+    }
+    shot["intent"] = {"emotion_tag": "공포", "sg_rule": "SG-12", "target_size": "CU", "target_angle": "high"}
+    spec_path.write_text(json.dumps(spec))
+
+    r = run(project, "plate", Fake())
+    assert r["status"] == "ok"
+    meta = json.loads((cut_dir(project) / "plate_meta.json").read_text())
+    assert "emotion_grammar" in meta
+    assert meta["emotion_grammar"]["verdict"] in {"pass", "fail"}
+    assert meta["emotion_grammar"]["intended"]["sg_rule"] == "SG-12"
+    # 이 기하는 CU/high 의도와 일치해야 한다
+    assert meta["emotion_grammar"]["verdict"] == "pass"
+
+
+def test_plate_meta_without_intent_has_no_emotion_grammar(project):
+    r = run(project, "plate", Fake())
+    assert r["status"] == "ok"
+    meta = json.loads((cut_dir(project) / "plate_meta.json").read_text())
+    assert "emotion_grammar" not in meta
+
+
+def test_qa_report_surfaces_emotion_grammar(project, stub_camera):
+    import json as _json
+    cd = cut_dir(project)
+    cd.mkdir(parents=True, exist_ok=True)
+    (cd / f"plate_S01-C03.mp4").write_bytes(b"plate")
+    (cd / f"v2v_{CUT}.mp4").write_bytes(b"v2v")
+    (cd / "plate_meta.json").write_text(_json.dumps({
+        "emotion_grammar": {"verdict": "pass", "intended": {"sg_rule": "SG-12", "emotion_tag": "공포"}}
+    }))
+    (cd / "evidence.png").write_bytes(b"img")
+    r = run(project, "qa", Fake(), visual_evidence="evidence.png", visual_verdict="PASS")
+    assert r["status"] == "ok", r
+    qa = _json.loads((cd / "camera_qa.json").read_text())
+    assert qa["emotion_grammar"]["intended"]["sg_rule"] == "SG-12"

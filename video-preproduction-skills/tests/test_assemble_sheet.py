@@ -117,3 +117,15 @@ def test_strict_fails_on_upscale_warning(tmp_path):
     out = tmp_path/'SHT-01.png'
     with pytest.raises(ValueError, match='strict'):
         assemble(index, images, out, 1, 1, 'id', strict=True)
+
+
+def test_emotion_caption_mode(tmp_path, monkeypatch):
+    import sys
+    monkeypatch.setitem(sys.modules, 'PIL', None)
+    index = tmp_path / 'index.csv'
+    index.write_text('cut,panels,emotion_tag\nS01-C01,P1,공포\n')
+    (tmp_path / 'S01-C01-P1.png').write_bytes(b'fixture')
+    out = tmp_path / 'SHT-01.png'
+    assemble(index, tmp_path, out, 1, 1, 'id', captions='id,emotion')
+    html = out.with_suffix('.html').read_text(encoding='utf-8')
+    assert '공포' in html

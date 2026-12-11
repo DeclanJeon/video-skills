@@ -59,6 +59,32 @@ ROLE_USE = {
     "style_ref": "the visual style",
     "env_ref": "time of day and weather",
 }
+_MATRIX_PATH = Path(_SCRIPTS_DIR).parent / "cinematographer" / "references" / "shot-grammar-matrix.yaml"
+
+
+def intent_prompt_lead(intent: dict | None) -> str | None:
+    """DES-57 A4: shot intent의 sg_rule → 매트릭스 ai_prompt_prefix.
+
+    없는 intent·알 수 없는 규칙·읽기 실패는 None(프롬프트를 바꾸지 않는다).
+    """
+    if not isinstance(intent, dict):
+        return None
+    rule_id = intent.get("sg_rule")
+    if not isinstance(rule_id, str) or not rule_id:
+        return None
+    try:
+        import yaml  # noqa: PLC0415
+
+        data = yaml.safe_load(Path(_MATRIX_PATH).read_text(encoding="utf-8"))
+        rule = next((r for r in (data.get("rules") or []) if r.get("rule_id") == rule_id), None)
+        if rule is None:
+            return None
+        lead = rule.get("ai_prompt_prefix")
+        return lead if isinstance(lead, str) and lead.strip() else None
+    except Exception:
+        return None
+
+
 INVARIANTS = (
     "Keep the source video's camera motion, framing, subject positions, facing directions and timing exactly. "
     "The source video is a gray proxy: do not reproduce its gray color, checker floor or box shapes; "
@@ -329,10 +355,14 @@ def _seconds(value: float) -> str:
     return f"{value:g}"
 
 
-def compile_prompt(*, motion: dict, subjects: list[dict], refs: list[dict], dropped: list[dict], appearance: str) -> str:
+def compile_prompt(*, motion: dict, subjects: list[dict], refs: list[dict], dropped: list[dict], appearance: str,
+                   intent_lead: str | None = None) -> str:
     move = motion["camera_move"]
     size = f", {motion['magnitude_text']}" if motion.get("magnitude_text") else ""
-    lines = [f"Follow the source video exactly: the camera {MOVE_WORD[move]} over {_seconds(motion['duration_s'])} seconds{size}."]
+    lines = []
+    if intent_lead:
+        lines.append(intent_lead.strip().rstrip(".") + ".")
+    lines.append(f"Follow the source video exactly: the camera {MOVE_WORD[move]} over {_seconds(motion['duration_s'])} seconds{size}.")
     for s in subjects:
         name = s["name"][:1].upper() + s["name"][1:]
         lines.append(f"{name} {s['action']}, facing {s['facing']}.")
@@ -442,8 +472,10 @@ def build_bundle(project: Path, cut: str, *, previs_ref: str, shot_id: str | Non
                     "magnitude_gain": (motion["magnitude"] or {}).get("gain"),
                     "plate": {"path": plate.name, "sha256": meta["plate_sha256"], "engine": meta.get("engine"),
                               "spec": previs_ref}}
+    intent = shot.get("intent") if isinstance(shot.get("intent"), dict) else None
+    intent_lead = intent_prompt_lead(intent)
     prompt = compile_prompt(motion=motion_block, subjects=inp.get("subjects") or [], refs=refs, dropped=dropped,
-                            appearance=inp.get("appearance", ""))
+                            appearance=inp.get("appearance", ""), intent_lead=intent_lead)
     findings.extend({"code": f["code"], "message": f["message"]} for f in
                     lint_prompt(prompt, motion=motion_block, subjects=inp.get("subjects") or [], refs=refs,
                                 prompt_chars_max=prompt_chars_max))
@@ -451,6 +483,7 @@ def build_bundle(project: Path, cut: str, *, previs_ref: str, shot_id: str | Non
         return {"findings": findings, "register_candidates": [], "motion": motion}
     (cd / PROMPT_NAME).write_text(prompt, encoding="utf-8")
     data = {"format": "motion-bundle/1", "cut": cut, "gen": inp.get("gen"), "mode": "previs_v2v", "motion": motion_block,
+            "intent": intent,
             "refs": refs, "dropped": dropped,
             "prompt": {"path": PROMPT_NAME, "sha256": sha256_bytes(prompt.encode("utf-8")),
                        "compiled_from": [INPUT_NAME, f"{previs_ref}.json", Path(inp["refplan"]).name]},

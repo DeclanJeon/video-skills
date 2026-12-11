@@ -399,3 +399,25 @@ def test_build_bundle_applies_a_gain_from_the_input_and_records_it(project):
     inp["magnitude_gain"] = "big"
     (cd / "bundle-input.json").write_text(json.dumps(inp), encoding="utf-8")
     assert any(f["code"] == "BN01" for f in bundle.build_bundle(project, CUT, previs_ref="CAM-03@v2")["findings"])
+
+
+def test_compile_prompt_with_intent_lead_front_loads_grammar():
+    c = ctx(intent_lead="Medium close-up (MCU), framed tightly from chest up, clear facial expression and eyeline")
+    text = bundle.compile_prompt(**c)
+    assert text.startswith("Medium close-up (MCU)"), text[:80]
+    # lead precedes the motion block
+    assert text.index("Medium close-up") < text.index("Follow the source video exactly")
+    assert bundle.lint_prompt(text, **{k: v for k, v in c.items() if k in ("motion", "subjects", "refs")}) == []
+
+
+def test_intent_lead_lookup_from_matrix():
+    lead = bundle.intent_prompt_lead({"emotion_tag": "공포", "sg_rule": "SG-12"})
+    assert lead and isinstance(lead, str)
+    # 매트릭스 SG-12의 ai_prompt_prefix와 같아야 한다
+    import yaml
+    mat = yaml.safe_load(open(bundle._MATRIX_PATH, encoding="utf-8"))
+    rule = next(r for r in mat["rules"] if r["rule_id"] == "SG-12")
+    assert lead == rule["ai_prompt_prefix"]
+    # intent가 없거나 규칙이 없으면 None
+    assert bundle.intent_prompt_lead(None) is None
+    assert bundle.intent_prompt_lead({"sg_rule": "SG-99"}) is None

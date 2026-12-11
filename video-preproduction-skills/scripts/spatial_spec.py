@@ -133,6 +133,22 @@ def validate(p):
         for field in ['scene_id', 'purpose', 'motion_reason']:
             if not isinstance(s.get(field), str) or not s[field].strip():
                 errors.append(rid + ' ' + field + ' required')
+        intent = s.get('intent')
+        if intent is not None:
+            if not isinstance(intent, dict):
+                errors.append(rid + ' intent must be an object when present')
+            else:
+                if not intent.get('emotion_tag') and not intent.get('sg_rule'):
+                    errors.append(rid + ' intent requires emotion_tag or sg_rule')
+                if 'emotion_tag' in intent and not isinstance(intent['emotion_tag'], str):
+                    errors.append(rid + ' intent.emotion_tag must be a string')
+                if 'sg_rule' in intent:
+                    v = intent['sg_rule']
+                    if not isinstance(v, str) or not re.match(r'^SG-\d{2}$', v):
+                        errors.append(rid + ' intent.sg_rule must match SG-nn')
+                for opt in ['target_size', 'target_angle', 'rationale']:
+                    if opt in intent and not isinstance(intent[opt], str):
+                        errors.append(rid + ' intent.' + opt + ' must be a string')
         n = s.get('duration_frames')
         if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
             errors.append(rid + ' invalid duration_frames')

@@ -228,3 +228,7 @@
 ### 미결 (구현 중 데이터로 확정)
 1. 카메라 일치 임계값(§6)은 잠정. 컷 표본을 늘려 재측정 후 확정.
 2. 공용 라이브러리 승격 규칙.
+
+## 2026-12-11 추가 — shot `intent` 블록 (DES-57)
+
+CAM 명세의 shot은 선택적으로 `intent`(`emotion_tag`·`sg_rule`·`target_size`·`target_angle`·`rationale`)를 가질 수 있다(하위호환, 해시 포함). 있으면 ①번들 컴파일 프롬프트가 매트릭스 `ai_prompt_prefix`를 최전방에 자동 배치하고 ②플레이트 단계가 기하 측정으로 감정 문법 일치를 평가해 `plate_meta.json`의 `emotion_grammar`에 기록하며 ③`camera_qa.json`과 매니페스트를 타고 프로덕션 QA까지 의도가 전달된다. 자세한 것은 [DES-57](57-emotion-direction-thread-and-previs-grammar-check.md).

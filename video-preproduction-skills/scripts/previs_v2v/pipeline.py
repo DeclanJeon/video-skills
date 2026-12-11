@@ -112,6 +112,26 @@ def _credits(run: Runner) -> int | None:
         return None
 
 
+def _measure_emotion_grammar(spec_path: Path, shot_id: str) -> dict | None:
+    """DES-57 B1: shot에 intent가 있으면 기하 측정으로 감정 문법을 평가한다. 측정 불가·intent 없음은 None."""
+    try:
+        from previs_v2v import emotion_check  # noqa: PLC0415
+
+        spec_data = json.loads(Path(spec_path).read_text(encoding="utf-8"))
+        shots = spec_data.get("shots") or []
+        shot = next((s for s in shots if s.get("id") == shot_id), shots[0] if shots else None)
+        if not isinstance(shot, dict):
+            return None
+        intent = shot.get("intent")
+        if not isinstance(intent, dict):
+            return None
+        if not (shot.get("camera") or {}).get("keyframes") or not spec_data.get("subjects"):
+            return None
+        return emotion_check.evaluate_spec(spec_data, shot, intent)
+    except Exception:
+        return None
+
+
 def _stage_plate(ctx):
     cd, cut, run = ctx["cd"], ctx["cut"], ctx["run"]
     spec = ctx["board"] / "previs" / "specs" / f"{ctx['previs_ref']}.json"
@@ -160,10 +180,12 @@ def _stage_plate(ctx):
     except Exception:
         pass
     fallback = ctx.get("plate_engine_fallback") or prior.get("engine_fallback_reason")
+    emotion_grammar = _measure_emotion_grammar(spec, ctx["shot_id"])
     meta_path.write_text(json.dumps({
         "plate_sha256": mf.sha256_file(plate), "engine": engine_name, "renderer": version_line,
         **({"engine_fallback_from": "BONEDRY", "engine_fallback_reason": fallback} if fallback else {}),
         "w": probed.width, "h": probed.height, "fps": probed.fps, "frames": probed.frames,
+        **({"emotion_grammar": emotion_grammar} if emotion_grammar else {}),
         "render_host": "local", "spec": str(spec.relative_to(ctx["project"]))}), encoding="utf-8")
     return _result("plate", "ok")
 
@@ -370,9 +392,15 @@ def _stage_qa(ctx):
     verdict = ctx["visual_verdict"] if ctx["visual_verdict"] in ("PASS", "REVIEW", "FAIL") else "REVIEW"
     if verdict == "PASS" and not evidence_ok:
         verdict = "REVIEW"  # PV07: no PASS without an existing visual evidence file
+    emotion = {}
+    meta_path = cd / "plate_meta.json"
+    if meta_path.exists():
+        plate_meta = _json(meta_path)
+        if plate_meta.get("emotion_grammar"):
+            emotion["emotion_grammar"] = plate_meta["emotion_grammar"]  # DES-57 B2: 시각 QA가 의도를 보며 판정
     (cd / "camera_qa.json").write_text(json.dumps({
         "auto": auto, "auto_na_reason": na_reason, "auto_metrics": metrics, "visual_evidence": evidence if evidence_ok else None,
-        "verdict": verdict, "adds_background": ctx["adds_background"]}), encoding="utf-8")
+        "verdict": verdict, "adds_background": ctx["adds_background"], **emotion}), encoding="utf-8")
     if verdict == "PASS":
         return _result("qa", "ok", f"visual evidence: {evidence}")
     if verdict == "FAIL":

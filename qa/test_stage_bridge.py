@@ -404,3 +404,16 @@ def test_direct_route_commands_reference_existing_entrypoints() -> None:
     assert "argparse" not in src or "__main__" in src  # documentation of the library-only fact
     bridge_src = (ROOT / "scripts/stage_bridge.py").read_text(encoding="utf-8")
     assert "beatgrid.py <AUDIO_PATH>" not in bridge_src
+
+
+def test_uncontracted_route_surfaces_a_bridge_warning(tmp_path: Path) -> None:
+    # Routes with a null contract_doc in the registry must never pass silently:
+    # the bridge has no route-specific gates to enforce for them.
+    fx.build(tmp_path, "P0")
+    (tmp_path / "00_brief/GPR.json").write_text(json.dumps({"ready": True, "route": "R-NARRATION"}), encoding="utf-8")
+    payload = stage_bridge.build_bridge_payload(project=tmp_path, stage="P1", goal="final", genre=None)
+    assert any("no contract doc" in w for w in payload["bridge_warnings"])
+
+    (tmp_path / "00_brief/GPR.json").write_text(json.dumps({"ready": True, "route": "R-LIVE"}), encoding="utf-8")
+    contracted = stage_bridge.build_bridge_payload(project=tmp_path, stage="P1", goal="final", genre=None)
+    assert not any("no contract doc" in w for w in contracted["bridge_warnings"])

@@ -48,19 +48,23 @@ MEDIUM_CONTRACT_ROUTES = {
 }
 
 
-def _route_contract_doc(route: str | None) -> str | None:
-    """references/route-registry.json is the single canon (W6) for route contracts.
-
-    Registry doc paths are relative to video-preproduction-skills; the bridge emits
-    repo-root-relative paths, so the package prefix is added here.
-    """
+def _route_registry_entry(route: str | None) -> dict[str, Any] | None:
     if not route:
         return None
     try:
         data = json.loads((ROOT / "references/route-registry.json").read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return None
-    entry = data.get("routes", {}).get(route)
+    return data.get("routes", {}).get(route)
+
+
+def _route_contract_doc(route: str | None) -> str | None:
+    """references/route-registry.json is the single canon (W6) for route contracts.
+
+    Registry doc paths are relative to video-preproduction-skills; the bridge emits
+    repo-root-relative paths, so the package prefix is added here.
+    """
+    entry = _route_registry_entry(route)
     if not entry:
         return None
     doc = entry.get("contract_doc")
@@ -1222,6 +1226,13 @@ def build_bridge_payload(
             bridge_warnings.append(f"stale artifacts: {gate['stale']}")
         if gate["unregistered"]:
             bridge_warnings.append(f"unregistered artifacts: {gate['unregistered']}")
+
+    entry = _route_registry_entry(route)
+    if entry is not None and not entry.get("contract_doc"):
+        bridge_warnings.append(
+            f"route {route} has no contract doc in references/route-registry.json; "
+            "the bridge cannot enforce route-specific gates for it"
+        )
 
     strict_findings = _strict_findings(gate, stage_gap, goal_warnings) if gate else []
 

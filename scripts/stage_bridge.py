@@ -48,9 +48,32 @@ MEDIUM_CONTRACT_ROUTES = {
 }
 
 
+def _route_contract_doc(route: str | None) -> str | None:
+    """references/route-registry.json is the single canon (W6) for route contracts.
+
+    Registry doc paths are relative to video-preproduction-skills; the bridge emits
+    repo-root-relative paths, so the package prefix is added here.
+    """
+    if not route:
+        return None
+    try:
+        data = json.loads((ROOT / "references/route-registry.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    entry = data.get("routes", {}).get(route)
+    if not entry:
+        return None
+    doc = entry.get("contract_doc")
+    return f"video-preproduction-skills/{doc}" if doc else None
+
+
 def _with_medium_contract(spec: dict[str, Any], route: str | None) -> dict[str, Any]:
-    """DES-25~27 are draft contracts: never hide the medium gap from a bridge plan."""
-    doc = MEDIUM_CONTRACT_ROUTES.get(route or "")
+    """DES-25~27 are draft contracts: never hide the medium gap from a bridge plan.
+
+    The active route's registry contract doc is mandatory reading at every stage so no
+    bridge plan can proceed unaware of it; routes without a contract doc are a known gap
+    (see route-registry.json null entries)."""
+    doc = MEDIUM_CONTRACT_ROUTES.get(route or "") or _route_contract_doc(route)
     if doc and doc not in spec["mandatory_read_skills"]:
         spec["mandatory_read_skills"] = [*spec["mandatory_read_skills"], doc]
     return spec
@@ -1042,11 +1065,6 @@ def _apply_direct_route_spec(spec: dict[str, Any], direct_route: str, project: P
         spec["forbidden_shortcuts"] = [
             *spec["forbidden_shortcuts"],
             "Synthesizing or cloning voice without explicit voice_consent_confirmed",
-        ]
-    elif direct_route == "R-MV":
-        spec["mandatory_commands"] = [
-            f"python3 scripts/beatgrid.py <AUDIO_PATH> --out {project_str}/04_board/beatgrid.json",
-            *spec.get("mandatory_commands", []),
         ]
     elif direct_route == "R-CAPTION-ONLY":
         spec["mandatory_read_skills"] = list(dict.fromkeys([

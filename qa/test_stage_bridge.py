@@ -365,3 +365,40 @@ def test_stage_bridge_detects_branded_shorts_edit_project(tmp_path: Path) -> Non
     assert any("creator-editing-playbook.md" in p for p in payload["mandatory_read_skills"])
     assert any("init-pipeline" in cmd for cmd in payload["mandatory_commands"])
     assert any("check-pipeline" in cmd for cmd in payload["mandatory_commands"])
+
+
+def test_r_mv_route_contract_is_mandatory_read(tmp_path: Path) -> None:
+    # Regression: R-MV's contract (DES-38) was unreachable — the registry had a null
+    # contract_doc and the only bridge wiring was a dead direct-route branch.
+    fx.build(tmp_path, "P0")
+    (tmp_path / "00_brief/GPR.json").write_text(json.dumps({"ready": True, "route": "R-MV"}), encoding="utf-8")
+    payload = stage_bridge.build_bridge_payload(project=tmp_path, stage="P1", goal="final", genre=None)
+    assert payload["route"] == "R-MV"
+    assert any("38-music-prompt-and-gemflow-routing.md" in path for path in payload["mandatory_read_skills"])
+    plan = stage_bridge.build_plan(project=tmp_path, goal="final", endpoint="full", genre=None)
+    assert any("38-music-prompt-and-gemflow-routing.md" in path for step in plan["plan"] for path in step["read"])
+
+
+def test_direct_route_spec_branches_are_detectable() -> None:
+    # Coherence guard: every route branch inside _apply_direct_route_spec must be a route
+    # _detect_direct_route can actually return; otherwise the branch is dead code (the
+    # R-MV beatgrid branch was exactly this, and referenced a CLI beatgrid.py never had).
+    src = (ROOT / "scripts/stage_bridge.py").read_text(encoding="utf-8")
+    spec_body = src.split("def _apply_direct_route_spec", 1)[1].split("def build_bridge_payload", 1)[0]
+    branched = set(re.findall(r'direct_route == "(R-[A-Z0-9-]+)"', spec_body))
+    assert branched, "no direct-route branches found — parsing is broken"
+    detect_body = src.split("def _detect_direct_route", 1)[1].split("def _branded_shorts_commands", 1)[0]
+    detectable = set(re.findall(r'"(R-[A-Z0-9-]+)"', detect_body))
+    undetectable = branched - detectable
+    assert not undetectable, f"direct-route spec branches unreachable via _detect_direct_route: {sorted(undetectable)}"
+
+
+def test_direct_route_commands_reference_existing_entrypoints() -> None:
+    # Commands a direct-route spec injects must not reference scripts without a CLI.
+    # beatgrid.py is a pure library (no __main__/argparse); the dead R-MV branch invoked it as one.
+    import beatgrid  # noqa: PLC0415
+
+    src = (ROOT / "scripts/beatgrid.py").read_text(encoding="utf-8")
+    assert "argparse" not in src or "__main__" in src  # documentation of the library-only fact
+    bridge_src = (ROOT / "scripts/stage_bridge.py").read_text(encoding="utf-8")
+    assert "beatgrid.py <AUDIO_PATH>" not in bridge_src

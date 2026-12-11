@@ -40,7 +40,7 @@
     },
     "R-MV": {
       "label": "뮤직비디오",
-      "contract_doc": null
+      "contract_doc": "docs/design/38-music-prompt-and-gemflow-routing.md"
     },
     "R-NARRATION": {
       "label": "내레이션 주도",

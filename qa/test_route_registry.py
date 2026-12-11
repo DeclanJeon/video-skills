@@ -41,3 +41,23 @@ def test_registry_shape():
 def test_core_routes_present():
     for rid in ("R-LIVE", "R-CODE-MOTION", "R-REMIX-SHORTS", "R-WEBTOON-SHORTS"):
         assert rid in registry_ids()
+
+
+def test_route_contract_is_derived_from_registry():
+    # Single canon: genre_profile.ROUTE_CONTRACT must be exactly the registry's contract entries.
+    import sys
+    sys.path.insert(0, str(ROOT / "video-preproduction-skills/scripts"))
+    import genre_profile  # noqa: PLC0415
+
+    data = json.loads((ROOT / "references/route-registry.json").read_text(encoding="utf-8"))["routes"]
+    expected = {rid: (e["contract_doc"], e["status"]) for rid, e in data.items() if e.get("contract_doc")}
+    assert genre_profile.ROUTE_CONTRACT == expected
+
+
+def test_contract_routes_declare_a_valid_status():
+    data = json.loads((ROOT / "references/route-registry.json").read_text(encoding="utf-8"))["routes"]
+    for rid, entry in data.items():
+        if entry.get("contract_doc"):
+            assert entry.get("status") in ("implemented", "draft"), f"{rid}: contract without valid status"
+        else:
+            assert "status" not in entry, f"{rid}: status without contract_doc"

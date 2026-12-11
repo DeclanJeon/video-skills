@@ -4,43 +4,53 @@
   "routes": {
     "R-ANIM-2D": {
       "label": "2D 애니메이션",
-      "contract_doc": "docs/design/26-anim-2d-contract.md"
+      "contract_doc": "docs/design/26-anim-2d-contract.md",
+      "status": "draft"
     },
     "R-ANIM-3D": {
       "label": "3D 애니메이션",
-      "contract_doc": "docs/design/27-anim-3d-contract.md"
+      "contract_doc": "docs/design/27-anim-3d-contract.md",
+      "status": "draft"
     },
     "R-ANIMATIC": {
       "label": "애니매틱",
-      "contract_doc": "docs/design/15-silent-animatic-contract.md"
+      "contract_doc": "docs/design/15-silent-animatic-contract.md",
+      "status": "implemented"
     },
     "R-BRANDED-SHORTS-EDIT": {
       "label": "브랜디드 클립 재편집",
-      "contract_doc": "docs/design/41-branded-shorts-edit-route.md"
+      "contract_doc": "docs/design/41-branded-shorts-edit-route.md",
+      "status": "implemented"
     },
     "R-CAPTION-ONLY": {
       "label": "완성 영상+자막",
-      "contract_doc": "docs/design/34-caption-only-entry.md"
+      "contract_doc": "docs/design/34-caption-only-entry.md",
+      "status": "implemented"
     },
     "R-CODE-MOTION": {
       "label": "코드 기반 2D 모션그래픽",
-      "contract_doc": "docs/design/30-rhythm-dual-format-and-motion-sfx-contract.md"
+      "contract_doc": "docs/design/30-rhythm-dual-format-and-motion-sfx-contract.md",
+      "status": "implemented"
     },
     "R-HYBRID": {
       "label": "하이브리드",
-      "contract_doc": "docs/design/16-hybrid-still-i2v-contract.md"
+      "contract_doc": "docs/design/16-hybrid-still-i2v-contract.md",
+      "status": "implemented"
     },
     "R-LIVE": {
       "label": "실사 생성",
-      "contract_doc": "docs/design/28-generation-output-constraints.md"
+      "contract_doc": "docs/design/28-generation-output-constraints.md",
+      "status": "implemented"
     },
     "R-MOTION-COMIC": {
       "label": "모션 코믹",
-      "contract_doc": "docs/design/25-motion-comic-contract.md"
+      "contract_doc": "docs/design/25-motion-comic-contract.md",
+      "status": "draft"
     },
     "R-MV": {
       "label": "뮤직비디오",
-      "contract_doc": "docs/design/38-music-prompt-and-gemflow-routing.md"
+      "contract_doc": "docs/design/38-music-prompt-and-gemflow-routing.md",
+      "status": "implemented"
     },
     "R-NARRATION": {
       "label": "내레이션 주도",
@@ -60,11 +70,13 @@
     },
     "R-LONG-TO-SHORTS": {
       "label": "롱폼→쇼츠 클리핑",
-      "contract_doc": "docs/design/42-longform-to-shorts-route.md"
+      "contract_doc": "docs/design/42-longform-to-shorts-route.md",
+      "status": "implemented"
     },
     "R-DUB-LOCALIZE": {
       "label": "번역·더빙·로컬라이제이션",
-      "contract_doc": "docs/design/43-dub-localize-route.md"
+      "contract_doc": "docs/design/43-dub-localize-route.md",
+      "status": "implemented"
     }
   }
 }

@@ -500,18 +500,8 @@ def route_of(g: dict, medium: str | None = None) -> str:
 
 
 # 신규 경로의 전용 계약 문서와 상태. status가 implemented가 아니면 medium_gap=true 로 나간다.
-ROUTE_CONTRACT = {"R-CAPTION-ONLY": ("docs/design/34-caption-only-entry.md", "implemented"),
-                  "R-ANIMATIC": ("docs/design/15-silent-animatic-contract.md", "implemented"),
-                  "R-HYBRID": ("docs/design/16-hybrid-still-i2v-contract.md", "implemented"),
-                  "R-LIVE": ("docs/design/28-generation-output-constraints.md", "implemented"),
-                  "R-MOTION-COMIC": ("docs/design/25-motion-comic-contract.md", "draft"),
-                  "R-ANIM-2D": ("docs/design/26-anim-2d-contract.md", "draft"),
-                  "R-ANIM-3D": ("docs/design/27-anim-3d-contract.md", "draft"),
-                  "R-CODE-MOTION": ("docs/design/30-rhythm-dual-format-and-motion-sfx-contract.md", "implemented"),
-                  "R-MV": ("docs/design/38-music-prompt-and-gemflow-routing.md", "implemented"),
-                  "R-BRANDED-SHORTS-EDIT": ("docs/design/41-branded-shorts-edit-route.md", "implemented"),
-                  "R-LONG-TO-SHORTS": ("docs/design/42-longform-to-shorts-route.md", "implemented"),
-                  "R-DUB-LOCALIZE": ("docs/design/43-dub-localize-route.md", "implemented")}
+ROUTE_REGISTRY = Path(__file__).resolve().parents[2] / "references" / "route-registry.json"
+ROUTE_CONTRACT = {rid: (e["contract_doc"], e["status"]) for rid, e in json.loads(ROUTE_REGISTRY.read_text(encoding="utf-8"))["routes"].items() if e.get("contract_doc")}
 EFFECT = {"live_action": "실사 AI 영상 — 촬영·조명·연기 중심", "anim_2d": "2D 애니 — 모델 시트·작화 타이밍 중심", "anim_3d": "3D 애니 — 프리비즈·룩데브 중심",
           "comic": "만화/모션코믹 — 칸 연출·말풍선 중심"}
 

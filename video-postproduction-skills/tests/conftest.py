@@ -36,10 +36,36 @@ NATIVE_MODULES = frozenset({
     "test_review_progress",
     "test_soundcraft",
     "test_variant_delivery",
+    # verified on the first CI full run (2026-12-11): these drive the real Craft toolchain
+    # through test_effectcraft.setup or /usr/bin copies, or assert facts about the dev host —
+    # they are native integration by the marker's own definition.
+    "test_environment",
+    "test_native_smoke",
+    "test_publication_faults",
+    "test_review_audio_profile",
+    "test_review_portable_driver",
+    "test_review_portable_smoke",
+    "test_scoped_backend",
 })
 
 
+CRAFT_CLIS = ("filmcraft-cli", "effectcraft-cli", "soundcraft-cli")
+
+
+def _craft_absent() -> list[str]:
+    import shutil
+    return [cli for cli in CRAFT_CLIS if shutil.which(cli) is None]
+
+
 def pytest_collection_modifyitems(items):
+    # native modules are real Craft integration by definition (pyproject markers). When the
+    # private Craft toolchain is entirely absent — a public CI runner — they cannot measure
+    # anything and skip honestly instead of erroring; the gate runner surfaces the skip count.
+    # Machines with a partial toolchain keep the previous behaviour so gaps stay visible.
+    missing = _craft_absent()
+    skip_native = len(missing) == len(CRAFT_CLIS)
     for item in items:
         if item.module.__name__ in NATIVE_MODULES:
             item.add_marker(pytest.mark.native)
+            if skip_native:
+                item.add_marker(pytest.mark.skip(reason="private Craft toolchain absent (native integration)"))

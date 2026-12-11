@@ -45,6 +45,7 @@ jobs:
           name: quick-gate-logs
           path: qa/.gate-logs/
           retention-days: 14
+          include-hidden-files: true
 
   full:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -76,3 +77,4 @@ jobs:
           name: full-gate-logs
           path: qa/.gate-logs/
           retention-days: 14
+          include-hidden-files: true

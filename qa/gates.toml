@@ -144,3 +144,7 @@ tier = "full"
 cwd = "."
 cmd = ["python3", "qa/gate_checks.py", "check-acceptance", "video-postproduction-skills"]
 covers = []
+
+[[excluded]]
+path = "video-preproduction-skills/docs/research/2026-12-08-anime-action-pilot"
+reason = "research experiment evidence kit; make_seq_test.py is a one-off plate-input generator script, not a pytest suite"

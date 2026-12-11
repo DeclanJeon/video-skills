@@ -86,7 +86,7 @@ plan-hash ─▶ approve(AP-MUS) ─▶ prepare ──▶ [에이전트: mcp__ge
 
 ## 6. 포스트와의 연결
 
-`sound-editor-mixer`의 BGM 소싱은 "스톡 또는 `AP-MUS` 승인 후 gemflow"다. 생성물은 `record`의 프로젝트 사본(sha256 포함)을 `PostState.post_stems`·`AudioRightsGrant`·`CueSheet`로 등록하는 입력이 된다. 권리·Content ID·실청취·`no_bare_sine_ost`는 기존 포스트 규칙 그대로다.
+`sound-editor-mixer`의 BGM 소싱은 "스톡 또는 `AP-MUS` 승인 후 gemflow"다. 생성물은 `record`의 프로젝트 사본(sha256 포함)을 `PostState.post_stems`·`AudioRightsGrant`·`CueSheet`로 등록하는 입력이 된다. 권리·Content ID·실청취·`no_bare_sine_ost`는 기존 포스트 규칙 그대로다. `beat_locked_edit`(뮤직비디오·비트 몽타주) 경로에서는 확정된 음악 파일의 비트 그리드 실측과 컷 편차 검증이 [DES-51](51-music-video-beat-sync-contract.md)에 따른다 — `spec.tempo_bpm` 요청값은 검증 그리드가 아니다.
 
 ## 7. 지원하지 않는 것
 

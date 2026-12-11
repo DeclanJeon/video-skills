@@ -13,7 +13,8 @@ def font_ref():
 
 def test_exact_font_identity_and_missing_font(tmp_path):
     ref = font_ref()
-    assert ref.family == "Wanted Sans" and ref.style == "Black"
+    pillow = ImageFont.truetype(str(FONT), 20)
+    assert ref.family == pillow.getname()[0] and ref.style == pillow.getname()[1]
     assert len(ref.sha256) == 64
     with pytest.raises(FontResolutionError):
         resolve_font(FontRequest(path=tmp_path/"absent.ttf",license_ref="none"))

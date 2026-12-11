@@ -10,8 +10,7 @@ CANDIDATE_QUERIES = (
     "Wanted Sans:style=ExtraBold",
     "NanumSquare Neo:style=Bold",
     "Pretendard:style=ExtraBold",
-    "Noto Sans CJK KR:style=Bold",
-    "Noto Sans KR:style=Bold",
+    "NanumGothic:style=Bold",
 )
 
 
@@ -31,7 +30,7 @@ def find_test_font() -> Path:
         if path.is_file() and family in matched_family:
             return path.resolve()
     raise FileNotFoundError(
-        "No Korean test font installed (set CAPTION_TEST_FONT or install Wanted Sans / NanumSquare Neo / Pretendard / Noto Sans CJK KR)"
+        "No Korean test font installed (set CAPTION_TEST_FONT or install Wanted Sans / NanumSquare Neo / Pretendard / fonts-nanum; TTC collections such as NotoSansCJK are unsupported by the ASS font-binding path)"
     )
 
 

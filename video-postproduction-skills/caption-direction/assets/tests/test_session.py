@@ -16,7 +16,7 @@ def inputs(tmp_path: Path):
     packet=AnalysisPacket(report=report,frames=(FrameEvidence(artifact=Artifact.capture(image),frame=0),),observations=(Observation(frame=0,description='Unit-test synthetic white frame, not real-media evidence.'),),sampling_limit='One synthetic frame; no semantic/audio coverage claim.')
     font_path=TEST_FONT
     from caption_design.typography import resolve_font, FontRequest
-    font=resolve_font(FontRequest(path=font_path,family='Wanted Sans',style='Black',license_ref='existing local font; license not re-audited'))
+    font=resolve_font(FontRequest(path=font_path,license_ref='existing local font; license not re-audited'))
     event=TextEvent(id=EventId('a'),text='함께 떠나요',recipe='hold',start_frame=0,end_frame=60,role='explanation',region=Bounds(x=10,y=110,width=300,height=60))
     request=DesignRequest(analysis=report.model_copy(update={'events':(event,)}),font=font,font_px=20)
     return source,packet,request

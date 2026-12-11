@@ -9,6 +9,7 @@ from caption_design.typography import FontRequest,resolve_font
 from caption_design.planner import design
 from caption_design.cli import preview_approved
 from caption_design.qa import check
+from caption_design.adapters.ass_fonts import resolve_face
 from _font_helper import TEST_FONT as FONT
 
 def plan(renderer='ass',text='이건정말로 전설이 아니라 새로운',protected=True):
@@ -20,7 +21,8 @@ def test_ass_renderer_selects_the_exact_measured_black_face(tmp_path):
     out=preview_approved(PreviewRequest(plan=p,accepted_plan_hash=p.plan_hash,output_dir=tmp_path,frames=(15,)))
     log=(out.compiled.project.parent/'render.log').read_text()
     selected=[line for line in log.splitlines() if 'fontselect:' in line]
-    assert selected and all('WantedSans-Black' in line for line in selected)
+    face=resolve_face(p.font)
+    assert selected and all(face.postscript in line for line in selected)
 
 def test_native_protected_wrap_uses_planned_first_line_geometry(tmp_path):
     p=plan('effectcraft')

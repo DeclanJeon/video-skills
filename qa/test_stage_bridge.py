@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 from pathlib import Path
 import re
 import shlex
@@ -107,6 +108,7 @@ def test_all_stage_mandatory_command_flags_exist_in_help() -> None:
                     cwd=str(ROOT),
                     capture_output=True,
                     text=True,
+                    env={**os.environ, "COLUMNS": "200", "NO_COLOR": "1", "TERM": "dumb"},
                 )
                 assert proc.returncode == 0, f"--help failed for {cache_key}: {proc.stderr}"
                 help_cache[cache_key] = proc.stdout + "\n" + proc.stderr

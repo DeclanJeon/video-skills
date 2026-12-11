@@ -35,7 +35,7 @@ class Fake:
             return 0, json.dumps(MODELS), ""
         if cmd[:3] == ["gflow", "credits", "list"]:
             return 0, json.dumps({"total_credits": 100}), ""
-        return 0, "Blender 5", ""
+        return 0, "", ""
 
 
 def _project(tmp_path, aspect, resolution, frames, monkeypatch):

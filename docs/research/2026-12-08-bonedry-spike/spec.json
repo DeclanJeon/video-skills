@@ -1,0 +1,24 @@
+{
+  "schema_version": "camera-spatial-1.0", "version": "1.0", "artifact_id": "CAM01", "project_id": "spike",
+  "fps": 24, "resolution": [1280, 720],
+  "subjects": [
+    {"id": "CH01", "size_m": [0.5, 0.35, 1.75], "position": [-1.2, 2.0, 0], "color_rgba": [0.75, 0.75, 0.75, 1]},
+    {"id": "CH02", "size_m": [0.5, 0.35, 1.75], "position": [1.2, 2.5, 0], "color_rgba": [0.75, 0.75, 0.75, 1]}
+  ],
+  "obstacles": [
+    {"id": "PIL1", "size_m": [0.4, 0.4, 3.0], "position": [-2.5, 3.5, 0], "color_rgba": [0.6, 0.6, 0.6, 1]},
+    {"id": "PIL2", "size_m": [0.4, 0.4, 3.0], "position": [2.5, 4.0, 0], "color_rgba": [0.6, 0.6, 0.6, 1]}
+  ],
+  "shots": [{
+    "id": "SH01", "scene_id": "S01", "purpose": "spike", "motion_reason": "dolly-in parity test",
+    "duration_frames": 120, "subject_ids": ["CH01", "CH02"],
+    "camera": {
+      "sensor_width_mm": 36, "lens_mm": 24, "clip_start_m": 0.1, "clip_end_m": 100, "roll_deg": 0,
+      "clearance_radius_m": 0.2, "interpolation": "linear",
+      "keyframes": [
+        {"frame": 0, "position": [0, -6, 1.5], "target": [0, 2.2, 1.0], "lens_mm": 24},
+        {"frame": 119, "position": [0, -1.5, 1.4], "target": [0, 2.2, 1.0], "lens_mm": 28}
+      ]
+    }
+  }]
+}

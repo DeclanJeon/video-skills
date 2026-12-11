@@ -70,7 +70,7 @@
 {
   "format": "motion-bundle/1", "cut": "S01-C03", "gen": "GEN-01", "mode": "previs_v2v",
   "motion": {"class": "M2", "camera_move": "track", "parallax": true, "duration_s": 5.0,
-             "plate": {"path": "plate_S01-C03.mp4", "sha256": "…", "spec": "CAM-03@v2", "engine": "BLENDER_WORKBENCH"}},
+             "plate": {"path": "plate_S01-C03.mp4", "sha256": "…", "spec": "CAM-03@v2", "engine": "BONEDRY"}},
   "refs": [
     {"slot": 1, "role": "start_continuity", "asset": "REF-S01-C03-panel@v1", "path": "…", "sha256": "…"},
     {"slot": 2, "role": "identity_ref",     "asset": "REF-CHR-01-front@v1", "path": "…", "sha256": "…", "subject": "CHR-01"},
@@ -133,7 +133,7 @@ DES-35의 한 파이프라인(`plate → v2v → qa → handoff`)을 **무료 �
 
 | 단계 | 소속 | 비용 | 내용 |
 |---|---|---|---|
-| `plate` | 프리 P6 | 무료(로컬 Blender) | 기존. 출처 해시(PV03) |
+| `plate` | 프리 P6 | 무료(로컬 BoneDry/Three.js) | 기존. 출처 해시(PV03) |
 | **`bundle`** (신규) | 프리 P6 | 무료 | 후보 수집 → 슬롯 선택 → 프롬프트 컴파일·린트 → `motion-bundle.json`·`v2v_prompt.txt` 기록. 원장 등록 후보(`register_candidates`: 플레이트 `REF-<cut>-plate`)를 출력(등록은 감독만, 단일 기록자) |
 | QA4 | 프리 | | 번들 검사 BN01–BN08(§9) |
 | `v2v` | **프로** | **유료** | 번들이 있고 해시가 그대로일 때만. `--ref` 전달, 크레딧 승인 확인, 결과에 `refs`(역할·해시) 기록 |
@@ -191,7 +191,7 @@ DES-35의 한 파이프라인(`plate → v2v → qa → handoff`)을 **무료 �
 
 ### 9.3 편차·배율·입체 참조 실험 (2026-12-05, 5컷 추가)
 
-같은 카메라 명세·동선·프롬프트 구조에서 V1~V3(같은 프롬프트 3회), M(이동 크기 배율 1.5 = "약 45%"), D(Blender로 렌더한 입체 참조 3장)를 만들었다. 근거: [`docs/research/2026-12-05-previs-bundle-g8/`](../../../docs/research/2026-12-05-previs-bundle-g8/README.md).
+같은 카메라 명세·동선·프롬프트 구조에서 V1~V3(같은 프롬프트 3회), M(이동 크기 배율 1.5 = "약 45%"), D(당시 Blender로 렌더한 입체 참조 3장; 실험 기록)를 만들었다. 근거: [`docs/research/2026-12-05-previs-bundle-g8/`](../../../docs/research/2026-12-05-previs-bundle-g8/README.md).
 
 | 조건 | 창문 크기 증가 (가로/세로, 명세 약 30%) | 피사체 위치 |
 |---|---|---|
@@ -253,7 +253,7 @@ DES-35의 한 파이프라인(`plate → v2v → qa → handoff`)을 **무료 �
 | 누수 자동 지표(§9) | **manual-only로 확정** | 평균 채도·저채도 픽셀 비율은 참조 화풍과 조명에 따라 달라 단독 신뢰 구간을 정하지 못했다. 시각 QA의 `REVIEW` 항목으로만 판정하고 자동 PASS/FAIL은 만들지 않는다 |
 | §9.1~9.3 G8 실험·재실험·편차·배율·입체 참조 | **실행함**: 외형·동선 유지는 재현, **카메라 이동량은 재현이 불안정**(2~22% vs 30%)하고 문장·배율·입체 참조로 개선되지 않음. 포스트 줌 보정 등은 **미실행**(§9.4) | `docs/research/2026-12-05-previs-bundle-g8/` |
 | 다른 공급자의 영상+이미지 동시 입력 | **미조회** | |
-| 실제 gflow·Blender 호출 | 단위 테스트는 가짜 러너. **실제 호출은 G8 실험으로 1쌍 검증**(`bundle`·`v2v`·크레딧 게이트·`--ref` 전달·시각 QA 기록). 폴백·`handoff`·다른 컷 유형은 실제 호출 검증 없음 | |
+| 실제 gflow·플레이트 렌더러 호출 | 단위 테스트는 가짜 러너. **실제 호출은 G8 실험으로 1쌍 검증**(`bundle`·`v2v`·크레딧 게이트·`--ref` 전달·시각 QA 기록). 폴백·`handoff`·다른 컷 유형은 실제 호출 검증 없음 | |
 
 ### 11.1 알려진 한계
 

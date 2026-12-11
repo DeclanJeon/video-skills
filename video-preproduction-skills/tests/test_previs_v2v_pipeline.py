@@ -30,8 +30,6 @@ class Fake:
         if tool == "ffmpeg":
             Path(cmd[-1]).write_bytes(b"clip:" + cmd[-1].encode())
             return 0, "", ""
-        if tool == "blender":
-            return 0, "Blender 5.2.2 LTS", ""
         if "plateforge" in str(tool):
             return 0, "", ""
         if cmd[:3] == ["gflow", "video", "edit"]:
@@ -59,9 +57,9 @@ def project(tmp_path, monkeypatch):
         w.writerow({"cut": CUT, "render_mode": "previs_v2v", "previs_ref": "CAM-03@v2"})
     spec = {"fps": 24, "resolution": [1280, 720], "shots": [{"id": CUT, "duration_frames": 120}]}
     (board / "previs" / "specs" / "CAM-03@v2.json").write_text(json.dumps(spec), encoding="utf-8")
-    adapter = tmp_path / "build_previs.py"
-    adapter.write_text("#", encoding="utf-8")
-    monkeypatch.setenv("BLENDER_PREVIS_SCRIPT", str(adapter))
+    forge = tmp_path / "plateforge"
+    forge.write_text("#!/bin/sh\n", encoding="utf-8")
+    monkeypatch.setenv("PLATEFORGE_BIN", str(forge))
     (board / "previs" / CUT).mkdir()
     (board / "previs" / CUT / "v2v_prompt.txt").write_text("keep camera exactly", encoding="utf-8")
     return tmp_path
@@ -129,11 +127,16 @@ def test_stage_v2v_waf_returns_blocked_cooldown(project):
 
 
 def test_preflight_reports_manual_consent_and_missing_tools():
-    items = {i["item"]: i for i in pipeline.preflight(which=lambda n: None, find_spec=lambda n: None)}
-    assert items["blender"]["status"] == items["gflow"]["status"] == items["opencv"]["status"] == "missing"
+    none = {"node": False, "deps": False, "chrome": False}
+    items = {i["item"]: i for i in pipeline.preflight(which=lambda n: None, find_spec=lambda n: None,
+                                                     plateforge=False, threejs=none)}
+    assert items["plateforge"]["status"] == items["threejs"]["status"] == "missing"
+    assert items["gflow"]["status"] == items["opencv"]["status"] == "missing" and "blender" not in items
     assert items["flow_upload_consent"]["status"] == "manual"
-    ok = {i["item"]: i for i in pipeline.preflight(which=lambda n: "/bin/x", find_spec=lambda n: object())}
-    assert ok["blender"]["status"] == "ok"
+    ready = {"node": True, "deps": True, "chrome": True}
+    ok = {i["item"]: i for i in pipeline.preflight(which=lambda n: "/bin/x", find_spec=lambda n: object(),
+                                                  plateforge=True, threejs=ready)}
+    assert ok["plateforge"]["status"] == ok["threejs"]["status"] == ok["gflow"]["status"] == "ok"
 
 
 def _prepare_through_v2v(project, fake):

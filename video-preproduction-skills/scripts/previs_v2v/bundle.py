@@ -428,7 +428,7 @@ def build_bundle(project: Path, cut: str, *, previs_ref: str, shot_id: str | Non
         for err in _xs.validate_extras(extras):
             add("BN09", f"extras v2: {err}")
     if motion["class"] == "M4" and meta.get("engine") != "BONEDRY":
-        add("BN10", "M4 complex motion requires plate engine BONEDRY (rerun --stage plate; the Blender mannequin cannot express these clips)")
+        add("BN10", "M4 complex motion requires plate engine BONEDRY (rerun --stage plate with BoneDry; the Three.js stick mannequin cannot express these clips)")
     refplan = project / inp["refplan"]
     book = Ledger.load(project)
     candidates, problems = gather_candidates(project, refplan, book)

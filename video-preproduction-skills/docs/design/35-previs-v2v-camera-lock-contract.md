@@ -9,7 +9,7 @@
 
 ## 1. 목적과 활성화
 
-카메라 무빙·공간 관계가 이야기 이해에 중요한 컷은 I2V가 카메라를 임의로 바꾸는 드리프트 위험이 있다. 이 계약은 해당 컷만 **Blender 수치 카메라 → 회색 모델 플레이트 영상 → V2V 표면 생성**으로 만들어 카메라와 구도를 결정론으로 고정한다.
+카메라 무빙·공간 관계가 이야기 이해에 중요한 컷은 I2V가 카메라를 임의로 바꾸는 드리프트 위험이 있다. 이 계약은 해당 컷만 **수치 카메라 → 회색 모델 플레이트 영상(BoneDry, 폴백 Three.js) → V2V 표면 생성**으로 만들어 카메라와 구도를 결정론으로 고정한다.
 
 - 활성화 단위는 **컷**이다. `04_board/index.csv`의 `render_mode` 값에 `"previs_v2v"`를 추가한다(기존 `i2v` | `still_motion`에 이어 세 번째 값).
 - 허용 `production_tier`: `studio_full`, `hybrid_still_i2v`. `silent_animatic`은 AI 영상 생성이 없으므로 금지(`IX12`). 기존 경로·원장·스키마·해시 호환은 손실 없이 보존한다.
@@ -35,7 +35,7 @@
 
 ## 3. 카메라 명세 = 우리의 카메라 라이브러리
 
-- 정본 입력: `camera-spatial-1.0` 수치 명세(`~/.local/share/contents-production-skills/camera-spatial-design`, 검증기 `spatial_spec.py`)와 `blender-previsualization`(v2.22) 어댑터. 샷 ID와 잠긴 배치는 유지한다.
+- 정본 입력: `camera-spatial-1.0` 수치 명세(`~/.local/share/contents-production-skills/camera-spatial-design`, 검증기 `spatial_spec.py`). 플레이트 렌더러는 [DES-46](46-bonedry-plate-and-complex-motion-contract.md)(BoneDry 기본)과 [DES-50](50-threejs-plate-fallback-and-viewer.md)(Three.js 폴백·뷰어)이 정한다. Blender는 더 이상 쓰지 않는다. 샷 ID와 잠긴 배치는 유지한다.
 - 촬영감독(`cinematographer`)의 반복 셋업 `CAM-nn`을 **명세 파일로 저장**하고 컷의 `previs_ref`(예: `CAM-03@v2`)로 참조한다. 같은 `CAM-nn`은 회차·작품을 넘어 재사용한다. 이것이 이 기법을 "우리 것"으로 만드는 자산이다.
 - 명세 수정 시 버전을 올리고, 이미 승인된 컷이 참조한 버전은 건드리지 않는다.
 - 새 필수 CSV 열을 만들지 않는다(DES-10 원칙). `previs_ref`는 선택 열이며 `render_mode == previs_v2v`일 때만 필수. 그 외 정보는 컷 사이드카 `previs-v2v-manifest.json`(§10)에 둔다.
@@ -44,7 +44,7 @@
 
 | ID | 요구 | 근거 |
 |---|---|---|
-| R1 | 카메라는 명세 키프레임·보간으로 재현. 렌더 엔진은 **Workbench 기본**(`scripts/previs_v2v/assets/workbench_plate.py`, 명세를 읽어 체커 바닥+박스 대역을 렌더, 프레임당 약 0.1초). 외부 `blender-previsualization` 어댑터(Cycles CPU 8샘플)는 프레임당 약 12초라 V2V 플레이트에는 `engine="adapter"`로만 선택(Colab T4 오프로드 후보). | 스파이크 컷당 약 13초(5초 컷 전체). 구현 중 어댑터 실측 5분에 26프레임(48프레임 2초 컷 기준 약 10분) |
+| R1 | 카메라는 명세 키프레임·보간으로 재현. 렌더 엔진은 **BoneDry 기본**(`plateforge`, 프레임당 약 37ms), 미설치 시 **Three.js 폴백**(DES-50). 둘 다 같은 명세에서 체커 바닥+박스·마네킹 대역을 렌더한다. 초기 Blender Workbench/Cycles 경로는 2026-12-11 삭제. | 스파이크 컷당 약 13초(5초 컷 전체). 구현 중 어댑터 실측 5분에 26프레임(48프레임 2초 컷 기준 약 10분) |
 | R2 | 해상도 최소 1280×720, 목표 화면비·fps 일치, 길이는 모델 허용 범위 안(`gflow models`의 `durations`, omni 계열 3–15초). 초과 컷은 분할하고 경계 상태를 DES-10으로 인계, 미달 컷은 제출하지 않는다(`resolve_model`이 거절). | gflow `omni_1_2_flash` 최대 15초 |
 | R3 | 바닥 타일·모서리 등 **추적 가능한 질감 단서**를 플레이트에 둔다(단색 평면만 두지 않는다). 지평선이 보이게 한다. | 돌리·팬 일치도 0.9995, 단서가 있는 세트 |
 | R4 | 인물 마네킹은 **얼굴 방향 표지**(코 돌기·얼굴 판 등)를 가진다. 프롬프트에도 "facing camera/away from camera"를 쓴다. | gesture 컷: 정면 마네킹이 후면으로 시작 |
@@ -57,9 +57,9 @@
 
 | 단계 | 내용 | 산출·판정 |
 |---|---|---|
-| PV0 사전 점검 | `blender --version`, `gflow auth status`·`gflow credits list`(프로필·잔액), `gflow models`(모델 해석·은퇴일), Flow 업로드 동의 수락 여부, 프로필 락 보유자 확인, 원격 렌더 사용 시 `colab sessions`·`colab usage`. | 미충족은 `BLOCKED(user_action\|cooldown\|lock)`로 정확히 보고 |
+| PV0 사전 점검 | 플레이트 엔진(`plateforge` 또는 Three.js: node·`npm ci`·Chrome), `gflow auth status`·`gflow credits list`(프로필·잔액), `gflow models`(모델 해석·은퇴일), Flow 업로드 동의 수락 여부, 프로필 락 보유자 확인, 원격 렌더 사용 시 `colab sessions`·`colab usage`. | 미충족은 `BLOCKED(user_action\|cooldown\|lock)`로 정확히 보고 |
 | PV1 명세 검증 | `spatial_spec.py`로 `previs_ref` 검증, 경고를 컷 의도와 대조. 카메라 담당 수치가 없으면 채우지 않고 scoped gap을 돌려보낸다. | 검증 로그 |
-| PV2 플레이트 렌더 | 로컬 Blender Workbench 기본(`render_plate(engine="workbench")`). Cycles·고해상도·긴 시퀀스는 Colab T4(`remote_colab`, [2026-12-01 후반 설계 §원격 실행 계약](../../../docs/superpowers/specs/2026-12-01-postproduction-90-design.md) 준용: 세션 `pv-<cut>`, `new→upload→exec→download→finally stop`). T4 세션 실패 시 로컬 CPU 폴백. `ffprobe`로 길이·프레임 수 확인, 대표 프레임 3장을 실제로 열어 확인. | `plate_<cut>.mp4`, 대표 프레임 |
+| PV2 플레이트 렌더 | 로컬 BoneDry 기본(`render_plate(engine="bonedry")`), 미설치 시 `--plate-engine auto`가 Three.js로 내려가며 사유를 `plate_meta.json`에 기록. 고해상도·긴 시퀀스는 Colab T4(`remote_colab`, [2026-12-01 후반 설계 §원격 실행 계약](../../../docs/superpowers/specs/2026-12-01-postproduction-90-design.md) 준용: 세션 `pv-<cut>`, `new→upload→exec→download→finally stop`). T4 세션 실패 시 로컬 CPU 폴백. `ffprobe`로 길이·프레임 수 확인, 대표 프레임 3장을 실제로 열어 확인. | `plate_<cut>.mp4`, 대표 프레임 |
 | PV3 V2V 제출 | `gflow video edit <plate> "<프롬프트>" --model <해석된 omni 모델> --resolution 720p --aspect <목표> [--ref ≤5] --max-credits <승인값> --out-file …`. **모델명은 하드코딩하지 않고** `gflow models` 결과에서 은퇴일이 없는 omni 모델을 선택. 컷은 **순차 제출**, 컷 사이 약 10분 간격. | `v2v_<cut>.mp4`, 응답 JSON |
 | PV4 카메라 일치 QA | §6. | 판정·증거 경로 |
 | PV5 인계 | 합격 영상의 오디오 스트림 제거(포스트가 오디오 소유), `previs-v2v-manifest.json` 확정, 기존 `i2v` 테이크와 동일한 인계 규약으로 프로덕션/포스트에 전달. | 매니페스트 |
@@ -184,7 +184,8 @@
   "cut": "C03",
   "previs_ref": "CAM-03@v2",
   "spec_sha256": "…",
-  "plate": {"path": "…", "sha256": "…", "engine": "BLENDER_WORKBENCH", "blender": "5.2.2",
+  "plate": {"path": "…", "sha256": "…", "engine": "BONEDRY|THREEJS", "renderer": "plateforge sha256:… | three@0.183.0 src:…",
+             "engine_fallback_from": null,
              "w": 1280, "h": 720, "fps": 24, "frames": 120, "render_host": "local|colab-T4"},
   "v2v": {"tool": "gflow video edit", "gflow_version": "…", "model": "<resolved>", "resolution": "720p",
            "aspect": "16:9", "prompt_sha256": "…", "refs": ["REF-CHR-01"], "max_credits": 0,
@@ -204,7 +205,7 @@
 | `scripts/index_lint.py` | `RENDER_MODES`에 `previs_v2v`, tier 게이팅(PV02), `previs_ref` 필수(PV01) |
 | `scripts/cp2/prompt_batch.py` | `previs_v2v` 컷의 GEN 패킷 요구사항(입력 영상 대신 플레이트 참조) |
 | 신규 `scripts/previs_v2v/` | 플레이트 렌더 래퍼, `camcmp` 승격, 매니페스트 생성·검증, 프리플라이트 |
-| `scripts/preflight.py` | `--mode previs_v2v`: blender·gflow·colab·동의·락 점검 |
+| `scripts/preflight.py` | `--mode previs_v2v`: 플레이트 엔진(BoneDry 또는 Three.js 중 하나)·gflow·colab·동의·락 점검 |
 | `scripts/stage_bridge.py` | P6 구간에 `previs_v2v` 컷 필수 명령·종료 게이트 추가 |
 | 감독·촬영·스토리보드·프롬프트 엔지니어 `SKILL.md` | 컷 모드 지정, `CAM-nn` 명세 저장, 플레이트 요구 R1–R8, V2V 프롬프트 규칙 |
 | `references/phase-contract.md` | `previs_v2v` 경계 한 단락 |

@@ -23,9 +23,29 @@ MODE_REQUIREMENTS = {
     "remix": ("python3", "ffmpeg", "ffprobe", "pillow", "korean_font", "flucto"),
     "tts": ("python3", "ffmpeg", "ffprobe", "pillow", "korean_font", "whisper"),
     "post": ("python3", "ffmpeg", "ffprobe", "post_craft"),
-    "previs_v2v": ("python3", "ffmpeg", "ffprobe", "blender", "gflow", "opencv"),   # DES-35 컷 단위 3D 프리비즈 → V2V. colab은 선택(보고만)
+    "previs_v2v": ("python3", "ffmpeg", "ffprobe", "plate_engine", "gflow", "opencv"),   # DES-35 컷 단위 3D 프리비즈 → V2V. plate_engine = BoneDry 또는 Three.js 중 하나. colab은 선택(보고만)
     "all": ("python3", "ffmpeg", "ffprobe", "libass", "pillow", "korean_font", "flucto", "whisper", "post_craft"),
 }
+
+
+def _plate_engine_checks() -> dict:
+    """BoneDry (default, DES-46) and Three.js (fallback + viewer, DES-50); the mode needs at least one."""
+    pre_scripts = str(Path(__file__).resolve().parents[1] / "video-preproduction-skills" / "scripts")
+    if pre_scripts not in sys.path:
+        sys.path.insert(0, pre_scripts)
+    try:
+        from previs_v2v import plate as plate_mod  # noqa: PLC0415
+    except ImportError as exc:
+        return {"plate_engine": {"status": "missing", "reason": f"previs_v2v not importable: {exc}"}}
+    try:
+        bonedry = {"status": "ok", "path": str(plate_mod.find_plateforge())}
+    except plate_mod.PlateRenderUnavailable as exc:
+        bonedry = {"status": "missing", "reason": str(exc)}
+    needs = plate_mod.threejs_status()
+    three = {"status": "ok"} if all(needs.values()) else {"status": "missing", "missing": [k for k, ok in needs.items() if not ok]}
+    usable = [name for name, c in (("bonedry", bonedry), ("threejs", three)) if c["status"] == "ok"]
+    return {"plateforge": bonedry, "threejs": three,
+            "plate_engine": {"status": "ok" if usable else "missing", "usable": usable, "default": usable[0] if usable else None}}
 
 
 def _probe_ffmpeg(binary: str) -> dict:
@@ -107,10 +127,11 @@ def check_environment(mode: str = "core") -> dict:
     w_spec = importlib.util.find_spec("whisper")
     checks["whisper"] = {"status": "ok" if w_spec is not None else "missing"}
 
-    # previs_v2v tools (DES-35): blender/gflow required for the mode, colab optional
-    for tool in ("blender", "gflow", "colab"):
+    # previs_v2v tools (DES-35): gflow + one plate engine required for the mode, colab optional
+    for tool in ("gflow", "colab"):
         found = shutil.which(tool)
         checks[tool] = {"status": "ok", "path": found} if found else {"status": "missing"}
+    checks.update(_plate_engine_checks())
     checks["opencv"] = {"status": "ok" if importlib.util.find_spec("cv2") is not None else "missing"}
 
     # post_craft

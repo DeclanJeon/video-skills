@@ -69,6 +69,65 @@ def test_w16_02_project_pre_to_pro_excludes_previs_v2v(gm_project: Path, monkeyp
     assert rows[0]["cut"] in [c["cut"] for c in smap["non_packet_cuts"]]
 
 
+def _previs_rows(gm_project: Path):
+    import csv
+    idx_path = gm_project / "04_board" / "index.csv"
+    with idx_path.open(newline="", encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+        fields = list(rows[0].keys())
+    if "render_mode" not in fields:
+        fields.append("render_mode")
+    rows[0]["render_mode"] = "previs_v2v"
+    for r in rows[1:]:
+        r["render_mode"] = "i2v"
+    with idx_path.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=fields)
+        w.writeheader()
+        w.writerows(rows)
+    return rows[0]["cut"]
+
+
+def _previs_record(gm_project, monkeypatch, *, write_manifest, tamper=False):
+    import hashlib
+    import project_pre_to_pro
+    monkeypatch.setattr(project_pre_to_pro, "lint_project", lambda *a, **kw: [])
+    cut = _previs_rows(gm_project)
+    if write_manifest:
+        cd = gm_project / "04_board" / "previs" / cut
+        cd.mkdir(parents=True, exist_ok=True)
+        clip = cd / f"v2v_{cut}.final.mp4"
+        clip.write_bytes(b"clip")
+        sha = hashlib.sha256(b"clip").hexdigest()
+        if tamper:
+            clip.write_bytes(b"swapped")
+        (cd / "previs-v2v-manifest.json").write_text(json.dumps({
+            "v2v": {"output": {"path": clip.name, "sha256": sha}, "post_camera_fix": {"scale": 1.19}},
+            "camera_qa": {"verdict": "PASS"}, "plate": {"engine": "THREEJS", "engine_fallback_from": "BONEDRY"},
+            "audio_stripped": True, "fallback_from": None, "limits": ["scope: 5s single shot"]}), encoding="utf-8")
+    code, payload = project_pre_to_pro.project_pre_to_pro(gm_project, force=True)
+    assert code == 0, payload
+    smap = json.loads((gm_project / "production-source-map-v1.json").read_text(encoding="utf-8"))
+    return cut, next(c for c in smap["non_packet_cuts"] if c["cut"] == cut)["previs_clip"]
+
+
+def test_previs_clip_is_handed_to_production_by_manifest(gm_project: Path, monkeypatch):
+    cut, rec = _previs_record(gm_project, monkeypatch, write_manifest=True)
+    assert rec["status"] == "ready" and rec["clip_matches_manifest"] is True
+    assert rec["clip"] == f"04_board/previs/{cut}/v2v_{cut}.final.mp4" and rec["camera_qa_verdict"] == "PASS"
+    assert rec["plate_engine"] == "THREEJS" and rec["plate_engine_fallback_from"] == "BONEDRY"
+    assert rec["post_camera_fix"] == {"scale": 1.19} and rec["audio_stripped"] is True
+
+
+def test_previs_clip_pending_without_manifest_and_blocked_when_clip_changed(gm_project: Path, monkeypatch):
+    _, rec = _previs_record(gm_project, monkeypatch, write_manifest=False)
+    assert rec == {"status": "pending_previs_handoff", "manifest": None}
+
+
+def test_previs_clip_blocked_when_clip_no_longer_matches_manifest(gm_project: Path, monkeypatch):
+    _, rec = _previs_record(gm_project, monkeypatch, write_manifest=True, tamper=True)
+    assert rec["status"] == "blocked" and rec["clip_matches_manifest"] is False
+
+
 def test_w16_03_project_pro_to_post_stem_role_and_scaffold(tmp_path: Path):
     import project_pro_to_post
     from postproduction.audio_models import StemAsset

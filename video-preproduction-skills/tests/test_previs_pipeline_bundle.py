@@ -29,8 +29,6 @@ class Fake:
         if tool == "ffmpeg":
             Path(cmd[-1]).write_bytes(b"clip:" + cmd[-1].encode())
             return 0, "", ""
-        if tool == "blender":
-            return 0, "Blender 5.2.2 LTS", ""
         if "plateforge" in str(tool):
             return 0, "", ""
         if cmd[:3] == ["gflow", "video", "edit"]:
@@ -65,9 +63,9 @@ def project(tmp_path, monkeypatch):
     spec = {"fps": 24, "resolution": [1280, 720], "shots": [{"id": CUT, "duration_frames": 120,
             "camera": {"keyframes": [kf(0, (0, -5, 1.6)), kf(119, (0, -2, 1.6))], "interpolation": "linear", "lens_mm": 35}}]}
     (board / "previs" / "specs" / "CAM-03@v2.json").write_text(json.dumps(spec), encoding="utf-8")
-    adapter = root / "build_previs.py"
-    adapter.write_text("#", encoding="utf-8")
-    monkeypatch.setenv("BLENDER_PREVIS_SCRIPT", str(adapter))
+    forge = root / "plateforge"
+    forge.write_text("#!/bin/sh\n", encoding="utf-8")
+    monkeypatch.setenv("PLATEFORGE_BIN", str(forge))
     book = Ledger.load(root)
     elements = []
     for ident, role, design in (("REF-S01-C03-panel", "start_continuity", "LOC-01@v1"), ("REF-CHR-01-front", "identity_ref", "CHR-01@v1")):

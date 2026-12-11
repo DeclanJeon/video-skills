@@ -48,7 +48,8 @@ def scan_root(root):
         home = ref_file.parent; ref = load_ref(home)
         for f in root.rglob('*'):
             if (not f.is_file() or f.suffix not in TEXT_EXT or home in f.parents or f.name in EXEMPT
-                    or '/.git/' in str(f) or '/__pycache__/' in str(f)): continue
+                    or '/.git/' in str(f) or '/__pycache__/' in str(f)
+                    or '/node_modules/' in str(f) or '/vendor/' in str(f)): continue
             rel = str(f.relative_to(root))
             for layer, what in scan_text(f.read_text(errors='ignore'), ref):
                 if (rel, what) in load_allow(root):

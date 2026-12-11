@@ -1,0 +1,11 @@
+{
+  "name": "previs-threejs-plate",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Three.js headless plate renderer and web viewer for previs_v2v (DES-50)",
+  "type": "module",
+  "dependencies": {
+    "puppeteer-core": "25.19.0",
+    "three": "0.183.0"
+  }
+}

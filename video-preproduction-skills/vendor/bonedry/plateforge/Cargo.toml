@@ -1,0 +1,12 @@
+[package]
+name = "plateforge"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+bonedry-core = { path = "../crates/bonedry-core" }
+bonedry-bind = { path = "../crates/bonedry-bind" }
+bonedry-render = { path = "../crates/bonedry-render" }
+bonedry-cli = { path = "../crates/bonedry-cli" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

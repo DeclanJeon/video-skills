@@ -141,6 +141,32 @@ def _expand_beats(raw: str) -> tuple[str, ...]:
     return tuple(out)
 
 
+def _previs_clip_record(root: Path, cut: str, render_mode: str) -> dict | None:
+    """Hand the finished previs_v2v clip to production/post by manifest (DES-35 §10). A cut whose manifest is
+    missing is recorded as pending, never as a clip: post must not guess at a file."""
+    if render_mode != "previs_v2v":
+        return None
+    manifest_path = root / "04_board" / "previs" / cut / "previs-v2v-manifest.json"
+    if not manifest_path.is_file():
+        return {"status": "pending_previs_handoff", "manifest": None}
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    out = (manifest.get("v2v") or {}).get("output") or {}
+    clip = (manifest_path.parent / out["path"]) if out.get("path") else None
+    rel = lambda path: path.relative_to(root).as_posix()  # noqa: E731
+    ok = bool(clip and clip.is_file() and out.get("sha256") == sha256_file(clip))
+    return {
+        "status": "ready" if ok and (manifest.get("camera_qa") or {}).get("verdict") == "PASS" else "blocked",
+        "manifest": rel(manifest_path), "manifest_sha256": sha256_file(manifest_path),
+        "clip": rel(clip) if clip else None, "clip_sha256": out.get("sha256"), "clip_matches_manifest": ok,
+        "camera_qa_verdict": (manifest.get("camera_qa") or {}).get("verdict"),
+        "plate_engine": (manifest.get("plate") or {}).get("engine"),
+        "plate_engine_fallback_from": (manifest.get("plate") or {}).get("engine_fallback_from"),
+        "post_camera_fix": (manifest.get("v2v") or {}).get("post_camera_fix"),
+        "fallback_from": manifest.get("fallback_from"), "audio_stripped": manifest.get("audio_stripped"),
+        "limits": manifest.get("limits") or [],
+    }
+
+
 def project_pre_to_pro(
     project_dir: Path,
     *,
@@ -262,7 +288,9 @@ def project_pre_to_pro(
         if render_mode in ("previs_v2v", "still_motion") and (
             render_mode == "previs_v2v" or header.get("production_tier") in ("hybrid_still_i2v", "silent_animatic")
         ):
-            non_packet_cuts.append({"cut": cut, "render_mode": render_mode, "still_motion_clip": still_clips.get(cut)})
+            previs_clip = _previs_clip_record(root, cut, render_mode)
+            non_packet_cuts.append({"cut": cut, "render_mode": render_mode, "still_motion_clip": still_clips.get(cut),
+                                    **({"previs_clip": previs_clip} if previs_clip else {})})
             cut_records.append({
                 "cut": cut,
                 "row_number": row_idx,
@@ -271,6 +299,7 @@ def project_pre_to_pro(
                 "render_mode": render_mode,
                 "dialogue": [],
                 "still_motion_clip": still_clips.get(cut),
+                **({"previs_clip": previs_clip} if previs_clip else {}),
             })
             continue
         raw_cut_audio = (row.get("cut_audio_path") or "").strip()

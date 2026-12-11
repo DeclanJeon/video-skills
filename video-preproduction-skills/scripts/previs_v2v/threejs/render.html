@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<script type="importmap">{"imports": {"three": "/node_modules/three/build/three.module.js"}}</script>
+<body style="margin:0">
+<script type="module">
+import { THREE, createScene, applyFrame } from "/scene.js";
+try {
+  const script = await (await fetch("/frame-script.json")).json();
+  const [w, h] = script.resolution;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(w, h, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  document.body.appendChild(renderer.domElement);
+  const state = createScene(script);
+  window.__renderFrame = (i) => {
+    applyFrame(state, script, i);
+    renderer.render(state.scene, state.camera);
+    return renderer.domElement.toDataURL("image/png");
+  };
+  const gl = renderer.getContext();
+  const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+  window.__info = { shot_id: script.shot_id, frames_n: script.frames_n, w, h, three: THREE.REVISION,
+                    renderer: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : "unknown" };
+  window.__ready = true;
+} catch (e) {
+  window.__error = String(e && e.stack || e);
+}
+</script>

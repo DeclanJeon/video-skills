@@ -82,7 +82,7 @@ AI 1인칭 숙련 POV(`O-POV-MASTERY`) 및 반-광고(`O-ANTI-AD`) 3.5~6.0초 �
 
 스틸 전용 영상(`still-only`) 경로는 `video-production` 영상 생성 모델을 건너뛰고 승인된 스틸+오디오만으로 로컬 MP4를 조립한다(외부 참조: `storytelling-with-still-images`). 9:16 정지 일러스트 사연 쇼츠 요청에는 선택형 `webtoon-shorts` 프로필 경계(`community-shorts-stills-pipeline`)를 적용하며, 승인 없는 외부 생성(TTS·이미지·LLM)과 자동 업로드·게시·외부 미러링은 금지한다.
 
-**컷 단위 카메라 락 기법(`render_mode: previs_v2v`).** 새 route가 아니라 AI 영상 생성이 있는 경로의 개별 컷에 적용하는 기법이다. 3D 플레이트(Blender) → V2V(Flow)로 카메라와 구도를 고정한다. 규칙·가드·QA는 [DES-35](video-preproduction-skills/docs/design/35-previs-v2v-camera-lock-contract.md), 정적 이미지·프리비즈 영상·프롬프트를 한 번에 올리는 번들은 [DES-39](video-preproduction-skills/docs/design/39-previs-guided-motion-bundle.md), 실행은 `python3 video-preproduction-skills/scripts/previs_v2v/pipeline.py`, 사전 점검은 `python3 scripts/preflight.py --mode previs_v2v`.
+**컷 단위 카메라 락 기법(`render_mode: previs_v2v`).** 새 route가 아니라 AI 영상 생성이 있는 경로의 개별 컷에 적용하는 기법이다. 3D 플레이트(BoneDry 기본, 미설치 시 Three.js 폴백) → V2V(Flow)로 카메라와 구도를 고정한다. 플레이트·카메라 확인용 웹 뷰어는 `python3 video-preproduction-skills/scripts/previs_v2v/viewer.py`, 규칙은 [DES-50](video-preproduction-skills/docs/design/50-threejs-plate-fallback-and-viewer.md). 규칙·가드·QA는 [DES-35](video-preproduction-skills/docs/design/35-previs-v2v-camera-lock-contract.md), 정적 이미지·프리비즈 영상·프롬프트를 한 번에 올리는 번들은 [DES-39](video-preproduction-skills/docs/design/39-previs-guided-motion-bundle.md), 실행은 `python3 video-preproduction-skills/scripts/previs_v2v/pipeline.py`, 사전 점검은 `python3 scripts/preflight.py --mode previs_v2v`.
 
 ## 단계 경계 — 배정할 때 함께 전달
 
@@ -95,7 +95,7 @@ AI 1인칭 숙련 POV(`O-POV-MASTERY`) 및 반-광고(`O-ANTI-AD`) 3.5~6.0초 �
 
 `separate` 또는 `hybrid` fallback 경로로 전이된 경우의 QA4 전 필수 음성 생성은 인계 계약의 선행 오디오 작업으로 배정하고 실측 결과를 프리에 반환한다. 감독 문서의 자체 영상 생성/P7 경로를 자동으로 이어 쓰지 않는다. 각 단계의 안전·권리·승인·QA 규칙은 그대로 적용한다.
 
-기존 공급자 장비는 현재 콜시트의 범위·핀·승인으로 수행하고 결과를 해당 단계 총괄에게 반환한다. 장비 내부의 `creative-production` 재호출 문구는 이 배정에서 사용하지 않는다. 음악 생성 장비(**gemflow 단독**, Suno 미사용, [DES-38](video-preproduction-skills/docs/design/38-music-prompt-and-gemflow-routing.md)) 호출은 **포스트프로덕션 단계에서 `AP-MUS` 사용자 승인 후에만** 배정하며 프리·프로 단계에서는 호출하지 않는다. 프로덕션은 프리 QA4가 동결한 입력만 쓴다([DES-37](video-preproduction-skills/docs/design/37-generation-manifest-and-reference-plan.md)). 프로덕션 진입 시 선택 모델의 공식 문서/TTL 동기화(`scripts/provider_doc_sync.py`, [공급자 문서 레지스트리](references/provider-doc-registry.yaml))와 모델 맞춤 프롬프트 컴파일(`scripts/model_prompt_adapter.py`, [DES-47](video-preproduction-skills/docs/design/47-provider-doc-sync-and-model-prompt-compiler.md))을 거친 뒤 실제 모델/schema 확인과 전송·비용·권리 게이트를 유지한다.
+기존 공급자 장비는 현재 콜시트의 범위·핀·승인으로 수행하고 결과를 해당 단계 총괄에게 반환한다. 장비 내부의 `creative-production` 재호출 문구는 이 배정에서 사용하지 않는다. 음악 생성 장비(**gemflow 단독**, Suno 미사용, [DES-38](video-preproduction-skills/docs/design/38-music-prompt-and-gemflow-routing.md)) 호출은 **포스트프로덕션 단계에서 `AP-MUS` 사용자 승인 후에만** 배정하며 프리·프로 단계에서는 호출하지 않는다. 프로덕션은 프리 QA4가 동결한 입력만 쓴다([DES-37](video-preproduction-skills/docs/design/37-generation-manifest-and-reference-plan.md)). 프로덕션 진입 시 선택 모델의 공식 문서/TTL 동기화(`scripts/provider_doc_sync.py`, [공급자 문서 레지스트리](references/provider-doc-registry.yaml))와 모델 맞춤 프롬프트 컴파일(`scripts/model_prompt_adapter.py`, [DES-50](video-preproduction-skills/docs/design/47-provider-doc-sync-and-model-prompt-compiler.md))을 거친 뒤 실제 모델/schema 확인과 전송·비용·권리 게이트를 유지한다.
 
 ## 연속 진행·재개
 

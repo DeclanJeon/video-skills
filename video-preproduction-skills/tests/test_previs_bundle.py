@@ -185,7 +185,7 @@ def project(tmp_path, monkeypatch):
         json.dumps({"mannequins": {"CHR-01": {"facing_deg": 90, "gait": "walk"}}}), encoding="utf-8")
     plate = cd / f"plate_{CUT}.mp4"
     plate.write_bytes(b"plate")
-    (cd / "plate_meta.json").write_text(json.dumps({"plate_sha256": hashlib.sha256(b"plate").hexdigest(), "engine": "BLENDER_WORKBENCH",
+    (cd / "plate_meta.json").write_text(json.dumps({"plate_sha256": hashlib.sha256(b"plate").hexdigest(), "engine": "BONEDRY",
                                                     "spec": "04_board/previs/specs/CAM-03@v2.json", "frames": 120, "fps": 24}), encoding="utf-8")
     book = Ledger.load(root)
     elements = []

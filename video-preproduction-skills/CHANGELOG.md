@@ -1,5 +1,12 @@
 # 변경 기록
 
+## 2026-12-11 — previs 플레이트: Blender 제거, Three.js 폴백·웹 뷰어(DES-50)
+
+- Blender 경로 삭제: `workbench`/`adapter` 엔진, `workbench_plate.py`, `mannequin_rig.py`, `BLENDER_PREVIS_SCRIPT`, Blender 전용 테스트. preflight는 Blender 대신 `plate_engine`(BoneDry 또는 Three.js 하나)을 요구한다.
+- 신규 `threejs` 플레이트 엔진: `frame_script.py`(Python이 카메라·동선·관절 계산) + `threejs/`(`scene.js`, 헤드리스 `render.mjs`, `viewer.html`). `--plate-engine auto`(기본)는 BoneDry 미설치 시에만 Three.js로 내려가며 `plate_meta.json`에 사유를 남기고, M4 복합 모션은 폴백 없이 BLOCKED.
+- 신규 `viewer.py`: 샷 카메라 프러스텀·궤적과 자유 궤도, 프레임 스크럽, 카메라 키프레임 복사.
+- 경계: Three.js 플레이트로 만든 V2V 품질은 유료 실험 전이다(DES-50 §5).
+
 ## 2026-12-06 — 자막 단독 라우팅 3단계 판정(DES-34 개정)
 
 - 결함: SKILL.md가 예시로 든 "이 영상에 자막 넣어줘"·"자막만 입혀줘"가 `R-CAPTION-ONLY`가 아니라 `R-LIVE` 제작 경로로 판정됐다. 기존 `_finished_caption`은 요청에 영상 파일 확장자가 있어야만 발동했고, DES-34가 적은 "질문 1회"도 실제로는 없었다.

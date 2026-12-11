@@ -18,7 +18,7 @@ def made(tmp_path):
         previs_ref="CAM-03@v2",
         spec_path=tmp_path / "spec.json",
         plate_path=tmp_path / "plate_C03.mp4",
-        plate_meta={"engine": "BLENDER_WORKBENCH", "blender": "5.2.2", "w": 1280, "h": 720,
+        plate_meta={"engine": "BONEDRY", "renderer": "plateforge sha256:abc", "w": 1280, "h": 720,
                     "fps": 24, "frames": 120, "render_host": "local"},
         v2v={"tool": "gflow video edit", "gflow_version": "0.112.0", "model": "omni-1.2-flash",
              "resolution": "720p", "aspect": "16:9", "prompt_sha256": "a" * 64, "refs": [],

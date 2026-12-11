@@ -43,3 +43,6 @@ cookies.json
 # Gate run logs
 qa/.gate-logs/
 scripts/models/*.onnx
+
+# vendored bonedry build artifacts — rebuild with scripts/previs_v2v/build_plateforge.sh
+/video-preproduction-skills/vendor/bonedry/target/

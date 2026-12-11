@@ -37,10 +37,24 @@ class Runners:
     run: Runner
 
 
-def preflight(*, which=shutil.which, find_spec=importlib.util.find_spec) -> list[dict]:
+def preflight(*, which=shutil.which, find_spec=importlib.util.find_spec, plateforge=None, threejs=None) -> list[dict]:
+    """A plate renderer is required, not a specific one: BoneDry (default) or the Three.js fallback."""
     items = []
-    for tool in ("blender", "gflow", "ffmpeg", "ffprobe"):
+    for tool in ("gflow", "ffmpeg", "ffprobe"):
         items.append({"item": tool, "status": "ok" if which(tool) else "missing", "detail": ""})
+    if plateforge is None:
+        try:
+            plateforge = bool(plate_mod.find_plateforge())
+        except plate_mod.PlateRenderUnavailable:
+            plateforge = False
+    if threejs is None:
+        threejs = plate_mod.threejs_status()
+    three_ok = all(threejs.values())
+    items.append({"item": "plateforge", "status": "ok" if plateforge else ("optional" if three_ok else "missing"),
+                  "detail": "BoneDry plate engine (default)" if plateforge else "not built: scripts/previs_v2v/build_plateforge.sh"})
+    items.append({"item": "threejs", "status": "ok" if three_ok else ("optional" if plateforge else "missing"),
+                  "detail": "plate fallback + web viewer" if three_ok else
+                  "missing " + ", ".join(k for k, ok in threejs.items() if not ok) + " (node, `npm ci` in scripts/previs_v2v/threejs, Chrome)"})
     items.append({"item": "opencv", "status": "ok" if find_spec("cv2") else "missing", "detail": "cv2 (camera match)"})
     items.append({"item": "colab", "status": "ok" if which("colab") else "optional", "detail": "remote render (optional)"})
     items.append({"item": "flow_upload_consent", "status": "manual",
@@ -113,8 +127,10 @@ def _stage_plate(ctx):
     else:
         try:
             extras = spec.with_name(f"{ctx['previs_ref']}.extras.json")
-            plate_mod.render_plate(spec, cd, shot_id=ctx["shot_id"], runner=run, engine=ctx["plate_engine"],
-                                   extras=extras if extras.is_file() else None)
+            extras = extras if extras.is_file() else None
+            engine, fallback_reason = plate_mod.resolve_engine(ctx["plate_engine"], extras)
+            ctx["plate_engine_used"], ctx["plate_engine_fallback"] = engine, fallback_reason
+            plate_mod.render_plate(spec, cd, shot_id=ctx["shot_id"], runner=run, engine=engine, extras=extras)
         except plate_mod.PlateRenderUnavailable as exc:
             return _result("plate", "BLOCKED", str(exc), blocked="user_action")
         except (plate_mod.PlateRenderError, ValueError) as exc:
@@ -132,18 +148,21 @@ def _stage_plate(ctx):
                 pass
         return _result("plate", "FAIL", "plate validation failed", findings=findings, **extra)
     probed = plate_mod.probe_video(plate, runner=run)
-    engine_name = {"bonedry": "BONEDRY", "workbench": "BLENDER_WORKBENCH", "adapter": "BLENDER_ADAPTER"}[ctx["plate_engine"]]
+    prior = _json(meta_path) if meta_path.exists() else {}
+    engine = ctx.get("plate_engine_used") or {"BONEDRY": "bonedry", "THREEJS": "threejs"}.get(prior.get("engine"), "bonedry")
+    engine_name = {"bonedry": "BONEDRY", "threejs": "THREEJS"}[engine]
     version_line = "unknown"
-    if ctx["plate_engine"] == "bonedry":
-        try:
+    try:
+        if engine == "bonedry":
             version_line = "plateforge sha256:" + mf.sha256_file(Path(plate_mod.find_plateforge()))[:16]  # PL01 provenance
-        except Exception:
-            pass
-    else:
-        _, version, _ = run(["blender", "--version"])
-        version_line = (version.splitlines() or ["unknown"])[0].strip()
+        else:
+            version_line = plate_mod.threejs_provenance()
+    except Exception:
+        pass
+    fallback = ctx.get("plate_engine_fallback") or prior.get("engine_fallback_reason")
     meta_path.write_text(json.dumps({
         "plate_sha256": mf.sha256_file(plate), "engine": engine_name, "renderer": version_line,
+        **({"engine_fallback_from": "BONEDRY", "engine_fallback_reason": fallback} if fallback else {}),
         "w": probed.width, "h": probed.height, "fps": probed.fps, "frames": probed.frames,
         "render_host": "local", "spec": str(spec.relative_to(ctx["project"]))}), encoding="utf-8")
     return _result("plate", "ok")
@@ -452,7 +471,7 @@ def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Calla
             adds_background: bool | None = None, max_credits: int | str | None = AUTO, gap_s: int = 600,
             max_clip_s: float = 15, shot_id: str | None = None, legacy_no_refs: bool = False,
             measured_growth: float | None = None, fallback_reason: str | None = None,
-            plate_engine: str = "bonedry") -> dict:
+            plate_engine: str = "auto") -> dict:
     project = Path(project)
     board = project / "04_board"
     for label, value in (("cut", cut), ("shot_id", shot_id or cut)):
@@ -520,8 +539,9 @@ def main(argv=None) -> int:
     ap.add_argument("--legacy-no-refs", action="store_true", help="send the plate alone without a motion bundle (DES-35 behaviour)")
     ap.add_argument("--measured-growth", type=float, help="your own measurement of the clip's growth for --stage fix (e.g. 0.09)")
     ap.add_argument("--fallback-reason", help="required for --stage i2v: why previs_v2v was abandoned (PV09)")
-    ap.add_argument("--plate-engine", choices=("bonedry", "workbench", "adapter"), default="bonedry",
-                    help="plate renderer (DES-46): bonedry is the default; workbench/adapter are the Blender fallbacks")
+    ap.add_argument("--plate-engine", choices=("auto", "bonedry", "threejs"), default="auto",
+                    help="plate renderer: auto = BoneDry (DES-46), Three.js (DES-50) only when BoneDry is not installed "
+                         "and the cut has no M4 complex motion; the fallback is recorded in plate_meta.json")
     ap.add_argument("--no-credit-cap", action="store_true",
                     help="explicit opt-in when Flow cannot quote a price (cap cannot be enforced); recorded as max_credits=null")
     ap.add_argument("--gap-s", type=int, default=600)

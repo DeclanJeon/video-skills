@@ -1,0 +1,99 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>previs viewer</title>
+<link rel="icon" href="data:,">
+<script type="importmap">{"imports": {"three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/"}}</script>
+<style>
+  body { margin: 0; font: 13px/1.4 system-ui, sans-serif; background: #15171a; color: #dde; display: grid; grid-template-rows: 1fr auto; height: 100vh; }
+  #stage { position: relative; min-height: 0; }
+  canvas { width: 100%; height: 100%; display: block; }
+  #bar { display: flex; gap: 12px; align-items: center; padding: 8px 12px; background: #1f2227; }
+  #bar input[type=range] { flex: 1; }
+  button, label { cursor: pointer; }
+  button { background: #343a44; color: #dde; border: 1px solid #4a5260; border-radius: 4px; padding: 3px 10px; }
+  #hud { position: absolute; left: 10px; top: 8px; background: #000a; padding: 4px 8px; border-radius: 4px; pointer-events: none; white-space: pre; }
+</style>
+<div id="stage"><canvas id="c"></canvas><div id="hud"></div></div>
+<div id="bar">
+  <button id="play">play</button>
+  <input id="t" type="range" min="0" value="0" step="1">
+  <span id="label"></span>
+  <label><input id="free" type="checkbox"> free orbit + shot camera frustum</label>
+  <button id="copy">copy camera keyframe</button>
+</div>
+<script type="module">
+import { THREE, createScene, applyFrame } from "/scene.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const script = await (await fetch("/frame-script.json")).json();
+const canvas = document.getElementById("c");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const state = createScene(script);
+const [w, h] = script.resolution;
+
+const free = new THREE.PerspectiveCamera(50, 1, 0.1, 500);
+free.position.set(8, -10, 6);
+const controls = new OrbitControls(free, canvas);
+controls.target.set(0, 0, 1);
+const helper = new THREE.CameraHelper(state.camera);
+helper.visible = false;
+state.scene.add(helper);
+const path = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints(script.frames.map((f) => new THREE.Vector3(...f.camera.position))),
+  new THREE.LineBasicMaterial({ color: 0xffaa33 }));
+path.visible = false;
+state.scene.add(path);
+
+const slider = document.getElementById("t");
+slider.max = script.frames_n - 1;
+const hud = document.getElementById("hud");
+let playing = false, last = 0, acc = 0;
+
+function draw() {
+  const i = Number(slider.value);
+  const frame = applyFrame(state, script, i);
+  const useFree = document.getElementById("free").checked;
+  helper.visible = path.visible = useFree;
+  if (useFree) helper.update();
+  const box = canvas.getBoundingClientRect();
+  renderer.setSize(box.width, box.height, false);
+  let cam = state.camera;
+  if (useFree) { free.aspect = box.width / box.height; free.updateProjectionMatrix(); cam = free; }
+  else {
+    // letterbox the shot camera to its own aspect so framing is judged exactly as rendered
+    const s = Math.min(box.width / w, box.height / h);
+    const vw = Math.floor(w * s), vh = Math.floor(h * s);
+    renderer.setScissorTest(true);
+    renderer.setViewport((box.width - vw) / 2, (box.height - vh) / 2, vw, vh);
+    renderer.setScissor((box.width - vw) / 2, (box.height - vh) / 2, vw, vh);
+  }
+  if (useFree) { renderer.setScissorTest(false); renderer.setViewport(0, 0, box.width, box.height); }
+  renderer.render(state.scene, cam);
+  document.getElementById("label").textContent = `frame ${i + 1}/${script.frames_n}  ${(i / script.fps).toFixed(2)}s`;
+  hud.textContent = `${script.shot_id}  ${w}x${h}  ${script.fps}fps  lens ${frame.camera.lens_mm.toFixed(1)}mm`;
+}
+
+function tick(now) {
+  if (playing) {
+    acc += now - last;
+    const step = 1000 / script.fps;
+    while (acc >= step) { acc -= step; slider.value = (Number(slider.value) + 1) % script.frames_n; }
+  }
+  last = now;
+  controls.update();
+  draw();
+  requestAnimationFrame(tick);
+}
+document.getElementById("play").onclick = (e) => { playing = !playing; e.target.textContent = playing ? "pause" : "play"; };
+document.getElementById("copy").onclick = async () => {
+  const src = document.getElementById("free").checked ? free : state.camera;
+  const tgt = document.getElementById("free").checked ? controls.target
+    : new THREE.Vector3(...script.frames[Number(slider.value)].camera.target);
+  const row = { frame: Number(slider.value), position: src.position.toArray().map((x) => +x.toFixed(3)), target: tgt.toArray().map((x) => +x.toFixed(3)) };
+  await navigator.clipboard.writeText(JSON.stringify(row));
+  document.getElementById("copy").textContent = "copied";
+  setTimeout(() => (document.getElementById("copy").textContent = "copy camera keyframe"), 1200);
+};
+requestAnimationFrame(tick);
+</script>

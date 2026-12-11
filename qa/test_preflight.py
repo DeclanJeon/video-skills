@@ -18,28 +18,49 @@ def test_preflight_core_structure() -> None:
         assert "PATH=" in ff["recommended_path_fix"]
 
 
-def test_preflight_previs_v2v_mode_requires_blender_gflow_opencv(monkeypatch) -> None:
-    import importlib.util
+def _patch_engines(monkeypatch, *, plateforge: bool, threejs: bool):
     import preflight
+    sys_path = str(Path(__file__).resolve().parent.parent / "video-preproduction-skills" / "scripts")
+    if sys_path not in sys.path:
+        sys.path.insert(0, sys_path)
+    from previs_v2v import plate as plate_mod
 
+    def find_plateforge(*a, **k):
+        if not plateforge:
+            raise plate_mod.PlateRenderUnavailable("plateforge binary not found")
+        return Path("/bin/plateforge")
+
+    monkeypatch.setattr(plate_mod, "find_plateforge", find_plateforge)
+    monkeypatch.setattr(plate_mod, "threejs_status", lambda: {"node": threejs, "deps": threejs, "chrome": threejs})
+    return preflight
+
+
+def test_preflight_previs_v2v_mode_requires_a_plate_engine_gflow_opencv(monkeypatch) -> None:
+    import importlib.util
+
+    preflight = _patch_engines(monkeypatch, plateforge=False, threejs=False)
     real_which = preflight.shutil.which
-    monkeypatch.setattr(preflight.shutil, "which", lambda n: None if n in ("blender", "gflow", "colab") else real_which(n))
+    monkeypatch.setattr(preflight.shutil, "which", lambda n: None if n in ("gflow", "colab") else real_which(n))
     real_find = importlib.util.find_spec
     monkeypatch.setattr(importlib.util, "find_spec", lambda n, *a, **k: None if n == "cv2" else real_find(n, *a, **k))
     res = check_environment("previs_v2v")
-    assert set(res["required"]) == {"python3", "ffmpeg", "ffprobe", "blender", "gflow", "opencv"}
-    assert all(res["checks"][k]["status"] == "missing" for k in ("blender", "gflow", "opencv"))
+    assert set(res["required"]) == {"python3", "ffmpeg", "ffprobe", "plate_engine", "gflow", "opencv"}
+    assert "blender" not in res["checks"] and "blender" not in res["required"]
+    assert all(res["checks"][k]["status"] == "missing" for k in ("plate_engine", "gflow", "opencv"))
     assert res["checks"]["colab"]["status"] == "missing" and "colab" not in res["required"]
     assert res["ok"] is False
 
 
-def test_preflight_previs_v2v_ok_statuses(monkeypatch) -> None:
+def test_preflight_previs_v2v_ok_with_either_engine(monkeypatch) -> None:
     import importlib.util
-    import preflight
 
-    real_which = preflight.shutil.which
-    monkeypatch.setattr(preflight.shutil, "which", lambda n: "/bin/x" if n in ("blender", "gflow") else real_which(n))
     real_find = importlib.util.find_spec
     monkeypatch.setattr(importlib.util, "find_spec", lambda n, *a, **k: object() if n == "cv2" else real_find(n, *a, **k))
-    res = check_environment("previs_v2v")
-    assert all(res["checks"][k]["status"] == "ok" for k in ("blender", "gflow", "opencv"))
+    for plateforge, threejs, default in ((True, False, "bonedry"), (False, True, "threejs"), (True, True, "bonedry")):
+        preflight = _patch_engines(monkeypatch, plateforge=plateforge, threejs=threejs)
+        real_which = preflight.shutil.which
+        monkeypatch.setattr(preflight.shutil, "which", lambda n, rw=real_which: "/bin/x" if n == "gflow" else rw(n))
+        res = check_environment("previs_v2v")
+        assert res["checks"]["plate_engine"]["status"] == "ok" and res["checks"]["plate_engine"]["default"] == default
+        assert res["checks"]["plateforge"]["status"] == ("ok" if plateforge else "missing")
+        assert res["checks"]["threejs"]["status"] == ("ok" if threejs else "missing")

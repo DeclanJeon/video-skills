@@ -1,15 +1,17 @@
 """Plate render wrapper and validation (DES-35 §4 R1-R8, PV03/PV04). External calls via injected runner."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
 Runner = Callable[[list], tuple]  # cmd -> (returncode, stdout, stderr)
 MIN_W, MIN_H = 1280, 720
-_DEFAULT_ADAPTER = (Path("~/.local/share/contents-production-skills/blender-previsualization/scripts/build_previs.py"))
+ENGINES = ("bonedry", "threejs")
 
 
 MIN_CLIP_S = 3.0  # omni models accept 3-15 s (gflow models); shorter plates never passed Flow's submit step
@@ -36,7 +38,7 @@ def plan_segments(total_frames: int, fps: int, *, max_s: float, min_s: float = M
 
 
 class PlateRenderUnavailable(RuntimeError):
-    """Blender adapter not found: report BLOCKED, never substitute another renderer."""
+    """The requested plate renderer is not installed: report BLOCKED, never silently substitute another one."""
 
 
 class PlateRenderError(RuntimeError):
@@ -88,20 +90,8 @@ def check_plate(path: Path, target: PlateSpec, *, max_clip_s: float, runner: Run
     return found
 
 
-def _find_adapter(adapter: Path | None) -> Path:
-    candidates = [adapter] if adapter else []
-    if os.environ.get("BLENDER_PREVIS_SCRIPT"):
-        candidates.append(Path(os.environ["BLENDER_PREVIS_SCRIPT"]))
-    candidates.append(_DEFAULT_ADAPTER.expanduser())
-    for cand in candidates:
-        if cand and Path(cand).is_file():
-            return Path(cand)
-    raise PlateRenderUnavailable("blender-previsualization adapter build_previs.py not found "
-                                 "(set BLENDER_PREVIS_SCRIPT)")
-
-
-_WORKBENCH = Path(__file__).resolve().parent / "assets" / "workbench_plate.py"
 _PLATEFORGE = Path(__file__).resolve().parents[2] / "vendor" / "bonedry" / "target" / "release" / "plateforge"
+_THREEJS = Path(__file__).resolve().parent / "threejs"
 
 
 def find_plateforge(binary: Path | None = None) -> Path:
@@ -117,13 +107,72 @@ def find_plateforge(binary: Path | None = None) -> Path:
                                  "(vendored bonedry, pinned commit — see vendor/bonedry/VENDORED.md)")
 
 
+def find_chrome() -> str | None:
+    """Chrome/Chromium for the Three.js renderer: CHROME_BIN first, then PATH (browsers have no vendored build)."""
+    if os.environ.get("CHROME_BIN") and Path(os.environ["CHROME_BIN"]).is_file():
+        return os.environ["CHROME_BIN"]
+    for name in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser"):
+        if shutil.which(name):
+            return shutil.which(name)
+    return None
+
+
+def threejs_status() -> dict:
+    """What the Three.js engine still needs (used by preflight): node, installed npm deps, a Chrome."""
+    return {"node": bool(shutil.which("node")),
+            "deps": (_THREEJS / "node_modules" / "three").is_dir() and (_THREEJS / "node_modules" / "puppeteer-core").is_dir(),
+            "chrome": bool(find_chrome())}
+
+
+def find_threejs() -> Path:
+    status = threejs_status()
+    missing = [k for k, ok in status.items() if not ok]
+    if missing:
+        hint = {"node": "install Node.js", "deps": f"run `npm ci` in {_THREEJS}", "chrome": "install Chrome/Chromium or set CHROME_BIN"}
+        raise PlateRenderUnavailable("threejs plate engine unavailable: " + "; ".join(hint[m] for m in missing))
+    return _THREEJS / "render.mjs"
+
+
+def threejs_provenance() -> str:
+    """Pinned three version + hash of the scene/renderer sources (plate provenance, PV03)."""
+    pkg = json.loads((_THREEJS / "package.json").read_text(encoding="utf-8"))
+    digest = hashlib.sha256()
+    for name in ("scene.js", "render.mjs", "render.html"):
+        digest.update((_THREEJS / name).read_bytes())
+    return f"three@{pkg['dependencies']['three']} src:{digest.hexdigest()[:16]}"
+
+
+def resolve_engine(engine: str, extras: Path | None = None, *, plateforge_bin: Path | None = None) -> tuple[str, str | None]:
+    """Pick the engine to run. `auto` = BoneDry, falling back to Three.js when BoneDry is not installed.
+
+    Returns (engine, fallback_reason). M4 complex motion is BoneDry-only: it is never degraded to the Three.js
+    stick mannequin, the cut stays BLOCKED instead (DES-46 §6).
+    """
+    if engine in ENGINES:
+        return engine, None
+    if engine != "auto":
+        raise ValueError(f"unknown engine {engine!r}")
+    try:
+        find_plateforge(plateforge_bin)
+        return "bonedry", None
+    except PlateRenderUnavailable as exc:
+        reason = str(exc)
+    if extras and Path(extras).is_file():
+        from previs_v2v import extras_schema
+        data = json.loads(Path(extras).read_text(encoding="utf-8"))
+        if any(extras_schema.is_complex_motion(c) for c in (data.get("mannequins") or {}).values()):
+            raise PlateRenderUnavailable(f"{reason}; the cut has M4 complex motion, which the threejs fallback cannot render")
+    find_threejs()
+    return "threejs", reason
+
+
 def render_plate(spec_path: Path, out_dir: Path, *, shot_id: str, runner: Runner, host: str = "local",
-                 adapter: Path | None = None, engine: str = "bonedry", extras: Path | None = None,
-                 plateforge_bin: Path | None = None) -> Path:
-    """engine="bonedry" (default, DES-46) or "workbench"/"adapter" (Blender paths, kept as fallback/comparison)."""
+                 engine: str = "bonedry", extras: Path | None = None, plateforge_bin: Path | None = None) -> Path:
+    """engine="bonedry" (default, DES-46) or "threejs" (DES-50 fallback + viewer scene). `auto` is resolved
+    by the caller through `resolve_engine` so the engine that actually ran can be recorded."""
     if host != "local":
         raise NotImplementedError("remote render is a later task (DES-35 §13: Colab T4 is optional)")
-    if engine not in ("bonedry", "workbench", "adapter"):
+    if engine not in ENGINES:
         raise ValueError(f"unknown engine {engine!r}")
     spec = json.loads(Path(spec_path).read_text(encoding="utf-8"))
     if shot_id not in {s.get("id") for s in spec.get("shots", [])}:
@@ -134,14 +183,15 @@ def render_plate(spec_path: Path, out_dir: Path, *, shot_id: str, runner: Runner
         cmd = [str(find_plateforge(plateforge_bin)), "--spec", str(spec_path), "--shot", shot_id, "--output", str(frames_dir)]
         if extras:
             cmd += ["--extras", str(extras)]
-    elif engine == "workbench":
-        cmd = ["blender", "--background", "--factory-startup", "--python-exit-code", "1", "--python", str(_WORKBENCH), "--",
-               "--spec", str(spec_path), "--shot", shot_id, "--output", str(frames_dir)]
-        if extras:
-            cmd += ["--extras", str(extras)]
     else:
-        cmd = ["blender", "--background", "--factory-startup", "--python-exit-code", "1", "--python", str(_find_adapter(adapter)), "--",
-               "--spec", str(spec_path), "--output", str(frames_dir), "--mode", "sequence"]
+        from previs_v2v import frame_script
+        script_path = out_dir / f"frame-script_{shot_id}.json"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            frame_script.write_frame_script(spec_path, shot_id, script_path, extras)
+        except frame_script.FrameScriptError as exc:
+            raise ValueError(str(exc)) from exc
+        cmd = ["node", str(find_threejs()), "--script", str(script_path), "--output", str(frames_dir)]
     rc, _, err = runner(cmd)
     if rc != 0:
         raise PlateRenderError(f"{engine} render failed: {err.strip()[-300:]}")

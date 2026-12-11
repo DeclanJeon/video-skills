@@ -406,14 +406,24 @@ def test_direct_route_commands_reference_existing_entrypoints() -> None:
     assert "beatgrid.py <AUDIO_PATH>" not in bridge_src
 
 
-def test_uncontracted_route_surfaces_a_bridge_warning(tmp_path: Path) -> None:
+def test_uncontracted_route_surfaces_a_bridge_warning(tmp_path: Path, monkeypatch) -> None:
     # Routes with a null contract_doc in the registry must never pass silently:
-    # the bridge has no route-specific gates to enforce for them.
+    # the bridge has no route-specific gates to enforce for them. All real routes currently
+    # have contract docs, so the null case is simulated — the mechanism is what is tested.
     fx.build(tmp_path, "P0")
     (tmp_path / "00_brief/GPR.json").write_text(json.dumps({"ready": True, "route": "R-NARRATION"}), encoding="utf-8")
+    real_entry = stage_bridge._route_registry_entry
+
+    def null_contract_entry(route):
+        entry = real_entry(route)
+        if entry is not None and route == "R-NARRATION":
+            return {**entry, "contract_doc": None}
+        return entry
+
+    monkeypatch.setattr(stage_bridge, "_route_registry_entry", null_contract_entry)
     payload = stage_bridge.build_bridge_payload(project=tmp_path, stage="P1", goal="final", genre=None)
     assert any("no contract doc" in w for w in payload["bridge_warnings"])
+    monkeypatch.undo()
 
-    (tmp_path / "00_brief/GPR.json").write_text(json.dumps({"ready": True, "route": "R-LIVE"}), encoding="utf-8")
     contracted = stage_bridge.build_bridge_payload(project=tmp_path, stage="P1", goal="final", genre=None)
     assert not any("no contract doc" in w for w in contracted["bridge_warnings"])

@@ -54,19 +54,23 @@
     },
     "R-NARRATION": {
       "label": "내레이션 주도",
-      "contract_doc": null
+      "contract_doc": "docs/design/53-narration-route-contract.md",
+      "status": "draft"
     },
     "R-REMIX-SHORTS": {
       "label": "리믹스 쇼츠",
-      "contract_doc": null
+      "contract_doc": "docs/design/56-remix-shorts-route-contract.md",
+      "status": "draft"
     },
     "R-STILLS": {
       "label": "스틸 영상",
-      "contract_doc": null
+      "contract_doc": "docs/design/54-stills-route-contract.md",
+      "status": "draft"
     },
     "R-WEBTOON-SHORTS": {
       "label": "웹툰 쇼츠",
-      "contract_doc": null
+      "contract_doc": "docs/design/55-webtoon-shorts-route-contract.md",
+      "status": "draft"
     },
     "R-LONG-TO-SHORTS": {
       "label": "롱폼→쇼츠 클리핑",

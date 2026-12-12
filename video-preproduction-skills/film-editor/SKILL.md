@@ -17,7 +17,7 @@ CNT·사운드·예상 길이, P7 실제 테이크(선택: 승인된 스틸·보
 
 ## 절차
 
-[컷 간 연결 계약](../docs/design/05-conti-collaboration.md#4-연속성-원장-cty)의 편집상 선행 컷과 서사적 상태 기준을 대조한 뒤 컷 진입·이탈을 정한다. 교차편집 복귀·회상·시간 생략은 해당 시간·장소의 기준과 변화 근거를 확인한다. 순서나 접속 순간을 바꾸면 영향 CTY·레이어의 재검토를 감독에게 요청한다.
+[컷 간 연결 계약](../docs/design/05-conti-collaboration.md#4-연속성-원장-cty)의 편집상 선행 컷과 서사적 상태 기준을 대조한 뒤 컷 진입·이탈을 정한다. 교차편집 복귀·회상·시간 생략은 해당 시간·장소의 기준과 변화 근거를 확인한다. 순서나 접속 순간을 바꾸면 영향 CTY·레이어의 재검토를 감독에게 요청한다. 컷에 `transition_rule`이 있거나 컷 비교에서 튐이 발견되면 [전환 우회 매트릭스](references/transition-mitigation-matrix.csv)를 사용한다. `problem_type`을 먼저 진단하고 `preferred_mitigation`·`visual_rewrite`·`audio_rewrite`·`editorial_rewrite`·`generation_rewrite` 중 최소 비용의 해결책을 고른다. 포즈/시선/조명/배경/오디오 단절을 같은 하드컷으로 억지로 붙이지 않는다.
 
 모든 컷에 진입/이탈, 홀드, 시간 근거를 정한다. 소리가 교차하면 대사 ID와 J/L컷 구간을 표시한다. 생성 경계(및 P6 `split_from` 분할 경계)는 불안정한 연속 동작과 진행 중인 `Dnnn` 대사 구간을 피해 무발화 틈(`>= 0.3s`) 또는 문장 종결부에만 제안한다(`PBG06`). `post_only` `MUS`(BGM/OST)는 컷별 진입/퇴장·덕킹 의도만 표시한다. P7에 실제 테이크 인/아웃(`protected_speech_ranges` 보호), `CueSheet`, 슬롯, 자막, 버전을 별도 기록한다.
 

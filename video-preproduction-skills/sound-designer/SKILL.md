@@ -26,6 +26,7 @@ SCR, CHR, BRF, 요청한 플랫폼·상업 이용 범위, 실제 소스 확보/�
    `O-HIST-STORYBOOK` 활성 시에는 [DES-33](../docs/design/33-historical-storybook-i2v-contract.md)에 따라 `DES-30` 쇼츠 1.5x 과속을 면제하고 `5.0~6.2음절/초` 차분한 낭독 + 큰 전환 직전 `0.28~0.45s` 의도적 정적 4~6회를 설계한다.
 4b. 음악이 필요한 `MUS`는 [`MPR-nn.map.json`](assets/MPR-template.json)으로 gemflow 입력까지 컴파일한다([DES-38](../docs/design/38-music-prompt-and-gemflow-routing.md)): 필드를 채우고 `python3 ../scripts/music_prompt.py fill --map MPR-nn.map.json` → `lint`. 프롬프트 문장은 손으로 쓰지 않는다(M10). 음악이 필요 없는 컷은 `none_reason`만 남긴다. 길이는 gemflow가 정하지 못하므로 `edit_plan`(트림·루프·페이드)을 쓰고 `target_duration_s`는 비운다(포스트가 picture lock에서 채운다). 생성은 포스트가 한다.
 4a. 캐릭터 `VOC`는 [보이스 디자인](references/voice-design.md)(보이스 바이블·감정 폭·캐스팅 인계·청취 검수), `MUS`는 [음악 설계](references/music-design.md)(모티프 맵·스포팅·감정 곡선·팔레트 스펙)로 SND에 구체화한다.
+4c. 보드 또는 연기 인계에 `sound_rule`이 있으면 [사운드 감정 매트릭스](references/sound-emotion-matrix.csv)를 기본 설계표로 사용한다. `ambience_layer`·`sfx_layer`·`silence_policy`·`music_density`·`ducking_rule`·`jl_cut_hint`를 SND와 APR에 풀어 적고, 현재 씬 기능과 충돌하면 근거를 남기고 조정한다. 침묵은 비움이 아니라 정보/호흡/공간 설계로 기록한다.
 5. 실제 `AMB`·`SFX`·`VOC` 및 음성 참조(`REF-CHR-*-voice`/`REF-CHR-*-speech-video`/`REF-NAR-voice`, 등록 순서 `rights -> media -> review`) 소스가 필요한 프리프로덕션에서는 [스톡 사운드 탐색·확보 계약](references/stock-audio-sourcing.md)을 읽고 수행한다. `MUS`는 후보 탐색/메모에 한정하며 최종 선곡·다운로드·gemflow 음악 생성(DES-38)은 포스트로 인계한다. 사이트 목록·검색 결과만으로 소스 확보 완료라고 하지 않는다.
 6. 검색 기록과 소스 원장에 실제 방문·후보/탈락·권리·청취·파일/해시·큐 사용 의도를 기록해 감독에게 넘긴다. 사이트 차단은 다른 자료처로 탐색을 이어가고, 필수 권리/청취/파일 검증이 안 되면 partial/blocked로 구체적인 재개점을 남긴다. 텍스트/프롬프트 전용 또는 다운로드 금지 요청은 그 범위를 지킨다.
 

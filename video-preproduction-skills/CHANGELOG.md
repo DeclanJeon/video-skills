@@ -1,5 +1,13 @@
 # 변경 기록
 
+## 2026-12-13 — 통합 연출 매칭 레이어(DES-58): 감정→부서 규칙 CSV·보드 린트
+
+- 공백: 기존 `shot-grammar-matrix`는 감정/비트를 카메라 문법으로 연결했지만 사운드·조명/색·분장·배경 인물·전환 우회·훅/엔딩 지식이 부서 문서에 흩어져 있었고, 보드 템플릿에는 DES-57의 `emotion_tag`/`sg_rule`조차 없었다.
+- 추가: [DES-58](docs/design/58-direction-matching-layer.md). 감정 통합 축 `emotion-direction-matrix.csv` 22행(기존 SG-01~SG-22 전체 커버), 사운드 감정 22행, 조명/색 22행, 분장/헤어 연속성 19행, 환경/엑스트라 17행, 전환 우회 13행, 훅/엔딩 14행, 루트 `references/knowledge-source-registry.csv` 25행. 초기 시드는 현재 모두 `confidence: I`(관행/추론)로 표시한다.
+- 연결: `storyboard-artist/assets/index-template.csv`에 `emotion_tag`·`emotion_id`·`sg_rule`·`sound_rule`·`light_color_rule`·`makeup_rule`·`extras_rule`·`transition_rule`·`hook_rule`·`evidence_refs`를 추가했다. storyboard-artist와 7개 부서 SKILL이 자기 CSV/컴파일 명령을 읽고 인계하도록 절차를 연결했다.
+- 도구: `scripts/direction_matrix.py validate|suggest-emotion|match-emotion|compile-cut`. `index_lint.py`는 보드의 선택 방향 필드가 있을 때 알 수 없는 규칙 ID·evidence ref·`hook_type`/`hook_rule` h_type 불일치를 `IX18`로 반려한다.
+- 검증: targeted 59 passed (`test_direction_matrix` 20, `test_index_lint`·`test_check_skills` 포함). 초기 시드는 모두 사람 검수와 DES-21/자체 retention 코퍼스 승격 전이며, 생성 품질·시청 성과는 아직 검증하지 않았다.
+
 ## 2026-12-11 — previs 플레이트: Blender 제거, Three.js 폴백·웹 뷰어(DES-50)
 
 - Blender 경로 삭제: `workbench`/`adapter` 엔진, `workbench_plate.py`, `mannequin_rig.py`, `BLENDER_PREVIS_SCRIPT`, Blender 전용 테스트. preflight는 Blender 대신 `plate_engine`(BoneDry 또는 Three.js 하나)을 요구한다.

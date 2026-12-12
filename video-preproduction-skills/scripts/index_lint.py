@@ -12,6 +12,7 @@ from cp2.ids import RefError, parse_cut, parse_ref
 from cp2.ledger import Ledger, artifact_key
 from cp2.model_facts import audio_gate
 from timeline_check import DIALOGUE, LCUT
+import direction_matrix
 
 STAGES = ('script', 'dnt', 'bible', 'board', 'sheet', 'prompt')
 AUDIO_PATHS = ('native', 'separate', 'hybrid')
@@ -40,6 +41,8 @@ JOIN_RELATIONS = frozenset({'continuous_action', 'angle_change', 'reaction', 'sp
 CHAIN_RELATIONS = frozenset({'continuous_action', 'angle_change', 'reaction', 'spatial_move'})
 START_SOURCES = frozenset({'panel', 'prev_tail', 'prev_ref'})
 END_STATE_KEYS = ('position', 'posture', 'gaze', 'hands', 'props')
+DIRECTION_FIELDS = ('emotion_id', 'sg_rule', 'sound_rule', 'light_color_rule', 'makeup_rule',
+                    'extras_rule', 'transition_rule', 'hook_rule', 'evidence_refs')
 
 
 # IX17: sentence sections that are pasted into generation prompts verbatim (RP7) must not carry internal references.
@@ -294,6 +297,12 @@ def lint_project(project: Path, stage: str) -> list[dict]:
         rows = list(csv.DictReader(stream))
     if not rows:
         add('IX01', 'index', 'index has no cuts')
+    direction_indexes = None
+    if any(any((row.get(field) or '').strip() for field in DIRECTION_FIELDS) for row in rows):
+        try:
+            direction_indexes = direction_matrix.load_direction_indexes()
+        except (OSError, ValueError, csv.Error) as exc:
+            add('IX18', 'direction_matrix', f'cannot load DES-58 direction matrices: {exc}')
     source = {}
     for line, text in LINES.findall(script or ''):
         if line in source:
@@ -310,6 +319,10 @@ def lint_project(project: Path, stage: str) -> list[dict]:
             seen.add(cut)
         except RefError:
             add('IX02', cut, 'expected a unique cut ID')
+        if direction_indexes is not None and any((row.get(field) or '').strip() for field in DIRECTION_FIELDS):
+            direction_errors, _warnings, _direction, _rules, _emotion_id = direction_matrix.validate_direction_row(row, direction_indexes)
+            for message in direction_errors:
+                add('IX18', f'{cut}.direction', message)
         raw_rm = (row.get('render_mode') or '').strip()
         if raw_rm and raw_rm not in RENDER_MODES:
             add('IX12', f'{cut}.render_mode', f'invalid render_mode: {raw_rm}')

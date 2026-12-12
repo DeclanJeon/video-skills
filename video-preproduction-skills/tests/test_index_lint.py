@@ -39,6 +39,26 @@ def test_valid_and_later_fields_optional(board):
     assert run(board) == set()
 
 
+def test_direction_rule_refs_are_optional_and_valid_when_present(board):
+    board[-1].update(emotion_id='EMO-04', sg_rule='SG-04', sound_rule='SND-EMO-04',
+                     light_color_rule='LCM-EMO-04', makeup_rule='MKP-fatigue-suppressed',
+                     extras_rule='XTR-social-freeze', transition_rule='TSM-emotional-tone-jump',
+                     hook_rule='HKM-irreversible-event')
+    assert 'IX18' not in run(board)
+
+
+def test_unknown_direction_rule_ref_is_ix18(board):
+    board[-1]['sound_rule'] = 'SND-NOPE'
+    assert 'IX18' in run(board)
+
+
+def test_hook_rule_must_match_serial_hook_type(board):
+    board[-1].update(hook_type='H1', hook_rule='HKM-irreversible-event')  # H4 detailed rule
+    assert 'IX18' in run(board)
+    board[-1]['hook_type'] = 'H4'
+    assert 'IX18' not in run(board)
+
+
 @pytest.mark.parametrize('field,value,code', [
     ('camera','','IX01'), ('location','LOC-09@v1','IX02'), ('performance','CNT@draft','IX03'),
     ('scene_note','DNT@v1#S99','IX02'), ('dialogue','none','IX05'),

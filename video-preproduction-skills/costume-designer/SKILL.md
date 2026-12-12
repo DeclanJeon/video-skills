@@ -20,6 +20,7 @@ SCR, CHR, WLD 팔레트.
 1. 인물×씬에서 의상 변화 지점을 정한다.
 2. 상태별 WRD ID를 배정하고 `## prompt`에 소재·색·핏·헤어·분장·소지 상태를 고정 문장으로 쓴다. 이 문장은 프롬프트 B3에 그대로 들어가므로 내부 ID·문서 참조를 쓰지 않는다(사용 씬·인물 핀은 `## 씬 상태`에 쓴다, `index_lint`의 `IX17`).
 3. 상태가 바뀌는 원인과 이전/다음 씬을 모두 연결한다.
+4. 컷에 `makeup_rule`이 있으면 [분장·헤어 연속성 매트릭스](references/makeup-continuity-matrix.csv)의 `skin_texture`·`sweat_tears`·`fatigue_signs`·`hair_state`·`continuity_in/out`을 확인해 WRD의 헤어·분장 상태와 상태 스냅샷을 맞춘다. 땀량·눈물 경로·상처 위치·헤어 무너짐은 시간 순서로 누적하고, 이유 없는 리셋은 조연출에 반환한다.
 
 ## 산출물
 

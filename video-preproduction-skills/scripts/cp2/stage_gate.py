@@ -318,7 +318,13 @@ def _timeline_findings(project: Path) -> list[str]:
     except (OSError, ValueError, KeyError, csv.Error) as error:
         return [f"timeline unreadable: {error}"]
     problems = [f"{f['code']} {f['target']}: {f['message']}" for f in res if f["severity"] == "error" and f["code"] in ("TL01", "TL02", "TL03", "TL04")]
-    has_dialogue = any((r.get("dialogue") or "").strip() not in ("", "none") for r in rows)
+    # 대화 유무 판정은 파이프라인 공통 규약을 따른다: 값이 "none"으로 시작하면 무대사
+    # (drama_rhythm_lint.py·shot_grammar.py와 동일). 정확히 "none"만 보던 이전 구현은
+    # "none(no_dialogue)" 표기를 대사로 오인해 no_dialogue 프로젝트에서 SP01을 오발했다.
+    def _row_has_dialogue(r: dict) -> bool:
+        v = (r.get("dialogue") or "").strip()
+        return bool(v) and not v.lower().startswith("none")
+    has_dialogue = any(_row_has_dialogue(r) for r in rows)
     silent = all((r.get("cut_audio_path") or "").strip() in ("silent", "") for r in rows) and (header.get("audio_path") == "silent")
     if has_dialogue and not speech and not silent:
         problems.append("SP01 SCR: no speech-timing block; dialogue cut lengths are unverified (DES-07 §3 rule 7)")

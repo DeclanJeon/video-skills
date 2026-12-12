@@ -427,3 +427,51 @@ def test_uncontracted_route_surfaces_a_bridge_warning(tmp_path: Path, monkeypatc
 
     contracted = stage_bridge.build_bridge_payload(project=tmp_path, stage="P1", goal="final", genre=None)
     assert not any("no contract doc" in w for w in contracted["bridge_warnings"])
+
+
+def test_no_dialogue_rows_do_not_trigger_sp01(tmp_path: Path) -> None:
+    """none(no_dialogue) 표기는 대사가 아니다 — no_dialogue MV에서 SP01이 오발하면 안 된다."""
+    import csv as _csv
+    import json as _json
+    import sys as _sys
+
+    scripts = Path(__file__).resolve().parents[1] / "video-preproduction-skills" / "scripts"
+    if str(scripts) not in _sys.path:
+        _sys.path.insert(0, str(scripts))
+    from cp2 import stage_gate  # noqa: PLC0415
+
+    proj = tmp_path / "proj"
+    (proj / "04_board").mkdir(parents=True)
+    (proj / "01_script").mkdir()
+    (proj / "01_script" / "SCR.md").write_text("# SCR\nno_dialogue\n\n## S01\n장면\n", encoding="utf-8")
+    (proj / "04_board" / "index-header.json").write_text(_json.dumps({"runtime_s": 10, "audio_path": "separate"}), encoding="utf-8")
+    with (proj / "04_board" / "index.csv").open("w", newline="", encoding="utf-8") as fh:
+        w = _csv.DictWriter(fh, fieldnames=["cut", "t_start", "t_end", "dialogue"])
+        w.writeheader()
+        w.writerow({"cut": "S01-C01", "t_start": 0, "t_end": 10, "dialogue": "none(no_dialogue)"})
+    problems = stage_gate._timeline_findings(proj)
+    assert not any("SP01" in p for p in problems), problems
+
+
+def test_dialogue_rows_without_speech_timing_still_trigger_sp01(tmp_path: Path) -> None:
+    """실제 대사가 있고 speech-timing 블록이 없으면 SP01은 여전히 발동해야 한다."""
+    import csv as _csv
+    import json as _json
+    import sys as _sys
+
+    scripts = Path(__file__).resolve().parents[1] / "video-preproduction-skills" / "scripts"
+    if str(scripts) not in _sys.path:
+        _sys.path.insert(0, str(scripts))
+    from cp2 import stage_gate  # noqa: PLC0415
+
+    proj = tmp_path / "proj"
+    (proj / "04_board").mkdir(parents=True)
+    (proj / "01_script").mkdir()
+    (proj / "01_script" / "SCR.md").write_text("# SCR\n\n## S01\n- D001: 대사\n", encoding="utf-8")
+    (proj / "04_board" / "index-header.json").write_text(_json.dumps({"runtime_s": 10, "audio_path": "separate"}), encoding="utf-8")
+    with (proj / "04_board" / "index.csv").open("w", newline="", encoding="utf-8") as fh:
+        w = _csv.DictWriter(fh, fieldnames=["cut", "t_start", "t_end", "dialogue"])
+        w.writeheader()
+        w.writerow({"cut": "S01-C01", "t_start": 0, "t_end": 10, "dialogue": "D001"})
+    problems = stage_gate._timeline_findings(proj)
+    assert any("SP01" in p for p in problems), problems

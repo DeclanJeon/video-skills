@@ -62,10 +62,41 @@ ROLE_USE = {
 _MATRIX_PATH = Path(_SCRIPTS_DIR).parent / "cinematographer" / "references" / "shot-grammar-matrix.yaml"
 
 
+SIZE_PHRASES = {
+    "ECU": "Extreme close-up (ECU, macro detail filling frame)",
+    "CU": "Close-up (CU, face filling frame)",
+    "MCU": "Tight medium close-up (MCU, chest up)",
+    "MS": "Medium shot (MS, waist up)",
+    "MLS": "Medium long shot (MLS, knees up)",
+    "MFS": "Medium full shot (MFS, knees up)",
+    "FS": "Full shot (FS, head to toe)",
+    "WS": "Wide shot (WS, subject small in the full environment)",
+    "EWS": "Extreme wide shot (EWS, vast environment dwarfing the subject)",
+    "ELS": "Extreme long shot (ELS, vast environment dwarfing the subject)",
+    "OTS": "Over-the-shoulder shot (OTS, chest up over the foreground shoulder)",
+}
+_SIZE_TOKEN = re.compile(r"^[^(]+\((ECU|CU|MCU|MS|MLS|MFS|FS|WS|EWS|ELS|OTS)[^)]*\)\s*,?\s*")
+
+
+def adapt_lead_size(lead: str, target_size: str | None) -> str:
+    """리드 선두의 샷 사이즈 문구를 컷의 target_size로 각색한다 (DES-57 후속 2).
+
+    매트릭스 리드는 규칙의 primary 사이즈로 쓰여 있다. 컷이 허용된 비-primary 사이즈를
+    쓰면 문장과 기하가 어긋나므로 선두 문구만 교체한다. 나머지 문체(앵글·무빙·연출 지시)는 유지.
+    """
+    if not target_size or target_size not in SIZE_PHRASES:
+        return lead
+    m = _SIZE_TOKEN.match(lead.strip())
+    if not m or m.group(1) == target_size:
+        return lead
+    return SIZE_PHRASES[target_size] + ", " + lead.strip()[m.end():]
+
+
 def intent_prompt_lead(intent: dict | None) -> str | None:
     """DES-57 A4: shot intent의 sg_rule → 매트릭스 ai_prompt_prefix.
 
     없는 intent·알 수 없는 규칙·읽기 실패는 None(프롬프트를 바꾸지 않는다).
+    target_size가 리드 선언 사이즈와 다르면 선두 문구를 컷의 사이즈로 각색한다.
     """
     if not isinstance(intent, dict):
         return None
@@ -80,7 +111,9 @@ def intent_prompt_lead(intent: dict | None) -> str | None:
         if rule is None:
             return None
         lead = rule.get("ai_prompt_prefix")
-        return lead if isinstance(lead, str) and lead.strip() else None
+        if not (isinstance(lead, str) and lead.strip()):
+            return None
+        return adapt_lead_size(lead, intent.get("target_size"))
     except Exception:
         return None
 

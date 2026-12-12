@@ -50,3 +50,15 @@ TDD(실패 테스트 먼저). 순서: A2 → A1/A5 → A3 → A4 → B1 → B2. 
 | A4 | intent 있을 때 컴파일 프롬프트가 `ai_prompt_lead`로 시작, 없을 때 기존과 동일 |
 | B1 | 알려진 기하(하이앵글 CU)로 렌더 → 측정이 하이앵글·CU 판정, 의도 불일치 시 fail |
 | B2 | 매니페스트에 intent 존재, 포스트 인계 테스트 무회귀 |
+
+## 7. 실전 테스트 후속 개선 (2026-12-12, christmas-naruto-action-test)
+
+실전 15초 액션 프리프로덕션에서 발견된 3가지 주름을 같은 계약 안에서 해소했다.
+
+| # | 개선 | 내용 |
+|---|---|---|
+| 1 | 세로 크롭 센서폭 경고 | `spatial_spec.analyze`가 `spec_warnings`를 반환. 세로 해상도(h>w)에 `sensor_width_mm >= 30`이면 `sensor_vertical_crop` 경고와 크롭 유도 폭(36mm 풀프레임 세로 크롭 ≈ 11.4mm)을 제시. 가로핏 36mm를 세로에 쓰면 같은 거리·렌즈에서 피사체가 실제보다 훨씬 작게 잡혀 emotion 측정이 전부 어긋난다 — 실전 C02/C05 첫 렌더 fail의 원인 |
+| 2 | 리드 사이즈 각색 | `intent_prompt_lead`가 intent의 `target_size`와 리드 선언 사이즈가 다르면 선두 문구만 컷의 사이즈로 교체(`adapt_lead_size`). SG-14 리드가 "Medium shot(MS)…"인데 WS 컷에 그대로 붙던 문제 해소. 문체(앵글·무빙·연출 지시)는 유지 |
+| 3 | `critical_frame` | intent에 `"start"|"mid"|"end"|프레임번호`를 선언하면 그 프레임 하나로만 판정. 다가오는 피사체(사쿠라 진입)는 컷 안에서 사이즈가 계속 변하므로 균등 샘플 다수결은 연출을 오판한다. `subject_tracks`(기존 스키마)로 움직임을 실기하면 측정이 궤적을 따라가고, 판정은 결정적 프레임에서만 한다 |
+
+저작 관행: 움직이는 피사체는 `subject_tracks`로 궤적을 심고, 정적 `position`은 구도상 결정적 프레임(보통 종점)에 둔다.

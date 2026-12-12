@@ -95,3 +95,20 @@ def test_pair_distance_measured():
     spec["shots"][0]["subject_ids"] = ["CHR-01", "CHR-02"]
     m = ec.measure_shot(spec, spec["shots"][0], 12)
     assert abs(m["pair_distances_m"]["CHR-01/CHR-02"] - 1.5) < 0.01
+
+
+def test_critical_frame_end_passes_approach_shot():
+    """다가오는 피사체: critical_frame end면 종점 구도로만 판정한다."""
+    spec = spec_for((0, -1.5, 1.5), (0, 0.35, 1.2), lens=50, frames=82)
+    shot = spec["shots"][0]
+    shot["subject_tracks"] = [
+        {"subject_id": "CHR-01", "interpolation": "smoothstep", "keyframes": [
+            {"frame": 0, "position": [0, 2.5, 0]},
+            {"frame": 60, "position": [0, 0.35, 0]},
+            {"frame": 81, "position": [0, 0.35, 0]}]}]
+    # critical_frame end는 종점 구도 하나만으로 판정한다
+    crit = ec.evaluate_spec(spec, shot, {"target_size": "MCU", "target_angle": "eye", "critical_frame": "end"})
+    assert crit["verdict"] == "pass", crit
+    assert len(crit["samples"]) == 1 and crit["samples"][0]["frame"] == 81
+    # 균등 샘플과 달리 초반 와이드 구도는 판정에 들어오지 않는다
+    assert crit["samples"][0]["size_class"] in {"MCU", "MS", "CU"}

@@ -421,3 +421,23 @@ def test_intent_lead_lookup_from_matrix():
     # intent가 없거나 규칙이 없으면 None
     assert bundle.intent_prompt_lead(None) is None
     assert bundle.intent_prompt_lead({"sg_rule": "SG-99"}) is None
+
+
+def test_intent_lead_adapts_to_target_size(monkeypatch):
+    """DES-57 후속: target_size가 규칙 primary와 다르면 리드의 사이즈 문구를 컷의 사이즈로 각색한다."""
+    lead = bundle.intent_prompt_lead({"sg_rule": "SG-14", "target_size": "WS"})
+    assert lead is not None
+    assert lead.startswith("Wide shot (WS, subject small in the full environment), eye-level depth-layered")
+    assert "waist up" not in lead  # 잘린 잔여 문구가 남으면 안 된다
+    assert "Medium shot (MS" not in lead
+
+
+def test_intent_lead_primary_size_unchanged():
+    """target_size가 primary와 같으면 원문을 유지한다."""
+    lead = bundle.intent_prompt_lead({"sg_rule": "SG-14", "target_size": "MS"})
+    assert lead is not None and "Medium shot (MS" in lead
+
+
+def test_intent_lead_without_target_size_unchanged():
+    lead = bundle.intent_prompt_lead({"sg_rule": "SG-14"})
+    assert lead is not None and "Medium shot (MS" in lead

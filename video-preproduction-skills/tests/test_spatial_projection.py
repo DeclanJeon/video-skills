@@ -431,3 +431,34 @@ def test_validate_intent_block_optional_and_shaped():
     bad3 = copy.deepcopy(spec)
     bad3["shots"][0]["intent"] = "공포"
     assert any("intent" in e for e in validate(bad3))
+
+
+def test_sensor_vertical_crop_warning():
+    """9:16 세로 해상도에 sensor_width 36mm(가로핏 풀프레임)이면 크롭 불일치 경고를 낸다."""
+    spec = tiny_spec()
+    spec["resolution"] = [1080, 1920]
+    for s in spec["shots"]:
+        s["camera"]["sensor_width_mm"] = 36
+    out = analyze(spec)
+    sw = out.get("spec_warnings") or []
+    assert any(w.get("type") == "sensor_vertical_crop" for w in sw), out
+
+
+def test_sensor_vertical_crop_correct_width_no_warning():
+    spec = tiny_spec()
+    spec["resolution"] = [1080, 1920]
+    for s in spec["shots"]:
+        s["camera"]["sensor_width_mm"] = 11.4
+    out = analyze(spec)
+    sw = out.get("spec_warnings") or []
+    assert not any(w.get("type") == "sensor_vertical_crop" for w in sw)
+
+
+def test_sensor_landscape_no_warning():
+    spec = tiny_spec()
+    spec["resolution"] = [1920, 1080]
+    for s in spec["shots"]:
+        s["camera"]["sensor_width_mm"] = 36
+    out = analyze(spec)
+    sw = out.get("spec_warnings") or []
+    assert not any(w.get("type") == "sensor_vertical_crop" for w in sw)

@@ -277,11 +277,35 @@ def corners(pos, size):
     ]
 
 
+def sensor_aspect_warnings(p):
+    """세로 크롭에서 가로핏 센서폭을 쓰면 실제 카메라와 어긋난다는 경고 (DES-57 후속).
+
+    9:16 세로는 16:9 센서의 크롭이므로 수평 센서폭이 물리적으로 작아야 한다.
+    풀프레임 36mm 기준 세로 크롭은 ~11.4mm. 30mm 이상이면 의심 값으로 본다.
+    """
+    out = []
+    w, h = p.get('resolution') or [0, 0]
+    if not (w and h) or h <= w:
+        return out
+    for s in p.get('shots') or []:
+        sw = (s.get('camera') or {}).get('sensor_width_mm')
+        if isinstance(sw, (int, float)) and sw >= 30:
+            suggested = round(sw * (w / h) ** 2, 1)
+            out.append({
+                'type': 'sensor_vertical_crop', 'shot_id': s.get('id'),
+                'sensor_width_mm': sw, 'suggested_width_mm': suggested,
+                'message': f"vertical {w}x{h} crop with sensor_width {sw}mm implies an impossible sensor height; "
+                           f"crop-derived width is ~{suggested}mm (36mm full-frame vertical crop ~= 11.4mm)",
+            })
+    return out
+
+
 def analyze(p):
     errors = validate(p)
     if errors:
         return {'valid': False, 'errors': errors}
     subjects = {x['id']: x for x in p['subjects']}
+    spec_warnings = sensor_aspect_warnings(p)
     reports = []
     for s in p['shots']:
         c = s['camera']
@@ -400,6 +424,7 @@ def analyze(p):
         )
     return {
         'valid': True,
+        'spec_warnings': spec_warnings,
         'schema_version': p['schema_version'],
         'project_id': p['project_id'],
         'scope': 'ideal pinhole, all integer frames, box proxies; no rendered or artistic validation',

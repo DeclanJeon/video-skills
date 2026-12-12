@@ -130,10 +130,29 @@ def check_intent(measurement: dict, intent: dict | None) -> dict[str, Any]:
     }
 
 
+def _critical_frames(intent: dict, n: int) -> list[int] | None:
+    """intent.critical_frame: "start"|"mid"|"end"|int — 구도상 결정적 프레임 한 곳만 판정한다.
+
+    다가오거나 멀어지는 피사체는 컷 안에서 사이즈가 계속 변하므로 균등 샘플 다수결은
+    연출 의도를 오판한다. 저작자가 선언한 결정적 프레임의 구도만 검증하는 것이 맞다.
+    """
+    cf = intent.get("critical_frame") if isinstance(intent, dict) else None
+    if cf is None:
+        return None
+    if isinstance(cf, bool):
+        return None
+    if isinstance(cf, (int, float)):
+        return [max(0, min(n - 1, int(cf)))]
+    return {"start": [0], "mid": [n // 2], "end": [n - 1]}.get(str(cf), None) if isinstance(cf, str) else None
+
+
 def evaluate_spec(spec: dict, shot: dict, intent: dict | None, *, samples: int = 3) -> dict[str, Any]:
-    """Measure at evenly spaced frames; pass when the majority of samples pass."""
+    """Measure at evenly spaced frames; pass when the majority of samples pass.
+
+    intent.critical_frame이 있으면 그 프레임 하나만 측정한다 (다가오는 피사체 등).
+    """
     n = shot["duration_frames"]
-    frames = sorted({min(n - 1, round((i + 1) * n / (samples + 1))) for i in range(samples)})
+    frames = _critical_frames(intent or {}, n) or sorted({min(n - 1, round((i + 1) * n / (samples + 1))) for i in range(samples)})
     measurements = [measure_shot(spec, shot, f) for f in frames]
     checks = [check_intent(m, intent) for m in measurements]
     passes = sum(1 for c in checks if c["verdict"] == "pass")

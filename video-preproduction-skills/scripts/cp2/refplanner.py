@@ -249,7 +249,8 @@ def plan_references(gen: str, rows: list[dict], catalog: dict, caps: dict, *, vp
         entry = dict(cut=info['cut'], panel=panel, score=info['score'])
         if panel in chosen:
             meta = panel_assets[panel]
-            label = f'storyboard frame {_fmt(info["t_start"])}-{_fmt(info["t_end"])}s'
+            view = re.search(r'-P(\d+)$', panel)  # panels of one cut share a time window; the label must stay unique (L25)
+            label = f'storyboard frame {_fmt(info["t_start"])}-{_fmt(info["t_end"])}s' + (f', view {view.group(1)}' if view else '')
             panel_elements.append(dict(
                 element=label, design=meta.get('design') or meta.get('sheet'), delivery='reference',
                 asset=meta['asset'], role='storyboard_ref', imports=list(PANEL_IMPORTS),

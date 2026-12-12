@@ -52,11 +52,20 @@ def sheet_cells(project: Path) -> dict[str, dict]:
     return cells
 
 
+def sheet_pins(row: dict) -> dict[str, str]:
+    """panel id -> its own sheet cell pin. A board row lists one pin per panel in the `sheet` column (`SHT-01@v2#cell-01;SHT-01@v2#cell-02`),
+    in the same order as `panels`; a single pin for a one-panel row is also valid. Anything else yields no pin (never a joined string)."""
+    ids = panel_ids(row)
+    pins = [p.strip() for p in (row.get('sheet') or '').split(';') if p.strip()]
+    return dict(zip(ids, pins)) if len(pins) == len(ids) else {}
+
+
 def panel_assets(project: Path, rows: list[dict], book: Ledger) -> dict[str, dict]:
     """Uploadable panels: asset pin = current registration, else the next free version (registered on request)."""
     cells = sheet_cells(project)
     result = {}
     for row in rows:
+        pins = sheet_pins(row)
         for panel in panel_ids(row):
             cell = cells.get(panel)
             if not cell or not (project / cell['path']).is_file():
@@ -65,8 +74,8 @@ def panel_assets(project: Path, rows: list[dict], book: Ledger) -> dict[str, dic
             history = book.artifacts.get(artifact, [])
             current = [h for h in history if h.get('status') == 'current']
             version = current[-1]['version'] if current else (history[-1]['version'] + 1 if history else 1)
-            result[panel] = dict(asset=f'{artifact}@v{version}', path=cell['path'], design=row.get('sheet') or cell['sheet'],
-                                 sheet=row.get('sheet'), registered=bool(current), artifact=artifact, version=version)
+            result[panel] = dict(asset=f'{artifact}@v{version}', path=cell['path'], design=pins.get(panel) or cell['sheet'],
+                                 sheet=pins.get(panel), registered=bool(current), artifact=artifact, version=version)
     return result
 
 

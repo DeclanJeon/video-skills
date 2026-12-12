@@ -450,9 +450,31 @@ def _batch_generation_plan(project: Path) -> list[Path]:
     return [batch]
 
 
+def _has_dialogue_rows(project: Path) -> bool | None:
+    """True when any cut carries a dialogue line; False when every row is none(...); None when unknown."""
+    import csv as _csv
+    index = project / "04_board/index.csv"
+    if not index.is_file():
+        return None
+    try:
+        with index.open(newline="", encoding="utf-8-sig") as stream:
+            rows = list(_csv.DictReader(stream))
+    except (OSError, UnicodeDecodeError):
+        return None
+    if not rows or "dialogue" not in rows[0]:
+        return None
+    for row in rows:
+        value = (row.get("dialogue") or "").strip()
+        if value and not value.startswith("none"):
+            return True
+    return False
+
+
 def _voice_required(project: Path) -> bool:
     header = _read_json(project / "04_board/index-header.json") or {}
     audio_path = header.get("audio_path")
+    if _has_dialogue_rows(project) is False:
+        return False
     if audio_path in ("hybrid", "separate"):
         return True
     if audio_path == "native":

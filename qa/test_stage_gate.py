@@ -418,3 +418,43 @@ def test_single_gen_multishot_exempts_voice_lock_while_multi_gen_enforces_it(tmp
     assert audit2["single_gen_multishot"] is False
     assert audit2["recurring_speakers"] == ["CHR-02"]
     assert audit2["warnings"]
+
+
+def test_voice_required_no_dialogue_separate(tmp_path):
+    """none(no_dialogue) rows only + separate audio -> voice lock not required (DES-38 family regression)."""
+    import json as _json
+    (tmp_path / "04_board").mkdir(parents=True)
+    (tmp_path / "04_board/index-header.json").write_text(
+        _json.dumps({"audio_path": "separate", "runtime_s": 210.0}), encoding="utf-8")
+    (tmp_path / "04_board/index.csv").write_text(
+        "cut,dialogue,speakers_onscreen,speakers_offscreen,gen\n"
+        "S01-C01,none(no_dialogue),none,none,GEN-01@v1\n"
+        "S01-C02,none(no_dialogue),none,none,GEN-01@v1\n",
+        encoding="utf-8")
+    from cp2 import stage_gate
+    assert stage_gate._voice_required(tmp_path) is False
+
+
+def test_voice_required_dialogue_separate(tmp_path):
+    """any real dialogue row + separate audio -> voice lock still required."""
+    import json as _json
+    (tmp_path / "04_board").mkdir(parents=True)
+    (tmp_path / "04_board/index-header.json").write_text(
+        _json.dumps({"audio_path": "separate", "runtime_s": 210.0}), encoding="utf-8")
+    (tmp_path / "04_board/index.csv").write_text(
+        "cut,dialogue,speakers_onscreen,speakers_offscreen,gen\n"
+        "S01-C01,none(no_dialogue),none,none,GEN-01@v1\n"
+        "S01-C02,D001,CHR-01@v1,none,GEN-01@v1\n",
+        encoding="utf-8")
+    from cp2 import stage_gate
+    assert stage_gate._voice_required(tmp_path) is True
+
+
+def test_voice_required_no_dialogue_missing_index(tmp_path):
+    """index.csv absent -> conservative: separate audio still requires voice lock."""
+    import json as _json
+    (tmp_path / "04_board").mkdir(parents=True)
+    (tmp_path / "04_board/index-header.json").write_text(
+        _json.dumps({"audio_path": "separate", "runtime_s": 210.0}), encoding="utf-8")
+    from cp2 import stage_gate
+    assert stage_gate._voice_required(tmp_path) is True

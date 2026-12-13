@@ -1,0 +1,233 @@
+# 60 — previs 정식 클립화 · provider-neutral 모션 전이 · 자동 previs 플래너
+
+- 문서 ID: `DES-60` · 상태: `draft` (2026-12-13 설계, 구현 전 · 사용자 승인 대기) · 작성일: 2026-12-13
+- 상위/연계: [DES-35](35-previs-v2v-camera-lock-contract.md) · [DES-39](39-previs-guided-motion-bundle.md) · [DES-46](46-bonedry-plate-and-complex-motion-contract.md) · [DES-47](47-provider-doc-sync-and-model-prompt-compiler.md) · [DES-37](37-generation-manifest-and-prompt-freeze.md) · [DES-13](13-execution-safety-contract.md) · [DES-57](57-emotion-direction-thread-and-previs-grammar-check.md)
+- 작업지시서: `docs/superpowers/plans/2026-12-13-previs-first-class-phases.md` (페이즈 P0–P5)
+
+## 1. 문제 (조사로 확인된 사실)
+
+BoneDry 플레이트·번들·V2V 계약(DES-35/39/46)은 만들어져 있으나 실제 작품에서 효과가 보이지 않았다. 원인은 모델 품질 이전의 구조 결함 세 가지다.
+
+| # | 결함 | 증거(코드) |
+|---|---|---|
+| D1 | **발동이 수동.** `render_mode: previs_v2v`와 `previs_ref`를 감독이 직접 적어야만 켜진다. `stage_bridge._previs_candidates`는 읽기 전용이고 `candidates_for_board`는 CAM spec이 이미 있는 컷만 본다. 분류기 `bundle.classify_motion`(M0–M4)은 있으나 보드 기록·CAM 초안 생성과 연결되지 않는다 | `scripts/stage_bridge.py:915`, `previs_v2v/bundle.py classify_motion` |
+| D2 | **인계가 끊겨 있다.** previs 컷은 `project_pre_to_pro`에서 `non_packet_cuts`로 빠지고(`continue`, `dialogue: []`) production `Clip`/`Handoff`에 자리가 없으며, `project_pro_to_post`는 `non_packet_cuts`를 읽지 않고 `IntakeRequest`에도 필드가 없다. 결과 클립이 최종 타임라인에 도달할 코드 경로가 없다. 대사·cue·음성 커버리지도 그 컷에서 사라진다 | `scripts/project_pre_to_pro.py:276-303`, `production/handoff.py build_handoff`(batch.clips만 순회), `postproduction/intake_models.py` |
+| D3 | **gflow 하드코딩.** 유료 V2V/i2v 제출, 모델 해석(첫 non-retiring *omni*), 5장 참조 상한(`gflow --ref`), 9:16/16:9 강제, 600초 간격, 실패 분류(waf/consent/selector drift), 복구(`gflow data list videos`)가 `previs_v2v/pipeline.py`+`gflow_runner.py`+`bundle.SLOT_CAP`에 박혀 있다. 소유권도 DES-39(“유료 `v2v`는 프로”)와 어긋나 프리프로덕션 패키지가 직접 유료 호출을 한다 | `pipeline.py:40-62,210-360`, `gflow_runner.py`, `bundle.py SLOT_CAP=5` |
+
+### 1.1 이미 있는 토대 (새로 만들지 않는다)
+
+- **모델/호스트 분리 규칙(DES-47, 2026-12-13):** 모델 사실은 `model-facts`(`mode_reference_caps.video_edit`, `max_duration_s`, `aspects`, `prompt_chars_max`, `duration_quanta`, `pricing`), 호스트 종속 사실은 project model-facts `endpoint`, 실행 방식은 어댑터/레시피. 새 provider ID를 만들지 않는다.
+- **production 계약:** `Capability(mode, roles, modalities, max_references, mode_reference_caps)`, `bindings.py`의 `video_edit` 모드 슬롯 검사(image/video/audio 수), `Reference(source_clip, role, modality)`, `NativeCall`/`audit_native`(제출하지 않고 *실행자가 남긴 호출 봉투*를 대조), attempt→take→selection→handoff 체인.
+- **플레이트 엔진은 이미 추상화:** `--plate-engine auto|bonedry|threejs`, `resolve_engine`. gflow에 묶인 것은 V2V *실행 단계*뿐.
+- **DES-39 §8:** 플레이트는 원장 `REF-<cut>-plate`(영상) + refplan `role: camera_motion`, `delivery: reference`로 이미 등록된다 → production 바인딩이 소비할 수 있는 형태가 이미 정의돼 있다.
+- **라우팅 선례:** `model_prompt_adapter.compare_models/route_project_models`가 GEN 패킷별로 blocker/warning 점수를 낸다.
+
+## 2. 결정
+
+> **previs 컷은 production의 정식 clip이다. 사이드 채널(`non_packet_cuts`)을 폐기하고, 같은 attempt→take→selection→handoff→post intake 체인을 탄다.**
+> **프로바이더 호출은 `MotionTransferAdapter` 뒤로 격리하고 core는 능력(capability)만 안다.**
+> **발동은 구조화된 연출 정보에서 플래너가 판정·기록하고, 사람이 몰라도 되지만 결정은 감사 가능하게 남긴다.**
+
+원칙 (사용자 결정 2026-12-13 반영):
+
+| 자동이어야 함 | 자동이면 안 됨 (기존 승인 체계 유지) |
+|---|---|
+| previs 필요 판정, CAM/extras 초안, `render_mode`/`previs_ref` 보드 반영(감독 단일 기록자), plate/bundle 생성, 적합 호스트·모델 제안 | 외부 업로드 동의, 유료 생성 실행(AP-VID/크레딧 승인), M3 위험 수용 |
+
+## 3. 목표 아키텍처
+
+```text
+P3/P4 콘티·액션·카메라 설계
+  └─ previs_planner.plan(project)  → 04_board/previs/previs-plan-v1.json   (§5, 결정적, 무료)
+        verdict: required | recommended | risk_review | not_needed | unsupported
+  └─ production-director가 verdict를 보드에 기록(render_mode, previs_ref)          (단일 기록자)
+  └─ cinematographer/action-director: CAM spec + extras 작성 (초안 생성기 제공)   (§5.4)
+P6: plate → bundle → QA4(BN01–BN08)  [기존]
+pre→pro projection (project_pre_to_pro):
+  previs 컷 → 일반 Clip으로 projection                                         (§4)
+     mode=video_edit, references: camera_motion(video)=plate + image refs(bundle slots)
+production: prepare → (실행자가 MotionTransferAdapter로 제출) → observe → review → take/selection  (§6)
+handoff → post intake → 타임라인 (일반 컷과 동일)                               (§7)
+```
+
+## 4. 정식 클립화 (D2 해결)
+
+### 4.1 데이터 계약
+
+previs 컷의 production 표현 (신규 필드는 기본값일 때 `clip_hash_payload`에서 생략해 기존 해시 안정):
+
+```text
+Clip(id=<cut 기반 ClipId>, shots=[...], duration_s=plate duration,
+     prompt=Pin(v2v_prompt.txt),
+     assets=[인물/장소/소품 identity pins],
+     references=[Reference(source_clip=<plate source>, role="camera_motion", modality="video", ...)],
+     provider_params={"generation_mode": "video_edit", "previs_bundle": <path>, "motion_class": "M2", ...})
+```
+
+결정 사항:
+- **새 Clip 필드를 늘리지 않고** `provider_params.generation_mode`로 모드를 싣는다. `Capability.mode == "video_edit"`와 일치해야 한다 → `bindings.prepare_request`에서 불일치 시 `ContractError("mode")`.
+- 플레이트는 *생성된 take가 아니라 프리 산출물*이므로 `Reference.source_clip` 경로(= 다른 clip의 take)가 아니라 **design asset pin(`clip.assets`) + role `camera_motion` + modality `video`** 로 바인딩한다. P0 확인 결과: `bindings.py`는 role/modality를 `Capability.roles/modalities`로만 검사하므로 **패치 불필요**(회귀 테스트 `video-production-skills/tests/test_previs_clip_binding.py`). 남은 gap: `generation_mode`↔`Capability.mode` 일치 검사는 아직 없다(P1에서 추가).
+- `mode_reference_caps.video_edit`의 `images/videos/audio` 한도가 슬롯 수의 **유일한 상한**이다. `bundle.SLOT_CAP=5`는 제거하고 `model-facts` 값으로 대체한다. 값이 없거나 `unverified`면 번들 슬롯 선택은 보수적 기본(현행 5)을 쓰되 `slot_cap_source: "default_unverified"`를 번들에 기록하고 WARN을 낸다(추정 금지 원칙 유지).
+- 컷의 대사·cue·음성: previs 컷도 일반 컷처럼 `dialogue`/`voice`/`cut_audio_path`를 projection한다(현재의 `dialogue: []` 폐기). previs 컷의 생성 오디오는 항상 제거(`strip_audio`)이므로 기본 `cut_audio_path = "separate"`(또는 보드 값), 대사는 post에서 합성/믹스.
+
+### 4.2 projection·GMF 알고리즘 (P0 spike로 정정, 2026-12-13)
+
+P0 조사로 확인된 실제 체인: `project_pre_to_pro` → **Project/coverage(요구사항)만** 만든다(Clip 없음). Clip은 `scripts/generation_manifest.py compile_state`가 **동결된 GMF의 `gens`**(`GmfGen`: vpr·map·refplan 경로+해시, `generation_mode` 필드 이미 존재)에서 컴파일하고, `production/gmf.py enforce_prepare`가 GMF에 없는 clip의 prepare를 막는다(`undesigned_generation`). 따라서 previs 컷이 최종본에 못 들어간 직접 원인은 두 곳이다: (a) projection이 previs 컷의 shot/panel/requirement를 만들지 않음 → 커버리지에 존재하지 않음, (b) GMF에 previs GEN이 없음 → Clip이 없음. DES-39 §8의 “previs VPR 사이드카(`previs_bundle`)”는 문서뿐이고 구현이 없다.
+
+결정:
+- **PBG02(“previs_v2v 컷은 다중 컷 GEN 패킷에 들어가지 않는다”)는 유지**한다(패킷=여러 컷을 한 생성으로 묶는 단위). previs 컷은 *단일 컷 독립 GEN*으로 GMF에 별도 등재한다.
+- previs GEN id = `PV-<cut>`. 번들에서 **합성 sidecar(`previs/<cut>/gen-map.json`)와 refplan(`gen-refplan.json`)** 을 생성해 `GmfGen.map_path/refplan_path`로 동결한다 → `compile_state`/`enforce_prepare`는 변경 없이 동작(`generation_mode="video_edit"`, 플레이트=refplan `role: camera_motion, delivery: reference`, 프롬프트=`v2v_prompt.txt`).
+
+```text
+project_pre_to_pro:  previs 컷도 일반 컷처럼 Shot/Panel/대사/cue를 projection (continue 제거)
+                     cut_records[cut].previs = {bundle_sha256, plate_sha256, camera_spec_ref, motion_class}
+                     non_packet_cuts에서 previs_v2v 제거(still_motion만 유지)
+freeze_gmf:          board에 previs_v2v 컷이 있으면 번들(BN01–BN08 통과) 기준으로 PV-<cut> GmfGen 추가
+                     (번들 없음 → PV 항목 없이 freeze 거부가 아니라 `pending_previs_bundle` 보고; 유료 생성 불가)
+compile_state:       PV GEN → Clip (기존 로직 재사용). edit_order는 board t_start 순으로 PV·GEN 병합,
+                     joins는 인접 쌍 board.join_relation 사용(없으면 기존대로 GmfError)
+```
+
+주의: 병합 순서 변경은 기존 GEN-only 배치에서 결과가 동일해야 한다(회귀 테스트). `Clip.requirements`는 해당 컷의 coverage requirement id.
+
+### 4.3 기존 산출물 마이그레이션
+
+이미 `previs-v2v-manifest.json`(현행 파이프라인이 낸 클립)이 있는 프로젝트: `previs_import`(P1 제공) 가 매니페스트의 최종 클립을 production `Take(origin="approved_reuse")`로 가져오되 **QA PASS + 해시 일치 + 사람 시각 QA 증거 존재**일 때만. 아니면 `pending` — 침묵 가져오기 금지.
+
+## 5. 자동 previs 플래너 (D1 해결)
+
+### 5.1 입력 (구조화된 필드만. 자연어 키워드 매칭 금지)
+
+| 입력 | 출처 |
+|---|---|
+| 카메라 무빙 종류·크기 | `camera_motion_lexicon`, shot-grammar `camera_motion`, 보드 `camera` 컬럼, 기존 CAM spec |
+| 피사체 동선/행동 | 보드 `action`, extras(`walk/run/jump/fight/dance/quadruped`, motion_clips, pair_sync) |
+| 인물 수, 교차·가림, 손 클로즈업, 표정 연기 중심 | 콘티 패널 메타, `shot size`, 캐릭터 수 |
+| 장르 `qa_guard` | genre profile(액션·무협·댄스는 previs 권장 문구 이미 존재) |
+| 감정/문법 | DES-57 `emotion_tag`, `sg_rule`, `emotion_check` |
+| 모델 능력 | model-facts `mode_reference_caps.video_edit`, `aspects`, `max_duration_s`; 프로젝트가 고른 모델/호스트 |
+| tier | `production_tier`가 `studio_full`/`hybrid_still_i2v`가 아니면 전부 `not_needed(tier)` |
+
+### 5.2 판정 알고리즘 (결정적, 순서 고정)
+
+```text
+def plan_cut(cut) -> Verdict:
+  if tier not in {studio_full, hybrid_still_i2v} or silent_animatic: return not_needed(reason=tier)
+  cls = classify_motion(cut)                 # 기존 M0–M4, 재사용(변경 금지)
+  if cls == M0: return not_needed
+  caps = resolve_capability(cut.model)       # model-facts
+  if caps.video_edit is None or caps.video_edit.videos < 1 or caps.video_edit.images unverified-and-needed:
+        return unsupported(reason, suggest=route_project_models(...) 상위 후보)
+  if cls == M4: return required              # BoneDry 필수, Three.js 폴백 없음(DES-46)
+  if cls in (M1, M2): score = narrative_weight(cut)   # §5.3
+        return recommended if score >= θ else not_needed(reason="low narrative weight")
+  if cls == M3: return risk_review(risks=cut.risks, alt="i2v")   # 조용히 켜지 않음, accepted_risk 필요
+```
+
+- 판정 근거(`reasons[]`, 입력 필드 값, 임계값 θ, 모델 능력 스냅샷)를 항상 기록한다.
+- `narrative_weight` = (카메라 이동 크기 정규화 + 피사체 이동량 + 서사 핵심 컷 여부(훅/클라이맥스/반전) + 반복 사용 CAM 여부)의 가중합. 가중치·θ는 파일(`references/previs-planner-weights.yaml`)로 분리해 튜닝 가능하게 하고 **초기값은 문서에 기록된 보수적 값**(M1/M2 대부분 `recommended`). 튜닝은 실제 작품 결과로만(추정 금지).
+
+### 5.3 산출물 `previs-plan-v1.json`
+
+```json
+{ "format": "previs-plan/1", "project": "...", "generated_at": "...",
+  "cuts": [ { "cut": "C03", "verdict": "recommended", "motion_class": "M2",
+              "reasons": [...], "inputs": {...}, "model_capability": {...},
+              "board_patch": {"render_mode": "previs_v2v", "previs_ref": "CAM-03@v2"},
+              "requires": ["camera_spec", "extras"], "approvals_needed": ["AP-VID"],
+              "risk": {"accepted_risk_required": false}, "fallback": "i2v" } ],
+  "plan_sha256": "..." }
+```
+
+### 5.4 CAM spec 초안 생성기
+
+`previs_v2v/spec_draft.py`: 컷의 카메라 무빙 종류+크기(렉시콘의 수치 필드)·피사체 시작/끝 위치·샷 크기 → `CAM-nn@v1` 초안(JSON)과 `extras` 초안. **초안은 `status: draft`로만 쓰고**, cinematographer가 검토·`@v2`로 확정해야 `previs_ref`가 보드에 들어간다(확정은 감독 — 기존 cinematographer/SKILL 경계 유지). 수치를 만들 수 없는 경우(공간 앵커 부재)는 초안을 만들지 않고 `requires: camera_spec`으로 cinematographer에게 작업 배정.
+
+### 5.5 오케스트레이션 연결
+
+- `stage_bridge`: `previs_candidates` → `previs_plan`(플래너 호출, 읽기 전용 + `board_patch` 제안)으로 확장. `strict_findings`에 `previs_required_unplanned`(required인데 보드에 없음), `previs_unsupported`(능력 부재) 추가.
+- 보드 기록은 `production-director`만(단일 기록자) — 플래너는 *패치 제안 + 적용 도구* `apply_previs_plan.py`를 주고 director 스킬이 실행하도록 `production-director/SKILL.md`에 단계 추가.
+- 스킬 문서: 오케스트레이터/cinematographer/action-director/production-director SKILL에 "구조화 판정이 required/recommended이면 요청 없이 진행한다" 규칙과 승인 경계를 명시.
+
+## 6. provider-neutral 모션 전이 (D3 해결)
+
+### 6.1 core 계약 (`production`/공용 모듈 `motion_transfer.py`)
+
+```text
+MotionTransferRequest(
+  motion_source_video: Pin, reference_images: tuple[Pin,...], prompt_text: str,
+  duration_s: float, aspect: str, resolution: str, target_model: str,
+  host: str, provider_params: dict)
+MotionTransferReceipt(job_id, output_path, output_sha256, native_model, request_hash, evidence)
+class MotionTransferAdapter(Protocol):
+    host: str
+    def capabilities(self) -> HostCapabilities        # model-facts endpoint와 결합
+    def validate(self, req) -> list[Problem]          # 호스트 한계(ref 수, aspect, 길이, 프롬프트 형식)
+    def prepare(self, req) -> NativeCall              # sequence-generation-call/1 봉투(submitted=False)
+    def submit(self, call, runner, sleeper) -> SubmitOutcome   # status: ok|FAIL|BLOCKED(reason)
+    def recover(self, call) -> RecoveryPlan | None    # 무과금 복구 절차(gflow: media_download)
+    def normalize(self, outcome) -> MotionTransferReceipt
+```
+
+- core는 `gflow`라는 문자열을 모른다. `HostCapabilities`(ref 상한, 허용 aspect, 간격 초, 프롬프트 줄바꿈 허용 여부)는 **project model-facts `endpoint`** 에서 읽는다(DES-47: 새 provider ID 금지). 어댑터가 하드코딩하던 값(5장, 9:16/16:9, 600초, 한 줄 프롬프트)은 gflow 호스트 endpoint 데이터로 이동.
+- **프롬프트 형식:** `bundle.compile_prompt`는 호스트 중립 구조화 블록을 반환하고, 한 줄 직렬화는 `adapter.render_prompt(blocks)`로 이동(gflow 어댑터만 한 줄). 린트 BN-P는 호스트 `prompt_single_line` 능력 플래그로 분기.
+- **어댑터 레지스트리:** `previs_v2v/hosts/__init__.py` `get_adapter(host)`; 미등록 호스트는 `unsupported` — 지원하는 척하지 않는다. 첫 구현 `hosts/gflow.py`(기존 `gflow_runner` 이동·`classify`/`_BLOCK`/`spacing_wait`/`recover` 포함), 테스트용 `hosts/fake.py`.
+- **production 연동:** production 패키지는 offline·provider 호출 없음 원칙을 유지한다. 실행 순서는 (a) production `prepare` → `Prepared`(capability, bindings, prompt, request_hash) → (b) 어댑터 `prepare`가 `NativeCall` 봉투 생성 → (c) 설치된 실행자/`pipeline --stage v2v`가 어댑터 `submit` → (d) `audit_native`로 봉투·참조·모델·프롬프트·길이 대조 → (e) 결과를 attempt/take로 기록. `previs_v2v/pipeline.py`의 `_stage_v2v`/`_stage_i2v`는 이 경로의 얇은 CLI 래퍼로 축소(= 소유권을 DES-39대로 프로 쪽으로 정렬; 프리 패키지에서 유료 호출 코드 제거는 P3 완료 조건).
+- **i2v 폴백(DES-39 §10):** `previs_i2v`도 같은 어댑터 인터페이스의 `mode="i2v"` 요청으로 표현(`MotionTransferRequest.motion_source_video=None`, 첫 프레임 = 패널). 모드별 허용 조합(gflow i2v: frames XOR refs)은 어댑터 `validate`가 판정.
+- **프로바이더 확장 규칙:** 새 호스트 추가 = `hosts/<name>.py` + model-facts `endpoint` 데이터 + 어댑터 계약 테스트(공용 `adapter_contract_tests`) 통과. core 수정 금지가 완료 기준.
+- **지원 불가 조합:** 어떤 모델/호스트가 `video_edit`에서 영상 1 + 이미지 N을 동시에 못 받으면 compatibility gate가 BLOCK + 대안 제안(플래너 `unsupported`와 동일 함수 사용, DRY).
+
+### 6.2 안전/비용
+
+- AP-VID/크레딧 승인 게이트는 어댑터 *앞*(core)에 둔다 — 어댑터가 우회할 수 없다. 업로드 동의(예: gflow "no longer show")는 어댑터가 `BLOCKED(user_action)`으로 되돌릴 뿐 자동 수락하지 않는다(PV08 유지).
+- 모든 호출은 `NativeCall.call_sha256`을 남기고 비밀키 스크러빙(`_scrub`)을 공용 유틸로 이동.
+
+## 7. 후반 소비 (D2 후반부)
+
+- production 정식 clip이므로 `build_handoff`/`project_pro_to_post`/`IntakeRequest`는 **스키마 변경 없이** previs 컷을 일반 take로 처리한다. 추가로 `SourceCaps`에 `provenance: {kind: "previs_v2v", bundle_sha256, plate_sha256}` 선택 필드(기본 None, 해시 안정)를 두어 post QA가 출처를 표시.
+- `project_pro_to_post`는 `cut_records`의 대사/cue/audio_path를 previs 컷에도 적용(현재 누락분 해소).
+- post 회귀: previs 컷이 포함된 batch가 intake를 통과하고 타임라인 순서·핸들·오디오 경로가 일반 컷과 같음을 테스트로 고정.
+
+## 8. 알고리즘 상세 요약
+
+| 알고리즘 | 위치 | 핵심 | 복잡도/주의 |
+|---|---|---|---|
+| 플래너 판정 | `previs_v2v/planner.py` | 위 §5.2 순서 고정 규칙 + 가중합 | O(cuts), 결정적, 입력 해시로 `plan_sha256` |
+| narrative_weight | 동 | 정규화 가중합, 가중치 YAML | 튜닝은 실측 후만 |
+| 슬롯 선택 | `bundle.py` | 기존 우선순위(패널→인물→장소→소품→스타일) 유지, 상한만 `mode_reference_caps`로 | 탈락은 `dropped.delivered_as` 필수(BN06) |
+| 호스트 호환 게이트 | `motion_transfer.compat` | `validate()` 결과 + model-facts 대조 | planner·production prepare 공용 |
+| projection | `project_pre_to_pro` | 공통 컷 projection + previs 확장 필드 | 분기 제거로 대사 누락 해소 |
+| 마이그레이션 import | `previs_import.py` | 매니페스트 → approved_reuse Take, 3중 증거 | 증거 없으면 pending |
+| 제출 재시도/복구 | `hosts/*` | 호스트별 정책은 어댑터 내부 | core는 `BLOCKED(reason)` 열거형만 |
+
+## 9. 테스트·QA 전략
+
+- TDD. 각 페이즈는 *먼저 실패하는 테스트*(P0에서 인계 단절 재현 포함)로 시작.
+- 계약 테스트 공용 스위트 `adapter_contract_tests`(fake·gflow 둘 다 통과).
+- 골든: 기존 gflow 명령 인자열(`build_edit_command`/`build_i2v_command`) 동일성 스냅샷 — 이전 후에도 byte-identical.
+- 회귀: 기존 `qa/test_w16_pipeline_fixes.py`, PBG02(“previs_v2v 컷은 GEN 패킷에 없다” → **의도 변경**: 정식 clip으로 들어가야 하므로 테스트를 새 계약으로 교체하고 CHANGELOG에 사유 기록).
+- E2E 수직 슬라이스(P5): “액션 장면 쇼츠” 입력 → 플래너 자동 판정 → plate/bundle → (fake 어댑터로 제출) → handoff → post intake → 타임라인 포함. 실제 유료 호출은 사용자 승인 하의 1컷 수동 검증으로 분리.
+- 페이즈 QA 게이트: ① 전체 단위·회귀 통과 ② 신규 린트/계약 통과 ③ 문서-코드 일치(`skill-descriptions.json`, CHANGELOG) ④ 독립 리뷰(가능 시 서브에이전트, 불가 시 명시) ⑤ 사용자 확인 후 다음 페이즈 배치.
+
+## 10. 위험과 완화
+
+| 위험 | 완화 |
+|---|---|
+| `bindings`가 asset의 video/`camera_motion`을 거부 | P0 spike에서 확인, 최소 패치 + 테스트 |
+| projection 분기 제거로 기존 프로젝트 해시 변동 | 신규 필드는 기본값 생략, 마이그레이션 WARN, 골든 테스트 |
+| model-facts에 `video_edit` caps가 대부분 unverified | `unsupported`/`default_unverified` 경로를 1급으로 처리, provider-doc-sync로 검증 채우기는 별도 작업(범위 밖) |
+| 플래너 오탐(불필요 유료 생성) | 플래너는 *제안*만, 유료는 AP-VID 승인 필수, `recommended`는 사람에게 비용 포함 요약 노출 |
+| gflow 이전 중 동작 회귀 | 골든 명령 스냅샷 + fake/gflow 계약 테스트, 이전은 코드 이동 후 동작 변경 분리 커밋 |
+| production offline 원칙 훼손 | 어댑터는 production 외부(`previs_v2v/hosts`), production은 봉투 감사만 |
+
+## 11. 범위 밖
+
+새 provider 실제 연동(Kling/Runway video_edit 검증), BoneDry 품질/모션 라이브러리 확장, 후처리 카메라 보정(`camera_fix`) 개선, 자동 유료 실행.
+
+## 12. 완료 기준 (goal)
+
+모든 페이즈(P0–P5) 완료 + 각 페이즈 QA 통과 + 다음이 모두 참:
+1. previs를 지시하지 않은 요청에서 플래너가 자동 판정·기록하고 plate/bundle까지 준비된다.
+2. ready 상태 previs 클립이 production handoff → post intake → 타임라인에 일반 컷처럼 포함된다(대사·cue 유지).
+3. `previs_v2v/` core 경로에서 `gflow` 문자열이 어댑터 모듈 밖에 없다(`rg gflow` 게이트) 이고 fake 어댑터로 전 구간 E2E가 통과한다.
+4. 문서(prerequisites의 Blender 잔재 포함)·CHANGELOG·skill 정의가 코드와 일치한다.

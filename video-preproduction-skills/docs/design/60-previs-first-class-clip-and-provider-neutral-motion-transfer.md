@@ -1,7 +1,7 @@
 # 60 — previs 정식 클립화 · provider-neutral 모션 전이 · 자동 previs 플래너
 
 - 문서 ID: `DES-60` · 상태: `draft` (2026-12-13 설계, 구현 전 · 사용자 승인 대기) · 작성일: 2026-12-13
-- 상위/연계: [DES-35](35-previs-v2v-camera-lock-contract.md) · [DES-39](39-previs-guided-motion-bundle.md) · [DES-46](46-bonedry-plate-and-complex-motion-contract.md) · [DES-47](47-provider-doc-sync-and-model-prompt-compiler.md) · [DES-37](37-generation-manifest-and-prompt-freeze.md) · [DES-13](13-execution-safety-contract.md) · [DES-57](57-emotion-direction-thread-and-previs-grammar-check.md)
+- 상위/연계: [DES-35](35-previs-v2v-camera-lock-contract.md) · [DES-39](39-previs-guided-motion-bundle.md) · [DES-46](46-bonedry-plate-and-complex-motion-contract.md) · [DES-47](47-provider-doc-sync-and-model-prompt-compiler.md) · [DES-37](37-generation-manifest-and-reference-plan.md) · [DES-13](13-execution-safety-contract.md) · [DES-57](57-emotion-direction-thread-and-previs-grammar-check.md)
 - 작업지시서: `docs/superpowers/plans/2026-12-13-previs-first-class-phases.md` (페이즈 P0–P5)
 
 ## 1. 문제 (조사로 확인된 사실)

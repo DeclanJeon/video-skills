@@ -68,20 +68,20 @@ P1 이후 previs 컷은 일반 clip이므로 handoff/intake가 그대로 처리�
 
 ---
 
-## P3 — gflow 격리: MotionTransferAdapter
+## P3 — gflow 격리: MotionTransferAdapter — 완료(실제 인터페이스는 DES-60 §6.1)
 
 **해결:** D3. **Files:** Create `previs_v2v/motion_transfer.py`(요청/영수증/Protocol/compat/`scrub`), `previs_v2v/hosts/{__init__,gflow,fake}.py`, `previs_v2v/adapter_contract_tests.py`; Modify `pipeline.py`(얇은 래퍼화), `bundle.py`(SLOT_CAP→caps, 프롬프트 직렬화 분리), 이동 `gflow_runner.py`→`hosts/gflow.py`(shim 한 릴리스 유지 후 제거), model-facts `endpoint` 데이터(gflow 호스트값: ref 상한 5, aspects, gap 600, single_line), 문서 DES-35/39/47 갱신.
 
 **순서(동작 변경과 코드 이동 분리):**
-- [ ] P3-1 골든 스냅샷 테스트: 현행 `build_edit_command`/`build_i2v_command`/`classify`/`resolve_model`/`spacing_wait`/`submit` 출력(고정 입력) 저장. 현 코드에서 PASS.
-- [ ] P3-2 `motion_transfer.py` 데이터 클래스 + Protocol + `get_adapter` + 계약 테스트 스위트 작성(fake 대상으로 FAIL→구현→PASS).
-- [ ] P3-3 `hosts/gflow.py`로 코드 이동(내용 변경 금지), `gflow_runner.py`는 re-export shim. P3-1 골든 PASS 유지. commit(이동만).
-- [ ] P3-4 gflow 호스트 제약을 데이터화: `HostCapabilities`를 model-facts `endpoint`에서 로드. 값 부재 시 gflow 기본값 대신 `unsupported`가 아니라 *명시적 기본(문서화된 현행값)+WARN* — 기존 프로젝트 동작 유지. 테스트.
-- [ ] P3-5 `bundle`: `SLOT_CAP` 제거 → `mode_reference_caps.video_edit` 사용(미검증 시 5 + `slot_cap_source="default_unverified"` 기록). 프롬프트 직렬화 `render_prompt`를 어댑터로 이동, BN-P 줄바꿈 린트를 호스트 플래그 분기. 테스트.
-- [ ] P3-6 `pipeline._stage_v2v/_stage_i2v`를 어댑터 호출 래퍼로 교체(`preflight`도 어댑터 `preflight()`), `credit` 게이트는 어댑터 앞 core에 유지. 골든 + 기존 `test_w16` 통과.
-- [ ] P3-7 `fake` 어댑터로 plate→bundle→v2v(성공/BLOCKED/FAIL/recover 4경로)→qa→handoff 파이프라인 테스트. 어댑터 NativeCall→`audit_native` 대조 테스트(변조 시 차단).
-- [ ] P3-8 `rg -n "gflow" previs_v2v scripts` 게이트 테스트: 허용 목록(`hosts/gflow.py`, 문서, 테스트, endpoint 데이터) 밖 출현 시 FAIL. shim 제거.
-- [ ] P3-9 commit들(이동 / 데이터화 / 파이프라인 교체 분리).
+- [x] P3-1 골든 스냅샷 테스트: 현행 `build_edit_command`/`build_i2v_command`/`classify`/`resolve_model`/`spacing_wait`/`submit` 출력(고정 입력) 저장. 현 코드에서 PASS.
+- [x] P3-2 `motion_transfer.py` 데이터 클래스 + Protocol + `get_adapter` + 계약 테스트 스위트 작성(fake 대상으로 FAIL→구현→PASS).
+- [x] P3-3 `hosts/gflow.py`로 코드 이동(내용 변경 금지), `gflow_runner.py`는 re-export shim. P3-1 골든 PASS 유지. commit(이동만).
+- [x] P3-4 gflow 호스트 제약을 데이터화: `HostCapabilities`를 model-facts `endpoint`에서 로드. 값 부재 시 gflow 기본값 대신 `unsupported`가 아니라 *명시적 기본(문서화된 현행값)+WARN* — 기존 프로젝트 동작 유지. 테스트.
+- [x] P3-5 `bundle`: `SLOT_CAP` 제거 → `mode_reference_caps.video_edit` 사용(미검증 시 5 + `slot_cap_source="default_unverified"` 기록). 프롬프트 직렬화 `render_prompt`를 어댑터로 이동, BN-P 줄바꿈 린트를 호스트 플래그 분기. 테스트.
+- [x] P3-6 `pipeline._stage_v2v/_stage_i2v`를 어댑터 호출 래퍼로 교체(`preflight`도 어댑터 `preflight()`), `credit` 게이트는 어댑터 앞 core에 유지. 골든 + 기존 `test_w16` 통과.
+- [x] P3-7 `fake` 어댑터로 plate→bundle→v2v(성공/BLOCKED/FAIL/recover 4경로)→qa→handoff 파이프라인 테스트. 어댑터 NativeCall→`audit_native` 대조 테스트(변조 시 차단).
+- [x] P3-8 `rg -n "gflow" previs_v2v scripts` 게이트 테스트: 허용 목록(`hosts/gflow.py`, 문서, 테스트, endpoint 데이터) 밖 출현 시 FAIL. shim 제거.
+- [x] P3-9 commit들(이동 / 데이터화 / 파이프라인 교체 분리).
 
 **QA 게이트:** G1–G5 + (P3-Q1) 골든 byte-identical (P3-Q2) 계약 스위트가 fake·gflow 모두 통과 (P3-Q3) `rg gflow` 게이트 PASS (P3-Q4) 미등록 호스트 지정 시 `unsupported` 명시 실패(침묵 폴백 없음) (P3-Q5) 어댑터를 우회한 크레딧/동의 자동 통과 경로 0 (P3-Q6) 실제 gflow 실행은 사용자 승인 하 *드라이런(--stage v2v 명령 생성까지)* 확인.
 

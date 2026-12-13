@@ -20,7 +20,8 @@ from typing import Callable
 if __package__ in (None, ""):  # direct `python3 scripts/previs_v2v/pipeline.py`
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from previs_v2v import bundle as bundle_mod, gflow_runner, manifest as mf, plate as plate_mod  # noqa: E402
+from previs_v2v import bundle as bundle_mod, hosts, manifest as mf, plate as plate_mod  # noqa: E402
+from previs_v2v.motion_transfer import MotionTransferRequest, NoModelError, UnsupportedHost  # noqa: E402
 
 _SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")  # ids become file names: no separators, no leading dash
 _PREVIS_REF = re.compile(r"CAM-[0-9]{2}@v[1-9][0-9]*")
@@ -37,11 +38,12 @@ class Runners:
     run: Runner
 
 
-def preflight(*, which=shutil.which, find_spec=importlib.util.find_spec, plateforge=None, threejs=None) -> list[dict]:
+def preflight(*, which=shutil.which, find_spec=importlib.util.find_spec, plateforge=None, threejs=None, host=None) -> list[dict]:
     """A plate renderer is required, not a specific one: BoneDry (default) or the Three.js fallback."""
     items = []
-    for tool in ("gflow", "ffmpeg", "ffprobe"):
+    for tool in ("ffmpeg", "ffprobe"):
         items.append({"item": tool, "status": "ok" if which(tool) else "missing", "detail": ""})
+    items.extend(hosts.get_adapter(host).preflight_items(which))
     if plateforge is None:
         try:
             plateforge = bool(plate_mod.find_plateforge())
@@ -57,8 +59,6 @@ def preflight(*, which=shutil.which, find_spec=importlib.util.find_spec, platefo
                   "missing " + ", ".join(k for k, ok in threejs.items() if not ok) + " (node, `npm ci` in scripts/previs_v2v/threejs, Chrome)"})
     items.append({"item": "opencv", "status": "ok" if find_spec("cv2") else "missing", "detail": "cv2 (camera match)"})
     items.append({"item": "colab", "status": "ok" if which("colab") else "optional", "detail": "remote render (optional)"})
-    items.append({"item": "flow_upload_consent", "status": "manual",
-                  "detail": "user must accept 'no longer show' in the gflow profile Chrome; never auto-accepted (PV08)"})
     return items
 
 
@@ -102,14 +102,6 @@ def _target(header: dict) -> plate_mod.PlateSpec:
     aw, ah = (int(x) for x in str(header.get("aspect", "16:9")).split(":"))
     w, h = (1280, round(1280 * ah / aw)) if aw >= ah else (round(1280 * aw / ah), 1280)
     return plate_mod.PlateSpec(fps=int(header.get("fps", 24)), frames=0, width=w, height=h)
-
-
-def _credits(run: Runner) -> int | None:
-    rc, out, _ = run(["gflow", "credits", "list", "--json"])
-    try:
-        return int(json.loads(out)["total_credits"])
-    except (ValueError, KeyError, TypeError):
-        return None
 
 
 def _measure_emotion_grammar(spec_path: Path, shot_id: str) -> dict | None:
@@ -194,7 +186,9 @@ def _stage_bundle(ctx):
     """DES-39: free, local. Select reference images, compile the prompt, write motion-bundle.json."""
     if ctx["legacy_no_refs"]:
         return _result("bundle", "ok", "legacy_no_refs: no bundle built, the plate goes up alone")
-    res = bundle_mod.build_bundle(ctx["project"], ctx["cut"], previs_ref=ctx["previs_ref"], shot_id=ctx["shot_id"])
+    caps = ctx["adapter"].capabilities(ctx["project"])
+    res = bundle_mod.build_bundle(ctx["project"], ctx["cut"], previs_ref=ctx["previs_ref"], shot_id=ctx["shot_id"],
+                                  slot_cap=caps.max_reference_images, slot_cap_source=f"{caps.host}:{caps.source}")
     if res["findings"]:
         return _result("bundle", "FAIL", "motion bundle has findings", findings=res["findings"])
     return _result("bundle", "ok", register_candidates=res["register_candidates"], motion=res["motion"], bundle=res["bundle"])
@@ -242,45 +236,54 @@ def _stage_v2v(ctx):
             return _result("v2v", "BLOCKED", approval["reason"], blocked="credit_approval")
     meta = _json(meta_path)
     aspect = str(ctx["header"].get("aspect", "16:9"))
-    if aspect not in ("9:16", "16:9"):
-        return _result("v2v", "FAIL", f"gflow video edit supports only 9:16 or 16:9 output, not {aspect}")
-    _, models_out, _ = run(["gflow", "models", "--json"])
+    req = MotionTransferRequest(mode="video_edit", prompt=prompt, duration_s=meta["frames"] / meta["fps"], aspect=aspect,
+                                motion_source=plate, reference_images=tuple(refs))
+    return _generate(ctx, "v2v", req, gate_on, record={"refs": recorded_refs, "bundle": bundle_note})
+
+
+def _generate(ctx, stage, req, gate_on, *, record):
+    """Host-neutral submit: validate -> model -> spacing -> prepare -> submit -> record. Credit/consent are decided
+    before this point (core), the adapter only executes (DES-60 §6.2)."""
+    cd, cut, run, adapter = ctx["cd"], ctx["cut"], ctx["run"], ctx["adapter"]
+    problems = adapter.validate(req, ctx["project"])
+    if problems:
+        return _result(stage, "FAIL", "; ".join(problems))
     try:
-        model = gflow_runner.resolve_model(json.loads(models_out), clip_s=meta["frames"] / meta["fps"], ref_count=len(refs))
-    except (gflow_runner.NoModelError, ValueError) as exc:
-        return _result("v2v", "FAIL", f"model resolution failed: {exc}")
+        model = adapter.resolve_model(run, req)
+    except (NoModelError, ValueError) as exc:
+        return _result(stage, "FAIL", f"model resolution failed: {exc}")
     cap = _credit_cap(ctx, gate_on)
-    before = _credits(run)
+    before = adapter.credits(run)
     marker = ctx["board"] / "previs" / ".last_submit.json"
     prev = _json(marker)["ts"] if marker.exists() else None
-    wait = gflow_runner.spacing_wait(prev, ctx["now"](), ctx["gap_s"])
+    gap = ctx["gap_s"] if ctx["gap_s"] is not None else adapter.capabilities(ctx["project"]).min_gap_s
+    wait = 0.0 if prev is None else max(0.0, prev + gap - ctx["now"]())
     if wait > 0:
         ctx["sleeper"](wait)
-    out_file = cd / f"v2v_{cut}.mp4"
-    cmd = gflow_runner.build_edit_command(plate, prompt, model=model, aspect=aspect, out_file=out_file,
-                                          max_credits=cap, refs=refs)
-    res = gflow_runner.submit(cmd, runner=run, sleeper=ctx["sleeper"])
+    out_file = cd / f"v2v_{cut}.mp4"  # downstream QA/handoff keep one current-clip path; v2v_result records the mode
+    call = adapter.prepare(req, model=model, max_credits=cap, out_file=out_file)
+    res = adapter.submit(call, runner=run, sleeper=ctx["sleeper"])
     marker.write_text(json.dumps({"ts": ctx["now"]()}), encoding="utf-8")
-    _, ver, _ = run(["gflow", "--version"])
+    version = adapter.version(run)
     (cd / "v2v_result.json").write_text(json.dumps({
-        "tool": "gflow video edit", "gflow_version": ver.strip().split()[-1] if ver.strip() else "unknown",
-        "model": model, "resolution": "720p", "aspect": aspect,
-        "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(), "refs": recorded_refs, "bundle": bundle_note,
+        "tool": call.tool, "host": adapter.host, "host_version": version, "host_record": adapter.record_extra(version),
+        "model": model, "resolution": req.resolution, "aspect": req.aspect,
+        "prompt_sha256": hashlib.sha256(req.prompt.encode("utf-8")).hexdigest(), **record,
+        "call_sha256": call.envelope()["call_sha256"],
         "max_credits": cap, "credits_before": before,
-        "credits_after": _credits(run) if res.status == "ok" else None, "attempts": res.attempts,
+        "credits_after": adapter.credits(run) if res.status == "ok" else None, "attempts": res.attempts,
         "status": res.status, "blocked": res.blocked,
         "error": {k: str(v)[:300] for k, v in (res.result.get("error") or {}).items() if k in ("title", "detail", "type")}}),
         encoding="utf-8")
-    if res.status == "BLOCKED" and res.blocked == "recover_download":
-        return _result("v2v", "BLOCKED", "the generation finished and was billed but the download failed. Recover the clip with "
-                       "`gflow data list videos` (find the newest entry with local_path null) and `gflow download <media_id> --out <cut dir>` "
-                       "(free). Do not resubmit: that would pay twice.", blocked="recover_download")
+    hint = adapter.recovery_hint(res)
+    if res.status == "BLOCKED" and hint:
+        return _result(stage, "BLOCKED", hint, blocked=res.blocked)
     if res.status == "BLOCKED":
-        return _result("v2v", "BLOCKED", f"gflow blocked: {res.blocked}", blocked=res.blocked)
+        return _result(stage, "BLOCKED", f"{adapter.host} blocked: {res.blocked}", blocked=res.blocked)
     if res.status != "ok" or not out_file.exists():
         err = (res.result.get("error") or {})
-        return _result("v2v", "FAIL", f"gflow submission failed: {err.get('title') or err.get('type') or 'unknown'}")
-    return _result("v2v", "ok")
+        return _result(stage, "FAIL", f"{adapter.host} {'submission' if req.mode == 'video_edit' else 'i2v submission'} failed: {err.get('title') or err.get('type') or 'unknown'}")
+    return _result(stage, "ok") if req.mode == "video_edit" else _result(stage, "ok", "previs_i2v fallback generated; camera trajectory is not fixed (accepted limitation)")
 
 
 def _i2v_motion_prompt(v2v_prompt: str) -> str:
@@ -319,45 +322,12 @@ def _stage_i2v(ctx):
         if not approval["ok"]:
             return _result("i2v", "BLOCKED", approval["reason"], blocked="credit_approval")
     meta = _json(plate_meta)
-    duration_s = int(round(meta["frames"] / meta["fps"]))
     aspect = str(ctx["header"].get("aspect", "16:9"))
-    if aspect not in ("9:16", "16:9"):
-        return _result("i2v", "FAIL", f"gflow video i2v supports only 9:16 or 16:9 output, not {aspect}")
-    _, models_out, _ = run(["gflow", "models", "--json"])
-    try:
-        model = gflow_runner.resolve_model(json.loads(models_out), clip_s=meta["frames"] / meta["fps"], ref_count=0)
-    except (gflow_runner.NoModelError, ValueError) as exc:
-        return _result("i2v", "FAIL", f"model resolution failed: {exc}")
-    cap = _credit_cap(ctx, gate_on)
-    before = _credits(run)
-    marker = ctx["board"] / "previs" / ".last_submit.json"
-    prev = _json(marker)["ts"] if marker.exists() else None
-    wait = gflow_runner.spacing_wait(prev, ctx["now"](), ctx["gap_s"])
-    if wait > 0:
-        ctx["sleeper"](wait)
-    out_file = cd / f"v2v_{cut}.mp4"  # downstream QA/handoff keep one current-clip path; v2v_result records the mode
-    cmd = gflow_runner.build_i2v_command(panel_path, prompt, model=model, aspect=aspect, out_file=out_file,
-                                         max_credits=cap, duration_s=duration_s)
-    res = gflow_runner.submit(cmd, runner=run, sleeper=ctx["sleeper"])
-    marker.write_text(json.dumps({"ts": ctx["now"]()}), encoding="utf-8")
-    _, ver, _ = run(["gflow", "--version"])
-    (cd / "v2v_result.json").write_text(json.dumps({
-        "tool": "gflow video i2v", "gflow_version": ver.strip().split()[-1] if ver.strip() else "unknown",
-        "model": model, "resolution": "720p", "aspect": aspect,
-        "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(), "refs": [],
-        "bundle": str(bundle_path.relative_to(ctx["project"])),
-        "fallback_from": "previs_v2v", "fallback_reason": ctx["fallback_reason"], "camera_lock": "not_fixed",
-        "max_credits": cap, "credits_before": before,
-        "credits_after": _credits(run) if res.status == "ok" else None, "attempts": res.attempts,
-        "status": res.status, "blocked": res.blocked,
-        "error": {k: str(v)[:300] for k, v in (res.result.get("error") or {}).items() if k in ("title", "detail", "type")}}),
-        encoding="utf-8")
-    if res.status == "BLOCKED":
-        return _result("i2v", "BLOCKED", f"gflow blocked: {res.blocked}", blocked=res.blocked)
-    if res.status != "ok" or not out_file.exists():
-        err = (res.result.get("error") or {})
-        return _result("i2v", "FAIL", f"gflow i2v submission failed: {err.get('title') or err.get('type') or 'unknown'}")
-    return _result("i2v", "ok", "previs_i2v fallback generated; camera trajectory is not fixed (accepted limitation)")
+    req = MotionTransferRequest(mode="i2v", prompt=prompt, duration_s=float(int(round(meta["frames"] / meta["fps"]))),
+                                aspect=aspect, first_frame=panel_path)
+    return _generate(ctx, "i2v", req, gate_on, record={
+        "refs": [], "bundle": str(bundle_path.relative_to(ctx["project"])), "fallback_from": "previs_v2v",
+        "fallback_reason": ctx["fallback_reason"], "camera_lock": "not_fixed"})
 
 
 def _has_moving_subject(ctx) -> bool:
@@ -465,8 +435,12 @@ def _stage_handoff(ctx):
     meta, rec = _json(cd / "plate_meta.json"), _json(cd / "v2v_result.json")
     spec_rel = meta.pop("spec", None) or f"04_board/previs/specs/{ctx['previs_ref']}.json"
     spec = ctx["project"] / spec_rel
-    v2v_info = {k: rec[k] for k in ("tool", "gflow_version", "model", "resolution", "aspect", "prompt_sha256", "refs",
-                                    "max_credits", "credits_before", "credits_after", "attempts")}
+    v2v_info = {k: rec[k] for k in ("tool", "model", "resolution", "aspect", "prompt_sha256", "refs",
+                                    "max_credits", "credits_before", "credits_after", "attempts") if k in rec}
+    for key in ("host", "host_version", "call_sha256"):
+        if key in rec:
+            v2v_info[key] = rec[key]
+    v2v_info.update(rec.get("host_record") or {})
     fix_plan = cd / camera_fix_plan_name()
     for key in ("fallback_reason", "camera_lock"):
         if key in rec:
@@ -496,8 +470,8 @@ _RUNNERS = {"plate": _stage_plate, "bundle": _stage_bundle, "v2v": _stage_v2v, "
 def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Callable[[], float] = time.time,
             sleeper: Callable[[float], None] = time.sleep, prompt: str | None = None,
             visual_evidence: str | None = None, visual_verdict: str | None = None, parallax: bool = False,
-            adds_background: bool | None = None, max_credits: int | str | None = AUTO, gap_s: int = 600,
-            max_clip_s: float = 15, shot_id: str | None = None, legacy_no_refs: bool = False,
+            adds_background: bool | None = None, max_credits: int | str | None = AUTO, gap_s: int | None = None,
+            max_clip_s: float = 15, host: str | None = None, adapter=None, shot_id: str | None = None, legacy_no_refs: bool = False,
             measured_growth: float | None = None, fallback_reason: str | None = None,
             plate_engine: str = "auto") -> dict:
     project = Path(project)
@@ -520,7 +494,11 @@ def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Calla
         return _result(stage, "FAIL", f"invalid previs_ref {ref!r} in index.csv (expected CAM-nn@vN)")
     cd = board / "previs" / cut
     cd.mkdir(parents=True, exist_ok=True)
-    ctx = dict(project=project, board=board, cd=cd, cut=cut, shot_id=shot_id or cut, run=runners.run, now=now,
+    try:
+        adapter = adapter or hosts.get_adapter(host or header.get("previs_host"))
+    except UnsupportedHost as exc:
+        return _result(stage, "FAIL", str(exc))
+    ctx = dict(adapter=adapter, project=project, board=board, cd=cd, cut=cut, shot_id=shot_id or cut, run=runners.run, now=now,
                sleeper=sleeper, prompt=prompt, visual_evidence=visual_evidence, visual_verdict=visual_verdict,
                parallax=parallax, adds_background=adds_background, max_credits=max_credits, gap_s=gap_s,
                max_clip_s=max_clip_s, legacy_no_refs=legacy_no_refs, measured_growth=measured_growth, fallback_reason=fallback_reason, previs_ref=(rows[0].get("previs_ref") or "").strip(),
@@ -549,7 +527,10 @@ def _run_stages(ctx, stage):
 
 
 def _default_run(cmd):
-    return gflow_runner.default_runner(cmd)
+    return hosts.get_adapter(_HOST_ARG[0]).default_runner(cmd)
+
+
+_HOST_ARG: list = [None]
 
 
 def main(argv=None) -> int:
@@ -563,7 +544,7 @@ def main(argv=None) -> int:
     ap.add_argument("--visual-evidence")
     ap.add_argument("--parallax", action="store_true", help="orbit/crane (large parallax) or a camera that tracks a moving subject: the automatic metric is not applicable (auto_na)")
     ap.add_argument("--max-credits", type=int, default=None,
-                    help="explicit gflow cap; default: no cap after a user-approved credit estimate (DES-36 8.3), 100 when the gate is off")
+                    help="explicit host credit cap; default: no cap after a user-approved credit estimate (DES-36 8.3), 100 when the gate is off")
     ap.add_argument("--legacy-no-refs", action="store_true", help="send the plate alone without a motion bundle (DES-35 behaviour)")
     ap.add_argument("--measured-growth", type=float, help="your own measurement of the clip's growth for --stage fix (e.g. 0.09)")
     ap.add_argument("--fallback-reason", help="required for --stage i2v: why previs_v2v was abandoned (PV09)")
@@ -571,13 +552,15 @@ def main(argv=None) -> int:
                     help="plate renderer: auto = BoneDry (DES-46), Three.js (DES-50) only when BoneDry is not installed "
                          "and the cut has no M4 complex motion; the fallback is recorded in plate_meta.json")
     ap.add_argument("--no-credit-cap", action="store_true",
-                    help="explicit opt-in when Flow cannot quote a price (cap cannot be enforced); recorded as max_credits=null")
-    ap.add_argument("--gap-s", type=int, default=600)
+                    help="explicit opt-in when the host cannot quote a price (cap cannot be enforced); recorded as max_credits=null")
+    ap.add_argument("--host", help="execution host adapter (default: header previs_host, else the registry default)")
+    ap.add_argument("--gap-s", type=int, default=None, help="seconds between paid submissions (default: the host's min gap)")
     ap.add_argument("--preflight", action="store_true")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
+    _HOST_ARG[0] = a.host
     if a.preflight:
-        items = preflight()
+        items = preflight(host=a.host)
         print(json.dumps(items, ensure_ascii=False, indent=1) if a.json else "\n".join(
             f"{i['item']:22s} {i['status']:9s} {i['detail']}" for i in items))
         return 0 if all(i["status"] != "missing" for i in items) else 1
@@ -587,7 +570,7 @@ def main(argv=None) -> int:
                      visual_verdict=a.visual_verdict, visual_evidence=a.visual_evidence, parallax=a.parallax,
                      max_credits=None if a.no_credit_cap else (AUTO if a.max_credits is None else a.max_credits), gap_s=a.gap_s,
                      shot_id=a.shot_id, legacy_no_refs=a.legacy_no_refs, measured_growth=a.measured_growth, fallback_reason=a.fallback_reason,
-                     plate_engine=a.plate_engine)
+                     plate_engine=a.plate_engine, host=a.host)
     print(json.dumps(result, ensure_ascii=False, indent=1) if a.json else f"{result['stage']}: {result['status']} {result['message']}")
     return EXIT_CODES[result["status"]]
 

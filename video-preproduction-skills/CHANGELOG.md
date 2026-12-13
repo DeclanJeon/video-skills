@@ -1,5 +1,12 @@
 # 변경 기록
 
+## 2026-12-13 — DES-60 P3: gflow를 호스트 어댑터 뒤로 격리
+
+- 신규 `previs_v2v/motion_transfer.py`(요청·능력·PreparedCall 봉투·Protocol)와 `previs_v2v/hosts/`(`gflow`, `fake`, 레지스트리). 기존 `gflow_runner.py`는 `hosts/gflow.py`로 이동(명령 byte-identical), shim 없이 import 교체.
+- `pipeline.py`는 호스트 중립: `--host`/보드 헤더 `previs_host`, 어댑터 `validate→resolve_model→prepare→submit`, 크레딧 게이트는 어댑터 앞. `v2v_result.json`에 `host`·`host_version`·`call_sha256`·`host_record`(gflow는 `gflow_version` 유지) 기록. 간격 기본값은 호스트 `min_gap_s`(`--gap-s` 미지정 시).
+- `bundle.build_bundle(slot_cap=, slot_cap_source=)`: 이미지 슬롯 상한을 호스트 능력에서 받아 번들에 기록, `check_bundle`은 기록된 상한으로 검사(`SLOT_CAP=5`는 기본값).
+- core 모듈에 `gflow` 문자열이 없음을 게이트 테스트로 강제. 테스트 이동: `test_previs_v2v_gflow_runner.py`→`test_previs_host_gflow.py`.
+
 ## 2026-12-13 — DES-60 P2: previs 클립의 후반 소비 검증
 
 - previs 컷이 정식 production clip이 되면서 handoff→post intake가 스키마 변경 없이 일반 take로 처리함을 `video-postproduction-skills/tests/test_previs_intake.py`로 고정(sources·selections·handles·edit_order). 출처는 snapshot의 `Clip.provider_params`로 추적하며 post 스키마(`SourceCaps`)는 변경하지 않는다.

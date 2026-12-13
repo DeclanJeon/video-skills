@@ -14,7 +14,7 @@ MIN_W, MIN_H = 1280, 720
 ENGINES = ("bonedry", "threejs")
 
 
-MIN_CLIP_S = 3.0  # omni models accept 3-15 s (gflow models); shorter plates never passed Flow's submit step
+MIN_CLIP_S = 3.0  # omni-class models accept 3-15 s; shorter plates never passed the host's submit step
 
 
 def plan_segments(total_frames: int, fps: int, *, max_s: float, min_s: float = MIN_CLIP_S) -> list[tuple[int, int]]:

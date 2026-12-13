@@ -23,7 +23,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-SLOT_CAP = 5            # `gflow video edit --ref` limit (DES-39 §3); model ref_cap is larger but not usable here
+SLOT_CAP = 5            # conservative default image-slot cap; the execution host's capability overrides it (DES-60 §6)
 IDENTITY_CAP = 3
 BUNDLE_NAME = "motion-bundle.json"
 INPUT_NAME = "bundle-input.json"
@@ -412,7 +412,7 @@ def compile_prompt(*, motion: dict, subjects: list[dict], refs: list[dict], drop
     anchors = [d["text"] for d in dropped if d.get("text")]
     appearance_text = " ".join(x for x in [appearance.strip().rstrip(".")] + [a.strip().rstrip(".") for a in anchors] if x)
     block_a = f"Appearance and light: {appearance_text}." if appearance_text else ""
-    # one line: Flow's prompt box does not keep line breaks and gflow refuses to submit when the box differs
+    # one line: the host-neutral safe form (some hosts' prompt boxes drop line breaks and refuse to submit when the box differs)
     return " ".join(b for b in [block_m, *block_r, block_a, INVARIANTS] if b)
 
 
@@ -453,7 +453,7 @@ def _plate(cd: Path) -> tuple[Path | None, dict | None]:
 
 
 def build_bundle(project: Path, cut: str, *, previs_ref: str, shot_id: str | None = None,
-                 prompt_chars_max: int | None = None) -> dict:
+                 prompt_chars_max: int | None = None, slot_cap: int | None = None, slot_cap_source: str = "default") -> dict:
     from cp2.ledger import Ledger  # noqa: PLC0415
 
     project = Path(project)
@@ -496,7 +496,8 @@ def build_bundle(project: Path, cut: str, *, previs_ref: str, shot_id: str | Non
     book = Ledger.load(project)
     candidates, problems = gather_candidates(project, refplan, book)
     findings.extend(problems)
-    refs, dropped = select_refs(candidates)
+    cap = SLOT_CAP if slot_cap is None else slot_cap
+    refs, dropped = select_refs(candidates, cap)
     if not refs and not inp.get("no_refs_reason"):
         add("BN04", "no reference images selected: declare no_refs_reason or add reference elements to the plan")
     plate_rel = plate.relative_to(project).as_posix()
@@ -520,6 +521,7 @@ def build_bundle(project: Path, cut: str, *, previs_ref: str, shot_id: str | Non
             "refs": refs, "dropped": dropped,
             "prompt": {"path": PROMPT_NAME, "sha256": sha256_bytes(prompt.encode("utf-8")),
                        "compiled_from": [INPUT_NAME, f"{previs_ref}.json", Path(inp["refplan"]).name]},
+            "slot_cap": cap, "slot_cap_source": slot_cap_source,
             "model": None, "no_refs_reason": inp.get("no_refs_reason"), "accepted_risk": inp.get("accepted_risk"),
             "findings": []}
     (cd / BUNDLE_NAME).write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -567,8 +569,9 @@ def check_bundle(project: Path, cut: str, *, prompt_chars_max: int | None = None
         elif not file.is_file() or sha256_file(file) != rec["sha256"] or ref["sha256"] != rec["sha256"]:
             add("BN03", f"{ref['asset']} bytes differ from the ledger or the bundle")
     refs = data["refs"]
-    if len(refs) > SLOT_CAP:
-        add("BN04", f"{len(refs)} image slots exceed the cap {SLOT_CAP}")
+    cap = data.get("slot_cap", SLOT_CAP)
+    if len(refs) > cap:
+        add("BN04", f"{len(refs)} image slots exceed the cap {cap}")
     if not refs and not data.get("no_refs_reason"):
         add("BN04", "no reference images and no no_refs_reason")
     if len({r["sha256"] for r in refs}) != len(refs):

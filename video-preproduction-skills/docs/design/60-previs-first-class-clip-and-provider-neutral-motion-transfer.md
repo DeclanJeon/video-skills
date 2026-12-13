@@ -151,31 +151,27 @@ def plan_cut(cut) -> Verdict:
 
 ## 6. provider-neutral 모션 전이 (D3 해결)
 
-### 6.1 core 계약 (`production`/공용 모듈 `motion_transfer.py`)
+### 6.1 core 계약 (구현: `previs_v2v/motion_transfer.py`, `previs_v2v/hosts/`)
 
 ```text
-MotionTransferRequest(
-  motion_source_video: Pin, reference_images: tuple[Pin,...], prompt_text: str,
-  duration_s: float, aspect: str, resolution: str, target_model: str,
-  host: str, provider_params: dict)
-MotionTransferReceipt(job_id, output_path, output_sha256, native_model, request_hash, evidence)
+MotionTransferRequest(mode: video_edit|i2v, prompt, duration_s, aspect, motion_source, first_frame, reference_images, resolution)
+HostCapabilities(host, modes, max_reference_images, aspects, min_gap_s, prompt_single_line, source)
+PreparedCall(tool, command, arguments).envelope() -> sequence-generation-call/1 (submitted=False, call_sha256)
 class MotionTransferAdapter(Protocol):
-    host: str
-    def capabilities(self) -> HostCapabilities        # model-facts endpoint와 결합
-    def validate(self, req) -> list[Problem]          # 호스트 한계(ref 수, aspect, 길이, 프롬프트 형식)
-    def prepare(self, req) -> NativeCall              # sequence-generation-call/1 봉투(submitted=False)
-    def submit(self, call, runner, sleeper) -> SubmitOutcome   # status: ok|FAIL|BLOCKED(reason)
-    def recover(self, call) -> RecoveryPlan | None    # 무과금 복구 절차(gflow: media_download)
-    def normalize(self, outcome) -> MotionTransferReceipt
+    capabilities(project) · preflight_items(which) · validate(req, project) -> [problem]
+    resolve_model(run, req) · credits(run) · version(run)
+    prepare(req, model, max_credits, out_file) -> PreparedCall
+    submit(call, runner, sleeper) -> SubmitResult(status ok|FAIL|BLOCKED, blocked: cooldown|user_action|lock|credit_cap|recover_download)
+    recovery_hint(result) · record_extra(version) · default_runner(cmd)
 ```
 
-- core는 `gflow`라는 문자열을 모른다. `HostCapabilities`(ref 상한, 허용 aspect, 간격 초, 프롬프트 줄바꿈 허용 여부)는 **project model-facts `endpoint`** 에서 읽는다(DES-47: 새 provider ID 금지). 어댑터가 하드코딩하던 값(5장, 9:16/16:9, 600초, 한 줄 프롬프트)은 gflow 호스트 endpoint 데이터로 이동.
-- **프롬프트 형식:** `bundle.compile_prompt`는 호스트 중립 구조화 블록을 반환하고, 한 줄 직렬화는 `adapter.render_prompt(blocks)`로 이동(gflow 어댑터만 한 줄). 린트 BN-P는 호스트 `prompt_single_line` 능력 플래그로 분기.
-- **어댑터 레지스트리:** `previs_v2v/hosts/__init__.py` `get_adapter(host)`; 미등록 호스트는 `unsupported` — 지원하는 척하지 않는다. 첫 구현 `hosts/gflow.py`(기존 `gflow_runner` 이동·`classify`/`_BLOCK`/`spacing_wait`/`recover` 포함), 테스트용 `hosts/fake.py`.
-- **production 연동:** production 패키지는 offline·provider 호출 없음 원칙을 유지한다. 실행 순서는 (a) production `prepare` → `Prepared`(capability, bindings, prompt, request_hash) → (b) 어댑터 `prepare`가 `NativeCall` 봉투 생성 → (c) 설치된 실행자/`pipeline --stage v2v`가 어댑터 `submit` → (d) `audit_native`로 봉투·참조·모델·프롬프트·길이 대조 → (e) 결과를 attempt/take로 기록. `previs_v2v/pipeline.py`의 `_stage_v2v`/`_stage_i2v`는 이 경로의 얇은 CLI 래퍼로 축소(= 소유권을 DES-39대로 프로 쪽으로 정렬; 프리 패키지에서 유료 호출 코드 제거는 P3 완료 조건).
-- **i2v 폴백(DES-39 §10):** `previs_i2v`도 같은 어댑터 인터페이스의 `mode="i2v"` 요청으로 표현(`MotionTransferRequest.motion_source_video=None`, 첫 프레임 = 패널). 모드별 허용 조합(gflow i2v: frames XOR refs)은 어댑터 `validate`가 판정.
-- **프로바이더 확장 규칙:** 새 호스트 추가 = `hosts/<name>.py` + model-facts `endpoint` 데이터 + 어댑터 계약 테스트(공용 `adapter_contract_tests`) 통과. core 수정 금지가 완료 기준.
-- **지원 불가 조합:** 어떤 모델/호스트가 `video_edit`에서 영상 1 + 이미지 N을 동시에 못 받으면 compatibility gate가 BLOCK + 대안 제안(플래너 `unsupported`와 동일 함수 사용, DRY).
+- core(`pipeline.py`, `bundle.py`, `plate.py` …)는 `gflow` 문자열을 모른다(게이트 테스트 `test_only_the_host_package_mentions_gflow`). 호스트 선택은 `--host` > 보드 헤더 `previs_host` > `hosts.DEFAULT_HOST`; 미등록 호스트는 `UnsupportedHost`로 컷이 FAIL(침묵 폴백 없음).
+- 호스트 한계(ref 상한·aspect·최소 간격·한 줄 프롬프트)는 어댑터 `DEFAULT_ENDPOINT` + 프로젝트 `model-facts/hosts/<host>.json` 덮어쓰기(DES-47: 새 provider ID 금지). 번들 슬롯 상한은 `HostCapabilities.max_reference_images`로 결정되고 번들에 `slot_cap`/`slot_cap_source`가 기록된다(`SLOT_CAP=5`는 기본값으로만 남음). model-facts `mode_reference_caps.video_edit`와의 교차 검증은 해당 사실이 `verified`로 채워지는 시점의 후속 작업(저장소에는 아직 검증값 없음).
+- 프롬프트는 호스트 중립 안전형(한 줄)로 항상 컴파일한다. 호스트별 직렬화(`render_prompt`)는 한 줄이 아닌 형식을 요구하는 호스트가 생길 때 추가한다(YAGNI).
+- 제출 순서: ① 크레딧 게이트(`credit_gate.check`)와 번들 해시 재검증은 어댑터 호출 *앞*(core) ② `validate` → `resolve_model` → 간격 대기 → `prepare` → `submit`. `v2v_result.json`에 `host`·`host_version`·`call_sha256`(+호스트 추가 기록)을 남기고, 설치된 실행자는 `PreparedCall.envelope()`를 production `audit_native`로 대조할 수 있다(`qa/test_previs_envelope_audit.py`).
+- 어댑터: `hosts/gflow.py`(기존 정책 이동, 명령 byte-identical 골든 테스트), `hosts/fake.py`(오프라인 계약·E2E용). 새 호스트 = `hosts/<name>.py` + endpoint 데이터 + 계약 테스트(`tests/test_previs_adapter_contract.py` 파라미터에 추가) 통과, core 수정 금지.
+- `previs_i2v` 폴백도 같은 어댑터의 `mode="i2v"` 요청이며 허용 조합 판정은 `validate`가 한다.
+- **지원 불가 조합:** 호스트가 요청(모드·ref 수·aspect)을 못 받으면 `validate`가 사유와 함께 FAIL — 제출 전에 막는다.
 
 ### 6.2 안전/비용
 

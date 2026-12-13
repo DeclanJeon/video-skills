@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 
 from cp2.ledger import Ledger
-from previs_v2v import bundle, gflow_runner, pipeline
+from previs_v2v import bundle, pipeline
+from previs_v2v.hosts import gflow as gflow_runner
 
 CUT = "S01-C03"
 MODELS = {"video": {"models": [{"name": "omni_1_2_flash", "aliases": ["omni-1.2-flash"], "ref_cap": 7, "max_duration": 15,

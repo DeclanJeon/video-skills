@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from previs_v2v.gflow_runner import (NoModelError, build_edit_command, classify, resolve_model,
+from previs_v2v.hosts.gflow import (NoModelError, build_edit_command, classify, resolve_model,
                                      spacing_wait, submit)
 
 MODELS = {"video": {"models": [

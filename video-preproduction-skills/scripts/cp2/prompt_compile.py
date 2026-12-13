@@ -325,8 +325,9 @@ def resolve_prompt_limit(model_profile: dict[str, Any], facts: dict[str, Any] | 
     1. model facts ``prompt_chars_max`` (verified, within TTL) for the project's model/host
     2. model facts ``prompt_tokens_max`` (verified) x profile ``chars_per_token`` (default 4.0, English)
     3. profile ``max_prompt_chars_by_model[target_model]``, else ``max_prompt_tokens`` x chars_per_token,
-       else ``max_prompt_chars``. Its trust comes from ``max_prompt_chars_status`` (official => verified;
-       estimate/policy => estimate), never from the profile's general verification_status.
+       else ``max_prompt_chars``. Its trust comes from ``max_prompt_chars_status`` (``official`` or
+       host-measured ``verified`` => verified; estimate/policy => estimate), never from the profile's
+       general verification_status.
     4. ``GENERIC_PROMPT_CHARS``
     The working budget is the profile's ``prompt_budget_chars`` when it is below the limit, else the limit.
     """

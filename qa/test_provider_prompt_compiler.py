@@ -81,6 +81,16 @@ def test_w15_02_03_registry_and_all_8_profiles_valid():
             assert bk in schema["allowed_block_keys"]
 
 
+def test_registry_model_ids_are_canonical_models_not_host_pins():
+    from collections import Counter
+
+    reg = yaml.safe_load((ROOT / "references/provider-doc-registry.yaml").read_text(encoding="utf-8"))
+    models = [model for prov in reg["providers"] for model in prov.get("models", [])]
+    assert all("@" not in model for model in models), "host/version pins belong in model facts or execution recipes"
+    duplicates = [model for model, count in Counter(models).items() if count > 1]
+    assert not duplicates, f"duplicate canonical model ids across registry providers: {duplicates}"
+
+
 def test_w15_04_all_9_dialects_render_slots():
     sys.path.insert(0, str(ROOT / "video-preproduction-skills/scripts"))
     from cp2.prompt_dialects import PROVIDER_DIALECTS, render_slot_mappings

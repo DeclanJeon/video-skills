@@ -301,6 +301,12 @@ def test_dialogue_keeps_author_order_within_a_shot():
     assert out.index('"Wait."') < out.index('She runs to the door.')
 
 
+def test_wan_compile_does_not_emit_host_specific_sound_toggle():
+    prompt, side = _packet()
+    res = compile_for_model(prompt, side, model_profile=PROFILE, refplan=REFPLAN, today=TODAY)
+    assert 'sound' not in res['provider_params']
+
+
 # --- prompt limit comes from the model's spec (model facts) first -------------------------
 
 import datetime  # noqa: E402
@@ -370,12 +376,19 @@ def test_limit_status_is_separate_from_profile_verification():
     assert resolve_prompt_limit(prof, None, TODAY)['status'] == 'estimate'
 
 
+def test_profile_host_measured_limit_status_is_verified():
+    from cp2.prompt_compile import resolve_prompt_limit
+    prof = dict(PROFILE, max_prompt_chars=3000, max_prompt_chars_status='verified')
+    lim = resolve_prompt_limit(prof, None, TODAY)
+    assert (lim['chars'], lim['source'], lim['status']) == (3000, 'profile', 'verified')
+
+
 def test_every_registered_profile_states_how_its_limit_was_found():
     import provider_doc_sync as doc_sync
     from cp2.prompt_compile import resolve_prompt_limit
     for prov in doc_sync.load_registry()['providers']:
         _, prof = doc_sync.resolve_provider(prov['id'])
-        assert prof.get('max_prompt_chars_status') in ('official', 'estimate', 'policy'), prov['id']
+        assert prof.get('max_prompt_chars_status') in ('official', 'verified', 'estimate', 'policy'), prov['id']
         assert prof.get('max_prompt_chars_source'), prov['id']
         assert resolve_prompt_limit(prof, None, TODAY)['chars'] > 0
 

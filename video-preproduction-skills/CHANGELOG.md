@@ -1,5 +1,13 @@
 # 변경 기록
 
+## 2026-12-13 — DES-47 host/model 분리 규칙과 캐스트 outfit pruning 보정
+
+- 결정: HappyWan 같은 모델의 실행 호스트(Newtake 등) 차이를 새 provider/model ID로 고정하지 않는다. prompt length·duration·reference cap·pricing·native audio toggle처럼 endpoint에 종속된 값은 프로젝트 `model-facts`의 `endpoint`와 facts에 두고, `@mention` 칩·웹 UI 업로드 순서·`enableSound` 같은 실행 방식은 실행 어댑터/레시피에 둔다.
+- 정합화: `max_prompt_chars_status=verified`를 실제 호스트/스키마 실측으로 명시하고, endpoint-scoped 호스트 상한을 canonical 모델 스펙으로 승격하지 않는다는 `model-facts` 규칙을 추가했다. registry 모델 ID는 canonical 모델만 쓰고 `@` host/version pin과 중복 등록을 테스트로 금지한다.
+- 수정: Wan 컴파일러가 검증되지 않은 host-specific `sound` 토글을 만들지 않는다는 회귀 테스트를 추가했다. 공식/실측으로 확인된 파라미터 계약 없이 `audio_path`만으로 네이티브 음향 토글을 추론하지 않는다.
+- 버그: B3 마지막 인물을 pruning할 때 `<Label> outfit:` 문장이 general notes로 새던 문제를 고쳤다. 인물의 대명사 문장 뒤에 있는 outfit 문장도 함께 제거되는 회귀를 추가했다.
+- 검증: targeted DES-47/prompt suite 48 passed, quick gate 17/17(pre 1331 passed, root 493 passed, md-links 0). 실행 호스트의 실제 Newtake 웹 UI 조작은 `newtake-cpp` 레시피가 소유한다.
+
 ## 2026-12-13 — 음악 스코어 맵(DES-59): 씬/컷 타이밍 → native/post 컴파일·오케스트레이터 감사
 
 - 공백: `MUS`/`MPR`과 DES-58 사운드 감정 매트릭스는 있었지만, 음악이 어떤 컷에서 들어오고 끊기며 어떤 사건에 동기하는지 기록하는 씬/타임라인 정본이 없었다.

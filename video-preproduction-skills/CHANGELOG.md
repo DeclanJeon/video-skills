@@ -1,5 +1,13 @@
 # 변경 기록
 
+## 2026-12-13 — DES-60 P1: previs 컷을 정식 production 클립으로
+
+- `project_pre_to_pro`: `previs_v2v` 컷도 일반 컷처럼 shot/panel/대사/cue를 projection한다(이전엔 `continue`로 빠져 coverage·대사가 사라졌다). previs 클립 인계 레코드는 `non_packet_cuts`가 아니라 `cuts[].previs_clip`으로 이동. `non_packet_cuts`는 still_motion 전용.
+- `generation_manifest freeze`: previs 컷마다 QA4 통과 번들에서 단독 GEN `PV-<cut>`(`previs_v2v/gen_sidecar.py`가 sidecar/refplan 합성, 플레이트=`camera_motion` reference)을 GMF에 등재. 번들이 없거나 BN 실패면 freeze 거부(침묵 탈락 금지). `compile_state`는 PV GEN을 board 시간순으로 병합(PV 없으면 순서·산출물 불변).
+- `production.bindings.prepare_request`: previs clip은 `generation_mode`와 `capability.mode`가 같아야 한다.
+- `previs_v2v/previs_import.py`: 기존 클립 재사용은 카메라 QA PASS·해시 일치·사람 시각 QA 기록 3중 증거일 때만 ready.
+- PBG02(다중 컷 GEN 패킷에 previs 컷 금지)는 변경 없음. 의도 변경 테스트: `qa/test_w16_pipeline_fixes.py`의 previs non_packet 단언 4곳.
+
 ## 2026-12-13 — 패키지 버전 0.2.0
 
 - `video-preproduction-skills`, `video-production-skills`, `video-postproduction-skills`의 manifest와 Python 패키지 메타데이터를 `0.1.0`에서 `0.2.0`으로 올렸다. 이번 minor 갱신은 DES-58/59, DES-47 host/model 분리, BoneDry 0.2.0 벤더 업데이트와 현재 검증 근거 갱신을 포함한다.

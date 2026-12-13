@@ -25,6 +25,7 @@ sys.path[:0] = [
 ]
 
 import prompt_batch_check  # noqa: E402
+from previs_v2v import gen_sidecar  # noqa: E402
 import provider_doc_sync as doc_sync  # noqa: E402
 from cp2 import model_facts as mf_mod  # noqa: E402
 from cp2.ledger import Ledger  # noqa: E402
@@ -225,6 +226,7 @@ def freeze_gmf(
             compiled_path=compiled_rel, compiled_sha256=compiled_digest,
             target_model=gen_target_model, generation_mode=gen_mode,
             payload_path=payload_rel, payload_sha256=payload_digest))
+    gens.extend(_previs_gens(root, rows))
     approved = tuple(sorted({sha for g in gens for _, sha in g.reference_assets}))
     body = dict(batch_id=plan.get("batch_id") or root.name, gens=[g.model_dump(mode="json") for g in gens],
                 approved_asset_sha256=list(approved))
@@ -238,6 +240,27 @@ def freeze_gmf(
     target.write_text(gmf.model_dump_json(indent=2) + "\n", encoding="utf-8")
     latched = _latch(root)
     return {"ok": True, "path": GMF_NAME, "gmf_sha256": _sha(target), "scope_revision": scope, "latched": latched}
+
+
+def _previs_gens(root: Path, rows: list[dict]) -> list[GmfGen]:
+    """DES-60: every previs_v2v board cut becomes a standalone PV-<cut> GEN built from its QA4-clean bundle.
+    A previs cut without a clean bundle refuses the freeze: it must never silently vanish from the batch."""
+    out: list[GmfGen] = []
+    for row in rows:
+        if (row.get("render_mode") or "").strip() != "previs_v2v":
+            continue
+        cut = row["cut"].strip()
+        try:
+            built = gen_sidecar.build(root, cut)
+        except gen_sidecar.PrevisGenError as error:
+            raise GmfError(f"{error} (run the previs plate and bundle stages before freezing)") from error
+        out.append(GmfGen(
+            gen=built["gen"], vpr_path=built["vpr_path"], vpr_sha256=_sha(root / built["vpr_path"]),
+            map_path=built["map_path"], map_sha256=_sha(root / built["map_path"]),
+            refplan_path=built["refplan_path"], refplan_sha256=_sha(root / built["refplan_path"]),
+            duration_s=built["duration_s"], audio_path=built["audio_path"],
+            reference_assets=tuple(built["reference_assets"]), generation_mode="video_edit"))
+    return out
 
 
 def _latch(root: Path) -> bool:
@@ -295,6 +318,20 @@ def stamp_credit_report(project: Path) -> str:
     return digest
 
 
+def _ordered_gens(root: Path, gmf: Gmf, board: dict[str, dict]) -> list[GmfGen]:
+    """Packet GENs keep their frozen order; PV-<cut> GENs are merged by board time. Without any PV GEN the
+    order is untouched, so existing batches compile byte-identically."""
+    if not any(g.gen.startswith(gen_sidecar.GEN_PREFIX) for g in gmf.gens):
+        return list(gmf.gens)
+
+    def start(gen: GmfGen) -> float:
+        side = _json(_local(root, gen.map_path))
+        first = side["shots"][0]
+        return float(board[first.get("split_from") or first["cut"]]["t_start"])
+
+    return sorted(gmf.gens, key=start)
+
+
 def compile_state(project: Path) -> State:
     root = project.resolve(strict=True)
     gmf = load_gmf(root)
@@ -305,7 +342,7 @@ def compile_state(project: Path) -> State:
     clips: list[Clip] = []
     firsts: dict[str, str] = {}   # GEN id -> its first base cut
     lasts: dict[str, str] = {}
-    for gen in gmf.gens:
+    for gen in _ordered_gens(root, gmf, board):
         side = _json(_local(root, gen.map_path))
         refplan = _json(_local(root, gen.refplan_path))
         shots = [s.get("split_from") or s["cut"] for s in side["shots"]]
@@ -362,6 +399,8 @@ def compile_state(project: Path) -> State:
                     prov_params = p_data["provider_params"]
             except (OSError, ValueError):
                 pass
+        if side.get("previs_bundle"):
+            prov_params = {**prov_params, "generation_mode": "video_edit", "previs_bundle": side["previs_bundle"]}
         clips.append(Clip(
             id=gen.gen, shots=cuts, requirements=requirements, duration_s=gen.duration_s, prompt=prompt,
             assets=assets, dependencies=dependencies, references=references, audio_path=gen.audio_path,

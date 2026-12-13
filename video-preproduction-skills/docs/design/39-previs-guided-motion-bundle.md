@@ -148,7 +148,7 @@ DES-35의 한 파이프라인(`plate → v2v → qa → handoff`)을 **무료 �
 ## 8. 프로덕션·생성 매니페스트 연결 (DES-37)
 
 - 프리는 플레이트를 원장에 `REF-<cut>-plate`(영상)로 등록하고 refplan에 `role: camera_motion`, `delivery: reference`로 선언한다. GMF 동결(`freeze_gmf`)은 refplan의 참조 에셋 바이트를 이미 동결하므로, 플레이트·패널·인물·장소 이미지가 모두 GMF `reference_assets`에 들어간다 [코드: `GmfGen.reference_assets`].
-- `previs_v2v` 컷의 VPR 사이드카는 `render_mode: previs_v2v`와 `previs_bundle: <path>`를 가진다. 번들의 프롬프트 바이트가 QA4가 승인한 VPR 변형과 같아야 한다(DES-37 원칙 2).
+- `previs_v2v` 컷의 사이드카(`04_board/previs/<cut>/gen-map.json`, `previs_v2v/gen_sidecar.py`가 번들에서 합성; DES-60 §4.2)는 `generation_mode: video_edit`와 `previs_bundle: <path>`를 가진다. `freeze`가 이를 단독 GEN `PV-<cut>`으로 동결한다. 번들의 프롬프트 바이트가 QA4가 승인한 VPR 변형과 같아야 한다(DES-37 원칙 2).
 - 번들 manifest(`previs-v2v-manifest.json`, DES-35 §10)의 `v2v.refs`가 번들 `refs`와 일치해야 인계가 유효하다.
 
 ## 9. QA

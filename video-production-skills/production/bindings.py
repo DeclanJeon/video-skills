@@ -21,6 +21,8 @@ def prepare_request(state: State, clip_id: str, capability: Capability, authorit
         raise ContractError("authority", "missing execution/transfer scope")
     if capability.observed_mode != capability.mode:
         raise ContractError("mode", "observed submit mode does not match approval")
+    if clip.provider_params.get("previs_bundle") and clip.provider_params.get("generation_mode") != capability.mode:
+        raise ContractError("mode", "previs clip is a motion-transfer request; capability.mode must equal its generation_mode")
     from production.approval import requested_audio
     needs_audio = requested_audio(state, clip.id)
     if clip.duration_s not in capability.durations or (needs_audio and not capability.audio):

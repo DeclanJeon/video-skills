@@ -113,4 +113,4 @@ video-production-skills/docs/operations.md와 video-production-skills/production
 
 ### 컷 단위 `previs_v2v` 경계
 
-`render_mode: previs_v2v` 컷은 GEN 패킷 밖의 별도 클립이다. 계약·가드·QA·폴백은 [DES-35](../video-preproduction-skills/docs/design/35-previs-v2v-camera-lock-contract.md)를 따르며, 인계 산출물은 컷별 `previs-v2v-manifest.json`(오디오 제거된 클립 + 플레이트·명세 해시 + 카메라 QA 증거)이다. 기존 `i2v` 테이크와 같은 인계 규약으로 프로덕션/포스트에 전달하고, 오디오는 포스트가 소유한다.
+`render_mode: previs_v2v` 컷은 다중 컷 GEN 패킷에는 들어가지 않지만(PBG02), 일반 컷처럼 coverage(shot·panel·대사·cue)에 포함되고 `freeze`가 컷마다 단독 GEN `PV-<cut>`(번들 QA4 통과 필수, 없으면 freeze 거부)으로 GMF에 등재하며 production Clip·handoff·post까지 일반 테이크와 같은 체인을 탄다([DES-60](../video-preproduction-skills/docs/design/60-previs-first-class-clip-and-provider-neutral-motion-transfer.md)). 계약·가드·QA·폴백은 [DES-35](../video-preproduction-skills/docs/design/35-previs-v2v-camera-lock-contract.md)를 따르며, 인계 산출물은 컷별 `previs-v2v-manifest.json`(오디오 제거된 클립 + 플레이트·명세 해시 + 카메라 QA 증거)이다. 이미 만들어진 클립의 재사용은 카메라 QA PASS·해시 일치·사람 시각 QA 기록이 모두 있을 때만 `previs_import.evaluate`가 `ready`를 낸다. 오디오는 포스트가 소유한다.

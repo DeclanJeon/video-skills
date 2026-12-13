@@ -42,7 +42,7 @@ def test_w16_01_credit_gate_ap_aud_and_model_facts_t_start_end(tmp_path: Path):
     assert durations == [4.5, 5.5]
 
 
-def test_w16_02_project_pre_to_pro_excludes_previs_v2v(gm_project: Path, monkeypatch):
+def test_w16_02_project_pre_to_pro_keeps_previs_v2v_as_coverage_cut(gm_project: Path, monkeypatch):
     import csv
     import project_pre_to_pro
 
@@ -64,9 +64,10 @@ def test_w16_02_project_pre_to_pro_excludes_previs_v2v(gm_project: Path, monkeyp
     code, payload = project_pre_to_pro.project_pre_to_pro(gm_project, force=True)
     assert code == 0, payload
     smap = json.loads((gm_project / "production-source-map-v1.json").read_text(encoding="utf-8"))
-    cut_ids = [c["cut"] for c in smap["cuts"] if "cut_audio_path" in c]
-    assert rows[0]["cut"] not in cut_ids
-    assert rows[0]["cut"] in [c["cut"] for c in smap["non_packet_cuts"]]
+    assert rows[0]["cut"] in [c["cut"] for c in smap["cuts"]]            # DES-60: previs is an ordinary cut for coverage
+    assert rows[0]["cut"] not in [c["cut"] for c in smap["non_packet_cuts"]]
+    prod = json.loads((gm_project / "production-input-v1.json").read_text(encoding="utf-8"))
+    assert rows[0]["cut"] in [s["id"] for s in prod["shots"]]
 
 
 def _previs_rows(gm_project: Path):
@@ -107,7 +108,7 @@ def _previs_record(gm_project, monkeypatch, *, write_manifest, tamper=False):
     code, payload = project_pre_to_pro.project_pre_to_pro(gm_project, force=True)
     assert code == 0, payload
     smap = json.loads((gm_project / "production-source-map-v1.json").read_text(encoding="utf-8"))
-    return cut, next(c for c in smap["non_packet_cuts"] if c["cut"] == cut)["previs_clip"]
+    return cut, next(c for c in smap["cuts"] if c["cut"] == cut)["previs_clip"]
 
 
 def test_previs_clip_is_handed_to_production_by_manifest(gm_project: Path, monkeypatch):

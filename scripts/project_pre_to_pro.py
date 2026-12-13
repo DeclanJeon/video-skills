@@ -285,12 +285,8 @@ def project_pre_to_pro(
         )
         t_start = float(row["t_start"])
         t_end = float(row["t_end"])
-        if render_mode in ("previs_v2v", "still_motion") and (
-            render_mode == "previs_v2v" or header.get("production_tier") in ("hybrid_still_i2v", "silent_animatic")
-        ):
-            previs_clip = _previs_clip_record(root, cut, render_mode)
-            non_packet_cuts.append({"cut": cut, "render_mode": render_mode, "still_motion_clip": still_clips.get(cut),
-                                    **({"previs_clip": previs_clip} if previs_clip else {})})
+        if render_mode == "still_motion" and header.get("production_tier") in ("hybrid_still_i2v", "silent_animatic"):
+            non_packet_cuts.append({"cut": cut, "render_mode": render_mode, "still_motion_clip": still_clips.get(cut)})
             cut_records.append({
                 "cut": cut,
                 "row_number": row_idx,
@@ -299,9 +295,11 @@ def project_pre_to_pro(
                 "render_mode": render_mode,
                 "dialogue": [],
                 "still_motion_clip": still_clips.get(cut),
-                **({"previs_clip": previs_clip} if previs_clip else {}),
             })
             continue
+        # DES-60: a previs_v2v cut is an ordinary cut for coverage (shots, panels, dialogue, cues). Only its
+        # generation differs: it becomes a standalone PV-<cut> GEN at freeze time, never part of a multi-cut packet.
+        previs_clip = _previs_clip_record(root, cut, render_mode)
         raw_cut_audio = (row.get("cut_audio_path") or "").strip()
         cut_audio_path = (
             raw_cut_audio
@@ -407,6 +405,7 @@ def project_pre_to_pro(
                 "render_mode": render_mode,
                 "dialogue": d_ids,
                 "still_motion_clip": still_clips.get(cut),
+                **({"previs_clip": previs_clip} if previs_clip else {}),
             }
         )
 

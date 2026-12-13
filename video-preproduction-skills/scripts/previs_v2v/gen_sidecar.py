@@ -1,0 +1,94 @@
+"""Standalone previs GEN (DES-60 §4.2): turn a QA4-clean motion bundle into the sidecar + reference plan
+that `generation_manifest` freezes as ``PV-<cut>``.
+
+Pure with respect to providers: reads the bundle and ledger, writes two JSON files next to the bundle.
+A cut whose bundle does not pass BN01-BN10 never gets a GEN, so no paid call can be prepared for it.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import re
+from pathlib import Path
+
+from previs_v2v import bundle as bundle_mod
+
+PLATE_ROLE = "camera_motion"
+GEN_PREFIX = "PV-"
+_DIALOGUE = re.compile(r"\bD[0-9]{3}\b")
+
+
+class PrevisGenError(ValueError):
+    def __init__(self, cut: str, findings: list[dict]):
+        self.cut, self.findings = cut, findings
+        super().__init__(f"previs cut {cut}: " + "; ".join(f"{f['code']} {f['message']}" for f in findings[:4]))
+
+
+def gen_id(cut: str) -> str:
+    return f"{GEN_PREFIX}{cut}"
+
+
+def _board_row(project: Path, cut: str) -> dict:
+    with (project / "04_board" / "index.csv").open(newline="", encoding="utf-8-sig") as stream:
+        row = next((r for r in csv.DictReader(stream) if (r.get("cut") or "").strip() == cut), None)
+    if row is None:
+        raise PrevisGenError(cut, [{"code": "BN01", "message": "cut is not on the board"}])
+    return row
+
+
+def _current_ref(book, artifact: str) -> str:
+    versions = book.artifacts.get(artifact) or []
+    if not versions or versions[-1]["status"] != "current":
+        raise PrevisGenError(artifact, [{"code": "BN03", "message": f"{artifact} is not a current registered asset "
+                                         "(the director registers the plate candidate first)"}])
+    return f"{artifact}@v{versions[-1]['version']}"
+
+
+def build(project: Path, cut: str) -> dict:
+    """Write ``gen-map.json`` / ``gen-refplan.json`` for the cut and return what the manifest freeze needs."""
+    from cp2.ledger import Ledger  # noqa: PLC0415
+
+    project = Path(project)
+    findings = bundle_mod.check_bundle(project, cut)
+    if findings:
+        raise PrevisGenError(cut, findings)
+    cd = project / "04_board" / "previs" / cut
+    data = json.loads((cd / bundle_mod.BUNDLE_NAME).read_text(encoding="utf-8"))
+    meta = json.loads((cd / "plate_meta.json").read_text(encoding="utf-8"))
+    frames, fps = meta.get("frames"), meta.get("fps")
+    if not frames or not fps:
+        raise PrevisGenError(cut, [{"code": "BN02", "message": "plate_meta.json lacks frames/fps"}])
+    duration = round(frames / fps, 6)
+    book = Ledger.load(project)
+    plate_asset = _current_ref(book, f"REF-{cut}-plate")
+    plate_rec = book.resolve(plate_asset)
+    if plate_rec["sha256"] != data["motion"]["plate"]["sha256"]:
+        raise PrevisGenError(cut, [{"code": "BN02", "message": "registered plate bytes differ from the bundle plate"}])
+
+    row = _board_row(project, cut)
+    dialogue = _DIALOGUE.findall(row.get("dialogue") or "")
+    cut_audio = (row.get("cut_audio_path") or "").strip()
+    cut_audio = cut_audio if cut_audio in ("separate", "silent") else "separate"   # generated audio is always stripped
+    shot = {"cut": cut, "cut_audio_path": cut_audio, "has_speech": bool(dialogue), "t": [0, duration],
+            "segments": [{"seg": f"{cut}.b1", "t": [0, duration], "dialogue": dialogue, "speaker": "", "onscreen": True}]
+            if dialogue else []}
+    side = {"gen": gen_id(cut), "audio_path": "separate", "hybrid_strategy": None, "shots": [shot], "references": [],
+            "duration_s": duration, "generation_mode": "video_edit", "previs_bundle": f"04_board/previs/{cut}/{bundle_mod.BUNDLE_NAME}",
+            "motion_class": data["motion"].get("class")}
+    elements = [{"element": "previs plate", "design": f"CAM@{data['motion']['plate'].get('spec', '')}", "delivery": "reference",
+                 "asset": plate_asset, "role": PLATE_ROLE, "imports": ["camera", "blocking"], "excludes": ["appearance"]}]
+    for ref in data["refs"]:
+        elements.append({"element": ref["role"], "design": ref.get("subject") or "", "delivery": "reference",
+                         "asset": ref["asset"], "role": ref["role"], "imports": ref.get("imports", []),
+                         "excludes": ref.get("excludes", [])})
+    refplan = {"gen": gen_id(cut), "vpr": "v2v_prompt@v1", "model": data.get("model") or "", "mode": "video_edit",
+               "elements": elements, "panel_plan": []}
+    map_path, refplan_path = cd / "gen-map.json", cd / "gen-refplan.json"
+    map_path.write_text(json.dumps(side, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    refplan_path.write_text(json.dumps(refplan, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    return {"gen": gen_id(cut), "cut": cut, "duration_s": duration, "audio_path": "separate",
+            "vpr_path": f"04_board/previs/{cut}/{data['prompt']['path']}",
+            "map_path": map_path.relative_to(project).as_posix(),
+            "refplan_path": refplan_path.relative_to(project).as_posix(),
+            "reference_assets": [(plate_asset.split("@", 1)[0], plate_rec["sha256"]),
+                                 *[(r["asset"].split("@", 1)[0], r["sha256"]) for r in data["refs"]]]}

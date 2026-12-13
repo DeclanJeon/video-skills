@@ -1,4 +1,4 @@
-"""DES-60 P0: pin the previs handoff gap (strict xfail). P1 removes the markers when the gap is closed."""
+"""DES-60 P1: previs cuts are ordinary coverage cuts (pinned in P0 as strict xfail, now enforced)."""
 from __future__ import annotations
 
 import csv
@@ -38,13 +38,11 @@ def _project(project: Path, monkeypatch, first: str):
     return rows[0]["cut"], smap, coverage
 
 
-@pytest.mark.xfail(strict=True, reason="DES-60 D2: previs cuts get no coverage requirement, so no clip can ever cover them")
 def test_previs_cut_has_coverage_requirement(gm_project, monkeypatch):
     cut, _, coverage = _project(gm_project, monkeypatch, "previs_v2v")
     assert cut in {r["shot"] for r in coverage["requirements"]}
 
 
-@pytest.mark.xfail(strict=True, reason="DES-60 D2: previs cut records drop the cut's dialogue")
 def test_previs_cut_keeps_dialogue_in_cut_record(gm_project, monkeypatch):
     cut, ref_map, _ = _project(gm_project, monkeypatch, "i2v")
     expected = next(c for c in ref_map["cuts"] if c["cut"] == cut)["dialogue"]

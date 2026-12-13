@@ -81,7 +81,18 @@ def classify_intent(intent: dict) -> dict:
             "reasons": reasons, "complex_subjects": complex_clips}
 
 
-def _spec_signal(project: Path, row: dict, header: dict) -> dict | None:
+_ORDER = {"M0": 0, "M1": 1, "M2": 2, "M3": 3, "M4": 4}      # same precedence classify_motion applies (M4 > M3 > M2 > M1)
+
+
+def _escalate(spec: dict, intent: dict) -> dict:
+    if _ORDER[intent["class"]] <= _ORDER[spec["class"]]:
+        return spec
+    return {**spec, "class": intent["class"], "subject_motion": spec["subject_motion"] or intent["subject_motion"],
+            "moving_subjects": max(spec["moving_subjects"], intent["moving_subjects"]),
+            "reasons": [*spec["reasons"], *intent["reasons"]], "complex_subjects": spec["complex_subjects"] or intent["complex_subjects"]}
+
+
+def _spec_signal(project: Path, row: dict, header: dict, extra_risk: list | tuple = ()) -> dict | None:
     ref = (row.get("previs_ref") or "").strip()
     spec_path = Path(project) / "04_board" / "previs" / "specs" / f"{ref}.json"
     if not ref or not spec_path.is_file():
@@ -90,8 +101,9 @@ def _spec_signal(project: Path, row: dict, header: dict) -> dict | None:
         spec = _json(spec_path)
         shot = next((s for s in spec.get("shots", []) if s.get("id") == row["cut"]), (spec.get("shots") or [{}])[0])
         extras_path = spec_path.with_name(f"{ref}.extras.json")
+        risks = list(dict.fromkeys([*extra_risk, *(_bundle_input(project, row["cut"]).get("risk") or [])]))
         info = bundle_mod.classify_motion(shot, _json(extras_path) if extras_path.is_file() else None,
-                                          fps=spec.get("fps") or header.get("fps") or 24)
+                                          fps=spec.get("fps") or header.get("fps") or 24, risk=risks)
     except (ValueError, KeyError, TypeError):
         return None
     return {"class": info["class"], "camera_move": info["camera_move"], "subject_motion": info["subject_motion"],
@@ -157,12 +169,17 @@ def narrative_weight(signal: dict, intent: dict | None, weights: dict) -> tuple[
     return round(sum(parts.values()), 4), parts
 
 
-def _accepted_risk(project: Path, cut: str) -> str | None:
+def _bundle_input(project: Path, cut: str) -> dict:
     path = Path(project) / "04_board" / "previs" / cut / bundle_mod.INPUT_NAME
     try:
-        return _json(path).get("accepted_risk") if path.is_file() else None
+        data = _json(path) if path.is_file() else {}
     except ValueError:
-        return None
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _accepted_risk(project: Path, cut: str) -> str | None:
+    return _bundle_input(project, cut).get("accepted_risk")
 
 
 def plan_cut(project: Path, row: dict, header: dict, weights: dict, *, host: str | None = None) -> dict:
@@ -183,8 +200,13 @@ def plan_cut(project: Path, row: dict, header: dict, weights: dict, *, host: str
     if mode == "still_motion":
         return done("not_needed", "render_mode still_motion")
     intent = read_intent(project, cut)
-    signal = _spec_signal(project, row, header)
+    signal = _spec_signal(project, row, header, extra_risk=(intent or {}).get("risk") or [])
     source = "camera_spec" if signal else None
+    if signal is not None and intent is not None:
+        # a spec cannot carry risk tags or unplanned subject motion: the cinematographer's intent may only escalate
+        merged = _escalate(signal, classify_intent(intent))
+        if merged is not signal:
+            signal, source = merged, "camera_spec+previs_intent"
     if signal is None and intent is not None:
         signal, source = classify_intent(intent), "previs_intent"
     out["signal_source"] = source

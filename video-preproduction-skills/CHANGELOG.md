@@ -1,5 +1,11 @@
 # 변경 기록
 
+## 2026-12-13 — DES-60 P5: 수직 슬라이스와 인수
+
+- `qa/test_previs_e2e_vertical_slice.py`: previs를 지시하지 않은 프로젝트에서 플래너 판정→감독 적용→plate→번들(실제 lint)→freeze(PV GEN)→compile→GMF 가드 prepare→비-gflow 호스트 제출 봉투까지 통과, 부정 경로(번들 미비 freeze 거부·plate 변조 제출 전 차단·M3 미수용 미적용·unsupported 미적용) 포함.
+- 플래너: CAM 명세가 있는 컷에도 `previs-intent` 위험·피사체 동작을 병합(상향만 가능, 스펙은 risk 태그를 담지 못함).
+- DES-60 상태 `active`, 인수 보고 `docs/superpowers/plans/p5-acceptance-report.md`.
+
 ## 2026-12-13 — DES-60 P4: 자동 previs 플래너와 오케스트레이션 연결
 
 - 신규 `previs_v2v/planner.py`(결정적 판정 `required|recommended|risk_review|not_needed|unsupported`, 가중치는 `cinematographer/references/previs-planner-weights.yaml`), `previs-intent/1`(+템플릿), `previs_v2v/spec_draft.py`(수치 앵커만으로 `specs/drafts/` CAM 초안, 확정 전 `previs_ref` 불가), 루트 `scripts/apply_previs_plan.py`(감독 단일 기록자, dry-run 기본, stale plan 거부, lint 실패 시 되돌림; M3·unsupported·not_needed는 절대 적용 안 함).

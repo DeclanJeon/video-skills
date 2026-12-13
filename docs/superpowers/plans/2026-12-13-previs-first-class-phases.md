@@ -109,11 +109,11 @@ P1 이후 previs 컷은 일반 clip이므로 handoff/intake가 그대로 처리�
 
 **Files:** Create `qa/test_previs_e2e_vertical_slice.py`, `docs/superpowers/plans/p5-acceptance-report.md`.
 
-- [ ] P5-1 E2E(fake 어댑터): fixture 프로젝트(액션 컷 포함, previs 미지시) → `stage_bridge` 플래너 판정 → apply → plate(Three.js 또는 BoneDry 가용 시) → bundle+QA4 → project_pre_to_pro → production prepare → fake 제출 → take/selection → handoff → project_pro_to_post → intake → 타임라인에 컷 존재·대사 유지.
-- [ ] P5-2 부정 경로: 능력 없음→`unsupported`; 번들 해시 변조→차단; 크레딧 미승인→제출 안 됨; M3 위험 미수용→차단.
-- [ ] P5-3 DES-60 상태를 `active`로, DES-35/39 교차 참조·CHANGELOG·README 목차 갱신, `docs/design` 인덱스 정합 린트.
-- [ ] P5-4 전체 테스트 스위트 + 모든 린트 실행, 결과를 acceptance-report에 첨부.
-- [ ] P5-5 사용자 승인 하 **실제 1컷 유료 검증**(별도 승인 항목): 어댑터 gflow로 1컷 제출→qa→handoff→post 타임라인 확인. 승인 없으면 보류로 기록(goal은 fake E2E까지로 충족, 실작품 효과 검증은 후속).
+- [x] P5-1 E2E(fake 어댑터): fixture 프로젝트(액션 컷 포함, previs 미지시) → `stage_bridge` 플래너 판정 → apply → plate(Three.js 또는 BoneDry 가용 시) → bundle+QA4 → project_pre_to_pro → production prepare → fake 제출 → take/selection → handoff → project_pro_to_post → intake → 타임라인에 컷 존재·대사 유지.
+- [x] P5-2 부정 경로: 능력 없음→`unsupported`; 번들 해시 변조→차단; 크레딧 미승인→제출 안 됨; M3 위험 미수용→차단.
+- [x] P5-3 DES-60 상태를 `active`로, DES-35/39 교차 참조·CHANGELOG·README 목차 갱신, `docs/design` 인덱스 정합 린트.
+- [x] P5-4 전체 테스트 스위트 + 모든 린트 실행, 결과를 acceptance-report에 첨부.
+- [ ] P5-5 (보류: 사용자 AP-VID 승인 필요) 사용자 승인 하 **실제 1컷 유료 검증**(별도 승인 항목): 어댑터 gflow로 1컷 제출→qa→handoff→post 타임라인 확인. 승인 없으면 보류로 기록(goal은 fake E2E까지로 충족, 실작품 효과 검증은 후속).
 - [ ] P5-6 second-brain 세션 로그·lesson 기록.
 
 **QA/인수 게이트(= goal):** DES-60 §12의 4개 기준 전부 + 전 페이즈 QA 통과 보고. 미충족 항목이 있으면 수정→재QA.

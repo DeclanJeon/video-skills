@@ -181,3 +181,34 @@ def test_planner_is_not_wired_into_any_paid_execution_path():
     pkg = Path(planner.__file__).resolve().parent
     for name in ("pipeline.py", "hosts/gflow.py", "hosts/fake.py", "motion_transfer.py"):
         assert "planner" not in (pkg / name).read_text(encoding="utf-8"), f"{name} must not call the planner"
+
+
+def test_intent_risk_escalates_a_cut_that_already_has_a_camera_spec(tmp_path):
+    project = make_project(tmp_path, previs_ref="CAM-01@v1")
+    spec = {"fps": 24, "shots": [{"id": "C1", "duration_frames": 120, "camera": {"lens_mm": 35, "keyframes": [
+        {"frame": 0, "position": [0, -6, 1.6], "target": [0, 0, 1.5]}, {"frame": 119, "position": [0, -3, 1.6], "target": [0, 0, 1.5]}]}}]}
+    (project / "04_board/previs/specs/CAM-01@v1.json").write_text(json.dumps(spec))
+    intent(project, risk=["hand_closeup"], **MOVE)
+    got = verdict(project)
+    assert (got["motion_class"], got["verdict"], got["signal_source"]) == ("M3", "risk_review", "camera_spec")
+    assert got["board_patch"] is None
+
+
+def test_bundle_input_risk_also_counts_for_a_spec_cut(tmp_path):
+    project = make_project(tmp_path, previs_ref="CAM-01@v1")
+    spec = {"fps": 24, "shots": [{"id": "C1", "duration_frames": 120, "camera": {"lens_mm": 35, "keyframes": [
+        {"frame": 0, "position": [0, -6, 1.6], "target": [0, 0, 1.5]}, {"frame": 119, "position": [0, -3, 1.6], "target": [0, 0, 1.5]}]}}]}
+    (project / "04_board/previs/specs/CAM-01@v1.json").write_text(json.dumps(spec))
+    (project / "04_board/previs/C1").mkdir()
+    (project / "04_board/previs/C1/bundle-input.json").write_text(json.dumps({"risk": ["fast_action"]}))
+    assert verdict(project)["verdict"] == "risk_review"
+
+
+def test_intent_subject_motion_escalates_a_static_spec_cut(tmp_path):
+    project = make_project(tmp_path, previs_ref="CAM-01@v1")
+    spec = {"fps": 24, "shots": [{"id": "C1", "duration_frames": 120, "camera": {"lens_mm": 35, "keyframes": [
+        {"frame": 0, "position": [0, -6, 1.6], "target": [0, 0, 1.5]}, {"frame": 119, "position": [0, -6, 1.6], "target": [0, 0, 1.5]}]}}]}
+    (project / "04_board/previs/specs/CAM-01@v1.json").write_text(json.dumps(spec))
+    intent(project, subjects=[{"id": "a", "motion": "run"}], narrative_role="climax")
+    got = verdict(project)
+    assert (got["motion_class"], got["signal_source"], got["verdict"]) == ("M2", "camera_spec+previs_intent", "recommended")

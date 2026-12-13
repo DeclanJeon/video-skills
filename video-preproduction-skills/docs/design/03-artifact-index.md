@@ -26,6 +26,7 @@
 | `PRP-nn` | 소품/도구 | production-designer | P2 | `#state-a` |
 | `SND` | 사운드 바이블·큐 사용/확보 상태 | sound-designer | P2–납품 | `VOC-nn`, `AMB-nn`, `SFX-nn`, `MUS-nn`(`post_only`); 현재 소스·권리·리뷰 핀 |
 | `MSC-nn` | 음악 스코어 맵(music score map, 씬/컷/타임라인 진입·퇴장·싱크·native/post 실행 의도, [DES-59](59-music-score-map-and-score-audit.md)) | sound-designer | P2–P7 | `MUS-nn` 큐, `native_clauses`/`post_deferred_cues`/`mpr_briefs` 컴파일 |
+| `previs-plan/1`, `previs-intent/1` | previs 자동 판정 계획(`04_board/previs/previs-plan-v1.json`, 플래너 산출·감독이 `apply_previs_plan.py`로 보드 반영)과 컷별 구조화 연출 의도(`04_board/previs/intent/<cut>.json`, [DES-60](60-previs-first-class-clip-and-provider-neutral-motion-transfer.md)) | cinematographer(intent)·감독(적용) | P3–P6 | `render_mode`/`previs_ref` 보드 기록, `PV-<cut>` GEN |
 | `GPR` | 장르 프로필(판정 결과·경로·질문·가정) — 파생물, 파일 `00_brief/GPR.json`. 핀 `GPR@<sha7>` | production-director(`genre_dir.py build`) | P0 | — |
 | `DIR-<부서>` | 장르 연출 지시 묶음 — 파생물, 파일 `00_brief/DIR/<부서>.json`. 핀 `DIR-<부서>@<kb_version>`. 상세 [DES-20](20-genre-direction-rag.md) | production-director(`genre_dir.py build`) | P0 | 지시 id `GDC-<카드>.Dnn` |
 | `DNT` | 연출 노트 | production-director | P3 전 | `#Snn` 씬별 5항목 |

@@ -1,5 +1,9 @@
 # 변경 기록
 
+## 2026-12-13 — 패키지 버전 0.2.0
+
+- `video-preproduction-skills`, `video-production-skills`, `video-postproduction-skills`의 manifest와 Python 패키지 메타데이터를 `0.1.0`에서 `0.2.0`으로 올렸다. 이번 minor 갱신은 DES-58/59, DES-47 host/model 분리, BoneDry 0.2.0 벤더 업데이트와 현재 검증 근거 갱신을 포함한다.
+
 ## 2026-12-13 — BoneDry 0.2.0 벤더 업데이트(previs plateforge)
 
 - 업데이트: vendored `wrong-nebula/bonedry`를 `a2cc208`(2026-12-08)에서 upstream `main` `be28c17cebe86d4c6d7d508c2ac3c9a39c2efabc`(2026-12-13, workspace 0.2.0)로 갱신했다. 커스텀 `plateforge` 래퍼와 Three.js 폴백 계약(DES-50)은 유지한다.

@@ -1,6 +1,6 @@
 [project]
 name = "video-postproduction-skills"
-version = "0.1.0"
+version = "0.2.0"
 description = "Consent-gated local video postproduction contracts"
 requires-python = ">=3.14"
 dependencies = ["pydantic>=2.14,<3", "typer>=0.29,<1"]

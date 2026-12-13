@@ -8,7 +8,8 @@
 
 [![Python](https://img.shields.io/badge/Python-3.14%2B-3776AB?logo=python&logoColor=white)](video-postproduction-skills/pyproject.toml)
 [![Stages](https://img.shields.io/badge/Pipeline-3_Stages-0F766E)](#-제작-파이프라인)
-[![Post checks](https://img.shields.io/badge/Post-599_Tests_Passed-22863A)](qa/full-qa-2026-12-06.md)
+[![Version](https://img.shields.io/badge/Version-0.2.0-4B5563)](#-패키지-구성)
+[![Post checks](https://img.shields.io/badge/Post-616_Tests_Passed-22863A)](video-postproduction-skills/qa/implementation/current-test-results.xml)
 [![Post review](https://img.shields.io/badge/Post_Review-Approved-22863A)](video-postproduction-skills/docs/reviews/postproduction-implementation-final-review-03.md)
 
 [🚀 시작하기](#-시작하기) · [🧩 패키지](#-패키지-구성) · [✅ 검증](#-검증과-지원-범위) · [📚 문서](#-문서-지도)
@@ -47,9 +48,11 @@ flowchart LR
 
 | 단계 | 주요 역할 | 진입점 | 범위 |
 | :--- | :--- | :--- | :--- |
-| 📝 **Preproduction** | 감독 + 개발·에셋·콘티·프롬프트·운영 부서 | [프리프로덕션 README](video-preproduction-skills/README.md) · [감독](video-preproduction-skills/production-director/SKILL.md) | 설계·스토리보드·제작 입력(+ 보드 PDF/분할·한국어 후편집·애니매틱/리듬·2D 투영·브리프 축 검사) |
+| 📝 **Preproduction** | 감독 + 개발·에셋·콘티·프롬프트·운영 부서 | [프리프로덕션 README](video-preproduction-skills/README.md) · [감독](video-preproduction-skills/production-director/SKILL.md) | 설계·스토리보드·제작 입력(+ 보드 PDF/분할·한국어 후편집·애니매틱/리듬·2D 투영·브리프 축 검사·감정-부서 연출 매칭·음악 스코어) |
 | 🎥 **Production** | 총괄·배치·참조/연속성·QA·인계, 5개 역할 | [프로덕션 README](video-production-skills/README.md) · [총괄](video-production-skills/production-supervisor/SKILL.md) | 소스 생성 작업의 계약·관측·채택·Handoff (`still-only` 분기 시 생략) |
 | 🎞️ **Postproduction** | 총괄·편집·모션·컬러·음향·자막·피니싱·QA, 8개 역할 | [포스트프로덕션 README](video-postproduction-skills/README.md) · [총괄](video-postproduction-skills/postproduction-supervisor/SKILL.md) | 실제 native 후반작업·`still-only` 스틸 로컬 MP4 조립·현재 QA·로컬 납품 |
+
+세 패키지의 현재 동기화 버전은 **0.2.0**입니다. 패키지별 정본은 각 `manifest.json`이며, production·postproduction은 `pyproject.toml`도 같은 값을 유지합니다.
 
 공용 에이전트 진입점은 **[SKILL.md](SKILL.md)** 입니다. 기존 부서 지침과 자동 호출 금지 설정을 임의로 바꾸지 않습니다. 영상 생성 모델 없이 승인 스틸+오디오로 로컬 MP4를 조립하는 요청은 `video-production`을 건너뛰고 [스틸 조립 계약](video-postproduction-skills/references/still-only-assembly.md)(선택형 `webtoon-shorts` 프로필 경계 포함)으로 연결됩니다.
 
@@ -93,15 +96,15 @@ cd video-skills
 
 | 확인 항목 | 기록된 결과 | 기준 |
 | :--- | :--- | :--- |
-| 🧪 프리프로덕션 pytest | **1035 passed**, 23 subtests passed | 2026-12-06 quick gate |
-| 🧪 프로덕션 pytest | **249 passed**, 1 skipped | 2026-12-06 quick gate |
-| 🧪 포스트프로덕션 pytest | **599 passed**, 실패·오류·건너뜀 0 | 2026-12-06 4-shard 재실행 ([QA 기록](qa/full-qa-2026-12-06.md)) |
-| 🧪 caption-direction pytest | **290 passed** | 2026-12-06 full gate |
-| 🧪 루트 pytest | **302 passed** | 2026-12-06 quick gate |
-| 🧷 타입 검사 | production·postproduction basedpyright 각각 **0 errors, 0 warnings, 0 notes** | 2026-12-06 quick gate |
-| 🧩 패키지 구조 | production·postproduction `check_package` OK, preproduction `check-skills` OK | 2026-12-06 quick gate |
-| 🗂️ 수락 사례 추적 | 52개 ID → 실제 실행된 PASS 사례 **334개**, `post-acceptance` OK | 2026-12-06 재기록 |
-| 🔗 문서·레지스트리 | Markdown broken links 0, source registry errors 0, prompt cards 624문장 실패 0 | 2026-12-06 quick gate |
+| 🧪 프리프로덕션 pytest | **1332 passed**, 23 subtests passed | 2026-12-13 quick gate |
+| 🧪 프로덕션 pytest | **258 passed**, 1 skipped | 2026-12-13 quick gate |
+| 🧪 포스트프로덕션 pytest | **616 passed**, 실패·오류·건너뜀 0 | 2026-12-13 4-shard 재실행·acceptance JUnit 갱신 |
+| 🧪 caption-direction pytest | **293 passed** | 2026-12-13 full gate |
+| 🧪 루트 pytest | **495 passed**, 2 xfailed | 2026-12-13 quick gate |
+| 🧷 타입 검사 | production·postproduction basedpyright 각각 **0 errors, 0 warnings, 0 notes** | 2026-12-13 quick gate |
+| 🧩 패키지 구조 | production·postproduction `check_package` OK, preproduction `check-skills` OK | 2026-12-13 quick gate |
+| 🗂️ 수락 사례 추적 | 52개 ID → 실제 실행된 PASS 사례 **334개**, `post-acceptance` OK | 2026-12-13 재기록 |
+| 🔗 문서·레지스트리 | Markdown broken links 0, source registry errors 0, prompt cards 630문장 실패 0 | 2026-12-13 quick gate |
 | 🔒 보호 입력 | 기존 216개 파일 해시 유지 | [review03](video-postproduction-skills/docs/reviews/postproduction-implementation-final-review-03.md) 기록, 이후 재검증 안 함 |
 | 👁️ 독립 검수 | **APPROVED**, 미해결 Critical / Important / Minor 0 | review03 기록, 이후 변경분은 독립 검수 대상 아님 |
 

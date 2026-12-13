@@ -25,6 +25,7 @@
 | `ENV-nn` | 환경(시간대·날씨·계절) | production-designer | P2 | — |
 | `PRP-nn` | 소품/도구 | production-designer | P2 | `#state-a` |
 | `SND` | 사운드 바이블·큐 사용/확보 상태 | sound-designer | P2–납품 | `VOC-nn`, `AMB-nn`, `SFX-nn`, `MUS-nn`(`post_only`); 현재 소스·권리·리뷰 핀 |
+| `MSC-nn` | 음악 스코어 맵(music score map, 씬/컷/타임라인 진입·퇴장·싱크·native/post 실행 의도, [DES-59](59-music-score-map-and-score-audit.md)) | sound-designer | P2–P7 | `MUS-nn` 큐, `native_clauses`/`post_deferred_cues`/`mpr_briefs` 컴파일 |
 | `GPR` | 장르 프로필(판정 결과·경로·질문·가정) — 파생물, 파일 `00_brief/GPR.json`. 핀 `GPR@<sha7>` | production-director(`genre_dir.py build`) | P0 | — |
 | `DIR-<부서>` | 장르 연출 지시 묶음 — 파생물, 파일 `00_brief/DIR/<부서>.json`. 핀 `DIR-<부서>@<kb_version>`. 상세 [DES-20](20-genre-direction-rag.md) | production-director(`genre_dir.py build`) | P0 | 지시 id `GDC-<카드>.Dnn` |
 | `DNT` | 연출 노트 | production-director | P3 전 | `#Snn` 씬별 5항목 |
@@ -71,7 +72,7 @@ dialogue := "D" nnn                         # 프로젝트 전역 일련번호 (
   .history/                # 시간순 작업 이력
   00_brief/  BRF.md  BMK-01.md …  BOR.md
   01_story/  SYN.md  PLT.md  SCR.md
-  02_bible/  WLD.md  CHR-01.md  WRD.md  LOC-01.md  PRP.md  SND.md
+  02_bible/  WLD.md  CHR-01.md  WRD.md  LOC-01.md  PRP.md  SND.md  MSC-01.map.json
   03_conti/  CNT.md  CTY.md
   04_board/  STB.md  index.csv
   05_sheet/  IMG/  REF/  SHT-01.png
@@ -121,6 +122,7 @@ v1 결정 승계: 프로젝트 산출물은 스킬 저장소 밖에 저장하고
 | `voice` | ● (대사 있을 때) | 목소리 | `VOC-02` |
 | `voice_ref` | ○ (`model_facts` 지원 시 ●) | 물리 음성·발화영상 참조 핀 | `REF-CHR-02-voice@v1` / `REF-CHR-02-speech-video@v1` / `REF-NAR-voice@v1` / `none(이유)` |
 | `ambience` / `sfx` / `music` | ● | 사운드 또는 `none(이유)` (`MUS`는 전 경로 `post_only`) | `AMB-01` / `SFX-01` / `MUS-01@v1(post_only)` 또는 `none(SND rule: no BGM)` |
+| `score_ref` / `native_music_mode` / `post_music_mode` | ○ | DES-59 스코어 맵 참조와 실행 모드. 상세 타이밍은 `MSC`가 소유하고 보드는 조회용 | `MSC-01@v1` / `none` 또는 `diegetic` / `gemflow` |
 | `vfx` | ● | VFX 또는 `none(이유)` | `none(realistic drama)` |
 | `transition_in` / `transition_out` | ● | 전환 | `hardcut` / `hardcut` |
 | `continuity` | ● | 연속성 원장 항목 | `CTY.axis-01;CTY.dist-01` |

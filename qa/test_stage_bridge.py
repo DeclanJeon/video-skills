@@ -475,3 +475,70 @@ def test_dialogue_rows_without_speech_timing_still_trigger_sp01(tmp_path: Path) 
         w.writerow({"cut": "S01-C01", "t_start": 0, "t_end": 10, "dialogue": "D001"})
     problems = stage_gate._timeline_findings(proj)
     assert any("SP01" in p for p in problems), problems
+
+
+def _write_score_bridge_project(tmp_path: Path, score: dict) -> Path:
+    board = tmp_path / "04_board"
+    board.mkdir(parents=True, exist_ok=True)
+    (board / "index-header.json").write_text(json.dumps({"production_tier": "studio_full"}), encoding="utf-8")
+    rows = [
+        {"cut": "S01-C01", "dialogue": "none"},
+        {"cut": "S01-C02", "dialogue": "D001"},
+        {"cut": "S01-C03", "dialogue": "D002"},
+        {"cut": "S01-C04", "dialogue": "none"},
+    ]
+    with (board / "index.csv").open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=["cut", "dialogue"])
+        writer.writeheader()
+        writer.writerows(rows)
+    bible = tmp_path / "02_bible"
+    bible.mkdir(parents=True, exist_ok=True)
+    (bible / "MSC-01.map.json").write_text(json.dumps(score), encoding="utf-8")
+    return tmp_path
+
+
+def _score_template() -> dict:
+    path = ROOT / "video-preproduction-skills/sound-designer/assets/score-map-template.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_stage_bridge_exposes_absent_score_audit_for_existing_projects(tmp_path: Path) -> None:
+    payload = stage_bridge.build_bridge_payload(project=tmp_path, stage="P6", goal="final", genre=None)
+    assert payload["inspection"]["score_audit"]["status"] == "absent"
+
+
+def test_stage_bridge_exposes_valid_score_audit_without_strict_failure(tmp_path: Path) -> None:
+    project = _write_score_bridge_project(tmp_path, _score_template())
+    payload = stage_bridge.build_bridge_payload(project=project, stage="P6", goal="final", genre=None)
+    assert payload["inspection"]["score_audit"]["status"] == "pass"
+    assert not any("score_audit" in finding for finding in payload["strict_findings"])
+
+
+def test_stage_bridge_reports_invalid_score_as_warning_not_v1_strict_gate(tmp_path: Path) -> None:
+    score = _score_template()
+    score["cues"][0]["scope"]["cuts"] = ["S01-C99"]
+    project = _write_score_bridge_project(tmp_path, score)
+    payload = stage_bridge.build_bridge_payload(project=project, stage="P6", goal="final", genre=None)
+    assert payload["inspection"]["score_audit"]["status"] == "blocked"
+    assert any("score_audit" in warning for warning in payload["bridge_warnings"])
+    assert not any("score_audit" in finding for finding in payload["strict_findings"])
+
+
+def test_stage_bridge_lists_des59_reading_and_score_commands_when_score_exists(tmp_path: Path) -> None:
+    project = _write_score_bridge_project(tmp_path, _score_template())
+    p6 = stage_bridge.build_bridge_payload(project=project, stage="P6", goal="final", genre=None)
+    assert any("59-music-score-map-and-score-audit.md" in rel for rel in p6["mandatory_read_skills"])
+    assert any("score_map.py validate" in cmd for cmd in p6["mandatory_commands"])
+    compile_cmds = [cmd for cmd in p6["mandatory_commands"] if "score_map.py compile" in cmd]
+    assert compile_cmds
+    assert any("--out" in cmd and "MSC-01.compile.json" in cmd for cmd in compile_cmds)
+
+    p7 = stage_bridge.build_bridge_payload(project=project, stage="P7", goal="post", genre=None)
+    assert any("59-music-score-map-and-score-audit.md" in rel for rel in p7["mandatory_read_skills"])
+    assert any("score_map.py audit" in cmd for cmd in p7["mandatory_commands"])
+
+
+def test_stage_bridge_does_not_invent_score_commands_when_no_score_exists(tmp_path: Path) -> None:
+    payload = stage_bridge.build_bridge_payload(project=tmp_path, stage="P6", goal="final", genre=None)
+    assert payload["inspection"]["score_audit"]["status"] == "absent"
+    assert not any("score_map.py" in cmd for cmd in payload["mandatory_commands"])

@@ -31,6 +31,10 @@ def test_cut_and_segment():
     assert parse_cut('S01-C02.b3') == (1, 2, 3)
 
 
+def test_msc_ref():
+    assert parse_ref('MSC-01@v1').prefix == 'MSC'
+
+
 @pytest.mark.parametrize('value', ['CHR-1', 'CHR-01@v0', '../CHR-01', 'SCR@draft@v1', 'S1-C02.b3', 'S01-C02.b0', 'WRD-02', 'TAK-01'])
 def test_invalid(value):
     with pytest.raises(RefError):

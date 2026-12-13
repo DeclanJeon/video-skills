@@ -34,6 +34,7 @@ if str(PRE_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(PRE_SCRIPTS))
 
 from cp2 import stage_gate  # noqa: E402  (single source of truth for stage judgement, DES-36)
+import score_map  # noqa: E402
 
 STAGES = (
     "S0", "P0", "P1", "QA1", "P2", "DNT", "P3", "P4", "QA2",
@@ -460,6 +461,7 @@ def inspect_project(project: Path, *, goal: str = "final", endpoint: str = "full
         "header": header,
         "rows": rows,
         "audio_path_audit": _audit_audio_path(project, header, rows),
+        "score_audit": score_map.audit_project(project),
         "gate": gate,
     }
 
@@ -588,6 +590,7 @@ def _stage_spec(
                 f"{pre}/costume-designer/SKILL.md",
                 f"{pre}/production-designer/SKILL.md",
                 f"{pre}/sound-designer/SKILL.md",
+                f"{pre}/docs/design/59-music-score-map-and-score-audit.md",
                 f"{pre}/docs/design/11-sound-sourcing-integration.md",
                 f"{pre}/docs/design/22-voice-music-vfx-design-contract.md",
                 *pov_skills,
@@ -741,6 +744,7 @@ def _stage_spec(
             "next_stage": "QA4",
             "mandatory_read_skills": [
                 f"{pre}/video-prompt-engineer/SKILL.md",
+                f"{pre}/docs/design/59-music-score-map-and-score-audit.md",
                 f"{pre}/docs/design/07-video-prompt-spec.md",
                 "references/phase-contract.md",
                 *pov_skills,
@@ -853,6 +857,7 @@ def _stage_spec(
                 f"{post}/motion-compositor/SKILL.md",
                 f"{post}/color-finisher/SKILL.md",
                 f"{post}/sound-editor-mixer/SKILL.md",
+                f"{pre}/docs/design/59-music-score-map-and-score-audit.md",
                 f"{post}/caption-editor/SKILL.md",
                 f"{post}/caption-direction/SKILL.md",
                 f"{post}/finishing-operator/SKILL.md",
@@ -1194,6 +1199,24 @@ def build_bridge_payload(
         spec["forbidden_shortcuts"] = [*spec["forbidden_shortcuts"],
                                        "Auto-accepting the Flow upload consent dialog or declaring PASS from automatic metrics alone"]
 
+    if inspection and resolved_stage in ("P2", "P6", "P7") and inspection["score_audit"].get("status") != "absent":
+        score_files = [item["path"] for item in inspection["score_audit"].get("files", [])]
+        if resolved_stage in ("P2", "P6"):
+            spec["mandatory_commands"] = [*spec["mandatory_commands"], *(
+                f"python3 {pre}/scripts/score_map.py validate --map {project_str}/{rel} --board {project_str}/04_board/index.csv --json"
+                for rel in score_files)]
+        if resolved_stage == "P6":
+            spec["mandatory_commands"] = [*spec["mandatory_commands"], *(
+                f"python3 {pre}/scripts/score_map.py compile --map {project_str}/{rel} --board {project_str}/04_board/index.csv --out {project_str}/06_prompt/{Path(rel).name.replace('.map.json', '.compile.json')}"
+                for rel in score_files)]
+            spec["exit_gates"] = [*spec["exit_gates"],
+                                  "DES-59 score compile produced native_clauses/post_deferred_cues/mpr_briefs without score_map validation errors"]
+        if resolved_stage == "P7":
+            spec["mandatory_commands"] = [*spec["mandatory_commands"],
+                                          f"python3 {pre}/scripts/score_map.py audit --project {project_str} --json"]
+            spec["exit_gates"] = [*spec["exit_gates"],
+                                  "DES-59 score audit reviewed before final music sourcing/mixing"]
+
     bridge_warnings: list[str] = []
     goal_warnings: list[str] = []
     stage_gap: list[str] = []
@@ -1202,6 +1225,12 @@ def build_bridge_payload(
     if inspection:
         gate = inspection["gate"]
         bridge_warnings.extend(inspection["audio_path_audit"]["warnings"])
+        score_audit = inspection["score_audit"]
+        if score_audit.get("status") in ("warn", "blocked"):
+            bridge_warnings.append(
+                f"score_audit: status={score_audit.get('status')} errors={score_audit.get('errors')} "
+                f"warnings={score_audit.get('warnings')} unverified={score_audit.get('unverified')}"
+            )
         audit = inspection["audio_path_audit"]
         if (audit.get("audio_path") in ("hybrid", "separate")) or (
             audit.get("audio_path") == "native" and audit.get("recurring_speakers") and audit.get("custom_audio_clone") is False
@@ -1254,6 +1283,7 @@ def build_bridge_payload(
                 "artifacts": inspection["artifacts"],
                 "qar_status": inspection["qar_status"],
                 "audio_path_audit": inspection["audio_path_audit"],
+                "score_audit": inspection["score_audit"],
             }
             if inspection
             else None

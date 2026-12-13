@@ -27,6 +27,8 @@ disable-model-invocation: true
 
 GEN마다 재료별 전달 방식 계획 `VPR-nn.refplan.json`([템플릿](assets/refplan-template.json))을 함께 낸다: 캐릭터·장소·의상·소품·조명·음성·환경음마다 `reference`(자산 업로드)/`text_anchor`(정본 문장 그대로)/`model_native`(자산 없이 모델 표현, 이유 필수)/`not_applicable` 중 하나를 프리에서 정한다. 슬롯이 모자라면 CHR·LOC·SET은 강등하지 않고 GEN을 컷 경계에서 나누거나 모델·모드를 바꾼다. 사이드카 `references`·`voice_references`와 같은 집합이어야 하며 `scripts/refplan_check.py`(RP0–RP6)를 통과해야 한다([DES-37](../docs/design/37-generation-manifest-and-reference-plan.md)). `MUS`는 항상 `not_applicable`이다.
 
+프로젝트에 DES-59 `MSC-nn.map.json`이 있으면 `music-score-compile/1` 산출물의 `native_clauses`만 읽는다. B6에 반영할 수 있는 것은 `mode: "diegetic"` 절뿐이며, 사이드카 `diegetic_music`과 `"no background score/BGM"` 병기 규칙을 그대로 지킨다. `post_deferred_cues`와 `mpr_briefs`는 영상 생성 프롬프트로 복사하지 않는다. `texture_experiment`는 명시적 승인이 있어도 v1의 일반 프롬프트 절로 컴파일되지 않으므로, 이를 손으로 비다이제틱 음악 지시로 바꿔 쓰지 않는다([DES-59](../docs/design/59-music-score-map-and-score-audit.md)).
+
 광고(`O-AD`)는 [광고 AI 약점 회피](references/ad-ai-avoidance.md)를 프롬프트 단계에 반영한다: 클립 길이=리듬, 얼굴 비노출 구도, 로고·카피는 프롬프트에 쓰지 않고 후합성([DES-40](../docs/design/40-ad-blueprint-contract.md) §6).
 
 ## 산출물

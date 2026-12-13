@@ -1,5 +1,13 @@
 # 변경 기록
 
+## 2026-12-13 — 음악 스코어 맵(DES-59): 씬/컷 타이밍 → native/post 컴파일·오케스트레이터 감사
+
+- 공백: `MUS`/`MPR`과 DES-58 사운드 감정 매트릭스는 있었지만, 음악이 어떤 컷에서 들어오고 끊기며 어떤 사건에 동기하는지 기록하는 씬/타임라인 정본이 없었다.
+- 추가: [DES-59](docs/design/59-music-score-map-and-score-audit.md), `sound-designer/assets/score-map-template.json`, `scripts/score_map.py`. `MSC-nn.map.json`은 모티프, 컷 범위, entry/exit, sync point, 강도·밀도·템포 의도, 침묵/덕킹, native/post 실행 모드를 소유한다. `validate`는 S0–S5 구조·ID·타임라인·실행 모드를 검사하고 `compile`은 `native_clauses`, `post_deferred_cues`, `mpr_briefs`를 결정적으로 산출한다.
+- 경계: 비다이제틱 BGM/OST의 `post_only` 불변식은 유지한다. native로 컴파일되는 음악 지시는 `diegetic`뿐이며, `texture_experiment`는 명시적 `RUL` 승인이 있어도 v1 일반 경로가 아니다. `target_duration_s`는 계속 포스트 picture lock이 채운다.
+- 연결: `storyboard-artist` 인덱스에 `score_ref`·`native_music_mode`·`post_music_mode` 선택 열을 추가하고, video-prompt-engineer는 `native_clauses`만 소비하며, sound-editor-mixer는 `post_deferred_cues`/`mpr_briefs`를 picture lock conform의 입력으로 읽는다. `stage_bridge`는 `inspection.score_audit`을 노출하고 MSC가 있는 프로젝트에 validate/compile/audit 명령을 조건부로 제시한다.
+- 검증: targeted DES-59/MPR/stage_bridge suite 147 passed, invalid/non-object score compile·malformed edit_plan·loop edit strategy·non-string scalar/list 필드 회귀 추가. 실제 음악 품질·권리·Content ID·청취 판정은 이 변경이 자동 판정하지 않는다.
+
 ## 2026-12-13 — 통합 연출 매칭 레이어(DES-58): 감정→부서 규칙 CSV·보드 린트
 
 - 공백: 기존 `shot-grammar-matrix`는 감정/비트를 카메라 문법으로 연결했지만 사운드·조명/색·분장·배경 인물·전환 우회·훅/엔딩 지식이 부서 문서에 흩어져 있었고, 보드 템플릿에는 DES-57의 `emotion_tag`/`sg_rule`조차 없었다.

@@ -1,0 +1,109 @@
+{
+  "format": "pre-music-score-map/1",
+  "score_ref": "MSC-01@v1",
+  "score_mode": "picture_led",
+  "native_music_policy": "diegetic_only",
+  "cues": [
+    {
+      "mus_id": "MUS-01@v1",
+      "motif_id": "pressure_theme",
+      "role": "under_dialogue",
+      "narrative_function": "hold restrained pressure as anger becomes resolve",
+      "scope": {
+        "scene": "S01",
+        "cuts": [
+          "S01-C02",
+          "S01-C03"
+        ]
+      },
+      "entry": {
+        "cut": "S01-C02",
+        "event": "the door closes",
+        "offset_s": 0.0
+      },
+      "exit": {
+        "cut": "S01-C03",
+        "event": "before the final decision line",
+        "offset_s": -1.0
+      },
+      "sync_points": [
+        {
+          "cut": "S01-C02",
+          "event": "door closes",
+          "intent": "low pulse starts"
+        },
+        {
+          "cut": "S01-C03",
+          "event": "fist tightens",
+          "intent": "texture drops out"
+        }
+      ],
+      "intensity_curve": [
+        {
+          "cut": "S01-C02",
+          "level": 1
+        },
+        {
+          "cut": "S01-C03",
+          "level": 2
+        }
+      ],
+      "density_curve": [
+        {
+          "t": 0.0,
+          "level": 1
+        },
+        {
+          "t": 20.0,
+          "level": 2
+        }
+      ],
+      "tempo_bpm": [
+        60,
+        68
+      ],
+      "key_mode_hint": "minor",
+      "genre": "sparse chamber underscore",
+      "instruments": [
+        "low string pad",
+        "upright piano"
+      ],
+      "dynamics": "warm and restrained",
+      "ending": "clean_tail",
+      "silence_policy": "remove music before the final decision line",
+      "ducking_intent": "enter late and stay under dialogue",
+      "loop_or_bridge_behavior": "do not bridge into the next scene",
+      "native_music_mode": "none",
+      "post_music_mode": "gemflow",
+      "diegetic_source": null,
+      "approval_ref": null,
+      "edit_plan": {
+        "strategy": "trim_and_fade",
+        "loop_region_required": false
+      },
+      "exclusions": [
+        "drums",
+        "choir"
+      ],
+      "mood_refs": [
+        "restrained",
+        "warm"
+      ],
+      "evidence_refs": []
+    }
+  ],
+  "no_music_zones": [
+    {
+      "cuts": [
+        "S01-C01"
+      ],
+      "reason": "establish silence and room tone"
+    },
+    {
+      "cuts": [
+        "S01-C04"
+      ],
+      "reason": "leave the final image unresolved"
+    }
+  ]
+}

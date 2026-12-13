@@ -7,7 +7,7 @@ disable-model-invocation: true
 # 사운드 편집·믹스
 
 ## 입력
-실제 source/mix/independent stem·origin evidence(`post_deferred_cues`, `audio_path`, `clip_audio_paths`, `PostState.post_stems`, `AudioRightsGrant`), picture lock pin, `CueSheet`, sample cues/권한과 명시 음량 목표. [공통 실행 계약](../references/execution-contract.md)을 먼저 읽는다. 분야 변경안은 총괄의 정본 commit으로 반영한다.
+실제 source/mix/independent stem·origin evidence(`post_deferred_cues`, `audio_path`, `clip_audio_paths`, `PostState.post_stems`, `AudioRightsGrant`), DES-59 `music-score-compile/1`(`post_deferred_cues`/`mpr_briefs`), picture lock pin, `CueSheet`, sample cues/권한과 명시 음량 목표. [공통 실행 계약](../references/execution-contract.md)을 먼저 읽는다. 분야 변경안은 총괄의 정본 commit으로 반영한다.
 
 ## 절차
 1. 시스템·동일 프로그램/필수 dependency를 먼저 점검해 적합한 설치를 재사용한다. 새 설정·폰트·프로그램은 정확한 계획을 실제 사용자에게 질문하고 명시 동의 후 설치한다. 동의 전 download/installer를 실행하지 않는다.
@@ -16,7 +16,7 @@ disable-model-invocation: true
    - **컷별로 따로 생성한 `native` 클립을 한 타임라인에 잇는 경우의 기본값**: 대사가 있는 컷의 음성만 `DX_FX`로 추출해 쓰고, 나머지 클립의 내장 오디오(앰비언스·드론·모델이 얹은 소리)는 폐기한다. 연속 `AMB` 베드와 `SFX`는 이 단계에서 재구성한다. 클립마다 내장 베드의 음색·크기가 달라 이음새가 튀고, 프롬프트로 베드를 막을 수 없다는 관측이 있다(DES-28 §7-1). 내장 베드를 쓰려면 먼저 클립별 `python3 video-production-skills/scripts/audio_seam_check.py --media <CLIP>`의 `drone_suspects`를 확인하고(관측에서 이미 드론이 있던 클립 7개 중 5개만 검출했으므로 **빈 목록이 안전하다는 뜻은 아니며** 청취로 확인한다), 이어 붙인 뒤 이음새 검사가 `PASS`(또는 사유가 있는 `WARN`)여야 한다. 음성에 베드가 같이 있으면 검출된 주파수 노치와 발화 구간 게이트를 먼저 시험한다(이 처리는 저음을 얇게 할 수 있으니 결과를 청취한다). 음성 분리 모델 설치·사용은 별도 사용자 승인이다.
    - 포스트 소싱 오디오(MP3/WAV/FLAC/`.ogg` Vorbis 32k/44.1k/96kHz)는 `ffmpeg -map 0:a:0 -vn`으로 `mjpeg`/비오디오 스트림을 제거하고 `48kHz stereo` WAV로 사전 디코드해 등록한다.
 3. BGM/OST 포스트 전담 소싱 및 `CueSheet`:
-   - `post_deferred` BGM과 확정된 `picture lock` 길이를 기준으로 스톡 소싱(`media-source-registry.csv`) 또는 `AP-MUS` 승인 후 gemflow 음악 생성(루트 `scripts/music_route.py`, DES-38; MPR 브리프의 길이는 `picture lock`에서 `set_duration`으로 채운다) → 전구간 실청취 → 라이선스·크레딧·Content ID 상태(`cleared` | `claim_risk_monitored` | `unknown` | `blocked`) 확인을 거쳐 `CueSheet` (`format: "post-cuesheet/1"`, `timeline_digest` 포함)를 작성한다. 신규 스템은 `PostState.post_stems` 및 `AudioRightsGrant`로 등록한다.
+   - `post_deferred` BGM과 확정된 `picture lock` 길이를 기준으로 하되, DES-59 컴파일이 있으면 그 `post_deferred_cues`의 진입/퇴장·침묵·덕킹·브리지 의도와 `mpr_briefs`를 우선 입력으로 사용한다. 단, 실제 초·테이크 conform은 포스트가 책임진다. 스톡 소싱(`media-source-registry.csv`) 또는 `AP-MUS` 승인 후 gemflow 음악 생성(루트 `scripts/music_route.py`, DES-38; MPR 브리프의 길이는 `picture lock`에서 `set_duration`으로 채운다) → 전구간 실청취 → 라이선스·크레딧·Content ID 상태(`cleared` | `claim_risk_monitored` | `unknown` | `blocked`) 확인을 거쳐 `CueSheet` (`format: "post-cuesheet/1"`, `timeline_digest` 포함)를 작성한다. 신규 스템은 `PostState.post_stems` 및 `AudioRightsGrant`로 등록한다.
    - **원시 절차적 사인파 OST 금지(`no_bare_sine_ost`)**: NumPy 단일 사인파/서브베이스 드론 합성물을 최종 `MUS-*`로 납품하지 않는다(`check_voice_consistency.py --ost` 통과 필수).
 4. 정본 picture lock과 sample offsets/gain/channel routing을 결속한다.
    - `SoundRecipe.allow_picture_audio = False` 기본값을 유지하며 유음 `picture.has_audio` 믹싱 시에만 명시적 `allow_picture_audio = True`를 사용한다.

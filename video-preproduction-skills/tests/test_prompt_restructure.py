@@ -268,6 +268,33 @@ def test_pronoun_sentences_follow_a_dropped_character():
     assert dropped == ['JOON'] and 'red hair' not in b3 and 'No one wears a badge.' in b3
 
 
+def test_outfit_note_follows_a_dropped_last_character():
+    from cp2.prompt_restructure import prune_cast
+    b3, dropped = prune_cast('Mina: a woman. Joon: a man. Joon outfit: grey suit, black tie. No one wears a badge.',
+                             {'MINA': 'Mina', 'JOON': 'Joon'}, {'MINA'})
+    assert dropped == ['JOON']
+    assert 'grey suit' not in b3 and 'black tie' not in b3
+    assert 'No one wears a badge.' in b3
+
+
+def test_outfit_note_stays_with_a_present_last_character():
+    from cp2.prompt_restructure import prune_cast
+    b3, dropped = prune_cast('Mina: a woman. Joon: a man. Joon outfit: grey suit, black tie. No one wears a badge.',
+                             {'MINA': 'Mina', 'JOON': 'Joon'}, {'JOON'})
+    assert dropped == ['MINA']
+    assert 'Joon outfit: grey suit, black tie.' in b3
+    assert 'No one wears a badge.' in b3
+
+
+def test_outfit_note_after_pronoun_follows_a_dropped_last_character():
+    from cp2.prompt_restructure import prune_cast
+    b3, dropped = prune_cast('Mina: a woman. Joon: a man. He is tall. Joon outfit: grey suit, black tie. No one wears a badge.',
+                             {'MINA': 'Mina', 'JOON': 'Joon'}, {'MINA'})
+    assert dropped == ['JOON']
+    assert 'grey suit' not in b3 and 'black tie' not in b3
+    assert 'No one wears a badge.' in b3
+
+
 def test_dialogue_keeps_author_order_within_a_shot():
     shots = [{'t': [0, 10], 'segments': [{'t': [0, 10], 'dialogue': ['D1'], 'speaker': 'MINA'}]}]
     out = _mini('Shot 1\nMina: "Wait."\nShe runs to the door.', shots)['compiled_prompt']

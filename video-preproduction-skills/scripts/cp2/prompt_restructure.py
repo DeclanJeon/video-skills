@@ -362,6 +362,8 @@ def prune_cast(b3: str, labels: dict[str, str], present: set[str]) -> tuple[str,
             tail_sents = _sentences(tail)
             while tail_sents and re.match(r"^(?:She|He|They|Her|His|Their)\b", tail_sents[0]):
                 tail_sents.pop(0)
+            outfit = re.compile(rf'^{re.escape(m.group(1))}\s+outfit:', re.I)
+            tail_sents = [s for s in tail_sents if not outfit.match(s)]
             tail = (' ' + ' '.join(tail_sents)) if tail_sents else ''
         pieces.append(tail)
     return re.sub(r'\s{2,}', ' ', ''.join(pieces)).strip(), dropped

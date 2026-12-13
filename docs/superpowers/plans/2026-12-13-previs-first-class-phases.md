@@ -87,19 +87,19 @@ P1 이후 previs 컷은 일반 clip이므로 handoff/intake가 그대로 처리�
 
 ---
 
-## P4 — 자동 previs 플래너 + 오케스트레이션
+## P4 — 자동 previs 플래너 + 오케스트레이션 — 완료(신호원 정정은 DES-60 §5.1)
 
 **해결:** D1. **Files:** Create `previs_v2v/planner.py`, `previs_v2v/spec_draft.py`, `references/previs-planner-weights.yaml`, `scripts/apply_previs_plan.py`, schema `previs-plan/1`; Modify `scripts/stage_bridge.py`(`previs_plan`, strict findings 2종), `production-director/SKILL.md`, `cinematographer/SKILL.md`, `action-director` 및 오케스트레이터 SKILL, `skill-descriptions.json`, DES-35 §1(“옵트인” 문구를 “구조화 판정 → 기록”으로 갱신), 루트 `references/prerequisites.md`(Blender 잔재 제거).
 
-- [ ] P4-1 failing tests: 판정 표(M0–M4 × tier × 모델 능력 유무) 전 조합(≥20 케이스) — `required/recommended/risk_review/not_needed/unsupported` 기대값 표로 정의.
-- [ ] P4-2 `planner.plan_cut` 구현(§5.2). `classify_motion` 변경 금지(재사용). 근거·입력·능력 스냅샷 기록. 결정성 테스트(동일 입력→동일 `plan_sha256`).
-- [ ] P4-3 `unsupported` 시 `route_project_models` 재사용해 대안 제안(`compat` 공용 함수). 테스트.
-- [ ] P4-4 `spec_draft`: 렉시콘 수치+공간 앵커 → `CAM-nn@v1` draft / 불가 시 `requires`. draft는 `previs_ref` 기록 불가(확정은 cinematographer) 테스트.
-- [ ] P4-5 `apply_previs_plan.py`: `board_patch` 적용기(감독 전용 단일 기록자, dry-run 기본, 변경 diff 출력, 원장/lint 통과 확인). 테스트.
-- [ ] P4-6 `stage_bridge` 연동: `previs_plan`, `previs_required_unplanned`, `previs_unsupported`. 기존 `previs_candidates` 호환 유지 후 deprecate 주석. 테스트.
-- [ ] P4-7 SKILL/문서 갱신(자동·비자동 경계 표, 승인 경계 AP-VID, M3 위험 수용). `skill-descriptions.json` 동기화 + 해당 린트.
-- [ ] P4-8 `prerequisites.md` Blender 잔재 정리(DES-35와 일치) + 린트.
-- [ ] P4-9 commit들.
+- [x] P4-1 failing tests: 판정 표(M0–M4 × tier × 모델 능력 유무) 전 조합(≥20 케이스) — `required/recommended/risk_review/not_needed/unsupported` 기대값 표로 정의.
+- [x] P4-2 `planner.plan_cut` 구현(§5.2). `classify_motion` 변경 금지(재사용). 근거·입력·능력 스냅샷 기록. 결정성 테스트(동일 입력→동일 `plan_sha256`).
+- [x] P4-3 `unsupported` 시 `route_project_models` 재사용해 대안 제안(`compat` 공용 함수). 테스트.
+- [x] P4-4 `spec_draft`: 렉시콘 수치+공간 앵커 → `CAM-nn@v1` draft / 불가 시 `requires`. draft는 `previs_ref` 기록 불가(확정은 cinematographer) 테스트.
+- [x] P4-5 `apply_previs_plan.py`: `board_patch` 적용기(감독 전용 단일 기록자, dry-run 기본, 변경 diff 출력, 원장/lint 통과 확인). 테스트.
+- [x] P4-6 `stage_bridge` 연동: `previs_plan`, `previs_required_unplanned`, `previs_unsupported`. 기존 `previs_candidates` 호환 유지 후 deprecate 주석. 테스트.
+- [x] P4-7 SKILL/문서 갱신(자동·비자동 경계 표, 승인 경계 AP-VID, M3 위험 수용). `skill-descriptions.json` 동기화 + 해당 린트.
+- [x] P4-8 `prerequisites.md` Blender 잔재 정리(DES-35와 일치) + 린트.
+- [x] P4-9 commit들.
 
 **QA 게이트:** G1–G5 + (P4-Q1) 판정 표 전 케이스 PASS (P4-Q2) previs를 말하지 않은 fixture 프로젝트에서 플래너가 required/recommended 컷을 제안하고 `apply`(dry-run→apply)로 보드·린트 PASS (P4-Q3) M3은 어떤 경로로도 자동 적용되지 않음 (P4-Q4) 유료 실행 경로에 플래너 호출 직접 연결 0 (P4-Q5) 가중치/θ 파일 외 하드코딩 상수 0.
 

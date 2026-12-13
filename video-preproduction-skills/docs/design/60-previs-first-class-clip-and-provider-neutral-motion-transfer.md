@@ -98,15 +98,18 @@ compile_state:       PV GEN → Clip (기존 로직 재사용). edit_order는 bo
 
 ### 5.1 입력 (구조화된 필드만. 자연어 키워드 매칭 금지)
 
+P4 조사로 정정: 셔트 그래머 매트릭스의 `camera_motion`은 "A_or_B" 선택지 문자열이라 판정 신호로 쓸 수 없고, 보드에는 수치 무빙 컬럼이 없다. 그래서 cinematographer가 구조화해 남기는 **`previs-intent/1`**(`04_board/previs/intent/<cut>.json`, 템플릿 `cinematographer/assets/previs-intent-template.json`)을 신호원으로 추가했다. 우선순위: **CAM 명세(+extras) > previs-intent > 신호 없음**.
+
 | 입력 | 출처 |
 |---|---|
-| 카메라 무빙 종류·크기 | `camera_motion_lexicon`, shot-grammar `camera_motion`, 보드 `camera` 컬럼, 기존 CAM spec |
-| 피사체 동선/행동 | 보드 `action`, extras(`walk/run/jump/fight/dance/quadruped`, motion_clips, pair_sync) |
-| 인물 수, 교차·가림, 손 클로즈업, 표정 연기 중심 | 콘티 패널 메타, `shot size`, 캐릭터 수 |
-| 장르 `qa_guard` | genre profile(액션·무협·댄스는 previs 권장 문구 이미 존재) |
-| 감정/문법 | DES-57 `emotion_tag`, `sg_rule`, `emotion_check` |
-| 모델 능력 | model-facts `mode_reference_caps.video_edit`, `aspects`, `max_duration_s`; 프로젝트가 고른 모델/호스트 |
-| tier | `production_tier`가 `studio_full`/`hybrid_still_i2v`가 아니면 전부 `not_needed(tier)` |
+| 카메라 무빙 종류·크기·피사체 동선·복합 모션 클립·위험·서사 역할 | CAM 명세/extras(`bundle.classify_motion`, 정본) 또는 `previs-intent/1`(`planner.classify_intent`, 같은 M0–M4 의미) |
+| 컷 길이, 화면비 | 보드 `t_start/t_end`, 헤더 `aspect` |
+| tier | 헤더 `production_tier`가 `studio_full`/`hybrid_still_i2v`가 아니면 `not_needed` |
+| 실행 호스트 능력 | 어댑터 `validate`(DES-60 §6)와 plate 길이 범위(3–15 s) |
+| 모델 능력 | 헤더의 model-facts에서 **verified**인 `mode_reference_caps.video_edit`만(없거나 unverified면 차단하지 않음) |
+| M3 위험 수용 | `bundle-input.json`의 `accepted_risk` |
+
+신호가 없는 컷은 `not_needed + signal_missing`으로 표시하고 `stage_bridge`가 cinematographer에게 intent 작성을 배정하게 한다(침묵 판정 금지). 장르 `qa_guard`·DES-57 감정 문법은 v1 판정 입력이 아니다(후속).
 
 ### 5.2 판정 알고리즘 (결정적, 순서 고정)
 

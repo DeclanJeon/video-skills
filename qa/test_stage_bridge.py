@@ -286,6 +286,35 @@ def test_stage_bridge_reports_previs_candidates_without_editing_the_board(tmp_pa
     assert (project / "04_board/index.csv").read_text(encoding="utf-8") == before
 
 
+def _intent(project: Path, cut: str, **data) -> None:
+    d = project / "04_board" / "previs" / "intent"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"{cut}.json").write_text(json.dumps({"format": "previs-intent/1", "cut": cut, **data}), encoding="utf-8")
+
+
+def test_stage_bridge_plans_previs_from_structured_intent_and_flags_unplanned_required_cuts(tmp_path: Path) -> None:
+    # DES-60: nobody typed render_mode: the planner still reports what each cut needs, read-only.
+    project = _board_project(tmp_path, [{"cut": "S01-C01", "t_start": "0", "t_end": "5", "render_mode": "i2v"},
+                                        {"cut": "S01-C02", "t_start": "5", "t_end": "10", "render_mode": "i2v"},
+                                        {"cut": "S01-C03", "t_start": "10", "t_end": "15", "render_mode": "i2v"}])
+    _intent(project, "S01-C01", complex_motion_clips=["fight_sword"])
+    _intent(project, "S01-C02", risk=["fast_action"], subjects=[{"id": "a", "motion": "run"}])
+    before = (project / "04_board/index.csv").read_text(encoding="utf-8")
+    payload = stage_bridge.build_bridge_payload(project=project, stage="auto", goal="final", genre=None)
+    plan = payload["previs_plan"]
+    verdicts = {c["cut"]: c["verdict"] for c in plan["cuts"]}
+    assert verdicts["S01-C01"] == "required" and verdicts["S01-C02"] == "risk_review" and verdicts["S01-C03"] == "not_needed"
+    assert plan["required_unplanned"] == ["S01-C01"] and plan["risk_review"] == ["S01-C02"] and plan["signal_missing"] == ["S01-C03"]
+    assert any(f.startswith("previs_required_unplanned") for f in payload["strict_findings"])
+    assert any(w.startswith("previs_risk_review") for w in payload["bridge_warnings"])
+    assert (project / "04_board/index.csv").read_text(encoding="utf-8") == before        # a proposal, never an edit
+
+
+def test_stage_bridge_has_no_previs_plan_without_a_board(tmp_path: Path) -> None:
+    payload = stage_bridge.build_bridge_payload(project=None, stage="S0", goal="final", genre=None)
+    assert payload["previs_plan"] is None
+
+
 MEDIUM_CONTRACTS = {
     "R-MOTION-COMIC": "25-motion-comic-contract.md",
     "R-ANIM-2D": "26-anim-2d-contract.md",

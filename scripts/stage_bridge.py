@@ -923,6 +923,31 @@ def _previs_candidates(project: Path | None) -> list[dict[str, Any]]:
     return previs_bundle.candidates_for_board(project)
 
 
+def _previs_plan(project: Path | None) -> dict[str, Any] | None:
+    """DES-60 §5.5: read-only automatic previs verdicts from structured direction data. Never edits the board,
+    spends credits or accepts risk; the director applies `required`/`recommended` cuts with apply_previs_plan.py."""
+    if project is None or not (project / "04_board" / "index.csv").is_file() or not (project / "04_board" / "index-header.json").is_file():
+        return None
+    try:
+        from previs_v2v import planner  # noqa: PLC0415
+        plan = planner.plan_project(project)
+    except Exception:  # noqa: BLE001 - a planner problem must not take the whole bridge down
+        return None
+    cuts = plan["cuts"]
+    needs_action = [c["cut"] for c in cuts if c["verdict"] in ("required", "recommended") and not c["already_applied"]]
+    return {
+        "plan_sha256": plan["plan_sha256"], "summary": plan["summary"],
+        "cuts": [{"cut": c["cut"], "verdict": c["verdict"], "motion_class": c["motion_class"], "signal_source": c["signal_source"],
+                  "reason": c["reasons"][-1] if c["reasons"] else "", "requires": c["requires"], "board_patch": c["board_patch"],
+                  "already_applied": c["already_applied"], "fallback": c["fallback"]} for c in cuts],
+        "required_unplanned": [c["cut"] for c in cuts if c["verdict"] == "required" and not c["already_applied"]],
+        "unsupported": [c["cut"] for c in cuts if c["verdict"] == "unsupported"],
+        "risk_review": [c["cut"] for c in cuts if c["verdict"] == "risk_review"],
+        "signal_missing": [c["cut"] for c in cuts if c.get("signal_missing")],
+        "needs_action": needs_action,
+    }
+
+
 def _gate_summary(gate: dict[str, Any]) -> dict[str, Any]:
     return {
         "current": gate["current"],
@@ -1264,6 +1289,16 @@ def build_bridge_payload(
         )
 
     strict_findings = _strict_findings(gate, stage_gap, goal_warnings) if gate else []
+    previs_plan = _previs_plan(project)
+    if previs_plan:
+        if previs_plan["required_unplanned"]:
+            finding = f"previs_required_unplanned: {previs_plan['required_unplanned']} need previs_v2v (M4 complex motion); run apply_previs_plan.py"
+            bridge_warnings.append(finding)
+            strict_findings = sorted(dict.fromkeys([*strict_findings, finding]))
+        if previs_plan["unsupported"]:
+            bridge_warnings.append(f"previs_unsupported: {previs_plan['unsupported']} cannot use previs on the selected host/model; use the planned i2v fallback or change host")
+        if previs_plan["risk_review"]:
+            bridge_warnings.append(f"previs_risk_review: {previs_plan['risk_review']} need a director decision (record accepted_risk or use i2v)")
 
     return {
         "stage": resolved_stage,
@@ -1289,7 +1324,8 @@ def build_bridge_payload(
             else None
         ),
         "gate": _gate_summary(gate) if gate else None,
-        "previs_candidates": _previs_candidates(project),
+        "previs_candidates": _previs_candidates(project),   # kept for compatibility; superseded by previs_plan (DES-60)
+        "previs_plan": previs_plan,
         "strict_findings": strict_findings,
         "bridge_warnings": bridge_warnings,
         "stage_gap": stage_gap,

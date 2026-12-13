@@ -1,0 +1,26 @@
+# DES-60 §5.2 narrative_weight: tunable, conservative initial values (no empirical basis yet; tune only from real outcomes).
+version: 1
+threshold: 2.0            # score >= threshold -> recommended for M1/M2 cuts
+camera_move:              # camera movement kind (classify_motion vocabulary)
+  static: 0.0
+  pan: 1.0
+  tilt: 1.0
+  zoom: 1.5
+  truck: 1.5
+  dolly: 2.0
+  track: 2.5
+  crane: 2.5
+  orbit: 3.0
+magnitude:                # intent-declared size of the camera move
+  small: 0.0
+  medium: 0.5
+  large: 1.0
+subject_motion_per_subject: 1.5
+subject_motion_cap: 3.0   # at most this much from subjects
+narrative_role:
+  hook: 1.5
+  climax: 2.0
+  reveal: 1.5
+  transition: 0.0
+  other: 0.0
+reused_cam: 0.5           # a CAM spec reused across cuts is worth locking

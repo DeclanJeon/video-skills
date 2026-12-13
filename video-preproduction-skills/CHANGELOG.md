@@ -1,5 +1,11 @@
 # 변경 기록
 
+## 2026-12-13 — DES-60 P4: 자동 previs 플래너와 오케스트레이션 연결
+
+- 신규 `previs_v2v/planner.py`(결정적 판정 `required|recommended|risk_review|not_needed|unsupported`, 가중치는 `cinematographer/references/previs-planner-weights.yaml`), `previs-intent/1`(+템플릿), `previs_v2v/spec_draft.py`(수치 앵커만으로 `specs/drafts/` CAM 초안, 확정 전 `previs_ref` 불가), 루트 `scripts/apply_previs_plan.py`(감독 단일 기록자, dry-run 기본, stale plan 거부, lint 실패 시 되돌림; M3·unsupported·not_needed는 절대 적용 안 함).
+- `stage_bridge`: `previs_plan`(+`previs_required_unplanned` strict, `previs_unsupported`/`previs_risk_review` 경고). `previs_candidates`는 호환 유지.
+- 문서: production-director/cinematographer SKILL, DES-35 §1(수동 지시 → 자동 판정·감독 기록), `references/prerequisites.md`(Blender 필수 항목 삭제, gflow를 기본 호스트 어댑터로 서술).
+
 ## 2026-12-13 — DES-60 P3: gflow를 호스트 어댑터 뒤로 격리
 
 - 신규 `previs_v2v/motion_transfer.py`(요청·능력·PreparedCall 봉투·Protocol)와 `previs_v2v/hosts/`(`gflow`, `fake`, 레지스트리). 기존 `gflow_runner.py`는 `hosts/gflow.py`로 이동(명령 byte-identical), shim 없이 import 교체.

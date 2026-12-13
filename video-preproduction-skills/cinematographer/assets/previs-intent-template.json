@@ -1,0 +1,23 @@
+{
+  "format": "previs-intent/1",
+  "cut": "S01-C01",
+  "narrative_role": "hook",
+  "camera": {
+    "move": "dolly",
+    "magnitude": "large",
+    "from": [0, -6, 1.6],
+    "to": [0, -3, 1.6],
+    "target": [0, 0, 1.5],
+    "lens_mm": 35
+  },
+  "subjects": [{"id": "CHR-01", "motion": "walk"}],
+  "complex_motion_clips": [],
+  "risk": [],
+  "reused_cam": false,
+  "spec_anchors": {
+    "scene_id": "S01",
+    "purpose": "무엇을 보여 주는 컷인가",
+    "motion_reason": "왜 카메라/피사체가 움직이는가",
+    "subjects": [{"id": "CHR-01", "position": [0, 0, 0], "size_m": [0.5, 0.3, 1.7]}]
+  }
+}

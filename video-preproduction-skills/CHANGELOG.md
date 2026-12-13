@@ -1,5 +1,10 @@
 # 변경 기록
 
+## 2026-12-14 — DES-60 실제 1컷 검증과 handoff→post 단일 테스트
+
+- gflow 어댑터로 실제 1컷 생성·QA·handoff 검증(omni-1.2-flash 720p 3초, 9크레딧, plate+참조 1장). 푸시인 과장 22%는 `fix`로 보정. 결과와 한계는 `docs/superpowers/plans/p5-acceptance-report.md`.
+- `qa/test_previs_e2e_handoff_to_post.py`: 컴파일된 PV 클립이 production take→selection→handoff→post intake를 일반 GEN 클립과 함께 통과.
+
 ## 2026-12-13 — DES-60 P5: 수직 슬라이스와 인수
 
 - `qa/test_previs_e2e_vertical_slice.py`: previs를 지시하지 않은 프로젝트에서 플래너 판정→감독 적용→plate→번들(실제 lint)→freeze(PV GEN)→compile→GMF 가드 prepare→비-gflow 호스트 제출 봉투까지 통과, 부정 경로(번들 미비 freeze 거부·plate 변조 제출 전 차단·M3 미수용 미적용·unsupported 미적용) 포함.

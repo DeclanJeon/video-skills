@@ -198,3 +198,32 @@ def test_plateforge_rejects_unknown_clip(tmp_path):
                            "--output", str(tmp_path / "out"), "--extras", str(extras)],
                           capture_output=True, text=True)
     assert proc.returncode != 0, "whitelist violation must fail at render time too (PL02)"
+
+
+# ---------- build script linker fallback ----------
+
+def test_build_script_uses_direct_ld_when_no_c_driver(tmp_path):
+    """Without cc/zig, the builder should still use the host glibc linker when its CRT files exist."""
+    script = ROOT / "scripts" / "previs_v2v" / "build_plateforge.sh"
+    required = [Path("/usr/bin/ld"), Path("/usr/lib/x86_64-linux-gnu/Scrt1.o"),
+                Path("/usr/lib/x86_64-linux-gnu/crti.o"), Path("/usr/lib/x86_64-linux-gnu/crtn.o"),
+                Path("/lib64/ld-linux-x86-64.so.2"), Path("/usr/lib/x86_64-linux-gnu/libgcc_s.so.1")]
+    if not all(p.exists() for p in required):
+        pytest.skip("host glibc direct-ld fallback prerequisites are absent")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    for tool in ("dirname", "chmod", "mkdir", "ln", "uname", "cat"):
+        src = shutil.which(tool)
+        if src is None:
+            pytest.skip(f"required core tool missing: {tool}")
+        (bin_dir / tool).symlink_to(src)
+    cargo = bin_dir / "cargo"
+    cargo.write_text("#!/bin/sh\nprintf '%s\\n' \"$RUSTFLAGS\" > \"$FAKE_CARGO_OUT/rflags\"\n"
+                     "printf '%s\\n' \"$*\" > \"$FAKE_CARGO_OUT/args\"\nexit 0\n", encoding="utf-8")
+    cargo.chmod(0o755)
+    env = {"PATH": str(bin_dir), "FAKE_CARGO_OUT": str(tmp_path), "TMPDIR": str(tmp_path)}
+    proc = subprocess.run(["/bin/sh", str(script)], env=env, capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
+    rflags = (tmp_path / "rflags").read_text(encoding="utf-8")
+    assert "linker-flavor=ld" in rflags and "linker=" in rflags
+    assert "build --release -p plateforge" in (tmp_path / "args").read_text(encoding="utf-8")

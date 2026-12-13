@@ -1,5 +1,12 @@
 # 변경 기록
 
+## 2026-12-13 — BoneDry 0.2.0 벤더 업데이트(previs plateforge)
+
+- 업데이트: vendored `wrong-nebula/bonedry`를 `a2cc208`(2026-12-08)에서 upstream `main` `be28c17cebe86d4c6d7d508c2ac3c9a39c2efabc`(2026-12-13, workspace 0.2.0)로 갱신했다. 커스텀 `plateforge` 래퍼와 Three.js 폴백 계약(DES-50)은 유지한다.
+- upstream 변화: 스킨 품질 측정·`refine_skin`(smooth/PIS), Yoshikawa manipulability/position Jacobian, ISO 9283 로봇 pose 테스트 지원, `--version` 출력. 이들은 현재 previs 플레이트 경로에 새 실행 모드를 열지 않는다.
+- 빌드: 이 머신에는 `cc`/`zig`가 없어 기존 스크립트가 실패했다. `build_plateforge.sh`에 glibc CRT가 있는 Linux x86_64용 direct-ld 폴백을 추가하고, 실제 스크립트로 `plateforge`를 다시 빌드했다.
+- 검증: `build_plateforge.sh` 성공, previs pytest 255 passed, full preproduction pytest 1332 passed + 23 subtests, vendored cargo test(`plateforge`·`bonedry-bind`·`bonedry-solve`) 34 passed, upstream full-tree 신규 CLI 테스트 6 passed. 저장소의 vendored copy는 기존 정책대로 root `examples/`를 제외하므로 그 파일을 요구하는 upstream CLI 통합 테스트는 vendored tree에서 실행하지 않는다.
+
 ## 2026-12-13 — DES-47 host/model 분리 규칙과 캐스트 outfit pruning 보정
 
 - 결정: HappyWan 같은 모델의 실행 호스트(Newtake 등) 차이를 새 provider/model ID로 고정하지 않는다. prompt length·duration·reference cap·pricing·native audio toggle처럼 endpoint에 종속된 값은 프로젝트 `model-facts`의 `endpoint`와 facts에 두고, `@mention` 칩·웹 UI 업로드 순서·`enableSound` 같은 실행 방식은 실행 어댑터/레시피에 둔다.

@@ -1,5 +1,9 @@
 # 변경 기록
 
+## 2026-12-13 — DES-60 P2: previs 클립의 후반 소비 검증
+
+- previs 컷이 정식 production clip이 되면서 handoff→post intake가 스키마 변경 없이 일반 take로 처리함을 `video-postproduction-skills/tests/test_previs_intake.py`로 고정(sources·selections·handles·edit_order). 출처는 snapshot의 `Clip.provider_params`로 추적하며 post 스키마(`SourceCaps`)는 변경하지 않는다.
+
 ## 2026-12-13 — DES-60 P1: previs 컷을 정식 production 클립으로
 
 - `project_pre_to_pro`: `previs_v2v` 컷도 일반 컷처럼 shot/panel/대사/cue를 projection한다(이전엔 `continue`로 빠져 coverage·대사가 사라졌다). previs 클립 인계 레코드는 `non_packet_cuts`가 아니라 `cuts[].previs_clip`으로 이동. `non_packet_cuts`는 still_motion 전용.

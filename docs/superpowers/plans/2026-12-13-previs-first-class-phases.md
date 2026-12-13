@@ -56,18 +56,15 @@
 
 ---
 
-## P2 — 후반 소비 연결 (post 쪽)
+## P2 — 후반 소비 연결 (post 쪽) — 완료(스키마 변경 불필요로 정정)
 
-**해결:** D2(후반). **Files:** Modify `scripts/project_pro_to_post.py`, `video-postproduction-skills/postproduction/intake_models.py`(`SourceCaps.provenance` 선택 필드), intake 구성부, postproduction 테스트; docs 갱신.
+P1 이후 previs 컷은 일반 clip이므로 handoff/intake가 그대로 처리한다. 스키마(`SourceCaps.provenance`)는 해시 안정을 위해 추가하지 않고 snapshot의 `Clip.provider_params`로 출처를 남긴다(DES-60 §7).
 
-- [ ] P2-1 failing test: previs 출처 take가 포함된 handoff fixture → `PostIntake.sources`에 포함, 순서=`edit_order`, 핸들·오디오 경로 일반 컷과 동일.
-- [ ] P2-2 `project_pro_to_post`: `cut_records` 대사/cue/audio_path를 previs 컷에도 적용. 테스트.
-- [ ] P2-3 `SourceCaps.provenance` 선택 필드(기본 None, 직렬화 시 생략, 기존 해시 불변 테스트).
-- [ ] P2-4 post QA 리포트에 출처 표기(previs_v2v) — 표시만, 판정 규칙 변경 없음. 테스트.
-- [ ] P2-5 P0 xfail ③④ 해제, 전체 post 회귀 실행.
-- [ ] P2-6 commit: `feat(post): consume previs clips through the normal handoff`
+- [x] P2-1 `tests/support.py fixture(previs_clip=)` + `test_previs_intake.py`: previs clip이 sources/selections/handles/edit_order에 일반 컷과 동일하게 포함.
+- [x] P2-2 대사/cue/audio_path 유지는 P1 테스트(`test_previs_pv_gen`, `test_previs_p0_contract`)로 커버.
+- [x] P2-3 post 전체 회귀 통과.
 
-**QA 게이트:** G1–G5 + (P2-Q1) previs 포함/미포함 두 handoff 모두 intake 성공 (P2-Q2) 기존 post fixture의 `IntakeRequest` 직렬화 바이트 불변 (P2-Q3) 최종 편집 타임라인에 previs 클립 존재(테스트로 증명).
+**QA 게이트:** G1–G5 + 기존 `IntakeRequest`/`SourceCaps` 직렬화 불변(스키마 무변경으로 충족).
 
 ---
 

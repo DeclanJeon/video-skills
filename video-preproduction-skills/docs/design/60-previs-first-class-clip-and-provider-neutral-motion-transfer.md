@@ -184,9 +184,9 @@ class MotionTransferAdapter(Protocol):
 
 ## 7. 후반 소비 (D2 후반부)
 
-- production 정식 clip이므로 `build_handoff`/`project_pro_to_post`/`IntakeRequest`는 **스키마 변경 없이** previs 컷을 일반 take로 처리한다. 추가로 `SourceCaps`에 `provenance: {kind: "previs_v2v", bundle_sha256, plate_sha256}` 선택 필드(기본 None, 해시 안정)를 두어 post QA가 출처를 표시.
-- `project_pro_to_post`는 `cut_records`의 대사/cue/audio_path를 previs 컷에도 적용(현재 누락분 해소).
-- post 회귀: previs 컷이 포함된 batch가 intake를 통과하고 타임라인 순서·핸들·오디오 경로가 일반 컷과 같음을 테스트로 고정.
+- P1로 previs 컷이 production 정식 clip이 되면 `build_handoff` → `PostIntake`는 **코드·스키마 변경 없이** previs 컷을 일반 take로 처리한다(P2 테스트 `video-postproduction-skills/tests/test_previs_intake.py`로 확인: sources·selections·handles·edit_order 동일).
+- 출처(provenance)는 `SourceCaps`에 새 필드를 추가하지 않고, intake가 이미 핀으로 묶는 `snapshot`의 `Clip.provider_params`(`generation_mode: video_edit`, `previs_bundle`, 번들 경로)로 추적한다. 해시 안정을 위해 post 스키마는 변경하지 않는다(초안의 `SourceCaps.provenance`는 폐기).
+- 대사·cue·audio_path는 P1에서 previs 컷이 일반 projection을 타므로 `cut_records`·coverage·Clip(`has_speech`, `post_deferred_cues`, `cut_audio_path=separate`)에 그대로 실린다.
 
 ## 8. 알고리즘 상세 요약
 

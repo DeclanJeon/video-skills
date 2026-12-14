@@ -1,0 +1,30 @@
+# DES-62 §4.2 — short-form structure profiles: beat windows as a share of the runtime, with absolute guards.
+# Values are the checklist's starting points (source: checklist, n: 0, confidence: I). The 2026-12-14 pilot (58 mixed
+# shorts, median 20 s) argues for several length profiles instead of one 25-45 s default. Calibrate with the drama-only corpus (E2).
+version: 1
+selection:                       # runtime_s -> profile; outside every range no profile applies (no check, no guess)
+  micro_15_25: [15, 25]
+  std_25_45:   [25, 45]
+  long_45_60:  [45, 60]
+windows: &windows
+  hook:     {end_pct: 8,   max_end_s: 3.0}
+  setup:    {end_pct: 25}
+  escalate: {end_pct: 55}
+  turn:     {end_pct: 80}
+  ending:   {end_pct: 100}
+profiles:
+  micro_15_25:
+    windows: *windows
+    guards: {first_cut_max_s: 3.0, first_sound_max_s: 0.3}
+    provenance: {source: checklist, n: 0, confidence: I}
+  std_25_45:
+    windows: *windows
+    guards: {first_cut_max_s: 3.0, first_sound_max_s: 0.3}
+    provenance: {source: checklist, n: 0, confidence: I}
+  long_45_60:
+    windows: *windows
+    guards: {first_cut_max_s: 3.0, first_sound_max_s: 0.3}
+    provenance: {source: checklist, n: 0, confidence: I}
+tolerance_s: 1.0                 # beat edges may sit this far outside their declared window before ST01
+loop:
+  visual_ssim_min: 0.6           # first vs last frame similarity expected when loop_plan is `visual` (hypothesis)

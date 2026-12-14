@@ -1,5 +1,13 @@
 # 변경 기록
 
+## 2026-12-14 — DES-62 E4: 초 단위 구조 프로필과 루프 검증
+
+- `references/short-structure-profiles.yaml`(길이별 `micro_15_25`/`std_25_45`/`long_45_60`, 비트 창은 총길이 대비 %+절대 상한, 출처 checklist·n 0·confidence I), `references/action-verb-lexicon.yaml`, `scripts/short_structure_check.py`: `ST01` 비트가 선언한 창 밖, `ST02` 훅 상한 초과, `ST03` 첫 컷 길이, `ST04` 첫 컷 무음, `ST05` 설명으로 시작하는 훅 의심(사람 확인 전제), `ST06`/`ST07` 루프(`visual`은 SSIM, `line`/`audio`는 사람 확인 항목). 런타임이 프로필 범위 밖이면 검사하지 않는다. `--reference`로 레퍼런스 영상의 실측 구조를 계획과 나란히 출력. PLT 템플릿에 `window:` 선언, `stage_bridge`의 `short_structure` 키.
+
+## 2026-12-14 — DES-62 E3: 프로젝트 단위 타깃 감정
+
+- SYN 템플릿 `## target_emotion`(선택, 단일 값), `references/audience-label-aliases.yaml`(관객 라벨→감정 가족, 가설), `scripts/target_emotion_check.py`: `TE01` 단일 값 위반, `TE02` 마지막 씬 감정과 타깃의 PAD 거리(PAD가 없으면 가족 비교), `TE03` 약속·보상 내용 부재, `TE04` DNT 씬 메모. 전부 경고/info이며 `stage_bridge`의 `target_emotion` 키로 노출. 댓글 기반 어휘 시드(E3-4)는 약관·라이선스 확인 대기.
+
 ## 2026-12-14 — DES-61 D3: 연출 컴파일러·주입·게이트·사운드 초안
 
 - `scripts/direction_compile.py`: 보드의 감정·규칙 id(없으면 `emotion_tag` 제안, 승인 전 `approximated`)·CHR 프로필·ENV/LOC 상태에서 컷별 패킷(`direction-packet/1`, `inputs_sha256`로 낡음 탐지) 생성. 물리 상태(ENV) > 매트릭스 우선(밤 ENV면 자연광 조명 문구를 실용광으로 교체). 절은 카메라>표정>조명>환경>분장>배경 순으로 예산 안에서 줄이고, `prompt_language: en`이면 영어 절만 쓴다. 사운드는 프롬프트에 넣지 않는다(DES-07).

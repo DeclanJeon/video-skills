@@ -44,3 +44,17 @@ def validate(kind: str, text: str) -> list[str]:
         return mod.validate(data)
     import acoustic_profile as mod
     return mod.validate(data)
+
+
+def extract_any(text: str, heading: str):
+    """Like `extract` but returns any JSON value (object or list); used where a list is itself a finding."""
+    m = re.search(rf"^##[ \t]+{re.escape(heading)}[ \t]*\r?\n(.*?)(?=^##[ \t]|\Z)", text, re.M | re.S)
+    if not m:
+        return None
+    f = re.search(r"```(?:json)?[ \t]*\r?\n(.*?)```", m.group(1), re.S)
+    if not f:
+        raise ValueError(f"## {heading} has no fenced JSON block")
+    try:
+        return json.loads(f.group(1))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"## {heading} JSON is invalid: {exc}") from exc

@@ -46,3 +46,5 @@ CNT 초안·CTY 상태표·충돌 목록. [아티팩트 계약](../docs/design/0
 [납품 패킷](../production-director/assets/DLV-template.yaml)으로 핀·파일·검사 결과·미식별 항목을 반환한다. 원장을 직접 쓰지 않는다.
 
 시리즈물은 프로젝트 루트 `series-bible.json`(회차별 사건·상태 변화·금지 변경)을, 참조 영상 기반 기획은 `reference-plan.json`(유지할 것/바꿀 것/페이싱·훅·구조 분석 — OpenMontage식 접지 기획)을 유지한다. 형식은 `python3 ../../scripts/series_bible.py <project>` 린트가 검사한다(W7-2/3). 소스 수집·연출 바이블은 `scripts/source_ingest.py` · `scripts/director_bible.py`를 사용한다.
+
+컷 시각을 정할 때 `short_structure_check.py`의 길이 프로필(훅은 총길이의 8%·최대 3초 안, 첫 컷 3초 이하, 첫 소리는 0.3초 안)을 출발값으로 참고한다(경고만, 레퍼런스 영상의 실제 구조는 `--reference`로 비교).

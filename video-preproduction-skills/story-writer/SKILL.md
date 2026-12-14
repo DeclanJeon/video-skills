@@ -55,3 +55,7 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 - `O-HIST-STORYBOOK` 활성 시 [DES-33](../docs/design/33-historical-storybook-i2v-contract.md) §5(80~90% 지점 지연 제목 공개, 연도 닻 3~4개, 전승 사료 추정 어미 `~전해집니다`, 3초 서술/1.4초 단문 교차)를 따른다.
 - **정지 만화·일러스트 원작 각색 시([DES-43-MULTISHOT](../docs/design/43-multishot-onetake-and-prompt-compilation.md))**: 원본 칸을 정적 복제하지 않고 컷 간 연속 동선(고개 돌림·시선 이동), 카메라 무빙, 물리적 펀치라인(소품 붕괴 등)을 각본 지문에 명시한다.
 - 공용 루트 도구: 소스 수집 `scripts/source_ingest.py`, 연출 바이블 `scripts/director_bible.py`, 발화 속도 보정 `../scripts/calibrate_speech_rate.py`.
+
+SYN의 `## target_emotion`(선택)에 영상이 끝난 뒤 시청자가 느낄 감정을 **하나** 적는다(`audience_label`는 `references/audience-label-aliases.yaml`의 `분노`·`카타르시스`·`설렘` 등, 또는 감정 ID·가족). `python3 scripts/target_emotion_check.py --project <ROOT>`가 마지막 씬 감정과의 거리(`TE02`)·약속과 보상 내용(`TE03`)·DNT 씬 메모(`TE04`)를 경고로 알려 준다. 판정이 아니라 기획 점검이며 관객 반응을 예측하지 않는다. 설계: [DES-62 §4.1](../docs/design/62-shortform-planning-structure-and-delivery-gaps.md).
+
+PLT 비트에 `window: hook|setup|escalate|turn|ending`을 적고 `python3 scripts/short_structure_check.py --project <ROOT>`로 구조를 점검한다(길이 프로필 `references/short-structure-profiles.yaml`: 15–25/25–45/45–60초, 출발값이며 보정 전 경고만 낸다). 첫 컷 길이(`ST03`), 첫 소리 소스(`ST04`), 설명으로 시작하는 훅 의심(`ST05`, 행동 동사 사전 `references/action-verb-lexicon.yaml`, 오탐·미탐을 전제로 사람이 확인), 루프 선언(`header.loop_plan: none|visual|line|audio`, `ST06`/`ST07`)을 본다. `--reference <측정 JSON>`은 레퍼런스 영상의 실제 구조를 우리 계획 옆에 놓는다. 설계: [DES-62 §4.2](../docs/design/62-shortform-planning-structure-and-delivery-gaps.md).

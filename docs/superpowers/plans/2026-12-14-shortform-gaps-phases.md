@@ -60,11 +60,11 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 
 **Files:** Modify `story-writer/assets/SYN-template.md`, `concept-benchmark/assets/BRF-template.md`, `story-writer/SKILL.md`; Create `scripts/target_emotion_check.py`, `references/audience-label-aliases.yaml`, tests; Modify `cp2/stage_gate.py`(경고만), `stage_bridge.py`.
 
-- [ ] E3-1 failing tests: `target_emotion` 스키마(단일 값, `TE01` 복수 경고), 별칭표 해석(분노/카타르시스/설렘/통쾌/소름/눈물 → 가족·감정 ID), 필드 없는 프로젝트 불변.
-- [ ] E3-2 구현 + 템플릿·SKILL 갱신. `stage_gate`는 `script` 단계에서 필드 부재를 정보(`info`)로만 보고(필수화는 별도 결정).
-- [ ] E3-3 전파 검사 `TE02–TE04`(마지막 씬 감정 PAD 거리, 엔딩 훅 정합, DNT 경로): DES-61 D1의 PAD가 있으면 사용, 없으면 가족 일치만 검사(경고). 테스트(경계 포함).
+- [x] E3-1 failing tests: `target_emotion` 스키마(단일 값, `TE01` 복수 경고), 별칭표 해석(분노/카타르시스/설렘/통쾌/소름/눈물 → 가족·감정 ID), 필드 없는 프로젝트 불변.
+- [x] E3-2 구현 + 템플릿·SKILL 갱신. `stage_gate`는 `script` 단계에서 필드 부재를 정보(`info`)로만 보고(필수화는 별도 결정).
+- [x] E3-3 전파 검사 `TE02–TE04`(마지막 씬 감정 PAD 거리, 엔딩 훅 정합, DNT 경로): DES-61 D1의 PAD가 있으면 사용, 없으면 가족 일치만 검사(경고). 테스트(경계 포함).
 - [ ] E3-4 ⚠ 댓글 감정 어휘 시드(QA M1 개인정보 규칙 적용): 약관 확인 → 감성 사전 후보 라이선스 확인 → 표본 영상 댓글(영상당 상한 200) 수집 → **작성자 식별자 즉시 폐기, 집계(어휘 빈도)만 저장, 원문은 저장소 밖에서 30일 내 삭제** → 장르별 지배 감정 분포 → 별칭표·권장 타깃 시드(`P` 이하, 인과 주장 금지). 사전 사용 불가면 키워드 규칙 대체하고 한계 명기.
-- [ ] E3-5 CHANGELOG, commit.
+- [x] E3-5 CHANGELOG, commit.
 
 **QA:** G1–G5 + (E3-Q1) 레거시 불변 (E3-Q2) 모든 권장값에 `source`/`n`/`confidence`.
 
@@ -74,11 +74,11 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 
 **Files:** Create `scripts/short_structure_check.py`, `references/short-structure-profiles.yaml`(E2 보정본), tests; Modify `stage_bridge.py`, `story-writer/SKILL.md`, `assistant-director/SKILL.md`, `PLT-template.md`.
 
-- [ ] E4-1 failing tests: 프로필 선택(총길이→프로필), PLT 비트 창 매핑 `ST01`, 훅 비트 상한 `ST02`, 첫 컷 가드 `ST03`(보드 컷 시각), `ST04`(첫 소리, 오디오 경로별), `ST05`(설명 시작 **의심 후보 표시**: 행동 동사 사전 `references/action-verb-lexicon.yaml` 0건 + 설명 종결 패턴; 메시지 고정 "설명으로 시작할 가능성 — 사람 확인 필요", 오탐·미탐 전제, 정확도 주장 없음). 합성 보드·PLT fixture.
-- [ ] E4-2 구현. PLT 템플릿에 `t_start/t_end`·`window` 명시 칸(선택). `stage_bridge`에서 경고 요약.
-- [ ] E4-3 루프: `loop_plan` 선언 + 검증기(`visual`: SSIM v2, `audio`: 룸톤 거리(DES-61 측정기 있으면 재사용, 없으면 `unmeasured`), `line`: 사람 체크리스트 항목 생성). 합성 영상 테스트.
-- [ ] E4-4 레퍼런스 분석 연동: BMK 레퍼런스 영상에 측정기를 적용해 "참조 영상의 실제 구조 vs 우리 PLT 창" 비교표 출력(선택 명령).
-- [ ] E4-5 SKILL/CHANGELOG, commit.
+- [x] E4-1 failing tests: 프로필 선택(총길이→프로필), PLT 비트 창 매핑 `ST01`, 훅 비트 상한 `ST02`, 첫 컷 가드 `ST03`(보드 컷 시각), `ST04`(첫 소리, 오디오 경로별), `ST05`(설명 시작 **의심 후보 표시**: 행동 동사 사전 `references/action-verb-lexicon.yaml` 0건 + 설명 종결 패턴; 메시지 고정 "설명으로 시작할 가능성 — 사람 확인 필요", 오탐·미탐 전제, 정확도 주장 없음). 합성 보드·PLT fixture.
+- [x] E4-2 구현. PLT 템플릿에 `t_start/t_end`·`window` 명시 칸(선택). `stage_bridge`에서 경고 요약.
+- [x] E4-3 루프: `loop_plan` 선언 + 검증기(`visual`: SSIM v2, `audio`: 룸톤 거리(DES-61 측정기 있으면 재사용, 없으면 `unmeasured`), `line`: 사람 체크리스트 항목 생성). 합성 영상 테스트.
+- [x] E4-4 레퍼런스 분석 연동: BMK 레퍼런스 영상에 측정기를 적용해 "참조 영상의 실제 구조 vs 우리 PLT 창" 비교표 출력(선택 명령).
+- [x] E4-5 SKILL/CHANGELOG, commit.
 
 **QA:** G1–G5 + (E4-Q1) 보정 전 `error` 없음 (E4-Q2) `ST05`가 의미 판정을 하지 않고 "의심 후보 표시"만 함 (E4-Q3) 레거시 불변.
 

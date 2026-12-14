@@ -1,0 +1,22 @@
+# DES-62 §4.1 — audience feeling labels used in short-form planning mapped onto the DES-61 emotion families.
+# Every mapping is a hypothesis (confidence I, source DES-62); comment-derived frequencies (E3-4) may add evidence later, never remove this notice.
+version: 1
+confidence: I
+source: DES-62 §4.1
+labels:
+  분노:      {family: anger}
+  통쾌:      {family: joy}
+  카타르시스: {family: joy}
+  사이다:    {family: joy}
+  설렘:      {family: love_longing}
+  그리움:    {family: love_longing}
+  소름:      {family: fear}
+  긴장:      {family: fear}
+  눈물:      {family: sadness}
+  슬픔:      {family: sadness}
+  감동:      {family: sadness, note: "mixed valence in practice; family is the nearest, not exact"}
+  웃음:      {family: humor}
+  경이:      {family: awe}
+  혐오:      {family: disgust}
+  안도:      {family: calm}
+  자부심:    {family: pride}

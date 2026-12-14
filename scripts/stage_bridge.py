@@ -959,6 +959,32 @@ def _direction_gate(project: Path | None) -> dict[str, Any] | None:
         return None
 
 
+def _target_emotion(project: Path | None) -> list[dict[str, Any]] | None:
+    """DES-62 E3: findings about the project's target emotion (warnings/info only; None when there is no board)."""
+    if project is None or not (project / "04_board" / "index.csv").is_file():
+        return None
+    try:
+        import target_emotion_check  # noqa: PLC0415
+        return target_emotion_check.check_project(project)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _short_structure(project: Path | None) -> list[dict[str, Any]] | None:
+    """DES-62 E4: second-level structure warnings (profile chosen by runtime; None without a board or runtime)."""
+    if project is None or not (project / "04_board" / "index.csv").is_file() or not (project / "04_board" / "index-header.json").is_file():
+        return None
+    try:
+        import csv as _csv  # noqa: PLC0415
+        import short_structure_check  # noqa: PLC0415
+        with (project / "04_board" / "index.csv").open(newline="", encoding="utf-8-sig") as fh:
+            rows = [r for r in _csv.DictReader(fh) if (r.get("cut") or "").strip()]
+        header = json.loads((project / "04_board" / "index-header.json").read_text(encoding="utf-8"))
+        return short_structure_check.check_board(rows, header)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _gate_summary(gate: dict[str, Any]) -> dict[str, Any]:
     return {
         "current": gate["current"],
@@ -1346,6 +1372,8 @@ def build_bridge_payload(
         "previs_candidates": _previs_candidates(project),   # kept for compatibility; superseded by previs_plan (DES-60)
         "previs_plan": previs_plan,
         "direction_gate": direction_gate_result,
+        "target_emotion": _target_emotion(project),
+        "short_structure": _short_structure(project),
         "strict_findings": strict_findings,
         "bridge_warnings": bridge_warnings,
         "stage_gap": stage_gap,

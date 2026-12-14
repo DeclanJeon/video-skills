@@ -225,3 +225,14 @@ DS01,DS,DES-61,video-preproduction-skills/scripts/acoustic_profile.py,warning,li
 DS02,DS,DES-61,video-preproduction-skills/scripts/acoustic_profile.py,warning,lint,active,false,IR candidate missing from registry or commercial use unconfirmed
 DG01,DG,DES-61,video-preproduction-skills/scripts/direction_gate.py,warning,lint,active,false,dialogue cut without emotion_id/emotion_tag (error only on route R-LIVE/R-HYBRID with CP2_DIRECTION=on)
 DG02,DG,DES-61,video-preproduction-skills/scripts/direction_gate.py,warning,lint,active,false,direction packet stale (inputs changed after compile)
+TE01,TE,DES-62,video-preproduction-skills/scripts/target_emotion_check.py,warning,lint,active,false,target_emotion not a single valid value
+TE02,TE,DES-62,video-preproduction-skills/scripts/target_emotion_check.py,warning,lint,active,false,last scene emotion far from the target
+TE03,TE,DES-62,video-preproduction-skills/scripts/target_emotion_check.py,warning,lint,active,false,target set but SYN has no promise/payoff content
+TE04,TE,DES-62,video-preproduction-skills/scripts/target_emotion_check.py,info,lint,active,false,DNT scene feeling missing (info) or last scene names a different family
+ST01,ST,DES-62,video-preproduction-skills/scripts/short_structure_check.py,warning,lint,active,false,beat outside its declared structure window
+ST02,ST,DES-62,video-preproduction-skills/scripts/short_structure_check.py,warning,lint,active,false,hook beat ends after the hook limit
+ST03,ST,DES-62,video-preproduction-skills/scripts/short_structure_check.py,warning,lint,active,false,first cut longer than the profile guard
+ST04,ST,DES-62,video-preproduction-skills/scripts/short_structure_check.py,warning,lint,active,false,first cut has no sound source
+ST05,ST,DES-62,video-preproduction-skills/scripts/short_structure_check.py,warning,lint,active,false,hook may start with explanation (suspect only)
+ST06,ST,DES-62,video-preproduction-skills/scripts/short_structure_check.py,warning,lint,active,false,visual loop: first/last frame similarity too low (or unmeasured: info)
+ST07,ST,DES-62,video-preproduction-skills/scripts/short_structure_check.py,info,lint,active,false,loop_plan line/audio: human-check item

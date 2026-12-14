@@ -1,0 +1,10 @@
+# DES-62 §4.2 (ST05) — action stems used to tell an event-opening line from an explanatory one.
+# A crude Korean stem list (no morphological analysis): it can miss verbs and match nouns, so ST05 only flags *suspects*.
+version: 1
+confidence: I
+source: DES-62 §4.2
+stems_ko: [달리, 뛰, 던지, 밀, 당기, 잡, 붙잡, 놓, 부수, 깨, 열, 닫, 때리, 치, 쏘, 찌르, 넘어, 쓰러, 터지, 떨어, 멈추, 돌아, 일어나, 앉, 걷, 소리치, 외치, 울, 웃, 끌, 뿌리, 내리치, 도망, 쫓, 숨, 밀치, 던져, 들이, 문 열, 뺏, 빼앗, 때려, 차, 부딪, 흔들, 안, 끌어]
+stems_en: [run, throw, push, pull, grab, slam, break, open, close, hit, shoot, fall, stop, turn, stand, sit, walk, shout, cry, laugh, drag, chase, hide]
+explanatory_patterns_ko:
+  - '(입니다|이에요|예요|거든요|라고 합니다|이라고 해요|이라고 합니다)[.!?]?\s*$'
+  - '(제 이름은|저는\s|우리는\s.{0,12}(사이|관계))'

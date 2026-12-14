@@ -50,3 +50,5 @@ CNT 초안·CTY 상태표·충돌 목록. [아티팩트 계약](../docs/design/0
 컷 시각을 정할 때 `short_structure_check.py`의 길이 프로필(훅은 총길이의 8%·최대 3초 안, 첫 컷 3초 이하, 첫 소리는 0.3초 안)을 출발값으로 참고한다(경고만, 레퍼런스 영상의 실제 구조는 `--reference`로 비교).
 
 대사 직전 침묵은 사이드카 `segments[].pause_before_s`와 `pause_basis`(`emotion_rule|director|measured`)로 적는다. 사운드 매트릭스의 `silence_policy`에서 범위를 제안받을 수 있으나(`pause_before_check.suggest_pause`) 적용 여부는 연출자가 정한다. `audio_path: native`일 때만 프롬프트에 "대사 전 N초 말없이 멈춘다"가 컴파일되고 `separate`/`hybrid`는 후반 편집이 구현한다. 측정 비교(`SB01`)는 대사 시작 시각과 테이크 무음 구간이 있을 때만 하며 없으면 `unmeasured`다.
+
+감정 곡선을 쓰는 컷은 클립당 큰 변화 1~2개로 제한한다(`cp2/emotion_curve.py`의 `DA03`, DES-12 §7 블록 규칙과 같은 이유). 초과하면 컷을 나눠 각 클립이 한 번의 큰 변화를 맡게 한다.

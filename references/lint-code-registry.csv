@@ -240,3 +240,7 @@ CZ01,CZ,DES-62,video-preproduction-skills/scripts/caption_zone_check.py,warning,
 CZ02,CZ,DES-62,video-preproduction-skills/scripts/caption_zone_check.py,warning,lint,active,false,captions present but no caption_layout declared
 CZ03,CZ,DES-62,video-preproduction-skills/scripts/caption_zone_check.py,warning,lint,active,false,silent_readable cut with dialogue not covered by a caption cue
 SB01,SB,DES-62,video-preproduction-skills/scripts/pause_before_check.py,warning,lint,active,false,measured pre-line pause differs from declared (or unmeasured: info)
+PA01,PA,DES-62,video-preproduction-skills/scripts/palette_check.py,warning,lint,active,false,generated frames exceed or stray from the palette lock (main 2 + accent 1)
+CB01,CB,DES-62,video-preproduction-skills/scripts/palette_check.py,warning,lint,active,false,costume and background lightness too close
+DA03,DA,DES-61/62,video-preproduction-skills/scripts/cp2/emotion_curve.py,warning,lint,active,false,more than 2 emotion transitions in one clip (split the cut)
+DA04,DA,DES-61/62,video-preproduction-skills/scripts/cp2/emotion_curve.py,warning,lint,active,false,adjacent curve points jump far in PAD space

@@ -40,3 +40,5 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 ## 납품
 
 [납품 패킷](../production-director/assets/DLV-template.yaml)으로 핀·파일·검사 결과·미식별 항목을 반환한다. 원장을 직접 쓰지 않는다.
+
+시간대 조명은 `references/time-of-day-light.csv`(8행: 새벽·푸른 시간, 골든아워, 낮, 정오, 흐린 낮, 밤 야외, 낮·밤 실내; 값은 모두 미보정 가설 `I`)를 기본값으로 읽는다. `python3 scripts/tod_select.py --state <ENV state JSON> [--interior]`가 ENV 상태의 태양 고도·날씨·실내외로 행을 고르고, 좌표가 없으면 시간대를 추측하지 않고 `--tod-rule`을 요구한다. 물리 실제(ENV 상태)가 감정 매트릭스보다 우선한다.

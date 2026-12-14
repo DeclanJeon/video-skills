@@ -45,6 +45,15 @@ def _silence_clause(side: dict[str, Any]) -> str:
     return silence.clause(side)
 
 
+def _curve_clause(side: dict[str, Any]) -> str:
+    """DES-62: in-cut emotion curve as a timeline sentence. Empty when absent or CP2_DIRECTION=off."""
+    import os
+    if os.environ.get('CP2_DIRECTION', 'warning').strip().lower() == 'off':
+        return ''
+    from cp2 import emotion_curve
+    return emotion_curve.clause(side)
+
+
 def _clean_text(text: str) -> str:
     lines = []
     for raw in text.splitlines():
@@ -581,6 +590,9 @@ def compile_for_model(
     silence_text = _silence_clause(side)
     if silence_text:
         b2_full = (b2_full + ' ' + silence_text).strip()
+    curve_text = _curve_clause(side)
+    if curve_text:
+        b2_full = (b2_full + ' ' + curve_text).strip()
 
     labels = side.get('labels') or {}
 

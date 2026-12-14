@@ -104,12 +104,12 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 
 **Files:** Create `lighting-director/references/time-of-day-light.csv`, `scripts/tod_select.py`(DES-61 `sun_position` 사용), `scripts/palette_check.py`, `scripts/costume_bg_contrast.py`, `references/schemas/palette-lock.md`, tests; Modify `world-designer`/`costume-designer`/`lighting-director` SKILL, `direction_matrix.py`(신규 CSV 검증).
 
-- [ ] E6-1 문헌 증거 카드(Brown·van Hurkman 등 레지스트리 출처, D0 확인 후) → 시간대 8행 작성(`confidence: I`, 천문 정의만 `V`). failing test: 컬럼·범위·고아 없음.
-- [ ] E6-2 `tod_select.py`: `sun_position` 고도 → 행 선택, 실내·인공광 분기, 충돌 해소 우선순위(물리 실제 > DIR > 매트릭스). 알려진 일시(사람 확인 기준값)로 테스트.
-- [ ] E6-3 `palette_check.py`(측정기 `hue_clusters` 재사용): `palette_lock` 대비 군집 수·색 범위 초과 **`PA01`**(DES-46 `PL01`과 충돌해 개명). 합성 프레임 테스트. 선택 필드 없으면 불변.
-- [ ] E6-4 `costume_bg_contrast.py`: 시트 영역 평균색 ΔL*·ΔE00 `CB01`(경고). 알려진 색 쌍으로 테스트(경계 포함).
-- [ ] E6-5 E2 표본으로 군집 수 분포 재측정(드라마 전용) → 기본 임계 보정 제안(n 표기).
-- [ ] E6-6 SKILL/CHANGELOG, commit.
+- [x] E6-1 문헌 증거 카드(Brown·van Hurkman 등 레지스트리 출처, D0 확인 후) → 시간대 8행 작성(`confidence: I`, 천문 정의만 `V`). failing test: 컬럼·범위·고아 없음.
+- [x] E6-2 `tod_select.py`: `sun_position` 고도 → 행 선택, 실내·인공광 분기, 충돌 해소 우선순위(물리 실제 > DIR > 매트릭스). 알려진 일시(사람 확인 기준값)로 테스트.
+- [x] E6-3 `palette_check.py`(측정기 `hue_clusters` 재사용): `palette_lock` 대비 군집 수·색 범위 초과 **`PA01`**(DES-46 `PL01`과 충돌해 개명). 합성 프레임 테스트. 선택 필드 없으면 불변.
+- [x] E6-4 `costume_bg_contrast.py`: 시트 영역 평균색 ΔL*·ΔE00 `CB01`(경고). 알려진 색 쌍으로 테스트(경계 포함).
+- [ ] E6-5 ⚠(E2 표본 필요) E2 표본으로 군집 수 분포 재측정(드라마 전용) → 기본 임계 보정 제안(n 표기).
+- [x] E6-6 SKILL/CHANGELOG, commit.
 
 **QA:** G1–G5 + (E6-Q1) 천문 기준값은 사람이 확인한 fixture (E6-Q2) 신규 CSV 고아 0 (E6-Q3) 임계값 `confidence` 표기.
 
@@ -119,10 +119,10 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 
 **Files:** Modify `assistant-director`/`performance-director` SKILL, `index-template`/sidecar 스키마, `cp2/prompt_compile.py`/`prompt_restructure.py`; Create `scripts/emotion_curve_check.py`, tests. (DES-61 D1의 PAD·EXP가 있으면 사용, 없으면 상태 라벨만.)
 
-- [ ] E7-1 failing tests: `emotion_curve` 스키마(2–4점, `t_frac` 단조), 전환점 ≤2/클립 `DA03`, 인접 PAD 점프 상한 경고, `.bn` 매핑.
-- [ ] E7-2 구현 + 곡선 → B5 타임라인 블록 컴파일(블록당 카메라 1·동사 1–2), 곡선 없으면 byte-identical.
-- [ ] E7-3 EXP(DES-61) 필터 연동(가능 시): 억제형 인물은 전환 표현 진폭 감쇠.
-- [ ] E7-4 SKILL/CHANGELOG, commit.
+- [x] E7-1 failing tests: `emotion_curve` 스키마(2–4점, `t_frac` 단조), 전환점 ≤2/클립 `DA03`, 인접 PAD 점프 상한 경고, `.bn` 매핑.
+- [x] E7-2 구현 + 곡선 → B5 타임라인 블록 컴파일(블록당 카메라 1·동사 1–2), 곡선 없으면 byte-identical.
+- [x] E7-3 EXP(DES-61) 필터 연동(가능 시): 억제형 인물은 전환 표현 진폭 감쇠.
+- [x] E7-4 SKILL/CHANGELOG, commit.
 
 **QA:** G1–G5 + (E7-Q1) 전환점 초과 시 컷 분할 제안만 하고 자동 변경 없음.
 

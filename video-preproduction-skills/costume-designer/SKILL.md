@@ -41,3 +41,5 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 ## 납품
 
 [납품 패킷](../production-director/assets/DLV-template.yaml)으로 입력 핀, 산출물, 점검, 미확인 사항을 감독에게 반환한다. 원장을 직접 쓰지 않는다.
+
+의상 시트와 장소 배경 시트의 명도 대비는 `python3 scripts/palette_check.py contrast --costume <시트> --background <시트>`로 볼 수 있다(ΔL*·ΔE00, 임계 `MIN_DELTA_L=20`은 출발값, `CB01`은 경고). 시트 전체 평균이므로 인물 분리 마스크 없이 "묻힐 위험"만 알린다.

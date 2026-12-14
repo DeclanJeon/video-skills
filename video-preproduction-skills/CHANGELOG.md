@@ -1,5 +1,14 @@
 # 변경 기록
 
+## 2026-12-14 — DES-62 E7: 컷 내부 감정 곡선
+
+- `cp2/emotion_curve.py`: `segments[].emotion_curve`(2–4점) 스키마 검증, 클립당 전환 2개 상한(`DA03`, 컷 분할 제안), 인접 점 PAD 도약(`DA04`), 타임라인 문장 컴파일(점 시각을 세그먼트 길이로 환산, `emotion_id`는 매트릭스 표정·인물 프로필 필터). `prompt_compile`이 곡선이 있을 때만 B2에 덧붙임(없거나 `CP2_DIRECTION=off`면 불변).
+
+## 2026-12-14 — DES-62 E6: 시간대 조명 표·팔레트 락·의상-배경 대비
+
+- `lighting-director/references/time-of-day-light.csv`(8행, 외부 태양 고도 구간이 빈틈·겹침 없이 -90~90°를 덮음, 전부 `I`)와 `scripts/tod_select.py`(ENV 상태의 태양 고도·날씨·실내외로 선택, 좌표 없으면 추측 대신 명시 요구).
+- `scripts/palette_check.py`: `palette_lock`(주색 1~2 + 포인트 1) 대비 생성 프레임의 지배 색상 검사(`PA01`, 포화 픽셀 없으면 unmeasured), 의상-배경 ΔL*·CIEDE2000(`CB01`, 공개 기준쌍으로 구현 검증).
+
 ## 2026-12-14 — DES-62 E5: 자막 안전영역과 침묵 비트
 
 - `references/caption-safe-zones.yaml`(전부 `unverified`: 공식 문서 확인 전에는 위반을 판정하지 않음), `scripts/caption_zone_check.py`(`CZ01` 확인된 영역 침범·레이아웃 불일치, `CZ02` 선언 누락, `CZ03` 무음 시청 컷 대사 미커버), 후반 `caption_zones.py`와 `caption_master(platform_zones=)`(기본 동작 불변).

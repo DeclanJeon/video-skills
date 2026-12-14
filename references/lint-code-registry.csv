@@ -252,3 +252,12 @@ RD01,RD,DES-62,video-preproduction-skills/scripts/relationship_dynamics_check.py
 RD02,RD,DES-62,video-preproduction-skills/scripts/relationship_dynamics_check.py,warning,lint,active,false,standing flips with no trigger
 RD03,RD,DES-62,video-preproduction-skills/scripts/relationship_dynamics_check.py,warning,lint,active,false,too many standing flips in a scene
 RD04,RD,DES-62,video-preproduction-skills/scripts/relationship_dynamics_check.py,info,lint,active,false,target implies reversal but last scene has none
+HB01,HB,DES-62,video-preproduction-skills/scripts/hand_business_check.py,warning,lint,active,false,primary hand close-up with no mitigation or accepted risk
+HB02,HB,DES-62,video-preproduction-skills/scripts/hand_business_check.py,warning,lint,active,false,shot wider than the gesture min_shot_size
+HB03,HB,DES-62,video-preproduction-skills/scripts/hand_business_check.py,warning,lint,active,false,cut shorter than the gesture readable duration
+HB04,HB,DES-62,video-preproduction-skills/scripts/hand_business_check.py,warning,lint,active,false,emotion not among the gesture row emotions
+LT01,LT,DES-62,video-preproduction-skills/scripts/lighting_technique_check.py,warning,lint,active,false,unknown technique_id
+LT02,LT,DES-62,video-preproduction-skills/scripts/lighting_technique_check.py,warning,lint,active,false,technique contradicts the time-of-day row
+LT03,LT,DES-62,video-preproduction-skills/scripts/lighting_technique_check.py,warning,lint,active,false,adjacent cuts jump between hard and soft light
+LT04,LT,DES-62,video-preproduction-skills/scripts/lighting_technique_check.py,warning,lint,active,false,no lighting phrase in the prompt language
+LT05,LT,DES-62,video-preproduction-skills/scripts/lighting_technique_check.py,warning,lint,active,false,measured signature disagrees with the technique

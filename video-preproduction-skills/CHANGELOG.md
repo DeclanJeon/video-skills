@@ -1,5 +1,11 @@
 # 변경 기록
 
+## 2026-12-14 — DES-62 E9: 손 연기와 조명 기법 사전
+
+- `performance-director/references/hand-business-matrix.csv`(8행), `scripts/cp2/hand_business.py`(사이드카 `hand_business` 검증·절 생성, `primary`는 완화/`accepted_risk` 없으면 `ValueError`로 컴파일 거부 — B5 타임라인 렌더는 건드리지 않고 `curve`와 같이 B2 의도문에 덧붙임), `scripts/hand_business_check.py`(`HB01–HB04`).
+- `lighting-director/references/lighting-technique-matrix.csv`(11행; 설계의 "로키/하이키"·"하드/소프트"는 반대 극이라 행을 나눔), `light-technique-map.csv`(감정 34개 전부의 후보), `scripts/lighting_technique_check.py`(`LT01–LT05`, 얼굴 내부 패턴은 unmeasured 고정). `direction_compile`은 보드 `technique_id`가 있는 컷에서만 `technique_ko`/`technique_en` 절을 만들고 렌더 시 프롬프트 언어 쪽만 쓴다(`light` 다음 우선순위). 기존 `light-color-matrix.csv`는 변경 없음.
+- 한계: 근거는 레지스트리 출처 ID(`SRC-WESTON-ACTORS` 등)이며 문헌 카드는 아직 읽은 것이 없다(`I`). 측정 연동(E9-5)은 비교 함수만 있고 DES-61 D4 측정기 연결은 D4 이후.
+
 ## 2026-12-14 — DES-62 E12-C/D: 대사 끝 직전 컷, 관계 역학 추적
 
 - `scripts/cut_timing_check.py` + `references/cut-timing-profiles.yaml`(`fast` 0.3초만 체크리스트 값 `I`, 나머지 `null`): `lead` 계산·`CT01–CT04`·`audio_lead_frames` 변환 헬퍼. 선언(`cut_timing`) 없으면 무점검.

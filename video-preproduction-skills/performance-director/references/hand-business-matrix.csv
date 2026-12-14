@@ -1,0 +1,9 @@
+hand_rule,emotion_id,gesture,object_needed,tempo,amplitude,min_shot_size,readable_duration_s,ai_risk,mitigation,avoid,confidence,evidence_refs
+HND-01,EMO-12|EMO-29,손가락으로 반대쪽 손이나 손끝을 만지작거린다,false,slow_repeat,small,cu,1.5,finger_count|form_break,still_motion|crop_fingers,손가락이 서로 섞이는 확대 클로즈업,I,SRC-DES62|SRC-WESTON-ACTORS|SRC-KATZ-SHOTBYSHOT
+HND-02,EMO-09|EMO-34|EMO-31,옷자락이나 소매를 쥐었다 놓는다,true,slow,medium,mcu,1.2,form_break,single_hand_single_prop|crop_fingers,옷과 손의 경계가 흐려지는 장면,I,SRC-DES62|SRC-WESTON-ACTORS|SRC-KATZ-SHOTBYSHOT
+HND-03,EMO-02|EMO-12|EMO-06,손가락으로 테이블을 일정한 박자로 두드린다,true,steady_repeat,small,ms,1.5,finger_count|form_break,still_motion|single_hand_single_prop,두 손이 동시에 두드리는 것,I,SRC-DES62|SRC-WESTON-ACTORS|SRC-KATZ-SHOTBYSHOT
+HND-04,EMO-04|EMO-33,주먹을 쥐고 힘을 눌러 참는다,false,slow_hold,small,cu,1.0,finger_count,crop_fingers|single_hand_single_prop,펼친 손가락이 여섯 개로 보이는 정면 클로즈업,I,SRC-DES62|SRC-WESTON-ACTORS|SRC-KATZ-SHOTBYSHOT
+HND-05,EMO-05|EMO-09|EMO-25|EMO-32,손이 가늘게 떨린다,false,fast_micro,tiny,cu,1.2,finger_count|form_break,still_motion|crop_fingers,떨림을 프레임마다 다른 손 모양으로 그리는 것,I,SRC-DES62|SRC-WESTON-ACTORS|SRC-KATZ-SHOTBYSHOT
+HND-06,EMO-12|EMO-30,손가락에 낀 반지를 돌린다,true,slow_repeat,small,ecu,1.5,hand_tool_fusion|finger_count,still_motion|single_hand_single_prop,반지가 손가락과 한 덩어리로 합쳐지는 것,I,SRC-DES62|SRC-WESTON-ACTORS|SRC-KATZ-SHOTBYSHOT
+HND-07,EMO-03|EMO-02,한 손으로 다른 손이나 물건을 가린다,false,slow,medium,ms,1.0,form_break,single_hand_single_prop|crop_fingers,가린 손과 가려진 손이 구분되지 않는 것,I,SRC-DES62|SRC-WESTON-ACTORS|SRC-KATZ-SHOTBYSHOT
+HND-08,EMO-29|EMO-30,물건을 쥔 손을 놓지 못한다,true,steady_hold,small,cu,1.5,hand_tool_fusion|symmetric_duplication,single_hand_single_prop|still_motion,쥔 물건이 두 개로 복제되는 것,I,SRC-DES62|SRC-WESTON-ACTORS|SRC-KATZ-SHOTBYSHOT

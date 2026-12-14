@@ -1,0 +1,35 @@
+emotion_id,technique_id,role,basis,confidence,evidence_refs
+EMO-01,LT-HARD,primary,"key_quality hard_to_medium, contrast 4:1-8:1",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-02,LT-SPLIT,primary,"narrow side light, contrast 6:1-10:1",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-03,LT-3POINT,primary,"soft_to_medium front key, warm rim",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-04,LT-RIM,primary,"narrow low side with cool rim, contrast 6:1-12:1",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-05,LT-HARD,primary,"hard_mixed unstable source, contrast up to 12:1",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-06,LT-SOFT,primary,"cold flat plane light, contrast 2:1-4:1",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-07,LT-3POINT,primary,"flat front light on the pressed party, rim on the presser",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-08,LT-3POINT,primary,low side or front key with strengthened outline,I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-09,LT-REMBRANDT,primary,"soft side or 3/4 key, contrast 2:1-4:1",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-10,LT-SOFT,primary,"soft front or side, contrast 1.5:1-3:1",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-11,LT-RIM,primary,strong side or rim toward the information source,I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-12,LT-PRACTICAL,primary,"multi-directional mixed sources, no single reference",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-13,LT-SOFT,primary,"wide cold top light, small subject separated by rim",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-14,LT-RIM,primary,"observer half-silhouette, thin outline separation",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-15,LT-HIGHKEY,primary,"soft front or wide side, contrast 1.5:1-3:1",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-16,LT-SPLIT,primary,"extreme side or silhouette, contrast 6:1-12:1",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-17,LT-WINDOW,primary,wide directional light that explains the space,I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-18,LT-RIM,primary,mixed side/back light for speed and outline,I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-19,LT-RIM,primary,"entrance backlight, strong rim, partial silhouette",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-20,LT-HARD,primary,narrow side/top light exposing material and hand contact,I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-21,LT-WINDOW,primary,"natural key following the place, contrast 2:1-4:1",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-22,LT-3POINT,primary,"consistent spatial logic, soft separation",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-23,LT-HIGHKEY,primary,"soft frontal light, contrast 1.5:1-2.5:1",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-24,LT-SOFT,primary,wide cold top light or distant natural light,I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-25,LT-LOWKEY,primary,"hard side/low light, contrast 6:1-12:1",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-26,LT-HARD,primary,"hard side light revealing texture, contrast 3:1-5:1",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-27,LT-WINDOW,primary,"soft side, warm 3200K-4300K",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-28,LT-3POINT,primary,soft 3/4 front with thin rim,I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-29,LT-REMBRANDT,primary,"3/4 side keeping one eye readable, contrast 3:1-5:1",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-30,LT-WINDOW,primary,soft light falling from the side or above,I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-31,LT-SOFT,primary,"soft 3/4 front, warm rim",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-32,LT-WINDOW,primary,"soft side, contrast 2:1-3:1",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-33,LT-REMBRANDT,primary,"weak side, medium quality, contrast 2:1-4:1",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY
+EMO-34,LT-BUTTERFLY,primary,"soft 3/4, contrast 1.5:1-2.5:1",I,SRC-DES62|SRC-BROWN-CINEMATOGRAPHY

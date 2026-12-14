@@ -52,3 +52,5 @@ CNT 초안·CTY 상태표·충돌 목록. [아티팩트 계약](../docs/design/0
 대사 직전 침묵은 사이드카 `segments[].pause_before_s`와 `pause_basis`(`emotion_rule|director|measured`)로 적는다. 사운드 매트릭스의 `silence_policy`에서 범위를 제안받을 수 있으나(`pause_before_check.suggest_pause`) 적용 여부는 연출자가 정한다. `audio_path: native`일 때만 프롬프트에 "대사 전 N초 말없이 멈춘다"가 컴파일되고 `separate`/`hybrid`는 후반 편집이 구현한다. 측정 비교(`SB01`)는 대사 시작 시각과 테이크 무음 구간이 있을 때만 하며 없으면 `unmeasured`다.
 
 감정 곡선을 쓰는 컷은 클립당 큰 변화 1~2개로 제한한다(`cp2/emotion_curve.py`의 `DA03`, DES-12 §7 블록 규칙과 같은 이유). 초과하면 컷을 나눠 각 클립이 한 번의 큰 변화를 맡게 한다.
+
+손 연기·조명 기법을 컷에 붙일 때: 사이드카 `hand_business`와 보드 `technique_id`는 모두 선택이며, 없으면 컴파일 결과가 달라지지 않는다. `primary` 손 클로즈업은 완화 경로 없이 `prompt_compile`이 거부한다(안전 규칙이라 `CP2_DIRECTION=off`로도 꺼지지 않는다).

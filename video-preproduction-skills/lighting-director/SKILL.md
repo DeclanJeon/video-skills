@@ -42,3 +42,5 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 [납품 패킷](../production-director/assets/DLV-template.yaml)으로 핀·파일·검사 결과·미식별 항목을 반환한다. 원장을 직접 쓰지 않는다.
 
 시간대 조명은 `references/time-of-day-light.csv`(8행: 새벽·푸른 시간, 골든아워, 낮, 정오, 흐린 낮, 밤 야외, 낮·밤 실내; 값은 모두 미보정 가설 `I`)를 기본값으로 읽는다. `python3 scripts/tod_select.py --state <ENV state JSON> [--interior]`가 ENV 상태의 태양 고도·날씨·실내외로 행을 고르고, 좌표가 없으면 시간대를 추측하지 않고 `--tod-rule`을 요구한다. 물리 실제(ENV 상태)가 감정 매트릭스보다 우선한다.
+
+**조명 기법(DES-62):** `lighting-director/references/lighting-technique-matrix.csv`(11행: 3점·렘브란트·스플릿·버터플라이·역광 림·로키·하이키·창가·프랙티컬·하드·소프트; `signature`·`tod_conflicts`·`ai_phrase_ko/en`)와 감정→기법 후보 `light-technique-map.csv`(34감정 전부, 후보일 뿐 규칙 아님; 기존 `light-color-matrix.csv` 헤더는 그대로)를 쓴다. 보드 선택 열 `technique_id`를 적은 컷만 조명 기법 절이 컴파일되고(프롬프트 언어의 문구만, 없으면 생략하고 번역하지 않음) `python3 scripts/lighting_technique_check.py check --board <index.csv> [--language ko|en]`가 `LT01`(미등록)·`LT02`(시간대 모순)·`LT03`(같은 씬 하드↔소프트 급변)·`LT04`(언어 문구 없음)을 낸다. `suggest <EMO-id>`는 후보만 보여주고 프로젝트에 쓰지 않는다. 측정 신호(키 방향·대비비·역광)는 `compare_signature`로 비교(`LT05`)하되 렘브란트 삼각형 같은 얼굴 내부 패턴은 측정하지 않는다.

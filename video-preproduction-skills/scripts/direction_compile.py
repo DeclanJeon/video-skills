@@ -28,7 +28,7 @@ import envstate  # noqa: E402
 import expression_profile  # noqa: E402
 
 PACKET = "04_board/direction/direction-packet-v1.json"
-PRIORITY = ("camera", "expression", "light", "environment", "makeup", "extras")   # truncation drops from the end
+PRIORITY = ("camera", "expression", "light", "technique_ko", "technique_en", "environment", "makeup", "extras")   # truncation drops from the end
 DEFAULT_BUDGET = 600
 NIGHT_TERMS = ("자연광", "창가", "햇빛", "태양")
 
@@ -133,6 +133,14 @@ def compile_cut(project: Path, row: dict, indexes: dict, family: dict, cache: di
             packet["resolution"].append({"rule": "physical>matrix", "field": "light.motivated_source", "reason": f"sun elevation {sun_info['elevation_deg']} deg (night)"})
         clauses["light"] = _clause(f"조명: {source}, {light['key_direction']}, {light['key_quality']} 광, 대비 {light['contrast_ratio']}, 색온도 {light['color_temp']}",
                                    light_id, light.get("evidence_refs", ""), light.get("confidence", "I"), "ko", bool(emo["approximated"]))
+    tid = (row.get("technique_id") or "").strip()
+    if tid:
+        import lighting_technique_check as ltc  # noqa: PLC0415
+        tech = ltc.load_techniques().get(tid)
+        if tech:                                   # unknown ids are LT01 in the checker; the compiler never guesses
+            for lang in ("ko", "en"):
+                if ltc.phrase(tech, lang):
+                    clauses[f"technique_{lang}"] = _clause(ltc.phrase(tech, lang), tid, tech.get("evidence_refs", ""), tech.get("confidence", "I"), lang, False)
     if env_state:
         bits = [f"weather {env_state['weather']['state']}", f"{env_state['wetness']['surface']} surfaces"]
         if sun_info is not None:
@@ -204,6 +212,8 @@ def render_for_cuts(packet: dict, cuts: list[str], budget_chars: int = DEFAULT_B
             if language == "en" and c["lang"] != "en":
                 skipped.append(f"{cut}:{kind}:language")
                 continue
+            if kind == "technique_en" and language != "en":
+                continue                           # the technique phrase appears once, in the prompt language
             items.append((PRIORITY.index(kind), cut, c["text"].strip().rstrip(".") + "."))
     dropped: list[str] = []
     kept: list[tuple[str, int, str]] = []

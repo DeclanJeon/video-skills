@@ -146,13 +146,13 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 
 **Files:** Create `performance-director/references/hand-business-matrix.csv`, `lighting-director/references/lighting-technique-matrix.csv`, `scripts/hand_business_check.py`, `scripts/lighting_technique_check.py`, tests; Modify `direction_matrix.py`(신규 CSV·`technique_id` 컬럼 검증), `lighting-director/references/light-color-matrix.csv`(+`technique_id`), `assistant-director`/`performance-director`/`lighting-director` SKILL, 사이드카 스키마(`hand_business`).
 
-- [ ] E9-1 문헌 증거 카드(Weston, Katz, Brown, van Hurkman — 레지스트리 출처, D0/E1에서 접근 확인된 것만) → 손 제스처 8행·조명 기법 9행 작성(`confidence: I`). failing test: 컬럼·열거·고아 없음·`evidence_refs` 카드 ID.
-- [ ] E9-2 `hand_business_check.py`: `HB01`(primary인데 완화/위험 수용 없음), `HB02`(`min_shot_size` 위반), `HB03`(가독 시간 미달), `HB04`(감정-제스처 불일치, 오버라이드 사유). 합성 보드 fixture. 기존 `L30`·M3 `hand_closeup`과 충돌 없음 회귀.
-- [ ] E9-3 사이드카 `hand_business` 필드 + `prompt_compile`이 `incidental` 제스처를 B5 동사 1개로 컴파일(필드 없으면 byte-identical), `primary`는 완화 경로 없으면 컴파일 거부 메시지.
-- [ ] E9-4 `lighting_technique_check.py`: `LT01`(알 수 없는 id)·`LT02`(기법–시간대/광원 모순, E6 `tod_select`/ENV 상태 사용)·`LT03`(인접 컷 기법 급변)·`LT04`(프롬프트 언어에 맞는 조명 문구 없음 — 번역하지 않고 절 생략). 조명 절 컴파일(`ai_phrase_*`)과 길이 예산.
-- [ ] E9-5 측정 연동(DES-61 D4 선행): 키 방향·대비비·역광 여부를 `signature`와 비교, 얼굴 내부 패턴은 `unmeasured` 고정(테스트로 고정).
+- [x] E9-1 (근거는 레지스트리 출처 ID, 읽은 문헌 카드는 아직 없음) 문헌 증거 카드(Weston, Katz, Brown, van Hurkman — 레지스트리 출처, D0/E1에서 접근 확인된 것만) → 손 제스처 8행·조명 기법 9행 작성(`confidence: I`). failing test: 컬럼·열거·고아 없음·`evidence_refs` 카드 ID.
+- [x] E9-2 `hand_business_check.py`: `HB01`(primary인데 완화/위험 수용 없음), `HB02`(`min_shot_size` 위반), `HB03`(가독 시간 미달), `HB04`(감정-제스처 불일치, 오버라이드 사유). 합성 보드 fixture. 기존 `L30`·M3 `hand_closeup`과 충돌 없음 회귀.
+- [x] E9-3 사이드카 `hand_business` 필드 + `prompt_compile`이 `incidental` 제스처를 B5 동사 1개로 컴파일(필드 없으면 byte-identical), `primary`는 완화 경로 없으면 컴파일 거부 메시지.
+- [x] E9-4 `lighting_technique_check.py`: `LT01`(알 수 없는 id)·`LT02`(기법–시간대/광원 모순, E6 `tod_select`/ENV 상태 사용)·`LT03`(인접 컷 기법 급변)·`LT04`(프롬프트 언어에 맞는 조명 문구 없음 — 번역하지 않고 절 생략). 조명 절 컴파일(`ai_phrase_*`)과 길이 예산.
+- [ ] E9-5 (비교 함수 `compare_signature`·`unmeasured` 고정 테스트 완료, **D4 측정기 연결 대기**) 측정 연동(DES-61 D4 선행): 키 방향·대비비·역광 여부를 `signature`와 비교, 얼굴 내부 패턴은 `unmeasured` 고정(테스트로 고정).
 - [ ] E9-6 ⚠ E2 표본에 `hands_primary` 라벨 추가·집계(소표본 보고, n 표기), 키 방향·대비 분포(720p 소표본).
-- [ ] E9-7 SKILL/CHANGELOG, commit.
+- [x] E9-7 SKILL/CHANGELOG, commit.
 
 **QA:** G1–G5 + (E9-Q1) `primary` 손 클로즈업이 완화·수용 없이 컴파일되지 않음 (E9-Q2) 얼굴 내부 조명 패턴을 자동 판정하지 않음 (E9-Q3) 레거시 보드·VPR byte-identical.
 

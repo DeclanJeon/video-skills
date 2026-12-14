@@ -54,6 +54,12 @@ def _curve_clause(side: dict[str, Any]) -> str:
     return emotion_curve.clause(side)
 
 
+def _hand_clause(side: dict[str, Any]) -> str:
+    """DES-62: hand business. Raises ValueError for a primary hand close-up with no mitigation and no accepted_risk."""
+    from cp2 import hand_business
+    return hand_business.clause(side)
+
+
 def _clean_text(text: str) -> str:
     lines = []
     for raw in text.splitlines():
@@ -593,6 +599,9 @@ def compile_for_model(
     curve_text = _curve_clause(side)
     if curve_text:
         b2_full = (b2_full + ' ' + curve_text).strip()
+    hand_text = _hand_clause(side)
+    if hand_text:
+        b2_full = (b2_full + ' ' + hand_text).strip()
 
     labels = side.get('labels') or {}
 

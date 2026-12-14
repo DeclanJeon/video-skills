@@ -49,12 +49,12 @@
 
 **Files:** Modify `character-designer/assets/CHR-template.md`, `character-designer/SKILL.md`, `world-designer/assets/WLD-template.md`+SKILL, `production-designer`·`sound-designer` SKILL/템플릿; Create `scripts/expression_profile.py`, `scripts/envstate.py`, `scripts/sun_position.py`, `scripts/acoustic_profile.py`, schemas under `references/schemas/`, tests.
 
-- [ ] D2-1 failing tests `expression_profile`: JSON 스키마 검증(`regulation_style` 열거, PAD 범위, `tells.channel` 열거), `apply(emotion_row, profile)`: `suppress`→진폭 감쇠+누출 채널만 남김, `mask`→표면 표정+누출 1채널, `amplify`→불변, `forbidden_expressions`→`never` 절. 경계: 프로필 없음 → 입력 그대로(기존 동작). 프로필은 **`CHR-nn` 문서의 `## expression-profile` 블록**에서 읽는다.
-- [ ] D2-2 구현. CHR 템플릿에 `## expression-profile` JSON 블록 + `index_lint --stage bible`(IX17 계열)에 프로필 검증 추가(블록이 있을 때만).
-- [ ] D2-3 failing tests `sun_position`: 알려진 기준값(예: 춘분 정오 위도 0° 고도≈90°, 서울 하지 정오 고도 ≈ 76°대 범위 허용오차 ±1°) — 기준값은 NOAA 계산기로 사람이 확인해 fixture에 기입(추정 금지). 구현(Meeus 알고리즘, 의존성 없음).
-- [ ] D2-4 failing tests `envstate`: **`ENV-nn` 문서의 `## state` 블록** 스키마, 인접 컷(같은 `scene`, `location` 컬럼의 ENV 핀) 상태 비교 `DE01`(날씨·젖음·practical·태양 방위 변화 + 시간경과/전환 선언 없음), `DE02`(젖음 `dry_after_min` 모순). 구현. 독립 `04_board/envstate/` 파일은 만들지 않는다(QA H2).
-- [ ] D2-5 failing tests `acoustic_profile`: **`LOC-nn` 문서의 `## acoustic` 블록** 스키마(`rt60_class`, `noise_floor_layer`, `ir_candidate`는 `media-source-registry`의 라이선스 확인(`commercial_use` 확정)된 항목만), 샷 크기→마이크 거리 힌트 표, 컷 경계 프로필 변경 시 `transition_rule`(룸톤 단절) 연결 경고 `DS01`.
-- [ ] D2-6 world-designer/production-designer/sound-designer/character-designer SKILL·템플릿 갱신(`ENV-template`에 `## state`, `LOC-template`에 `## acoustic`, `CHR-template`에 `## expression-profile`; 부재 원칙과의 관계), `03-artifact-index` 갱신(신규 접두사 없음), CHANGELOG, commit.
+- [x] D2-1 failing tests `expression_profile`: JSON 스키마 검증(`regulation_style` 열거, PAD 범위, `tells.channel` 열거), `apply(emotion_row, profile)`: `suppress`→진폭 감쇠+누출 채널만 남김, `mask`→표면 표정+누출 1채널, `amplify`→불변, `forbidden_expressions`→`never` 절. 경계: 프로필 없음 → 입력 그대로(기존 동작). 프로필은 **`CHR-nn` 문서의 `## expression-profile` 블록**에서 읽는다.
+- [x] D2-2 구현. CHR 템플릿에 `## expression-profile` JSON 블록 + `index_lint --stage bible`(IX17 계열)에 프로필 검증 추가(블록이 있을 때만).
+- [x] D2-3 failing tests `sun_position`: 알려진 기준값(예: 춘분 정오 위도 0° 고도≈90°, 서울 하지 정오 고도 ≈ 76°대 범위 허용오차 ±1°) — 기준값은 NOAA 계산기로 사람이 확인해 fixture에 기입(추정 금지). 구현(Meeus 알고리즘, 의존성 없음).
+- [x] D2-4 failing tests `envstate`: **`ENV-nn` 문서의 `## state` 블록** 스키마, 인접 컷(같은 `scene`, `location` 컬럼의 ENV 핀) 상태 비교 `DE01`(날씨·젖음·practical·태양 방위 변화 + 시간경과/전환 선언 없음), `DE02`(젖음 `dry_after_min` 모순). 구현. 독립 `04_board/envstate/` 파일은 만들지 않는다(QA H2).
+- [x] D2-5 failing tests `acoustic_profile`: **`LOC-nn` 문서의 `## acoustic` 블록** 스키마(`rt60_class`, `noise_floor_layer`, `ir_candidate`는 `media-source-registry`의 라이선스 확인(`commercial_use` 확정)된 항목만), 샷 크기→마이크 거리 힌트 표, 컷 경계 프로필 변경 시 `transition_rule`(룸톤 단절) 연결 경고 `DS01`.
+- [x] D2-6 world-designer/production-designer/sound-designer/character-designer SKILL·템플릿 갱신(`ENV-template`에 `## state`, `LOC-template`에 `## acoustic`, `CHR-template`에 `## expression-profile`; 부재 원칙과의 관계), `03-artifact-index` 갱신(신규 접두사 없음), CHANGELOG, commit.
 
 **QA:** G1–G5 + (D2-Q1) 프로필·ENVSTATE·ACOUSTIC 없는 기존 프로젝트 린트 결과 불변 (D2-Q2) `sun_position` 기준값 3종 허용오차 내(사람 확인 fixture) (D2-Q3) IR 후보에 라이선스 미확인 항목 0.
 

@@ -216,3 +216,13 @@ rights REF → 실제 미디어 → review REF → 소스 원장 REF → SND →
 ### QA-F — 최종
 
 재생 전수, 컷 경계, 음량, 자막 위치·오탈자, 플랫폼 규격. v1 `creative-production/references/creative-qa.md`의 출력본 검수 항목을 승계한다.
+
+## DES-61 구조화 블록 (독립 아티팩트가 아님)
+
+연출 실현 폐루프(DES-61)가 쓰는 상태는 새 접두사를 만들지 않고 기존 아티팩트의 선택 섹션에 둔다 — 원장 등록·버전·낡음 판정을 그대로 받기 위해서다.
+
+| 위치 | 섹션 | 내용 | 검증 |
+|---|---|---|---|
+| `CHR-nn` | `## expression-profile` | 감정 조절 방식·누출 채널·금지 표정 | `index_lint --stage bible` IX19 |
+| `ENV-nn` | `## state` | 일시·위치·날씨·젖음·실용광 | IX20, 컷 간 `DE01`/`DE02`(`scripts/envstate.py`) |
+| `LOC-nn` | `## acoustic` | 잔향 등급·실내외·룸톤·IR 후보 | IX21, 컷 간 `DS01`·`DS02`(`scripts/acoustic_profile.py`) |

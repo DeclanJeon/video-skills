@@ -48,3 +48,5 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 [납품 패킷](../production-director/assets/DLV-template.yaml)으로 입력 핀, 산출물, 점검, 미확인 사항을 감독에게 반환한다. 원장을 직접 쓰지 않는다.
 
 - `O-HIST-STORYBOOK` 활성 시 [DES-33](../docs/design/33-historical-storybook-i2v-contract.md) §2·§5(90% 저채도 수묵+4색 포인트, 타 문화권·서양 나사 인쇄기·고딕 아치·마법 반짝이 금지, 문자 인서트 컷은 빈 한지/목판 시트 고정)를 따른다.
+
+`ENV-nn`에는 `## state`(선택, 구조화 JSON: 일시·위치·날씨·젖음·실용광)를, `LOC-nn`에는 `## acoustic`(선택: 잔향 등급·실내외·룸톤·임펄스 응답 후보)를 둘 수 있다. 같은 씬 인접 컷의 상태 모순(`DE01`/`DE02`)과 공간 음향 변화(`DS01`)가 경고된다. 태양 위치는 `scripts/sun_position.py`가 일시·위도에서 결정적으로 계산한다. 블록 검증은 `index_lint --stage bible`(IX20·IX21). 설계: [DES-61 §4.5–4.6](../docs/design/61-direction-realization-loop.md).

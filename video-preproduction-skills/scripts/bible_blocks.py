@@ -1,0 +1,46 @@
+"""Structured JSON blocks inside bible documents (DES-61 §4.4-§4.6): `## expression-profile` (CHR), `## state` (ENV),
+`## acoustic` (LOC). The blocks live inside the existing artifacts so they are versioned, registered and stale-checked with them."""
+from __future__ import annotations
+
+import json
+import re
+
+BLOCK = {"CHR": "expression-profile", "ENV": "state", "LOC": "acoustic"}
+
+
+def extract(text: str, heading: str) -> dict | None:
+    """The first fenced JSON block under `## <heading>`; None when the section is absent. Raises ValueError on bad JSON."""
+    m = re.search(rf"^##[ \t]+{re.escape(heading)}[ \t]*\r?\n(.*?)(?=^##[ \t]|\Z)", text, re.M | re.S)
+    if not m:
+        return None
+    f = re.search(r"```(?:json)?[ \t]*\r?\n(.*?)```", m.group(1), re.S)
+    if not f:
+        raise ValueError(f"## {heading} has no fenced JSON block")
+    try:
+        data = json.loads(f.group(1))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"## {heading} JSON is invalid: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ValueError(f"## {heading} JSON must be an object")
+    return data
+
+
+def validate(kind: str, text: str) -> list[str]:
+    """Problems for the block of this bible kind (empty when the section is absent: the block is optional)."""
+    heading = BLOCK.get(kind)
+    if heading is None:
+        return []
+    try:
+        data = extract(text, heading)
+    except ValueError as exc:
+        return [str(exc)]
+    if data is None:
+        return []
+    if kind == "CHR":
+        import expression_profile as mod
+        return mod.validate(data)
+    if kind == "ENV":
+        import envstate as mod
+        return mod.validate(data)
+    import acoustic_profile as mod
+    return mod.validate(data)

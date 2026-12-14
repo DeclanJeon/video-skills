@@ -1,5 +1,10 @@
 # 변경 기록
 
+## 2026-12-14 — DES-61 D2: 인물 표현 프로필·ENV 상태·LOC 음향·태양 위치
+
+- 기존 아티팩트의 선택 섹션으로 흡수(신규 접두사·독립 파일 없음): `CHR ## expression-profile`, `ENV ## state`, `LOC ## acoustic`. 템플릿 갱신, `index_lint --stage bible`이 블록이 있을 때만 검증(IX19–IX21).
+- `scripts/expression_profile.py`(suppress/mask/amplify/reappraise 필터, 프로필 없으면 불변), `scripts/envstate.py`(`DE01` 시간 컷 없는 상태 변화, `DE02` 젖음·시간 모순), `scripts/acoustic_profile.py`(`DS01` 공간 음향 변화, `DS02` IR 라이선스 미확인, 샷 크기→마이크 거리 힌트), `scripts/sun_position.py`(NOAA 알고리즘, 하지·춘분 해석적 기준값으로 검증), `scripts/bible_blocks.py`.
+
 ## 2026-12-14 — DES-61 D1: 감정 스키마 v2 (가족·PAD 맵, 신규 감정 12행, 아크)
 
 - `performance-director/references/emotion-family-map.csv`: 감정별 가족·PAD 좌표·허용 강도를 **별도 CSV**로 둠(기존 7개 매트릭스 헤더는 검증기가 완전 일치를 요구하므로 불변). `direction_matrix.validate`에 `family_map` 섹션(조인 1:1·고아·범위·근거 카드 인용성) 추가.

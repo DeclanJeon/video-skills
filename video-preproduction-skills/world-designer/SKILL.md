@@ -36,3 +36,5 @@ WLD: rules / forbidden / palette. [부서와 산출물 정본](../docs/design/02
 ## 납품
 
 [납품 패킷](../production-director/assets/DLV-template.yaml)으로 입력 핀, 산출물, 점검, 미확인 사항을 감독에게 반환한다. 원장을 직접 쓰지 않는다.
+
+환경(`ENV`)의 시간·날씨·젖음 상태는 production-designer의 `ENV-nn` `## state`가 정본이며, 세계 규칙·팔레트와 모순되지 않는지 이 부서가 자체 점검 때 대조한다.

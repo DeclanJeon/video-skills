@@ -216,3 +216,10 @@ DD06,DD,DES-62,scripts/design_doc_status_check.py,error,lint,active,false,supers
 DD07,DD,DES-62,scripts/design_doc_status_check.py,warning,lint,active,false,approved/user row lacks evidence
 DA01,DA,DES-61/62,video-preproduction-skills/scripts/emotion_arc.py,warning,lint,active,false,emotion jumps >=2 levels or flips valence between cuts without transition_rule
 DA02,DA,DES-61/62,video-preproduction-skills/scripts/emotion_arc.py,warning,lint,active,false,declared arc_shape incompatible with the scene intensity curve
+IX19,IX,DES-61,video-preproduction-skills/scripts/index_lint.py,warning,lint,active,false,CHR expression-profile block invalid
+IX20,IX,DES-61,video-preproduction-skills/scripts/index_lint.py,warning,lint,active,false,ENV state block invalid
+IX21,IX,DES-61,video-preproduction-skills/scripts/index_lint.py,warning,lint,active,false,LOC acoustic block invalid
+DE01,DE,DES-61,video-preproduction-skills/scripts/envstate.py,warning,lint,active,false,environment state changes between cuts without a time cut
+DE02,DE,DES-61,video-preproduction-skills/scripts/envstate.py,warning,lint,active,false,wetness contradicts dry_after_min and time since rain
+DS01,DS,DES-61,video-preproduction-skills/scripts/acoustic_profile.py,warning,lint,active,false,acoustic profile changes between cuts without transition_rule
+DS02,DS,DES-61,video-preproduction-skills/scripts/acoustic_profile.py,warning,lint,active,false,IR candidate missing from registry or commercial use unconfirmed

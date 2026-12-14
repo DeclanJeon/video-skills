@@ -191,6 +191,10 @@ def lint_project(project: Path, stage: str) -> list[dict]:
                 if hit:
                     add('IX17', entity, f'{entry["ref"]}#{section} contains an internal reference ({hit.group(0)}) that would be pasted into prompts; '
                                         'write a prompt-ready sentence and keep cross-references outside it')
+                if text and kind in ('CHR', 'ENV', 'LOC'):          # DES-61: optional structured blocks, validated only when present
+                    import bible_blocks
+                    for problem in bible_blocks.validate(kind, text):
+                        add({'CHR': 'IX19', 'ENV': 'IX20', 'LOC': 'IX21'}[kind], entity, f'{entry["ref"]}: {problem}')
         return result
 
     header_file = root / 'index-header.json'

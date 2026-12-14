@@ -21,3 +21,14 @@
 ## 7뷰
 
 뷰별 가시 요소와 불변 요소
+
+## expression-profile
+
+선택. 인물이 감정을 조절·누출하는 방식(구조화 JSON). 없으면 감정 행의 기본 표현을 그대로 쓴다.
+
+```json
+{"baseline_pad": {"v": 0.0, "a": 0.0, "d": 0.0}, "regulation_style": "suppress",
+ "display_context": {"public": "mask", "private": "amplify"},
+ "tells": [{"channel": "jaw", "trigger": "any", "amplitude": 0.3}],
+ "onset_s": 0.4, "decay_s": 1.5, "forbidden_expressions": []}
+```

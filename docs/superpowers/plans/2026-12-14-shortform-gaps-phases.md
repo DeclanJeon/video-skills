@@ -32,10 +32,10 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 **Files:** Create `references/evidence-cards/platform/*.yaml`, `docs/research/2026-12-14-platform-specs.md`, `references/caption-safe-zones.yaml`(초안, 값은 카드에서); tests.
 
 - [ ] E1-1 ⚠ 열람 도구 선택 확인: 설치된 브라우저(obscura/agbrowse/ego-browser) 중 사용자가 선택. 선택 후 **web-use** 규칙대로 새 탭·재사용 규칙 준수.
-- [ ] E1-2 열람 대상(렌더링 필요): YouTube Shorts·Instagram Reels·TikTok의 공식 안전영역/크리에이터 규격 문서, Seedance(BytePlus)·Veo·Kling의 참조 이미지·영상 입력 한도 문서(`provider-doc-registry`의 `official_docs_url`). 페이지마다 URL·열람 시각·locator·요약(원문 장문 복사 금지)을 증거 카드로 기록. 열람 실패/로그인 벽은 `unverified`로 남김.
-- [ ] E1-3 `caption-safe-zones.yaml`: 카드에서 확인된 값만 `source: official_doc`로, 나머지는 `unverified` 시드(저장소 기존 14/25/15%는 출처 미확인 표기). failing test: 값마다 `source`·`verified_at`·카드 ID 필수, `unverified` 값은 린트에서 경고 문구로만 사용.
-- [ ] E1-4 모델 제공자 참조 한도 카드는 `model-facts`(프로젝트) 작성 가이드와 연결(저장소에는 검증값을 넣지 않음, 카드와 locator만).
-- [ ] E1-5 commit.
+- [ ] E1-2 ⚠(E1-1 브라우저 선택 대기) 열람 대상(렌더링 필요): YouTube Shorts·Instagram Reels·TikTok의 공식 안전영역/크리에이터 규격 문서, Seedance(BytePlus)·Veo·Kling의 참조 이미지·영상 입력 한도 문서(`provider-doc-registry`의 `official_docs_url`). 페이지마다 URL·열람 시각·locator·요약(원문 장문 복사 금지)을 증거 카드로 기록. 열람 실패/로그인 벽은 `unverified`로 남김.
+- [x] E1-3 (검증 규칙 `validate_zones`와 `unverified` 시드 상태까지 완료; 확인값 반영은 E1-2 이후) `caption-safe-zones.yaml`: 카드에서 확인된 값만 `source: official_doc`로, 나머지는 `unverified` 시드(저장소 기존 14/25/15%는 출처 미확인 표기). failing test: 값마다 `source`·`verified_at`·카드 ID 필수, `unverified` 값은 린트에서 경고 문구로만 사용.
+- [x] E1-4 모델 제공자 참조 한도 카드는 `model-facts`(프로젝트) 작성 가이드와 연결(저장소에는 검증값을 넣지 않음, 카드와 locator만).
+- [x] E1-5 commit.
 
 **QA:** G1–G5 + (E1-Q1) 미확인 값이 `official_doc`로 표기되지 않음 (E1-Q2) 카드 요약이 원문 복사 아님(샘플 검수).
 
@@ -130,7 +130,7 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 
 ## E8 — 참조 이미지 정책 실험 (E-H)
 
-- [ ] E8-1 실험 설계서 `docs/research/…-reference-count-experiment.md`: 조건 A/B/C, 시드 N, 루브릭, **판정 규칙·결함 정의·표본 수 사전 등록(생성 전)**, **평가자 독립성(QA H6): 사람 평가자 ≥1(블라인드·무작위 순서 시트) 또는 "독립성 없음, 에이전트 판독" 명시**, 중단 조건, 크레딧 상한(≈135, 상한 150).
+- [x] E8-1 실험 설계서 `docs/research/…-reference-count-experiment.md`: 조건 A/B/C, 시드 N, 루브릭, **판정 규칙·결함 정의·표본 수 사전 등록(생성 전)**, **평가자 독립성(QA H6): 사람 평가자 ≥1(블라인드·무작위 순서 시트) 또는 "독립성 없음, 에이전트 판독" 명시**, 중단 조건, 크레딧 상한(≈135, 상한 150).
 - [ ] E8-2 ⚠ AP-VID 승인 후 gflow 어댑터로 실행(조건×시드 15클립, 3 s 720p). 클립은 저장소 밖 보관, 라벨은 결과 원장에 기록.
 - [ ] E8-3 분석·보고: 조건별 결함율·정체성 유지·의상 유지, 표본이 작으면 방향성만 서술. 결과를 프로젝트 `model-facts`와 `refplan` 기본값 가이드에 반영(저장소 템플릿은 비움).
 

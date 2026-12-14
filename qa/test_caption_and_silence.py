@@ -124,3 +124,13 @@ def test_compile_adds_the_silence_clause_only_for_native_and_not_when_off(monkey
     assert "말없이 멈춘다" in withp and "말없이 멈춘다" not in plain and "말없이 멈춘다" not in sep
     monkeypatch.setenv("CP2_DIRECTION", "off")
     assert out({"audio_path": "native", "shots": [{"cut": "S01-C01", "t": [0, 2], "segments": [{"dialogue": ["D001"], "pause_before_s": 1.0, "pause_basis": "director"}]}]}) == plain
+
+
+def test_zone_file_provenance_rules():
+    assert cz.validate_zones(cz.load_zones()) == []
+    bad = {"platforms": {"a": {"status": "verified", "source": "x", "verified_at": None, "confidence": "V", "hard": {"top_pct": 5, "bottom_pct": 5, "right_pct": 5}},
+                         "b": {"status": "unverified", "source": "x", "verified_at": "2026-12-14", "confidence": "I", "hard": None},
+                         "c": {"status": "maybe", "source": "x", "verified_at": None, "confidence": "I", "hard": {"top_pct": 500, "bottom_pct": 5, "right_pct": 5}},
+                         "d": {}}}
+    text = " ".join(cz.validate_zones(bad))
+    assert "verified needs verified_at and an evidence_card" in text and "unverified value carries a verification date" in text and "status must be" in text and "percentages" in text and "d: missing source" in text

@@ -48,3 +48,4 @@
 - **제출 차단 규칙:** `max_duration_s`와 `aspects`가 `verified`가 아니면 QA4 4.5는 PASS 불가. 사용자가 위험을 수락한 경우만 `accepted_risk: <사용자 문구>`로 진행하고 QAR에 남긴다. `audio_path == "native"`는 `native_audio` 및 대사 언어가 `verified`여야 하며, `native_audio`가 `UNVERIFIED`이면 `audio_path`는 `separate`(또는 `native_sfx` `verified: true` 시 `hybrid`)로 시작한다.
 - 사실의 출처는 (a) 공급자 문서 열람, (b) 짧은 실험 생성(`EXP-`), (c) 사용자 제공 중 하나. 기억이나 추정은 출처가 아니다.
 - 이 저장소에는 **검증된 사실을 넣지 않은 빈 템플릿만** 둔다. 사실은 실제 확인 시점에 채운다.
+- **참조 한도 카드(DES-62 E1-4):** 참조 이미지·영상의 입력 한도(`mode_reference_caps`, 슬롯 수)는 `references/provider-doc-registry.yaml`의 `official_docs_url` 문서를 열람해 **증거 카드**(URL·열람 시각·locator·요약, `references/evidence-cards/`)로 남기고, 프로젝트 `model-facts`에는 그 카드 ID를 `source`로 적어 `verified`로 올린다. 이 저장소에는 값을 넣지 않고 카드 형식과 연결 규칙만 둔다. 참조 개수의 **품질 영향**(1장 vs N장)은 문서가 아니라 실험 사안이며 `docs/research/2026-12-14-reference-count-experiment.md`에 사전 등록되어 있다(결론 전까지 현행 정책 유지).

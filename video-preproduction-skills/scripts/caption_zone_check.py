@@ -25,6 +25,26 @@ def load_zones(path: Path = ZONES) -> dict:
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
+def validate_zones(zones: dict) -> list[str]:
+    """E1-3: every platform value carries source, verified_at, confidence and a status. `verified` needs a verification date and an evidence card id;
+    an `unverified` value must not carry a verification date (a date would read as a verification that never happened)."""
+    errs: list[str] = []
+    for name, p in zones.get("platforms", {}).items():
+        for k in ("status", "source", "verified_at", "confidence"):
+            if k not in p:
+                errs.append(f"{name}: missing {k}")
+        if p.get("status") == "verified" and not (p.get("verified_at") and p.get("evidence_card")):
+            errs.append(f"{name}: verified needs verified_at and an evidence_card")
+        if p.get("status") == "unverified" and p.get("verified_at"):
+            errs.append(f"{name}: unverified value carries a verification date")
+        if p.get("status") not in ("verified", "unverified"):
+            errs.append(f"{name}: status must be verified or unverified")
+        hard = p.get("hard")
+        if hard is not None and any(not isinstance(hard.get(k), (int, float)) or not 0 <= hard[k] < 100 for k in ("top_pct", "bottom_pct", "right_pct")):
+            errs.append(f"{name}: hard zones must be percentages in [0, 100)")
+    return errs
+
+
 def check_boxes(boxes: list[tuple[float, float, float, float]], size: tuple[int, int], platform: str, layout: str | None = None, zones: dict | None = None) -> list[dict]:
     zones = zones or load_zones()
     w, h = size

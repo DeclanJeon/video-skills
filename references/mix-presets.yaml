@@ -1,0 +1,13 @@
+# DES-62 §4.14 — opt-in mix presets. A preset is a project choice, not a platform target: nothing here is applied unless the project selects it.
+# "dialogue -12 dB" in the checklist is ambiguous (dialogue peak in dBFS? music ducking depth below dialogue?), so the preset splits it into two named quantities.
+# final loudness stays the project's LoudnessPolicy; the DES-52 default (MX >= 6 LU below DX) is a separate, existing check.
+version: 1
+presets:
+  shorts_dialogue_forward:
+    dx_peak_dbfs:         {value: -12, tolerance_db: 3, source: checklist, n: 0, confidence: I, verified_at: null}
+    duck_depth_db:        {min: 6, max: 9, source: checklist, n: 0, confidence: I, verified_at: null}
+    dx_active_threshold_db: {value: -45, source: starting_value, n: 0, confidence: I, verified_at: null}
+    needs: [dx_stem, mx_stem]
+    note: >
+      Interpretation of the checklist's "dialogue -12 dB": the DX true peak sits near -12 dBFS and the music steps down 6-9 dB while dialogue is active.
+      Without separate stems nothing is measured and nothing is split out of a finished mix (DES-52).

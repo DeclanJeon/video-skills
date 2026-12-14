@@ -37,6 +37,10 @@ def resolve_genre_context(gpr: dict[str, Any] | None, *, crosswalk: dict[str, An
     if not isinstance(gpr, dict) or not gpr:
         return ctx
 
+    cover = (gpr.get("delivery") or {}).get("cover_frame") if isinstance(gpr.get("delivery"), dict) else None
+    if isinstance(cover, dict) and cover.get("mode") in ("first_frame", "picked_frame"):      # DES-62: optional; the key is absent when GPR has none
+        ctx["cover_frame"] = {k: cover[k] for k in ("mode", "t_s") if k in cover}
+
     axes = gpr.get("axes") or {}
     summary: dict[str, list[str]] = {}
     for axis_name in ("genre", "format", "subgenre", "medium_family", "culture_style", "visual_aesthetic"):

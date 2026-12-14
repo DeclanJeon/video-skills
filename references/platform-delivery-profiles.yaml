@@ -1,0 +1,25 @@
+# DES-62 §4.13 — platform delivery profiles. Every value is {value, source, verified_at, confidence}.
+# Nothing is `official_doc` yet: the official pages have not been read in this repository (plan E1 awaits a browser choice).
+# An `unverified` value is only ever quoted as "not confirmed"; it never produces a violation.
+# Length is not a single default: the 2026-12-14 pilot (YouTube Shorts, N=58) showed a median of ~20 s and only 28% in 25-45 s,
+# so the length profile is chosen by short_structure_check (E-B), and `max_length_s` here is only a platform ceiling to be confirmed.
+version: 1
+platforms:
+  youtube_shorts:
+    aspect:        {value: "9:16", source: "repo doc references/youtube-thumbnail-spec.md (it cites a YouTube help page; page not re-read)", verified_at: null, confidence: I, status: unverified}
+    max_length_s:  {value: null,   source: "official document not read", verified_at: null, confidence: I, status: unverified}
+    cover_policy:  {value: "first frame may be exposed when no frame is picked", source: "repo doc references/youtube-thumbnail-spec.md (page not re-read)", verified_at: null, confidence: I, status: unverified}
+    grid_crop:     {value: null,   source: "official document not read", verified_at: null, confidence: I, status: unverified}
+    recommended_windows: {value: null, source: "not derived: calibrated from the E2 sample, not from a document", verified_at: null, confidence: I, status: unverified}
+  instagram_reels:
+    aspect:        {value: null, source: "official document not read", verified_at: null, confidence: I, status: unverified}
+    max_length_s:  {value: null, source: "official document not read", verified_at: null, confidence: I, status: unverified}
+    cover_policy:  {value: null, source: "official document not read", verified_at: null, confidence: I, status: unverified}
+    grid_crop:     {value: null, source: "official document not read", verified_at: null, confidence: I, status: unverified}
+    recommended_windows: {value: null, source: "not derived", verified_at: null, confidence: I, status: unverified}
+  tiktok:
+    aspect:        {value: null, source: "official document not read", verified_at: null, confidence: I, status: unverified}
+    max_length_s:  {value: null, source: "official document not read", verified_at: null, confidence: I, status: unverified}
+    cover_policy:  {value: null, source: "official document not read", verified_at: null, confidence: I, status: unverified}
+    grid_crop:     {value: null, source: "official document not read", verified_at: null, confidence: I, status: unverified}
+    recommended_windows: {value: null, source: "not derived", verified_at: null, confidence: I, status: unverified}

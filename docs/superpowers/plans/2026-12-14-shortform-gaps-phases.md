@@ -176,13 +176,13 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 
 **Files:** Create `references/platform-delivery-profiles.yaml`, `scripts/cover_frame_check.py`, `references/mix-presets.yaml`; Modify `scripts/loudness_balance_check.py`, GPR `delivery` 스키마(`cover_frame`), `video-postproduction-skills`(프리셋 읽기, 기본 동작 불변), `sound-editor-mixer` SKILL, tests.
 
-- [ ] E11-1 `platform-delivery-profiles.yaml`: E1 증거 카드의 확인값만 `official_doc`, 나머지 `unverified`. failing test: 값마다 `source/verified_at/confidence`, `unverified`는 경고 문구로만 사용.
-- [ ] E11-2 `cover_frame_check.py`: `FF01`(첫 프레임 검정/페이드인: 평균 휘도), `FF02`(핵심 요소·자막 vs 그리드 크롭·안전영역, `CZ` 박스 검출 공유), `FF03`(얼굴 — 도구 없으면 `unmeasured`), `FF04`(첫 프레임이 훅 비트 첫 시각과 동일 컷). 합성 프레임 fixture.
-- [ ] E11-3 GPR `delivery.cover_frame` 선택 필드(`first_frame|picked_frame`, `t_s`)와 `genre_crosswalk` 반영(필드 없으면 불변).
-- [ ] E11-4 `mix-presets.yaml`(`shorts_dialogue_forward`: `dx_peak_dbfs`, `duck_depth_db`, `source: checklist`, `confidence: I`, 해석 모호성 메모) + `loudness_balance_check`에 DX 피크·덕킹 깊이 측정 추가(스템 있을 때만, 기본 출력 불변). failing test: 합성 DX/MX 스템(알려진 레벨·덕킹 깊이)에서 측정값이 알려진 값과 허용오차 내.
-- [ ] E11-5 `MX01`(프리셋인데 스템 부재)·`MX02`(덕킹 깊이 미달)·`MX03`(DX 피크 기준 이탈) 린트(프리셋 선택 시에만), 스템 없는 단일 믹스는 `unmeasured`(스템 분해 금지 테스트로 고정). DES-52 6 LU 기본값·`final_loudness` 정책과 충돌 없음 회귀.
+- [x] E11-1 `platform-delivery-profiles.yaml`: E1 증거 카드의 확인값만 `official_doc`, 나머지 `unverified`. failing test: 값마다 `source/verified_at/confidence`, `unverified`는 경고 문구로만 사용.
+- [x] E11-2 `cover_frame_check.py`: `FF01`(첫 프레임 검정/페이드인: 평균 휘도), `FF02`(핵심 요소·자막 vs 그리드 크롭·안전영역, `CZ` 박스 검출 공유), `FF03`(얼굴 — 도구 없으면 `unmeasured`), `FF04`(첫 프레임이 훅 비트 첫 시각과 동일 컷). 합성 프레임 fixture.
+- [x] E11-3 GPR `delivery.cover_frame` 선택 필드(`first_frame|picked_frame`, `t_s`)와 `genre_crosswalk` 반영(필드 없으면 불변).
+- [x] E11-4 `mix-presets.yaml`(`shorts_dialogue_forward`: `dx_peak_dbfs`, `duck_depth_db`, `source: checklist`, `confidence: I`, 해석 모호성 메모) + `loudness_balance_check`에 DX 피크·덕킹 깊이 측정 추가(스템 있을 때만, 기본 출력 불변). failing test: 합성 DX/MX 스템(알려진 레벨·덕킹 깊이)에서 측정값이 알려진 값과 허용오차 내.
+- [x] E11-5 `MX01`(프리셋인데 스템 부재)·`MX02`(덕킹 깊이 미달)·`MX03`(DX 피크 기준 이탈) 린트(프리셋 선택 시에만), 스템 없는 단일 믹스는 `unmeasured`(스템 분해 금지 테스트로 고정). DES-52 6 LU 기본값·`final_loudness` 정책과 충돌 없음 회귀.
 - [ ] E11-6 ⚠ 자체 프로젝트 믹스(스템 보유분)로 덕킹·피크 기본값 보정 제안(n 표기). 외부 영상은 최종 믹스 LUFS 분포 참고만.
-- [ ] E11-7 SKILL/CHANGELOG, commit.
+- [x] E11-7 SKILL/CHANGELOG, commit.
 
 **QA:** G1–G5 + (E11-Q1) 프리셋 값이 플랫폼 목표로 표기되지 않음 (E11-Q2) 스템 없는 믹스에서 DX/MX를 임의 생성하지 않음 (E11-Q3) `unverified` 플랫폼 값이 `official_doc`로 표기되지 않음 (E11-Q4) post 기존 믹싱·라우드니스 테스트 불변.
 

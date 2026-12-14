@@ -34,3 +34,5 @@ disable-model-invocation: true
 
 ## 반환
 현재 real stem inventory/sample map, native session·sidecar·mix/output hash, 독립 측정과 청취 verified/unverified, master 변경 영향. native meter/exit0은 청취 PASS가 아니다.
+
+**믹스 프리셋(DES-62, 선택):** 체크리스트의 "대사 −12 dB"는 기준이 모호(대사 피크인지 음악 덕킹 깊이인지)해서 하나의 척도로 번역하지 않고 세 양으로 나눈다 — 최종 라우드니스는 프로젝트 `LoudnessPolicy`, MX가 DX보다 6 LU 이상 낮게(DES-52, 기존), 그리고 opt-in 프리셋 `references/mix-presets.yaml`의 `shorts_dialogue_forward`(`dx_peak_dbfs` −12±3, `duck_depth_db` 6–9, 모두 `I`). `python3 scripts/loudness_balance_check.py --dx <DX> --mx <MX> --preset shorts_dialogue_forward`는 DX true peak와 덕킹 깊이(대사 구간 대비 무대사 구간의 MX 레벨 차)를 재서 `MX01`(스템 없음·측정 불가)·`MX02`(덕킹 미달)·`MX03`(피크 이탈)을 경고로 낸다. 실제 스템이 있을 때만 측정하고 완성 믹스를 임의로 분해하지 않으며, 청취 검수는 면제되지 않는다. `--preset`이 없으면 출력은 달라지지 않는다.

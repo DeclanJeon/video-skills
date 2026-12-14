@@ -270,3 +270,10 @@ TN02,TN,DES-62,video-preproduction-skills/scripts/tone_refs_check.py,warning,lin
 TN03,TN,DES-62,video-preproduction-skills/scripts/tone_refs_check.py,warning,lint,active,false,reference lacks an observation source (recorded unknown)
 TN04,TN,DES-62,video-preproduction-skills/scripts/tone_refs_check.py,warning,lint,active,false,combined references hit a concept_check rule
 IX22,IX,DES-61,video-preproduction-skills/scripts/index_lint.py,warning,lint,active,false,PRP symbol block invalid
+FF01,FF,DES-62,video-preproduction-skills/scripts/cover_frame_check.py,warning,lint,active,false,first frame nearly black or fade-in
+FF02,FF,DES-62,video-preproduction-skills/scripts/cover_frame_check.py,warning,lint,active,false,cover boxes enter a verified UI zone or grid crop
+FF04,FF,DES-62,video-preproduction-skills/scripts/cover_frame_check.py,warning,lint,active,false,cover is not the hook first-visual cut
+FF03,FF,DES-62,video-preproduction-skills/scripts/cover_frame_check.py,info,lint,active,false,cover face/subject presence unmeasured without a detector
+MX01,MX,DES-62,scripts/loudness_balance_check.py,warning,lint,active,false,mix preset selected but stems missing or unusable
+MX02,MX,DES-62,scripts/loudness_balance_check.py,warning,lint,active,false,music ducking shallower than the preset
+MX03,MX,DES-62,scripts/loudness_balance_check.py,warning,lint,active,false,DX true peak outside the preset band

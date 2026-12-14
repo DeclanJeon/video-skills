@@ -1,5 +1,11 @@
 # 변경 기록
 
+## 2026-12-14 — DES-62 E11: 플랫폼 납품 프로필·첫 프레임·믹스 프리셋
+
+- `references/platform-delivery-profiles.yaml`(값마다 `source/verified_at/confidence/status`, 전부 `unverified`), `scripts/cover_frame_check.py`(`FF01–FF04`, 얼굴 검출기 미등록이면 unmeasured), `genre_crosswalk`의 선택 `cover_frame`(GPR `delivery.cover_frame`가 있을 때만 키 생성, 없으면 출력 불변).
+- `references/mix-presets.yaml`(`shorts_dialogue_forward`, "−12 dB" 모호성 메모, 전부 `I`)와 `scripts/loudness_balance_check.py --preset`: DX true peak·덕킹 깊이 측정(`ducking_depth`, 합성 스템에서 심은 깊이 복원 검증)과 `MX01–MX03`. `--preset`이 없으면 출력 불변, 스템 분해 코드 없음.
+- 한계: 플랫폼 값은 E1(공식 문서 열람, 브라우저 선택 승인 대기)이 끝나기 전에는 검증값이 아니다. 프리셋 기본값(−12±3 dBFS, 6–9 dB)은 체크리스트 해석이며 E11-6(자체 스템 보정) 전까지 가설.
+
 ## 2026-12-14 — DES-62 E10: 소품 상징과 톤 레퍼런스
 
 - `production-designer/references/prop-symbol-matrix.csv`(9행, 의미는 후보·`culture_notes` 필수), `scripts/prop_symbol_check.py`(`PS01–PS04`), PRP `## symbol` 섹션과 `index_lint` IX22. 소품 검출은 하지 않는다.

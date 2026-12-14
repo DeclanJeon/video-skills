@@ -19,7 +19,7 @@
 - [x] D0-2 구현 + 통과. CLI `evidence_card_check.py validate`.
 - [x] D0-3 레지스트리에 설계 §3.2 후보 행을 `access=unverified`, `last_checked` 공란으로 추가(출처명·유형·도메인·`license_boundary`는 "확인 전 사용 금지"). 레지스트리 린트 통과.
 - [ ] D0-4 ⚠ **사람 확인 task**: 후보별 접근 가능성·라이선스를 확인해 `access`/`last_checked`/`license_boundary`를 채운다(웹 조사 필요 → web-use/ultimate-browsing 사용, 확인 불가 항목은 `unverified` 유지·제외). 결과표를 `docs/research/2026-12-14-direction-sources-check.md`에 남긴다.
-- [ ] D0-5 확인된 출처 우선순위 1차(감정 분류·표정 AU·근접학·감정 조절·사운드 연출·음악-정서)로 증거 카드 작성 — 카드당 규칙 1개, 약 30장 목표(원문 복사 금지, locator 필수). `evidence_card_check` 통과.
+- [ ] D0-5 ⚠(D0-4 출처 접근 확인 대기) 확인된 출처 우선순위 1차(감정 분류·표정 AU·근접학·감정 조절·사운드 연출·음악-정서)로 증거 카드 작성 — 카드당 규칙 1개, 약 30장 목표(원문 복사 금지, locator 필수). `evidence_card_check` 통과.
 - [x] D0-6 ⚠ 자체 코퍼스 웨이브 계획서 `docs/research/…-corpus-wave-comedy-horror-awe.md`(DES-21 형식): 장르 5종×15편+ 층화 표본·질의·비용 추정. **실행은 G-DL/G-VIS 승인 후 D6과 병행**(D0에서는 계획까지).
 - [x] D0-7 commit.
 

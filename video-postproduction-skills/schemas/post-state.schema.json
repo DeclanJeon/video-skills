@@ -1497,6 +1497,17 @@
           "default": false,
           "title": "Beat Locked Edit",
           "type": "boolean"
+        },
+        "grade_intent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GradeIntent"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -1833,6 +1844,58 @@
         "PG6"
       ],
       "type": "string"
+    },
+    "GradeIntent": {
+      "additionalProperties": false,
+      "description": "Direction-layer colour intent (DES-61 §5). Carried by the brief; applied only if the authority allows colour changes.",
+      "properties": {
+        "color_temp": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Nonempty"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "palette_role": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Nonempty"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "contrast_ratio": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Nonempty"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "saturation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Nonempty"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "GradeIntent",
+      "type": "object"
     },
     "Handoff": {
       "additionalProperties": false,

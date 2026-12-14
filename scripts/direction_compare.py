@@ -24,12 +24,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "video-preproductio
 EXPECT_SCHEMA = "take-expectations-v1"
 COMPARE_SCHEMA = "take-compare-v1"
 SEVERITY = {"dir_expression_polarity": "warning", "dir_expression_frozen": "warning", "dir_light_side": "warning", "dir_temp_band": "warning",
-            "dir_sound_arousal": "warning", "dir_light_flip": "warning", "dir_temp_jump": "warning", "dir_env_state": "info", "dir_unmeasured": "info"}
+            "dir_sound_arousal": "warning", "dir_light_flip": "warning", "dir_temp_jump": "warning", "dir_roomtone_jump": "warning", "dir_env_state": "info", "dir_unmeasured": "info"}
 RLM_MAP = {"dir_expression_polarity": "rlm_expression_mismatch", "dir_expression_frozen": "rlm_expression_frozen",
            "dir_light_side": "rlm_light_flip", "dir_light_flip": "rlm_light_flip"}
 POLARITY_MARGIN = 0.1            # starting values (hypotheses), all advisory until D6 calibrates them
 TEMP_MARGIN_K = 300.0
 TEMP_JUMP_RB = 25.0
+ROOMTONE_JUMP_DB = 6.0           # starting value (hypothesis): room-tone envelope distance across a cut above which a continuity reviewer should listen
 AROUSAL_BANDS = {"low": [0.0, 0.45], "medium": [0.25, 0.75], "high": [0.5, 1.0], "very_high": [0.65, 1.0]}
 FROZEN_MIN_INTENSITY = 3         # a micro-expression (intensity 1-2) is allowed to be still
 KELVIN = re.compile(r"(\d{4})\s*K?\s*-\s*(\d{4})\s*K")
@@ -140,6 +141,16 @@ def seam(cut_a: str, flat_a: dict, cut_b: str, flat_b: dict, same_scene: bool) -
         out.append({"code": "dir_temp_jump", "severity": severity("dir_temp_jump"), "cuts": [cut_a, cut_b], "suspect": None, "needs_review": True,
                     "message": f"temperature steps {tb - ta:+.0f} (R-B) between {cut_a} and {cut_b} with no time cut declared"})
     return out
+
+
+def roomtone(cut_a: str, cut_b: str, observation: dict | None, same_scene: bool) -> list[dict]:
+    """Room-tone continuity across one boundary of an assembled cut (`roomtone_distance` from the room-tone observer). Advisory; silent when unmeasured or across a scene change."""
+    if not same_scene or not observation or observation.get("status") == "unmeasured" or observation.get("value") is None:
+        return []
+    if observation["value"] > ROOMTONE_JUMP_DB:
+        return [{"code": "dir_roomtone_jump", "severity": severity("dir_roomtone_jump"), "cuts": [cut_a, cut_b], "suspect": None, "needs_review": True,
+                 "message": f"room tone changes by {observation['value']:.1f} dB (envelope distance) between {cut_a} and {cut_b}: listen for a seam"}]
+    return []
 
 
 def promote_to_rlm(mismatch: dict, review: dict | None) -> str:

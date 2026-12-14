@@ -159,3 +159,13 @@ def test_stage_bridge_exposes_the_comparison_summary_only_when_it_exists(tmp_pat
     assert stage_bridge._direction_comparison(tmp_path)["advisory"] is True
     (d / "take-compare-v1.json").write_text("{bad", encoding="utf-8")
     assert stage_bridge._direction_comparison(tmp_path) is None
+
+
+def test_roomtone_jump_is_a_listening_suspect_only_inside_a_scene_and_only_when_measured():
+    near, far = {"metric": "roomtone_distance", "value": 2.0}, {"metric": "roomtone_distance", "value": 9.5}
+    assert dc.roomtone("S01-C01", "S01-C02", near, True) == []
+    f = dc.roomtone("S01-C01", "S01-C02", far, True)
+    assert [x["code"] for x in f] == ["dir_roomtone_jump"] and f[0]["severity"] == "warning" and f[0]["needs_review"] and f[0]["suspect"] is None
+    assert dc.roomtone("S01-C01", "S02-C01", far, False) == [] and dc.roomtone("S01-C01", "S01-C02", None, True) == []
+    assert dc.roomtone("S01-C01", "S01-C02", {"metric": "roomtone_distance", "value": None, "status": "unmeasured"}, True) == []
+    assert "dir_roomtone_jump" not in dc.RLM_MAP and dc.severity("dir_roomtone_jump") == "warning"

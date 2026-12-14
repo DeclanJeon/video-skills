@@ -31,6 +31,29 @@ def load_profiles(path: Path = PROFILES) -> dict:
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
+MIN_N_FOR_P = 30        # E2-4: a profile calibrated from fewer than this many measured videos may not claim `P` (a floor, not a power calculation)
+
+
+def validate_profiles(cfg: dict) -> list[str]:
+    """Provenance rules for the structure profiles: confidence I/P/V, n a non-negative integer, `n < 30` can never be `P` or `V`, and `V` needs a source other than a checklist."""
+    errs: list[str] = []
+    for name, prof in cfg.get("profiles", {}).items():
+        pv = prof.get("provenance")
+        if not isinstance(pv, dict):
+            errs.append(f"{name}: provenance is required")
+            continue
+        n, conf = pv.get("n"), pv.get("confidence")
+        if conf not in ("I", "P", "V"):
+            errs.append(f"{name}: confidence must be I, P or V")
+        if not isinstance(n, int) or isinstance(n, bool) or n < 0:
+            errs.append(f"{name}: n must be a non-negative integer")
+        elif conf in ("P", "V") and n < MIN_N_FOR_P:
+            errs.append(f"{name}: n={n} is below {MIN_N_FOR_P}, so confidence {conf} is not allowed (keep I)")
+        if conf in ("P", "V") and pv.get("source") in (None, "checklist"):
+            errs.append(f"{name}: confidence {conf} needs a measured source, not the checklist")
+    return errs
+
+
 def select_profile(runtime_s: float, cfg: dict | None = None) -> str | None:
     cfg = cfg or load_profiles()
     for name, (lo, hi) in cfg["selection"].items():

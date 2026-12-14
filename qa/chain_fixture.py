@@ -81,6 +81,7 @@ class Rehearsal:
         reg('LOC-01', '02_bible/LOC-01.md', '# LOC-01\n\n## view-front\nA small bakery back room: steel prep table, cold brick oven, flour sacks, one frosted window.\n')
         reg('ENV-01', '02_bible/ENV-01.md', '# ENV-01\nBefore dawn, early autumn, cold.\n')
         reg('PRP-01', '02_bible/PRP-01.md', '# PRP-01\n\n## state-a\nA closed ledger lies on the prep table.\n')
+        reg('RUL-90', '00_brief/RUL-90.md', '# RUL-90\n\nDirector ruling: the ledger is background set dressing that is never handled on screen, so it may stay model_native despite appearing in several cuts.\n')
         reg('VOC-01', '02_bible/VOC-01.md', '# VOC-01\nLow, rough, tired male voice.\n')
         reg('VOC-02', '02_bible/VOC-02.md', '# VOC-02\nWarm, slightly hoarse mature female voice.\n')
         reg('AMB-01', '02_bible/AMB-01.md', '# AMB-01\nRoom tone, a distant street, a ticking oven.\n')
@@ -225,7 +226,7 @@ class Rehearsal:
             dict(element='man.wardrobe', design='WRD-01a@v1#prompt', delivery='text_anchor', text_block='B3', reason='image slots are spent on the two faces and the room'),
             dict(element='woman.wardrobe', design='WRD-02a@v1#prompt', delivery='text_anchor', text_block='B3', reason='image slots are spent on the two faces and the room'),
             dict(element='time of day', design='ENV-01@v1', delivery='model_native', reason='no environment asset; described in B1'),
-            dict(element='ledger', design='PRP-01@v1', delivery='model_native', reason='minor prop, not hero; never touched on screen'),
+            dict(element='ledger', design='PRP-01@v1', delivery='model_native', reason='minor prop, not hero; never touched on screen', rul_exception='RUL-90@v1'),
             dict(element='window light', design='LGT-01@v1', delivery='model_native', reason='no light asset; per-shot Light lines in B5'),
             dict(element='man.voice', design='VOC-01@v1', delivery='reference', asset='REF-CHR-01-voice@v1', role='voice_sample', imports=['audio_voice'], excludes=['face']),
             dict(element='woman.voice', design='VOC-02@v1', delivery='reference', asset='REF-CHR-02-voice@v1', role='voice_sample', imports=['audio_voice'], excludes=['face']),

@@ -184,3 +184,15 @@ def test_stage_bridge_reports_the_curve_only_when_a_pair_is_trackable(tmp_path):
     assert stage_bridge._relationship_dynamics(tmp_path)["status_curve"] == {"S01:CHR-01~CHR-02": [2]}
     (tmp_path / "04_board" / "index.csv").write_text("cut,t_start,t_end\nS01-C01,0,3\n", encoding="utf-8")
     assert stage_bridge._relationship_dynamics(tmp_path) is None
+
+
+# ---------------------------------------------------------------- E2-4: structure profile provenance rules
+def test_structure_profile_provenance_rules():
+    import short_structure_check as ssc
+    assert ssc.validate_profiles(ssc.load_profiles()) == []
+    ok = {"profiles": {"a": {"provenance": {"source": "corpus-2026-12", "n": 40, "confidence": "P"}}, "b": {"provenance": {"source": "checklist", "n": 0, "confidence": "I"}}}}
+    assert ssc.validate_profiles(ok) == []
+    bad = {"profiles": {"small": {"provenance": {"source": "corpus", "n": 12, "confidence": "P"}}, "list": {"provenance": {"source": "checklist", "n": 80, "confidence": "V"}},
+                        "none": {}, "odd": {"provenance": {"source": "x", "n": -1, "confidence": "Z"}}}}
+    text = " ".join(ssc.validate_profiles(bad))
+    assert "n=12 is below 30" in text and "needs a measured source" in text and "provenance is required" in text and "confidence must be I, P or V" in text and "non-negative integer" in text

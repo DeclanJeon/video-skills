@@ -175,6 +175,36 @@ def test_hero_prop_cannot_be_downgraded(world):
     assert errors(run(world), 'RP4')
 
 
+def test_recurring_prop_without_hero_flag_cannot_be_model_native(world):
+    # the failure seen in production: a prop shown in several cuts was left to the model and drifted between clips
+    world['rows'][0]['props'] = 'PRP-01@v1'
+    world['rows'].append(dict(world['rows'][0], cut='S01-C02'))
+    world['plan']['elements'].append(dict(element='vouchers', design='PRP-01@v1', delivery='model_native',
+                                          reason='described in B5'))
+    found = errors(run(world), 'RP4')
+    assert found and 'recurring prop' in found[0]['message']
+
+
+def test_single_use_prop_may_stay_model_native(world):
+    world['rows'][0]['props'] = 'PRP-01@v1'
+    world['plan']['elements'].append(dict(element='vouchers', design='PRP-01@v1', delivery='model_native',
+                                          reason='used once'))
+    assert not errors(run(world), 'RP4')
+
+
+def test_recurring_prop_passes_when_delivered_as_reference(world):
+    register(Ledger.load(world['project']), world['project'], 'REF-PRP-01-front', 'bytes', '.png')
+    world['rows'][0]['props'] = 'PRP-01@v1'
+    world['rows'].append(dict(world['rows'][0], cut='S01-C02'))
+    world['plan']['slot_budget']['images'] = 4
+    world['plan']['elements'].append(dict(element='vouchers', design='PRP-01@v1', delivery='reference',
+                                          asset='REF-PRP-01-front@v1', role='prop_state',
+                                          imports=['prop_state', 'material'], excludes=['identity', 'background']))
+    world['side']['references'].append(dict(ref='REF-PRP-01-front', role='prop_state',
+                                            imports=['prop_state', 'material'], excludes=['identity', 'background']))
+    assert not errors(run(world), 'RP4')
+
+
 def test_reference_asset_must_be_registered(world):
     element(world, 'shed')['asset'] = 'REF-LOC-09-view-front@v1'
     world['side']['references'][1]['ref'] = 'REF-LOC-09-view-front'

@@ -37,7 +37,7 @@
 | RP8 | 보드 패널마다 `panel_plan` 결정(DES-49) | ● |
 | RP9 | `uploads` 제출 순서 동결·슬롯 일치(DES-49) | ● |
 | RP3 | 모달리티별 `reference` 수(+사이드카 `attach: prev_*` 슬롯) ≤ `slot_budget` ≤ 검증된 `mode_reference_caps` | ● (캡 미검증이면 미검증) |
-| RP4 | `CHR`·`LOC`·`SET`과 `hero: true` PRP는 `reference`여야 함. 예외는 현재 `RUL`(`rul_exception`) | ● |
+| RP4 | `CHR`·`LOC`·`SET`, `hero: true` PRP, **보드의 2개 이상 컷에 나오는 반복 PRP**는 `reference`여야 함. 반복 소품은 `hero` 표시가 없어도 자동으로 잠긴다(상품권처럼 여러 컷·여러 GEN에 나오는 소품을 모델이 매번 새로 상상해 클립마다 모양이 달라진 사고의 재발 방지). 예외는 현재 `RUL`(`rul_exception`) | ● |
 | RP5 | `reference` 자산이 원장에 현재 등록·해시 일치 | ● |
 | RP6 | 사이드카 `references`/`voice_references`와 plan의 `reference` 집합·role·imports·excludes 일치 | ● |
 | RP7 | CHR·WRD 요소는 정본 섹션(`#anchor`/`#prompt`)을 핀하고, **참조 이미지를 붙였더라도** 그 문장이 프롬프트 B3(또는 `text_block`)에 그대로 있어야 함 | ● (프로젝트·프롬프트 없으면 미검증) |

@@ -21,6 +21,8 @@ STB·CHR/WRD/LOOK 핀·패널 인물 목록.
 
 [이미지 명세](../docs/design/06-image-prompt-spec.md)대로 기준 이미지와 패널별 프롬프트를 분리한다. 장소·인물 참조를 각 패널에 핀하고 단일 정지 순간, 인물 수, 축, 손/소품 상태, **감정 표정(`emotion_tag` + `facial_action`, 공포/긴장 씬 미소 금지)과 인물 머리 상단 안전 여백(headroom 확보, 목 위 잘림 금지)** 을 쓴다. identity는 정본 원문을 보존하고 공통 style 블록을 사용한다. 무성 애니매틱(`DES-15`) 패널은 말풍선·의성어·화면 텍스트(`no speech bubbles, no text, no onomatopoeia`)를 명시적으로 제외하고, 캐릭터·위협 간 실루엣 분리와 톤 대비를 유지한다. 《곤》 스타일 흑백 펜화 모드에서는 회색 워시·스크린톤 도트(`no grey washes, no halftone screentone dots`)를 배제하고 순수 G펜 크로스해칭과 먹선 대비, 극단적 로우 앵글/광각 원근, 컷 간 등장 인원 수·소품 좌우 연속성을 함께 고정하며, 로우 앵글·수직 구도에서도 목표 화면비가 뒤집히지 않도록 `WIDE HORIZONTAL 16:9 LANDSCAPE (NOT vertical/portrait)`(또는 `VERTICAL 9:16`) 방향 잠금을 명시한다. 프롬프트와 map에 `prompt_lint.py --kind image` 적용 후 미확인 항목을 표시한다.
 
+**반복 소품 기준 이미지(필수).** 보드(`04_board/index.csv`)의 `props` 열에 같은 `PRP`가 **2개 이상 컷**에 나오면 그 소품의 기준 이미지(`REF-PRP-nn-…`)를 P5에서 CHR·LOC과 함께 만든다. 장면 속 위치·소유자 변화는 `PRP#상태`에 두고, 이미지는 모양·재질·색·무늬 없음 같은 불변 요소만 고정한다(글자·로고·실제 화폐 느낌 금지). 이 이미지가 없으면 P6 `refplan_check` RP4가 차단한다. 소품을 `model_native`로 넘기는 것은 1회성 소품에만 허용한다.
+
 ## 산출물
 
 양식: [IMG](assets/IMG-template.md) · [사이드카](assets/IMG-map-template.json).

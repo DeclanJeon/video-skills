@@ -67,4 +67,4 @@
 | 59-music-score-map-and-score-audit.md | active | `active` | legacy(기록 없음) |
 | 60-previs-first-class-clip-and-provider-neutral-motion-transfer.md | active | `active` | legacy(기록 없음) |
 | 61-direction-realization-loop.md | approved | `approved` | 있음 |
-| 62-shortform-planning-structure-and-delivery-gaps.md | approved | `approved` | 있음 |
+| 62-shortform-planning-structure-and-delivery-gaps.md | active | `active` | 있음 |

@@ -25,6 +25,7 @@ from prompt_lint import pinned_bytes
 DELIVERY = ('reference', 'text_anchor', 'model_native', 'not_applicable')
 CANONICAL_SECTION = {'CHR': 'anchor', 'WRD': 'prompt'}  # B3 carries these sentences verbatim (DES-07)
 LOCKED_PREFIXES = ('CHR', 'LOC', 'SET')  # DES-28 D2 sheet lock + recurring faces: never downgraded without a ruling
+RECURRING_PROP_CUTS = 2  # a PRP that appears in this many board cuts is a continuity prop: locked like a hero prop
 TEXT_BLOCKS = tuple(f'B{i}' for i in range(1, 7))
 MATERIAL_COLUMNS = ('characters_visible', 'wardrobe', 'location', 'props', 'lighting',
                     'voice', 'voice_ref', 'ambience', 'sfx')
@@ -224,10 +225,20 @@ def check_refplan(plan: dict, side: dict, rows: list[dict], *, project: Path | N
                 if budget[kind] > caps.get(kind, 0):
                     add('RP3', f'slot_budget.{kind} {budget[kind]} exceeds the verified cap {caps.get(kind, 0)}')
 
-    # RP4 locked materials stay references
+    # RP4 locked materials stay references. A prop is locked when it is marked hero OR when it recurs on the board
+    # (>= RECURRING_PROP_CUTS cuts): a recurring prop without a reference asset is re-imagined by the model in every GEN.
+    prop_cuts: dict[str, int] = {}
+    for row in rows:
+        seen_here = set()
+        for part in (row.get('props') or '').split(';'):
+            if part.strip() and not is_none(part.strip()) and part.strip() != 'TBD':
+                seen_here.add(base(part))
+        for key in seen_here:
+            prop_cuts[key] = prop_cuts.get(key, 0) + 1
     for el in elements:
         prefix = base(el['design']).split('-')[0]
-        locked = prefix in LOCKED_PREFIXES or (prefix == 'PRP' and el.get('hero') is True)
+        recurring = prefix == 'PRP' and prop_cuts.get(base(el['design']), 0) >= RECURRING_PROP_CUTS
+        locked = prefix in LOCKED_PREFIXES or (prefix == 'PRP' and (el.get('hero') is True or recurring))
         if not locked or el['delivery'] == 'reference':
             continue
         ruling = el.get('rul_exception')
@@ -238,8 +249,10 @@ def check_refplan(plan: dict, side: dict, rows: list[dict], *, project: Path | N
             record = book.resolve(ruling)
             if record and record['status'] == 'current':
                 continue
-        add('RP4', f'{el["element"]}: {prefix} is locked and must be a reference; '
-                   'split the GEN, change model/mode, or record a current RUL (rul_exception)')
+        why = (f'{prefix} appears in {prop_cuts.get(base(el["design"]), 0)} board cuts (recurring prop)'
+               if recurring and el.get('hero') is not True else f'{prefix} is locked')
+        add('RP4', f'{el["element"]}: {why} and must be a reference; '
+                   'make its reference image in P5, or split the GEN, change model/mode, or record a current RUL (rul_exception)')
 
     # RP5 reference assets are registered, current and unchanged
     for el in elements:

@@ -1,6 +1,6 @@
 # 62 — 숏폼 기획·구조·전달 공백 설계 (타깃 감정 · 초 단위 구조 · 침묵 비트 · 자막 안전영역 · 시간대 조명 · 컷 내 감정 곡선 · 팔레트 · 손 연기 · 조명 기법 · 소품 상징 · 톤 레퍼런스 · 플랫폼 기본값/커버 · 믹싱 척도)
 
-- 문서 ID: `DES-62` · 상태: `approved` (2026-12-14 설계, 구현 전) · 작성일: 2026-12-14
+- 문서 ID: `DES-62` · 상태: `active` (2026-12-14 설계·구현, 데이터·승인 대기 항목은 인수 보고서 참조) · 작성일: 2026-12-14
 - 상위/연계: [DES-61](61-direction-realization-loop.md) · [DES-58](58-direction-matching-layer.md) · [DES-31](31-narrative-drama-rhythm-contract.md) · [DES-17](17-episodic-serial-contract.md) · [DES-30](30-rhythm-dual-format-and-motion-sfx-contract.md) · [DES-39](39-previs-guided-motion-bundle.md)
 - 근거 보고서: `docs/research/2026-12-14-short-form-structure-pilot.md` (수집 가능성·파일럿 측정·한계)
 - 작업지시서: `docs/superpowers/plans/2026-12-14-shortform-gaps-phases.md` (E0–E12)
@@ -325,3 +325,4 @@ corpus 측정기 / 공식 문서 카드 / 실험 ──────┘ (E1–E7�
 | 2026-12-14 | `draft` → `review` | agent(pi) | `docs/research/2026-12-14-design-qa-report.md` | QA 높음 8건·중간 10건 지적 |
 | 2026-12-14 | `review` 중 수정 | agent(pi) | 같은 QA 보고서의 H1·H6·H7·H8, M1·M2·M5·M7–M9 본문 반영 | 사용자 승인(`approved`)은 아직 없음 |
 | 2026-12-14 | `review` → `approved` | user | 사용자 메시지("QA 해보고 문제없으면 설계를 승인한다")와 완결성 QA 통과: 공백 E-A~E-R 18개 모두 설계·계획에 존재, 두 계획 생성 파일 중복 0, 설계 린트 코드 계획 누락 0(LT04·MX02·MX03 보완) | 조건부 승인 — QA 통과 후 기록. 구현 착수 |
+| 2026-12-14 | `approved` → `active` | agent(pi) | `docs/superpowers/plans/e-acceptance-report.md` | E-A~E-R 구현 완료(§7 완료 기준 4개 충족: 코퍼스 N≥150은 `I`로, 안전영역은 `unverified`로, 참조 실험은 승인 대기로 명시). 독립 검토 아님 |

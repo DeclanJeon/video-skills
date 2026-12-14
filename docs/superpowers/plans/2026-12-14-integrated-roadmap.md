@@ -87,3 +87,11 @@
 |---|---|---|---|---|
 | 2026-12-14 | (신규) → `draft` | agent(pi) | QA 보고서 H8 | 사용자 승인 없음 |
 | 2026-12-14 | `review` → `approved` | user | 사용자 메시지("QA 해보고 문제없으면 설계를 승인한다")와 완결성 QA 통과: 공백 E-A~E-R 18개 모두 설계·계획에 존재, 두 계획 생성 파일 중복 0, 설계 린트 코드 계획 누락 0(LT04·MX02·MX03 보완) | 조건부 승인 — QA 통과 후 기록. 구현 착수 |
+
+## 6. 진행 현황 (2026-12-14 스냅샷)
+
+`python3 scripts/plan_progress.py`가 두 계획의 체크박스에서 계산한다(작업 수 기준, 노력 추정 아님). 스냅샷: **TOTAL 118/143 = 82.5%  | blocked(⚠)=25  | excl. blocked: 100.0%**.
+
+- 승인·외부 입력 없이 할 수 있는 작업은 모두 끝났다(`excl. blocked` 기준 남은 작업 0). 남은 ⚠ 25건은 승인 대기(브라우저 선택·G-DL 다운로드·로그인·도구 설치·AP-VID 크레딧·라벨 데이터)이며 목록과 사유는 `e-acceptance-report.md` §4, `d7-acceptance-report.md` §4.
+- 인수 보고서: `e-acceptance-report.md`(DES-62 → `active`), `d7-acceptance-report.md`(DES-61은 실제 생성 파일럿 전까지 `approved` 유지).
+

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 
-BLOCK = {"CHR": "expression-profile", "ENV": "state", "LOC": "acoustic"}
+BLOCK = {"CHR": "expression-profile", "ENV": "state", "LOC": "acoustic", "PRP": "symbol"}
 
 
 def extract(text: str, heading: str) -> dict | None:
@@ -43,6 +43,9 @@ def validate(kind: str, text: str) -> list[str]:
     if kind == "ENV":
         import envstate as mod
         return mod.validate(data)
+    if kind == "PRP":
+        import prop_symbol_check as mod
+        return mod.validate_symbol(data)
     import acoustic_profile as mod
     return mod.validate(data)
 

@@ -261,3 +261,12 @@ LT02,LT,DES-62,video-preproduction-skills/scripts/lighting_technique_check.py,wa
 LT03,LT,DES-62,video-preproduction-skills/scripts/lighting_technique_check.py,warning,lint,active,false,adjacent cuts jump between hard and soft light
 LT04,LT,DES-62,video-preproduction-skills/scripts/lighting_technique_check.py,warning,lint,active,false,no lighting phrase in the prompt language
 LT05,LT,DES-62,video-preproduction-skills/scripts/lighting_technique_check.py,warning,lint,active,false,measured signature disagrees with the technique
+PS01,PS,DES-62,video-preproduction-skills/scripts/prop_symbol_check.py,warning,lint,active,false,symbol introduced or readable exposure missing before payoff
+PS02,PS,DES-62,video-preproduction-skills/scripts/prop_symbol_check.py,warning,lint,active,false,payoff cut too wide or too short to read the prop
+PS03,PS,DES-62,video-preproduction-skills/scripts/prop_symbol_check.py,warning,lint,active,false,prop state changes with no transformations entry
+PS04,PS,DES-62,video-preproduction-skills/scripts/prop_symbol_check.py,info,lint,active,false,mus_motif not in the score map
+TN01,TN,DES-62,video-preproduction-skills/scripts/tone_refs_check.py,warning,lint,active,false,tone reference count outside 2-3
+TN02,TN,DES-62,video-preproduction-skills/scripts/tone_refs_check.py,warning,lint,active,false,reference lacks axes taken/rejected or borrow limit
+TN03,TN,DES-62,video-preproduction-skills/scripts/tone_refs_check.py,warning,lint,active,false,reference lacks an observation source (recorded unknown)
+TN04,TN,DES-62,video-preproduction-skills/scripts/tone_refs_check.py,warning,lint,active,false,combined references hit a concept_check rule
+IX22,IX,DES-61,video-preproduction-skills/scripts/index_lint.py,warning,lint,active,false,PRP symbol block invalid

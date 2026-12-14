@@ -19,3 +19,12 @@ unknown 항목 및 확인 조건
 ## 제작 티어 (선택)
 
 - `production_tier`: `studio_full` (기본) | `hybrid_still_i2v` | `silent_animatic`
+
+## tone_refs
+
+선택. 톤을 빌려 올 레퍼런스 2~3개(구조화 JSON). 작품을 통째로 따르지 않도록 가져오는 축과 가져오지 않는 축, 차용 한계를 적고, 각 레퍼런스는 BMK 관측(URL·게시일·수집일·비교 조건)에 연결한다. `scripts/tone_refs_check.py check`가 `TN01–TN04`를 낸다.
+
+```json
+{"tone_refs": [{"ref": "BMK-03", "role": "tone", "axes_taken": ["pacing", "color"], "axes_rejected": ["dialogue_density"],
+                "borrow_limit": "원칙만, 장면·대사·구도 복제 금지"}]}
+```

@@ -1,0 +1,10 @@
+prop_kind,common_meanings,culture_notes,cliche_risk,payoff_patterns,readable_shot_min,readable_duration_s,avoid,confidence,evidence_refs
+ring,약속·구속·결합 또는 단절,결혼반지의 손가락·관습이 문화권마다 다르다. 장르(멜로·스릴러)에 따라 반지의 의미가 뒤집힌다,high,빼서 내려놓음|돌려 끼움|분실 뒤 발견,ecu,1.5,의미를 대사로 설명하는 것,I,SRC-DES62|SRC-BLOCK-VISUALSTORY|SRC-KATZ-SHOTBYSHOT
+umbrella,보호·거리·함께 서 있음,우산을 나누는 장면의 로맨틱한 관습은 일부 문화권의 영상 관행에 가깝다,high,씌워 줌|두고 감|접어 건넴,ms,1.5,비가 오는 이유가 없는 우산,I,SRC-DES62|SRC-BLOCK-VISUALSTORY|SRC-KATZ-SHOTBYSHOT
+necklace,애착·기억·소유,물려받은 장신구의 상징은 가족·문화 관습에 크게 좌우된다,medium,목에서 풀어 건넴|끊어짐|되찾음,cu,1.5,목걸이를 장식으로만 쓰는 것,I,SRC-DES62|SRC-BLOCK-VISUALSTORY|SRC-KATZ-SHOTBYSHOT
+key,접근·신뢰·소유권,열쇠를 건네는 행위는 관계·권한의 이동으로 읽힌다(문화 보편성은 미확인),medium,건넴|돌려받음|잃어버림,cu,1.2,열쇠의 모양이 장면마다 바뀌는 것,I,SRC-DES62|SRC-BLOCK-VISUALSTORY|SRC-KATZ-SHOTBYSHOT
+clock,시간 압박·기다림·남은 시간,벽시계와 손목시계의 함의가 다르다. 정지한 시계는 관습적 은유이다,high,멈춤|다시 감|시간이 어긋남,cu,1.2,시간이 일관되지 않은 시계 숫자,I,SRC-DES62|SRC-BLOCK-VISUALSTORY|SRC-KATZ-SHOTBYSHOT
+photo,기억·상실·증거,사진을 보는 행위의 의미는 장면 맥락(추억/증거)에 따라 갈린다,medium,뒤집어 놓음|찢음|다시 붙임,cu,1.5,사진 속 얼굴이 생성마다 달라지는 것,I,SRC-DES62|SRC-BLOCK-VISUALSTORY|SRC-KATZ-SHOTBYSHOT
+letter,전하지 못한 말·고백·유언,손 편지의 위상은 세대·지역마다 다르다,medium,봉투째 보관|읽지 않고 버림|뒤늦게 읽음,mcu,1.5,읽을 수 없는 글씨를 읽히게 보여주려는 것,I,SRC-DES62|SRC-BLOCK-VISUALSTORY|SRC-KATZ-SHOTBYSHOT
+phone,연결·단절·감시,화면의 알림은 읽히는 글자에 의존해 생성 영상에서 깨지기 쉽다,high,화면을 뒤집어 둠|전원 꺼짐|부재중 표시,mcu,1.2,화면 글자가 읽혀야만 성립하는 설계,I,SRC-DES62|SRC-BLOCK-VISUALSTORY|SRC-KATZ-SHOTBYSHOT
+cup,일상·친밀·온도,컵을 건네는 행위는 돌봄으로 읽히지만 문화·장르에 따라 달라진다,low,식은 채 남음|둘이 마심|깨짐,cu,1.2,컵 개수가 컷마다 달라지는 것,I,SRC-DES62|SRC-BLOCK-VISUALSTORY|SRC-KATZ-SHOTBYSHOT

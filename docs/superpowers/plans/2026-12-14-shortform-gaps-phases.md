@@ -162,11 +162,11 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 
 **Files:** Create `production-designer/references/prop-symbol-matrix.csv`, `scripts/prop_symbol_check.py`, `scripts/tone_refs_check.py`, schemas; Modify `PRP-template.md`(`## symbol`), `BRF-template.md`(`tone_refs`), `concept-benchmark`/`production-designer`/`story-writer` SKILL, `concept_check.py`(`TR04` 연동), tests.
 
-- [ ] E10-1 failing tests `prop_symbol_check`: 스키마, `PS01`(회수 전 도입 없음), `PS02`(회수 컷 가독 샷 크기·시간), `PS03`(`transformations` 없는 상태 변화), `PS04`(MSC 모티프 부재, 선택). 합성 보드/PRP fixture. 필드 없는 프로젝트 불변.
-- [ ] E10-2 소품 상징 관습표 9행(반지·우산·목걸이·열쇠·시계·사진·편지·휴대폰·컵): `culture_notes` 필수, 의미는 후보. 문헌 카드(Block, Katz).
-- [ ] E10-3 failing tests `tone_refs_check`: `TN01`(개수 2–3), `TN02`(축 선언), `TN03`(BMK 관측 연결: URL·게시일·수집일·비교 조건), `TN04`(축 충돌, `concept_check` 재사용) — `ref_library.py` 카드 ID `TR01`과 혼동을 피해 `TN`으로 개명(QA H1). 역할별 합성 결과를 DES-18 축으로 환산해 `BOR` 초안 필드로 출력(초안, 확정은 작성자).
-- [ ] E10-4 BMK에 구조 수치 첨부 명령(E4-4 재사용) + 레퍼런스 후보 수집(YouTube) 절차 문서화(원본은 저장소 밖).
-- [ ] E10-5 SKILL/CHANGELOG, commit.
+- [x] E10-1 failing tests `prop_symbol_check`: 스키마, `PS01`(회수 전 도입 없음), `PS02`(회수 컷 가독 샷 크기·시간), `PS03`(`transformations` 없는 상태 변화), `PS04`(MSC 모티프 부재, 선택). 합성 보드/PRP fixture. 필드 없는 프로젝트 불변.
+- [x] E10-2 소품 상징 관습표 9행(반지·우산·목걸이·열쇠·시계·사진·편지·휴대폰·컵): `culture_notes` 필수, 의미는 후보. 문헌 카드(Block, Katz).
+- [x] E10-3 failing tests `tone_refs_check`: `TN01`(개수 2–3), `TN02`(축 선언), `TN03`(BMK 관측 연결: URL·게시일·수집일·비교 조건), `TN04`(축 충돌, `concept_check` 재사용) — `ref_library.py` 카드 ID `TR01`과 혼동을 피해 `TN`으로 개명(QA H1). 역할별 합성 결과를 DES-18 축으로 환산해 `BOR` 초안 필드로 출력(초안, 확정은 작성자).
+- [x] E10-4 BMK에 구조 수치 첨부 명령(E4-4 재사용) + 레퍼런스 후보 수집(YouTube) 절차 문서화(원본은 저장소 밖).
+- [x] E10-5 SKILL/CHANGELOG, commit.
 
 **QA:** G1–G5 + (E10-Q1) 소품 의미가 모두 `후보`로 표기되고 문화 노트 없는 행은 `unverified` (E10-Q2) 관측 없는 레퍼런스가 `observed`로 기록되지 않음 (E10-Q3) 레거시 불변.
 

@@ -1,5 +1,10 @@
 # 변경 기록
 
+## 2026-12-14 — DES-62 E10: 소품 상징과 톤 레퍼런스
+
+- `production-designer/references/prop-symbol-matrix.csv`(9행, 의미는 후보·`culture_notes` 필수), `scripts/prop_symbol_check.py`(`PS01–PS04`), PRP `## symbol` 섹션과 `index_lint` IX22. 소품 검출은 하지 않는다.
+- `scripts/tone_refs_check.py`(`TN01–TN04`, `bor-draft`, `attach`로 BMK에 구조 수치 첨부), BRF `## tone_refs` 섹션, BMK 템플릿의 출처 줄 형식. 관측이 없는 레퍼런스는 `unknown`으로만 기록한다. `TR01`(ref_library 카드)과 혼동을 피해 접두어는 `TN`.
+
 ## 2026-12-14 — DES-62 E9: 손 연기와 조명 기법 사전
 
 - `performance-director/references/hand-business-matrix.csv`(8행), `scripts/cp2/hand_business.py`(사이드카 `hand_business` 검증·절 생성, `primary`는 완화/`accepted_risk` 없으면 `ValueError`로 컴파일 거부 — B5 타임라인 렌더는 건드리지 않고 `curve`와 같이 B2 의도문에 덧붙임), `scripts/hand_business_check.py`(`HB01–HB04`).

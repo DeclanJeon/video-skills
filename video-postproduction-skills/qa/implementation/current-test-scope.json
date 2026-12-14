@@ -827,7 +827,7 @@
     },
     {
       "path": "tests/support.py",
-      "sha256": "87afb66d587436554e983b262e99718a61b0939527374bcfb4f802651f111748"
+      "sha256": "1cdbaacd06f981721cf49d01c848d44bc43f0efa99683a9cf6b2e0a5fd8f63cb"
     },
     {
       "path": "tests/test_acceptance.py",
@@ -1060,6 +1060,10 @@
     {
       "path": "tests/test_portable_recovery.py",
       "sha256": "b4dd02c82e6e27d47e282ac726042920b34859f4c7043032de39beadf60cc95d"
+    },
+    {
+      "path": "tests/test_previs_intake.py",
+      "sha256": "5b787baacbb3d502c075025fa15805395a5ed078a8866794dc062641daf3fc1d"
     },
     {
       "path": "tests/test_progress.py",

@@ -88,13 +88,13 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 
 **Files:** Modify `video-postproduction-skills/postproduction/caption_master.py`, caption 모델/문서; Create `scripts/caption_zone_check.py`, `scripts/pause_before_check.py`, schema 필드(`pause_before_s`), tests; Modify `cp2/prompt_compile.py`(침묵 절), sidecar 스키마·문서, `sound-designer`/`assistant-director` SKILL.
 
-- [ ] E5-1 failing tests `caption_zone_check`: 플랫폼 프로필(E1) 로드, 박스 좌표 vs 경성 영역 `CZ01`, 미확인 영역은 경고 문구로만, 레이아웃 선언 `caption_layout`와 실제 위치 일치. 합성 프레임(알려진 박스)으로 검증.
-- [ ] E5-2 `caption_master`가 번인 박스 결과를 플랫폼 영역 비교에 넘기는 옵션(기본 동작 불변). post 기존 테스트 전량 통과 확인(약 30분 스위트는 caption 관련만 + 영향 범위 재실행 판단).
-- [ ] E5-3 프리 단계 `CZ02`(선언·줄 수·안전영역), `CZ03`(무음 시청 `silent_readable` 컷의 `caption_cues ⊇ Dnnn`).
-- [ ] E5-4 침묵 비트: 사이드카 `segments[].pause_before_s`·`pause_basis` 스키마, 감정 행 `silence_policy`/강도로 제안값 생성(작성자 덮어쓰기), `prompt_compile`이 native 경로에서 대사 행에 침묵 절 컴파일(없으면 byte-identical 회귀), separate 경로는 큐시트에서 **기존 필드(`start`/`offset`)로 표현 가능한지 먼저 검토**하고 불가할 때만 `pre_pause_s` 신설(스키마 재생성·호환 테스트 비용을 별도 task로 평가, QA M8).
-- [ ] E5-5 `pause_before_check`: 자막/대사 타임스탬프와 무음 구간 교차로 실제 직전 무음 측정, 허용 오차 ±0.15 s(`I`) 밖이면 `SB01` 경고. 대사 라벨이 없으면 `unmeasured`.
+- [x] E5-1 failing tests `caption_zone_check`: 플랫폼 프로필(E1) 로드, 박스 좌표 vs 경성 영역 `CZ01`, 미확인 영역은 경고 문구로만, 레이아웃 선언 `caption_layout`와 실제 위치 일치. 합성 프레임(알려진 박스)으로 검증.
+- [x] E5-2 `caption_master`가 번인 박스 결과를 플랫폼 영역 비교에 넘기는 옵션(기본 동작 불변). post 기존 테스트 전량 통과 확인(약 30분 스위트는 caption 관련만 + 영향 범위 재실행 판단).
+- [x] E5-3 프리 단계 `CZ02`(선언·줄 수·안전영역), `CZ03`(무음 시청 `silent_readable` 컷의 `caption_cues ⊇ Dnnn`).
+- [x] E5-4 침묵 비트: 사이드카 `segments[].pause_before_s`·`pause_basis` 스키마, 감정 행 `silence_policy`/강도로 제안값 생성(작성자 덮어쓰기), `prompt_compile`이 native 경로에서 대사 행에 침묵 절 컴파일(없으면 byte-identical 회귀), separate 경로는 큐시트에서 **기존 필드(`start`/`offset`)로 표현 가능한지 먼저 검토**하고 불가할 때만 `pre_pause_s` 신설(스키마 재생성·호환 테스트 비용을 별도 task로 평가, QA M8).
+- [x] E5-5 `pause_before_check`: 자막/대사 타임스탬프와 무음 구간 교차로 실제 직전 무음 측정, 허용 오차 ±0.15 s(`I`) 밖이면 `SB01` 경고. 대사 라벨이 없으면 `unmeasured`.
 - [ ] E5-6 ⚠ (E2 표본) 자막(VTT)+무음 교차로 대사 직전 무음 분포 산출 → 감정 강도별 기본값 보정 제안(n 표기).
-- [ ] E5-7 SKILL/문서/CHANGELOG, commit.
+- [x] E5-7 SKILL/문서/CHANGELOG, commit.
 
 **QA:** G1–G5 + (E5-Q1) PBG06(≥0.3 s)과 충돌 없음 (E5-Q2) 침묵 절이 없는 프로젝트의 VPR 컴파일 byte-identical (E5-Q3) 외부 영상 자막 위치를 신뢰 불가 휴리스틱으로 측정하지 않음.
 

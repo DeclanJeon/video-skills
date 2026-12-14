@@ -236,3 +236,7 @@ ST04,ST,DES-62,video-preproduction-skills/scripts/short_structure_check.py,warni
 ST05,ST,DES-62,video-preproduction-skills/scripts/short_structure_check.py,warning,lint,active,false,hook may start with explanation (suspect only)
 ST06,ST,DES-62,video-preproduction-skills/scripts/short_structure_check.py,warning,lint,active,false,visual loop: first/last frame similarity too low (or unmeasured: info)
 ST07,ST,DES-62,video-preproduction-skills/scripts/short_structure_check.py,info,lint,active,false,loop_plan line/audio: human-check item
+CZ01,CZ,DES-62,video-preproduction-skills/scripts/caption_zone_check.py,warning,lint,active,false,caption box in a verified platform UI zone or contradicting caption_layout
+CZ02,CZ,DES-62,video-preproduction-skills/scripts/caption_zone_check.py,warning,lint,active,false,captions present but no caption_layout declared
+CZ03,CZ,DES-62,video-preproduction-skills/scripts/caption_zone_check.py,warning,lint,active,false,silent_readable cut with dialogue not covered by a caption cue
+SB01,SB,DES-62,video-preproduction-skills/scripts/pause_before_check.py,warning,lint,active,false,measured pre-line pause differs from declared (or unmeasured: info)

@@ -1,0 +1,31 @@
+# DES-62 §4.3 — platform UI zones that burned-in captions must keep out of (hard) and a preferred band (soft).
+# Nothing here is verified yet: the official platform documents have not been read (plan E1). A zone with status
+# `unverified` is never used to report a violation; the check says "zone not confirmed" instead.
+version: 1
+platforms:
+  youtube_shorts:
+    hard: {top_pct: 14, bottom_pct: 25, right_pct: 15}
+    status: unverified
+    source: "seed copied from scripts/thumb_benchmark.py (origin not confirmed)"
+    verified_at: null
+    confidence: I
+  instagram_reels:
+    hard: null
+    status: unverified
+    source: "official document not read"
+    verified_at: null
+    confidence: I
+  tiktok:
+    hard: null
+    status: unverified
+    source: "official document not read"
+    verified_at: null
+    confidence: I
+soft_band:                       # preferred caption centre, share of frame height (checklist starting point, not a rule)
+  y: [0.55, 0.70]
+  source: checklist
+  confidence: I
+layouts:                         # declared caption layouts; the 2026-12-14 pilot saw all three in Korean shorts
+  top_banner:      {centre_y: [0.00, 0.25]}
+  inframe_lower:   {centre_y: [0.50, 0.90]}
+  letterbox_band:  {centre_y: null, note: "inside the black band above or below the picture; position depends on the picture crop"}

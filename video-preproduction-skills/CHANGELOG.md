@@ -1,5 +1,10 @@
 # 변경 기록
 
+## 2026-12-14 — DES-62 E5: 자막 안전영역과 침묵 비트
+
+- `references/caption-safe-zones.yaml`(전부 `unverified`: 공식 문서 확인 전에는 위반을 판정하지 않음), `scripts/caption_zone_check.py`(`CZ01` 확인된 영역 침범·레이아웃 불일치, `CZ02` 선언 누락, `CZ03` 무음 시청 컷 대사 미커버), 후반 `caption_zones.py`와 `caption_master(platform_zones=)`(기본 동작 불변).
+- 침묵 비트: 사이드카 `segments[].pause_before_s`·`pause_basis`, `cp2/silence.py`(검증·절 생성, native만, 내부 ID 미사용), `prompt_compile`이 절을 컴파일(없거나 `CP2_DIRECTION=off`면 불변), `pause_before_check.py`(`suggest_pause`, `SB01` 측정 비교 — 대사 라벨이 없으면 unmeasured).
+
 ## 2026-12-14 — DES-62 E4: 초 단위 구조 프로필과 루프 검증
 
 - `references/short-structure-profiles.yaml`(길이별 `micro_15_25`/`std_25_45`/`long_45_60`, 비트 창은 총길이 대비 %+절대 상한, 출처 checklist·n 0·confidence I), `references/action-verb-lexicon.yaml`, `scripts/short_structure_check.py`: `ST01` 비트가 선언한 창 밖, `ST02` 훅 상한 초과, `ST03` 첫 컷 길이, `ST04` 첫 컷 무음, `ST05` 설명으로 시작하는 훅 의심(사람 확인 전제), `ST06`/`ST07` 루프(`visual`은 SSIM, `line`/`audio`는 사람 확인 항목). 런타임이 프로필 범위 밖이면 검사하지 않는다. `--reference`로 레퍼런스 영상의 실측 구조를 계획과 나란히 출력. PLT 템플릿에 `window:` 선언, `stage_bridge`의 `short_structure` 키.

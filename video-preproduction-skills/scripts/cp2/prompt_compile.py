@@ -36,6 +36,15 @@ def _direction_clauses(side: dict[str, Any]) -> str:
     return value.strip() if isinstance(value, str) else ''
 
 
+def _silence_clause(side: dict[str, Any]) -> str:
+    """DES-62: pre-speech silence for native dialogue. Empty when absent, not native, or CP2_DIRECTION=off."""
+    import os
+    if os.environ.get('CP2_DIRECTION', 'warning').strip().lower() == 'off':
+        return ''
+    from cp2 import silence
+    return silence.clause(side)
+
+
 def _clean_text(text: str) -> str:
     lines = []
     for raw in text.splitlines():
@@ -569,6 +578,9 @@ def compile_for_model(
     direction_text = _direction_clauses(side)
     if direction_text:
         b2_full = (b2_full + ' ' + direction_text).strip()
+    silence_text = _silence_clause(side)
+    if silence_text:
+        b2_full = (b2_full + ' ' + silence_text).strip()
 
     labels = side.get('labels') or {}
 

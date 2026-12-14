@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 from typing import Literal
 
+from postproduction.caption_zones import HardZones, violating_boxes
 from postproduction.common import Digest, Frozen, Nonempty
 from postproduction.errors import ContractError
 from postproduction.finish_ops import sha256_file
@@ -73,7 +74,7 @@ def _diff_box(a: bytes, b: bytes, w: int) -> tuple[int, tuple[int, int, int, int
 
 
 def caption_master(src: Path, cues: tuple[SubCue, ...], dst: Path, *, fps: int, sidecar: Literal["srt", "vtt"],
-                   burn: bool, binary: str = "filmcraft-cli") -> CaptionReport:
+                   burn: bool, binary: str = "filmcraft-cli", platform_zones: HardZones | None = None) -> CaptionReport:
     issues = lint_subtitles(cues, fps=fps)
     if issues:
         raise ContractError("subtitle", "; ".join(f"#{i.index} {i.kind}: {i.detail}" for i in issues))
@@ -126,10 +127,12 @@ def caption_master(src: Path, cues: tuple[SubCue, ...], dst: Path, *, fps: int, 
         sw, sh = w // 2, h // 2
         safe = (sw * SAFE_MARGIN, sh * SAFE_MARGIN, sw * (1 - SAFE_MARGIN), sh * (1 - SAFE_MARGIN))
         with_text, inside = 0, True
+        boxes: list[tuple[int, int, int, int]] = []
         for c in cues:
             mid = (c.start_frame + c.end_frame) // 2
             count, box = _diff_box(_gray(src, mid, fps, sw, sh), _gray(dst, mid, fps, sw, sh), sw)
             if count and box is not None:
+                boxes.append(box)
                 with_text += 1
                 inside = inside and box[0] >= safe[0] and box[1] >= safe[1] and box[2] <= safe[2] and box[3] <= safe[3]
         gap = next((f for f in range(frames) if all(not c.start_frame <= f < c.end_frame for c in cues)), None)
@@ -141,6 +144,10 @@ def caption_master(src: Path, cues: tuple[SubCue, ...], dst: Path, *, fps: int, 
             raise ContractError("burn", f"burned text found on {with_text}/{len(cues)} cues")
         if not inside:
             raise ContractError("burn", "burned caption leaves the title-safe area")
+        if platform_zones is not None:
+            bad = violating_boxes(boxes, sw, sh, platform_zones)
+            if bad:
+                raise ContractError("burn", f"burned caption enters a platform UI zone on {len(bad)}/{len(boxes)} cues")
         m |= {"cues_with_text": float(with_text), "title_safe": 1.0, "gap_changed_pct": changed}
     return CaptionReport(input_sha256=sha256_file(src), output_sha256=sha256_file(dst), sidecar_path=str(side),
                          sidecar_sha256=sha256_file(side), command=(binary, "run"), measurements=m)

@@ -1,5 +1,10 @@
 # 변경 기록
 
+## 2026-12-14 — DES-62 E12-C/D: 대사 끝 직전 컷, 관계 역학 추적
+
+- `scripts/cut_timing_check.py` + `references/cut-timing-profiles.yaml`(`fast` 0.3초만 체크리스트 값 `I`, 나머지 `null`): `lead` 계산·`CT01–CT04`·`audio_lead_frames` 변환 헬퍼. 선언(`cut_timing`) 없으면 무점검.
+- `performance-director/references/power-relation-map.csv`(매트릭스의 power_relation 21종 전부 매핑: 대인 9·비대인 7·unknown 5), `scripts/relationship_dynamics_check.py`(`RD01–RD04`, 지위 곡선·flip), CHR `## relations` 섹션 + IX19 검증, `stage_bridge`의 `relationship_dynamics`(추적 가능한 쌍이 없으면 null).
+
 ## 2026-12-14 — DES-62 E7: 컷 내부 감정 곡선
 
 - `cp2/emotion_curve.py`: `segments[].emotion_curve`(2–4점) 스키마 검증, 클립당 전환 2개 상한(`DA03`, 컷 분할 제안), 인접 점 PAD 도약(`DA04`), 타임라인 문장 컴파일(점 시각을 세그먼트 길이로 환산, `emotion_id`는 매트릭스 표정·인물 프로필 필터). `prompt_compile`이 곡선이 있을 때만 B2에 덧붙임(없거나 `CP2_DIRECTION=off`면 불변).

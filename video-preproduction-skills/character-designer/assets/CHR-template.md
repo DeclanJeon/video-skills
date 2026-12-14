@@ -32,3 +32,11 @@
  "tells": [{"channel": "jaw", "trigger": "any", "amplitude": 0.3}],
  "onset_s": 0.4, "decay_s": 1.5, "forbidden_expressions": []}
 ```
+
+## relations
+
+선택. 인물 쌍의 시작 지위(구조화 JSON, `initial`은 감정 매트릭스의 `power_relation` 중 대인 관계 값). `scripts/relationship_dynamics_check.py`가 컷 순서의 지위 곡선·뒤집힘을 센다. 없으면 점검하지 않는다.
+
+```json
+{"relations": [{"with": "CHR-02", "initial": "low_under_high", "basis": "상사-부하, 대본 1장"}]}
+```

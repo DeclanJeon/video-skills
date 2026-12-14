@@ -1,0 +1,12 @@
+# DES-62 §4.15 — cut-lead profiles: how far before a line's end the cut falls (seconds; positive = the line's tail plays over the next shot).
+# Only `fast` has a target, and it is the checklist's "cut about 0.3 s before the line ends" (confidence I, not measured).
+# `standard` and `slow` stay null on purpose: values are filled from the corpus (E2/E12-C) or not at all.
+version: 1
+profiles:
+  fast:     {lead_target_s: 0.3,  lead_tolerance_s: 0.1,  source: checklist, n: 0, confidence: I}
+  standard: {lead_target_s: null, lead_tolerance_s: null, source: unmeasured, n: 0, confidence: I}
+  slow:     {lead_target_s: null, lead_tolerance_s: null, source: unmeasured, n: 0, confidence: I}
+bounds:
+  lead_max_s: 0.8                # DES-31 section 4: J/L cuts overlap 0.2-0.8 s
+  source: DES-31 section 4
+  confidence: V

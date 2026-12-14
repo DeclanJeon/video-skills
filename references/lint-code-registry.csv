@@ -244,3 +244,11 @@ PA01,PA,DES-62,video-preproduction-skills/scripts/palette_check.py,warning,lint,
 CB01,CB,DES-62,video-preproduction-skills/scripts/palette_check.py,warning,lint,active,false,costume and background lightness too close
 DA03,DA,DES-61/62,video-preproduction-skills/scripts/cp2/emotion_curve.py,warning,lint,active,false,more than 2 emotion transitions in one clip (split the cut)
 DA04,DA,DES-61/62,video-preproduction-skills/scripts/cp2/emotion_curve.py,warning,lint,active,false,adjacent curve points jump far in PAD space
+CT01,CT,DES-62,video-preproduction-skills/scripts/cut_timing_check.py,warning,lint,active,false,fast profile: dead air before the cut (or unknown profile)
+CT02,CT,DES-62,video-preproduction-skills/scripts/cut_timing_check.py,warning,lint,active,false,lead above the J/L budget upper bound
+CT03,CT,DES-62,video-preproduction-skills/scripts/cut_timing_check.py,warning,lint,active,false,fast profile: too few boundaries in the target band
+CT04,CT,DES-62,video-preproduction-skills/scripts/cut_timing_check.py,warning,lint,active,false,cut falls early in a long line
+RD01,RD,DES-62,video-preproduction-skills/scripts/relationship_dynamics_check.py,warning,lint,active,false,conflict scene: standing never changes
+RD02,RD,DES-62,video-preproduction-skills/scripts/relationship_dynamics_check.py,warning,lint,active,false,standing flips with no trigger
+RD03,RD,DES-62,video-preproduction-skills/scripts/relationship_dynamics_check.py,warning,lint,active,false,too many standing flips in a scene
+RD04,RD,DES-62,video-preproduction-skills/scripts/relationship_dynamics_check.py,info,lint,active,false,target implies reversal but last scene has none

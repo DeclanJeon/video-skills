@@ -30,15 +30,16 @@ def validate(kind: str, text: str) -> list[str]:
     heading = BLOCK.get(kind)
     if heading is None:
         return []
+    extra = validate_relations(text) if kind == "CHR" else []
     try:
         data = extract(text, heading)
     except ValueError as exc:
         return [str(exc)]
     if data is None:
-        return []
+        return extra
     if kind == "CHR":
         import expression_profile as mod
-        return mod.validate(data)
+        return mod.validate(data) + extra
     if kind == "ENV":
         import envstate as mod
         return mod.validate(data)
@@ -58,3 +59,36 @@ def extract_any(text: str, heading: str):
         return json.loads(f.group(1))
     except json.JSONDecodeError as exc:
         raise ValueError(f"## {heading} JSON is invalid: {exc}") from exc
+
+
+RELATION_INITIALS_NOTE = "initial is one power_relation value from the emotion matrix or 'equal'"
+
+
+def validate_relations(text: str) -> list[str]:
+    """`## relations` (DES-62 §4.16): {"relations": [{"with": "CHR-02", "initial": <power_relation>, "basis": "..."}]}. Optional section."""
+    try:
+        data = extract(text, "relations")
+    except ValueError as exc:
+        return [str(exc)]
+    if data is None:
+        return []
+    import csv
+    from pathlib import Path
+    pmap_path = Path(__file__).resolve().parents[1] / "performance-director/references/power-relation-map.csv"
+    with pmap_path.open(newline="", encoding="utf-8") as f:
+        known = {r["power_relation"]: r["interpersonal"] for r in csv.DictReader(f)}
+    items = data.get("relations")
+    if not isinstance(items, list) or not items:
+        return ["## relations needs a non-empty 'relations' list"]
+    problems = []
+    for i, r in enumerate(items):
+        if not isinstance(r, dict) or not re.fullmatch(r"CHR-\d+", str(r.get("with", ""))):
+            problems.append(f"relations[{i}].with must be a CHR id")
+            continue
+        if r.get("initial") not in known:
+            problems.append(f"relations[{i}].initial {r.get('initial')!r} is not a known power_relation ({RELATION_INITIALS_NOTE})")
+        elif known[r["initial"]] != "true":
+            problems.append(f"relations[{i}].initial {r['initial']!r} is not interpersonal and cannot start a relation")
+        if not str(r.get("basis", "")).strip():
+            problems.append(f"relations[{i}].basis is required")
+    return problems

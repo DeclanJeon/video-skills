@@ -54,3 +54,5 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 [납품 패킷](../production-director/assets/DLV-template.yaml)으로 핀·파일·검사 결과·미식별 항목을 반환한다. 원장을 직접 쓰지 않는다.
 
 **자막 배치(DES-62):** 헤더에 `caption_layout`(`top_banner`·`inframe_lower`·`letterbox_band`)을 선언한다(2026-12-14 파일럿에서 세 관행이 공존). 플랫폼 UI 침범 금지 영역은 `references/caption-safe-zones.yaml`이 정본이지만 **공식 문서로 확인되기 전(`unverified`)에는 위반을 판정하지 않는다**(`python3 scripts/caption_zone_check.py --project <ROOT> [--cues cues.json]`: `CZ02` 선언 누락, `CZ03` 무음 시청 컷의 대사 미커버). 후반 번인 검사는 `caption_master(..., platform_zones=HardZones(...))`로 확인된 영역만 넘긴다.
+
+**컷 타이밍(DES-62):** 헤더에 `cut_timing`(`fast|standard|slow`)을 선언하면 `python3 scripts/cut_timing_check.py --index <index.csv> --script <대본> --header <index-header.json>`이 대사 종료 대비 컷 경계(`lead` = 대사 종료 − 컷 시각, 양수면 대사 꼬리가 다음 샷에 걸리는 L-컷)를 잰다. `references/cut-timing-profiles.yaml`에서 `fast`만 체크리스트 값(0.3초, `I`)이 있고 `standard`/`slow`는 `null`(미측정)이라 공유 상한(J/L 0.8초, DES-31)만 적용한다. `CT01`(fast의 컷 전 무음), `CT02`(0.8초 초과), `CT03`(대역 비율), `CT04`(긴 대사 중간 컷). 후반으로 넘길 때는 `audio_lead_frames(lead, fps)`로 변환한다. 선언이 없으면 점검하지 않는다.

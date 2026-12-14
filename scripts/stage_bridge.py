@@ -985,6 +985,22 @@ def _short_structure(project: Path | None) -> list[dict[str, Any]] | None:
         return None
 
 
+def _relationship_dynamics(project: Path | None) -> dict[str, Any] | None:
+    """DES-62 E12-D: status curve + flips per scene (structure only; None without a board or when no pair is trackable)."""
+    if project is None or not (project / "04_board" / "index.csv").is_file():
+        return None
+    try:
+        import csv as _csv  # noqa: PLC0415
+        import direction_matrix  # noqa: PLC0415
+        import relationship_dynamics_check  # noqa: PLC0415
+        with (project / "04_board" / "index.csv").open(newline="", encoding="utf-8-sig") as fh:
+            rows = [r for r in _csv.DictReader(fh) if (r.get("cut") or "").strip()]
+        res = relationship_dynamics_check.check_board(rows, direction_matrix.load_direction_indexes()["emotion"])
+        return res if res["status_curve"] else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _gate_summary(gate: dict[str, Any]) -> dict[str, Any]:
     return {
         "current": gate["current"],
@@ -1374,6 +1390,7 @@ def build_bridge_payload(
         "direction_gate": direction_gate_result,
         "target_emotion": _target_emotion(project),
         "short_structure": _short_structure(project),
+        "relationship_dynamics": _relationship_dynamics(project),
         "strict_findings": strict_findings,
         "bridge_warnings": bridge_warnings,
         "stage_gap": stage_gap,

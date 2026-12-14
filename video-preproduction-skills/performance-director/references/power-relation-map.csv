@@ -1,0 +1,22 @@
+power_relation,interpersonal,speaker_delta,listener_delta,note,confidence
+high_over_low,true,1,-1,speaker presses the listener,I
+hidden_high,true,1,-1,quiet side holds the information advantage,I
+false_high,true,1,-1,apparent advantage that may reverse (apparent not real),I
+suppressed_rising,true,-1,1,currently pressed down and rising,I
+low_under_high,true,-1,1,speaker is the lower party,I
+shifting_up,true,1,-1,a lower party takes the advantage back,I
+vulnerable_equal,true,0,0,equal footing while exposed,I
+equal,true,0,0,equal footing,I
+entering_high,true,1,-1,an authority enters the scene,I
+threat_high,false,,,control passes to a threat or environment,I
+environment_high,false,,,space dominates the person,I
+world_high,false,,,world scale dominates,I
+environment_neutral,false,,,environment establishes tone only,I
+physical_conflict,false,,,action with no social ranking,I
+object_focus,false,,,attention is on an object,I
+embodied_expression,false,,,body performance without a counterpart,I
+observer_high,unknown,,,an unseen power enters the frame: who holds it is not stated,I
+information_high,unknown,,,information holder not identified,I
+unknown_observer,unknown,,,watcher unidentified,I
+question_high,unknown,,,open question leaves the ranking undecided,I
+playful_inversion,unknown,,,comic inversion: which side loses depends on the beat,I

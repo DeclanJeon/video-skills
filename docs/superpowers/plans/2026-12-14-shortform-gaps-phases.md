@@ -215,18 +215,18 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 - [x] E12-9 SKILL(`production-director` 등)에 "설계 변경 시 상태 전이" 한 줄, CHANGELOG, commit.
 
 ### E12-C 대사 끝 직전 컷 (E-O)
-- [ ] E12-10 failing tests `cut_timing_check`: `lead` 계산(컷 경계−대사 종료의 부호), `CT01`(`fast`에서 tail_gap>0.5), `CT02`(lead>0.8), `CT03`(목표 대역 비율, n 표기), `CT04`(문장 도중 컷). `timeline_check` 입력(`bN`, `overlap`, `lcut`, `jcut`)과 동일 fixture 재사용, 입력 없는 프로젝트 불변.
-- [ ] E12-11 프로필 파일(`fast`만 `lead_target_s: 0.3`, `source: checklist`, `confidence: I`; `standard`/`slow`는 `null` 유지) + 리듬 프로필 연결(선언 없으면 점검 안 함).
-- [ ] E12-12 후반 연계: `audio_lead_frames = round(lead × fps)` 변환 헬퍼와 단위 테스트(기존 `crossfade_join` 호출 방식 불변).
+- [x] E12-10 failing tests `cut_timing_check`: `lead` 계산(컷 경계−대사 종료의 부호), `CT01`(`fast`에서 tail_gap>0.5), `CT02`(lead>0.8), `CT03`(목표 대역 비율, n 표기), `CT04`(문장 도중 컷). `timeline_check` 입력(`bN`, `overlap`, `lcut`, `jcut`)과 동일 fixture 재사용, 입력 없는 프로젝트 불변.
+- [x] E12-11 프로필 파일(`fast`만 `lead_target_s: 0.3`, `source: checklist`, `confidence: I`; `standard`/`slow`는 `null` 유지) + 리듬 프로필 연결(선언 없으면 점검 안 함).
+- [x] E12-12 후반 연계: `audio_lead_frames = round(lead × fps)` 변환 헬퍼와 단위 테스트(기존 `crossfade_join` 호출 방식 불변).
 - [ ] E12-13 ⚠ E2 표본의 자막 종료 vs 컷 시각으로 `lead` 분포 산출 → `standard`/`slow` 보정 제안(n 표기, 자막 지연 한계 명시).
-- [ ] E12-14 SKILL(film-editor·assistant-director)/CHANGELOG, commit.
+- [x] E12-14 SKILL(film-editor·assistant-director)/CHANGELOG, commit.
 
 ### E12-D 관계 역학 추적 (E-P)
-- [ ] E12-15 `power-relation-map.csv`(20개 범주 매핑, `interpersonal: true|false|unknown`, 환경·사물형 6종은 `false`, 모호한 값은 `unknown`, `confidence: I`). failing test: 매핑이 감정 매트릭스의 모든 `power_relation` 값을 덮고 고아 없음.
-- [ ] E12-16 failing tests `relationship_dynamics_check`: 점수열·flip 검출(부호 변화, 0 통과 기록), `RD01`(평평), `RD02`(trigger 없음), `RD03`(flip 상한), `RD04`(타깃 감정과 모순, PAD/E-A 있을 때만). 합성 보드 fixture(알려진 flip 수). 관계 선언 없는 프로젝트 불변.
-- [ ] E12-17 `CHR` 템플릿 `## relations` 섹션 + `index_lint --stage bible` 검증(섹션 있을 때만). `status_curve` 출력과 `stage_bridge` 요약.
+- [x] E12-15 `power-relation-map.csv`(20개 범주 매핑, `interpersonal: true|false|unknown`, 환경·사물형 6종은 `false`, 모호한 값은 `unknown`, `confidence: I`). failing test: 매핑이 감정 매트릭스의 모든 `power_relation` 값을 덮고 고아 없음.
+- [x] E12-16 failing tests `relationship_dynamics_check`: 점수열·flip 검출(부호 변화, 0 통과 기록), `RD01`(평평), `RD02`(trigger 없음), `RD03`(flip 상한), `RD04`(타깃 감정과 모순, PAD/E-A 있을 때만). 합성 보드 fixture(알려진 flip 수). 관계 선언 없는 프로젝트 불변.
+- [x] E12-17 `CHR` 템플릿 `## relations` 섹션 + `index_lint --stage bible` 검증(섹션 있을 때만). `status_curve` 출력과 `stage_bridge` 요약.
 - [ ] E12-18 ⚠ E2 표본 라벨 `status_flips_per_scene`(소표본) → `RD03` 상한 보정 제안(n 표기).
-- [ ] E12-19 SKILL(performance-director·character-designer)/CHANGELOG, commit.
+- [x] E12-19 SKILL(performance-director·character-designer)/CHANGELOG, commit.
 
 **QA(E12 공통):** G1–G5 + (E12-Q1) 새 코드가 모두 레지스트리에 있고 충돌 0 (E12-Q2) 기존 코드·메시지·문서 상태가 무변경(이행은 보고만) (E12-Q3) `lead_target_s`는 `fast` 외 값이 지어지지 않음 (E12-Q4) 지위 점수가 `unknown`/`false`를 추정으로 채우지 않음 (E12-Q5) 승인 기록의 `user` 행은 근거 필수.
 

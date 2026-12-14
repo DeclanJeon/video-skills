@@ -1,5 +1,13 @@
 # 변경 기록
 
+## 2026-12-14 — DES-61 D3: 연출 컴파일러·주입·게이트·사운드 초안
+
+- `scripts/direction_compile.py`: 보드의 감정·규칙 id(없으면 `emotion_tag` 제안, 승인 전 `approximated`)·CHR 프로필·ENV/LOC 상태에서 컷별 패킷(`direction-packet/1`, `inputs_sha256`로 낡음 탐지) 생성. 물리 상태(ENV) > 매트릭스 우선(밤 ENV면 자연광 조명 문구를 실용광으로 교체). 절은 카메라>표정>조명>환경>분장>배경 순으로 예산 안에서 줄이고, `prompt_language: en`이면 영어 절만 쓴다. 사운드는 프롬프트에 넣지 않는다(DES-07).
+- `cp2/prompt_compile.py`: 사이드카 `direction_clauses`가 있을 때만 B2에 덧붙임(없거나 `CP2_DIRECTION=off`면 기존 출력과 byte-identical). `generation_manifest.verify_gmf`: 사이드카가 지목한 패킷 파일의 해시를 추가 대조(`GmfGen` 스키마는 변경하지 않음).
+- `scripts/direction_gate.py`(`DG01` 대사 컷 감정 누락, `DG02` 패킷 낡음, 롤아웃 스위치 `CP2_DIRECTION`, waiver/`legacy_before`)와 `stage_bridge`의 `direction_gate` 키.
+- `score_map.py draft-from-direction`: 의도 초안(`pre-music-score-draft/1`)만 생성, 검증·컴파일·감사가 읽지 않음.
+- post: `EditBrief.grade_intent`(선택)와 `grade_intent.applicability` — 색 변경은 `allowed_changes`에 color가 있을 때만(없으면 무시·보고).
+
 ## 2026-12-14 — DES-61 D2: 인물 표현 프로필·ENV 상태·LOC 음향·태양 위치
 
 - 기존 아티팩트의 선택 섹션으로 흡수(신규 접두사·독립 파일 없음): `CHR ## expression-profile`, `ENV ## state`, `LOC ## acoustic`. 템플릿 갱신, `index_lint --stage bible`이 블록이 있을 때만 검증(IX19–IX21).

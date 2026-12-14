@@ -55,3 +55,5 @@ disable-model-invocation: true
 진행 상태와 실제 증거 또는 막는 사실을 말하고 [마감 규칙](../docs/design/01-pipeline-and-gates.md#8-감독의-응답-마감-규칙)에 맞춰 다음 단계 또는 대기 사유를 적는다. 사용자가 지정한 정지점 뒤로 넘어가지 않는다.
 
 공용 루트 도구: 단계 라우팅 `scripts/stage_bridge.py`, 소스 수집 `scripts/source_ingest.py`, 연출 바이블 `scripts/director_bible.py`.
+
+`python3 scripts/direction_gate.py --project <ROOT>`는 대사 컷의 감정 지정(`DG01`)과 연출 패킷 최신성(`DG02`)을 본다. 기본(`CP2_DIRECTION=warning`)은 경고만 하고, `on`이면 대사 드라마 경로(`R-LIVE`·`R-HYBRID`)에서만 오류가 된다. 기존 프로젝트는 `04_board/direction/waiver.json`(사유·승인자 필수) 또는 `--legacy-before`로 면제한다. `stage_bridge.py` 출력의 `direction_gate`에서도 요약을 본다.

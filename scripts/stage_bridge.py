@@ -948,6 +948,17 @@ def _previs_plan(project: Path | None) -> dict[str, Any] | None:
     }
 
 
+def _direction_gate(project: Path | None) -> dict[str, Any] | None:
+    """DES-61: emotion presence on dialogue cuts and packet freshness. Read-only; never blocks outside CP2_DIRECTION=on."""
+    if project is None or not (project / "04_board" / "index.csv").is_file():
+        return None
+    try:
+        import direction_gate  # noqa: PLC0415
+        return direction_gate.evaluate(project)
+    except Exception:  # noqa: BLE001 - a gate problem must not take the bridge down
+        return None
+
+
 def _gate_summary(gate: dict[str, Any]) -> dict[str, Any]:
     return {
         "current": gate["current"],
@@ -1289,6 +1300,14 @@ def build_bridge_payload(
         )
 
     strict_findings = _strict_findings(gate, stage_gap, goal_warnings) if gate else []
+    direction_gate_result = _direction_gate(project)
+    if direction_gate_result:
+        errors = [f for f in direction_gate_result["findings"] if f["severity"] == "error"]
+        warns = [f for f in direction_gate_result["findings"] if f["severity"] == "warning"]
+        if errors:
+            strict_findings = sorted(dict.fromkeys([*strict_findings, *[f"{f['code']}: {f['message']}" for f in errors]]))
+        if warns:
+            bridge_warnings.append(f"direction: {len(warns)} warning(s) ({sorted({f['code'] for f in warns})}); run direction_gate.py for details")
     previs_plan = _previs_plan(project)
     if previs_plan:
         if previs_plan["required_unplanned"]:
@@ -1326,6 +1345,7 @@ def build_bridge_payload(
         "gate": _gate_summary(gate) if gate else None,
         "previs_candidates": _previs_candidates(project),   # kept for compatibility; superseded by previs_plan (DES-60)
         "previs_plan": previs_plan,
+        "direction_gate": direction_gate_result,
         "strict_findings": strict_findings,
         "bridge_warnings": bridge_warnings,
         "stage_gap": stage_gap,

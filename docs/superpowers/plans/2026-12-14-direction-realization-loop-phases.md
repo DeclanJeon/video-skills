@@ -64,14 +64,14 @@
 
 **Files:** Create `scripts/direction_compile.py`, `scripts/direction_gate.py`, `references/schemas/direction-packet-v1.md`; Modify `cp2/prompt_compile.py`(B-블록 주입), `scripts/generation_manifest.py`(패킷 해시 동결), `scripts/score_map.py`(`draft-from-direction`), `scripts/color_grade.py`(`grade-intent` 읽기), `scripts/stage_bridge.py`(게이트 연동), image-prompt-engineer/video-prompt-engineer SKILL; tests.
 
-- [ ] D3-1 failing tests `direction_compile`: (a) 정확한 `emotion_id` → 부서 절 생성(출처 규칙 ID·evidence·confidence 포함) (b) `emotion_tag`만 있으면 suggest로 해석하되 `approximated` (c) 해석 불가 → PAD 근사(D1) 또는 명시 오류, 침묵 폴백 금지 (d) 충돌 해소 우선순위 표(물리 실제 > DIR must/never > 매트릭스 > PAD) 각 케이스 (e) 프롬프트 예산: 감정 절 ≤ 25%, 우선순위 절삭 순서 (f) EXP 적용 (g) 결정성(같은 입력→같은 해시).
-- [ ] D3-2 구현(순서 6단계, 설계 §5). 출력 `direction-packet-v1.json`(컷별) + `take-expectations-v1.json` 초안(D5가 소비).
-- [ ] D3-3 failing test→구현: `prompt_compile`이 패킷 해시가 있는 사이드카에서 절을 B-블록에 컴파일(원문 VPR 바이트 불변, 컴파일 결과만 변경), 패킷 없으면 기존 출력과 byte-identical(회귀 골든).
-- [ ] D3-4 사이드카에 `direction_packet_sha256` 필드를 쓰고(이미 동결되는 `map_sha256`에 포함) `verify_gmf`가 **패킷 파일 해시를 사이드카 값과 추가 대조**한다. **`GmfGen`/`Gmf` 스키마는 변경하지 않는다**(QA H3: null 직렬화로 재동결 바이트가 바뀜). 패킷 변조 시 기존 `payload_not_qa4_approved`류 오류로 차단. 테스트(변조·미변조·패킷 없는 사이드카).
-- [ ] D3-5 `score_map draft-from-direction`: `sound_rule` → MSC 큐 초안(`music_function/density/ducking/silence`), `status: draft`, 확정 전 소비 금지. 테스트(초안은 `compile-native/post` 입력에서 제외).
-- [ ] D3-6 grade-intent(QA H5): 메인 후반은 `postproduction` 브리프 선택 필드 `grade_intent`로 전달하고 `EditAuthority.allowed_changes`에 색 항목이 있을 때만 적용(없으면 무시·보고). `scripts/color_grade.py`는 이 도구를 쓰는 라우트(리믹스·광고·코드모션) 한정 옵션. 테스트: 권한 없음/있음, `color_grade` 기존 CLI 불변, 메인 후반 기존 테스트 불변(post 스위트 중 색·authority 관련 부분 + 영향 범위).
-- [ ] D3-7 `direction_gate`: 경로별 요구(설계 §5 표) + `stage_bridge` 연동(`DG01`). **롤아웃 스위치 `CP2_DIRECTION=off|warning|on`**(기본 `warning`, `off`는 기존 출력 byte-identical 회귀), **waiver 이행**(`legacy_before`·사유 기록, QA M4), 패킷 낡음 `DG02`(`inputs_sha256` 불일치)와 `04_board/direction/direction-packet-v1.json`의 `input_hashes` 등록(QA M3). 테스트.
-- [ ] D3-8 SKILL 갱신(video-prompt-engineer·image-prompt-engineer·sound-designer·production-director), CHANGELOG, commit(task별 분할).
+- [x] D3-1 failing tests `direction_compile`: (a) 정확한 `emotion_id` → 부서 절 생성(출처 규칙 ID·evidence·confidence 포함) (b) `emotion_tag`만 있으면 suggest로 해석하되 `approximated` (c) 해석 불가 → PAD 근사(D1) 또는 명시 오류, 침묵 폴백 금지 (d) 충돌 해소 우선순위 표(물리 실제 > DIR must/never > 매트릭스 > PAD) 각 케이스 (e) 프롬프트 예산: 감정 절 ≤ 25%, 우선순위 절삭 순서 (f) EXP 적용 (g) 결정성(같은 입력→같은 해시).
+- [x] D3-2 구현(순서 6단계, 설계 §5). 출력 `direction-packet-v1.json`(컷별) + `take-expectations-v1.json` 초안(D5가 소비).
+- [x] D3-3 failing test→구현: `prompt_compile`이 패킷 해시가 있는 사이드카에서 절을 B-블록에 컴파일(원문 VPR 바이트 불변, 컴파일 결과만 변경), 패킷 없으면 기존 출력과 byte-identical(회귀 골든).
+- [x] D3-4 사이드카에 `direction_packet_sha256` 필드를 쓰고(이미 동결되는 `map_sha256`에 포함) `verify_gmf`가 **패킷 파일 해시를 사이드카 값과 추가 대조**한다. **`GmfGen`/`Gmf` 스키마는 변경하지 않는다**(QA H3: null 직렬화로 재동결 바이트가 바뀜). 패킷 변조 시 기존 `payload_not_qa4_approved`류 오류로 차단. 테스트(변조·미변조·패킷 없는 사이드카).
+- [x] D3-5 `score_map draft-from-direction`: `sound_rule` → MSC 큐 초안(`music_function/density/ducking/silence`), `status: draft`, 확정 전 소비 금지. 테스트(초안은 `compile-native/post` 입력에서 제외).
+- [x] D3-6 grade-intent(QA H5): 메인 후반은 `postproduction` 브리프 선택 필드 `grade_intent`로 전달하고 `EditAuthority.allowed_changes`에 색 항목이 있을 때만 적용(없으면 무시·보고). `scripts/color_grade.py`는 이 도구를 쓰는 라우트(리믹스·광고·코드모션) 한정 옵션. 테스트: 권한 없음/있음, `color_grade` 기존 CLI 불변, 메인 후반 기존 테스트 불변(post 스위트 중 색·authority 관련 부분 + 영향 범위).
+- [x] D3-7 `direction_gate`: 경로별 요구(설계 §5 표) + `stage_bridge` 연동(`DG01`). **롤아웃 스위치 `CP2_DIRECTION=off|warning|on`**(기본 `warning`, `off`는 기존 출력 byte-identical 회귀), **waiver 이행**(`legacy_before`·사유 기록, QA M4), 패킷 낡음 `DG02`(`inputs_sha256` 불일치)와 `04_board/direction/direction-packet-v1.json`의 `input_hashes` 등록(QA M3). 테스트.
+- [x] D3-8 SKILL 갱신(video-prompt-engineer·image-prompt-engineer·sound-designer·production-director), CHANGELOG, commit(task별 분할).
 
 **QA:** G1–G5 + (D3-Q1) 사이드카에 패킷 필드가 없는 컷의 VPR 컴파일 결과 byte-identical, `GmfGen` 스키마·기존 동결 매니페스트 불변, `CP2_DIRECTION=off`에서 전체 출력 byte-identical (D3-Q2) 대사 드라마 fixture에서 `emotion_id`만으로 절이 컴파일 결과와 사이드카 동결 해시에 반영 (D3-Q3) 초안 MSC가 확정 전 소비되지 않음 (D3-Q4) 근사/PAD 결과가 항상 `approximated` 표시 (D3-Q5) 실제 생성 호출·비용 경로와 연결 0.
 

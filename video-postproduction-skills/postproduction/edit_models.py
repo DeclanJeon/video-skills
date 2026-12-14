@@ -44,6 +44,14 @@ type ContentIdStatus = Literal["clear", "claim_cleared", "allowlisted", "dispute
 ALLOWED_CONTENT_ID_STATUSES: tuple[ContentIdStatus, ...] = ("clear", "claim_cleared", "allowlisted")
 
 
+class GradeIntent(Frozen):
+    """Direction-layer colour intent (DES-61 §5). Carried by the brief; applied only if the authority allows colour changes."""
+    color_temp: Nonempty | None = None
+    palette_role: Nonempty | None = None
+    contrast_ratio: Nonempty | None = None
+    saturation: Nonempty | None = None
+
+
 class EditBrief(Frozen):
     project_id: Nonempty
     intent: Nonempty
@@ -52,6 +60,7 @@ class EditBrief(Frozen):
     bgm_policy: Literal["none", "post_mix_required", "licensed_library", "custom_stem"] = "none"
     cue_sheet: Pin | None = None
     beat_locked_edit: bool = False
+    grade_intent: GradeIntent | None = None
 
 
 class EditAuthority(Frozen):

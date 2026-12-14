@@ -289,6 +289,14 @@ def verify_gmf(project: Path) -> list[str]:
                 problems.append(f"{gen.gen}: {label} {name} is missing")
             elif _sha(path) != expected:
                 problems.append(f"{gen.gen}: {label} {name} changed after freeze")
+        side = _json(root / gen.map_path) if (root / gen.map_path).is_file() else {}
+        packet_sha = side.get("direction_packet_sha256")
+        if packet_sha:       # DES-61: the sidecar is frozen by map_sha256, so the packet it names must still be the same bytes
+            packet = root / "04_board/direction/direction-packet-v1.json"
+            if not packet.is_file():
+                problems.append(f"{gen.gen}: direction packet named by the sidecar is missing")
+            elif _sha(packet) != packet_sha:
+                problems.append(f"{gen.gen}: direction packet changed after freeze")
         ledger_doc = _json(root / "ledger.json")
         artifacts = ledger_doc.get("artifacts") or {}
         for asset_id, expected_sha in gen.reference_assets:

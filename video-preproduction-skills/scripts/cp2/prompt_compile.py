@@ -27,6 +27,15 @@ _REF_STMT_RE = re.compile(
 _META_LINE_RE = re.compile(r'^(?:Axis|Light|Props|Hands|소품|손|Beat\s+\d+)\s*:?.*$', re.I)
 
 
+def _direction_clauses(side: dict[str, Any]) -> str:
+    """DES-61: clauses the direction compiler attached to this sidecar. Absent field or CP2_DIRECTION=off -> '' (output unchanged)."""
+    import os
+    if os.environ.get('CP2_DIRECTION', 'warning').strip().lower() == 'off':
+        return ''
+    value = side.get('direction_clauses')
+    return value.strip() if isinstance(value, str) else ''
+
+
 def _clean_text(text: str) -> str:
     lines = []
     for raw in text.splitlines():
@@ -174,6 +183,9 @@ def compile_prompt(
         _clean_text(blocks.get('B4', '')),
     ]
     header = ' '.join(b for b in header_bits if b)
+    direction_text = _direction_clauses(side)
+    if direction_text:
+        header = (header + ' ' + direction_text).strip()
     if header:
         parts.append(header)
 
@@ -554,6 +566,9 @@ def compile_for_model(
     b2_full = _clean_text(rs.strip_reference_sentences(blocks.get('B2', '')))
     if genre_context and isinstance(genre_context.get('prompt_style_lock'), str) and genre_context['prompt_style_lock'].strip():
         b2_full = (b2_full + ' ' + genre_context['prompt_style_lock'].strip()).strip()
+    direction_text = _direction_clauses(side)
+    if direction_text:
+        b2_full = (b2_full + ' ' + direction_text).strip()
 
     labels = side.get('labels') or {}
 

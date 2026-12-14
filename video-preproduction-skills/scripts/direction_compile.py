@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""Compile board direction (emotion/rule ids, character profiles, ENV/LOC state) into per-cut prompt clauses (DES-61 §5).
+
+  compile   write 04_board/direction/direction-packet-v1.json for a project
+  attach    copy a GEN's clauses and the packet hash into its VPR sidecar (`direction_clauses`, `direction_packet_sha256`)
+
+Nothing here calls a provider. The packet is derived data: its `inputs_sha256` changes whenever any input changes, so a stale
+packet is detectable (gate code DG02). Clauses keep the matrix language (`lang`); `prompt_language: en` injects only English clauses.
+Conflict order: physical state (ENV/LOC) > matrix default > PAD approximation. A genre DIR layer is not consumed yet (recorded).
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import acoustic_profile  # noqa: E402
+import bible_blocks  # noqa: E402
+import direction_matrix as dm  # noqa: E402
+import emotion_pad  # noqa: E402
+import envstate  # noqa: E402
+import expression_profile  # noqa: E402
+
+PACKET = "04_board/direction/direction-packet-v1.json"
+PRIORITY = ("camera", "expression", "light", "environment", "makeup", "extras")   # truncation drops from the end
+DEFAULT_BUDGET = 600
+NIGHT_TERMS = ("자연광", "창가", "햇빛", "태양")
+
+
+def mode() -> str:
+    m = os.environ.get("CP2_DIRECTION", "warning").strip().lower()
+    return m if m in ("off", "warning", "on") else "warning"
+
+
+def _sha(b: bytes) -> str:
+    return hashlib.sha256(b).hexdigest()
+
+
+def _ids(text: str, prefix: str) -> list[str]:
+    return list(dict.fromkeys(re.findall(rf"{prefix}-\d+", text or "")))
+
+
+def _doc_text(project: Path, artifact: str) -> str | None:
+    """Current text of a bible artifact id (no version suffix needed), via the ledger."""
+    from cp2.ledger import Ledger  # noqa: PLC0415
+    book = Ledger.load(project)
+    versions = book.artifacts.get(artifact) or []
+    cur = [v for v in versions if v.get("status") == "current"]
+    if not cur:
+        return None
+    p = project / cur[-1]["path"]
+    return p.read_text(encoding="utf-8") if p.is_file() else None
+
+
+def _board(project: Path) -> list[dict]:
+    with (project / "04_board/index.csv").open(newline="", encoding="utf-8-sig") as f:
+        return [r for r in csv.DictReader(f) if (r.get("cut") or "").strip()]
+
+
+def resolve_emotion(row: dict, indexes: dict) -> dict:
+    """Exact emotion_id, else a suggestion from emotion_tag (approximated), else none. PAD input is handled by `emotion_pad`."""
+    eid = (row.get("emotion_id") or "").strip()
+    if eid and eid in indexes["emotion"]:
+        return {"id": eid, "source": "exact", "approximated": False, "row": indexes["emotion"][eid]}
+    tag = (row.get("emotion_tag") or "").strip()
+    if tag:
+        sug = dm.suggest_emotions(tag, top=1)
+        if sug.get("matches"):
+            top = sug["matches"][0]
+            return {"id": top["emotion_id"], "source": "tag_suggest", "approximated": True, "row": indexes["emotion"][top["emotion_id"]],
+                    "note": f"suggested from emotion_tag {tag!r}; confirm"}
+    return {"id": None, "source": "none", "approximated": False, "row": None}
+
+
+def _clause(text: str, source_rule: str, evidence: str, confidence: str, lang: str, approximated: bool) -> dict:
+    return {"text": text, "source_rule": source_rule, "evidence_refs": evidence, "confidence": confidence, "lang": lang, "approximated": approximated}
+
+
+def compile_cut(project: Path, row: dict, indexes: dict, family: dict, cache: dict) -> dict:
+    cut = row["cut"].strip()
+    emo = resolve_emotion(row, indexes)
+    packet = {"cut": cut, "emotion": {k: emo[k] for k in ("id", "source", "approximated") if k in emo}, "clauses": {}, "never": [], "resolution": []}
+    if emo.get("note"):
+        packet["emotion"]["note"] = emo["note"]
+    clauses = packet["clauses"]
+    row_e = emo["row"]
+    sg_id = (row.get("sg_rule") or "").strip() or (row_e or {}).get("sg_rule", "")
+    sg = indexes["shot"].get(sg_id)
+    if sg and sg.get("ai_prompt_prefix"):
+        clauses["camera"] = _clause(sg["ai_prompt_prefix"], sg_id, "", "I", "en", False)
+    # expression, filtered through the character profile when one exists
+    if row_e:
+        profile = None
+        for cid in _ids(" ".join([row.get("speakers_onscreen", ""), row.get("characters_visible", "")]), "CHR"):
+            txt = cache.setdefault(("doc", cid), _doc_text(project, cid))
+            data = bible_blocks.extract(txt, "expression-profile") if txt else None
+            if data and not expression_profile.validate(data):
+                profile = data
+                break
+        out = expression_profile.apply(row_e, profile, family=(family.get(emo["id"]) or {}).get("family"))
+        clauses["expression"] = _clause(f"표정: {out['facial_action']}. 동작: {out['body_action']}", emo["id"], row_e.get("evidence_refs", ""), row_e.get("confidence", "I"), "ko", emo["approximated"])
+        packet["never"] += out["never"]
+        if out["applied"]:
+            packet["resolution"].append({"rule": "character_profile", "field": "expression", "style": out["style"]})
+    # physical state first
+    env_state, loc_acoustic = None, None
+    for eid in _ids(row.get("location", ""), "ENV"):
+        txt = cache.setdefault(("doc", eid), _doc_text(project, eid))
+        data = bible_blocks.extract(txt, "state") if txt else None
+        if data and not envstate.validate(data):
+            env_state = data
+            break
+    for lid in _ids(row.get("location", ""), "LOC"):
+        txt = cache.setdefault(("doc", lid), _doc_text(project, lid))
+        data = bible_blocks.extract(txt, "acoustic") if txt else None
+        if data and not acoustic_profile.validate(data):
+            loc_acoustic = data
+            break
+    sun_info = envstate.sun(env_state) if env_state else None
+    light_id = (row.get("light_color_rule") or "").strip() or (row_e or {}).get("light_color_rule", "")
+    light = indexes["light_color"].get(light_id)
+    if light:
+        source = light["motivated_source"]
+        if sun_info is not None and sun_info["elevation_deg"] < 0 and any(t in source for t in NIGHT_TERMS):
+            lamps = [p["id"] for p in (env_state or {}).get("practicals", []) if p.get("on")]
+            source = "실용광(" + ", ".join(lamps) + ")" if lamps else "인공 실용광"
+            packet["resolution"].append({"rule": "physical>matrix", "field": "light.motivated_source", "reason": f"sun elevation {sun_info['elevation_deg']} deg (night)"})
+        clauses["light"] = _clause(f"조명: {source}, {light['key_direction']}, {light['key_quality']} 광, 대비 {light['contrast_ratio']}, 색온도 {light['color_temp']}",
+                                   light_id, light.get("evidence_refs", ""), light.get("confidence", "I"), "ko", bool(emo["approximated"]))
+    if env_state:
+        bits = [f"weather {env_state['weather']['state']}", f"{env_state['wetness']['surface']} surfaces"]
+        if sun_info is not None:
+            bits.append(f"sun elevation {sun_info['elevation_deg']:.0f} deg")
+        clauses["environment"] = _clause("environment: " + ", ".join(bits), "ENV state", "", "I", "en", False)
+    mk = indexes["makeup"].get((row.get("makeup_rule") or "").strip() or (row_e or {}).get("makeup_rule", ""))
+    if mk and mk.get("prompt_lock"):
+        clauses["makeup"] = _clause(mk["prompt_lock"], mk["makeup_rule"], mk.get("evidence_refs", ""), mk.get("confidence", "I"), "en", False)
+    ex = indexes["extras"].get((row.get("extras_rule") or "").strip() or (row_e or {}).get("extras_rule", ""))
+    if ex:
+        clauses["extras"] = _clause(f"배경 인물: 밀도 {ex['crowd_density']}, {ex['crowd_motion']}, 시선 {ex['eyeline_rule']}", ex["extras_rule"], ex.get("evidence_refs", ""), ex.get("confidence", "I"), "ko", False)
+    sd = indexes["sound"].get((row.get("sound_rule") or "").strip() or (row_e or {}).get("sound_rule", ""))
+    if sd:    # feeds the music-score draft only: BGM/OST never goes into a generation prompt (DES-07)
+        packet["sound"] = {"rule": sd["sound_rule"], "music_function": sd["music_function"], "music_density": sd["music_density"],
+                           "bpm_band": sd["bpm_band"], "ducking_rule": sd["ducking_rule"], "silence_policy": sd["silence_policy"], "inject": False}
+    if loc_acoustic:
+        packet["acoustic"] = loc_acoustic
+    return packet
+
+
+def inputs_digest(project: Path, rows: list[dict]) -> str:
+    h = hashlib.sha256()
+    h.update((project / "04_board/index.csv").read_bytes())
+    pre = Path(dm.__file__).resolve().parents[1]
+    for spec in dm.MATRIX_SPECS.values():
+        p = pre / spec["path"]
+        if p.is_file():
+            h.update(p.read_bytes())
+    h.update((pre / "cinematographer/references/shot-grammar-matrix.csv").read_bytes())
+    for rid in sorted({i for r in rows for col in ("speakers_onscreen", "characters_visible", "location") for i in re.findall(r"(?:CHR|ENV|LOC)-\d+", r.get(col, "") or "")}):
+        t = _doc_text(project, rid)
+        h.update(rid.encode() + (t or "").encode("utf-8"))
+    return h.hexdigest()
+
+
+def compile_project(project: Path) -> dict:
+    project = Path(project)
+    rows = _board(project)
+    indexes = dm.load_direction_indexes()
+    with (Path(dm.__file__).resolve().parents[1] / "performance-director/references/emotion-family-map.csv").open(newline="", encoding="utf-8") as f:
+        family = {r["emotion_id"]: r for r in csv.DictReader(f)}
+    cache: dict = {}
+    cuts = {r["cut"].strip(): compile_cut(project, r, indexes, family, cache) for r in rows}
+    return {"format": "direction-packet/1", "inputs_sha256": inputs_digest(project, rows), "dir_layer": "not_consumed", "cuts": cuts}
+
+
+def write_packet(project: Path) -> Path:
+    packet = compile_project(project)
+    path = Path(project) / PACKET
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(packet, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    return path
+
+
+def render_for_cuts(packet: dict, cuts: list[str], budget_chars: int = DEFAULT_BUDGET, language: str = "ko") -> dict:
+    """Join the clauses of the given cuts under a character budget; later (lower-priority) kinds are dropped first."""
+    items: list[tuple[int, str, str]] = []
+    skipped: list[str] = []
+    never: list[str] = []
+    for cut in cuts:
+        p = packet["cuts"].get(cut)
+        if not p:
+            continue
+        never += p.get("never", [])
+        for kind in PRIORITY:
+            c = p["clauses"].get(kind)
+            if not c:
+                continue
+            if language == "en" and c["lang"] != "en":
+                skipped.append(f"{cut}:{kind}:language")
+                continue
+            items.append((PRIORITY.index(kind), cut, c["text"].strip().rstrip(".") + "."))
+    dropped: list[str] = []
+    kept: list[tuple[str, int, str]] = []
+    used = 0
+    for pr, cut, t in sorted(items, key=lambda t: (t[0], t[1])):
+        if used + len(t) + 1 > budget_chars and kept:
+            dropped.append(f"{cut}:{PRIORITY[pr]}:budget")
+            continue
+        kept.append((cut, pr, t))
+        used += len(t) + 1
+    text = " ".join(t for _, _, t in sorted(kept, key=lambda k: (k[0], k[1])))
+    uniq_never = list(dict.fromkeys(never))
+    if uniq_never:
+        text = (text + " " + " ".join(n.rstrip(".") + "." for n in uniq_never)).strip()
+    return {"text": text, "dropped": dropped, "skipped": skipped, "chars": len(text)}
+
+
+def attach(project: Path, sidecar: Path, budget_chars: int = DEFAULT_BUDGET) -> dict:
+    """Write `direction_clauses` and `direction_packet_sha256` into a VPR sidecar (the sidecar hash is frozen by the GMF)."""
+    project = Path(project)
+    packet_path = project / PACKET
+    packet = json.loads(packet_path.read_text(encoding="utf-8"))
+    side = json.loads(Path(sidecar).read_text(encoding="utf-8"))
+    cuts = list(dict.fromkeys((s.get("split_from") or s["cut"]) for s in side.get("shots", [])))
+    rendered = render_for_cuts(packet, cuts, budget_chars, side.get("prompt_language", "ko"))
+    side["direction_clauses"] = rendered["text"]
+    side["direction_packet_sha256"] = _sha(packet_path.read_bytes())
+    Path(sidecar).write_text(json.dumps(side, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return rendered
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("compile"); p.add_argument("--project", type=Path, required=True)
+    p = sub.add_parser("attach"); p.add_argument("--project", type=Path, required=True); p.add_argument("--sidecar", type=Path, required=True); p.add_argument("--budget", type=int, default=DEFAULT_BUDGET)
+    a = ap.parse_args(argv)
+    if mode() == "off":
+        print("CP2_DIRECTION=off: direction compilation skipped")
+        return 0
+    if a.cmd == "compile":
+        print(write_packet(a.project))
+    else:
+        print(json.dumps(attach(a.project, a.sidecar, a.budget), ensure_ascii=False, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

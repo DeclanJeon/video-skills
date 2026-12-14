@@ -520,6 +520,37 @@ def _finding_exit_code(findings: list[dict[str, str]]) -> int:
     return 0
 
 
+DRAFT_FORMAT = "pre-music-score-draft/1"
+DRAFT_PATH = "04_board/direction/score-map-draft.json"
+
+
+def draft_from_direction(packet: dict[str, Any], emotions: dict[str, dict[str, str]]) -> dict[str, Any]:
+    """DES-61 D3-5: an *intent draft* from the direction packet's sound rules, never a consumable score map.
+
+    It uses its own format (`pre-music-score-draft/1`) so `validate`/`compile`/`audit` cannot treat it as a real MSC: the
+    sound-designer must write the real `MSC-nn` (entry/exit events, sync points, motif, post mode). Consecutive cuts of a scene
+    with the same sound rule become one draft cue; nothing is invented beyond the matrix row and the emotion intensity.
+    """
+    cues: list[dict[str, Any]] = []
+    for cut_id, cut in packet.get("cuts", {}).items():
+        snd = cut.get("sound")
+        if not snd:
+            continue
+        scene = cut_id.split("-")[0]
+        level = int(emotions.get((cut.get("emotion") or {}).get("id") or "", {}).get("intensity", 0) or 0) or None
+        last = cues[-1] if cues else None
+        if last and last["scope"]["scene"] == scene and last["sound_rule"] == snd["rule"]:
+            last["scope"]["cuts"].append(cut_id)
+            last["intensity_curve"].append({"cut": cut_id, "level": level})
+            continue
+        cues.append({"sound_rule": snd["rule"], "scope": {"scene": scene, "cuts": [cut_id]}, "music_function": snd["music_function"],
+                     "music_density": snd["music_density"], "bpm_band": snd["bpm_band"], "ducking_intent": snd["ducking_rule"],
+                     "silence_policy": snd["silence_policy"], "intensity_curve": [{"cut": cut_id, "level": level}],
+                     "needs_from_sound_designer": ["mus_id", "motif_id", "role", "entry", "exit", "sync_points", "native_music_mode", "post_music_mode"]})
+    return {"format": DRAFT_FORMAT, "status": "draft", "consumable": False, "source": "direction-packet-v1", "cues": cues,
+            "note": "intent draft only: write the real MSC-nn; compile/audit never read this file"}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -535,12 +566,22 @@ def main(argv: list[str] | None = None) -> int:
     compile_parser.add_argument("--out", type=Path)
     compile_parser.add_argument("--json", action="store_true")
 
+    draft_parser = sub.add_parser("draft-from-direction", help="write an intent draft from the direction packet (never consumed)")
+    draft_parser.add_argument("--project", type=Path, required=True)
+
     audit_parser = sub.add_parser("audit")
     audit_parser.add_argument("--project", type=Path, required=True)
     audit_parser.add_argument("--json", action="store_true")
 
     args = parser.parse_args(argv)
     try:
+        if args.cmd == "draft-from-direction":
+            import direction_matrix as dm
+            packet = json.loads((args.project / "04_board/direction/direction-packet-v1.json").read_text(encoding="utf-8"))
+            out = args.project / DRAFT_PATH
+            out.write_text(json.dumps(draft_from_direction(packet, dm.load_direction_indexes()["emotion"]), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            print(out)
+            return 0
         if args.cmd == "audit":
             audit = audit_project(args.project)
             print(json.dumps(audit, ensure_ascii=False, indent=2) if args.json else f"score audit {audit['status']}: errors={audit['errors']} warnings={audit['warnings']} unverified={audit['unverified']}")

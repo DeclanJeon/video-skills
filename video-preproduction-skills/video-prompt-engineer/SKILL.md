@@ -59,3 +59,5 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 
 - `O-POV-MASTERY` / `O-ANTI-AD` 활성 시 [DES-32](../docs/design/32-ai-pov-mastery-and-anti-ad-contract.md) §3(3.5~6.0초 단일 축 액션, 장갑/도구 우선, 45° 작업대 `REF-LOC` 락, 무대사·무BGM `sfx_native` 및 Anti-Commercial 금지 블록)를 프롬프트에 적용한다.
 - `O-HIST-STORYBOOK` 활성 시 [DES-33](../docs/design/33-historical-storybook-i2v-contract.md) §3·§5·§7(Start-End 키프레임 체이닝·연기 모핑 ≤3회/60초, 중간 프레임 모핑 붕괴[소매 얼굴 가림·순검정 실루엣·화풍 이탈] 방지용 수평 팬/직진 푸시인/반투명 수묵 안개 전환 우선 + S→E `setpts` 속도 정합·48프레임 S/M/E QA, 환경 입자, 서양 고증/마법 반짝이/중복 인물 금지)를 적용한다.
+
+**연출 절 주입(DES-61):** 보드에 `emotion_id`(또는 `emotion_tag`)가 있으면 `python3 scripts/direction_compile.py compile --project <ROOT>`로 컷별 연출 패킷(`04_board/direction/direction-packet-v1.json`)을 만들고 `attach --project <ROOT> --sidecar <VPR-nn.map.json>`으로 해당 GEN의 사이드카에 `direction_clauses`·`direction_packet_sha256`를 쓴다. 컴파일러가 이 절을 B2에 덧붙여 길이 예산 안에서 줄이며(카메라>표정>조명>환경>분장>배경 순), 사운드·BGM은 프롬프트에 넣지 않는다. 사이드카가 동결되면 패킷 해시도 함께 동결되고 `generation_manifest.py check`가 변조를 잡는다. `CP2_DIRECTION=off`는 이 경로 전체를 끈다(기존 출력과 동일).

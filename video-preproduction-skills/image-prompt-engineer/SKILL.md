@@ -47,3 +47,5 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 
 - `O-HIST-STORYBOOK` 활성 시 [DES-33](../docs/design/33-historical-storybook-i2v-contract.md) §2·§5·§7(90% 저채도 수묵담채+서사 포인트 1색, 연속 씬은 동일 장소 마스터 컷을 1순위 참조 `Location-First Reference`로 고정해 타 공간 배경 전이 차단, 서양 기계/건축·마법 반짝이 금지, 읽히는 문서 컷은 빈 한지/목판 생성)를 따른다.
 - 공용 루트 도구: 얼굴 일관성 게이트 `scripts/face_gate.py`, 연출 바이블 `scripts/director_bible.py`.
+
+이미지 프롬프트의 조명·분장·환경 절은 같은 연출 패킷(`direction_compile.py`)의 `light`/`makeup`/`environment` 절을 참고해 쓴다(`lang`이 `en`인 절은 그대로 쓸 수 있음). 패킷이 없으면 기존 방식 그대로다.

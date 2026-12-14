@@ -62,3 +62,5 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 스톡 SFX 소스 검토(W8-A): Sonniss #GameAudioGDC 번들은 로열티프리·상업 사용·무제한 프로젝트에 채택 가능하나 ①SFX 파일 자체를 저장소·샘플 라이브러리로 재배포 금지(프로젝트별 로컬 다운로드만) ②완성 영상 내 싱크 사용만 ③AI/ML 학습 입력 금지. 근거: `../../references/evidence-cards/REF-SONNISS-001.json`. SFX 인덱스 조회는 `python3 ../../scripts/sfx_indexer.py`, TTS 백엔드 어댑터는 `scripts/backends/tts.py`, 발화 속도 보정은 `../scripts/calibrate_speech_rate.py`를 사용한다.
 
 LOC의 `## acoustic` 블록(잔향 등급·룸톤 `AMB`·임펄스 응답 후보)은 이 부서가 production-designer와 함께 채운다. 임펄스 응답 후보는 `media-source-registry`에서 상업 이용이 확인된 항목만 허용된다(`DS02`). 설계: [DES-61 §4.6](../docs/design/61-direction-realization-loop.md).
+
+`python3 scripts/score_map.py draft-from-direction --project <ROOT>`는 연출 패킷의 사운드 규칙으로 **의도 초안**(`pre-music-score-draft/1`, `status: draft`, `consumable: false`)을 `04_board/direction/score-map-draft.json`에 쓴다. `validate`·`compile`·`audit`는 이 파일을 읽지 않으며, 진짜 `MSC-nn`(진입·퇴장 이벤트·싱크 포인트·모티프·post 모드)은 이 부서가 쓴다.

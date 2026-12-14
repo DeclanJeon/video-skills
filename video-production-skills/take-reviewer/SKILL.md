@@ -23,3 +23,5 @@ disable-model-invocation: true
 
 ## 납품·완료
 Review와 관측 증거·정확한 문제 구간·수정 소유자를 반환한다. 코드의 증거 필드 검사는 실제 시청·청취의 진실성을 인증하지 않는다. 원장 쓰기/외부 재생성은 총괄 권한이다.
+
+**기계 불일치 체크리스트(DES-61, 선택):** 프로젝트에 `04_board/direction/take-expectations-v1.json`이 있으면 `python3 scripts/direction_observe.py --video <테이크>`로 관측을 만들고 `python3 scripts/direction_compare.py compare --expectations … --observations … --cut <컷>`의 `dir_*` 목록을 **시청 전 점검표**로 받는다. 측정기는 얼굴 검출기가 없어 조명 방향은 장면 휘도 기울기 대리 지표이고 표정·군중은 백엔드가 없으면 `unmeasured`다. `dir_*`는 자동으로 `reported_defects`에 쓰지 않으며, 시청으로 확인한 뒤 [매핑 표](references/realism-defects.md)의 RLM 코드로만 승격한다. `dir_unmeasured`와 "불일치 없음"은 합격이 아니다.

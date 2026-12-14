@@ -150,7 +150,7 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 - [x] E9-2 `hand_business_check.py`: `HB01`(primary인데 완화/위험 수용 없음), `HB02`(`min_shot_size` 위반), `HB03`(가독 시간 미달), `HB04`(감정-제스처 불일치, 오버라이드 사유). 합성 보드 fixture. 기존 `L30`·M3 `hand_closeup`과 충돌 없음 회귀.
 - [x] E9-3 사이드카 `hand_business` 필드 + `prompt_compile`이 `incidental` 제스처를 B5 동사 1개로 컴파일(필드 없으면 byte-identical), `primary`는 완화 경로 없으면 컴파일 거부 메시지.
 - [x] E9-4 `lighting_technique_check.py`: `LT01`(알 수 없는 id)·`LT02`(기법–시간대/광원 모순, E6 `tod_select`/ENV 상태 사용)·`LT03`(인접 컷 기법 급변)·`LT04`(프롬프트 언어에 맞는 조명 문구 없음 — 번역하지 않고 절 생략). 조명 절 컴파일(`ai_phrase_*`)과 길이 예산.
-- [ ] E9-5 (비교 함수 `compare_signature`·`unmeasured` 고정 테스트 완료, **D4 측정기 연결 대기**) 측정 연동(DES-61 D4 선행): 키 방향·대비비·역광 여부를 `signature`와 비교, 얼굴 내부 패턴은 `unmeasured` 고정(테스트로 고정).
+- [x] E9-5 (`compare_signature`·`measured_from_observations`로 D4 `light` 관측과 연결 완료) 측정 연동(DES-61 D4 선행): 키 방향·대비비·역광 여부를 `signature`와 비교, 얼굴 내부 패턴은 `unmeasured` 고정(테스트로 고정).
 - [ ] E9-6 ⚠ E2 표본에 `hands_primary` 라벨 추가·집계(소표본 보고, n 표기), 키 방향·대비 분포(720p 소표본).
 - [x] E9-7 SKILL/CHANGELOG, commit.
 

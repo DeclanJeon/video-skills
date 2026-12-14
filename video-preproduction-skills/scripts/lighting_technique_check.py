@@ -108,6 +108,14 @@ def compare_signature(tech: dict, measured: dict) -> list[dict]:
     return out
 
 
+def measured_from_observations(flat: dict[str, dict]) -> dict:
+    """Map `direction_observe.flatten(...)` to the keys compare_signature reads. An unmeasured metric becomes None (nothing is claimed)."""
+    def val(m):
+        o = flat.get(m)
+        return None if not o or o.get("status") == "unmeasured" else o.get("value")
+    return {"key_side": val("key_side"), "contrast_ratio": val("contrast_ratio_est"), "backlight": val("backlight_est")}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)

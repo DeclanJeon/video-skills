@@ -1001,6 +1001,17 @@ def _relationship_dynamics(project: Path | None) -> dict[str, Any] | None:
         return None
 
 
+def _direction_comparison(project: Path | None) -> dict[str, Any] | None:
+    """DES-61 D5: counts of the advisory expected-vs-observed comparison (None when no `take-compare-v1.json` exists). Never a verdict."""
+    if project is None:
+        return None
+    try:
+        import direction_compare  # noqa: PLC0415
+        return direction_compare.summary(project / "04_board" / "direction" / "take-compare-v1.json")
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _gate_summary(gate: dict[str, Any]) -> dict[str, Any]:
     return {
         "current": gate["current"],
@@ -1391,6 +1402,7 @@ def build_bridge_payload(
         "target_emotion": _target_emotion(project),
         "short_structure": _short_structure(project),
         "relationship_dynamics": _relationship_dynamics(project),
+        "direction_comparison": _direction_comparison(project),
         "strict_findings": strict_findings,
         "bridge_warnings": bridge_warnings,
         "stage_gap": stage_gap,

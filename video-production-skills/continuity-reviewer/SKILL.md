@@ -17,3 +17,5 @@ disable-model-invocation: true
 
 ## 납품·완료
 JoinReview와 FlowReview, 수정 영향 목록을 총괄에게 반환한다. flow-hash는 검수할 선택 스냅샷이며 전체 재생 자체가 아니다. 파일 교체는 관련 경계·연결본을 다시 검수한다. 공용 루트 도구: 얼굴/음성 게이트 `scripts/face_gate.py` · `scripts/voice_gate.py`.
+
+**인접 컷 연출 비교(DES-61 D5, 선택):** 같은 씬 인접 컷의 관측을 `direction_compare.seam`에 넣으면 `dir_light_flip`(키 방향 좌↔우 반전)·`dir_temp_jump`(색 온도 급변)를 **검토 후보**로 받는다(`needs_review: true`, 판정은 시청). 씬이 바뀌면 비교하지 않고, 측정 불가는 후보를 만들지 않는다.

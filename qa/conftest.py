@@ -13,6 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line("markers", "stage_lock: run with the DES-36 stage locks enabled")
     config.addinivalue_line("markers", "credit_gate: run with the DES-36 credit gate enabled")
+    # DES-61 D4-0b: optional measurement tools. A test that needs one is skipped when it is absent; the `unmeasured` paths always run.
+    config.addinivalue_line("markers", "requires_mediapipe: needs a working mediapipe install (optional, not approved)")
+    config.addinivalue_line("markers", "requires_librosa: needs librosa (optional, not approved)")
 
 
 @pytest.fixture(autouse=True)

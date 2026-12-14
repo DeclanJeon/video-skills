@@ -1,5 +1,11 @@
 # 변경 기록
 
+## 2026-12-14 — DES-61 D4·D5: 측정기와 기대값 비교
+
+- `scripts/direction_observe.py` + `scripts/observers/{light,color,sound,roomtone,expression,crowd}.py` + `references/schemas/take-observations-v1.md`: 읽기 전용 관측. 어떤 측정기든 예외·도구 부재·파일 없음은 `value: null, status: unmeasured, reason`으로 쓰고 값을 쓰지 않는다. 합성 영상·오디오(`qa/direction_synth.py`, 심은 정답)로 키 방향·상대 온도 부호·활동 순서·룸톤 거리·덕킹을 검증. **valence는 출력하지 않는다.** 표정·군중은 백엔드 플러그인 전용이며 승인된 도구가 없어 기본 `unmeasured`(D4-0 승인 대기, 이 환경의 mediapipe는 matplotlib 부재로 import 실패).
+- `scripts/direction_compare.py`: `take-expectations-v1.json` 생성(구조화 필드만, 키 방향은 보드 `key_side`가 있을 때만), `dir_*` 비교(모든 등급 `warning`/`info`, 기계 reject 없음, 측정 불가는 `dir_unmeasured`이고 PASS가 아님), 인접 컷 `dir_light_flip`/`dir_temp_jump`, `promote_to_rlm`은 시청·확인·검수자 기록 없이는 거부. `stage_bridge.direction_comparison`에 건수만 노출(advisory). take-reviewer·continuity-reviewer SKILL과 `realism-defects.md` 매핑 표 갱신.
+- 한계: 조명 방향은 얼굴이 아닌 장면 휘도 기울기, 색 온도는 회색세계 추정, 모든 임계는 미보정 출발값(D6 라벨 데이터 전까지).
+
 ## 2026-12-14 — DES-62 E11: 플랫폼 납품 프로필·첫 프레임·믹스 프리셋
 
 - `references/platform-delivery-profiles.yaml`(값마다 `source/verified_at/confidence/status`, 전부 `unverified`), `scripts/cover_frame_check.py`(`FF01–FF04`, 얼굴 검출기 미등록이면 unmeasured), `genre_crosswalk`의 선택 `cover_frame`(GPR `delivery.cover_frame`가 있을 때만 키 생성, 없으면 출력 불변).

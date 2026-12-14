@@ -82,15 +82,15 @@
 **Files:** Create `scripts/direction_observe.py`, `scripts/observers/{expression,light,color,sound,roomtone,crowd}.py`, `references/schemas/take-observations-v1.md`, fixtures `tests/fixtures/direction/*`(합성 영상·오디오: ffmpeg 생성), tests.
 
 - [ ] D4-0 ⚠ 도구 선정·설치 승인: 얼굴 블렌드셰이프(MediaPipe 등)·오디오 특징(librosa 등)의 설치 필요성·라이선스·오프라인 동작을 확인하고 사용자 승인. 설치 불가 시 해당 측정기는 `unmeasured` 경로만 구현.
-- [ ] D4-0b 테스트·CI 규약(QA M6): 합성 fixture 생성기 공유(`tests/fixtures/direction/`), `@pytest.mark.requires_<tool>` + 도구 부재 시 `unmeasured` 경로 테스트 상시 실행, 실영상 회귀는 선택(환경변수 경로). 규약 테스트(도구 없는 환경 시뮬레이션: `PATH`에서 도구 제거 후 스위트 통과).
-- [ ] D4-1 공통 관측 스키마·실패 계약 테스트: 어떤 측정기든 예외·도구 부재 시 `unmeasured`(사유 포함)를 쓰고 값을 쓰지 않는다. 구현 `direction_observe.py`(측정기 레지스트리).
-- [ ] D4-2 `light` 측정기: failing test — 합성 영상(좌측 밝은 그라데이션, 우측 밝은, 정면 균일) 각각에 `key_side`가 left/right/front로 나온다(합성 정답, 임의 임계 아님).
-- [ ] D4-3 `color` 측정기: 합성 프레임(알려진 평균 색온도 근사 오프셋)에서 인접 컷 상대 비교가 부호를 올바르게 낸다(절대 K는 `estimate`로만 표기). 기존 `color_grade measure` 재사용.
-- [ ] D4-4 `sound` 측정기: 합성 오디오(저/고 에너지, 일정/밀집 온셋)에서 `arousal_proxy` 순서가 맞다 · 기존 `loudness_balance_check` 결과 통합(대사 headroom). valence 극성은 출력하지 않는다(설계 한계 명시, 테스트로 고정).
-- [ ] D4-5 `roomtone` 측정기: 같은 룸톤 vs 다른 룸톤 합성 쌍에서 거리 순서가 맞다.
-- [ ] D4-6 `expression` 측정기(D4-0 승인 시): 공개 합성/라이선스 확인된 샘플 프레임으로 극성 부호·정지 판정 스모크, 얼굴 미검출은 `unmeasured`. **정확도 주장 없음**(D6에서 라벨로 평가).
-- [ ] D4-7 (선택) `crowd` 측정기.
-- [ ] D4-8 문서·SKILL(take-reviewer) 갱신, commit.
+- [x] D4-0b 테스트·CI 규약(QA M6): 합성 fixture 생성기 공유(`tests/fixtures/direction/`), `@pytest.mark.requires_<tool>` + 도구 부재 시 `unmeasured` 경로 테스트 상시 실행, 실영상 회귀는 선택(환경변수 경로). 규약 테스트(도구 없는 환경 시뮬레이션: `PATH`에서 도구 제거 후 스위트 통과).
+- [x] D4-1 공통 관측 스키마·실패 계약 테스트: 어떤 측정기든 예외·도구 부재 시 `unmeasured`(사유 포함)를 쓰고 값을 쓰지 않는다. 구현 `direction_observe.py`(측정기 레지스트리).
+- [x] D4-2 `light` 측정기: failing test — 합성 영상(좌측 밝은 그라데이션, 우측 밝은, 정면 균일) 각각에 `key_side`가 left/right/front로 나온다(합성 정답, 임의 임계 아님).
+- [x] D4-3 `color` 측정기: 합성 프레임(알려진 평균 색온도 근사 오프셋)에서 인접 컷 상대 비교가 부호를 올바르게 낸다(절대 K는 `estimate`로만 표기). 기존 `color_grade measure` 재사용.
+- [x] D4-4 `sound` 측정기: 합성 오디오(저/고 에너지, 일정/밀집 온셋)에서 `arousal_proxy` 순서가 맞다 · 기존 `loudness_balance_check` 결과 통합(대사 headroom). valence 극성은 출력하지 않는다(설계 한계 명시, 테스트로 고정).
+- [x] D4-5 `roomtone` 측정기: 같은 룸톤 vs 다른 룸톤 합성 쌍에서 거리 순서가 맞다.
+- [ ] D4-6 ⚠(D4-0 승인 대기; 백엔드 플러그인 계약·`unmeasured` 경로·가짜 백엔드 계약 테스트는 완료, 실제 도구 스모크만 남음) `expression` 측정기(D4-0 승인 시): 공개 합성/라이선스 확인된 샘플 프레임으로 극성 부호·정지 판정 스모크, 얼굴 미검출은 `unmeasured`. **정확도 주장 없음**(D6에서 라벨로 평가).
+- [x] D4-7 (선택) `crowd` 측정기.
+- [x] D4-8 문서·SKILL(take-reviewer) 갱신, commit.
 
 **QA:** G1–G5 + (D4-Q1) 합성 정답 fixture 통과 (D4-Q2) 도구 없음/실패 시 `unmeasured` 100% (D4-Q3) 문서가 측정기의 한계(실사 편향, valence 단독 판정 금지)를 명시 (D4-Q4) 측정이 생성 파일을 수정하지 않음(읽기 전용).
 
@@ -100,11 +100,11 @@
 
 **Files:** Create `scripts/direction_compare.py`, `references/schemas/direction-mismatch-codes.md`; Modify `take-reviewer/SKILL.md`·`references/realism-defects.md`(매핑 표), `production-qa`·`continuity-reviewer` SKILL(인접 컷 비교), `stage_bridge`(비교 요약), tests.
 
-- [ ] D5-1 failing tests `direction_compare`: 기대 vs 관측 → 코드 표(`dir_expression_polarity|frozen`, `dir_light_side`, `dir_temp_band`, `dir_sound_arousal`, `dir_env_state`, `dir_unmeasured`), 모든 코드 기본 등급 `warning`/`info`, `tolerance_basis: uncalibrated`일 때 reject 반환 금지(테스트로 고정).
-- [ ] D5-2 구현 + 인접 컷 비교(`light_flip`: 같은 씬 인접 컷 키 방향 반전, `temp` 급변)로 DES-48 seam 검사 입력 연결.
-- [ ] D5-3 take-reviewer 절차에 "기계 불일치 체크리스트 확인" 단계 추가 — **자동으로 `reported_defects`에 쓰지 않음**, 리뷰어가 시청 확인 후 기존 RLM 코드로 승격(매핑 표 문서화).
-- [ ] D5-4 `stage_bridge`/production journal에 컷별 비교 요약 노출(advisory). 테스트.
-- [ ] D5-5 commit.
+- [x] D5-1 failing tests `direction_compare`: 기대 vs 관측 → 코드 표(`dir_expression_polarity|frozen`, `dir_light_side`, `dir_temp_band`, `dir_sound_arousal`, `dir_env_state`, `dir_unmeasured`), 모든 코드 기본 등급 `warning`/`info`, `tolerance_basis: uncalibrated`일 때 reject 반환 금지(테스트로 고정).
+- [x] D5-2 구현 + 인접 컷 비교(`light_flip`: 같은 씬 인접 컷 키 방향 반전, `temp` 급변)로 DES-48 seam 검사 입력 연결.
+- [x] D5-3 take-reviewer 절차에 "기계 불일치 체크리스트 확인" 단계 추가 — **자동으로 `reported_defects`에 쓰지 않음**, 리뷰어가 시청 확인 후 기존 RLM 코드로 승격(매핑 표 문서화).
+- [x] D5-4 `stage_bridge`/production journal에 컷별 비교 요약 노출(advisory). 테스트.
+- [x] D5-5 commit.
 
 **QA:** G1–G5 + (D5-Q1) 보정 전 어떤 경로로도 기계 reject 없음 (D5-Q2) `dir_*`→RLM 승격은 리뷰어 확인 필드 없이는 불가 (D5-Q3) 측정 불가 컷이 PASS로 표시되지 않음.
 

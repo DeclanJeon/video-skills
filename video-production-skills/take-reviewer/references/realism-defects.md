@@ -35,3 +35,16 @@
 
 - 음향 결함(`voice_drift`·`unwanted_bgm`·`unwanted_speech`)은 QA 계약이 정본이다.
 - 컷 간 상태 계승(위치·자세·소품)은 `continuity-reviewer`가 판정한다. 이 목록은 **한 컷 안의 생성 아티팩트**만 다룬다.
+
+## 기계 불일치(`dir_*`)와 RLM 코드의 관계 (DES-61 D5)
+
+`scripts/direction_observe.py`·`direction_compare.py`가 만드는 `dir_*`는 **체크리스트 입력**이지 결함이 아니다. 모든 코드는 `warning`/`info`이고 기계 reject는 없다(측정 임계는 `tolerance_basis: uncalibrated`). 리뷰어가 테이크를 **직접 시청해 확인한 경우에만** 아래 RLM 코드로 승격해 `reported_defects`에 적는다(`direction_compare.promote_to_rlm`은 `viewed`·`confirmed`·`reviewer` 없이는 거부).
+
+| `dir_*` | 승격 가능한 RLM | 비고 |
+|---|---|---|
+| `dir_expression_polarity` | `rlm_expression_mismatch` | 표정 극성 측정은 백엔드가 있을 때만(없으면 `dir_unmeasured`) |
+| `dir_expression_frozen` | `rlm_expression_frozen` | 임계 미보정 |
+| `dir_light_side`, `dir_light_flip` | `rlm_light_flip` | 얼굴이 아닌 장면 휘도 기울기 대리 지표 |
+| `dir_temp_band`, `dir_temp_jump`, `dir_sound_arousal` | 없음 | 참고용(회색세계 추정, 활동 대리 지표) |
+| `dir_env_state` | 없음 | 날씨·젖음은 시청으로만 확인 |
+| `dir_unmeasured` | 없음 | **PASS가 아니다**: 사람이 직접 확인 |

@@ -100,7 +100,7 @@ cd video-skills
 | 🧪 프로덕션 pytest | **259 passed**, 1 skipped | 2026-12-14 quick gate |
 | 🧪 포스트프로덕션 pytest | **618 passed**, 실패·오류·건너뜀 0 | 2026-12-14 4-shard 재실행·acceptance JUnit 갱신 |
 | 🧪 caption-direction pytest | **293 passed** | 2026-12-13 full gate |
-| 🧪 루트 pytest | **530 passed** | 2026-12-14 quick gate |
+| 🧪 루트 pytest | **531 passed** | 2026-12-14 canonical 직접 측정 |
 | 🧷 타입 검사 | production·postproduction basedpyright 각각 **0 errors, 0 warnings, 0 notes** | 2026-12-14 quick gate |
 | 🧩 패키지 구조 | production·postproduction `check_package` OK, preproduction `check-skills` OK | 2026-12-14 quick gate |
 | 🗂️ 수락 사례 추적 | 52개 ID → 실제 실행된 PASS 사례 **334개**, `post-acceptance` OK | 2026-12-14 재기록 |

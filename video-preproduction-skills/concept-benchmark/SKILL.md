@@ -17,7 +17,8 @@ disable-model-invocation: true
 
 1. BRF에 목적·대상·포맷·언어·길이·연출 축·고정 제약·권리 범위를 잠근다. 미정과 추론은 구분한다. 사용자가 요청한 경우 `production_tier`(`hybrid_still_i2v` 등)를 함께 기록한다.
 2. **벤치마킹 전 BRF/BOR 축 충돌 검사:** [브리프 축·충돌 검사](references/brief-axis-check.md)와 `python3 scripts/concept_check.py --v2`(장르 판정 S0와 같은 병합 분류)로 BRF의 필수 축 누락·미등록 값·호환성 충돌(`error`/`warn`)을 점검한다. `C003`·`C006`·`C100` 같은 override 불가 차단 오류는 `BMK` 조사·`BOR` 잠금 전에 해소하고, 의도적 혼합(`override` 가능 규칙)은 사유와 함께 BRF 고정 제약에 기록한다. 도출된 `direction_rules`(금지 소품 등)는 `BOR`의 변주·고유 조건과 후속 부서 제약으로 넘긴다.
-2b. 레퍼런스 영상이 이미 확보돼 있으면 구조 수치(컷 창별 수·첫 컷·오디오 시작·LUFS·색 군집)를 `python3 ../../scripts/shorts_structure_measure.py <영상...> --out <json>`으로 측정해 BMK 관측에 첨부할 수 있다(읽기 전용, 측정 불가는 `null`, 자막 위치 같은 신뢰 불가 측정은 하지 않는다). 수집은 BMK 범위의 공개 URL·저장소 밖 작업 폴더 원칙을 따른다.
+2a. 연출 규칙의 근거(논문·서적·데이터셋)는 `references/evidence-cards/`의 증거 카드로 남긴다(규칙 1개·locator·환산 위험 필수). 출처를 열람해 `read`로 올리기 전의 카드는 인용할 수 없다(`python3 ../../scripts/evidence_card_check.py validate`).
+2b. 레퍼런스 영상이 이미 확보돼 있으면 구조 수치(컷 창별 수·첫 컷·오디오 시작·LUFS·색 군집)를 `python3 ../../scripts/corpus/shorts_structure_measure.py <영상...> --out <json>`으로 측정해 BMK 관측에 첨부할 수 있다(읽기 전용, 측정 불가는 `null`, 자막 위치 같은 신뢰 불가 측정은 하지 않는다). 수집은 BMK 범위의 공개 URL·저장소 밖 작업 폴더 원칙을 따른다.
 3. [개발·QA1 정본](../docs/design/04-qa1-audience-reaction.md)의 사례 필드로 BMK를 채운다. 게시 경과·채널 규모·단위가 비교되는 사례만 묶고 중앙값에 표본 수를 붙인다. 순위나 약속된 성과를 추정하지 않는다. 출처·수집일을 붙인 관측은 `observed`, 근거 없으면 `unknown`과 최소 확인 행동을 남긴다.
 4. BOR에 차용/변주/고유, 원본 근거, 우리 장면에서의 변환 방법을 놓는다. 레퍼런스 대사·인물·공간·고유 사건은 옮기지 않으며, BRF의 고정 제약(`no_speech`, `direction_rules.forbidden_props` 등)과 충돌하는 차용 패턴을 남기지 않는다.
 

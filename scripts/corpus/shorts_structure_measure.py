@@ -36,8 +36,8 @@ def probe(path: Path) -> dict:
             "fps": round(int(num) / int(den or 1), 2) if v else None, "has_audio": any(s["codec_type"] == "audio" for s in d["streams"])}
 
 
-def cuts(path: Path) -> list[float]:
-    r = _run(["ffmpeg", "-v", "info", "-i", str(path), "-vf", f"select='gt(scene,{SCENE})',showinfo", "-an", "-f", "null", "-"])
+def cuts(path: Path, scene: float = SCENE) -> list[float]:
+    r = _run(["ffmpeg", "-v", "info", "-i", str(path), "-vf", f"select='gt(scene,{scene})',showinfo", "-an", "-f", "null", "-"])
     return [round(float(m), 3) for m in re.findall(r"pts_time:([0-9.]+)", r.stderr)]
 
 
@@ -121,7 +121,16 @@ def hue_clusters(fr):
             "desaturated_fraction": round(gray / total, 3)}
 
 
+# Optional detector plugins: name -> callable(gray_frame) -> number of faces. Empty by default (OpenCV 5 ships no cascade),
+# so the answer stays "unmeasured" until a tool is installed and registered with the user's approval.
+FACE_DETECTORS: dict = {}
+
+
 def face_early(fr):
+    if FACE_DETECTORS:
+        det = next(iter(FACE_DETECTORS.values()))
+        early = [f for t, f in fr if t <= 2.0]
+        return any(det(cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)) for f in early) if early else None
     # OpenCV 5 dropped CascadeClassifier; without a detector the answer is "unmeasured", never a guess.
     if not hasattr(cv2, "CascadeClassifier") or not hasattr(cv2, "data"):
         return None
@@ -143,14 +152,37 @@ def loop_similarity(fr):
     return round(float(cv2.compareHist(ha, hb, cv2.HISTCMP_CORREL)), 3)
 
 
+def _ssim_gray(a: np.ndarray, b: np.ndarray) -> float:
+    """Mean SSIM of two equally sized grayscale float images (11x11 Gaussian window, standard constants)."""
+    c1, c2 = (0.01 * 255) ** 2, (0.03 * 255) ** 2
+    g = lambda x: cv2.GaussianBlur(x, (11, 11), 1.5)  # noqa: E731
+    mu_a, mu_b = g(a), g(b)
+    saa, sbb, sab = g(a * a) - mu_a ** 2, g(b * b) - mu_b ** 2, g(a * b) - mu_a * mu_b
+    ssim = ((2 * mu_a * mu_b + c1) * (2 * sab + c2)) / ((mu_a ** 2 + mu_b ** 2 + c1) * (saa + sbb + c2))
+    return float(ssim.mean())
+
+
+def loop_similarity_v2(fr):
+    """Loop proxy that replaces the weak histogram correlation: SSIM of the first and last sampled frames plus the correlation
+    of their 4x4 luminance layout. Returns {"ssim", "layout_corr"} or None for fewer than two frames."""
+    if len(fr) < 2:
+        return None
+    ga, gb = (cv2.cvtColor(fr[i][1], cv2.COLOR_BGR2GRAY).astype(np.float32) for i in (0, -1))
+    if ga.shape != gb.shape:
+        gb = cv2.resize(gb, (ga.shape[1], ga.shape[0]))
+    la, lb = (cv2.resize(x, (4, 4), interpolation=cv2.INTER_AREA).ravel() for x in (ga, gb))
+    corr = float(np.corrcoef(la, lb)[0, 1]) if la.std() > 0 and lb.std() > 0 else None
+    return {"ssim": round(_ssim_gray(ga, gb), 3), "layout_corr": None if corr is None else round(corr, 3)}
+
+
 def window_counts(cut_times):
     return {f"{a}-{b if b < 1000 else 'end'}": sum(1 for c in cut_times if a <= c < b) for a, b in WINDOWS}
 
 
-def measure(path: Path) -> dict:
+def measure(path: Path, scene: float = SCENE) -> dict:
     p = probe(path)
     d = p["duration"]
-    ct = cuts(path)
+    ct = cuts(path, scene)
     all_t = [0.0, *ct, d]
     shot_len = [b - a for a, b in zip(all_t, all_t[1:])]
     sil = silences(path, d) if p["has_audio"] else None
@@ -160,7 +192,8 @@ def measure(path: Path) -> dict:
            "first_cut_s": ct[0] if ct else None, "asl_s": round(sum(shot_len) / len(shot_len), 3),
            "cuts_by_window": window_counts(ct), "loudness_lufs": loudness(path) if p["has_audio"] else None,
            "caption_center_y": cb, "caption_frame_fraction": cfrac, "palette": hue_clusters(fr),
-           "face_in_first_2s": face_early(fr), "first_last_hist_corr": loop_similarity(fr)}
+           "face_in_first_2s": face_early(fr), "first_last_hist_corr": loop_similarity(fr),
+           "loop_v2": loop_similarity_v2(fr), "scene_threshold": scene}
     if sil:
         segs = sil["segments"]
         voiced_start = 0.0
@@ -179,11 +212,12 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("videos", nargs="+", type=Path)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--scene", type=float, default=SCENE, help="ffmpeg scene-change threshold (lower finds low-contrast cuts)")
     a = ap.parse_args(argv)
     rows = []
     for v in a.videos:
         try:
-            rows.append(measure(v))
+            rows.append(measure(v, a.scene))
         except Exception as exc:  # noqa: BLE001 - one broken file must not stop the batch; the failure is recorded
             rows.append({"file": v.name, "error": f"{type(exc).__name__}: {exc}"})
         print(rows[-1].get("file"), "ok" if "error" not in rows[-1] else rows[-1]["error"], file=sys.stderr)

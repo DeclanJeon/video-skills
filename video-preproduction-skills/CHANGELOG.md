@@ -1,5 +1,11 @@
 # 변경 기록
 
+## 2026-12-14 — DES-61/62 W0·D0 구현: 측정·수집 도구와 증거 카드
+
+- `scripts/corpus/`: `shorts_structure_measure.py`(승격, `--scene` 임계, SSIM 루프 v2, 얼굴 검출 플러그인 — 기본은 `unmeasured`), `collect_youtube_shorts.py`(시드 고정 층화 선택, 다운로드는 `--approved` 없이는 거부), `relevance_label.py`(관련성 라벨 스키마·시트·비율 보고). 보고서 템플릿 `docs/research/_TEMPLATE-corpus-report.md`.
+- `scripts/evidence_card_check.py`와 `references/evidence-cards/`: 규칙 1개 단위 근거 카드, `unverified` 카드는 인용 불가(`is_citable`). 출처 후보 26행을 `knowledge-source-registry.csv`에 `access=unverified`로 추가(서지는 기억 기반이라 접근·라이선스 확인 전 근거로 쓰지 않음).
+- 코퍼스 웨이브 계획서 `docs/research/2026-12-14-corpus-wave-comedy-horror-awe.md`.
+
 ## 2026-12-14 — DES-61/62 승인과 W0 기반 구현 (코드 레지스트리·문서 상태)
 
 - 설계 DES-61(연출 실현 폐루프)·DES-62(숏폼 공백)를 완결성 QA 후 `approved`로 전이(승인 기록 포함). 통합 로드맵·진행률 도구(`scripts/plan_progress.py`) 추가.

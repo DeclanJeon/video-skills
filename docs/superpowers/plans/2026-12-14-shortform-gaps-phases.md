@@ -18,10 +18,10 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 
 **Files:** Move `scripts/shorts_structure_measure.py` → `scripts/corpus/shorts_structure_measure.py`(+`__init__`), Create `scripts/corpus/relevance_label.py`, `scripts/corpus/collect_youtube_shorts.py`, tests.
 
-- [ ] E0-1 수집기 `collect_youtube_shorts.py`: 해시태그 탭·채널 `/shorts` 탭 목록 수집(평탄화), 메타데이터 보강(`--skip-download -J` 상한 호출), 시드 고정 층화 추출, 다운로드(해상도 상한 인자), `selection-manifest.json`(ID·태그·층·시드·수집 시각·편향 메모). failing test: 네트워크 없는 fake 러너로 층화·시드 재현성·매니페스트 필드.
-- [ ] E0-2 `relevance_label.py`: 메타 규칙(길이·태그·키워드) 1차 필터 + 에이전트 판독용 시트 생성(영상당 3프레임) + 라벨 JSON 스키마(`scripted_drama|ai_drama|non_drama`, 라벨러·근거) + 검증기. 테스트: 스키마·누락 라벨 거부·비율 보고.
-- [ ] E0-3 측정기 보강: scene 임계 보정 모드(저대비 컷 보고용 `--scene` 인자), SSIM 기반 `loop_similarity_v2`(+구도 블록 비교), 얼굴/OCR 플러그인 인터페이스(도구 없으면 `unmeasured`). 합성 영상으로 테스트.
-- [ ] E0-4 `docs/research/` 보고서 템플릿(표본·편향·한계 필수 칸) 추가, CHANGELOG, commit.
+- [x] E0-1 수집기 `collect_youtube_shorts.py`: 해시태그 탭·채널 `/shorts` 탭 목록 수집(평탄화), 메타데이터 보강(`--skip-download -J` 상한 호출), 시드 고정 층화 추출, 다운로드(해상도 상한 인자), `selection-manifest.json`(ID·태그·층·시드·수집 시각·편향 메모). failing test: 네트워크 없는 fake 러너로 층화·시드 재현성·매니페스트 필드.
+- [x] E0-2 `relevance_label.py`: 메타 규칙(길이·태그·키워드) 1차 필터 + 에이전트 판독용 시트 생성(영상당 3프레임) + 라벨 JSON 스키마(`scripted_drama|ai_drama|non_drama`, 라벨러·근거) + 검증기. 테스트: 스키마·누락 라벨 거부·비율 보고.
+- [x] E0-3 측정기 보강: scene 임계 보정 모드(저대비 컷 보고용 `--scene` 인자), SSIM 기반 `loop_similarity_v2`(+구도 블록 비교), 얼굴/OCR 플러그인 인터페이스(도구 없으면 `unmeasured`). 합성 영상으로 테스트.
+- [x] E0-4 `docs/research/` 보고서 템플릿(표본·편향·한계 필수 칸) 추가, CHANGELOG, commit.
 
 **QA:** G1–G5 + (E0-Q1) 도구가 입력 영상을 수정하지 않음 (E0-Q2) 도구 부재/실패 시 `unmeasured` 100% (E0-Q3) 시드 동일하면 선택 동일.
 

@@ -31,15 +31,15 @@
 
 **Files:** Modify `performance-director/references/emotion-direction-matrix.csv`(+컬럼), 5개 부서 매트릭스(신규 행), `scripts/direction_matrix.py`(스키마·검증), `storyboard-artist/assets/index-template.csv`(선택 컬럼 `emotion_blend`,`arc_shape`), `index_lint.py`(IX18 확장); Create `references/pad-mappings.yaml`, `scripts/emotion_arc.py`; tests.
 
-- [ ] D1-1 failing tests: (a) `emotion-family-map.csv` 스키마 검증 — `family` 열거, PAD ∈[−1,1], `intensity_levels` ⊆ 1..5, `family_evidence`는 D0 카드 ID (b) **기존 7개 CSV의 헤더·기존 행 바이트 불변**(append-only) (c) 모든 `emotion_id`가 맵에 정확히 1행·고아 없음 (d) 신규 감정 행은 6개 부서 연결 ID 전부 존재(고아 금지). 근거: 검증기가 헤더 완전 일치를 요구(QA H4).
-- [ ] D1-2 `direction_matrix.py`에 `family_map` 섹션(헤더 완전 일치 + 조인 검사)을 **추가**하고 기존 `MATRIX_SPECS` 7섹션은 변경하지 않는다. 통과.
-- [ ] D1-3 기존 22행에 대응하는 맵 행 작성(`family`·PAD, D0 카드 근거; 근거 없는 칸은 `unverified`). 강도 1 변형은 **기존 감정 CSV에 같은 헤더로 행 추가**(`intensity=1`), 허용 강도는 맵의 `intensity_levels`.
-- [ ] D1-4 신규 감정 행 작성: 유머(상황/아이러니/슬랩스틱), 경이, 호러 공포(예기·부재), 혐오, 향수, 자부심, 질투, 죄책감·후회, 감사. 각 행은 6개 매트릭스(sound/light/makeup/extras/transition/hook)에 대응 행을 같이 추가하고 `evidence_refs`는 D0 카드 또는 DES-21 코퍼스 카드. `confidence`는 모두 `I`.
-- [ ] D1-5 `pad_nearest(pad, k=2)` + 보간 함수 구현(`pad-mappings.yaml` 수치 사용) — failing test: 기존 행 좌표를 질의하면 자기 자신 반환, 두 행 중점은 두 행 가중 평균, 결과에 `approximated:true`·사용 행·거리 기록.
-- [ ] D1-6 `emotion_arc.py`: 컷 순서 `emotion_id`/`intensity` → 곡선; `DA01`(|Δ강도|≥2 또는 valence 부호 반전 + `transition_rule` 없음), `DA02`(`arc_shape` 불일치) 경고. 테스트(경계값 포함).
-- [ ] D1-7 `index_lint` IX18에 `emotion_blend`(ID 존재·가족 호환), `arc_shape` 열거 검증. 보드 템플릿 컬럼 추가(기존 보드 무영향 테스트).
-- [ ] D1-8 `suggest-emotion`이 신규 행을 후보로 내는지 회귀(코미디·경이 비트 문장 fixture 각 3개 이상, 기대 가족이 상위 3 안에 있어야 함 — 근사 휴리스틱이므로 임계는 "상위 3"으로 낮게).
-- [ ] D1-9 SKILL(performance-director·storyboard-artist) 갱신, CHANGELOG, commit.
+- [x] D1-1 failing tests: (a) `emotion-family-map.csv` 스키마 검증 — `family` 열거, PAD ∈[−1,1], `intensity_levels` ⊆ 1..5, `family_evidence`는 D0 카드 ID (b) **기존 7개 CSV의 헤더·기존 행 바이트 불변**(append-only) (c) 모든 `emotion_id`가 맵에 정확히 1행·고아 없음 (d) 신규 감정 행은 6개 부서 연결 ID 전부 존재(고아 금지). 근거: 검증기가 헤더 완전 일치를 요구(QA H4).
+- [x] D1-2 `direction_matrix.py`에 `family_map` 섹션(헤더 완전 일치 + 조인 검사)을 **추가**하고 기존 `MATRIX_SPECS` 7섹션은 변경하지 않는다. 통과.
+- [x] D1-3 기존 22행에 대응하는 맵 행 작성(`family`·PAD, D0 카드 근거; 근거 없는 칸은 `unverified`). 강도 1 변형은 **기존 감정 CSV에 같은 헤더로 행 추가**(`intensity=1`), 허용 강도는 맵의 `intensity_levels`.
+- [x] D1-4 신규 감정 행 작성: 유머(상황/아이러니/슬랩스틱), 경이, 호러 공포(예기·부재), 혐오, 향수, 자부심, 질투, 죄책감·후회, 감사. 각 행은 6개 매트릭스(sound/light/makeup/extras/transition/hook)에 대응 행을 같이 추가하고 `evidence_refs`는 D0 카드 또는 DES-21 코퍼스 카드. `confidence`는 모두 `I`.
+- [x] D1-5 `pad_nearest(pad, k=2)` + 보간 함수 구현(`pad-mappings.yaml` 수치 사용) — failing test: 기존 행 좌표를 질의하면 자기 자신 반환, 두 행 중점은 두 행 가중 평균, 결과에 `approximated:true`·사용 행·거리 기록.
+- [x] D1-6 `emotion_arc.py`: 컷 순서 `emotion_id`/`intensity` → 곡선; `DA01`(|Δ강도|≥2 또는 valence 부호 반전 + `transition_rule` 없음), `DA02`(`arc_shape` 불일치) 경고. 테스트(경계값 포함).
+- [x] D1-7 `index_lint` IX18에 `emotion_blend`(ID 존재·가족 호환), `arc_shape` 열거 검증. 보드 템플릿 컬럼 추가(기존 보드 무영향 테스트).
+- [x] D1-8 `suggest-emotion`이 신규 행을 후보로 내는지 회귀(코미디·경이 비트 문장 fixture 각 3개 이상, 기대 가족이 상위 3 안에 있어야 함 — 근사 휴리스틱이므로 임계는 "상위 3"으로 낮게).
+- [x] D1-9 SKILL(performance-director·storyboard-artist) 갱신, CHANGELOG, commit.
 
 **QA:** G1–G5 + (D1-Q1) `validate` 통과, 신규 행 고아 0 (D1-Q2) 기존 22행·기존 보드 린트 결과 불변 (D1-Q3) 기존 SG-01~22 커버리지 유지 (D1-Q4) 모든 신규 값이 `I`로 표기.
 

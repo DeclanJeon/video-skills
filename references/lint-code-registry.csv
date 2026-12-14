@@ -214,3 +214,5 @@ DD04,DD,DES-62,scripts/design_doc_status_check.py,error,lint,active,false,active
 DD05,DD,DES-62,scripts/design_doc_status_check.py,error,lint,active,false,forbidden or discontinuous transition
 DD06,DD,DES-62,scripts/design_doc_status_check.py,error,lint,active,false,superseded without successor
 DD07,DD,DES-62,scripts/design_doc_status_check.py,warning,lint,active,false,approved/user row lacks evidence
+DA01,DA,DES-61/62,video-preproduction-skills/scripts/emotion_arc.py,warning,lint,active,false,emotion jumps >=2 levels or flips valence between cuts without transition_rule
+DA02,DA,DES-61/62,video-preproduction-skills/scripts/emotion_arc.py,warning,lint,active,false,declared arc_shape incompatible with the scene intensity curve

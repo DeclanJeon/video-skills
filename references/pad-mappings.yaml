@@ -1,0 +1,15 @@
+# DES-61 §4.2 — continuous mapping from PAD coordinates to direction parameters.
+# EVERY value here is a hypothesis (confidence I, source DES-61); change a mapping only with evidence cards that are `read`.
+version: 1
+confidence: I
+source: DES-61 §4.2
+params:                      # linear in one axis: axis value -1..1 maps onto [lo, hi]
+  contrast_ratio_max: {axis: arousal,   range: [1.5, 8.0], unit: ratio, note: "higher arousal -> harder contrast"}
+  music_bpm:          {axis: arousal,   range: [50, 140],  unit: bpm}
+  cuts_per_10s:       {axis: arousal,   range: [2, 10],    unit: cuts}
+  color_temp_k:       {axis: valence,   range: [3200, 5600], unit: K, note: "hypothesis: more positive -> warmer/brighter; sad rows in the matrix use warm light too, so this is a weak prior"}
+categorical:                 # dominance bands -> camera/framing bias
+  camera_angle:
+    - {below: -0.3, value: high_angle}
+    - {below: 0.3,  value: eye_level}
+    - {below: 1.01, value: low_angle}

@@ -23,6 +23,7 @@ VIDEO_ROOT = PRE_ROOT.parent
 CONFIDENCE_VALUES = {"I", "P", "V"}
 TRUST_TIERS = {"INT", "T1", "T2", "T3"}
 HOOK_TYPES = {"H1", "H2", "H3", "H4", "H5"}
+ARC_SHAPES = {"rise", "fall", "wave", "plateau", "snap"}
 
 MATRIX_SPECS: dict[str, dict[str, Any]] = {
     "emotion": {
@@ -114,6 +115,13 @@ MATRIX_SPECS: dict[str, dict[str, Any]] = {
             "hook_rule", "h_type", "hook_tactic", "opening_use", "first_3s_visual", "first_dialogue_rule", "promise_payoff",
             "ending_use", "open_question_type", "next_episode_bridge", "loop_seam", "platform_fit", "avoid", "confidence", "evidence_refs",
         ],
+    },
+    "family_map": {
+        "path": "performance-director/references/emotion-family-map.csv",
+        "id_field": "emotion_id",
+        "fields": ["emotion_id", "family", "pad_v", "pad_a", "pad_d", "intensity_levels", "blend_with", "culture_notes",
+                   "family_evidence", "confidence", "evidence_refs"],
+        "required": ["emotion_id", "family", "pad_v", "pad_a", "pad_d", "intensity_levels", "family_evidence", "confidence", "evidence_refs"],
     },
     "sources": {
         "path": "../references/knowledge-source-registry.csv",
@@ -279,14 +287,52 @@ def validate_matrices(root: str | Path | None = None) -> dict[str, Any]:
             errors.append(f"hook:{row.get('hook_rule')}: invalid h_type {row.get('h_type')}")
 
     source_ids = section_ids.get("sources", set())
-    for section in ("emotion", "sound", "light_color", "makeup", "extras", "transition", "hook"):
+    for section in ("emotion", "sound", "light_color", "makeup", "extras", "transition", "hook", "family_map"):
         id_field = MATRIX_SPECS[section]["id_field"]
         for row in matrices.get(section, []):
             for ref in split_refs(row.get("evidence_refs", "")):
                 if ref not in source_ids:
                     errors.append(f"{section}:{row.get(id_field)}: unknown evidence ref {ref}")
 
+    errors += _validate_family_map(matrices, emotion_ids)
     return {"ok": not errors, "counts": counts, "errors": errors}
+
+
+FAMILIES = {"anger", "fear", "sadness", "joy", "awe", "disgust", "shame_guilt", "pride", "love_longing", "humor", "calm", "neutral"}
+INTENSITY_LEVELS = re.compile(r"^[1-5](?:-[1-5])?$")
+
+
+def _validate_family_map(matrices: dict, emotion_ids: set) -> list[str]:
+    """DES-61 §4.1: the family/PAD map joins the emotion matrix by emotion_id (exactly one row each, no orphans)."""
+    errors: list[str] = []
+    rows = matrices.get("family_map", [])
+    mapped = [r.get("emotion_id") for r in rows]
+    for eid in sorted(emotion_ids - set(mapped)):
+        errors.append(f"family_map:{eid}: emotion has no family-map row")
+    for eid in sorted(set(mapped) - emotion_ids):
+        errors.append(f"family_map:{eid}: orphan row, no such emotion")
+    for r in rows:
+        eid = r.get("emotion_id")
+        if r.get("family") not in FAMILIES:
+            errors.append(f"family_map:{eid}: family {r.get('family')!r} not in {sorted(FAMILIES)}")
+        for axis in ("pad_v", "pad_a", "pad_d"):
+            try:
+                if not -1.0 <= float(r.get(axis, "")) <= 1.0:
+                    raise ValueError
+            except ValueError:
+                errors.append(f"family_map:{eid}: {axis} must be a number in [-1, 1], got {r.get(axis)!r}")
+        if not INTENSITY_LEVELS.match(str(r.get("intensity_levels", ""))):
+            errors.append(f"family_map:{eid}: intensity_levels must look like '3' or '2-4' (1..5)")
+        for blend in split_refs(r.get("blend_with", "")):
+            if blend not in emotion_ids:
+                errors.append(f"family_map:{eid}: blend_with {blend} is not an emotion")
+        ev = (r.get("family_evidence") or "").strip()
+        if ev != "unverified":
+            sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+            import evidence_card_check as ecc  # noqa: PLC0415
+            if not ecc.is_citable(ev):
+                errors.append(f"family_map:{eid}: family_evidence {ev!r} is not 'unverified' and not a citable (read) evidence card")
+    return errors
 
 
 def _section_index(root: str | Path | None = None) -> dict[str, dict[str, dict[str, str]]]:
@@ -350,6 +396,9 @@ def _emotion_direct_score(emotion: dict[str, str], query: str) -> tuple[int, lis
     return score, hits
 
 
+MICRO_CUES = re.compile(r"미세|살짝|아주 약|첫 신호|티 ?(?:안|가 안)|거의 (?:드러나|보이|티)|micro|subtle", re.I)
+
+
 def suggest_emotions(query: str, root: str | Path | None = None, top: int = 3) -> dict[str, Any]:
     """Suggest DES-58 emotion rows from a natural-language beat through the existing shot grammar matcher."""
     try:
@@ -374,7 +423,9 @@ def suggest_emotions(query: str, root: str | Path | None = None, top: int = 3) -
         shot_score = int(shot_match.get("score", 0) or 0)
         if shot_score == 0 and direct_score == 0:
             continue
+        micro_unasked = str(emotion.get("intensity", "")).strip() == "1" and not MICRO_CUES.search(query)
         candidates.append({
+            "micro_unasked": micro_unasked,
             "emotion_id": emotion_id,
             "emotion_slug": emotion.get("emotion_slug", ""),
             "emotion_ko": emotion.get("emotion_ko", ""),
@@ -392,7 +443,8 @@ def suggest_emotions(query: str, root: str | Path | None = None, top: int = 3) -
                 if emotion.get(field, "")
             },
         })
-    candidates.sort(key=lambda item: (-int(item["score"]), item["emotion_id"]))
+    # intensity-1 (micro) rows only rank first when the beat itself asks for a barely visible signal
+    candidates.sort(key=lambda item: (item.pop("micro_unasked"), -int(item["score"]), item["emotion_id"]))
     matches = candidates[:top]
     return {"ok": True, "errors": [], "query": query, "matches": matches}
 
@@ -448,6 +500,18 @@ def validate_direction_row(
             default = emotion_row.get(field, "")
             if default and value != default:
                 warnings.append(f"{field} {value} overrides {emotion_id} default {default}")
+
+    blend = [b for b in split_refs(row.get("emotion_blend", ""))]
+    if blend and not emotion_id:
+        errors.append("emotion_blend requires emotion_id")
+    for b in blend:
+        if b == emotion_id:
+            errors.append(f"emotion_blend {b} equals emotion_id")
+        elif b not in indexes["emotion"]:
+            errors.append(f"unknown emotion_blend {b}")
+    arc = (row.get("arc_shape") or "").strip()
+    if arc and arc not in ARC_SHAPES:
+        errors.append(f"unknown arc_shape {arc}; expected one of {sorted(ARC_SHAPES)}")
 
     hook_row = direction.get("hook")
     serial_hook_type = (row.get("hook_type") or "").strip()

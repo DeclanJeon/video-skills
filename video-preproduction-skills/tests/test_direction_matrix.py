@@ -17,14 +17,14 @@ import shot_grammar  # noqa: E402
 def test_validate_direction_matrices() -> None:
     res = direction_matrix.validate_matrices()
     assert res["ok"] is True, res["errors"]
-    assert res["counts"]["emotion"] == 22
-    assert res["counts"]["sound"] == 22
-    assert res["counts"]["light_color"] == 22
+    assert res["counts"]["emotion"] >= 34 and res["counts"]["family_map"] == res["counts"]["emotion"]
+    assert res["counts"]["sound"] >= 34
+    assert res["counts"]["light_color"] >= 34
     assert res["counts"]["makeup"] == 19
     assert res["counts"]["extras"] == 17
     assert res["counts"]["transition"] == 13
     assert res["counts"]["hook"] == 14
-    assert res["counts"]["sources"] == 25
+    assert res["counts"]["sources"] >= 25
 
 
 def test_every_shot_grammar_rule_has_a_unified_emotion_row() -> None:
@@ -243,3 +243,74 @@ def test_storyboard_skill_documents_direction_columns_and_compile_cut() -> None:
     assert "direction_matrix.py suggest-emotion" in text
     assert "direction_matrix.py compile-cut" in text
     assert "hook_type" in text and "hook_rule" in text
+
+
+import hashlib  # noqa: E402
+import shutil  # noqa: E402
+
+ORIGINAL = {  # DES-61 D1: the first 22 rows (bytes) of each matrix are frozen; new rows are append-only
+    "performance-director/references/emotion-direction-matrix.csv": (14831, "feacf03d4130d04c6d34c9eccafbcd34b4a6f7d26c000de3d745438fa1456a12"),
+    "sound-designer/references/sound-emotion-matrix.csv": (18255, "9bb147a06e2f85de26cf2f11839dbc1de6ffc76159ddff804c594b651f0a764f"),
+    "lighting-director/references/light-color-matrix.csv": (18379, "72ed0d5cdee5d89ef74e41e994465208a7f137202ab03df8c41b8d885c289403"),
+}
+
+
+def test_original_rows_are_frozen_and_new_rows_are_append_only() -> None:
+    root = Path(direction_matrix.__file__).resolve().parents[1]
+    for rel, (size, digest) in ORIGINAL.items():
+        raw = (root / rel).read_bytes()
+        assert hashlib.sha256(raw[:size]).hexdigest() == digest, rel
+        assert len(raw) > size, f"{rel}: new rows expected after the original bytes"
+
+
+def test_every_emotion_has_one_family_row_and_new_emotions_cover_the_gap_families() -> None:
+    res = direction_matrix.validate_matrices()
+    assert res["ok"] is True, res["errors"]
+    fam = {r["emotion_id"]: r for r in direction_matrix.load_matrices()["family_map"]}
+    families = {r["family"] for r in fam.values()}
+    assert {"humor", "awe", "disgust", "joy", "shame_guilt", "pride"} <= families
+    micro = [e for e in direction_matrix.load_matrices()["emotion"] if e["intensity"] == "1"]
+    assert len(micro) >= 3 and all(fam[e["emotion_id"]]["intensity_levels"] == "1" for e in micro)
+
+
+def _copy_tree(tmp_path: Path) -> Path:
+    src = Path(direction_matrix.__file__).resolve().parents[1]
+    dst = tmp_path / "video-preproduction-skills"
+    for rel in [m["path"] for m in direction_matrix.MATRIX_SPECS.values() if not m["path"].startswith("..")] + ["cinematographer/references/shot-grammar-matrix.csv"]:
+        (dst / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(src / rel, dst / rel)
+    (tmp_path / "references").mkdir()
+    shutil.copy(src.parent / "references/knowledge-source-registry.csv", tmp_path / "references/knowledge-source-registry.csv")
+    return dst
+
+
+def test_family_map_rejects_orphans_missing_rows_and_bad_values(tmp_path: Path) -> None:
+    dst = _copy_tree(tmp_path)
+    path = dst / "performance-director/references/emotion-family-map.csv"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    lines = lines[:-1]                                                  # drop the last emotion's row -> missing
+    lines.append("EMO-99,anger,2,0,0,3,,,unverified,I,SRC-DES61")        # orphan + PAD out of range
+    lines.append("EMO-01,wonder,0,0,0,9,EMO-77,,unverified,I,SRC-DES61")  # bad family, bad levels, bad blend
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    res = direction_matrix.validate_matrices(root=tmp_path)
+    text = " | ".join(res["errors"])
+    assert res["ok"] is False
+    for needle in ("has no family-map row", "orphan row", "pad_v must be", "family 'wonder'", "intensity_levels", "blend_with EMO-77", "duplicate"):
+        assert needle in text, needle
+
+
+def test_family_evidence_must_be_unverified_or_a_citable_card() -> None:
+    errs = direction_matrix._validate_family_map({"family_map": [dict(emotion_id="EMO-01", family="anger", pad_v="0", pad_a="0", pad_d="0", intensity_levels="3", blend_with="", family_evidence="EV-AFFECT-9999")]}, {"EMO-01"})
+    assert any("not a citable" in e for e in errs)
+
+
+def test_micro_rows_rank_first_only_when_the_beat_asks_for_a_faint_signal() -> None:
+    plain = direction_matrix.suggest_emotions("억눌린 분노로 주먹을 쥐고 결심한다")["matches"]
+    faint = direction_matrix.suggest_emotions("억눌린 분노가 미세하게 티가 안 나는 첫 신호로 보인다", top=5)["matches"]
+    assert plain[0]["emotion_id"] == "EMO-04" and "EMO-33" in [m["emotion_id"] for m in faint][:2]
+
+
+def test_new_non_drama_emotions_are_suggested_for_their_beats() -> None:
+    comic = direction_matrix.suggest_emotions("웃음을 참는 어이없는 정지 표정, 반전 직후 한 박자 정적")["matches"]
+    awe = direction_matrix.suggest_emotions("거대한 세계 앞에서 숨을 멈추고 멈춰 선 인물, 경이")["matches"]
+    assert "EMO-23" in [m["emotion_id"] for m in comic] and "EMO-24" in [m["emotion_id"] for m in awe]

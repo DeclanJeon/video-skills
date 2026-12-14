@@ -42,7 +42,7 @@ CHAIN_RELATIONS = frozenset({'continuous_action', 'angle_change', 'reaction', 's
 START_SOURCES = frozenset({'panel', 'prev_tail', 'prev_ref'})
 END_STATE_KEYS = ('position', 'posture', 'gaze', 'hands', 'props')
 DIRECTION_FIELDS = ('emotion_id', 'sg_rule', 'sound_rule', 'light_color_rule', 'makeup_rule',
-                    'extras_rule', 'transition_rule', 'hook_rule', 'evidence_refs')
+                    'extras_rule', 'transition_rule', 'hook_rule', 'evidence_refs', 'emotion_blend', 'arc_shape')
 
 
 # IX17: sentence sections that are pasted into generation prompts verbatim (RP7) must not carry internal references.

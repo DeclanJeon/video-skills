@@ -40,3 +40,5 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 ## 납품
 
 [납품 패킷](../production-director/assets/DLV-template.yaml)으로 핀·파일·검사 결과·미식별 항목을 반환한다. 원장을 직접 쓰지 않는다.
+
+감정 어휘는 `emotion-direction-matrix.csv`(34행: 기존 22행 + 유머·경이·호러 공포·혐오·향수·자부심·질투·죄책감·감사 + 강도 1 변형)와 가족·PAD 맵(`references/emotion-family-map.csv`)으로 본다. 규칙 행이 없는 감정·혼합 감정은 `python3 scripts/emotion_pad.py --pad V A D`로 PAD 근사를 얻되 **결과는 항상 `approximated`(가설)** 이므로 확정 전 확인한다. 보드의 `emotion_blend`·`arc_shape`는 선택 열이며, 컷 사이 급변은 `python3 scripts/emotion_arc.py --board <index.csv>`(`DA01`/`DA02`, 경고)로 점검한다. 미세 신호(강도 1)는 "미세·살짝"을 명시한 비트에서만 우선 제안된다.

@@ -1,5 +1,12 @@
 # 변경 기록
 
+## 2026-12-14 — DES-61 D1: 감정 스키마 v2 (가족·PAD 맵, 신규 감정 12행, 아크)
+
+- `performance-director/references/emotion-family-map.csv`: 감정별 가족·PAD 좌표·허용 강도를 **별도 CSV**로 둠(기존 7개 매트릭스 헤더는 검증기가 완전 일치를 요구하므로 불변). `direction_matrix.validate`에 `family_map` 섹션(조인 1:1·고아·범위·근거 카드 인용성) 추가.
+- 감정·사운드·조명 매트릭스에 신규 12행 append-only(EMO-23~34: 유머·경이·호러 공포·혐오·향수·자부심·질투·죄책감·감사 + 강도 1 변형 3). 기존 22행 바이트는 해시 테스트로 고정. 신규 값은 모두 `confidence: I`(관행 기반 가설, 근거 출처는 내부 설계 `SRC-DES61`+일반 크래프트 출처). `suggest-emotion`은 미세 신호를 묻지 않은 질의에서 강도 1 행을 뒤로 민다.
+- `scripts/emotion_pad.py` + `references/pad-mappings.yaml`: PAD 최근접 행·가중치, 선형 파라미터 매핑(전부 가설). 결과는 항상 `approximated`.
+- `scripts/emotion_arc.py`: `DA01`(2단계 이상 급변·극성 반전, 전환 규칙 없음), `DA02`(선언한 `arc_shape`와 곡선 불일치). 보드 템플릿에 선택 열 `emotion_blend`, `arc_shape`, `index_lint` IX18이 검증.
+
 ## 2026-12-14 — DES-61/62 W0·D0 구현: 측정·수집 도구와 증거 카드
 
 - `scripts/corpus/`: `shorts_structure_measure.py`(승격, `--scene` 임계, SSIM 루프 v2, 얼굴 검출 플러그인 — 기본은 `unmeasured`), `collect_youtube_shorts.py`(시드 고정 층화 선택, 다운로드는 `--approved` 없이는 거부), `relevance_label.py`(관련성 라벨 스키마·시트·비율 보고). 보고서 템플릿 `docs/research/_TEMPLATE-corpus-report.md`.

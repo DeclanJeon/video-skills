@@ -57,13 +57,14 @@ def apply(emotion_row: dict, profile: dict | None, context: str = "public", fami
     base["never"] = [f"{x} 금지" for x in profile.get("forbidden_expressions", [])]
     tells = profile.get("tells", [])
     leak_text, leak = _tell_text(tells, family) if tells else ("", [])
+    named = f"감정({emotion_row['emotion_ko']})" if emotion_row.get("emotion_ko") else "감정"       # D7 pilot: keep the emotion identifiable under a suppress/mask profile
     if style == "suppress":
         where = f"{leak_text} 한 곳에서만 약하게" if leak_text else "거의 드러나지 않게"
-        base.update(facial_action=f"겉표정은 거의 변하지 않고 감정은 {where} 새어 나온다", body_action="움직임을 줄이고 자세를 유지한다",
+        base.update(facial_action=f"겉표정은 거의 변하지 않고 {named}은 {where} 새어 나온다", body_action="움직임을 줄이고 자세를 유지한다",
                     applied=True, leak_channels=leak)
     elif style == "mask":
         where = f"{leak_text} 한 곳에서 짧게 새는" if leak_text else "짧게 새는"
-        base.update(facial_action=f"겉으로는 상황에 맞는 표정을 유지하지만 {where} 감정이 비친다", applied=True, leak_channels=leak)
+        base.update(facial_action=f"겉으로는 상황에 맞는 표정을 유지하지만 {where} {named}이 비친다", applied=True, leak_channels=leak)
     elif style == "reappraise":
         base.update(applied=bool(base["never"]))
     else:

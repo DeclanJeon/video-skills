@@ -1,5 +1,11 @@
 # 변경 기록
 
+## 2026-12-14 — DES-61 D7(생성 없는 구간) 파일럿 발견 반영
+
+- `qa/test_direction_pilot_e2e.py`: 드라마 6컷·비드라마 3컷의 intent→컴파일→프롬프트→기대→측정→비교→원장→보정·승격 문 확인. 보고서 `docs/research/2026-12-14-d7-pilot-report.md`.
+- F1 `expression_profile.apply`: `suppress`/`mask` 프로필이 서로 다른 감정을 같은 문장으로 만들던 문제를 감정 이름 유지로 수정. F2 `direction_compile.budget_for_profile`/`attach --max-prompt-chars`: 절 예산을 모델 프롬프트 한도의 25%로(한도를 모르면 기존 600자).
+- 한계: 실제 생성·사람 라벨 없음. "절이 결과를 좋아지게 하는가"와 "측정기가 사람 판정과 맞는가"는 미검증.
+
 ## 2026-12-14 — DES-61 D6: 결과 원장·보정·승격(데이터 이전 단계)
 
 - `scripts/outcome_ledger.py`(JSONL, `take_id+revision` 중복 방지, 개인정보·경로·URL·이메일은 **거부**, `from_review`), `stage_bridge.outcome_ledger`(건수만).

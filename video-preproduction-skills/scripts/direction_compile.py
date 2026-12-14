@@ -231,8 +231,21 @@ def render_for_cuts(packet: dict, cuts: list[str], budget_chars: int = DEFAULT_B
     return {"text": text, "dropped": dropped, "skipped": skipped, "chars": len(text)}
 
 
-def attach(project: Path, sidecar: Path, budget_chars: int = DEFAULT_BUDGET) -> dict:
-    """Write `direction_clauses` and `direction_packet_sha256` into a VPR sidecar (the sidecar hash is frozen by the GMF)."""
+SHARE_OF_PROMPT = 0.25      # design §5: emotion clauses take at most a quarter of the model profile's prompt limit
+
+
+def budget_for_profile(max_prompt_chars: int | None, share: float = SHARE_OF_PROMPT, floor: int = 120) -> int:
+    """Clause budget from the model profile's `max_prompt_chars` (D7 pilot: a fixed 600 is ~40% of a 1500-char limit). With no known limit the legacy default stays."""
+    if not isinstance(max_prompt_chars, int) or isinstance(max_prompt_chars, bool) or max_prompt_chars <= 0:
+        return DEFAULT_BUDGET
+    return max(floor, int(max_prompt_chars * share))
+
+
+def attach(project: Path, sidecar: Path, budget_chars: int = DEFAULT_BUDGET, max_prompt_chars: int | None = None) -> dict:
+    """Write `direction_clauses` and `direction_packet_sha256` into a VPR sidecar (the sidecar hash is frozen by the GMF).
+    `max_prompt_chars` (the model profile limit) overrides `budget_chars` with its 25% share."""
+    if max_prompt_chars is not None:
+        budget_chars = budget_for_profile(max_prompt_chars)
     project = Path(project)
     packet_path = project / PACKET
     packet = json.loads(packet_path.read_text(encoding="utf-8"))
@@ -249,7 +262,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("compile"); p.add_argument("--project", type=Path, required=True)
-    p = sub.add_parser("attach"); p.add_argument("--project", type=Path, required=True); p.add_argument("--sidecar", type=Path, required=True); p.add_argument("--budget", type=int, default=DEFAULT_BUDGET)
+    p = sub.add_parser("attach"); p.add_argument("--project", type=Path, required=True); p.add_argument("--sidecar", type=Path, required=True); p.add_argument("--budget", type=int, default=DEFAULT_BUDGET); p.add_argument("--max-prompt-chars", type=int, help="model profile limit: the clause budget becomes 25%% of it")
     a = ap.parse_args(argv)
     if mode() == "off":
         print("CP2_DIRECTION=off: direction compilation skipped")
@@ -257,7 +270,7 @@ def main(argv=None) -> int:
     if a.cmd == "compile":
         print(write_packet(a.project))
     else:
-        print(json.dumps(attach(a.project, a.sidecar, a.budget), ensure_ascii=False, indent=1))
+        print(json.dumps(attach(a.project, a.sidecar, a.budget, a.max_prompt_chars), ensure_ascii=False, indent=1))
     return 0
 
 

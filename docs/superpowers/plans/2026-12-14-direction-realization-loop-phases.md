@@ -114,14 +114,14 @@
 
 **Files:** Create `scripts/outcome_ledger.py`, `scripts/direction_calibrate.py`, `scripts/rule_promote.py`, `references/schemas/outcome-ledger-v1.md`; tests.
 
-- [ ] D6-1 failing tests `outcome_ledger`: take-reviewer 판정·관측·기대·규칙 ID가 한 줄(JSONL)로 적재, 개인정보·원본 영상 경로 제외, 중복 적재 방지(take id+revision).
-- [ ] D6-2 구현 + `production_journal` 연동.
-- [ ] D6-0 보정 하한 정의(QA M10): 지표별로 탐지하려는 최소 효과 크기·허용 오류율(α, β)을 사전 등록하고 파워 분석으로 필요한 라벨 수를 계산한다(초기 n≥30은 임의 기본값이며 이 계산으로 대체). 결과를 `direction_calibrate`의 `min_n`으로 기록. 테스트: 합성 데이터에서 계산한 `min_n`이 효과 크기에 따라 단조 감소.
-- [ ] D6-3 failing tests `direction_calibrate`: 합성 라벨 데이터에서 알려진 임계가 복원된다(심은 효과 검출), `n < min_n`이면 `calibration: deferred`, 보정 결과는 지표·모델·장르 층별.
-- [ ] D6-4 failing tests `rule_promote`: DES-21 `genre-kb/tools`의 순열·FWER 판정 재사용. 귀무(효과 없음) 합성 데이터에서 승격 거짓 양성 ≤ 기준, 심은 효과는 승격. 승격은 `I→P`, `P→V` 규칙 구분, 같은 모델·장르 층 안에서만 비교.
+- [x] D6-1 failing tests `outcome_ledger`: take-reviewer 판정·관측·기대·규칙 ID가 한 줄(JSONL)로 적재, 개인정보·원본 영상 경로 제외, 중복 적재 방지(take id+revision).
+- [x] D6-2 구현 + `stage_bridge.outcome_ledger` 연동(`production_journal.py`는 산출물 문서 스캔 도구라 원장 필드를 읽지 않으므로 stage_bridge 요약으로 대체).
+- [x] D6-0 보정 하한 정의(QA M10): 지표별로 탐지하려는 최소 효과 크기·허용 오류율(α, β)을 사전 등록하고 파워 분석으로 필요한 라벨 수를 계산한다(초기 n≥30은 임의 기본값이며 이 계산으로 대체). 결과를 `direction_calibrate`의 `min_n`으로 기록. 테스트: 합성 데이터에서 계산한 `min_n`이 효과 크기에 따라 단조 감소.
+- [x] D6-3 failing tests `direction_calibrate`: 합성 라벨 데이터에서 알려진 임계가 복원된다(심은 효과 검출), `n < min_n`이면 `calibration: deferred`, 보정 결과는 지표·모델·장르 층별.
+- [x] D6-4 failing tests `rule_promote`: DES-21 `genre-kb/tools`의 순열·FWER 판정 재사용. 귀무(효과 없음) 합성 데이터에서 승격 거짓 양성 ≤ 기준, 심은 효과는 승격. 승격은 `I→P`, `P→V` 규칙 구분, 같은 모델·장르 층 안에서만 비교.
 - [ ] D6-5 ⚠ 자체 코퍼스 웨이브 실행(G-DL/G-VIS 승인 후): D0-6 계획에 따라 코미디·호러·경이·향수·문화권 표본 수집·판독 → 카드/매트릭스 행 근거 보강(`P` 후보). 결과·한계 보고서.
 - [ ] D6-6 ⚠ 실제 제작 컷에서 결과 원장 축적(최소 30 라벨 컷 목표). 임계 보정은 이 데이터가 있을 때만 실행해 `tolerance_basis`를 `calibrated:<run>`으로 갱신, 그 뒤에만 reject 후보 등급 논의(별도 승인).
-- [ ] D6-7 commit.
+- [x] D6-7 commit.
 
 **QA:** G1–G5 + (D6-Q1) 합성 검증 통과(심은 효과 검출·귀무 거짓 양성 통제) (D6-Q2) 실데이터 전에는 어떤 규칙도 `V`가 아님 (D6-Q3) 보정·승격 결과가 층(모델·장르)별로 분리 기록.
 

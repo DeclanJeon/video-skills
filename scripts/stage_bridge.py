@@ -1012,6 +1012,17 @@ def _direction_comparison(project: Path | None) -> dict[str, Any] | None:
         return None
 
 
+def _outcome_ledger(project: Path | None) -> dict[str, Any] | None:
+    """DES-61 D6: counts of reviewed takes in the outcome ledger (None when there is none). Calibration and promotion need the pre-registered minimum n."""
+    if project is None:
+        return None
+    try:
+        import outcome_ledger  # noqa: PLC0415
+        return outcome_ledger.summary(project)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _gate_summary(gate: dict[str, Any]) -> dict[str, Any]:
     return {
         "current": gate["current"],
@@ -1403,6 +1414,7 @@ def build_bridge_payload(
         "short_structure": _short_structure(project),
         "relationship_dynamics": _relationship_dynamics(project),
         "direction_comparison": _direction_comparison(project),
+        "outcome_ledger": _outcome_ledger(project),
         "strict_findings": strict_findings,
         "bridge_warnings": bridge_warnings,
         "stage_gap": stage_gap,

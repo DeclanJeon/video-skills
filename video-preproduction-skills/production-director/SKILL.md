@@ -57,3 +57,5 @@ disable-model-invocation: true
 공용 루트 도구: 단계 라우팅 `scripts/stage_bridge.py`, 소스 수집 `scripts/source_ingest.py`, 연출 바이블 `scripts/director_bible.py`.
 
 `python3 scripts/direction_gate.py --project <ROOT>`는 대사 컷의 감정 지정(`DG01`)과 연출 패킷 최신성(`DG02`)을 본다. 기본(`CP2_DIRECTION=warning`)은 경고만 하고, `on`이면 대사 드라마 경로(`R-LIVE`·`R-HYBRID`)에서만 오류가 된다. 기존 프로젝트는 `04_board/direction/waiver.json`(사유·승인자 필수) 또는 `--legacy-before`로 면제한다. `stage_bridge.py` 출력의 `direction_gate`에서도 요약을 본다.
+
+**결과 원장·보정·승격(DES-61 D6):** 검수된 테이크마다 `scripts/outcome_ledger.py append`로 `04_board/direction/outcome-ledger.jsonl`에 한 줄을 남긴다(규칙 ID·관측·기대·리뷰어 판정·결함·재생성 횟수; `take_id+revision` 중복은 적재하지 않고, 개인정보·영상 경로·URL·이메일이 든 레코드는 지우지 않고 **거부**한다). `stage_bridge.outcome_ledger`는 건수만 보여준다. 임계 보정(`scripts/direction_calibrate.py`)과 규칙 승격 제안(`scripts/rule_promote.py`)은 `references/calibration-plan.yaml`에 **데이터 이전에 사전 등록한** 효과 크기·α·검정력으로 계산한 최소 표본(`min-n`, d=0.8이면 그룹당 25)에 못 미치면 `deferred`/`hold`이고 `tolerance_basis`는 `uncalibrated`로 남는다. 승격은 같은 모델·장르 층 안에서만, 규칙들에 대한 max-T 순열(가족오류 보정)로 `I→P`(그룹당 30·2개 프로젝트), `P→V`(그룹당 60·3개 프로젝트·거부율 15%p 이상 감소)를 **제안**만 하고 매트릭스는 사람이 고친다. 실제 라벨 데이터가 쌓이기 전에는 모든 규칙이 `I`다.

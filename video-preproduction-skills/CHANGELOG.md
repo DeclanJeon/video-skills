@@ -1,5 +1,12 @@
 # 변경 기록
 
+## 2026-12-14 — DES-61 D6: 결과 원장·보정·승격(데이터 이전 단계)
+
+- `scripts/outcome_ledger.py`(JSONL, `take_id+revision` 중복 방지, 개인정보·경로·URL·이메일은 **거부**, `from_review`), `stage_bridge.outcome_ledger`(건수만).
+- `references/calibration-plan.yaml`(데이터 이전 사전 등록: 효과 크기·α·검정력·순열 횟수·승격 조건)과 `scripts/direction_calibrate.py`(`min_n_per_group` 검정력 계산 — 교과서 값 63/25/393 검증, 층별 ROC·Youden 임계, 순열 검정, 표본 하한 미달·분리 부족이면 `deferred`·`uncalibrated` 유지).
+- `scripts/rule_promote.py`(같은 모델×장르 층 안, Westfall–Young max-T 순열 가족오류 보정, DES-21 `cliff`와 통계량 동일성 검증, `I→P`/`P→V` 제안만 — 귀무 합성 데이터에서 가족 단위 거짓 승격 ≤10%, 매트릭스 무변경).
+- 한계: 합성 데이터로 알고리즘만 검증했다. 실제 라벨은 0건이라 임계 보정·승격은 아직 한 번도 실행되지 않았고(D6-6 대기) 모든 규칙은 `I`다.
+
 ## 2026-12-14 — DES-61 D4·D5: 측정기와 기대값 비교
 
 - `scripts/direction_observe.py` + `scripts/observers/{light,color,sound,roomtone,expression,crowd}.py` + `references/schemas/take-observations-v1.md`: 읽기 전용 관측. 어떤 측정기든 예외·도구 부재·파일 없음은 `value: null, status: unmeasured, reason`으로 쓰고 값을 쓰지 않는다. 합성 영상·오디오(`qa/direction_synth.py`, 심은 정답)로 키 방향·상대 온도 부호·활동 순서·룸톤 거리·덕킹을 검증. **valence는 출력하지 않는다.** 표정·군중은 백엔드 플러그인 전용이며 승인된 도구가 없어 기본 `unmeasured`(D4-0 승인 대기, 이 환경의 mediapipe는 matplotlib 부재로 import 실패).

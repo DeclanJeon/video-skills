@@ -1,0 +1,24 @@
+# DES-61 D6-0 — pre-registered calibration and promotion plan. Registered BEFORE any labelled data exists; changing it after seeing data is not allowed
+# (record a new `version` and say why). Every number is a hypothesis (confidence I) chosen to be conservative, not a measured value.
+version: 1
+registered: "2026-12-14"
+calibration:
+  # Thresholds are fitted to reviewer labels (rejected vs accepted) per metric x model x genre stratum.
+  min_detectable_effect_d: 0.8       # Cohen's d the plan wants to detect between rejected and accepted takes; smaller effects are not worth a threshold
+  alpha: 0.05                        # two-sided
+  power: 0.8
+  n_perm: 2000                       # permutation test for "separates better than chance"
+  seed: 20261214
+  min_auc: 0.65                      # below this a threshold is not offered even if significant (an effect too weak to act on)
+promotion:
+  alpha: 0.05                        # family-wise, max-T permutation over the rules of one stratum
+  n_perm: 2000
+  seed: 20261214
+  I_to_P:
+    min_n_each: 30                   # takes WITH the rule and takes WITHOUT it, inside one model x genre stratum
+    min_projects: 2                  # the same sign must be seen in at least two projects
+  P_to_V:
+    min_n_each: 60
+    min_reject_rate_reduction: 0.15  # absolute reduction in reject rate that the plan calls worth a rule
+    min_projects: 3
+disclosure: "n=30 is a conventional floor, not a power calculation: the calibration min_n below comes from min_detectable_effect_d."

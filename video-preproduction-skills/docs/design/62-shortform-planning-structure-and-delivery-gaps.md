@@ -240,13 +240,13 @@ YouTube(해시태그 쇼츠 탭·채널 탭·메타데이터·자막·댓글·�
 - **데이터**: E2 표본에서 사람/에이전트가 "씬당 지위 역전 횟수"를 라벨(소표본, n 표기) → `RD03` 기본 상한 보정. 영상에서 지위를 자동 측정하지 않는다.
 
 ### 4.17 E-Q 린트 코드 레지스트리와 표기 규약
-- **문제**: ① 표기 혼용: 코드는 `warning`(23건 중 `'warning'` 15, `severity="warning"` 9…)을 쓰는데 이번 설계 문서 초안은 `warn`을 썼음(**정정 완료**) ② 문서 속기 `TE02/03/04`(**`TE02–TE04`로 정정 완료**), ③ 충돌: `PL01`(DES-46), `TR01`(전환 규칙 ID), `CL01`(기존)·`SD01`(기존) ④ 형식이 제각각(`L11`, `IX18`, `PBG06`, `BN-P08`, `RP0`).
+- **문제**: ① 표기 혼용: 코드는 `warning`(23건 중 `'warning'` 15, `severity="warning"` 9…)을 쓰는데 이번 설계 문서 초안은 `warn`을 썼음(**정정 완료**) ② 문서 속기 `TE02/03/04`(**`TE02–TE04`로 정정 완료**), ③ 충돌: `PL01`(DES-46), `TR01`(`branded_shorts_kit/ref_library.py`의 전환 스타일 카드 ID — 같은 문자열; 전환 매트릭스의 규칙 ID는 `TSM-…`라 무관), `CL01`(기존)·`SD01`(기존) ④ 형식이 제각각(`L11`, `IX18`, `PBG06`, `BN-P08`, `RP0`).
 - **레지스트리** `references/lint-code-registry.csv`: `code, family, owner_doc, tool, severity_default, namespace(lint|rule_id), status(active|reserved|deprecated), legacy(true|false), message_summary`. 초기본은 `scripts/lint_code_registry.py scan`이 저장소의 `add('XX00', …)` 호출·문서의 백틱 코드를 수집해 생성(사람 검수 후 확정).
 - **표기 규약**:
   1. 코드 형식 `^[A-Z]{2,3}[0-9]{2}$`(신규). 기존 `L11`·`BN-P08`·`RP0` 등은 `legacy: true`로 인정(개명하지 않음).
   2. 심각도 어휘는 **코드가 쓰는 `error | warning | unverified`** 를 정본으로 하고 `info`를 추가. 설계 문서 초안의 `warn`은 `warning`으로 통일한다(DES-61/62·두 계획 일괄 정정 완료).
   3. 문서에서는 코드 하나당 백틱 하나, 범위는 `TE02–TE04`로 쓴다(`TE02–TE04` 금지).
-  4. **네임스페이스 분리**: 린트 코드(`lint`)와 매트릭스 규칙 ID(`rule_id`: `EMO-nn`, `SG-nn`, `TR01…`, `MKP-…` 등)는 같은 문자열을 공유하면 안 된다. 기존 규칙 ID와 겹치는 새 린트 코드는 금지(`TR`→`TN`, `PL`→`PA`, `CL` 회피).
+  4. **네임스페이스 분리**: 린트 코드(`lint`)와 매트릭스 규칙 ID(`rule_id`: `EMO-nn`, `SG-nn`, `TSM-…`, `MKP-…`, 라이브러리 카드 ID `TR01` 등)는 같은 문자열을 공유하면 안 된다. 기존 규칙 ID와 겹치는 새 린트 코드는 금지(`TR`→`TN`, `PL`→`PA`, `CL` 회피).
   5. 신규 코드는 레지스트리에 `reserved`로 먼저 등록한 뒤 구현에서 `active`.
 - **검사기** `scripts/lint_code_registry.py check` + `tests/test_lint_code_registry.py`: (a) 코드에서 방출되는 모든 코드가 레지스트리에 있음 (b) 같은 코드가 둘 이상의 owner/도구에 중복 등록되지 않음 (c) 린트 네임스페이스와 규칙 ID 네임스페이스 충돌 없음 (d) 설계 문서의 속기 패턴 `\b[A-Z]{2,3}\d{2}/\d{2}` 금지 (e) `status: reserved` 코드가 코드에서 방출되면 오류.
 - **마이그레이션**: 레지스트리 생성 → 충돌 3건(`PL01`, `TR01`, `CL01`) 개명·예약 → 기존 설계 문서(DES-61/62·계획)의 `warn`/속기 일괄 정정(완료). 기존 코드·메시지는 건드리지 않는다.
@@ -299,7 +299,7 @@ profiles(yaml, source/n/confidence) ──► linters(warning) ──► stage_b
         ▲                                   │
 corpus 측정기 / 공식 문서 카드 / 실험 ──────┘ (E1–E7에서 값 보정, 보정 전 I)
 ```
-- 신규 린트 코드 접두사: `TE`(타깃 감정), `ST`(구조), `CZ`(자막 영역), `SB`(침묵 비트), `PA`(팔레트; `PL`은 DES-46과 충돌), `CB`(대비), `DA03`(컷 내 곡선), `HB`(손 연기), `LT`(조명 기법), `PS`(소품 상징), `TR`→`TN`(톤 레퍼런스, 규칙 ID `TR01…`와 충돌해 개명 예정), `FF`(첫 프레임/커버), `MX`(믹스 프리셋), `CT`(컷 타이밍), `RD`(관계 역학), `LR`(코드 레지스트리), `DD`(문서 상태). 팔레트 `PL`은 DES-46과 충돌해 `PA`로 개명 예정. 심각도 어휘는 코드 정본(`error|warning|unverified|info`)을 따르며 (초안의 `warn` 표기는 `warning`으로 정정됨)(E-Q). 모두 `index_lint --stage` 또는 전용 스크립트, 기본 `warning`, 새 필드가 있을 때만 동작.
+- 신규 린트 코드 접두사: `TE`(타깃 감정), `ST`(구조), `CZ`(자막 영역), `SB`(침묵 비트), `PA`(팔레트; `PL`은 DES-46과 충돌), `CB`(대비), `DA03`(컷 내 곡선), `HB`(손 연기), `LT`(조명 기법), `PS`(소품 상징), `TR`→`TN`(톤 레퍼런스, `ref_library.py` 카드 ID `TR01`과 같은 문자열이라 혼동을 피해 개명 예정), `FF`(첫 프레임/커버), `MX`(믹스 프리셋), `CT`(컷 타이밍), `RD`(관계 역학), `LR`(코드 레지스트리), `DD`(문서 상태). 팔레트 `PL`은 DES-46과 충돌해 `PA`로 개명 예정. 심각도 어휘는 코드 정본(`error|warning|unverified|info`)을 따르며 (초안의 `warn` 표기는 `warning`으로 정정됨)(E-Q). 모두 `index_lint --stage` 또는 전용 스크립트, 기본 `warning`, 새 필드가 있을 때만 동작.
 - 모든 프로필 값은 `{value, source, n, confidence, verified_at}` 구조. 린트는 `confidence=I`일 때 메시지에 "미보정 기본값"을 명시.
 
 ## 6. 위험과 완화

@@ -164,7 +164,7 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 
 - [ ] E10-1 failing tests `prop_symbol_check`: 스키마, `PS01`(회수 전 도입 없음), `PS02`(회수 컷 가독 샷 크기·시간), `PS03`(`transformations` 없는 상태 변화), `PS04`(MSC 모티프 부재, 선택). 합성 보드/PRP fixture. 필드 없는 프로젝트 불변.
 - [ ] E10-2 소품 상징 관습표 9행(반지·우산·목걸이·열쇠·시계·사진·편지·휴대폰·컵): `culture_notes` 필수, 의미는 후보. 문헌 카드(Block, Katz).
-- [ ] E10-3 failing tests `tone_refs_check`: `TN01`(개수 2–3), `TN02`(축 선언), `TN03`(BMK 관측 연결: URL·게시일·수집일·비교 조건), `TN04`(축 충돌, `concept_check` 재사용) — 전환 규칙 ID `TR01…`와 충돌을 피해 `TN`으로 개명(QA H1). 역할별 합성 결과를 DES-18 축으로 환산해 `BOR` 초안 필드로 출력(초안, 확정은 작성자).
+- [ ] E10-3 failing tests `tone_refs_check`: `TN01`(개수 2–3), `TN02`(축 선언), `TN03`(BMK 관측 연결: URL·게시일·수집일·비교 조건), `TN04`(축 충돌, `concept_check` 재사용) — `ref_library.py` 카드 ID `TR01`과 혼동을 피해 `TN`으로 개명(QA H1). 역할별 합성 결과를 DES-18 축으로 환산해 `BOR` 초안 필드로 출력(초안, 확정은 작성자).
 - [ ] E10-4 BMK에 구조 수치 첨부 명령(E4-4 재사용) + 레퍼런스 후보 수집(YouTube) 절차 문서화(원본은 저장소 밖).
 - [ ] E10-5 SKILL/CHANGELOG, commit.
 
@@ -202,17 +202,17 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 **Files:** Create `references/lint-code-registry.csv`, `scripts/lint_code_registry.py`, `tests/test_lint_code_registry.py`, `scripts/design_doc_status_check.py`, `tests/test_design_doc_status_check.py`, `references/cut-timing-profiles.yaml`, `scripts/cut_timing_check.py`, `references/power-relation-map.csv`, `scripts/relationship_dynamics_check.py`, tests; Modify `CHR-template.md`(`## relations`), `docs/design/README.md`(상태 인덱스), DES-61/62 문서(표기 정정·승인 기록), `performance-director`/`film-editor`/`assistant-director` SKILL.
 
 ### E12-A 코드 레지스트리 (E-Q) — 착수 순서 1
-- [ ] E12-1 failing tests `lint_code_registry`: 샘플 소스에서 코드 수집, 중복 owner 거부, 린트/규칙 ID 네임스페이스 충돌 거부, 문서 속기(`XX01/02`) 거부, `reserved` 코드 방출 시 오류, 레거시(`L11`, `BN-P08`, `RP0`) 인정.
-- [ ] E12-2 `scan`: 저장소 전체의 `add('XX00', …)`·백틱 문서 코드를 수집해 초기 레지스트리 생성. 사람 검수(owner·severity_default 확인) 후 확정. 충돌 3건은 **설계 문서·계획에서는 이미 개명 반영됨**(`PL01`→`PA01`, `TR01…`→`TN01…`, `CL01` 회피) — 레지스트리에서 기존 코드(`PL01` DES-46 등)는 `legacy`로 유지하고 신규 코드는 `reserved`로 등록.
+- [x] E12-1 failing tests `lint_code_registry`: 샘플 소스에서 코드 수집, 중복 owner 거부, 린트/규칙 ID 네임스페이스 충돌 거부, 문서 속기(`XX01/02`) 거부, `reserved` 코드 방출 시 오류, 레거시(`L11`, `BN-P08`, `RP0`) 인정.
+- [x] E12-2 `scan`: 저장소 전체의 `add('XX00', …)`·백틱 문서 코드를 수집해 초기 레지스트리 생성. 사람 검수(owner·severity_default 확인) 후 확정. 충돌 3건은 **설계 문서·계획에서는 이미 개명 반영됨**(`PL01`→`PA01`, `TR01…`→`TN01…`, `CL01` 회피) — 레지스트리에서 기존 코드(`PL01` DES-46 등)는 `legacy`로 유지하고 신규 코드는 `reserved`로 등록.
 - [x] E12-3(문서 부분 완료) DES-61/62·두 계획의 `warn`→`warning`, 속기 `TE02/03/04`→`TE02–TE04` 정정은 반영됨. 남은 일: 예약 코드 등록(`TE ST CZ SB CB DA HB LT PS FF MX DE DG CT RD LR DD PA TN`)과 레지스트리 검사기 통과.
-- [ ] E12-4 `check`를 CI 스위트에 포함(`qa/`). 기존 코드·메시지 무변경 회귀.
-- [ ] E12-5 commit.
+- [x] E12-4 `check`를 CI 스위트에 포함(`qa/`). 기존 코드·메시지 무변경 회귀.
+- [x] E12-5 commit.
 
 ### E12-B 문서 상태·승인 기록 (E-R) — 착수 순서 2
-- [ ] E12-6 failing tests `design_doc_status_check`: 어휘 검사 `DD01`, 승인 기록 누락 `DD02`(레거시는 별도 목록), 전이 불일치 `DD03`, 근거 없는 `active` `DD04`, 금지 전이 `DD05`, 후속 문서 없는 `superseded` `DD06`, `draft-rN` 레거시 별칭 인정.
-- [ ] E12-7 구현 + `index` 서브커맨드(`docs/design/README.md` 상태 표 생성). 기존 문서 14 active는 `legacy_unrecorded`로만 보고(실패 아님).
-- [ ] E12-8 DES-61·62에 `## 승인 기록` 추가(현재 `draft → review`, QA 보고서 링크, 열린 높음 결함 수 기록) — 승인(`review → approved`)은 QA 높음 결함 해소 + 사용자 명시 승인 또는 독립 검토 뒤에만 기록.
-- [ ] E12-9 SKILL(`production-director` 등)에 "설계 변경 시 상태 전이" 한 줄, CHANGELOG, commit.
+- [x] E12-6 failing tests `design_doc_status_check`: 어휘 검사 `DD01`, 승인 기록 누락 `DD02`(레거시는 별도 목록), 전이 불일치 `DD03`, 근거 없는 `active` `DD04`, 금지 전이 `DD05`, 후속 문서 없는 `superseded` `DD06`, `draft-rN` 레거시 별칭 인정.
+- [x] E12-7 구현 + `index` 서브커맨드(`docs/design/README.md` 상태 표 생성). 기존 문서 14 active는 `legacy_unrecorded`로만 보고(실패 아님).
+- [x] E12-8 DES-61·62에 `## 승인 기록` 추가(현재 `draft → review`, QA 보고서 링크, 열린 높음 결함 수 기록) — 승인(`review → approved`)은 QA 높음 결함 해소 + 사용자 명시 승인 또는 독립 검토 뒤에만 기록.
+- [x] E12-9 SKILL(`production-director` 등)에 "설계 변경 시 상태 전이" 한 줄, CHANGELOG, commit.
 
 ### E12-C 대사 끝 직전 컷 (E-O)
 - [ ] E12-10 failing tests `cut_timing_check`: `lead` 계산(컷 경계−대사 종료의 부호), `CT01`(`fast`에서 tail_gap>0.5), `CT02`(lead>0.8), `CT03`(목표 대역 비율, n 표기), `CT04`(문장 도중 컷). `timeline_check` 입력(`bN`, `overlap`, `lcut`, `jcut`)과 동일 fixture 재사용, 입력 없는 프로젝트 불변.

@@ -36,6 +36,8 @@ disable-model-invocation: true
 
 ## 승인
 
+설계 문서(`docs/design/*.md`)의 상태는 `draft → review → approved → active`로만 전이하고, 전이마다 문서 끝 `## 승인 기록`에 날짜·승인자·근거를 남긴다(`python3 ../../scripts/design_doc_status_check.py check`). `approved`는 사용자 명시 승인 또는 독립 검토 기록이 있어야 하고, `active`는 커밋·인수 보고서 근거가 있어야 한다. 진행 중인 작업지시서의 전체 진행률은 `python3 ../../scripts/plan_progress.py`(계획 체크박스가 정본, 승인 대기 ⚠ 작업은 완료로 세지 않음)로 확인한다. 새 린트 코드는 구현 전에 `python3 ../../scripts/lint_code_registry.py add …`로 등록한다.
+
 [승인 분리 표](../docs/design/01-pipeline-and-gates.md#5-승인-분리-v1-정책-승계)를 확인한다. 비용·외부 보내기·권리·게시의 해당 범위를 확인하기 전에는 실제 도구를 호출하지 않는다. 유료 TTS/음성 클론은 **`AP-AUD`** 승인 및 `REF-*-rights` 동의 핀 확인 전에는 실행하지 않는다. 유료 영상은 QA4 이후 모델과 실행 범위를 확인하며(`native` `pilot_required` 시 `AP-VID` 직후 파일럿 `pilot_result` PASS 선행), 비용 한도는 사용자가 설정한 경우에만 적용하고 임의로 만들지 않는다. 지원되는 공급자나 실행 권한은 가정하지 않는다.
 
 ## 직행

@@ -1,5 +1,12 @@
 # 변경 기록
 
+## 2026-12-14 — DES-61/62 승인과 W0 기반 구현 (코드 레지스트리·문서 상태)
+
+- 설계 DES-61(연출 실현 폐루프)·DES-62(숏폼 공백)를 완결성 QA 후 `approved`로 전이(승인 기록 포함). 통합 로드맵·진행률 도구(`scripts/plan_progress.py`) 추가.
+- `scripts/lint_code_registry.py` + `references/lint-code-registry.csv`: 린트 코드 소유권·유일성·형식·네임스페이스 충돌(LR01–LR08) 검사, `add`로만 등록. 기존 180개 코드는 `legacy`로 초기 등록, 계획 접두사 20개를 예약.
+- `scripts/design_doc_status_check.py`: 설계 문서 상태 수명주기·승인 기록 검사(DD01–DD07), 생성 인덱스 `docs/design/STATUS.md`. 기록 없는 기존 `active` 문서는 `legacy_unrecorded`로 보고만(실패 아님).
+- 정정: 전환 매트릭스의 규칙 ID는 `TSM-…`이며 `TR01`은 `ref_library.py` 카드 ID(설계 문서 문구 정정, 톤 레퍼런스 린트 코드는 혼동 방지를 위해 `TN` 유지).
+
 ## 2026-12-14 — DES-60 실제 1컷 검증과 handoff→post 단일 테스트
 
 - gflow 어댑터로 실제 1컷 생성·QA·handoff 검증(omni-1.2-flash 720p 3초, 9크레딧, plate+참조 1장). 푸시인 과장 22%는 `fix`로 보정. 결과와 한계는 `docs/superpowers/plans/p5-acceptance-report.md`.

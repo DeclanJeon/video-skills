@@ -48,10 +48,36 @@ def summary(phases: dict) -> dict:
             "percent_of_unblocked": round(100 * done / (n - blocked), 1) if n - blocked else 0.0}
 
 
+def mark(ids: list[str], paths=PLANS, root: Path = ROOT, allow_blocked: bool = False) -> list[str]:
+    """Tick tasks by id. A task carrying the blocked sign (⚠) is refused unless `allow_blocked` (needs approval evidence)."""
+    done: list[str] = []
+    pending = set(ids)
+    for rel in paths:
+        p = root / rel
+        out = []
+        for line in p.read_text(encoding="utf-8").splitlines():
+            t = TASK.match(line)
+            if t and t.group(2) in pending and t.group(1) == " ":
+                if "⚠" in line and not allow_blocked:
+                    raise ValueError(f"{t.group(2)} is blocked (⚠): pass allow_blocked only with approval/external evidence")
+                line = line.replace("- [ ]", "- [x]", 1)
+                done.append(t.group(2))
+                pending.discard(t.group(2))
+            out.append(line)
+        p.write_text("\n".join(out) + "\n", encoding="utf-8")
+    if pending:
+        raise KeyError(f"unknown or already done task ids: {sorted(pending)}")
+    return done
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--mark", nargs="+", metavar="ID", help="tick tasks (refuses ⚠ tasks)")
+    ap.add_argument("--allow-blocked", action="store_true", help="tick ⚠ tasks too (only with approval/external evidence)")
     a = ap.parse_args(argv)
+    if a.mark:
+        print("marked:", ", ".join(mark(a.mark, allow_blocked=a.allow_blocked)))
     ph = parse()
     s = summary(ph)
     if a.json:

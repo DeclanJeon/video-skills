@@ -616,6 +616,68 @@ def lint(kind: str, prompt: str, side: dict, project: Path) -> list[dict]:
         ))
         if (has_left ^ has_right) and has_hold and not has_other_or_both:
             add('L30', f'shot {i}: one hand holds a prop without stating the opposite hand state (e.g. "other hand empty") — risks symmetric prop duplication', 'warning')
+    # DES-63 §4.2 (L31): Warn on statue/freeze wording that causes models to stiffen characters into statues
+    statue_re = re.compile(
+        r'\b(?:motionless|completely\s+still|very\s+still|stands?\s+still|does\s+not\s+move|without\s+moving|frozen\s+in\s+place)\b',
+        re.I,
+    )
+    for i, _shot in enumerate(shots, 1):
+        body = shot_text.get(str(i), '')
+        if not body:
+            continue
+        cleaned = body
+        for line in set(expected):
+            for left_q, right_q in (('"', '"'), ('“', '”'), ('「', '」')):
+                cleaned = cleaned.replace(f'{left_q}{line}{right_q}', '')
+        m_st = statue_re.search(cleaned)
+        if m_st:
+            add('L31', f'shot {i}: statue wording {m_st.group(0)!r} risks freezing character into a rigid statue; describe subtle living posture instead', 'warning')
+    # DES-63 §4.2 (L32): Warn when CU/ECU shot directs off-frame lower-body movement on Subject/Action lines
+    lower_body_re = re.compile(r'\b(?:feet|steps?\s+forward|steps?\s+back|knees?|legs?|walks?\s+across)\b|발걸음|무릎|다리', re.I)
+    bg_context_re = re.compile(r'\b(?:background|passersby|pedestrians|crowd)\b|배경|행인', re.I)
+    for i, shot in enumerate(shots, 1):
+        scale = str((shot.get('shot_size') or shot.get('scale') or '') if isinstance(shot, dict) else '').strip().upper()
+        body = shot_text.get(str(i), '')
+        if not scale and body:
+            m_sc = re.search(r'\b(ECU|CU)\b', body.splitlines()[0] if body.splitlines() else '')
+            if m_sc:
+                scale = m_sc.group(1)
+        if scale not in ('CU', 'ECU') or not body:
+            continue
+        for ln in body.splitlines():
+            if not re.match(r'^\s*(?:Subject|Action)\s*:', ln, re.I):
+                continue
+            if bg_context_re.search(ln):
+                continue
+            m_lb = lower_body_re.search(ln)
+            if m_lb:
+                add('L32', f'shot {i} ({scale}): off-frame lower-body cue {m_lb.group(0)!r} in close-up Subject/Action line risks framing collapse', 'warning')
+                break
+    # DES-63 §4.2 (L33): Optional verbatim anchor check when same-language CHR ## anchor is present
+    b3_text = (blocks.get('B3') or '').strip()
+    if b3_text and project and Path(project).is_dir():
+        chr_dir = Path(project) / '02_assets' / 'characters'
+        if chr_dir.is_dir():
+            b3_has_ko = bool(re.search(r'[\uac00-\ud7a3]', b3_text))
+            for chr_id in sorted({c for c in (side.get('characters') or []) if isinstance(c, str)}):
+                chr_file = chr_dir / f'{chr_id}.md'
+                if not chr_file.is_file():
+                    continue
+                chr_txt = chr_file.read_text(encoding='utf-8', errors='ignore')
+                m_anc = re.search(r'^##\s+anchor\s*\n+(.+?)(?:\n##\s|\Z)', chr_txt, re.M | re.S)
+                if not m_anc:
+                    continue
+                anc_body = ' '.join(
+                    ln.strip() for ln in m_anc.group(1).splitlines()
+                    if ln.strip() and not ln.strip().startswith(('LOCKED:', 'FREE:', '>', '#', '<!--'))
+                ).strip()
+                if len(anc_body) < 12:
+                    continue
+                anc_has_ko = bool(re.search(r'[\uac00-\ud7a3]', anc_body))
+                if anc_has_ko != b3_has_ko:
+                    continue  # skip cross-language comparison (avoid false positive on translation)
+                if anc_body.lower() not in re.sub(r'\s+', ' ', b3_text).lower():
+                    add('L33', f'{chr_id}: B3 character anchor text deviates from CHR ## anchor verbatim wording (DRF-01 prompt rewording risk)', 'warning')
     return results
 
 

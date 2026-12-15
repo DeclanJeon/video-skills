@@ -523,6 +523,7 @@ def _stage_spec(
             "exit_gates": [
                 "preflight core passes (python3, ffmpeg, ffprobe, Pillow)",
                 "S0 route and genre_profile determined",
+                "S0b Direction Brief Lock completed before preproduction (7 planning axes + reference check, or user explicit '알아서'/complete brief; DES-63 §2.1)",
                 "project_home decided (bucket fixed; new_bucket registered via add-bucket before create)",
             ],
             "forbidden_shortcuts": [
@@ -542,6 +543,9 @@ def _stage_spec(
             "mandatory_commands": [
                 f"python3 {pre}/scripts/genre_dir.py build --gpr <GPR.json> --out {project_str}/00_brief",
                 f"python3 {pre}/scripts/concept_check.py <BRF_SELECTION_JSON> --v2",
+            ],
+            "conditional_commands": [
+                "python3 scripts/video_contact_sheet.py <REF_VIDEO> --out <NEW_EMPTY_DIR> --json",
             ],
             "exit_gates": [
                 "concept_check blocking errors resolved (override reasons recorded in BRF)",

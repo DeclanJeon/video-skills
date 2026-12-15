@@ -19,3 +19,5 @@ disable-model-invocation: true
 JoinReview와 FlowReview, 수정 영향 목록을 총괄에게 반환한다. flow-hash는 검수할 선택 스냅샷이며 전체 재생 자체가 아니다. 파일 교체는 관련 경계·연결본을 다시 검수한다. 공용 루트 도구: 얼굴/음성 게이트 `scripts/face_gate.py` · `scripts/voice_gate.py`.
 
 **인접 컷 연출 비교(DES-61 D5, 선택):** 같은 씬 인접 컷의 관측을 `direction_compare.seam`에 넣으면 `dir_light_flip`(키 방향 좌↔우 반전)·`dir_temp_jump`(색 온도 급변)를 **검토 후보**로 받는다(`needs_review: true`, 판정은 시청). 씬이 바뀌면 비교하지 않고, 측정 불가는 후보를 만들지 않는다.
+
+**7대 캐릭터 드리프트 진단 및 통합 수리 연계(DES-63 §4.4–4.5):** 다중 컷 재등장 인물에서 누적 드리프트가 관측되면 원인을 `DRF-01`(의역) · `DRF-02`(조명 급변) · `DRF-03`(극단 각도) · `DRF-04`(의상) · `DRF-05`(연령 회귀) · `DRF-06`(특징점 소실) · `DRF-07`(다인 혼합) 중 하나로 특정하고, `video-postproduction-skills/references/take-repair.md` §5에 따라 `REPAIR`/`LOCAL_REPAIR`/`TEMPORAL_FIX`/`REGENERATE` 및 원인 레이어 역추적(P2/P5)을 총괄에 권고한다.

@@ -8,6 +8,14 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 CROSSWALK_PATH = ROOT / "references" / "genre-crosswalk.yaml"
+VERTICAL_LAYOUT_VOCAB_PATH = ROOT / "references" / "vertical-layout-vocabulary.yaml"
+VERTICAL_LAYOUT_ALLOWED_ROUTES = {
+    "R-REMIX-SHORTS",
+    "R-BRANDED-SHORTS-EDIT",
+    "R-LONG-TO-SHORTS",
+    "R-CODE-MOTION",
+}
+VERTICAL_LAYOUT_EXCLUDED_ROUTES = {"R-LIVE", "R-HYBRID"}
 
 
 def load_crosswalk(path: Path | None = None) -> dict[str, Any]:
@@ -72,5 +80,22 @@ def resolve_genre_context(gpr: dict[str, Any] | None, *, crosswalk: dict[str, An
         _apply("by_subgenre", sub)
     for mf in summary.get("medium_family", []):
         _apply("by_medium_family", mf)
+
+    # DES-63 §2.2 & §5.3: Activate 16-layout vertical vocabulary ONLY for 9:16 informational/ad/remix/branded/code-motion routes.
+    # NEVER auto-inject into narrative drama routes (R-LIVE, R-HYBRID; DES-18 letterbox_16x9).
+    delivery = gpr.get("delivery") if isinstance(gpr.get("delivery"), dict) else {}
+    delivery_aspect = str(delivery.get("delivery_aspect") or delivery.get("aspect") or "").strip()
+    route = str(ctx.get("route") or "").strip()
+    overlays = set(str(o) for o in (ctx.get("overlays") or []))
+    if (
+        delivery_aspect == "9:16"
+        and route not in VERTICAL_LAYOUT_EXCLUDED_ROUTES
+        and (route in VERTICAL_LAYOUT_ALLOWED_ROUTES or "O-AD" in overlays)
+    ):
+        ctx["vertical_layout_vocab"] = {
+            "enabled": True,
+            "vocabulary_path": "references/vertical-layout-vocabulary.yaml",
+            "reason": f"9:16 {route or 'O-AD'} eligible for DES-63 vertical layout vocabulary",
+        }
 
     return ctx

@@ -182,13 +182,51 @@ def _accepted_risk(project: Path, cut: str) -> str | None:
     return _bundle_input(project, cut).get("accepted_risk")
 
 
+def _has_limb_or_prop_intent(project: Path, row: dict, intent: dict | None) -> bool:
+    """DES-63 §2.2 exception guard: keep mannequin on M2 when explicit hand_prop or joint pose is requested."""
+    if isinstance(intent, dict):
+        for s in intent.get("subjects") or []:
+            if isinstance(s, dict) and (s.get("hand_prop") or s.get("props") or s.get("pose")):
+                return True
+        if intent.get("hand_prop") or intent.get("pose"):
+            return True
+    ref = (row.get("previs_ref") or "").strip()
+    if ref:
+        extras_path = Path(project) / "04_board" / "previs" / "specs" / f"{ref}.extras.json"
+        if extras_path.is_file():
+            try:
+                extras = _json(extras_path)
+            except ValueError:
+                extras = {}
+            for cfg in (extras.get("mannequins") or {}).values():
+                if isinstance(cfg, dict) and (cfg.get("props") or cfg.get("pose")):
+                    return True
+    return False
+
+
+def recommend_standin_mode(project: Path, row: dict, signal: dict, intent: dict | None) -> tuple[str, str]:
+    """DES-63 §3.1: select limbless pin/pill for M1-M2 camera cuts, keeping mannequin for M3-M4 or hand_prop/pose."""
+    cls = signal.get("class")
+    if cls in ("M3", "M4"):
+        return "mannequin", f"{cls} requires articulated mannequin"
+    subject_kind = ((intent or {}).get("subject_kind") or "").strip().lower()
+    if subject_kind in ("product", "object", "prop"):
+        return "pill", f"{cls} product/object cut uses limbless striped pill"
+    if subject_kind in ("empty", "environment", "landscape") or (cls == "M1" and int(signal.get("moving_subjects") or 0) == 0 and not (row.get("characters_visible") or "").strip()):
+        return "empty_set", f"{cls} subjectless camera cut uses empty_set"
+    if _has_limb_or_prop_intent(project, row, intent):
+        return "mannequin", f"{cls} cut declares hand_prop/pose: keeping articulated mannequin (DES-63 exception guard)"
+    return "pin", f"{cls} camera-led cut uses limbless striped pin to avoid body-motion leakage (DES-63)"
+
+
 def plan_cut(project: Path, row: dict, header: dict, weights: dict, *, host: str | None = None) -> dict:
     cut = row["cut"].strip()
     tier = header.get("production_tier") or "studio_full"
     mode = (row.get("render_mode") or "").strip()
     out = {"cut": cut, "verdict": "not_needed", "motion_class": None, "signal_source": None, "reasons": [], "inputs": {},
            "board_patch": None, "requires": [], "approvals_needed": [], "risk": {"accepted_risk_required": False},
-           "fallback": None, "already_applied": mode == "previs_v2v", "alternatives": []}
+           "fallback": None, "already_applied": mode == "previs_v2v", "alternatives": [],
+           "standin_mode": None, "delivery_mode": None, "warnings": []}
 
     def done(verdict: str, reason: str) -> dict:
         out["verdict"] = verdict
@@ -218,12 +256,21 @@ def plan_cut(project: Path, row: dict, header: dict, weights: dict, *, host: str
                      "narrative_role": (intent or {}).get("narrative_role")}
     if signal["class"] == "M0":
         return done("not_needed", "M0: static camera and static subjects")
+    standin_mode, standin_reason = recommend_standin_mode(project, row, signal, intent)
+    out["standin_mode"] = standin_mode
+    out["inputs"]["standin_reason"] = standin_reason
     problems, alternatives = capability_problems(project, row, header, host)
     if problems:
         out["alternatives"], out["fallback"] = alternatives, "i2v"
+        out["delivery_mode"] = "sketch_sheet"
+        out["warnings"].append({
+            "code": "PV-SKETCH-DRIFT",
+            "message": "video reference unsupported on selected host/model; sketch_sheet fallback carries 0.2-0.8s cut timing drift risk (DES-63 §3.3)",
+        })
         out["reasons"].extend(problems)
         out["verdict"] = "unsupported"
         return out
+    out["delivery_mode"] = "plate_video"
     ref = (row.get("previs_ref") or "").strip()
     spec_ready = signal is not None and source == "camera_spec"
     patch = {"render_mode": "previs_v2v"}

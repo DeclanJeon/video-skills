@@ -19,6 +19,13 @@ from previs_v2v import extras_schema  # noqa: E402
 
 JOINTS = ("shoulder_L", "shoulder_R", "elbow_L", "elbow_R", "hip_L", "hip_R", "knee_L", "knee_R")
 PROP_KINDS = ("cup", "box", "ball", "phone")
+STANDIN_MODES = ("mannequin", "pin", "pill", "empty_set")
+PIN_COLOR_PAIRS = (
+    ([0.85, 0.22, 0.22, 1.0], [0.98, 0.98, 0.98, 1.0]),  # red-white
+    ([0.18, 0.42, 0.85, 1.0], [0.98, 0.98, 0.98, 1.0]),  # blue-white
+    ([0.18, 0.68, 0.35, 1.0], [0.98, 0.98, 0.98, 1.0]),  # green-white
+    ([0.88, 0.62, 0.14, 1.0], [0.98, 0.98, 0.98, 1.0]),  # amber-white
+)
 GRAY = [0.75, 0.75, 0.75, 1.0]
 SCHEMA = "previs-frame-script-1.0"
 
@@ -64,10 +71,13 @@ def _validate_extras(mannequins: dict, subjects: dict) -> None:
         raise FrameScriptError("; ".join(errors))
 
 
-def build_frame_script(spec: dict, shot_id: str, extras: dict | None = None) -> dict:
+def build_frame_script(spec: dict, shot_id: str, extras: dict | None = None, *, standin_mode: str | None = None) -> dict:
     shot = next((s for s in spec["shots"] if s["id"] == shot_id), None)
     if shot is None:
         raise FrameScriptError(f"{shot_id}: not a spec shot")
+    resolved_mode = standin_mode or (extras or {}).get("standin_mode") or "mannequin"
+    if resolved_mode not in STANDIN_MODES:
+        raise FrameScriptError(f"unknown standin_mode {resolved_mode!r}; expected one of {STANDIN_MODES}")
     subjects = {s["id"]: s for s in spec["subjects"]}
     mannequins = (extras or {}).get("mannequins", {}) or {}
     _validate_extras(mannequins, subjects)
@@ -101,15 +111,25 @@ def build_frame_script(spec: dict, shot_id: str, extras: dict | None = None) -> 
             men[rid] = {"position": list(pos[rid]), "facing_deg": facing[rid], "joints": joints}
         frames.append({"camera": {"position": k["position"], "target": k["target"], "lens_mm": k["lens_mm"]},
                        "boxes": boxes, "mannequins": men})
+    mannequin_defs = {}
+    for idx_m, (rid, cfg) in enumerate(mannequins.items()):
+        entry = {
+            "height_m": subjects[rid]["size_m"][2],
+            "props": cfg.get("props", []),
+            "standin_mode": cfg.get("standin_mode") or resolved_mode,
+        }
+        if entry["standin_mode"] in ("pin", "pill"):
+            entry["color_pair"] = cfg.get("color_pair") or [list(c) for c in PIN_COLOR_PAIRS[idx_m % len(PIN_COLOR_PAIRS)]]
+        mannequin_defs[rid] = entry
     return {
         "schema": SCHEMA, "shot_id": shot_id, "fps": spec["fps"], "resolution": spec["resolution"],
         "frames_n": frames_n,
+        "standin_mode": resolved_mode,
         "camera": {"sensor_width_mm": cam["sensor_width_mm"], "clip_start_m": cam["clip_start_m"],
                    "clip_end_m": cam["clip_end_m"], "roll_deg": cam.get("roll_deg", 0)},
         "boxes": {rid: {"size_m": subjects[rid]["size_m"], "color_rgba": subjects[rid].get("color_rgba", GRAY)}
                   for rid in subjects if rid not in mannequins},
-        "mannequins": {rid: {"height_m": subjects[rid]["size_m"][2], "props": cfg.get("props", [])}
-                       for rid, cfg in mannequins.items()},
+        "mannequins": mannequin_defs,
         "obstacles": [{"id": o["id"], "position": o["position"], "size_m": o["size_m"],
                        "color_rgba": o.get("color_rgba", GRAY)} for o in spec["obstacles"]],
         "frames": frames,

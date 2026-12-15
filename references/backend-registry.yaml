@@ -68,3 +68,11 @@ backends:
     status: omitted
     omission_reason: "personal/non-commercial free license blocks monetized channels; heavy local inference is unrealistic on this laptop (locked decision 2026-12-08)"
     probe: {type: none}
+  - name: voicestudio
+    kind: tts
+    tier: local-cpu
+    provides: tts_clone
+    canonical: false
+    status: omitted
+    omission_reason: "DES-63 review (2026-12-15): AGPL-3.0 copyleft license and heavy local-device inference conflict with locked decision (prefer typecast cloud-api or voxcpm2-colab Apache-2.0)"
+    probe: {type: none}

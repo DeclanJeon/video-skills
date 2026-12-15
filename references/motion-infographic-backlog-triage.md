@@ -18,6 +18,7 @@
 
 - `IG-13` Geo Map Pin and Arc — 지도 저작권/projection 품질 검토 필요
 - `MG-14` Parallax Layer Split — 원본 이미지 depth 추정 품질 의존
+- `MG-14b` Single-Image Depth/Normal → Three.js 3D Relighting Backdrop (`DES-63 §3.6`) — 단일 광각 공간 사진에서 깊이맵·법선맵 추정 후 Three.js+GLSL로 낮/밤·비 리라이팅 및 다각도 카메라 재사용(시리즈/드라마 선택 확장; 기본 파이프라인 강제 투입 금지)
 - `MG-17` Dolly Zoom Focal Callout — 문서 확대와 카메라 줌의 의미가 혼동되기 쉬움
 
 ## defer

@@ -1,7 +1,7 @@
 # DES-63 — 프리프로덕션 전 집중 기획 질문(방향·레퍼런스 확립), 범용 카메라 프리비즈(Pill/Pin · 137 어휘), 가챠 방지(防抽卡) · 캐릭터 드리프트 진단·통합 수리, 근거 기반 역분석 및 오케스트레이터 자동 연동 계약
 
-- **문서 ID:** `DES-63` · **버전:** `v4` (2026-12-15 최종 확정안 — 프리프로덕션 진입 전 집중 기획 인터뷰 + 참고 레퍼런스 확인으로 방향 완전 확립(`S0b` Discovery Lock), 확정 후 프리→프로→포스트 논스톱 자동 실행, Pill/Pin·세트·소품·`location_ref` 규율, `L31`~`L33`·`BN09` 기계 게이트 및 오탐 가드, 가챠 방지 4대 규율, `DRF-01`~`07`·`take-repair.md` 시각 수리 통합, 리메이크 오디오 분리/안전 폴백·단일 이미지 3D 리라이팅 백로그, 세로 16종 레이아웃 어휘·드라마 충돌 방지 포함)
-- **상태:** `draft` (최종 점검 후 구현 승인 대기) · **작성일:** 2026-12-15
+- **문서 ID:** `DES-63` · **버전:** `v5` (2026-12-15 QA 통과 최종 정본 — 코드·테스트 대조 QA 결함 `QA-1`, `QA-6`, `QA-7` 전부 반영: 플레이트 무동작 검출 코드를 기존 `BN09`/`BN10`과 충돌 없는 **`BN11`**로 정정 및 `ffmpeg`+`Pillow` 의존성 고정, `stage_bridge.py` `S0` `exit_gates`에 `Direction Brief Lock` 명시 연동, `threejs/scene.js` `pin`/`pill` Z-up 정밀 기하 좌표 스펙 명문화)
+- **상태:** `active` (2026-12-15 구현 및 전체 게이트 검증 완료) · **작성일:** 2026-12-15
 - **대상 저장소:** `/home/declan/Documents/Projects/Products/04_Skills/Skills-and-Automation/video-skills`
 - **상위/연계 계약:**
   - 프리비즈·모션 전이: [DES-35](35-previs-v2v-camera-lock-contract.md), [DES-39](39-previs-guided-motion-bundle.md), [DES-46](46-bonedry-plate-and-complex-motion-contract.md), [DES-50](50-threejs-plate-fallback-and-viewer.md), [DES-60](60-previs-first-class-clip-and-provider-neutral-motion-transfer.md)
@@ -66,10 +66,11 @@
 6. **사운드·대사·자막 방향:** 대사·내레이션 유무(언어·목소리 톤), BGM 분위기, 자막 유무 및 크기(`작게 64px / 보통 80px / 크게 96px / 특대 112px`)?
 7. **제약·금지사항·종료점:** 절대 나오면 안 되는 요소, 실존 인물/브랜드 권리 사항, 어디까지 만들지(기획·프롬프트까지 vs 최종 MP4 납품까지)?
 
-**프리프로덕션 착수 전 감독 브리프 요약 확인 (Direction Brief Lock):**
+**프리프로덕션 착수 전 감독 브리프 요약 확인 (Direction Brief Lock & `stage_bridge.py` `S0` 게이트 연동):**
 - 수집한 답변을 **감독 브리프 7줄 요약표**로 정리해 *"이 방향으로 프리프로덕션부터 최종 종료점까지 논스톱 진행하면 맞나요?"* 최종 확인을 받은 뒤 `S0c`(프로젝트 홈 생성) → `P0`로 진입한다.
+- **`stage_bridge.py` `S0` `exit_gates` 연동:** `S0` 종료 게이트에 *"프리프로덕션 전 7대 기획 축 + 참고 레퍼런스 확인(Direction Brief Lock) 완료 또는 사용자 `알아서` 명시/완성 기획서 보유"* 항목을 추가하여 `suggest_cards.py`가 1순위 기본값으로 섣불리 넘어가기 전에 오케스트레이터가 방향을 확실히 잠그도록 강제한다.
 - **생략 조건:** 사용자가 `"알아서 / 추천대로 바로 진행해줘"`라고 명시했거나, 이미 완성된 기획서·대본·레퍼런스를 전부 제공한 경우, 또는 자막 단독(`R-CAPTION-ONLY`)·기존 작업 재개 요청에서는 불필요한 질문을 생략한다.
-- **기술 구현 디테일 질문 금지:** 창작·기획 의도는 충분히 묻되, 내부 실행 파라미터(`standin_mode`, `sketch_sheet`, `L31~L33`, `BN09`, `DRF`, `max_retry`, `REPAIR/REGENERATE`)는 사용자에게 묻지 않고 아래 §2.2 상태 기반 트리거로 자동 실행한다.
+- **기술 구현 디테일 질문 금지:** 창작·기획 의도는 충분히 묻되, 내부 실행 파라미터(`standin_mode`, `sketch_sheet`, `L31~L33`, `BN11`, `DRF`, `max_retry`, `REPAIR/REGENERATE`)는 사용자에게 묻지 않고 아래 §2.2 상태 기반 트리거로 자동 실행한다.
 
 ### 2.2 뒷단: 단계별 상태 기반 자동 트리거 매트릭스 (`stage_bridge.py` 직결)
 
@@ -79,7 +80,7 @@
 | **S0 → P3/P7** | `genre_profile.py`가 `delivery_aspect == "9:16"` **AND** route ∈ `{R-REMIX-SHORTS, R-BRANDED-SHORTS-EDIT, R-LONG-TO-SHORTS, R-CODE-MOTION}` 또는 `O-AD` | `genre_context.vertical_layout_vocab` 자동 활성화 (`references/vertical-layout-vocabulary.yaml`) | **`R-LIVE`·`R-HYBRID` 드라마 서사 경로(`DES-18` `letterbox_16x9`)에는 자동 주입 금지** |
 | **P2 (주체 앵커)** | 대본(`SCR`)에 재등장 주체(인물 / 제품 / 공간) 존재 | 주체별 앵커 규칙 자동 적용: **인물**(Canon 불변 + 개별 Turnaround + Detail Plates + `LOCKED`/`FREE` + 조명 스트레스 테스트 + 필요 시 듀얼 모델 룩 PK) · **제품**(정/측/배 3뷰 + 재질/비율, 로고·텍스트는 후반) · **무인 공간**(씬별 공경 empty-plate 1장) | 기존 프로젝트 하위 호환을 위해 `LOCKED`/`FREE`·`gallery.json`은 선택(optional) 필드로 시작 |
 | **P3/P4 (프리비즈)** | `previs_planner.py`가 보드 스캔 후 `M1`–`M4` 판정 | `M1`/`M2` → **`standin_mode: "pin"`**(제품은 `"pill"`) + `camera-move-catalog.yaml` 프리셋 + 인물별 고유 색 페어 자동 배정. 비디오 참조 미지원 모델 → `delivery_mode: "sketch_sheet"` + `PV-SKETCH-DRIFT` 경고 | **예외 가드:** `M2`라도 `extras`/`intent`에 `hand_prop`·`pose` 키가 있으면 **`mannequin`** 유지. `M4`는 BoneDry 강제 유지. `scene.js` 단독 호출 기본값은 `mannequin` 하위 호환 유지 |
-| **P6 (QA4)** | 모든 GEN 프롬프트·프리비즈 번들 생성 직후 | `prompt_lint.py` 자동 실행: **`L31`(동상어)·`L32`(CU 하체 모순)·`L33`(anchor 의역)** + AI/후반 역할 분리 점검(텍스트·UI·변속은 후반). `bundle.py` 자동 실행: **`BN09`(플레이트 3프레임 무동작 차단)** + 3대 실사 치환 가드 주입 | `L31`~`L33`은 기본 **`warning`**으로 시작. `L32`는 `CU`/`ECU`의 `Subject`/`Action` 줄만, `L33`은 동일 언어 `#anchor`가 있을 때만 검사 |
+| **P6 (QA4)** | 모든 GEN 프롬프트·프리비즈 번들 생성 직후 | `prompt_lint.py` 자동 실행: **`L31`(동상어)·`L32`(CU 하체 모순)·`L33`(anchor 의역)** + AI/후반 역할 분리 점검(텍스트·UI·변속은 후반). `bundle.py` 자동 실행: **`BN11`(플레이트 3프레임 무동작 차단)** + 3대 실사 치환 가드 주입 | `L31`~`L33`은 기본 **`warning`**으로 시작. `L32`는 `CU`/`ECU`의 `Subject`/`Action` 줄만, `L33`은 동일 언어 `#anchor`가 있을 때만 검사 |
 | **GEN / QA5 → P7** | 생성 실패·안전 차단 또는 `face_gate.py`/육안 결함 발생 | ① `DRF-01`~`07` 원인 진단 + **원인 레이어 역추적(P5/P2 복귀 여부 판정)** ② **동일 컷 재시도 상한 2회(`max_retry=2`)** 초과 시 중단·대안 제시 ③ 얼굴 안전 차단 시 편집 모드/스타일 치환 폴백 ④ 통합 `take-repair.md` 트리로 `REPAIR`/`LOCAL_REPAIR`/`TEMPORAL_FIX`/`REGENERATE` 분기 | `REGENERATE` 판정 시 복원 금지; 시드만 바꾸는 무작정 재시도 금지; 기존 승인 산출물 무변경 보존 |
 
 ---
@@ -94,6 +95,12 @@
 | **`pill`** *(제품/원거리)* | 단순 줄무늬 캡슐(제품 기본 0.24m) + 눈높이 흰 점 | 점유 부피, 위치, 정면 방향, 카메라 궤적 | 실루엣·질감 전체 | 제품 스핀(`OBJ`/`PRD`), 원거리 군중 |
 | **`mannequin`** *(기존 유지)* | 관절형 스틱 마네킹(BoneDry / Three.js) | 정확한 사지 포즈, 소품 파지, 격투/안무 동선 | 외형·질감·얼굴 | `M3`–`M4` 정밀 동작 컷 및 `hand_prop`/`pose`가 있는 `M2` 컷 |
 | **`empty_set`** | 인물 없음, 거친 무채색 공간 블록만 렌더 | 순수 카메라 이동·공간 원근 | 인물 배치·동작 전체 | 풍경·건축·무인 인서트 |
+
+**Z-up 기하 좌표 스펙 (`threejs/scene.js` · `spatial_spec.project` 3% 투영 호환):**
+- 세계 좌표계는 `DES-50` 정본과 동일(Z-up, 미터, 로컬 `-Y` 정면, `facing_deg`는 +Z 반시계).
+- **`buildPin(height, colorPair)`:** 전체 높이 `height`(기본 `1.75m`) 기준, 슬림 몸통 실린더 반경 `0.18 * (height / 1.75)` · 높이 `0.78 * height`, 머리 구 반경 `0.11 * (height / 1.75)` · 중심 `z = 0.89 * height`, 눈높이 정면 흰 점(`FACING_MARKER`) 위치 `[0, -(0.11 * (height / 1.75) + 0.01), 0.88 * height]`. 수평 줄무늬는 `CanvasTexture` 또는 4단 교차 링으로 구성.
+- **`buildPill(height, colorPair)`:** 제품 기본 높이 `0.24m`(인물용 지정 시 `height`), 반경 `0.25 * height`(최소 `0.06m`), 캡슐 원기둥+상하 반구, 눈높이 정면 흰 점 `[0, -(radius + 0.01), 0.78 * height]`.
+- 발바닥 바닥 접지(`z = 0`)와 무게중심(`z = 0.5 * height`)은 기존 `buildMannequin`과 일치시켜 `spatial_spec.project` 3% 투영 오차 검증을 그대로 통과시킨다.
 
 ### 3.2 프리비즈 세트·소품·`location_ref` 3대 규율
 
@@ -111,9 +118,11 @@
 
 6대 패밀리(`CAM` 기본/복합 · `ONE` 원테이크 · `ACT` 액션 추적 · `SC` 공간 제약 · `OBJ`/`PRD` 제품/사물 · `FAM` 시그니처 샷)로 구성된 모델 중립 카메라 프리셋 카탈로그(초기 핵심 36종 → 확장 스키마)를 `cinematographer`와 `previs_v2v/spec_draft.py`가 공용 참조한다.
 
-### 3.5 프리비즈 플레이트 무동작 검출 (`BN09` — `bundle.py`)
+### 3.5 프리비즈 플레이트 무동작 검출 (`BN11` — `bundle.py` · `gen_sidecar.py`)
 
-`plate_<cut>.mp4`의 3시점(시작 +0.3s, 중간, 종료 -0.3s) 프레임 간 최대 평균 픽셀 차이(`max_mean_diff`)를 측정해, `camera_move != static`인데 `max_mean_diff < 8.0`(0–255 스케일)이면 **`BN09` 차단**하여 카메라 고정 버그 플레이트의 유료 제출을 원천 방지한다.
+기존 `bundle.py`에 `BN01`–`BN08`, `BN09`(`extras v2`), `BN10`(`M4 BONEDRY`)이 이미 등록되어 있으므로, 충돌을 피해 **`BN11`**으로 신설한다(`gen_sidecar.py` 검사 범위도 `BN01-BN11`로 동기화):
+- **의존성 (추가 패키지 0):** `preflight --mode core` 필수 도구인 **`ffmpeg` + `Pillow`**만 사용해 `plate_<cut>.mp4`의 3시점(시작 `+0.3s`, 중간 `duration/2`, 종료 `duration-0.3s`; `duration < 1.0s`이면 10%·50%·90%) 프레임을 그레이스케일로 추출한다.
+- 인접 쌍 `(f0, f1)`, `(f1, f2)`의 평균 픽셀 절대 차이(`max_mean_diff`)와 최대 픽셀 차이(`max_peak_diff`, 0–255 스케일)를 계산해, `camera_move != "static"`인데 `max_mean_diff < 1.5` 또는 `max_peak_diff < 12`(무채색 plain-floor `pin`/`pill` 씬의 실측 보정 임계치; 실제 고정 플레이트는 `0.0`)이면 카메라 고정 버그로 판정해 **`BN11` 차단**한다.
 
 ### 3.6 선택 확장 백로그 — 단일 공간 이미지 → 3D 리라이팅 배경 재사용 (`MG-14` × `DES-50`)
 
@@ -218,21 +227,21 @@
 | **B1** | `references/vertical-layout-vocabulary.yaml` | **신규** | 4대 그룹 16종 세로 숏폼 레이아웃 어휘 + `DES-62` 세이프존 매핑 |
 | **B1** | `references/backend-registry.yaml` + `references/motion-infographic-backlog-triage.md` | **수정** | `voicestudio` 제외 사유(`AGPL-3.0`/로컬 제약) 기록 + `MG-14b`(단일 이미지→3D 리라이팅 배경 재사용) 백로그 등록 |
 | **B2 (프리비즈 코드)** | `video-preproduction-skills/scripts/previs_v2v/threejs/scene.js` + `frame_script.py` | **수정** | `standin_mode: pin | pill | mannequin | empty_set`, 인물별 색 페어·단색 소품 라벨·무채색 세트 가드 (`mannequin` 단독 호출 하위 호환 유지) |
-| **B2** | `video-preproduction-skills/scripts/previs_v2v/planner.py` + `bundle.py` | **수정** | `M1`–`M2`→`pin`/`pill` 자동 추천(`hand_prop`/`pose` 시 `mannequin` 예외 가드), 비디오 미지원 시 `sketch_sheet` + `PV-SKETCH-DRIFT`, `BN09`(3프레임 무동작 검출), 3대 실사 치환 가드 |
+| **B2** | `video-preproduction-skills/scripts/previs_v2v/planner.py` + `bundle.py` + `gen_sidecar.py` | **수정** | `M1`–`M2`→`pin`/`pill` 자동 추천(`hand_prop`/`pose` 시 `mannequin` 예외 가드), 비디오 미지원 시 `sketch_sheet` + `PV-SKETCH-DRIFT`, **`BN11`**(기존 `BN09`/`BN10` 보존, `ffmpeg`+`Pillow` 3프레임 무동작 검출), 3대 실사 치환 가드 |
 | **B3 (린트·캐릭터·방추카·수리)** | `video-preproduction-skills/scripts/prompt_lint.py` | **수정** | `L31`(동상어)·`L32`(CU/ECU 하체 모순)·`L33`(동일 언어 `#anchor` 의역) 추가 (기본 `warning` + 오탐 가드) |
 | **B3** | `video-preproduction-skills/character-designer/SKILL.md`, `production-designer/SKILL.md`, `assets/CHR-template.md` | **수정** | 주체별 앵커(인물·제품·무인 공간), Canon 불변, 개별 Turnaround, Detail Plates, `LOCKED`/`FREE`, Lighting Stress Test, 선택 `gallery.json`·듀얼 룩 PK |
 | **B3** | `video-production-skills/production-supervisor/SKILL.md`, `take-reviewer/SKILL.md`, `continuity-reviewer/SKILL.md`, `video-postproduction-skills/references/take-repair.md` | **수정** | 가챠 방지 4대 규율(레이어 역추적·`max_retry=2`·AI/후반 역할 분리), 리메이크 오디오 분리/안전 차단 폴백, `DRF-01`~`07` 진단표 + `take-repair.md` §5 시각 수리 통합 |
 | **B4 (역분석·브릿지)** | `scripts/video_contact_sheet.py` | **신규** | `ffmpeg`+`ffprobe`+`Pillow` 기반 프레임번호+PTS 컨택트 시트 + `manifest.json` 생성기 |
-| **B4** | `video-preproduction-skills/concept-benchmark/SKILL.md`, `scripts/stage_bridge.py`, `scripts/genre_crosswalk.py`, `SKILL.md` | **수정** | `[OBS]`/`[INF]`/`[CRE]` 분리, `stage_bridge.py` 조건부 명령 노출, `genre_context.vertical_layout_vocab` 분기(드라마 제외), `S0b` 프리프로덕션 전 집중 기획 질문(7대 축 + 참고 레퍼런스 필수 확인 + Direction Brief Lock) 및 오케스트레이터 인덱스 연결 |
-| **B5 (테스트·QA)** | `tests/test_des63_auto_triggers.py`, `tests/test_video_contact_sheet.py`, `qa/gates.toml`, `STATUS.md` | **신규/수정** | 심플 시나리오 4종·`standin_mode`·`BN09`·`L31`~`L33` 오탐 테스트 + `qa/run_gates.py --full` |
+| **B4** | `video-preproduction-skills/concept-benchmark/SKILL.md`, `scripts/stage_bridge.py`, `scripts/genre_crosswalk.py`, `SKILL.md` | **수정** | `[OBS]`/`[INF]`/`[CRE]` 분리, `stage_bridge.py` `S0` `exit_gates`(`Direction Brief Lock`) 및 P0 조건부 명령 노출, `genre_context.vertical_layout_vocab` 분기(드라마 제외), `S0b` 프리프로덕션 전 집중 기획 질문(7대 축 + 참고 레퍼런스 필수 확인) 및 오케스트레이터 인덱스 연결 |
+| **B5 (테스트·QA)** | `tests/test_des63_auto_triggers.py`, `tests/test_video_contact_sheet.py`, `qa/gates.toml`, `STATUS.md` | **신규/수정** | 심플 시나리오 4종·`standin_mode`·`BN11`·`L31`~`L33` 오탐 테스트 + `qa/run_gates.py --full` |
 
 ---
 
 ## 7. 테스트 및 검증 계획
 
-1. **Three.js `standin_mode` & `BN09` 테스트:**
+1. **Three.js `standin_mode` & `BN11` 테스트:**
    - `pin`, `pill`, `mannequin`, `empty_set` 4모드 렌더 및 `spatial_spec.project` 대비 3% 오차 이내 투영 일치 확인.
-   - 정지 플레이트 MP4 → `BN09` 차단, 이동 플레이트 MP4 → `BN09` 통과 확인.
+   - 정지 플레이트 MP4 → `BN11` 차단, 이동 플레이트 MP4 → `BN11` 통과, 기존 `BN09`(`extras v2`)·`BN10`(`M4 BONEDRY`) 무손상 확인.
 2. **심플 시나리오 자동 트리거 4종 (`tests/test_des63_auto_triggers.py`):**
    - `M1` 궤도 카메라 컷 → 플래너가 `standin_mode="pin"` 자동 선택.
    - `M2` 컷 + `hand_prop="cup"` → 플래너가 `standin_mode="mannequin"` 유지(예외 가드 검증).

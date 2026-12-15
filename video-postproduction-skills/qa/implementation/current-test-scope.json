@@ -239,7 +239,7 @@
     },
     {
       "path": "postproduction/caption_master.py",
-      "sha256": "e798fbef2996465dbb3babd0b851ea9e907514d0f65385bbe3db8c22dbee2972"
+      "sha256": "0c5f822bbfd9e88e0f3119cc7981ca6ad1a80dd489aa7510cfac56104c7cc57d"
     },
     {
       "path": "postproduction/caption_models.py",
@@ -252,6 +252,10 @@
     {
       "path": "postproduction/caption_only_models.py",
       "sha256": "08f5b020180d8ba59dd616f0b2abeb0e9ca1354224cc89dfff5116c7d2eb0b23"
+    },
+    {
+      "path": "postproduction/caption_zones.py",
+      "sha256": "f78154e32d59090bb3052430d15eb9055209aa83f35a2ca0191dd8b625dd6eaf"
     },
     {
       "path": "postproduction/captions.py",
@@ -347,7 +351,7 @@
     },
     {
       "path": "postproduction/edit_models.py",
-      "sha256": "1d0381f0179761593bb049a5b4fa941eb5c65a58e9ea86aec37423a3e1eb424f"
+      "sha256": "2c7b719ea9b1adef86042bb6a5b54ce1e72d91110438677faffef274c17f3bab"
     },
     {
       "path": "postproduction/editable.py",
@@ -524,6 +528,10 @@
     {
       "path": "postproduction/font_probe.py",
       "sha256": "6926f5f0889c2a5bc542e4a144c5f4a35873177002d05852a2b9d17fa738fc1f"
+    },
+    {
+      "path": "postproduction/grade_intent.py",
+      "sha256": "d87e275ec4eea8d5cb9c1122a1d2ff1b55af7f3290c09b9964e30712e9255ffe"
     },
     {
       "path": "postproduction/intake.py",
@@ -719,7 +727,7 @@
     },
     {
       "path": "references/take-repair.md",
-      "sha256": "22fa164bceb4a7a0cb6d14239f61e3e3660ec8d1d564509c3c1a34c3952f829c"
+      "sha256": "f972857a8840a3899316509f30515bf0bd4b5eeee98a93b91a9b6cae1c9f0067"
     },
     {
       "path": "schemas/caption-only-request.schema.json",
@@ -767,11 +775,11 @@
     },
     {
       "path": "schemas/intake-revision.schema.json",
-      "sha256": "465e49a5d99c641fab1e0c26d56efdd0709c9dbe272b83fdc8b84c36e0ae78ab"
+      "sha256": "3e5199038e9e7a43ab22aed21cee6fafa90c18dc7773b94546e476baa728ef75"
     },
     {
       "path": "schemas/post-state.schema.json",
-      "sha256": "142a2137fc96e61ba0de7e126ae4c0834f937d7fae8ccbc6e7e15b433b64a8b3"
+      "sha256": "dcc00d55304627defe586b992e2991255807e33280c8827bfd1a4b3126630c96"
     },
     {
       "path": "schemas/quality-submission.schema.json",
@@ -807,7 +815,7 @@
     },
     {
       "path": "sound-editor-mixer/SKILL.md",
-      "sha256": "d25e25f276ff78c7344b7fa69c35b1bc0108d2de5316d0ca739fb485498b41f2"
+      "sha256": "b775b2e7e0712cd82afa984d536f8d2d5b77a5f230ebdef9b48b03f28e428e47"
     },
     {
       "path": "tests/audio_support.py",
@@ -968,6 +976,10 @@
     {
       "path": "tests/test_finishing.py",
       "sha256": "d82a7866f8462eac809a0a80177427ed9adb943cc95ac71e8f2953494c95cf9e"
+    },
+    {
+      "path": "tests/test_grade_intent.py",
+      "sha256": "3bb46d5142d8f0b5db5d023e073e1b8ef29d7a323c03e0b42a16b149e4bc887e"
     },
     {
       "path": "tests/test_image_probe.py",

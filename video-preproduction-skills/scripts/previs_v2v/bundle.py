@@ -389,7 +389,7 @@ def _seconds(value: float) -> str:
 
 
 def compile_prompt(*, motion: dict, subjects: list[dict], refs: list[dict], dropped: list[dict], appearance: str,
-                   intent_lead: str | None = None) -> str:
+                   intent_lead: str | None = None, standin_mode: str | None = None) -> str:
     move = motion["camera_move"]
     size = f", {motion['magnitude_text']}" if motion.get("magnitude_text") else ""
     lines = []
@@ -412,8 +412,9 @@ def compile_prompt(*, motion: dict, subjects: list[dict], refs: list[dict], drop
     anchors = [d["text"] for d in dropped if d.get("text")]
     appearance_text = " ".join(x for x in [appearance.strip().rstrip(".")] + [a.strip().rstrip(".") for a in anchors] if x)
     block_a = f"Appearance and light: {appearance_text}." if appearance_text else ""
+    guard = build_realism_guard_block(standin_mode or "")
     # one line: the host-neutral safe form (some hosts' prompt boxes drop line breaks and refuse to submit when the box differs)
-    return " ".join(b for b in [block_m, *block_r, block_a, INVARIANTS] if b)
+    return " ".join(b for b in [block_m, *block_r, block_a, guard, INVARIANTS] if b)
 
 
 def lint_prompt(prompt: str, *, motion: dict, subjects: list[dict], refs: list[dict],
@@ -508,8 +509,9 @@ def build_bundle(project: Path, cut: str, *, previs_ref: str, shot_id: str | Non
                               "spec": previs_ref}}
     intent = shot.get("intent") if isinstance(shot.get("intent"), dict) else None
     intent_lead = intent_prompt_lead(intent)
+    standin_mode = (inp.get("standin_mode") or (extras or {}).get("standin_mode") or meta.get("standin_mode") or "").strip() or None
     prompt = compile_prompt(motion=motion_block, subjects=inp.get("subjects") or [], refs=refs, dropped=dropped,
-                            appearance=inp.get("appearance", ""), intent_lead=intent_lead)
+                            appearance=inp.get("appearance", ""), intent_lead=intent_lead, standin_mode=standin_mode)
     findings.extend({"code": f["code"], "message": f["message"]} for f in
                     lint_prompt(prompt, motion=motion_block, subjects=inp.get("subjects") or [], refs=refs,
                                 prompt_chars_max=prompt_chars_max))
@@ -532,8 +534,80 @@ def build_bundle(project: Path, cut: str, *, previs_ref: str, shot_id: str | Non
     return {"findings": [], "register_candidates": register, "motion": motion, "bundle": f"04_board/previs/{cut}/{BUNDLE_NAME}"}
 
 
-def check_bundle(project: Path, cut: str, *, prompt_chars_max: int | None = None) -> list[dict]:
-    """QA4 mechanical bundle checks BN01-BN08: re-read the files, trust nothing recorded about them."""
+PIN_PILL_REALISM_GUARDS = (
+    "Use the reference plate video strictly for camera path, framing, timing, and subject placement/facing.",
+    "Rebuild every striped pin/pill stand-in and grey blockout shape into photorealistic subjects, real wardrobe, and natural physical architecture; never leave stripes, clay blocks, or white facing dots in the output.",
+    "Take face identity, wardrobe, lighting, and atmosphere strictly from dedicated reference images and text descriptions.",
+)
+
+
+def check_plate_motion_bn11(plate_path: Path, *, camera_move: str = "dolly", min_mean_diff: float = 1.5, min_max_diff: float = 12.0) -> dict:
+    """DES-63 §3.5 BN11: decode 3 frames via ffmpeg+Pillow and verify camera motion (plain-floor pin/pill safe)."""
+    if camera_move == "static":
+        return {"checked": False, "skipped_reason": "static camera", "max_mean_diff": None, "passed": True}
+    if not plate_path.is_file():
+        return {"checked": False, "skipped_reason": "plate missing", "max_mean_diff": None, "passed": False}
+    import shutil  # noqa: PLC0415
+    import subprocess  # noqa: PLC0415
+    import tempfile  # noqa: PLC0415
+    try:
+        from PIL import Image, ImageChops  # noqa: PLC0415
+    except ImportError:
+        return {"checked": False, "skipped_reason": "Pillow unavailable", "max_mean_diff": None, "passed": True}
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        return {"checked": False, "skipped_reason": "ffmpeg/ffprobe unavailable", "max_mean_diff": None, "passed": True}
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", str(plate_path)],
+        capture_output=True, text=True, check=False,
+    )
+    try:
+        dur = float((probe.stdout or "").strip())
+    except ValueError:
+        return {"checked": False, "skipped_reason": "unreadable duration", "max_mean_diff": None, "passed": True}
+    if dur <= 0:
+        return {"checked": False, "skipped_reason": "zero duration", "max_mean_diff": None, "passed": False}
+    times = [0.3, dur / 2.0, max(0.0, dur - 0.3)] if dur >= 1.0 else [dur * 0.1, dur * 0.5, dur * 0.9]
+    imgs = []
+    with tempfile.TemporaryDirectory() as td:
+        for i, t in enumerate(times):
+            out_png = Path(td) / f"f{i}.png"
+            r = subprocess.run(
+                ["ffmpeg", "-y", "-v", "error", "-ss", f"{t:.3f}", "-i", str(plate_path), "-frames:v", "1", str(out_png)],
+                capture_output=True, text=True, check=False,
+            )
+            if r.returncode != 0 or not out_png.is_file():
+                continue
+            imgs.append(Image.open(out_png).convert("L").resize((160, 90)))
+    if len(imgs) < 2:
+        return {"checked": False, "skipped_reason": "frame decode failed", "max_mean_diff": None, "passed": True}
+    mean_diffs = []
+    peak_diffs = []
+    for a, b in zip(imgs, imgs[1:]):
+        diff = ImageChops.difference(a, b)
+        px = list(diff.get_flattened_data()) if hasattr(diff, "get_flattened_data") else list(diff.getdata())
+        mean_diffs.append(sum(px) / max(1, len(px)))
+        peak_diffs.append(max(px) if px else 0)
+    max_mean = max(mean_diffs)
+    max_peak = max(peak_diffs)
+    passed = (max_mean >= min_mean_diff) and (max_peak >= min_max_diff)
+    return {
+        "checked": True,
+        "max_mean_diff": round(max_mean, 3),
+        "max_peak_diff": int(max_peak),
+        "threshold": min_mean_diff,
+        "passed": passed,
+    }
+
+
+def build_realism_guard_block(standin_mode: str) -> str:
+    """Return DES-63 §3.3 3-line realism guard block for pin/pill stand-ins."""
+    if standin_mode not in ("pin", "pill"):
+        return ""
+    return "\n".join(PIN_PILL_REALISM_GUARDS)
+
+
+def check_bundle(project: Path, cut: str, *, prompt_chars_max: int | None = None, check_plate_motion: bool = False) -> list[dict]:
+    """QA4 mechanical bundle checks BN01-BN11: re-read the files, trust nothing recorded about them."""
     from cp2.ledger import Ledger  # noqa: PLC0415
 
     project = Path(project)
@@ -596,6 +670,10 @@ def check_bundle(project: Path, cut: str, *, prompt_chars_max: int | None = None
         add("BN08", "M3 cut without accepted_risk")
     if data["motion"].get("class") == "M4" and data["motion"].get("plate", {}).get("engine") != "BONEDRY":
         add("BN10", "M4 bundle references a non-BONEDRY plate")
+    if check_plate_motion or data.get("verify_plate_motion"):
+        bn11 = check_plate_motion_bn11(plate, camera_move=str(data["motion"].get("camera_move") or "dolly"))
+        if bn11.get("checked") and not bn11.get("passed"):
+            add("BN11", f"plate has near-zero camera motion (max_mean_diff={bn11['max_mean_diff']} < {bn11['threshold']}): fix plate before paid submission")
     return found
 
 
@@ -635,9 +713,10 @@ def main(argv: list[str] | None = None) -> int:
 
     ap = argparse.ArgumentParser(description="Motion bundle checks and motion-mode suggestions (DES-39). Read-only.")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    chk = sub.add_parser("check", help="QA4 bundle checks BN01-BN08 for one cut")
+    chk = sub.add_parser("check", help="QA4 bundle checks BN01-BN11 for one cut")
     chk.add_argument("--project", type=Path, required=True)
     chk.add_argument("--cut", required=True)
+    chk.add_argument("--check-plate-motion", action="store_true", help="run BN11 3-frame plate motion check")
     chk.add_argument("--json", action="store_true")
     sug = sub.add_parser("suggest", help="recommended render_mode per cut that has a camera spec")
     sug.add_argument("--project", type=Path, required=True)
@@ -647,7 +726,7 @@ def main(argv: list[str] | None = None) -> int:
     if here not in sys.path:
         sys.path.insert(0, here)
     if a.cmd == "check":
-        findings = check_bundle(a.project, a.cut)
+        findings = check_bundle(a.project, a.cut, check_plate_motion=a.check_plate_motion)
         print(json.dumps(findings, ensure_ascii=False, indent=1) if a.json else "\n".join(f"{f['code']}: {f['message']}" for f in findings) or "bundle OK")
         return int(bool(findings))
     items = candidates_for_board(a.project)

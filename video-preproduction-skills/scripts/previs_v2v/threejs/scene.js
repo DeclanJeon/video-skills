@@ -6,8 +6,15 @@ THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
 const BODY = [0.75, 0.75, 0.75, 1];
 const MARKER = [0.95, 0.35, 0.25, 1];
+const WHITE = [0.98, 0.98, 0.98, 1];
 const BASE_HEIGHT = 1.9;
 const BACKGROUND = [0.55, 0.58, 0.62];
+const DEFAULT_PIN_COLORS = [
+  [[0.85, 0.22, 0.22, 1], WHITE],
+  [[0.18, 0.42, 0.85, 1], WHITE],
+  [[0.18, 0.68, 0.35, 1], WHITE],
+  [[0.88, 0.62, 0.14, 1], WHITE],
+];
 
 const mat = (rgba) => new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(rgba[0], rgba[1], rgba[2], THREE.SRGBColorSpace) });
 
@@ -57,6 +64,44 @@ export function buildMannequin(height) {
   return { root, joints };
 }
 
+export function buildPin(height = 1.75, colorPair = DEFAULT_PIN_COLORS[0]) {
+  // DES-63 §3.1: limbless striped pin + eye-height white facing dot on local -Y, grounded at z=0
+  const root = new THREE.Group();
+  const scale = height / 1.75;
+  const bodyR = 0.18 * scale;
+  const bodyH = 0.78 * height;
+  const bands = 4;
+  const bandH = bodyH / bands;
+  for (let i = 0; i < bands; i++) {
+    const rgba = colorPair[i % 2] || colorPair[0];
+    mesh(cylinder(), rgba, [0, 0, bandH * (i + 0.5)], [bodyR, bodyR * 0.72, bandH / 2], root);
+  }
+  const headR = 0.11 * scale;
+  mesh(sphere(), colorPair[0], [0, 0, 0.89 * height], [headR, headR, headR], root);
+  const dot = mesh(sphere(), WHITE, [0, -(headR + 0.01), 0.88 * height], [0.032 * scale, 0.018 * scale, 0.032 * scale], root);
+  dot.name = "FACING_MARKER";
+  return { root, joints: {} };
+}
+
+export function buildPill(height = 0.24, colorPair = DEFAULT_PIN_COLORS[0]) {
+  // DES-63 §3.1: limbless striped capsule for products/crowd + eye-height white facing dot on local -Y
+  const root = new THREE.Group();
+  const radius = Math.max(0.06, 0.25 * height);
+  const cylH = Math.max(0.02, height - 2 * radius);
+  const bands = 3;
+  const bandH = cylH / bands;
+  mesh(sphere(), colorPair[0], [0, 0, radius], [radius, radius, radius], root);
+  for (let i = 0; i < bands; i++) {
+    const rgba = colorPair[(i + 1) % 2] || colorPair[0];
+    mesh(cylinder(), rgba, [0, 0, radius + bandH * (i + 0.5)], [radius, radius, bandH / 2], root);
+  }
+  mesh(sphere(), colorPair[0], [0, 0, radius + cylH], [radius, radius, radius], root);
+  const dotR = Math.max(0.015, radius * 0.22);
+  const dot = mesh(sphere(), WHITE, [0, -(radius + 0.01), 0.78 * height], [dotR, dotR * 0.6, dotR], root);
+  dot.name = "FACING_MARKER";
+  return { root, joints: {} };
+}
+
 const PROPS = {
   cup: () => [cylinder(), [0.055, 0.055, 0.07]],
   box: () => [cube(), [0.07, 0.07, 0.07]],
@@ -83,22 +128,42 @@ export function createScene(script) {
   sun.position.set(-4, -6, 10);
   scene.add(sun);
   box("floor", [0, 0, -0.05], [60, 60, 0.1], [0.45, 0.45, 0.45, 1], scene);
-  for (let i = -10; i <= 10; i++) {
-    for (let j = -10; j <= 10; j++) {
-      if ((i + j) % 2 === 0) box(`tile_${i}_${j}`, [i * 1.5, j * 1.5, 0.003], [1.5, 1.5, 0.006], [0.62, 0.62, 0.62, 1], scene);
+  const standinMode = script.standin_mode || "mannequin";
+  const plainFloor = standinMode === "pin" || standinMode === "pill" || standinMode === "empty_set";
+  if (!plainFloor) {
+    for (let i = -10; i <= 10; i++) {
+      for (let j = -10; j <= 10; j++) {
+        if ((i + j) % 2 === 0) box(`tile_${i}_${j}`, [i * 1.5, j * 1.5, 0.003], [1.5, 1.5, 0.006], [0.62, 0.62, 0.62, 1], scene);
+      }
     }
   }
   const boxes = {};
-  for (const [id, row] of Object.entries(script.boxes)) boxes[id] = box(id, [0, 0, 0], row.size_m, row.color_rgba, scene);
+  if (standinMode !== "empty_set") {
+    for (const [id, row] of Object.entries(script.boxes)) boxes[id] = box(id, [0, 0, 0], row.size_m, row.color_rgba, scene);
+  }
   const mannequins = {};
-  for (const [id, cfg] of Object.entries(script.mannequins)) {
-    const m = buildMannequin(cfg.height_m);
-    for (const p of cfg.props) attachProp(m.joints, p.hand, p.kind, p.color_rgba);
-    scene.add(m.root);
-    mannequins[id] = m;
+  if (standinMode !== "empty_set") {
+    let colorIdx = 0;
+    for (const [id, cfg] of Object.entries(script.mannequins)) {
+      const mode = cfg.standin_mode || standinMode;
+      const colorPair = cfg.color_pair || DEFAULT_PIN_COLORS[colorIdx % DEFAULT_PIN_COLORS.length];
+      colorIdx += 1;
+      let m;
+      if (mode === "pin") {
+        m = buildPin(cfg.height_m, colorPair);
+      } else if (mode === "pill") {
+        m = buildPill(cfg.height_m, colorPair);
+      } else {
+        m = buildMannequin(cfg.height_m);
+        for (const p of cfg.props) attachProp(m.joints, p.hand, p.kind, p.color_rgba);
+      }
+      scene.add(m.root);
+      mannequins[id] = m;
+    }
   }
   for (const o of script.obstacles) {
-    box(o.id, [o.position[0], o.position[1], o.position[2] + o.size_m[2] / 2], o.size_m, o.color_rgba, scene);
+    const gray = plainFloor ? [0.58, 0.58, 0.58, 1] : o.color_rgba;
+    box(o.id, [o.position[0], o.position[1], o.position[2] + o.size_m[2] / 2], o.size_m, gray, scene);
   }
   const [w, h] = script.resolution;
   const camera = new THREE.PerspectiveCamera(30, w / h, script.camera.clip_start_m, script.camera.clip_end_m);
@@ -117,9 +182,12 @@ export function applyFrame(state, script, index) {
   camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(sensorH / (2 * frame.camera.lens_mm)));
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  for (const [id, at] of Object.entries(frame.boxes)) state.boxes[id].position.set(...at);
+  for (const [id, at] of Object.entries(frame.boxes)) {
+    if (state.boxes[id]) state.boxes[id].position.set(...at);
+  }
   for (const [id, row] of Object.entries(frame.mannequins)) {
     const m = state.mannequins[id];
+    if (!m) continue;
     m.root.position.set(...row.position);
     m.root.rotation.set(0, 0, THREE.MathUtils.degToRad(row.facing_deg));
     for (const [name, joint] of Object.entries(m.joints)) joint.rotation.set(row.joints[name] ?? 0, 0, 0);

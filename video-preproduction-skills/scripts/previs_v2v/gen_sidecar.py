@@ -2,7 +2,7 @@
 that `generation_manifest` freezes as ``PV-<cut>``.
 
 Pure with respect to providers: reads the bundle and ledger, writes two JSON files next to the bundle.
-A cut whose bundle does not pass BN01-BN10 never gets a GEN, so no paid call can be prepared for it.
+A cut whose bundle does not pass BN01-BN11 never gets a GEN, so no paid call can be prepared for it.
 """
 from __future__ import annotations
 

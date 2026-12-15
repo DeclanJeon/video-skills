@@ -277,3 +277,7 @@ FF03,FF,DES-62,video-preproduction-skills/scripts/cover_frame_check.py,info,lint
 MX01,MX,DES-62,scripts/loudness_balance_check.py,warning,lint,active,false,mix preset selected but stems missing or unusable
 MX02,MX,DES-62,scripts/loudness_balance_check.py,warning,lint,active,false,music ducking shallower than the preset
 MX03,MX,DES-62,scripts/loudness_balance_check.py,warning,lint,active,false,DX true peak outside the preset band
+BN11,BN,DES-63,video-preproduction-skills/scripts/previs_v2v/bundle.py,error,lint,active,false,previs plate has near-zero 3-frame camera motion
+L31,L,DES-63,video-preproduction-skills/scripts/prompt_lint.py,warning,lint,active,true,statue wording risks freezing subject motion
+L32,L,DES-63,video-preproduction-skills/scripts/prompt_lint.py,warning,lint,active,true,CU/ECU close-up Subject/Action directs off-frame lower-body movement
+L33,L,DES-63,video-preproduction-skills/scripts/prompt_lint.py,warning,lint,active,true,B3 character anchor text deviates from same-language CHR anchor verbatim wording

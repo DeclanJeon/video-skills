@@ -38,3 +38,13 @@ def test_quantiles_and_shares():
     assert s["no_cut_in_0_3s"] == {"n": 10, "share": 0.5} and s["sound_within_0_3s"]["share"] == 0.8 and s["hue_clusters_le_3"]["share"] == 0.9
     assert s["duration_s"]["p50"] == pytest.approx(22.0) and s["internal_pause_s"]["n"] == 20
     assert ag.summarize([])["duration_s"] is None and ag.summarize([])["no_cut_in_0_3s"] is None
+
+
+def test_a_stalled_download_is_a_failure_not_a_crash(monkeypatch):
+    import subprocess
+    import collect_youtube_shorts as cy
+
+    def boom(*a, **k):
+        raise subprocess.TimeoutExpired(cmd="yt-dlp", timeout=240)
+    monkeypatch.setattr(cy.subprocess, "run", boom)
+    assert cy.default_runner(["yt-dlp"]) == (124, "", "timed out after 240 s")

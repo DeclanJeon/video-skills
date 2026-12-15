@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "video-preproductio
 EXPECT_SCHEMA = "take-expectations-v1"
 COMPARE_SCHEMA = "take-compare-v1"
 SEVERITY = {"dir_expression_polarity": "warning", "dir_expression_frozen": "warning", "dir_light_side": "warning", "dir_temp_band": "warning",
-            "dir_sound_arousal": "warning", "dir_contrast_band": "warning", "dir_light_flip": "warning", "dir_temp_jump": "warning", "dir_roomtone_jump": "warning", "dir_env_state": "info", "dir_unmeasured": "info"}
+            "dir_sound_arousal": "warning", "dir_contrast_band": "info", "dir_light_flip": "warning", "dir_temp_jump": "warning", "dir_roomtone_jump": "warning", "dir_env_state": "info", "dir_unmeasured": "info"}
 RLM_MAP = {"dir_expression_polarity": "rlm_expression_mismatch", "dir_expression_frozen": "rlm_expression_frozen",
            "dir_light_side": "rlm_light_flip", "dir_light_flip": "rlm_light_flip"}
 POLARITY_MARGIN = 0.1            # starting values (hypotheses), all advisory until D6 calibrates them
@@ -120,7 +120,7 @@ def compare(expectation: dict, flat: dict) -> dict:
         v = need("contrast_ratio_est", "contrast ratio")
         lo, hi = lx["contrast_ratio"]
         if v is not None and not lo / CONTRAST_TOL <= v <= hi * CONTRAST_TOL:
-            mismatch("dir_contrast_band", [lo, hi], v, f"estimated contrast {v:.1f}:1 is outside {lo:g}:1-{hi:g}:1 (the estimate inflates on dark frames; look before believing it)")
+            mismatch("dir_contrast_band", [lo, hi], v, f"estimated scene contrast {v:.1f}:1 is outside {lo:g}:1-{hi:g}:1: INFO only, the estimate is a whole-frame luminance spread, not the face key:fill ratio the matrix describes (0 of 21 popular comedy videos fall in a 1.5-2.5:1 band)")
     s = ex.get("sound") or {}
     if s.get("arousal_proxy"):
         v = need("arousal_proxy", "sound activity")

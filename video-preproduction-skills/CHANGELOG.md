@@ -1,5 +1,11 @@
 # 변경 기록
 
+## 2026-12-17 — DES-61 D6-5: 드라마 밖 감정 가족 코퍼스, `dir_contrast_band` 정보 등급 하강
+
+- 코미디·공포·경이·향수 137건 수집·측정(`scripts/corpus/family_observed.py`+테스트). 해시태그 정밀도 20–60%, 가족별 genuine n=21/16/7/9(모두 <30, P 후보 없음). 보고서 `docs/research/2026-12-17-emotion-family-corpus.md`.
+- **결함 발견:** 장면 대비 추정기(27–70:1)가 행렬의 얼굴 주광:보조광 비율과 비교 불가 → `dir_contrast_band`를 warning에서 info로 하강(보정하지 않음). 소리 활동 대리 지표는 가족을 구분하지 못함, 인기 공포 영상의 색 온도(중앙 6141K)는 행렬 기대(3200–4300K)와 어긋남(n=16, 가설로만 표시).
+- `collect_youtube_shorts.default_runner`가 yt-dlp 시간 초과로 배치 전체가 죽던 결함 수정(rc 124 실패로 보고).
+
 ## 2026-12-17 — DES-62 E9-6 손 프로미넌스 측정, E11-6 스템 점검과 가드
 
 - `scripts/observers/hands_mediapipe.py`(MediaPipe Hand Landmarker, 선택 도구): 코퍼스 228건에서 `hands_primary` 7.9%(임계 민감도 0.4~19%), 기본 임계는 눈으로 16프레임 확인 후 3%·3프레임. 검출 누락 있음(하한).

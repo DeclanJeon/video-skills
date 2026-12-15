@@ -176,6 +176,7 @@ def test_contrast_band_is_compared_with_slack_and_unmeasured_is_reported():
     assert "dir_contrast_band" not in codes(dc.compare(e, obs(contrast_ratio_est=8.0)))
     assert "dir_contrast_band" not in codes(dc.compare(e, obs(contrast_ratio_est=17.0)))      # 12 x 1.5 = 18
     f = dc.compare(e, obs(contrast_ratio_est=23.0))
-    assert "dir_contrast_band" in codes(f) and "inflates on dark frames" in [m for m in f["mismatches"] if m["code"] == "dir_contrast_band"][0]["message"]
+    band = [m for m in f["mismatches"] if m["code"] == "dir_contrast_band"][0]
+    assert band["severity"] == "info" and "not the face key:fill ratio" in band["message"]
     assert "dir_unmeasured" in codes(dc.compare(e, obs(contrast_ratio_est=None)))
-    assert dc.severity("dir_contrast_band") == "warning" and "dir_contrast_band" not in dc.RLM_MAP
+    assert dc.severity("dir_contrast_band") == "info" and "dir_contrast_band" not in dc.RLM_MAP

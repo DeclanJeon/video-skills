@@ -29,7 +29,10 @@ BIAS_NOTES = ["candidates come from hashtag tab ranking (exposure bias, survivor
 
 
 def default_runner(cmd: list) -> tuple:
-    p = subprocess.run(cmd, capture_output=True, text=True, timeout=240)
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=240)
+    except subprocess.TimeoutExpired:          # one stalled video must not abort a batch: report it as a failure (rc 124, the `timeout` convention)
+        return 124, "", "timed out after 240 s"
     return p.returncode, p.stdout, p.stderr
 
 

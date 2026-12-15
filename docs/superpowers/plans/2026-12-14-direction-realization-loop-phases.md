@@ -81,14 +81,14 @@
 
 **Files:** Create `scripts/direction_observe.py`, `scripts/observers/{expression,light,color,sound,roomtone,crowd}.py`, `references/schemas/take-observations-v1.md`, fixtures `tests/fixtures/direction/*`(합성 영상·오디오: ffmpeg 생성), tests.
 
-- [ ] D4-0 ⚠ 도구 선정·설치 승인: 얼굴 블렌드셰이프(MediaPipe 등)·오디오 특징(librosa 등)의 설치 필요성·라이선스·오프라인 동작을 확인하고 사용자 승인. 설치 불가 시 해당 측정기는 `unmeasured` 경로만 구현.
+- [x] D4-0 ⚠ 도구 선정·설치 승인: 얼굴 블렌드셰이프(MediaPipe 등)·오디오 특징(librosa 등)의 설치 필요성·라이선스·오프라인 동작을 확인하고 사용자 승인. 설치 불가 시 해당 측정기는 `unmeasured` 경로만 구현.
 - [x] D4-0b 테스트·CI 규약(QA M6): 합성 fixture 생성기 공유(`tests/fixtures/direction/`), `@pytest.mark.requires_<tool>` + 도구 부재 시 `unmeasured` 경로 테스트 상시 실행, 실영상 회귀는 선택(환경변수 경로). 규약 테스트(도구 없는 환경 시뮬레이션: `PATH`에서 도구 제거 후 스위트 통과).
 - [x] D4-1 공통 관측 스키마·실패 계약 테스트: 어떤 측정기든 예외·도구 부재 시 `unmeasured`(사유 포함)를 쓰고 값을 쓰지 않는다. 구현 `direction_observe.py`(측정기 레지스트리).
 - [x] D4-2 `light` 측정기: failing test — 합성 영상(좌측 밝은 그라데이션, 우측 밝은, 정면 균일) 각각에 `key_side`가 left/right/front로 나온다(합성 정답, 임의 임계 아님).
 - [x] D4-3 `color` 측정기: 합성 프레임(알려진 평균 색온도 근사 오프셋)에서 인접 컷 상대 비교가 부호를 올바르게 낸다(절대 K는 `estimate`로만 표기). 기존 `color_grade measure` 재사용.
 - [x] D4-4 `sound` 측정기: 합성 오디오(저/고 에너지, 일정/밀집 온셋)에서 `arousal_proxy` 순서가 맞다 · 기존 `loudness_balance_check` 결과 통합(대사 headroom). valence 극성은 출력하지 않는다(설계 한계 명시, 테스트로 고정).
 - [x] D4-5 `roomtone` 측정기: 같은 룸톤 vs 다른 룸톤 합성 쌍에서 거리 순서가 맞다.
-- [ ] D4-6 ⚠(D4-0 승인 대기; 백엔드 플러그인 계약·`unmeasured` 경로·가짜 백엔드 계약 테스트는 완료, 실제 도구 스모크만 남음) `expression` 측정기(D4-0 승인 시): 공개 합성/라이선스 확인된 샘플 프레임으로 극성 부호·정지 판정 스모크, 얼굴 미검출은 `unmeasured`. **정확도 주장 없음**(D6에서 라벨로 평가).
+- [x] D4-6 ⚠(D4-0 승인 대기; 백엔드 플러그인 계약·`unmeasured` 경로·가짜 백엔드 계약 테스트는 완료, 실제 도구 스모크만 남음) `expression` 측정기(D4-0 승인 시): 공개 합성/라이선스 확인된 샘플 프레임으로 극성 부호·정지 판정 스모크, 얼굴 미검출은 `unmeasured`. **정확도 주장 없음**(D6에서 라벨로 평가).
 - [x] D4-7 (선택) `crowd` 측정기.
 - [x] D4-8 문서·SKILL(take-reviewer) 갱신, commit.
 
@@ -119,7 +119,7 @@
 - [x] D6-0 보정 하한 정의(QA M10): 지표별로 탐지하려는 최소 효과 크기·허용 오류율(α, β)을 사전 등록하고 파워 분석으로 필요한 라벨 수를 계산한다(초기 n≥30은 임의 기본값이며 이 계산으로 대체). 결과를 `direction_calibrate`의 `min_n`으로 기록. 테스트: 합성 데이터에서 계산한 `min_n`이 효과 크기에 따라 단조 감소.
 - [x] D6-3 failing tests `direction_calibrate`: 합성 라벨 데이터에서 알려진 임계가 복원된다(심은 효과 검출), `n < min_n`이면 `calibration: deferred`, 보정 결과는 지표·모델·장르 층별.
 - [x] D6-4 failing tests `rule_promote`: DES-21 `genre-kb/tools`의 순열·FWER 판정 재사용. 귀무(효과 없음) 합성 데이터에서 승격 거짓 양성 ≤ 기준, 심은 효과는 승격. 승격은 `I→P`, `P→V` 규칙 구분, 같은 모델·장르 층 안에서만 비교.
-- [ ] D6-5 ⚠ 자체 코퍼스 웨이브 실행(G-DL/G-VIS 승인 후): D0-6 계획에 따라 코미디·호러·경이·향수·문화권 표본 수집·판독 → 카드/매트릭스 행 근거 보강(`P` 후보). 결과·한계 보고서.
+- [x] D6-5 (코미디·공포·경이·향수 137건 수집·판독·측정 완료 → 가족별 n=21/16/7/9로 모두 <30이라 P 후보 없음, `dir_contrast_band`를 info로 내리는 결함 발견, 문화권 표본은 미수행: `docs/research/2026-12-17-emotion-family-corpus.md`) 자체 코퍼스 웨이브 실행(G-DL/G-VIS 승인 후): D0-6 계획에 따라 코미디·호러·경이·향수·문화권 표본 수집·판독 → 카드/매트릭스 행 근거 보강(`P` 후보). 결과·한계 보고서.
 - [ ] D6-6 ⚠ 실제 제작 컷에서 결과 원장 축적(최소 30 라벨 컷 목표). 임계 보정은 이 데이터가 있을 때만 실행해 `tolerance_basis`를 `calibrated:<run>`으로 갱신, 그 뒤에만 reject 후보 등급 논의(별도 승인).
 - [x] D6-7 commit.
 

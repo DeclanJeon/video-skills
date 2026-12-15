@@ -269,3 +269,49 @@ def test_check_dc09_ready_false_without_questions(tmp_path):
     mutated["open_questions"] = ["감독 확인 필요"]
     res2, rc2, _ = check_payload(tmp_path, mutated)
     assert rc2 == 0 and "DC-09" not in codes_of(res2)
+
+
+def test_plan_free_request_selects_unique_profile_ready_without_profile_flag(tmp_path):
+    out = tmp_path / "free-romance-plan.json"
+    proc = run(
+        "plan", "--request", "로맨스 판타지 90초 세로 드라마",
+        "--script", str(FIXTURE), "--format", "micro_drama",
+        "--aspect", "r9_16", "--duration", "90", "--out", str(out),
+    )
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+    plan = json.loads(out.read_text(encoding="utf-8"))
+    assert plan["profile_id"] == "romance_fantasy"
+    assert plan["ready"] is True
+    assert plan["open_questions"] == []
+    check = run("check", "--plan", str(out), "--json")
+    assert check.returncode == 0, check.stdout + check.stderr
+    assert json.loads(check.stdout)["ok"] is True
+
+
+def test_plan_free_request_selects_hidden_heiress_ready(tmp_path):
+    out = tmp_path / "free-heiress-plan.json"
+    proc = run(
+        "plan", "--request", "숨은 상속녀 복수 로맨스 90초 세로 드라마",
+        "--script", str(FIXTURE), "--format", "micro_drama",
+        "--aspect", "r9_16", "--duration", "90", "--out", str(out),
+    )
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+    plan = json.loads(out.read_text(encoding="utf-8"))
+    assert plan["profile_id"] == "hidden_heiress_revenge"
+    assert plan["ready"] is True
+    check = run("check", "--plan", str(out), "--json")
+    assert check.returncode == 0, check.stdout + check.stderr
+    assert json.loads(check.stdout)["ok"] is True
+
+
+def test_plan_free_request_tied_profiles_requires_confirmation(tmp_path):
+    out = tmp_path / "ambiguous-plan.json"
+    proc = run(
+        "plan", "--request", "로맨스 90초 세로 드라마",
+        "--script", str(FIXTURE), "--format", "micro_drama",
+        "--aspect", "r9_16", "--duration", "90", "--out", str(out),
+    )
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+    plan = json.loads(out.read_text(encoding="utf-8"))
+    assert plan["ready"] is False
+    assert any("multiple profile candidates" in q for q in plan["open_questions"])

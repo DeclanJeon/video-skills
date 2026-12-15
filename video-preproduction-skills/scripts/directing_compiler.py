@@ -214,6 +214,14 @@ def candidate_profiles(gpr: dict[str, Any], profiles: list[tuple[str, dict, str,
     return scored
 
 
+def _tied_top_candidates(cands: list[tuple[tuple, dict, str]]) -> bool:
+    """True when two or more candidates share the best match score (ignoring profile_id tiebreak)."""
+    if len(cands) < 2:
+        return False
+    top = cands[0][0][:-1]
+    return any(c[0][:-1] == top for c in cands[1:])
+
+
 def build_gpr(request: str, fmt: str | None = None, aspect: str | None = None, gpr_path: str | None = None) -> dict[str, Any]:
     if gpr_path:
         gpr = json.loads(Path(gpr_path).read_text(encoding="utf-8"))
@@ -1016,7 +1024,7 @@ def resolve_profile_and_gpr(args: argparse.Namespace, profiles_dir: Path | None)
         if not cands:
             errors.append("no profile matches request facets")
         else:
-            if len(cands) > 1 and not genre:
+            if _tied_top_candidates(cands) and not genre:
                 open_q.append("multiple profile candidates: " + ", ".join(c[1].get("profile_id", "") for c in cands) + "; confirm with --profile")
             profile, psha, err = load_profile(str(cands[0][1].get("profile_id")), profiles_dir)
             if err:
@@ -1033,7 +1041,7 @@ def resolve_profile_and_gpr(args: argparse.Namespace, profiles_dir: Path | None)
             if not cands:
                 errors.append("no profile matches genre facets")
             else:
-                if len(cands) > 1:
+                if _tied_top_candidates(cands):
                     open_q.append("multiple profile candidates: " + ", ".join(c[1].get("profile_id", "") for c in cands) + "; confirm with --profile")
                 profile, psha, err = load_profile(str(cands[0][1].get("profile_id")), profiles_dir)
                 if err:

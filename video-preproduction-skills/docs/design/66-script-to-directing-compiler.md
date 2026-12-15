@@ -260,7 +260,7 @@ python3 video-preproduction-skills/scripts/directing_compiler.py profiles [--jso
 
 **동작 순서 (결정적).**
 
-1. **프로파일 후보 결정**: 위 우선순위 표에 따라 확정한다. 자유 문장 → GPR facets로 `match` 축 대조: 지정 축 중 하나 이상 일치, 우선순위는 `match` 축 선언 순, 동치면 `profile_id` 사전순. 0개면 `DC-01 profile_missing` 실패(질문 목록 출력), 2개 이상이면 `open_questions`에 후보를 나열하고 `--profile` 확정을 요구하며 top 후보를 기본값으로 선정하되 `ready:false`다.
+1. **프로파일 후보 결정**: 위 우선순위 표에 따라 확정한다. 자유 문장 → GPR facets로 `match` 축 대조: 지정 축 중 하나 이상 일치, 우선순위는 `match` 축 선언 순, 동치면 `profile_id` 사전순. 0개면 `DC-01 profile_missing` 실패(질문 목록 출력). 최상위 후보의 match 점수가 다른 후보보다 단독으로 높으면 그 후보를 확정 선택한다. 최상위 점수가 동률인 후보가 2개 이상이면 `open_questions`에 후보를 나열하고 `--profile` 확정을 요구하며 `profile_id` 사전순 top 후보를 기본값으로 선정하되 `ready:false`다.
 2. **대본 비트 추출**:
    - `--beats beats.json`이 있으면 위 `script-beats-v1` 객체에서 `beats` 배열을 사용한다.
    - 없으면 `SCR.md` 마크다운에서 헤딩(`#`,`##`), 씬 표기(`SCENE`, `S1`, `[00:00]`), 대사 줄(`-`, `"..."`, `**...**`)을 파싱해 비트를 만든다. 각 비트의 `function` 분류는 결정적 키워드 규칙(예: 첫 1–2비트 → `hook`, 마지막 → `button`, `reveal/정체/드러/폭로` 키워드 → `reveal`, 신체 접촉·시선 교환 → `contact`, 갈등·반박 → `escalation`/`turn`)으로 하고, `confidence`를 기록한다.

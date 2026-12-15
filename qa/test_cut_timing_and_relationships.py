@@ -206,3 +206,12 @@ def test_observed_block_rules_for_corpus_distributions():
     bad = {"profiles": {"a": {"provenance": {"source": "c", "n": 0, "confidence": "I"}, "observed": {"n": 5, "confidence": "P", "scope": "causal"}}}}
     text = " ".join(ssc.validate_profiles(bad))
     assert "observed needs a source" in text and "observed.n=5 is below 30" in text and "scope: descriptive" in text
+
+
+def test_corpus_observations_are_descriptive_and_never_fill_a_target():
+    p = ct.load_profiles()["profiles"]
+    assert p["standard"]["lead_target_s"] is None and p["slow"]["lead_target_s"] is None and p["fast"]["lead_target_s"] == 0.3
+    for name, prof in p.items():
+        ob = prof["observed"]
+        assert ob["scope"] == "descriptive" and ob["n_lines"] >= 30 and "proxy" in ob["source"]
+    assert ct.check(rows(3, 3), [cue(["D001"], 0.5, 1.0)], {"cut_timing": "standard"}, ct.load_profiles()) == []        # the observation changes no verdict

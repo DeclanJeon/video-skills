@@ -1,0 +1,112 @@
+# Vertical 9:16 short-form screen layout vocabulary (DES-63 §5.3)
+# Applies ONLY to informational/ad/branded/remix/code-motion 9:16 routes.
+# NEVER auto-injected into narrative drama routes (R-LIVE, R-HYBRID; DES-18 letterbox_16x9).
+version: 1
+contract: DES-63
+allowed_routes:
+  - R-REMIX-SHORTS
+  - R-BRANDED-SHORTS-EDIT
+  - R-LONG-TO-SHORTS
+  - R-CODE-MOTION
+allowed_overlays:
+  - O-AD
+excluded_routes:
+  - R-LIVE
+  - R-HYBRID
+
+safe_zone_defaults:
+  aspect: "9:16"
+  top_margin_pct: 12
+  bottom_margin_pct: 22
+  right_button_margin_pct: 14
+  left_margin_pct: 6
+  note: "DES-62 FF02 safe-zone baseline; platform-specific exact pixels remain subject to verified platform-delivery-profiles."
+
+layouts:
+  # --- 1. Split ---
+  - id: split_top_bottom_50_50
+    group: split
+    name_ko: 상하 50:50 분할
+    use_case: 자료 화면(상단)과 화자 얼굴(하단)을 겹침 없이 동시 노출
+    zones: { top: "0-50% media", bottom: "50-100% speaker", caption: "44-56% center seam" }
+  - id: split_top_bottom_65_35
+    group: split
+    name_ko: 상하 65:35 자료 강조 분할
+    use_case: 화면 시연·차트·증거 클립을 크게 보여주고 하단에 화자 배치
+    zones: { top: "0-65% evidence", bottom: "65-100% speaker", caption: "58-68% seam" }
+  - id: split_left_right_before_after
+    group: split
+    name_ko: 좌우 전후 비교 분할
+    use_case: 제품 사용 전/후, 리디자인 전/후, A/B 대조
+    zones: { left: "0-50% before", right: "50-100% after", caption: "bottom safe zone" }
+  - id: split_top_bottom_before_after
+    group: split
+    name_ko: 상하 전후 비교 분할
+    use_case: 가로 비율이 넓은 전/후 장면을 9:16에서 왜곡 없이 비교
+    zones: { top: "0-50% before", bottom: "50-100% after", caption: "center divider badge" }
+
+  # --- 2. PiP / Reaction ---
+  - id: pip_corner_face
+    group: pip_reaction
+    name_ko: 코너 PiP 화자 오버레이
+    use_case: 전체 화면 시연·웹·게임 위에 좌하/우상 원형·둥근 사각 화자
+    zones: { bg: "full media", pip: "bottom-left safe corner (avoid right action bar)" }
+  - id: green_screen_cutout
+    group: pip_reaction
+    name_ko: 배경 자료 위 인물 누끼
+    use_case: 기사·차트·웹페이지 배경 앞에 화자 상반신 합성
+    zones: { bg: "source screenshot", fg: "lower-left cutout", caption: "upper-mid safe band" }
+  - id: reaction_inset_card
+    group: pip_reaction
+    name_ko: 상단 원본 카드 + 하단 리액션
+    use_case: 레퍼런스·뉴스 클립을 둥근 카드로 띄우고 하단에서 해설/리액션
+    zones: { card: "14-54% rounded inset", bg: "speaker full frame" }
+  - id: floating_evidence_inset
+    group: pip_reaction
+    name_ko: 화자 중심 + 상단 증거 인셋
+    use_case: 토킹헤드 해설 중 특정 단어에 맞춰 상단 증거 이미지/문서 팝업
+    zones: { bg: "speaker", inset: "14-46% center-top evidence card" }
+
+  # --- 3. Reframe / Grid ---
+  - id: auto_reframe_16x9_to_9x16
+    group: reframe_grid
+    name_ko: 가로→세로 피사체 추적 자동 리프레임
+    use_case: 16:9 원본에서 피사체 중심을 추적해 9:16 풀프레임 크롭
+    zones: { main: "tracked 9:16 crop", caption: "lower-mid safe zone" }
+  - id: blurred_pillar_16x9
+    group: reframe_grid
+    name_ko: 가로 중앙 + 상하 블러 배경
+    use_case: 가로 구도를 자르면 핵심이 잘리는 원본을 중앙에 두고 상하 타이틀/자막 배치
+    zones: { top: "hook headline", middle: "16:9 letterbox intact", bottom: "caption safe zone" }
+  - id: triple_stack_progression
+    group: reframe_grid
+    name_ko: 3단 진행·단계 비교
+    use_case: 1단계→2단계→3단계 변화 또는 3종 사례 동시 비교
+    zones: { slots: "3 equal horizontal bands inside vertical safe area" }
+  - id: quad_grid_montage
+    group: reframe_grid
+    name_ko: 2×2 멀티 앵글/변화 몽타주
+    use_case: 4가지 룩·스타일·시점 동시 비교
+    zones: { grid: "2x2 balanced grid inside safe margins" }
+
+  # --- 4. Typography / UI-Safe ---
+  - id: headline_band_center_media
+    group: typography_safe
+    name_ko: 상단 훅 타이틀 바 + 중앙 영상 + 하단 자막
+    use_case: 요약·리믹스·정보 숏폼 표준 3단 템플릿
+    zones: { top: "12-24% hook headline", middle: "24-72% core video", bottom: "72-78% caption" }
+  - id: full_bleed_safe_caption
+    group: typography_safe
+    name_ko: 풀블리드 + 세이프존 자막
+    use_case: 몰입감 있는 전면 영상에 좋아요/공유 버튼 회피 자막만 얹기
+    zones: { bg: "full 9:16", caption: "left 6%-86%, vertical 62-76%" }
+  - id: product_hero_spec_card
+    group: typography_safe
+    name_ko: 중앙 제품 히어로 + 하단 스펙 카드
+    use_case: 커머스·뷰티·테크 제품 핵심 스펙/가격 한눈에 전달
+    zones: { hero: "14-62% product", card: "62-78% glass/solid spec card" }
+  - id: chapter_progress_bar
+    group: typography_safe
+    name_ko: 상단 진행 바 + 단계 라벨
+    use_case: 튜토리얼·체크리스트·랭킹 숏폼의 이탈 방지 리텐션 바
+    zones: { top: "12-16% progress bar + step badge", main: "18-76% content" }

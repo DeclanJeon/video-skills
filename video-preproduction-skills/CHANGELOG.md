@@ -1,5 +1,10 @@
 # 변경 기록
 
+## 2026-12-17 — DES-62 E5-6·E12-13: 단어 끝 시각 기반 발화 타이밍
+
+- `scripts/corpus/word_alignment.py`(+테스트): Whisper 단어 타임스탬프에서 발화 묶기·발화 간격·`lead`(발화 끝 − 다음 컷) 계산. 60건 결과는 `docs/research/2026-12-14-dramatic-shorts-corpus.md` §2c.
+- `cut-timing-profiles.yaml`: 프로필마다 기술 통계 `observed`(대리 변수·n·한계 명시) 추가. **`lead` 분포가 넓어 `standard`/`slow` 목표는 `null` 유지**, 침묵 제안 기본값도 라벨이 없어 불변.
+
 ## 2026-12-15 — DES-61 D4-6 표정 측정기 백엔드, D0-4/D0-5 출처 확인
 
 - 사용자 승인으로 mediapipe(Apache-2.0)의 누락 의존성 matplotlib만 `~/.local/share/direction-tools`에 설치(깨진 `~/.local` pip은 건드리지 않고 `uv --target` 사용). 얼굴 랜드마크 모델은 저장소 밖(`~/Documents/research/models/`).

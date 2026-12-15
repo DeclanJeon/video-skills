@@ -93,7 +93,7 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 - [x] E5-3 프리 단계 `CZ02`(선언·줄 수·안전영역), `CZ03`(무음 시청 `silent_readable` 컷의 `caption_cues ⊇ Dnnn`).
 - [x] E5-4 침묵 비트: 사이드카 `segments[].pause_before_s`·`pause_basis` 스키마, 감정 행 `silence_policy`/강도로 제안값 생성(작성자 덮어쓰기), `prompt_compile`이 native 경로에서 대사 행에 침묵 절 컴파일(없으면 byte-identical 회귀), separate 경로는 큐시트에서 **기존 필드(`start`/`offset`)로 표현 가능한지 먼저 검토**하고 불가할 때만 `pre_pause_s` 신설(스키마 재생성·호환 테스트 비용을 별도 task로 평가, QA M8).
 - [x] E5-5 `pause_before_check`: 자막/대사 타임스탬프와 무음 구간 교차로 실제 직전 무음 측정, 허용 오차 ±0.15 s(`I`) 밖이면 `SB01` 경고. 대사 라벨이 없으면 `unmeasured`.
-- [ ] E5-6 ⚠(부분 결과: 자동 캡션 단어 시작 간격 분포를 `caption_timing.py`로 산출 — 단어 끝 시각이 없어 실제 무음·감정 강도별 보정은 불가, 강제 정렬 도구 승인 대기) (E2 표본) 자막(VTT)+무음 교차로 대사 직전 무음 분포 산출 → 감정 강도별 기본값 보정 제안(n 표기).
+- [x] E5-6 (whisper 단어 타임스탬프 60건으로 발화 간격 분포 산출 완료 — 감정 강도 라벨이 없어 강도별 기본값 보정 제안은 근거 없음으로 결론, 기본값 불변, 보고서 §2c) (E2 표본) 자막(VTT)+무음 교차로 대사 직전 무음 분포 산출 → 감정 강도별 기본값 보정 제안(n 표기).
 - [x] E5-7 SKILL/문서/CHANGELOG, commit.
 
 **QA:** G1–G5 + (E5-Q1) PBG06(≥0.3 s)과 충돌 없음 (E5-Q2) 침묵 절이 없는 프로젝트의 VPR 컴파일 byte-identical (E5-Q3) 외부 영상 자막 위치를 신뢰 불가 휴리스틱으로 측정하지 않음.
@@ -218,7 +218,7 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 - [x] E12-10 failing tests `cut_timing_check`: `lead` 계산(컷 경계−대사 종료의 부호), `CT01`(`fast`에서 tail_gap>0.5), `CT02`(lead>0.8), `CT03`(목표 대역 비율, n 표기), `CT04`(문장 도중 컷). `timeline_check` 입력(`bN`, `overlap`, `lcut`, `jcut`)과 동일 fixture 재사용, 입력 없는 프로젝트 불변.
 - [x] E12-11 프로필 파일(`fast`만 `lead_target_s: 0.3`, `source: checklist`, `confidence: I`; `standard`/`slow`는 `null` 유지) + 리듬 프로필 연결(선언 없으면 점검 안 함).
 - [x] E12-12 후반 연계: `audio_lead_frames = round(lead × fps)` 변환 헬퍼와 단위 테스트(기존 `crossfade_join` 호출 방식 불변).
-- [ ] E12-13 ⚠(부분 결과: 컷의 63.5%가 발화 쉼 구간, 15.9%가 단어 시작 직후 — `lead`는 단어 끝 시각이 없어 계산 불가, 프로필 `null` 유지) E2 표본의 자막 종료 vs 컷 시각으로 `lead` 분포 산출 → `standard`/`slow` 보정 제안(n 표기, 자막 지연 한계 명시).
+- [x] E12-13 (whisper 단어 끝 시각으로 `lead` 분포 산출 — 분포가 넓어(IQR −0.5~+2.9s) `standard`/`slow` 목표는 null 유지, 기술 통계만 `observed`로 추가, 보고서 §2c) E2 표본의 자막 종료 vs 컷 시각으로 `lead` 분포 산출 → `standard`/`slow` 보정 제안(n 표기, 자막 지연 한계 명시).
 - [x] E12-14 SKILL(film-editor·assistant-director)/CHANGELOG, commit.
 
 ### E12-D 관계 역학 추적 (E-P)

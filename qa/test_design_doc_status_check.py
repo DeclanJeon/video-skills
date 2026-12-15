@@ -91,4 +91,5 @@ def test_real_design_docs_have_no_errors_and_index_lists_them(tmp_path):
     res = dd.check()
     assert res["errors"] == 0
     text = dd.index_text(res)
-    assert "61-direction-realization-loop.md" in text and "approved" in text
+    assert "61-direction-realization-loop.md" in text and "62-shortform-planning-structure-and-delivery-gaps.md" in text
+    assert any(line.startswith("| 61-direction-realization-loop.md | active") for line in text.splitlines())

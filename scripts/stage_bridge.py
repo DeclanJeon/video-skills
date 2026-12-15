@@ -100,6 +100,39 @@ def _read_json(path: Path) -> dict[str, Any] | None:
         return None
 
 
+def _read_gate_strict(project: Path | None) -> bool:
+    if project is None:
+        return False
+    data = _read_json(project / "ledger.json") or {}
+    return data.get("gate_strict") is True
+
+
+def _resolve_strict_command(cmd: str, project: Path) -> tuple[str, list[str]]:
+    """Resolve DES-66/67 strict-gate artifact placeholders; return (command, missing placeholders)."""
+    missing: list[str] = []
+    if "<DIRECTING_PLAN_JSON>" in cmd:
+        plan = project / "02_bible/DIRECTING_PLAN.json"
+        if plan.is_file():
+            cmd = cmd.replace("<DIRECTING_PLAN_JSON>", shlex.quote(str(plan)))
+        else:
+            missing.append("<DIRECTING_PLAN_JSON>")
+    if "<ANIMATIC_ANALYSIS_JSON>" in cmd:
+        candidates = sorted((project / "06_animatic").glob("*/animatic-analysis.json"))
+        if not candidates and (project / "06_animatic/animatic-analysis.json").is_file():
+            candidates = [project / "06_animatic/animatic-analysis.json"]
+        if candidates:
+            cmd = cmd.replace("<ANIMATIC_ANALYSIS_JSON>", shlex.quote(str(candidates[-1])))
+        else:
+            missing.append("<ANIMATIC_ANALYSIS_JSON>")
+    if "<GAP_ANALYSIS_DIR>" in cmd:
+        dirs = [project / rel for rel in ("qa/analysis", "analysis", "08_post/analysis", "final/analysis") if (project / rel).is_dir()]
+        if dirs:
+            cmd = cmd.replace("<GAP_ANALYSIS_DIR>", shlex.quote(str(dirs[0])))
+        else:
+            missing.append("<GAP_ANALYSIS_DIR>")
+    return cmd, missing
+
+
 def _has_files(directory: Path, pattern: str = "*", *, recursive: bool = False) -> bool:
     if not directory.is_dir():
         return False
@@ -572,6 +605,9 @@ def _stage_spec(
                 f"python3 {pre}/scripts/index_lint.py --project {project_str} --stage script",
                 *ad_p1_cmd,
             ],
+            "strict_gate_commands": [
+                f"python3 {pre}/scripts/directing_compiler.py check --plan <DIRECTING_PLAN_JSON> --json",
+            ],
             "exit_gates": ["SYN (logline), PLT (every Bnn assigned to an Snn scene), SCR (Dnnn dialogue IDs) pass index_lint --stage script"]
             + (["ad_blueprint.json passes ad_blueprint_check (DES-40, 0 errors)"] if is_ad else []),
             "forbidden_shortcuts": ["Skipping QA1 audience reaction review"],
@@ -648,6 +684,9 @@ def _stage_spec(
                 *hist_skills,
             ],
             "mandatory_commands": [],
+            "strict_gate_commands": [
+                f"python3 {pre}/scripts/directing_compiler.py check --plan <DIRECTING_PLAN_JSON> --json",
+            ],
             "exit_gates": [
                 "DNT 5-item notes per scene + CNT + CTY written; ready for P4 board indexing",
                 "DES-31 1-speaker-per-shot SRS, shot scales, and camera movement planned (if drama)",
@@ -763,6 +802,9 @@ def _stage_spec(
                 f"python3 {pre}/scripts/animatic_review.py build --project {project_str} --json",
                 f"python3 {pre}/scripts/animatic_review.py pack --project {project_str} --json",
             ],
+            "strict_gate_commands": [
+                f"python3 scripts/quality_gap.py check --mode animatic --analysis <ANIMATIC_ANALYSIS_JSON> --json",
+            ],
             "exit_gates": [
                 "06_animatic/vNN/build.json pins current index/header/panels/story docs and animatic.mp4",
                 "06_animatic/review.json pins that build; every cut has 4-axis pass (story_flow, rhythm, emotion_fit, legibility)",
@@ -832,6 +874,10 @@ def _stage_spec(
                 f"python3 scripts/project_pre_to_pro.py --project {project_str} --json",
                 f"python3 scripts/model_prompt_adapter.py compile --project {project_str} --model <MODEL_ID> --json",
                 f"python3 scripts/generation_manifest.py freeze --project {project_str} --manifest <BATCH_MANIFEST_JSON>",
+            ],
+            "strict_gate_commands": [
+                f"python3 {pre}/scripts/directing_compiler.py check --plan <DIRECTING_PLAN_JSON> --json",
+                "python3 scripts/quality_gap.py check --analysis-dir <GAP_ANALYSIS_DIR> --json",
             ],
             "exit_gates": [
                 "QAR-4 PASS recorded",
@@ -1438,6 +1484,12 @@ def build_bridge_payload(
         if previs_plan["risk_review"]:
             bridge_warnings.append(f"previs_risk_review: {previs_plan['risk_review']} need a director decision (record accepted_risk or use i2v)")
 
+    if "strict_gate_commands" in spec:
+        strict_enabled = _read_gate_strict(project)
+        spec["gate_strict"] = strict_enabled
+        spec["strict_gate_status"] = "enabled" if strict_enabled else "skipped"
+        spec["strict_gate_reason"] = None if strict_enabled else "gate_strict=false"
+
     return {
         "stage": resolved_stage,
         "goal": goal,
@@ -1683,7 +1735,22 @@ def advance(*, project: Path, goal: str, endpoint: str, genre: str | None) -> di
     stage = gate["current"]
     payload = build_bridge_payload(project=project, stage=stage, goal=goal, genre=genre, endpoint=endpoint)
     results = [run_gate_command(c, project) for c in payload["mandatory_commands"]]
-    ok = all(r["status"] == "passed" for r in results)
+    gate_strict = _read_gate_strict(project)
+    strict_commands = payload.get("strict_gate_commands", [])
+    strict_results: list[dict[str, Any]] = []
+    if strict_commands:
+        if not gate_strict:
+            strict_results = [{"command": c, "status": "skipped", "reason": "gate_strict=false"} for c in strict_commands]
+        else:
+            for cmd in strict_commands:
+                resolved, missing = _resolve_strict_command(cmd, project)
+                if missing:
+                    strict_results.append({"command": cmd, "status": "skipped",
+                                           "reason": "artifact absent: " + ", ".join(missing)})
+                else:
+                    strict_results.append(run_gate_command(resolved, project))
+    strict_ok = all(r["status"] in ("passed", "skipped") for r in strict_results)
+    ok = all(r["status"] == "passed" for r in results) and strict_ok
     gate_after = stage_gate.evaluate(project, goal=goal, endpoint=endpoint)
     entry = gate_after["stages"][stage]
     advanced = ok and entry["exit"]
@@ -1691,6 +1758,7 @@ def advance(*, project: Path, goal: str, endpoint: str, genre: str | None) -> di
         _run_stage_hook_nonblocking(project)
     return {
         "stage": stage, "action": "gate_commands", "results": results,
+        "strict_results": strict_results, "gate_strict": gate_strict,
         "all_passed": ok, "stage_exit": entry["exit"], "missing": entry["missing"], "problems": entry["problems"],
         "next": payload["next_stage"] if advanced else stage,
         "note": "command success alone does not complete a stage: artifacts, ledger registration and QAR verdicts are required",

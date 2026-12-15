@@ -33,6 +33,16 @@ SCR, CHR, BRF, 요청한 플랫폼·상업 이용 범위, 실제 소스 확보/�
 
 [사운드 통합 계약](../docs/design/11-sound-sourcing-integration.md)에 따라 각 큐의 use_stage(generation_input/post_only/design_only), required와 요청 범위·현재 미디어/권리/리뷰 핀을 SND와 소스 원장에 둔다. 타이밍 변경은 조연출과 사용 구간을 합의하고, 감독의 재배정으로 자기 소유 APR만 고친다. 등록은 감독에게 요청하며 source/rights/review 교체 전의 준비 판정을 재사용하지 않는다.
 
+
+**연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.sound-designer`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
+
+### 연출 판단 체크리스트 (DES-67 §2.4)
+
+- 침묵 지점이 1회 이상 있고 리빌 전 0.5–1.5초 정적을 두었는가? → `sound-designer/references/sound-emotion-matrix.csv`, DES-66 `sound_cues`
+- 접촉 SFX와 음악 진입/이탈이 비트에 붙어 있는가? → DES-66 `sound_cues`
+- `silence_ratio`·`dynamic_range_db`·`onset_rate_per_min` 수치를 GAP-REPORT와 대조했는가(악기·음색 단정 금지)? → DES-67, GAP-REPORT
+- `MUS`를 전 경로 `post_only`로 유지했는가? → DES-66 `sound_cues`, DES-11
+
 ## 산출물
 
 양식: [SND](assets/SND-template.md) · [APR](assets/APR-template.md) · [MSC score map](assets/score-map-template.json).

@@ -636,6 +636,9 @@ def pack_project(project: Path, *, version: int | None = None, write_template: P
                  for c in build.get("cuts") or []},
         "machine_checks": {"timeline": timeline_advisory},
     }
+    advisory = _quality_gap_advisory(project, version, bpath, build)
+    if advisory is not None:
+        sheet_data["machine_checks"]["quality_gap"] = advisory
     sheet_json_path.write_text(json.dumps(sheet_data, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     result = {"ok": True, "exit_code": 0, "reused": False, "version": version,
               "sheet_json": _rel(project, sheet_json_path), "sheet_png": _rel(project, sheet_png),
@@ -870,6 +873,178 @@ def record_review(project: Path, review_path: Path) -> dict[str, Any]:
             "qar": _rel(project, qar), "review_sha256": review_sha}
 
 
+# ---------------------------------------------------------------- export-analysis / quality_gap advisory
+def _percentile(sorted_vals: list[float], p: float) -> float:
+    if not sorted_vals:
+        return 0.0
+    if len(sorted_vals) == 1:
+        return sorted_vals[0]
+    k = (len(sorted_vals) - 1) * p
+    f = int(k)
+    c = min(f + 1, len(sorted_vals) - 1)
+    return sorted_vals[f] + (sorted_vals[c] - sorted_vals[f]) * (k - f)
+
+
+def rhythm_from_cuts(cuts: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compute the 13 fixed rhythm fields from cut t_start_s/t_end_s (DES-67 §2.3.2)."""
+    durs: list[float] = []
+    hook_durs: list[float] = []
+    for cut in cuts:
+        start = float(cut.get("t_start_s") or 0.0)
+        end = float(cut.get("t_end_s") or 0.0)
+        dur = end - start
+        durs.append(dur)
+        if start < 15.0:
+            hook_durs.append(dur)
+    shot_count = len(durs)
+    ordered = sorted(durs)
+    total = sum(durs) or 1.0
+    asl = sum(durs) / shot_count if shot_count else 0.0
+    return {
+        "shot_count": shot_count,
+        "asl_s": round(asl, 2),
+        "median_s": round(_percentile(ordered, 0.5), 2) if shot_count else 0.0,
+        "p10_s": round(_percentile(ordered, 0.10), 2) if shot_count else 0.0,
+        "p90_s": round(_percentile(ordered, 0.90), 2) if shot_count else 0.0,
+        "max_s": round(max(durs), 2) if shot_count else 0.0,
+        "frac_lt_1s": round(sum(1 for d in durs if d < 1.0) / shot_count, 3) if shot_count else 0.0,
+        "frac_lt_2_5s": round(sum(1 for d in durs if d < 2.5) / shot_count, 3) if shot_count else 0.0,
+        "frac_lt_4s": round(sum(1 for d in durs if d < 4.0) / shot_count, 3) if shot_count else 0.0,
+        "frac_gt_8s": round(sum(1 for d in durs if d > 8.0) / shot_count, 3) if shot_count else 0.0,
+        "cuts_per_min": round(shot_count / max(0.01, total / 60.0), 2),
+        "hook_first_15s_shots": len(hook_durs),
+        "hook_first_15s_asl": round(sum(hook_durs) / len(hook_durs), 2) if hook_durs else 0.0,
+    }
+
+
+ANIMATIC_AVAILABLE_METRICS = [
+    "asl_s", "frac_lt_2_5s", "cuts_per_min", "hook_first_15s_shots", "hook_first_15s_asl",
+]
+ANIMATIC_UNMEASURED_METRICS = [
+    "cu_share", "mean_luma", "mean_sat", "mean_warmth", "mean_motion_diff",
+    "static_ratio", "silence_ratio", "dynamic_range_db", "onset_rate_per_min",
+]
+SCHEMA_ANALYSIS = "animatic-analysis-v1"
+
+
+def _animatic_analysis_data(project: Path, version: int, bpath: Path, build: dict[str, Any]) -> dict[str, Any]:
+    cuts = build.get("cuts") or []
+    cut_rows = []
+    for cut in cuts:
+        cut_rows.append({
+            "cut": str(cut.get("cut")),
+            "t_start_s": float(cut.get("t_start_s") or 0.0),
+            "t_end_s": float(cut.get("t_end_s") or 0.0),
+        })
+    return {
+        "schema": SCHEMA_ANALYSIS,
+        "analysis_mode": "animatic",
+        "source_build": _rel(project, bpath),
+        "rhythm": rhythm_from_cuts(cut_rows),
+        "cuts": cut_rows,
+        "available_metrics": list(ANIMATIC_AVAILABLE_METRICS),
+        "unmeasured_reason": {m: "not_applicable_animatic" for m in ANIMATIC_UNMEASURED_METRICS},
+    }
+
+
+def export_analysis(project: Path, *, version: int | None, out_path: Path) -> dict[str, Any]:
+    project = Path(project).resolve()
+    loaded = _load_version(project, version)
+    if loaded is None:
+        return {"ok": False, "exit_code": 2,
+                "problems": ["no animatic build found for requested version"]}
+    version, bpath, build = loaded
+    data = _animatic_analysis_data(project, version, bpath, build)
+    out = Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {"ok": True, "exit_code": 0, "version": version,
+            "out": _rel(project, out), "schema": SCHEMA_ANALYSIS}
+
+
+def _find_project_profile(project: Path, header: dict[str, Any]) -> Path | None:
+    for key in ("profile_path", "profile", "genre_profile"):
+        val = header.get(key)
+        if isinstance(val, str) and val.strip():
+            cand = Path(val)
+            if not cand.is_absolute():
+                cand = project / cand
+            if cand.is_file():
+                return cand
+    for rel in (
+        "00_brief/profile.yaml",
+        "00_brief/genre_profile.yaml",
+        "02_bible/profile.yaml",
+        "02_bible/genre_profile.yaml",
+        "quality_gap/profile.yaml",
+    ):
+        cand = project / rel
+        if cand.is_file():
+            return cand
+    gpr = _read_json(project / "00_brief/GPR.json")
+    if isinstance(gpr, dict):
+        for key in ("profile_path", "profile", "genre_profile"):
+            val = gpr.get(key)
+            if isinstance(val, str) and val.strip():
+                cand = Path(val)
+                if not cand.is_absolute():
+                    cand = project / cand
+                if cand.is_file():
+                    return cand
+        pid = gpr.get("profile_id") or gpr.get("genre_profile_id")
+        if isinstance(pid, str) and pid.strip():
+            cand = ROOT.parent / "genre-kb" / "profiles" / f"{pid.strip()}.yaml"
+            if cand.is_file():
+                return cand
+    return None
+
+
+def _quality_gap_advisory(project: Path, version: int, bpath: Path, build: dict[str, Any]) -> dict[str, Any] | None:
+    """Optional advisory rhythm prediction via scripts/quality_gap.py (DES-67 B8).
+
+    Skips silently when quality_gap.py or a project profile is absent; never
+    fills cut verdicts and never marks the review as pass."""
+    script = ROOT.parent / "scripts" / "quality_gap.py"
+    if not script.is_file():
+        return None
+    header = _read_json(project / "04_board/index-header.json") or {}
+    profile_path = _find_project_profile(project, header if isinstance(header, dict) else {})
+    if profile_path is None:
+        return None
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("quality_gap_advisory_mod", str(script))
+        if spec is None or spec.loader is None:
+            return None
+        qg = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(qg)
+        profile, sha, err = qg.load_profile(profile_path)
+        if err or not isinstance(profile, dict):
+            return None
+        data = _animatic_analysis_data(project, version, bpath, build)
+        payload = qg.evaluate(
+            [data], profile,
+            profile_id=str(profile.get("profile_id") or profile_path.stem),
+            profile_sha256=sha,
+            profile_error=None,
+            mode="animatic",
+            gate_strict=False,
+        )
+    except Exception:
+        return None
+    return {
+        "advisory": True,
+        "auto_pass": False,
+        "note": "quality-gap rhythm prediction is advisory reference only; cut verdicts are not auto-passed",
+        "profile_id": payload.get("profile_id"),
+        "analysis_mode": "animatic",
+        "assessment": payload.get("assessment"),
+        "metrics": payload.get("metrics"),
+        "summary": payload.get("summary"),
+        "findings": payload.get("findings"),
+    }
+
+
 # ---------------------------------------------------------------- verify / CLI
 def verify_project(project: Path) -> dict[str, Any]:
     return gate.evaluate(Path(project))
@@ -904,6 +1079,12 @@ def main(argv: list[str] | None = None) -> int:
     p_rec.add_argument("--review", required=True, type=Path)
     p_rec.add_argument("--json", action="store_true")
 
+    p_exp = sub.add_parser("export-analysis", help="export animatic-analysis-v1 from build.json cuts (DES-67)")
+    p_exp.add_argument("--project", required=True, type=Path)
+    p_exp.add_argument("--version", type=int, default=None)
+    p_exp.add_argument("--out", required=True, type=Path)
+    p_exp.add_argument("--json", action="store_true")
+
     p_ver = sub.add_parser("verify", help="evaluate the animatic review gate (0 pass / 1 fail / 3 unverified)")
     p_ver.add_argument("--project", required=True, type=Path)
     p_ver.add_argument("--json", action="store_true")
@@ -919,6 +1100,10 @@ def main(argv: list[str] | None = None) -> int:
         return int(result.get("exit_code", 2))
     if args.command == "record":
         result = record_review(args.project, args.review)
+        _emit(result, args.json)
+        return int(result.get("exit_code", 2))
+    if args.command == "export-analysis":
+        result = export_analysis(args.project, version=args.version, out_path=args.out)
         _emit(result, args.json)
         return int(result.get("exit_code", 2))
     result = verify_project(args.project)

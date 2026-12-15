@@ -22,6 +22,15 @@ SCR, CHR, WLD 팔레트.
 3. 상태가 바뀌는 원인과 이전/다음 씬을 모두 연결한다.
 4. 컷에 `makeup_rule`이 있으면 [분장·헤어 연속성 매트릭스](references/makeup-continuity-matrix.csv)의 `skin_texture`·`sweat_tears`·`fatigue_signs`·`hair_state`·`continuity_in/out`을 확인해 WRD의 헤어·분장 상태와 상태 스냅샷을 맞춘다. 땀량·눈물 경로·상처 위치·헤어 무너짐은 시간 순서로 누적하고, 이유 없는 리셋은 조연출에 반환한다.
 
+
+**연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.costume-designer`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
+
+### 연출 판단 체크리스트 (DES-67 §2.4)
+
+- 캐릭터별 의상 대비색 1쌍을 고정했는가? → DES-58, DES-66 `color_light_notes`
+- 장면 간 의상 연속성과 분장 연속성을 지켰는가? → `costume-designer/references/makeup-continuity-matrix.csv`, DES-58
+- 접촉 장면의 소매/장갑 처리를 설계했는가? → DES-66 `beats`, DES-58
+
 ## 산출물
 
 양식: [WRD](assets/WRD-template.md).

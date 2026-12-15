@@ -28,6 +28,17 @@ disable-model-invocation: true
 
 [실행 모드](../docs/design/01-pipeline-and-gates.md#9-실행-메커니즘)를 따른다. 허용된 위임이 없으면 읽을 수 있는 담당 스킬에 한해 `acting_as:`를 표시해 수행한다. 골격만 있으면 결과를 꾸미지 말고 해당 부서를 미준비로 기록한다. inline QA는 독립 검수가 아니다.
 
+
+**연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.production-director`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
+
+### 연출 판단 체크리스트 (DES-67 §2.4)
+
+- 프로파일을 어떤 근거로 선택했는가(`--profile` > `--request` > `--genre`)? → DES-66 §2.1·2.2, `directing_compiler.py plan`
+- 대본/비트에서 훅·에스컬레이션·전환·리빌·버튼을 빠짐없이 추출했는가? → DES-66, `directing_compiler.py plan`/`check`
+- `qa_questions`(open_questions)에 감독이 답해 `ready:true`로 닫았는가? → DES-66 §2.2, `directing_compiler.py`
+- `DPLAN` 핀(`02_bible/DIRECTING_PLAN.json`, `DPLAN@v1`)과 원장 `sha256`·헤더 핀이 일치하는가? → DES-66 §2.5, `plan_check.py`
+- `gate_strict`를 원장에 기록할지 QA4 권고를 받아 결정했는가? → DES-67 §2.3.4·2.4
+
 ## 게이트
 
 공간에 의존하는 컷은 패널 고정 전 [프리비즈 분기](../storyboard-artist/references/spatial-previs.md)를 배정한다. 검사 대상 컷과 실제 렌더 근거를 구분해 기록한다.

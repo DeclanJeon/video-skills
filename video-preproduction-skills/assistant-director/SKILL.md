@@ -27,6 +27,15 @@ SCR, DNT, 바이블, 목표 러닝타임.
 
 물리적 위협·동작이 이야기를 운반하는 구간이면 [액션 연출 계약](../docs/design/12-action-direction-contract.md)을 적용한다: action/release 2템포, 콜-리스폰스 라운드, 인물별 고유 기술, 존·화면 방향, 인과 체인을 [액션 샷 표](assets/action-shots-template.csv)에 채우고 `python3 scripts/action_lint.py --shots <csv>`를 QA2 전에 실행한다. 실패는 부서 재배정으로 돌리고 수치를 임의로 완화하지 않는다.
 
+
+**연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.assistant-director`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
+
+### 연출 판단 체크리스트 (DES-67 §2.4)
+
+- 비트별 목표 길이 합이 포맷 길이와 일치하는가? → DES-66 §2.2 step 2·4
+- 군중/엑스트라를 최소화했는가? → DES-66, `environment-extras-matrix.csv`
+- 촬영 순서와 컷 시간표가 계획과 모순되지 않는가? → DES-66 §2.2 step 4
+
 ## 산출물
 
 양식: [CNT](assets/CNT-template.md) · [CTY](assets/CTY-template.md) · [부서 레이어](assets/conti-layers-template.yaml).

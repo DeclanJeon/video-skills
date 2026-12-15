@@ -1,0 +1,263 @@
+{
+  "schema": "quality-gap-v1",
+  "profile_id": "romance_fantasy",
+  "profile_sha256": "dfe9637b317c2892323832d7876024c1a53c77e97c51989dc4e08bccbcd6e417",
+  "analysis_ids": [
+    "heiress_ep02",
+    "heiress_ep03",
+    "heiress_ep04",
+    "heiress_ep05",
+    "heiress_ep06",
+    "heiress_ep07"
+  ],
+  "analysis_mode": "final",
+  "assessment": "measured",
+  "generated_at": "2026-12-15T20:54:11+00:00",
+  "metrics": {
+    "asl_s": {
+      "family": "rhythm",
+      "own_value": 2.7,
+      "band": [
+        2.5175,
+        3.2
+      ],
+      "status": "within_band",
+      "distance": 0.0,
+      "metric_source": "rhythm.asl_s",
+      "optional": false,
+      "reference_only": false,
+      "reason": null
+    },
+    "frac_lt_2_5s": {
+      "family": "rhythm",
+      "own_value": 0.5,
+      "band": [
+        0.4938,
+        0.6723
+      ],
+      "status": "within_band",
+      "distance": 0.0,
+      "metric_source": "rhythm.frac_lt_2_5s",
+      "optional": false,
+      "reference_only": false,
+      "reason": null
+    },
+    "cuts_per_min": {
+      "family": "rhythm",
+      "own_value": 22.235,
+      "band": [
+        17.5925,
+        23.8025
+      ],
+      "status": "within_band",
+      "distance": 0.0,
+      "metric_source": "rhythm.cuts_per_min",
+      "optional": false,
+      "reference_only": false,
+      "reason": null
+    },
+    "hook_first_15s_shots": {
+      "family": "rhythm",
+      "own_value": 7.0,
+      "band": [
+        3.75,
+        8.0
+      ],
+      "status": "within_band",
+      "distance": 0.0,
+      "metric_source": "rhythm.hook_first_15s_shots",
+      "optional": false,
+      "reference_only": false,
+      "reason": null
+    },
+    "hook_first_15s_asl": {
+      "family": "rhythm",
+      "own_value": 2.365,
+      "band": [
+        2.21,
+        6.275
+      ],
+      "status": "within_band",
+      "distance": 0.0,
+      "metric_source": "rhythm.hook_first_15s_asl",
+      "optional": false,
+      "reference_only": false,
+      "reason": null
+    },
+    "cu_share": {
+      "family": "scale",
+      "own_value": 0.840909,
+      "band": [
+        0.35,
+        0.5639
+      ],
+      "status": "above_band",
+      "distance": 1.29504,
+      "metric_source": "size_mix[ECU/CU,MCU]/rhythm.shot_count",
+      "optional": false,
+      "reference_only": false,
+      "reason": null
+    },
+    "mean_luma": {
+      "family": "color",
+      "own_value": 65.7,
+      "band": [
+        59.525,
+        80.6
+      ],
+      "status": "within_band",
+      "distance": 0.0,
+      "metric_source": "color.mean_luma",
+      "optional": false,
+      "reference_only": false,
+      "reason": null
+    },
+    "mean_sat": {
+      "family": "color",
+      "own_value": 106.3,
+      "band": [
+        86.3,
+        105.6
+      ],
+      "status": "above_band",
+      "distance": 0.036269,
+      "metric_source": "color.mean_sat",
+      "optional": false,
+      "reference_only": false,
+      "reason": null
+    },
+    "mean_warmth": {
+      "family": "color",
+      "own_value": 0.11525,
+      "band": [
+        0.009,
+        0.0894
+      ],
+      "status": "above_band",
+      "distance": 0.321517,
+      "metric_source": "color.mean_warmth",
+      "optional": false,
+      "reference_only": false,
+      "reason": null
+    },
+    "mean_motion_diff": {
+      "family": "motion",
+      "own_value": 5.585,
+      "band": [
+        3.415,
+        4.7725
+      ],
+      "status": "above_band",
+      "distance": 0.598527,
+      "metric_source": "motion.mean_diff",
+      "optional": false,
+      "reference_only": false,
+      "reason": null
+    },
+    "static_ratio": {
+      "family": "motion",
+      "own_value": 0.1185,
+      "band": [
+        0.2457,
+        0.416
+      ],
+      "status": "below_band",
+      "distance": 0.746917,
+      "metric_source": "motion.static_ratio",
+      "optional": false,
+      "reference_only": false,
+      "reason": null
+    },
+    "silence_ratio": {
+      "family": "audio",
+      "own_value": 0.046,
+      "band": [
+        0.02,
+        0.1427
+      ],
+      "status": "within_band",
+      "distance": 0.0,
+      "metric_source": "audio.silence_ratio",
+      "optional": false,
+      "reference_only": false,
+      "reason": null
+    },
+    "dynamic_range_db": {
+      "family": "audio",
+      "own_value": 29.8,
+      "band": [
+        27.1,
+        30.75
+      ],
+      "status": "within_band",
+      "distance": 0.0,
+      "metric_source": "audio.dynamic_range_db",
+      "optional": false,
+      "reference_only": false,
+      "reason": null
+    },
+    "onset_rate_per_min": {
+      "family": "audio",
+      "own_value": 184.4,
+      "band": [
+        43.075,
+        58.5
+      ],
+      "status": "above_band",
+      "distance": 8.162075,
+      "metric_source": "audio.onset_rate_per_min",
+      "optional": false,
+      "reference_only": false,
+      "reason": null
+    },
+    "wpm_over_video": {
+      "family": "speech",
+      "own_value": 81.25,
+      "band": null,
+      "status": "optional_unmeasured",
+      "distance": null,
+      "metric_source": "asr.wpm_over_video",
+      "optional": true,
+      "reference_only": false,
+      "reason": "no_band"
+    },
+    "cu_only_share": {
+      "family": "scale",
+      "own_value": 0.608586,
+      "band": null,
+      "status": "reference_only",
+      "distance": null,
+      "metric_source": "size_mix[ECU/CU]/rhythm.shot_count",
+      "optional": false,
+      "reference_only": true,
+      "reason": null
+    }
+  },
+  "summary": {
+    "below": 1,
+    "above": 5,
+    "within": 8,
+    "unmeasured": 0,
+    "optional_unmeasured": 1
+  },
+  "findings": [
+    {
+      "code": "DQP-02",
+      "metric": "cu_share",
+      "severity": "warning",
+      "message": "cu_share band deviation: above_band"
+    },
+    {
+      "code": "DQP-03",
+      "metric": "onset_rate_per_min",
+      "severity": "warning",
+      "message": "audio band deviation: onset_rate_per_min=above_band"
+    },
+    {
+      "code": "DQP-04",
+      "metric": "mean_sat,mean_warmth,mean_motion_diff,static_ratio",
+      "severity": "warning",
+      "message": "color/motion band deviation (2+ metrics): mean_sat=above_band, mean_warmth=above_band, mean_motion_diff=above_band, static_ratio=below_band"
+    }
+  ]
+}

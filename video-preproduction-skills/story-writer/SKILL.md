@@ -31,6 +31,16 @@ BRF·BOR, 있으면 번호가 있는 QA1 수정 지시.
 
 광고(`O-AD`, `format=cf`)는 P1에서 아키타입을 고르고 `01_story/ad_blueprint.json`을 만든다(제품·브랜드 첫 노출 시각, 클로징, 공개 구조). 절차는 [광고 청사진 작성 절차](references/ad-blueprint-procedure.md), 계약은 [DES-40](../docs/design/40-ad-blueprint-contract.md).
 
+
+**연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.story-writer`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
+
+### 연출 판단 체크리스트 (DES-67 §2.4)
+
+- 첫 0–3초 훅 이미지가 대사 없이도 성립하는가? → DES-66, DES-17, `hook-ending-matrix.csv`
+- 비트 기능(hook/escalation/turn/reveal/button)을 PLT에 명시했는가? → DES-66, `story-writer/references/hook-ending-matrix.csv`
+- 리빌 위치가 70–85% 지점인가(창작 가설 seed이며 코퍼스 미측정임을 명시)? → DES-66, DES-17
+- 엔딩 버튼/마지막 비트가 첫 약속을 회수하는가? → DES-17, `hook-ending-matrix.csv`
+
 ## 산출물
 
 양식: [SYN](assets/SYN-template.md) · [PLT](assets/PLT-template.md) · [SCR](assets/SCR-template.md).

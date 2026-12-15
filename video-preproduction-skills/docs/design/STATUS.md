@@ -70,3 +70,6 @@
 | 62-shortform-planning-structure-and-delivery-gaps.md | active | `active` | 있음 |
 | 63-previs-pill-character-drift-and-reverse-analysis.md | ? | `-` | 점검 필요 |
 | 64-animatic-review-gate-contract.md | active | `active` | 있음 |
+| 65-awarded-corpus-frame-reverse-analysis.md | draft | `draft` | 있음 |
+| 66-script-to-directing-compiler.md | draft | `draft` | 있음 |
+| 67-directing-quality-benchmark-and-gap-gate.md | draft | `draft` | 있음 |

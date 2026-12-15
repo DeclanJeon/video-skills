@@ -1,0 +1,1277 @@
+{
+ "schema": "corpus-profile-v1",
+ "film_count": 20,
+ "films": [
+  {
+   "id": "01_anthropy__kasheev",
+   "duration_s": 432.425,
+   "rhythm": {
+    "shot_count": 127,
+    "asl_s": 3.4,
+    "median_s": 2.08,
+    "p10_s": 0.9,
+    "p90_s": 6.7,
+    "max_s": 27.5,
+    "frac_lt_1s": 0.15,
+    "frac_lt_2_5s": 0.575,
+    "frac_lt_4s": 0.803,
+    "frac_gt_8s": 0.079,
+    "cuts_per_min": 17.62,
+    "hook_first_15s_shots": 9,
+    "hook_first_15s_asl": 2.32
+   },
+   "size_mix": {
+    "MS": 8,
+    "NOFACE/insert": 26,
+    "ECU/CU": 74,
+    "MCU": 12,
+    "WS/EIS": 7
+   },
+   "color": {
+    "mean_luma": 37.0,
+    "mean_sat": 160.5,
+    "mean_warmth": 0.0175,
+    "mean_contrast": 35.0,
+    "mean_colorfulness": 33.1,
+    "dark_frame_ratio": 0.47,
+    "bright_frame_ratio": 0.0
+   },
+   "motion": {
+    "mean_diff": 3.75,
+    "p50_diff": 1.87,
+    "p90_diff": 7.91,
+    "static_ratio": 0.229,
+    "high_motion_ratio": 0.043
+   },
+   "audio": {
+    "silence_ratio": 0.085,
+    "mean_db": -27.5,
+    "dynamic_range_db": 29.1,
+    "onset_rate_per_min": 36.6,
+    "tempo_bpm_estimate": 234.4
+   },
+   "wpm_over_video": null
+  },
+  {
+   "id": "02_googly__machinamachina",
+   "duration_s": 260.76,
+   "rhythm": {
+    "shot_count": 98,
+    "asl_s": 2.66,
+    "median_s": 1.85,
+    "p10_s": 0.7,
+    "p90_s": 4.38,
+    "max_s": 25.75,
+    "frac_lt_1s": 0.194,
+    "frac_lt_2_5s": 0.694,
+    "frac_lt_4s": 0.867,
+    "frac_gt_8s": 0.02,
+    "cuts_per_min": 22.55,
+    "hook_first_15s_shots": 4,
+    "hook_first_15s_asl": 9.43
+   },
+   "size_mix": {
+    "ECU/CU": 5,
+    "MCU": 12,
+    "WS/EIS": 3,
+    "NOFACE/insert": 71,
+    "MS": 7
+   },
+   "color": {
+    "mean_luma": 80.0,
+    "mean_sat": 102.8,
+    "mean_warmth": 0.1073,
+    "mean_contrast": 46.8,
+    "mean_colorfulness": 39.3,
+    "dark_frame_ratio": 0.072,
+    "bright_frame_ratio": 0.0
+   },
+   "motion": {
+    "mean_diff": 4.24,
+    "p50_diff": 1.29,
+    "p90_diff": 10.23,
+    "static_ratio": 0.45,
+    "high_motion_ratio": 0.075
+   },
+   "audio": {
+    "silence_ratio": 0.022,
+    "mean_db": -22.4,
+    "dynamic_range_db": 26.8,
+    "onset_rate_per_min": 76.2,
+    "tempo_bpm_estimate": 156.2
+   },
+   "wpm_over_video": null
+  },
+  {
+   "id": "03_and-first-place-and-200-000-goes-to__shestak",
+   "duration_s": 418.911,
+   "rhythm": {
+    "shot_count": 134,
+    "asl_s": 3.13,
+    "median_s": 1.56,
+    "p10_s": 0.4,
+    "p90_s": 7.88,
+    "max_s": 27.04,
+    "frac_lt_1s": 0.336,
+    "frac_lt_2_5s": 0.627,
+    "frac_lt_4s": 0.761,
+    "frac_gt_8s": 0.104,
+    "cuts_per_min": 19.19,
+    "hook_first_15s_shots": 9,
+    "hook_first_15s_asl": 2.25
+   },
+   "size_mix": {
+    "NOFACE/insert": 26,
+    "ECU/CU": 66,
+    "MS": 16,
+    "MCU": 20,
+    "WS/EIS": 6
+   },
+   "color": {
+    "mean_luma": 60.2,
+    "mean_sat": 106.8,
+    "mean_warmth": 0.0993,
+    "mean_contrast": 36.1,
+    "mean_colorfulness": 32.2,
+    "dark_frame_ratio": 0.182,
+    "bright_frame_ratio": 0.0
+   },
+   "motion": {
+    "mean_diff": 4.84,
+    "p50_diff": 1.98,
+    "p90_diff": 10.59,
+    "static_ratio": 0.236,
+    "high_motion_ratio": 0.086
+   },
+   "audio": {
+    "silence_ratio": 0.011,
+    "mean_db": -23.4,
+    "dynamic_range_db": 23.3,
+    "onset_rate_per_min": 45.5,
+    "tempo_bpm_estimate": 234.4
+   },
+   "wpm_over_video": null
+  },
+  {
+   "id": "04_out-of-character__avaren",
+   "duration_s": 432.448,
+   "rhythm": {
+    "shot_count": 128,
+    "asl_s": 3.38,
+    "median_s": 2.9,
+    "p10_s": 0.88,
+    "p90_s": 6.25,
+    "max_s": 15.92,
+    "frac_lt_1s": 0.141,
+    "frac_lt_2_5s": 0.406,
+    "frac_lt_4s": 0.711,
+    "frac_gt_8s": 0.039,
+    "cuts_per_min": 17.76,
+    "hook_first_15s_shots": 7,
+    "hook_first_15s_asl": 2.21
+   },
+   "size_mix": {
+    "NOFACE/insert": 29,
+    "MCU": 37,
+    "ECU/CU": 39,
+    "MS": 16,
+    "WS/EIS": 7
+   },
+   "color": {
+    "mean_luma": 85.6,
+    "mean_sat": 73.1,
+    "mean_warmth": 0.0867,
+    "mean_contrast": 44.8,
+    "mean_colorfulness": 28.2,
+    "dark_frame_ratio": 0.045,
+    "bright_frame_ratio": 0.003
+   },
+   "motion": {
+    "mean_diff": 3.9,
+    "p50_diff": 1.45,
+    "p90_diff": 8.48,
+    "static_ratio": 0.336,
+    "high_motion_ratio": 0.058
+   },
+   "audio": {
+    "silence_ratio": 0.152,
+    "mean_db": -31.8,
+    "dynamic_range_db": 27.8,
+    "onset_rate_per_min": 44.8,
+    "tempo_bpm_estimate": 234.4
+   },
+   "wpm_over_video": null
+  },
+  {
+   "id": "05_locker__reel-akz",
+   "duration_s": 427.038,
+   "rhythm": {
+    "shot_count": 146,
+    "asl_s": 2.93,
+    "median_s": 2.23,
+    "p10_s": 0.66,
+    "p90_s": 5.46,
+    "max_s": 15.08,
+    "frac_lt_1s": 0.13,
+    "frac_lt_2_5s": 0.521,
+    "frac_lt_4s": 0.781,
+    "frac_gt_8s": 0.041,
+    "cuts_per_min": 20.51,
+    "hook_first_15s_shots": 12,
+    "hook_first_15s_asl": 1.44
+   },
+   "size_mix": {
+    "NOFACE/insert": 24,
+    "ECU/CU": 63,
+    "WS/EIS": 15,
+    "MCU": 26,
+    "MS": 18
+   },
+   "color": {
+    "mean_luma": 77.9,
+    "mean_sat": 98.0,
+    "mean_warmth": 0.0686,
+    "mean_contrast": 50.9,
+    "mean_colorfulness": 31.9,
+    "dark_frame_ratio": 0.081,
+    "bright_frame_ratio": 0.0
+   },
+   "motion": {
+    "mean_diff": 3.4,
+    "p50_diff": 1.09,
+    "p90_diff": 6.48,
+    "static_ratio": 0.416,
+    "high_motion_ratio": 0.052
+   },
+   "audio": {
+    "silence_ratio": 0.06,
+    "mean_db": -29.1,
+    "dynamic_range_db": 29.6,
+    "onset_rate_per_min": 43.0,
+    "tempo_bpm_estimate": 234.4
+   },
+   "wpm_over_video": null
+  },
+  {
+   "id": "06_little-boy__tambv",
+   "duration_s": 366.016,
+   "rhythm": {
+    "shot_count": 133,
+    "asl_s": 2.75,
+    "median_s": 2.08,
+    "p10_s": 0.52,
+    "p90_s": 5.48,
+    "max_s": 26.83,
+    "frac_lt_1s": 0.188,
+    "frac_lt_2_5s": 0.654,
+    "frac_lt_4s": 0.842,
+    "frac_gt_8s": 0.038,
+    "cuts_per_min": 21.8,
+    "hook_first_15s_shots": 1,
+    "hook_first_15s_asl": 26.83
+   },
+   "size_mix": {
+    "MCU": 16,
+    "NOFACE/insert": 54,
+    "WS/EIS": 11,
+    "ECU/CU": 36,
+    "MS": 16
+   },
+   "color": {
+    "mean_luma": 72.4,
+    "mean_sat": 105.1,
+    "mean_warmth": 0.0588,
+    "mean_contrast": 51.0,
+    "mean_colorfulness": 21.1,
+    "dark_frame_ratio": 0.335,
+    "bright_frame_ratio": 0.006
+   },
+   "motion": {
+    "mean_diff": 4.81,
+    "p50_diff": 2.3,
+    "p90_diff": 9.84,
+    "static_ratio": 0.249,
+    "high_motion_ratio": 0.073
+   },
+   "audio": {
+    "silence_ratio": 0.015,
+    "mean_db": -22.9,
+    "dynamic_range_db": 26.8,
+    "onset_rate_per_min": 55.4,
+    "tempo_bpm_estimate": 208.3
+   },
+   "wpm_over_video": null
+  },
+  {
+   "id": "07_seventh__luchy1",
+   "duration_s": 400.688,
+   "rhythm": {
+    "shot_count": 169,
+    "asl_s": 2.37,
+    "median_s": 1.54,
+    "p10_s": 0.49,
+    "p90_s": 4.91,
+    "max_s": 15.79,
+    "frac_lt_1s": 0.29,
+    "frac_lt_2_5s": 0.722,
+    "frac_lt_4s": 0.864,
+    "frac_gt_8s": 0.047,
+    "cuts_per_min": 25.3,
+    "hook_first_15s_shots": 6,
+    "hook_first_15s_asl": 3.15
+   },
+   "size_mix": {
+    "MS": 17,
+    "NOFACE/insert": 76,
+    "ECU/CU": 42,
+    "MCU": 29,
+    "WS/EIS": 5
+   },
+   "color": {
+    "mean_luma": 53.8,
+    "mean_sat": 105.2,
+    "mean_warmth": 0.0163,
+    "mean_contrast": 37.7,
+    "mean_colorfulness": 17.8,
+    "dark_frame_ratio": 0.335,
+    "bright_frame_ratio": 0.0
+   },
+   "motion": {
+    "mean_diff": 4.54,
+    "p50_diff": 1.84,
+    "p90_diff": 9.87,
+    "static_ratio": 0.274,
+    "high_motion_ratio": 0.073
+   },
+   "audio": {
+    "silence_ratio": 0.14,
+    "mean_db": -30.7,
+    "dynamic_range_db": 32.6,
+    "onset_rate_per_min": 36.5,
+    "tempo_bpm_estimate": 234.4
+   },
+   "wpm_over_video": null
+  },
+  {
+   "id": "08_deserta__andreatrias",
+   "duration_s": 211.952,
+   "rhythm": {
+    "shot_count": 118,
+    "asl_s": 1.8,
+    "median_s": 1.6,
+    "p10_s": 0.6,
+    "p90_s": 3.26,
+    "max_s": 8.27,
+    "frac_lt_1s": 0.297,
+    "frac_lt_2_5s": 0.805,
+    "frac_lt_4s": 0.949,
+    "frac_gt_8s": 0.008,
+    "cuts_per_min": 33.4,
+    "hook_first_15s_shots": 9,
+    "hook_first_15s_asl": 1.74
+   },
+   "size_mix": {
+    "NOFACE/insert": 48,
+    "ECU/CU": 42,
+    "MCU": 15,
+    "MS": 4,
+    "WS/EIS": 9
+   },
+   "color": {
+    "mean_luma": 109.2,
+    "mean_sat": 87.5,
+    "mean_warmth": -0.0638,
+    "mean_contrast": 67.1,
+    "mean_colorfulness": 35.4,
+    "dark_frame_ratio": 0.152,
+    "bright_frame_ratio": 0.009
+   },
+   "motion": {
+    "mean_diff": 5.65,
+    "p50_diff": 1.62,
+    "p90_diff": 13.09,
+    "static_ratio": 0.369,
+    "high_motion_ratio": 0.109
+   },
+   "audio": {
+    "silence_ratio": 0.01,
+    "mean_db": -16.2,
+    "dynamic_range_db": 19.8,
+    "onset_rate_per_min": 92.9,
+    "tempo_bpm_estimate": 133.9
+   },
+   "wpm_over_video": null
+  },
+  {
+   "id": "09_10-000-hours__anime-revised",
+   "duration_s": 432.82,
+   "rhythm": {
+    "shot_count": 132,
+    "asl_s": 3.28,
+    "median_s": 3.03,
+    "p10_s": 1.41,
+    "p90_s": 5.23,
+    "max_s": 16.43,
+    "frac_lt_1s": 0.076,
+    "frac_lt_2_5s": 0.348,
+    "frac_lt_4s": 0.727,
+    "frac_gt_8s": 0.023,
+    "cuts_per_min": 18.3,
+    "hook_first_15s_shots": 5,
+    "hook_first_15s_asl": 3.1
+   },
+   "size_mix": {
+    "NOFACE/insert": 31,
+    "MS": 31,
+    "ECU/CU": 10,
+    "MCU": 40,
+    "WS/EIS": 20
+   },
+   "color": {
+    "mean_luma": 82.4,
+    "mean_sat": 90.8,
+    "mean_warmth": -0.0129,
+    "mean_contrast": 51.8,
+    "mean_colorfulness": 23.3,
+    "dark_frame_ratio": 0.031,
+    "bright_frame_ratio": 0.002
+   },
+   "motion": {
+    "mean_diff": 3.29,
+    "p50_diff": 0.82,
+    "p90_diff": 8.45,
+    "static_ratio": 0.495,
+    "high_motion_ratio": 0.059
+   },
+   "audio": {
+    "silence_ratio": 0.141,
+    "mean_db": -31.4,
+    "dynamic_range_db": 31.2,
+    "onset_rate_per_min": 47.7,
+    "tempo_bpm_estimate": 234.4
+   },
+   "wpm_over_video": null
+  },
+  {
+   "id": "10_you-re-here-i-m-not__davidacfilm",
+   "duration_s": 429.058,
+   "rhythm": {
+    "shot_count": 179,
+    "asl_s": 2.4,
+    "median_s": 2.04,
+    "p10_s": 0.79,
+    "p90_s": 4.05,
+    "max_s": 12.67,
+    "frac_lt_1s": 0.145,
+    "frac_lt_2_5s": 0.67,
+    "frac_lt_4s": 0.894,
+    "frac_gt_8s": 0.017,
+    "cuts_per_min": 25.03,
+    "hook_first_15s_shots": 7,
+    "hook_first_15s_asl": 2.21
+   },
+   "size_mix": {
+    "NOFACE/insert": 60,
+    "MS": 41,
+    "MCU": 36,
+    "ECU/CU": 23,
+    "WS/EIS": 19
+   },
+   "color": {
+    "mean_luma": 87.7,
+    "mean_sat": 84.8,
+    "mean_warmth": 0.0861,
+    "mean_contrast": 53.1,
+    "mean_colorfulness": 35.9,
+    "dark_frame_ratio": 0.044,
+    "bright_frame_ratio": 0.0
+   },
+   "motion": {
+    "mean_diff": 4.6,
+    "p50_diff": 1.95,
+    "p90_diff": 9.45,
+    "static_ratio": 0.231,
+    "high_motion_ratio": 0.069
+   },
+   "audio": {
+    "silence_ratio": 0.181,
+    "mean_db": -35.5,
+    "dynamic_range_db": 27.2,
+    "onset_rate_per_min": 50.5,
+    "tempo_bpm_estimate": 234.4
+   },
+   "wpm_over_video": null
+  },
+  {
+   "id": "11_cardboard-kingdom__swannyoann",
+   "duration_s": 414.521,
+   "rhythm": {
+    "shot_count": 163,
+    "asl_s": 2.54,
+    "median_s": 2.04,
+    "p10_s": 0.63,
+    "p90_s": 5.28,
+    "max_s": 17.88,
+    "frac_lt_1s": 0.215,
+    "frac_lt_2_5s": 0.589,
+    "frac_lt_4s": 0.81,
+    "frac_gt_8s": 0.018,
+    "cuts_per_min": 23.59,
+    "hook_first_15s_shots": 8,
+    "hook_first_15s_asl": 2.08
+   },
+   "size_mix": {
+    "NOFACE/insert": 88,
+    "ECU/CU": 33,
+    "WS/EIS": 13,
+    "MS": 16,
+    "MCU": 13
+   },
+   "color": {
+    "mean_luma": 71.7,
+    "mean_sat": 114.2,
+    "mean_warmth": -0.0214,
+    "mean_contrast": 43.8,
+    "mean_colorfulness": 28.0,
+    "dark_frame_ratio": 0.083,
+    "bright_frame_ratio": 0.0
+   },
+   "motion": {
+    "mean_diff": 4.38,
+    "p50_diff": 1.76,
+    "p90_diff": 10.04,
+    "static_ratio": 0.307,
+    "high_motion_ratio": 0.079
+   },
+   "audio": {
+    "silence_ratio": 0.015,
+    "mean_db": -22.9,
+    "dynamic_range_db": 27.4,
+    "onset_rate_per_min": 40.1,
+    "tempo_bpm_estimate": 234.4
+   },
+   "wpm_over_video": null
+  },
+  {
+   "id": "12_are-you-okay-sweetheart__issproduction",
+   "duration_s": 342.771,
+   "rhythm": {
+    "shot_count": 100,
+    "asl_s": 3.43,
+    "median_s": 2.35,
+    "p10_s": 0.38,
+    "p90_s": 8.18,
+    "max_s": 17.75,
+    "frac_lt_1s": 0.29,
+    "frac_lt_2_5s": 0.5,
+    "frac_lt_4s": 0.66,
+    "frac_gt_8s": 0.11,
+    "cuts_per_min": 17.51,
+    "hook_first_15s_shots": 3,
+    "hook_first_15s_asl": 5.96
+   },
+   "size_mix": {
+    "ECU/CU": 28,
+    "MCU": 25,
+    "WS/EIS": 8,
+    "NOFACE/insert": 28,
+    "MS": 11
+   },
+   "color": {
+    "mean_luma": 60.4,
+    "mean_sat": 118.7,
+    "mean_warmth": -0.0002,
+    "mean_contrast": 43.8,
+    "mean_colorfulness": 22.6,
+    "dark_frame_ratio": 0.19,
+    "bright_frame_ratio": 0.001
+   },
+   "motion": {
+    "mean_diff": 4.58,
+    "p50_diff": 1.93,
+    "p90_diff": 10.51,
+    "static_ratio": 0.327,
+    "high_motion_ratio": 0.079
+   },
+   "audio": {
+    "silence_ratio": 0.021,
+    "mean_db": -25.4,
+    "dynamic_range_db": 27.2,
+    "onset_rate_per_min": 52.0,
+    "tempo_bpm_estimate": 125.0
+   },
+   "wpm_over_video": null
+  },
+  {
+   "id": "13_not-a-christmas-movie__mjay-ia",
+   "duration_s": 308.313,
+   "rhythm": {
+    "shot_count": 109,
+    "asl_s": 2.83,
+    "median_s": 1.79,
+    "p10_s": 0.46,
+    "p90_s": 5.15,
+    "max_s": 28.96,
+    "frac_lt_1s": 0.303,
+    "frac_lt_2_5s": 0.679,
+    "frac_lt_4s": 0.862,
+    "frac_gt_8s": 0.064,
+    "cuts_per_min": 21.21,
+    "hook_first_15s_shots": 1,
+    "hook_first_15s_asl": 28.58
+   },
+   "size_mix": {
+    "ECU/CU": 32,
+    "NOFACE/insert": 34,
+    "MCU": 20,
+    "MS": 17,
+    "WS/EIS": 6
+   },
+   "color": {
+    "mean_luma": 66.6,
+    "mean_sat": 64.9,
+    "mean_warmth": 0.0268,
+    "mean_contrast": 40.3,
+    "mean_colorfulness": 14.4,
+    "dark_frame_ratio": 0.141,
+    "bright_frame_ratio": 0.0
+   },
+   "motion": {
+    "mean_diff": 6.15,
+    "p50_diff": 4.1,
+    "p90_diff": 11.83,
+    "static_ratio": 0.131,
+    "high_motion_ratio": 0.096
+   },
+   "audio": {
+    "silence_ratio": 0.017,
+    "mean_db": -19.7,
+    "dynamic_range_db": 24.3,
+    "onset_rate_per_min": 67.8,
+    "tempo_bpm_estimate": 208.3
+   },
+   "wpm_over_video": null
+  },
+  {
+   "id": "14_the-shoulder-s-story__transformingapple-pure",
+   "duration_s": 203.396,
+   "rhythm": {
+    "shot_count": 46,
+    "asl_s": 4.42,
+    "median_s": 4.83,
+    "p10_s": 0.35,
+    "p90_s": 7.71,
+    "max_s": 9.71,
+    "frac_lt_1s": 0.196,
+    "frac_lt_2_5s": 0.217,
+    "frac_lt_4s": 0.348,
+    "frac_gt_8s": 0.065,
+    "cuts_per_min": 13.57,
+    "hook_first_15s_shots": 3,
+    "hook_first_15s_asl": 5.54
+   },
+   "size_mix": {
+    "MCU": 17,
+    "NOFACE/insert": 14,
+    "WS/EIS": 5,
+    "MS": 10
+   },
+   "color": {
+    "mean_luma": 102.5,
+    "mean_sat": 50.3,
+    "mean_warmth": 0.01,
+    "mean_contrast": 50.0,
+    "mean_colorfulness": 18.4,
+    "dark_frame_ratio": 0.092,
+    "bright_frame_ratio": 0.0
+   },
+   "motion": {
+    "mean_diff": 3.24,
+    "p50_diff": 1.1,
+    "p90_diff": 7.84,
+    "static_ratio": 0.385,
+    "high_motion_ratio": 0.04
+   },
+   "audio": {
+    "silence_ratio": 0.057,
+    "mean_db": -26.4,
+    "dynamic_range_db": 30.6,
+    "onset_rate_per_min": 79.7,
+    "tempo_bpm_estimate": 133.9
+   },
+   "wpm_over_video": null
+  },
+  {
+   "id": "15_who-am-i__h8888m",
+   "duration_s": 416.032,
+   "rhythm": {
+    "shot_count": 99,
+    "asl_s": 4.2,
+    "median_s": 2.62,
+    "p10_s": 0.44,
+    "p90_s": 8.81,
+    "max_s": 29.38,
+    "frac_lt_1s": 0.212,
+    "frac_lt_2_5s": 0.475,
+    "frac_lt_4s": 0.727,
+    "frac_gt_8s": 0.131,
+    "cuts_per_min": 14.28,
+    "hook_first_15s_shots": 7,
+    "hook_first_15s_asl": 2.56
+   },
+   "size_mix": {
+    "MS": 14,
+    "NOFACE/insert": 48,
+    "MCU": 18,
+    "ECU/CU": 12,
+    "WS/EIS": 7
+   },
+   "color": {
+    "mean_luma": 49.0,
+    "mean_sat": 119.7,
+    "mean_warmth": 0.0976,
+    "mean_contrast": 41.6,
+    "mean_colorfulness": 32.0,
+    "dark_frame_ratio": 0.142,
+    "bright_frame_ratio": 0.0
+   },
+   "motion": {
+    "mean_diff": 3.11,
+    "p50_diff": 1.17,
+    "p90_diff": 6.65,
+    "static_ratio": 0.369,
+    "high_motion_ratio": 0.043
+   },
+   "audio": {
+    "silence_ratio": 0.171,
+    "mean_db": -27.8,
+    "dynamic_range_db": 35.4,
+    "onset_rate_per_min": 54.1,
+    "tempo_bpm_estimate": 234.4
+   },
+   "wpm_over_video": null
+  },
+  {
+   "id": "16_hit-by-history__sergeysoboleff",
+   "duration_s": 432.03,
+   "rhythm": {
+    "shot_count": 160,
+    "asl_s": 2.7,
+    "median_s": 1.85,
+    "p10_s": 0.58,
+    "p90_s": 6.21,
+    "max_s": 15.71,
+    "frac_lt_1s": 0.244,
+    "frac_lt_2_5s": 0.65,
+    "frac_lt_4s": 0.8,
+    "frac_gt_8s": 0.069,
+    "cuts_per_min": 22.22,
+    "hook_first_15s_shots": 4,
+    "hook_first_15s_asl": 7.22
+   },
+   "size_mix": {
+    "MCU": 39,
+    "MS": 18,
+    "ECU/CU": 51,
+    "WS/EIS": 14,
+    "NOFACE/insert": 38
+   },
+   "color": {
+    "mean_luma": 61.2,
+    "mean_sat": 95.7,
+    "mean_warmth": 0.0059,
+    "mean_contrast": 43.6,
+    "mean_colorfulness": 21.0,
+    "dark_frame_ratio": 0.104,
+    "bright_frame_ratio": 0.0
+   },
+   "motion": {
+    "mean_diff": 6.7,
+    "p50_diff": 4.07,
+    "p90_diff": 14.83,
+    "static_ratio": 0.119,
+    "high_motion_ratio": 0.151
+   },
+   "audio": {
+    "silence_ratio": 0.032,
+    "mean_db": -23.3,
+    "dynamic_range_db": 29.6,
+    "onset_rate_per_min": 43.1,
+    "tempo_bpm_estimate": 234.4
+   },
+   "wpm_over_video": null
+  },
+  {
+   "id": "17_hands-are-funny-little-things__lindohabie",
+   "duration_s": 432.356,
+   "rhythm": {
+    "shot_count": 116,
+    "asl_s": 3.73,
+    "median_s": 2.21,
+    "p10_s": 0.6,
+    "p90_s": 9.34,
+    "max_s": 18.83,
+    "frac_lt_1s": 0.267,
+    "frac_lt_2_5s": 0.552,
+    "frac_lt_4s": 0.69,
+    "frac_gt_8s": 0.155,
+    "cuts_per_min": 16.1,
+    "hook_first_15s_shots": 4,
+    "hook_first_15s_asl": 5.04
+   },
+   "size_mix": {
+    "MCU": 28,
+    "NOFACE/insert": 52,
+    "ECU/CU": 22,
+    "MS": 10,
+    "WS/EIS": 4
+   },
+   "color": {
+    "mean_luma": 66.7,
+    "mean_sat": 98.6,
+    "mean_warmth": 0.1411,
+    "mean_contrast": 38.6,
+    "mean_colorfulness": 44.1,
+    "dark_frame_ratio": 0.054,
+    "bright_frame_ratio": 0.0
+   },
+   "motion": {
+    "mean_diff": 3.42,
+    "p50_diff": 1.11,
+    "p90_diff": 7.79,
+    "static_ratio": 0.416,
+    "high_motion_ratio": 0.054
+   },
+   "audio": {
+    "silence_ratio": 0.069,
+    "mean_db": -26.8,
+    "dynamic_range_db": 30.0,
+    "onset_rate_per_min": 40.0,
+    "tempo_bpm_estimate": 234.4
+   },
+   "wpm_over_video": null
+  },
+  {
+   "id": "18_hold-your-horses__myrzakhan",
+   "duration_s": 270.35,
+   "rhythm": {
+    "shot_count": 119,
+    "asl_s": 2.27,
+    "median_s": 1.42,
+    "p10_s": 0.67,
+    "p90_s": 3.61,
+    "max_s": 21.12,
+    "frac_lt_1s": 0.303,
+    "frac_lt_2_5s": 0.765,
+    "frac_lt_4s": 0.908,
+    "frac_gt_8s": 0.034,
+    "cuts_per_min": 26.42,
+    "hook_first_15s_shots": 8,
+    "hook_first_15s_asl": 1.97
+   },
+   "size_mix": {
+    "NOFACE/insert": 42,
+    "MS": 20,
+    "ECU/CU": 32,
+    "MCU": 22,
+    "WS/EIS": 3
+   },
+   "color": {
+    "mean_luma": 77.7,
+    "mean_sat": 82.7,
+    "mean_warmth": 0.1062,
+    "mean_contrast": 49.9,
+    "mean_colorfulness": 32.2,
+    "dark_frame_ratio": 0.114,
+    "bright_frame_ratio": 0.007
+   },
+   "motion": {
+    "mean_diff": 4.76,
+    "p50_diff": 1.96,
+    "p90_diff": 10.75,
+    "static_ratio": 0.287,
+    "high_motion_ratio": 0.086
+   },
+   "audio": {
+    "silence_ratio": 0.148,
+    "mean_db": -30.3,
+    "dynamic_range_db": 41.0,
+    "onset_rate_per_min": 72.1,
+    "tempo_bpm_estimate": 208.3
+   },
+   "wpm_over_video": null
+  },
+  {
+   "id": "19_spare-change__vumster",
+   "duration_s": 431.961,
+   "rhythm": {
+    "shot_count": 176,
+    "asl_s": 2.45,
+    "median_s": 1.88,
+    "p10_s": 0.5,
+    "p90_s": 5.02,
+    "max_s": 15.29,
+    "frac_lt_1s": 0.205,
+    "frac_lt_2_5s": 0.67,
+    "frac_lt_4s": 0.841,
+    "frac_gt_8s": 0.034,
+    "cuts_per_min": 24.44,
+    "hook_first_15s_shots": 6,
+    "hook_first_15s_asl": 2.76
+   },
+   "size_mix": {
+    "NOFACE/insert": 47,
+    "WS/EIS": 11,
+    "MS": 18,
+    "ECU/CU": 63,
+    "MCU": 37
+   },
+   "color": {
+    "mean_luma": 57.5,
+    "mean_sat": 101.0,
+    "mean_warmth": 0.039,
+    "mean_contrast": 39.8,
+    "mean_colorfulness": 19.5,
+    "dark_frame_ratio": 0.208,
+    "bright_frame_ratio": 0.0
+   },
+   "motion": {
+    "mean_diff": 4.62,
+    "p50_diff": 1.3,
+    "p90_diff": 12.63,
+    "static_ratio": 0.419,
+    "high_motion_ratio": 0.11
+   },
+   "audio": {
+    "silence_ratio": 0.166,
+    "mean_db": -32.0,
+    "dynamic_range_db": 34.8,
+    "onset_rate_per_min": 53.1,
+    "tempo_bpm_estimate": 234.4
+   },
+   "wpm_over_video": null
+  },
+  {
+   "id": "20_flores-la-candela__seeyousoonx",
+   "duration_s": 374.236,
+   "rhythm": {
+    "shot_count": 84,
+    "asl_s": 4.46,
+    "median_s": 3.95,
+    "p10_s": 0.83,
+    "p90_s": 7.84,
+    "max_s": 19.77,
+    "frac_lt_1s": 0.167,
+    "frac_lt_2_5s": 0.333,
+    "frac_lt_4s": 0.512,
+    "frac_gt_8s": 0.083,
+    "cuts_per_min": 13.47,
+    "hook_first_15s_shots": 1,
+    "hook_first_15s_asl": 19.77
+   },
+   "size_mix": {
+    "NOFACE/insert": 28,
+    "MS": 11,
+    "ECU/CU": 16,
+    "MCU": 21,
+    "WS/EIS": 8
+   },
+   "color": {
+    "mean_luma": 55.5,
+    "mean_sat": 86.8,
+    "mean_warmth": 0.0663,
+    "mean_contrast": 56.3,
+    "mean_colorfulness": 28.4,
+    "dark_frame_ratio": 0.253,
+    "bright_frame_ratio": 0.0
+   },
+   "motion": {
+    "mean_diff": 1.34,
+    "p50_diff": 0.2,
+    "p90_diff": 2.02,
+    "static_ratio": 0.77,
+    "high_motion_ratio": 0.019
+   },
+   "audio": {
+    "silence_ratio": 0.056,
+    "mean_db": -26.6,
+    "dynamic_range_db": 30.5,
+    "onset_rate_per_min": 46.5,
+    "tempo_bpm_estimate": 208.3
+   },
+   "wpm_over_video": null
+  }
+ ],
+ "metrics": {
+  "asl_s": {
+   "family": "rhythm",
+   "n": 20,
+   "median": 2.88,
+   "p25": 2.5175,
+   "p75": 3.4075,
+   "min": 1.8,
+   "max": 4.46
+  },
+  "median_shot_s": {
+   "family": "rhythm",
+   "n": 20,
+   "median": 2.06,
+   "p25": 1.835,
+   "p75": 2.4175,
+   "min": 1.42,
+   "max": 4.83
+  },
+  "frac_lt_1s": {
+   "family": "rhythm",
+   "n": 20,
+   "median": 0.2085,
+   "p25": 0.1628,
+   "p75": 0.29,
+   "min": 0.076,
+   "max": 0.336
+  },
+  "frac_lt_2_5s": {
+   "family": "rhythm",
+   "n": 20,
+   "median": 0.608,
+   "p25": 0.4938,
+   "p75": 0.6723,
+   "min": 0.217,
+   "max": 0.805
+  },
+  "frac_gt_8s": {
+   "family": "rhythm",
+   "n": 20,
+   "median": 0.044,
+   "p25": 0.0312,
+   "p75": 0.08,
+   "min": 0.008,
+   "max": 0.155
+  },
+  "cuts_per_min": {
+   "family": "rhythm",
+   "n": 20,
+   "median": 20.86,
+   "p25": 17.5925,
+   "p75": 23.8025,
+   "min": 13.47,
+   "max": 33.4
+  },
+  "hook_first_15s_shots": {
+   "family": "rhythm",
+   "n": 20,
+   "median": 6.0,
+   "p25": 3.75,
+   "p75": 8.0,
+   "min": 1.0,
+   "max": 12.0
+  },
+  "hook_first_15s_asl": {
+   "family": "rhythm",
+   "n": 20,
+   "median": 2.93,
+   "p25": 2.21,
+   "p75": 6.275,
+   "min": 1.44,
+   "max": 28.58
+  },
+  "cu_only_share": {
+   "family": "scale",
+   "n": 20,
+   "median": 0.2698,
+   "p25": 0.1744,
+   "p75": 0.328,
+   "min": 0.0,
+   "max": 0.5827
+  },
+  "cu_share": {
+   "family": "scale",
+   "n": 20,
+   "median": 0.4471,
+   "p25": 0.3765,
+   "p75": 0.5639,
+   "min": 0.1735,
+   "max": 0.6772
+  },
+  "mcu_share": {
+   "family": "scale",
+   "n": 20,
+   "median": 0.1842,
+   "p25": 0.1437,
+   "p75": 0.2453,
+   "min": 0.0798,
+   "max": 0.3696
+  },
+  "ws_insert_share": {
+   "family": "scale",
+   "n": 20,
+   "median": 0.3997,
+   "p25": 0.3284,
+   "p75": 0.4828,
+   "min": 0.2388,
+   "max": 0.7551
+  },
+  "mean_luma": {
+   "family": "color",
+   "n": 20,
+   "median": 69.2,
+   "p25": 59.525,
+   "p75": 80.6,
+   "min": 37.0,
+   "max": 109.2
+  },
+  "mean_sat": {
+   "family": "color",
+   "n": 20,
+   "median": 98.3,
+   "p25": 86.3,
+   "p75": 105.6,
+   "min": 50.3,
+   "max": 160.5
+  },
+  "mean_warmth": {
+   "family": "color",
+   "n": 20,
+   "median": 0.0489,
+   "p25": 0.009,
+   "p75": 0.0894,
+   "min": -0.0638,
+   "max": 0.1411
+  },
+  "mean_contrast": {
+   "family": "color",
+   "n": 20,
+   "median": 44.3,
+   "p25": 40.175,
+   "p75": 50.925,
+   "min": 35.0,
+   "max": 67.1
+  },
+  "mean_colorfulness": {
+   "family": "color",
+   "n": 20,
+   "median": 28.3,
+   "p25": 21.075,
+   "p75": 32.425,
+   "min": 14.4,
+   "max": 44.1
+  },
+  "mean_motion_diff": {
+   "family": "motion",
+   "n": 20,
+   "median": 4.46,
+   "p25": 3.415,
+   "p75": 4.7725,
+   "min": 1.34,
+   "max": 6.7
+  },
+  "p90_motion_diff": {
+   "family": "motion",
+   "n": 20,
+   "median": 9.855,
+   "p25": 7.8925,
+   "p75": 10.63,
+   "min": 2.02,
+   "max": 14.83
+  },
+  "static_ratio": {
+   "family": "motion",
+   "n": 20,
+   "median": 0.3315,
+   "p25": 0.2457,
+   "p75": 0.416,
+   "min": 0.119,
+   "max": 0.77
+  },
+  "high_motion_ratio": {
+   "family": "motion",
+   "n": 20,
+   "median": 0.073,
+   "p25": 0.0535,
+   "p75": 0.086,
+   "min": 0.019,
+   "max": 0.151
+  },
+  "silence_ratio": {
+   "family": "audio",
+   "n": 20,
+   "median": 0.0585,
+   "p25": 0.02,
+   "p75": 0.1427,
+   "min": 0.01,
+   "max": 0.181
+  },
+  "mean_db": {
+   "family": "audio",
+   "n": 20,
+   "median": -26.7,
+   "p25": -30.4,
+   "p75": -23.2,
+   "min": -35.5,
+   "max": -16.2
+  },
+  "dynamic_range_db": {
+   "family": "audio",
+   "n": 20,
+   "median": 29.35,
+   "p25": 27.1,
+   "p75": 30.75,
+   "min": 19.8,
+   "max": 41.0
+  },
+  "onset_rate_per_min": {
+   "family": "audio",
+   "n": 20,
+   "median": 49.1,
+   "p25": 43.075,
+   "p75": 58.5,
+   "min": 36.5,
+   "max": 92.9
+  },
+  "tempo_bpm_estimate": {
+   "family": "audio",
+   "n": 20,
+   "median": 234.4,
+   "p25": 208.3,
+   "p75": 234.4,
+   "min": 125.0,
+   "max": 234.4
+  },
+  "voice_band_ratio": {
+   "family": "audio",
+   "n": 20,
+   "median": 0.5145,
+   "p25": 0.4898,
+   "p75": 0.5565,
+   "min": 0.359,
+   "max": 0.641
+  },
+  "speech_modulation_index": {
+   "family": "audio",
+   "n": 8,
+   "median": 0.4505,
+   "p25": 0.421,
+   "p75": 0.478,
+   "min": 0.406,
+   "max": 0.508
+  },
+  "wpm_over_video": {
+   "family": "speech",
+   "n": 0,
+   "median": null,
+   "p25": null,
+   "p75": null,
+   "min": null,
+   "max": null
+  },
+  "speech_coverage": {
+   "family": "speech",
+   "n": 0,
+   "median": null,
+   "p25": null,
+   "p75": null,
+   "min": null,
+   "max": null
+  }
+ }
+}

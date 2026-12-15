@@ -23,6 +23,15 @@ DNT, SCR 원문, CNT, CHR.
 
 비언어·무성 전달이 핵심인 비트에는 [비언어·무성 시각 서사 계약](../docs/design/14-nonverbal-visual-storytelling-contract.md)을 적용해 감정 형용사 대신 **행동 동사 + 물리적 과제(저항 포함)**, **프록세믹스(거리 변화)**, **지위 이동(고/저지위 전환 1회 이상)** 을 명시한다. "에너지" 표현은 정서가(Valence)와 6변수(무게감·속도감·긴장·여유·밀도·온도)로 분해하고, 양손 물리 법칙(한 손 고정 시 다른 손만 한 동작), 접촉(`1~2초, 팔뚝·손·어깨`), 침묵(`2초 안전/3초 경계/4초 불안`), 청자의 듣는 행동(백채널·끄덕임·호흡), 문화 상징(잦은 끄덕임=청취, 검지 지목 회피) 오독을 방지한다. 무성 애니매틱·슬랩스틱 구간은 [DES-15](../docs/design/15-silent-animatic-contract.md)에 따라 과장된 립싱크/표정 대신 미세 표정 연타·데드팬 정지 리액션·물리적 인과 동작으로 구분한다. 무대사 컷이나 침묵 비트일 때만 [무성 시각 서사](references/silent-visual-storytelling.md)를 추가로 읽는다(선택형 `notice→land` 비트는 명시적 opt-in 시에만 적용).
 
+
+**연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.performance-director`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
+
+### 연출 판단 체크리스트 (DES-67 §2.4)
+
+- 정지 클로즈업 미세표정 유지 시간을 설계했는가? → `performance-director/references/emotion-direction-matrix.csv`, DES-57
+- 시선 축과 접촉 전 긴장을 비트에 적었는가? → DES-57, DES-66 `beats`
+- 대사 뒤 반응 컷과 이중 리듬(롱홀드+단샷) 연기 강도를 나눴는가? → `emotion-direction-matrix.csv`, DES-66
+
 ## 산출물
 
 컷 ID별 연기 레이어. [아티팩트 계약](../docs/design/03-artifact-index.md)의 ID를 쓴다.

@@ -31,6 +31,24 @@ QA2에서 부서 납품마다 `python3 ../scripts/genre_dir.py lint --index <프
 
 광고(`O-AD`)는 QA2·QA4에서 [광고 QA `ADQ-1..5`](references/ad-qa.md)를 추가로 확인한다(훅·브랜드 식별·클로징 정지·텍스트 후합성·표기·고지).
 
+
+**연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.production-qa`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
+
+### 연출 판단 체크리스트 (DES-67 §2.4)
+
+- `directing_compiler.py check`·`plan_check.py`·`quality_gap.py check` findings를 처리했는가? → DES-67 §2.2·2.3·2.4, DES-61
+- waiver의 사유·승인자·만료일이 유효한가? → DES-67 §2.2, DES-61
+- `gate_strict` 승격을 QA4에서 권고하고 원장 기록 주체와 분리했는가? → DES-67 §2.3.4
+- 리뷰 §11 자사 6편 median 기준선 정합을 검증했는가? → DES-67 §2.4, `reverse_analyze.py review-check`
+
+### DQP findings·waiver·gate_strict 절차 (DES-67 B9)
+
+1. QA4에서 `python3 scripts/quality_gap.py check --analysis <분석 JSON>`(또는 `--analysis-dir <DIR>`) `--profile genre-kb/profiles/<profile_id>.yaml --project <ROOT> --json`을 실행해 `quality-gap-v1`을 남기고 `DQP-01..09` findings를 `QAR-4`에 복사한다.
+2. `unmeasured`·`optional_unmeasured`·`reference_only`를 통과로 계산하지 않는다. 빈 입력의 `assessment:"unmeasured"`·`NOT pass`와 `DQP-09` 경고를 그대로 기록한다.
+3. waiver는 `[{id, metric, reason, approved_by, expires_at}]` 형식과 만료·미등록 metric을 확인한다(무효 waiver는 `DQP-06` error). waiver 사유가 해당 지표 밴드 이탈을 실제로 정당화하는지 판단한다.
+4. `gate_strict=false`(기본)에서는 `DQP-01..04/07/08` warning을 검토 기록으로 남기고, `gate_strict=true` 승격이 필요하면 QA4에서 **권고만** 남긴다. 원장 `ledger.json` 최상위 `gate_strict: true` 기록은 `production-director`가 한다(DES-67 §2.2·2.3.4).
+5. QA5 리포트에는 최종 MP4/프록시의 `quality-gap.json` findings와 waiver 검토를 복사하고, `stage_bridge.py`의 `strict_gate_commands` 실패(exit 2 포함)를 통과로 처리하지 않는다.
+
 ## 산출물
 
 양식: [QAR](assets/QAR-template.md).

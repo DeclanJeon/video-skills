@@ -541,3 +541,46 @@ def test_route_animatic_requires_anim_not_just_qa3(tmp_path: Path) -> None:
     fx.register_all(tmp_path)
     r = ev(tmp_path)
     assert r["current"] == "ANIM" and r["pre_complete"] is False
+
+
+# ---- DES-66/67: DPLAN artifact and gate_strict
+@pytest.mark.parametrize("artifact,stage", [("DPLAN", "P2")])
+def test_dplan_stage_mapping(artifact: str, stage: str) -> None:
+    assert stage_gate.stage_of_artifact(artifact) == stage
+
+
+def test_dplan_p2_is_optional_without_file_or_gate_strict(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P2", register=True)
+    found, missing, problems = stage_gate._stage_artifacts(tmp_path, "P2", {})
+    assert "DPLAN" not in missing and not problems
+    plan = tmp_path / "02_bible/DIRECTING_PLAN.json"
+    plan.write_text(json.dumps({"schema": "directing-plan-v1"}), encoding="utf-8")
+    found, missing, problems = stage_gate._stage_artifacts(tmp_path, "P2", {})
+    assert "02_bible/DIRECTING_PLAN.json" in found and "DPLAN" not in missing
+
+
+def test_dplan_required_when_gate_strict_true(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P2", register=True)
+    ledger = tmp_path / "ledger.json"
+    data = json.loads(ledger.read_text(encoding="utf-8"))
+    data["gate_strict"] = True
+    ledger.write_text(json.dumps(data), encoding="utf-8")
+    assert stage_gate.LedgerView.load(tmp_path).gate_strict is True
+    found, missing, problems = stage_gate._stage_artifacts(tmp_path, "P2", {})
+    assert "DPLAN" in missing
+    (tmp_path / "02_bible/DIRECTING_PLAN.json").write_text("{}", encoding="utf-8")
+    found, missing, problems = stage_gate._stage_artifacts(tmp_path, "P2", {})
+    assert "DPLAN" not in missing and "02_bible/DIRECTING_PLAN.json" in found
+
+
+def test_ledger_view_gate_strict_defaults_false_and_ledger_save_preserves(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P1", register=True)
+    assert stage_gate.LedgerView.load(tmp_path).gate_strict is False
+    ledger = tmp_path / "ledger.json"
+    data = json.loads(ledger.read_text(encoding="utf-8"))
+    data["gate_strict"] = True
+    ledger.write_text(json.dumps(data), encoding="utf-8")
+    book = Ledger.load(tmp_path)
+    book._save(book.artifacts)
+    saved = json.loads(ledger.read_text(encoding="utf-8"))
+    assert saved["gate_strict"] is True

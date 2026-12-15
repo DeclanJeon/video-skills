@@ -56,6 +56,7 @@ PREFIX_STAGE = {
     "WLD": "P2", "CHR": "P2", "WRD": "P2", "LOC": "P2", "SET": "P2", "ENV": "P2", "PRP": "P2",
     "SND": "P2", "VOC": "P2", "AMB": "P2", "SFX": "P2", "MUS": "P2",
     "DNT": "DNT",
+    "DPLAN": "P2",
     "CNT": "P3", "CTY": "P3", "CAM": "P3", "LGT": "P3", "LOOK": "P3", "VFX": "P3",
     "STB": "P4",
     "IMG": "P5", "SHT": "P5",
@@ -127,13 +128,14 @@ def natural_suffix_key(name: str, prefix: str) -> tuple[int, ...]:
 class LedgerView:
     exists: bool
     artifacts: dict[str, list[dict]]
+    gate_strict: bool = False
 
     @classmethod
     def load(cls, project: Path) -> "LedgerView":
         data = _read_json(project / "ledger.json")
         if not isinstance(data, dict) or not isinstance(data.get("artifacts"), dict):
             return cls(False, {})
-        return cls(True, data["artifacts"])
+        return cls(True, data["artifacts"], data.get("gate_strict") is True)
 
     def latest(self, artifact_id: str) -> dict | None:
         versions = self.artifacts.get(artifact_id)
@@ -381,6 +383,12 @@ def _stage_artifacts(project: Path, stage: str, ctx: dict) -> tuple[list[str], l
         need("WLD", _files(project, "bible", "WLD*.md"))
         need("CHR", _files(project, "bible", "CHR-*.md"))
         need("SND", _files(project, "bible", "SND*.md"))
+        dplan = project / "02_bible/DIRECTING_PLAN.json"
+        gate_strict = ctx.get("gate_strict") if isinstance(ctx, dict) else None
+        if gate_strict is None:
+            gate_strict = LedgerView.load(project).gate_strict
+        if dplan.is_file() or gate_strict:
+            need("DPLAN", [dplan] if dplan.is_file() else [])
         inv = project / "bible-inventory.json"
         if not inv.is_file():
             for name in DIRS["bible"]:

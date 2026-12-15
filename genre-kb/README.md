@@ -15,6 +15,22 @@
 | `tools/sample_sheets.py` | 영상 → 3구간 윈도우 → 3프레임 시트 이미지 (ffmpeg) | 없음 |
 | `tools/annotate_batch.py` | `plan` 작업 파일 생성 · `dry-run` 규모 추정 · `run` 실행기(승인 필요) · `validate` 결과 검증·재시도 목록 | `run`만, 승인 시 |
 | `tools/aggregate.py` | 영상 단위 특징 → 장르 비교 → 순열·FWER 판정 | 없음 |
+| `tools/profile_check.py` | GDP(장르 연출 프로파일) YAML 검증 (`--all`/`--profile`) | 없음 |
+
+## profiles (GDP — 장르 연출 프로파일)
+
+DES-66 §2.1의 `genre-directing-profile-v1` 데이터 계약이다. 카드(`genre-cards/*.yaml`)가 부서별 규칙 문장이라면, 프로파일은 장르별 연출 축·수치 밴드·비트 문법을 한 파일로 요약하고 `cards`/`devices`로 카드 ID를 참조한다.
+
+- 스키마 문서: `genre-kb/profiles/_schema.md`
+- 초기 프로파일: `genre-kb/profiles/romance_fantasy.yaml` (`status: seed`)
+- 밴드 수치는 DES-65 수상작 코퍼스 `docs/research/evidence/2026-12-16-awarded-corpus/corpus-profile.json`의 p25/p75 원값(제약 절단은 `constraint` 필드로 명시)이며, `wpm_over_video`처럼 미측정 지표는 `bands`가 아니라 `optional_metrics`에 둔다.
+- 검증 명령:
+  ```bash
+  python3 genre-kb/tools/profile_check.py --all
+  python3 genre-kb/tools/profile_check.py --profile genre-kb/profiles/romance_fantasy.yaml --json
+  ```
+  검증 항목: 스키마·타입, `match` 허용 축/값, 밴드 순서(`lo <= target <= hi`), `n>=1`/`source`/`cohort`, `evidence_backed`의 `n>=6`·해소 가능 `source`, 고정 15지표 밖 `bands` 키, 규칙별 `confidence`/`evidence` 및 근거 없는 `O`/`seed:` confidence 규칙, `evidence_refs`·`cards`·`devices` 해소, 비제약 밴드의 corpus-profile 원값 대조. 종료 코드는 0/2다.
+- 픽스처 테스트용 옵션: `--corpus-profile`, `--evidence-dir`, `--reviews-dir`, `--cards-dir`, `--profiles-dir`.
 
 ## 테스트
 `python3 -m pytest genre-kb/tests -q`

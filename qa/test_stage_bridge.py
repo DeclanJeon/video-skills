@@ -599,3 +599,57 @@ def test_plan_reports_anim_revise_stop(tmp_path: Path) -> None:
     anim_stops = [s for s in plan["stops"] if s["stage"] == "ANIM"]
     assert anim_stops and "animatic revise cuts" in anim_stops[0]["reason"]
     assert "camera" in anim_stops[0]["reason"]
+
+
+# ---- DES-66/67: strict_gate_commands are separated from advisory conditional_commands
+def test_strict_gate_commands_are_declared_for_p1_p3_anim_qa4_and_not_mandatory() -> None:
+    for stage in ("P1", "P3", "ANIM", "QA4"):
+        payload = stage_bridge.build_bridge_payload(project=None, stage=stage, goal="final", genre="drama")
+        assert payload["strict_gate_commands"], stage
+        assert not any(c in payload["mandatory_commands"] for c in payload["strict_gate_commands"]), stage
+    assert any("directing_compiler.py check" in c for c in _bridge("P3")["strict_gate_commands"])
+    anim = _bridge("ANIM")
+    assert [c for c in anim["mandatory_commands"] if "animatic_review.py" in c] == [
+        "python3 video-preproduction-skills/scripts/animatic_review.py verify --project <PROJECT_ROOT> --json"
+    ]
+    assert any("quality_gap.py check" in c for c in anim["strict_gate_commands"])
+    assert any("quality_gap.py check" in c for c in _bridge("QA4")["strict_gate_commands"])
+
+
+def test_advance_skips_strict_gate_commands_when_gate_strict_missing(tmp_path: Path) -> None:
+    fx.build(tmp_path, "DNT", register=True)
+    result = stage_bridge.advance(project=tmp_path, goal="final", endpoint="full", genre=None)
+    assert result["stage"] == "P3"
+    assert result["all_passed"] is True                       # mandatory empty; strict skipped
+    assert result["strict_results"]
+    assert all(r["status"] == "skipped" and r["reason"] == "gate_strict=false" for r in result["strict_results"])
+
+
+def test_strict_command_reports_missing_plan_artifact(tmp_path: Path) -> None:
+    cmd, missing = stage_bridge._resolve_strict_command(
+        "python3 video-preproduction-skills/scripts/directing_compiler.py check --plan <DIRECTING_PLAN_JSON> --json",
+        tmp_path,
+    )
+    assert missing == ["<DIRECTING_PLAN_JSON>"] and "<DIRECTING_PLAN_JSON>" in cmd
+    (tmp_path / "02_bible").mkdir()
+    plan = tmp_path / "02_bible/DIRECTING_PLAN.json"
+    plan.write_text("{}", encoding="utf-8")
+    resolved, missing2 = stage_bridge._resolve_strict_command(
+        "python3 video-preproduction-skills/scripts/directing_compiler.py check --plan <DIRECTING_PLAN_JSON> --json",
+        tmp_path,
+    )
+    assert not missing2 and str(plan) in resolved
+
+
+def test_advance_blocks_on_strict_gate_failure_when_gate_strict_true(tmp_path: Path) -> None:
+    fx.build(tmp_path, "DNT", register=True)
+    ledger = tmp_path / "ledger.json"
+    data = json.loads(ledger.read_text(encoding="utf-8"))
+    data["gate_strict"] = True
+    ledger.write_text(json.dumps(data), encoding="utf-8")
+    plan = tmp_path / "02_bible/DIRECTING_PLAN.json"
+    plan.write_text("{not valid json", encoding="utf-8")
+    result = stage_bridge.advance(project=tmp_path, goal="final", endpoint="full", genre=None)
+    assert result["stage"] == "P3" and result["next"] == "P3"
+    assert result["all_passed"] is False
+    assert any(r["status"] == "failed" for r in result["strict_results"])

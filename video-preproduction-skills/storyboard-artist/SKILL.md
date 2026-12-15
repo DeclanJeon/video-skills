@@ -39,6 +39,15 @@ disable-model-invocation: true
 
 검토용 A4 PDF·HTML 변환이나 시트 분할이 필요하면 공식 도구([문서화·분할 도구 규약](references/storyboard-document-tools.md))를 쓴다. 텍스트 계획(`STB.md`) 또는 `storyboard_sheet.*` 메타데이터가 있는 시트(`SHT-nn.png`)는 `python3 scripts/render_storyboard_document.py`로 검색 가능한 PDF·HTML을 생성하고, 래스터 공유본은 `storyboard_pdf.py`, 시트에서 개별 패널과 씬 오버뷰를 분할할 때는 `python3 scripts/split_storyboard.py`를 사용한다.
 
+
+**연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.storyboard-artist`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
+
+### 연출 판단 체크리스트 (DES-67 §2.4)
+
+- 비트별 샷 크기·카메라·전환을 보드 컬럼에 고정했는가? → DES-57/58, `index-template.csv`
+- `emotion_id`·`sg_rule`·`sound_rule`·`light_color_rule`을 ID로 채웠는가? → DES-58, DES-66 `dept_packets`
+- `DPLAN@v1` 핀과 `beats` 참조(`Bnn`)가 보드 행과 일치하는가? → DES-66 §2.5, `plan_check.py`
+
 ## 산출물
 
 양식: [STB](assets/STB-template.md) · [인덱스 열](assets/index-template.csv) · [헤더](assets/index-header-template.json).

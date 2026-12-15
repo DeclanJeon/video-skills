@@ -23,6 +23,15 @@ CAM·LOC 광원, 시간대, WLD 팔레트, 사건 비트.
 
 비언어·서브텍스트 장면에서는 [비언어·무성 시각 서사 계약](../docs/design/14-nonverbal-visual-storytelling-contract.md)에 따라 빛의 방향(상방 심문·측광 안도·하방 괴기)과 색온도·조도 대비로 평가/긴장 vs 친밀/화해 분위기를 조율한다.
 
+
+**연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.lighting-director`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
+
+### 연출 판단 체크리스트 (DES-67 §2.4)
+
+- 장면마다 단일 동기 광원과 색온도를 정했는가? → `lighting-director/references/light-color-matrix.csv`, DES-66 `color_light_notes`
+- 키/필 비와 감정 전환 시 광원 변화가 장소 논리와 맞는가? → `light-color-matrix.csv`, DES-66
+- 저조도 명도 밴드(`mean_luma`)와 장소별 색 분리를 확인했는가? → DES-65/GAP-REPORT, DES-66 `color_light_notes`
+
 ## 산출물
 
 LGT·LOOK·컷별 조명 레이어. [아티팩트 계약](../docs/design/03-artifact-index.md)의 ID를 쓴다.

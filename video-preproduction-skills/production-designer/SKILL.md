@@ -28,6 +28,15 @@ SCR·WLD와 촬영 제약.
    - 락 이후 변경은 새 버전 핀(`REF-LOC@2`)으로만 하고, 이전 테이크의 재검수를 요구한다.
    - 참조 핀 없이 생성된 컷은 QA4에서 `ref_unlocked`로 반환한다.
 
+
+**연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.production-designer`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
+
+### 연출 판단 체크리스트 (DES-67 §2.4)
+
+- 장소별 실용광원을 배치했는가? → DES-66 `color_light_notes`, `production-designer/references/environment-extras-matrix.csv`
+- 캐릭터 접근 공간(좁은 복도·창가·문간)을 확보했는가? → DES-66, `environment-extras-matrix.csv`
+- 전경 깊이 요소를 배치했는가? → DES-66, DES-58
+
 ## 산출물
 
 양식: [LOC](assets/LOC-template.md) · [SET](assets/SET-template.md) · [ENV](assets/ENV-template.md) · [PRP](assets/PRP-template.md).

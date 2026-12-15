@@ -18,7 +18,9 @@ directives:
   rule: 서양 근세풍 의상·헤어(코르셋·벨벳·레이스)로 세계를 한눈에 읽히게 한다.
   confidence: I
   evidence:
-  - 관행 기반(공개 연출 상식)
+  - GDC-genre.romance.D06
+  - GDC-genre.fantasy.D06
+  - GDC-reference_pattern.ai_awarded_short_common.D06
   cliche_risk: medium
 - id: GDC-romance_concept.romance_fantasy.D02
   dept: lighting-director
@@ -28,7 +30,9 @@ directives:
   rule: 촛불·벽난로·창가광 같은 동기화된 광원을 기본으로 한다.
   confidence: I
   evidence:
-  - 관행 기반(공개 연출 상식)
+  - CR-AWARDED-2026:color
+  - reviews/05_locker__reel-akz.md
+  - GDC-reference_pattern.ai_awarded_short_common.D05
   cliche_risk: medium
 - id: GDC-romance_concept.romance_fantasy.D03
   dept: performance-director
@@ -38,7 +42,9 @@ directives:
   rule: 대사는 격식체·존칭을 쓰고 감정은 시선·손 접촉으로 보여 준다.
   confidence: I
   evidence:
-  - 관행 기반(공개 연출 상식)
+  - GDC-genre.romance.D02
+  - reviews/heiress_ep02.md
+  - DES-67
   cliche_risk: medium
 - id: GDC-romance_concept.romance_fantasy.D04
   dept: story-writer
@@ -48,7 +54,9 @@ directives:
   rule: 여주의 목표(자각)를 첫 비트에, 남주의 정체·집착은 후반 공개로 배치한다.
   confidence: I
   evidence:
-  - 관행 기반(공개 연출 상식)
+  - GDC-genre.romance.D04
+  - DES-66
+  - DES-31
   cliche_risk: high
   variation_hint: 공개 순서를 뒤집어 여주가 먼저 진실을 아는 구성도 가능하다
 - id: GDC-romance_concept.romance_fantasy.D05
@@ -59,5 +67,111 @@ directives:
   rule: 몰아보기 AI 로판은 이중(한·영) 자막 사례가 많다 — 웨이브 1 관측은 약했다.
   confidence: I
   evidence:
-  - '코퍼스 웨이브 1: 로판 대사 자막 δ=+0.40, 보정 불통과'
+  - REF-CORPUS-ROFAN-01..11
+  - reviews/heiress_ep02.md
+  - DES-67
+  cliche_risk: medium
+- id: GDC-romance_concept.romance_fantasy.D06
+  dept: lighting-director
+  phase: P3
+  key: light.base_key
+  strength: should
+  rule: 장면마다 단일 색온도와 실용광 키(촉광/벽난로/창가)를 고정하고 감정 전환·장소 이동 때만 색온도·광원 방향을 바꾼다. mean_warmth 0.009–0.0894·mean_luma 59.525–80.6은 참고 대역이며 강제 목표가 아니다.
+  confidence: I
+  evidence:
+  - CR-AWARDED-2026:color
+  - reviews/05_locker__reel-akz.md
+  - GDC-romance_concept.romance_fantasy.D02
+  - DES-66
+  cliche_risk: medium
+- id: GDC-romance_concept.romance_fantasy.D07
+  dept: sound-designer
+  phase: P6
+  key: sound.silence
+  strength: should
+  rule: 리빌·정서 전환 직전 0.5–1.5초 침묵(또는 최소 음량 dip)을 두고 silence_ratio 0.02–0.1427·dynamic_range_db 27.1–30.75 밴드로 검증한다. 오디오는 측정만 가능하므로 악기·음색을 단정하지 말고 dB·onset_rate_per_min으로 확인한다.
+  confidence: I
+  evidence:
+  - CR-AWARDED-2026:audio
+  - GAP-REPORT.md#gaps
+  - reviews/04_out-of-character__avaren.md
+  - GDC-reference_pattern.ai_awarded_short_common.D07
+  cliche_risk: medium
+- id: GDC-romance_concept.romance_fantasy.D08
+  dept: sound-designer
+  phase: P6
+  key: sound.music_role
+  strength: should
+  rule: 지속 BGM bed가 대사·정적·접촉 SFX 여백을 지우지 않게 하고 구간별 onset_rate_per_min 43.075–58.5를 참고한다. 자사 184.4는 과밀 검토 대상이며 악기·음색 단정 대신 온셋·dB 수치로 판정한다.
+  confidence: I
+  evidence:
+  - CR-AWARDED-2026:audio
+  - GAP-REPORT.md#gaps
+  - reviews/heiress_ep02.md
+  - DES-66
+  cliche_risk: medium
+- id: GDC-romance_concept.romance_fantasy.D09
+  dept: film-editor
+  phase: P5
+  key: edit.avg_shot_len
+  strength: should
+  rule: 비트 리듬은 ASL 2.52–3.2s(DES-31 상한 3.2), 2.5초 미만 컷 0.494–0.672, 훅 15초 컷 3.75–8.0을 참고 대역으로 설계하고 CU/MCU/ECU와 WS/insert를 교대하며 정지 3연속을 피한다.
+  confidence: I
+  evidence:
+  - CR-AWARDED-2026:rhythm
+  - CR-AWARDED-2026:scale
+  - DES-31
+  - GDC-reference_pattern.ai_awarded_short_common.D02
+  cliche_risk: medium
+- id: GDC-romance_concept.romance_fantasy.D10
+  dept: performance-director
+  phase: P3
+  key: performance.intensity
+  strength: should
+  rule: 정지 클로즈업에서 미세표정 1~2초 유지·접촉 전 긴장·대사 뒤 반응 컷을 쌓고, 눈·입·손 ECU 인서트를 접촉 비트와 연결한다.
+  confidence: I
+  evidence:
+  - reviews/heiress_ep02.md
+  - GDC-genre.romance.D02
+  - GDC-reference_pattern.ai_awarded_short_common.D04
+  - DES-67
+  cliche_risk: medium
+- id: GDC-romance_concept.romance_fantasy.D11
+  dept: caption-direction
+  phase: P7
+  key: caption.post_composite
+  strength: should
+  rule: 자막·캡션 세부 규격(하단 중앙 1–2행, 박스 없는 흰 sans, 한·영 병기, ASR과 화면 자막 대조 QC)은 caption-direction 소관으로 위임하고 타 부서는 QC 참조만 한다.
+  confidence: I
+  evidence:
+  - GDC-romance_concept.romance_fantasy.D05
+  - reviews/heiress_ep02.md
+  - reviews/heiress_ep06.md
+  - DES-66
+  cliche_risk: low
+- id: GDC-romance_concept.romance_fantasy.D12
+  dept: lighting-director
+  phase: P3
+  key: color.palette
+  strength: never
+  rule: 모든 컷·장소에 같은 색보정 LUT를 일괄 적용해 광원 방향·색온도 차이를 지우지 않는다.
+  confidence: O
+  evidence:
+  - CR-AWARDED-2026:color (코퍼스 프레임 스트림 측정)
+  - reviews/05_locker__reel-akz.md
+  - GDC-reference_pattern.ai_awarded_short_common.D06
+  - DES-66
+  cliche_risk: low
+- id: GDC-romance_concept.romance_fantasy.D13
+  dept: story-writer
+  phase: P1
+  key: story.reveal_timing
+  strength: should
+  rule: 0–3초 훅에 감정 균열·신분 위협을 두고 reveal/turn/button 비트를 구분한다. 리빌 70–85%는 창작 가설(코퍼스 미측정)이며 그 전에 시선·소품 복선을 2회 이상 배치한다.
+  confidence: I
+  evidence:
+  - DES-66
+  - DES-31
+  - GDC-romance_concept.romance_fantasy.D04
+  - GDC-reference_pattern.ai_awarded_short_common.D02
   cliche_risk: medium

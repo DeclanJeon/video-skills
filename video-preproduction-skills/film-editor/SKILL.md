@@ -35,6 +35,16 @@ CNT·사운드·예상 길이, P7 실제 테이크(선택: 승인된 스틸·보
 
 광고(`O-AD`)는 DES-31 대신 [광고 리듬](references/ad-rhythm.md)과 `scripts/ad_lint.py`로 본다: 아키타입 ASL 범위, 클로징 정지, 생성 클립 트림([DES-40](../docs/design/40-ad-blueprint-contract.md)).
 
+
+**연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.film-editor`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
+
+### 연출 판단 체크리스트 (DES-67 §2.4)
+
+- ASL·`<2.5s` 비율·훅 컷 수·전환 유형이 프로파일 밴드와 맞는가? → DES-31, DES-65 rhythm, `measure_cut_rhythm.py`
+- 리빌 전 호흡과 최장 샷 위치를 의도했는가? → DES-66 `beats`, DES-65
+- 이중 리듬과 엔딩 빠른 몽타주/타이틀 카드를 설계했는가? → DES-66 `structure`
+- 자막 타이밍·위치를 QC 관점에서 확인했는가(세부 규격은 `caption-direction` 위임)? → DES-66 `subtitle_notes`
+
 ## 산출물
 
 편집 레이어; P7에서 `EDL`과 후반 요청(선택 시 애니매틱 타이밍 표·로컬 프리뷰 매니페스트·리듬 계측 보고서). [아티팩트 계약](../docs/design/03-artifact-index.md)의 ID를 쓴다.

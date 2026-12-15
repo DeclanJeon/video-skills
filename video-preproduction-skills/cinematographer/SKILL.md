@@ -39,6 +39,16 @@ CNT·LOC 평면·DNT·연기 레이어.
 
 광고(`O-AD`)는 드라마의 WS·CU 비율 규칙을 쓰지 않고 [광고 샷 사전](references/ad-shot-dictionary.md)의 카테고리별 샷 순서·전환 T10–T19·프레이밍을 따른다([DES-40](../docs/design/40-ad-blueprint-contract.md)).
 
+
+**연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.cinematographer`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
+
+### 연출 판단 체크리스트 (DES-67 §2.4)
+
+- 샷 크기가 CU/MCU ↔ WS/insert로 교대하는가? → DES-31, DES-66 `beats`
+- 카메라 어휘가 `camera-move-catalog.yaml` 검증 상태를 따르는가(미검증 이동은 `I`)? → `references/camera-move-catalog.yaml`, P-14
+- 180도 축과 시선이 유지되는가? → DES-66, DES-58
+- 오버/인서트 타이밍과 눈·입·손 ECU 인서트를 배치했는가? → DES-66 `beats`, DES-58
+
 ## 산출물
 
 CAM 셋업과 컷별 카메라 레이어. [아티팩트 계약](../docs/design/03-artifact-index.md)의 ID를 쓴다.

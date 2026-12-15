@@ -30,6 +30,7 @@
 | `GPR` | 장르 프로필(판정 결과·경로·질문·가정) — 파생물, 파일 `00_brief/GPR.json`. 핀 `GPR@<sha7>` | production-director(`genre_dir.py build`) | P0 | — |
 | `DIR-<부서>` | 장르 연출 지시 묶음 — 파생물, 파일 `00_brief/DIR/<부서>.json`. 핀 `DIR-<부서>@<kb_version>`. 상세 [DES-20](20-genre-direction-rag.md) | production-director(`genre_dir.py build`) | P0 | 지시 id `GDC-<카드>.Dnn` |
 | `DNT` | 연출 노트 | production-director | P3 전 | `#Snn` 씬별 5항목 |
+| `DPLAN` | 연출 계획(Directing Plan, 파일 `02_bible/DIRECTING_PLAN.json`, 핀 `DPLAN@v1`, [DES-66](66-script-to-directing-compiler.md) §2.5) | production-director(`directing_compiler.py plan`) | P2 | `Bnn` 비트, 13개 부서 `dept_packets`, `rhythm_plan` |
 | `CNT` | 콘티 | assistant-director + 부서 | P3 | `Snn-Cnn` 컷, `Snn-Cnn.bn` 하위 구간, `CAM-nn`, `LGT-nn`, `LOOK-nn`, `VFX-nn`, `CTY` 연속성 원장 |
 | `STB` | 스토리보드 + 인덱스 | storyboard-artist | P4 | `Snn-Cnn-Pn` 패널 |
 | `IMG-*` | 이미지 프롬프트 | image-prompt-engineer | P5 | `IMG-REF-CHR-01-front`, `IMG-Snn-Cnn-Pn` |

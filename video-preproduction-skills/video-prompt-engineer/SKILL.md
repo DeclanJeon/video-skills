@@ -31,6 +31,15 @@ GEN마다 재료별 전달 방식 계획 `VPR-nn.refplan.json`([템플릿](asset
 
 광고(`O-AD`)는 [광고 AI 약점 회피](references/ad-ai-avoidance.md)를 프롬프트 단계에 반영한다: 클립 길이=리듬, 얼굴 비노출 구도, 로고·카피는 프롬프트에 쓰지 않고 후합성([DES-40](../docs/design/40-ad-blueprint-contract.md) §6).
 
+
+**연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.video-prompt-engineer`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
+
+### 연출 판단 체크리스트 (DES-67 §2.4)
+
+- `prompt_hint`를 샷 프롬프트(광원·색온도·렌즈·움직임 1개)로 옮겼는가? → DES-66 `beats`, DES-45
+- 금지 요소(텍스트/BGM/변속)를 프롬프트에 반영했는가? → DES-28, `prompt_lint.py`
+- `dept_packets`의 규칙 ID·근거(`ref`)를 프롬프트와 사이드카에 추적 가능하게 남겼는가? → DES-66 `dept_packets`
+
 ## 산출물
 
 양식: [VPR](assets/VPR-template.md) · [사이드카](assets/VPR-map-template.json) · [배치](assets/batch-template.json).

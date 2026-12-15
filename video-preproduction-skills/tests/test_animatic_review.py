@@ -249,3 +249,107 @@ def test_qar_matches_detects_stale_qar(tmp_path: Path) -> None:
     qar.write_text("\n".join(lines) + "\n", encoding="utf-8")
     ok, why = gate.qar_matches(tmp_path)
     assert not ok and "mismatch" in why
+
+
+def test_export_analysis_schema_and_rhythm(tmp_path: Path) -> None:
+    make_project(tmp_path)
+    ar.build_project(tmp_path)
+    build = json.loads((tmp_path / "06_animatic/v01/build.json").read_text())
+    out = tmp_path / "06_animatic/v01/animatic-analysis.json"
+    result = ar.export_analysis(tmp_path, version=1, out_path=out)
+    assert result["ok"] and result["exit_code"] == 0
+    data = json.loads(out.read_text())
+    assert set(data) == {
+        "schema", "analysis_mode", "source_build", "rhythm", "cuts",
+        "available_metrics", "unmeasured_reason",
+    }
+    assert data["schema"] == "animatic-analysis-v1"
+    assert data["analysis_mode"] == "animatic"
+    assert data["source_build"] == "06_animatic/v01/build.json"
+    assert data["available_metrics"] == [
+        "asl_s", "frac_lt_2_5s", "cuts_per_min",
+        "hook_first_15s_shots", "hook_first_15s_asl",
+    ]
+    assert set(data["unmeasured_reason"]) == {
+        "cu_share", "mean_luma", "mean_sat", "mean_warmth", "mean_motion_diff",
+        "static_ratio", "silence_ratio", "dynamic_range_db", "onset_rate_per_min",
+    }
+    assert all(v == "not_applicable_animatic" for v in data["unmeasured_reason"].values())
+    rhythm = data["rhythm"]
+    assert set(rhythm) == {
+        "shot_count", "asl_s", "median_s", "p10_s", "p90_s", "max_s",
+        "frac_lt_1s", "frac_lt_2_5s", "frac_lt_4s", "frac_gt_8s",
+        "cuts_per_min", "hook_first_15s_shots", "hook_first_15s_asl",
+    }
+    assert rhythm["shot_count"] == 2
+    assert rhythm["asl_s"] == 1.0
+    assert rhythm["median_s"] == 1.0
+    assert rhythm["frac_lt_2_5s"] == 1.0
+    assert rhythm["cuts_per_min"] == 60.0
+    assert rhythm["hook_first_15s_shots"] == 2
+    assert rhythm["hook_first_15s_asl"] == 1.0
+    assert [(c["cut"], c["t_start_s"], c["t_end_s"]) for c in data["cuts"]] == [
+        (c["cut"], c["t_start_s"], c["t_end_s"]) for c in build["cuts"]
+    ]
+
+
+def test_export_analysis_cli_and_quality_gap_animatic(tmp_path: Path) -> None:
+    import subprocess
+
+    make_project(tmp_path)
+    ar.build_project(tmp_path)
+    out = tmp_path / "06_animatic/v01/animatic-analysis.json"
+    resumed = subprocess.run(
+        [sys.executable, str(Path(ar.__file__).resolve()), "export-analysis",
+         "--project", str(tmp_path), "--version", "1", "--out", str(out), "--json"],
+        capture_output=True, text=True, check=False,
+    )
+    assert resumed.returncode == 0, resumed.stderr
+    assert out.is_file()
+    repo = Path(__file__).resolve().parents[2]
+    qg = subprocess.run(
+        [sys.executable, str(repo / "scripts/quality_gap.py"), "check",
+         "--analysis", str(out), "--profile", str(repo / "genre-kb/profiles/romance_fantasy.yaml"),
+         "--json"],
+        capture_output=True, text=True, check=False,
+    )
+    assert qg.returncode == 0, qg.stderr
+    payload = json.loads(qg.stdout)
+    assert payload["analysis_mode"] == "animatic"
+    # short 2-cut animatic is outside the rhythm band -> findings, never auto-pass
+    assert payload["summary"]["within"] + payload["summary"]["below"] + payload["summary"]["above"] == 5
+    for metric in ("cu_share", "mean_luma", "mean_sat", "mean_warmth", "mean_motion_diff",
+                   "static_ratio", "silence_ratio", "dynamic_range_db", "onset_rate_per_min"):
+        assert payload["metrics"][metric]["reason"] == "not_applicable_animatic"
+    assert payload["metrics"]["wpm_over_video"]["status"] == "optional_unmeasured"
+    assert not any(f["code"] == "DQP-09" for f in payload["findings"])
+
+
+def test_pack_quality_gap_advisory_is_optional_and_never_auto_pass(tmp_path: Path) -> None:
+    make_project(tmp_path)
+    ar.build_project(tmp_path)
+    # without a profile the advisory is skipped silently and cuts remain pending
+    pack = ar.pack_project(tmp_path)
+    assert pack["ok"]
+    sheet = json.loads((tmp_path / "06_animatic/v01/review-sheet.json").read_text())
+    assert "quality_gap" not in (sheet.get("machine_checks") or {})
+    assert all(c["verdict"] == "pending" for c in pack["template"]["cuts"])
+
+    # with a project profile the advisory is attached, still not auto-pass
+    repo = Path(__file__).resolve().parents[2]
+    profile_src = repo / "genre-kb/profiles/romance_fantasy.yaml"
+    (tmp_path / "00_brief/profile.yaml").write_text(profile_src.read_text(encoding="utf-8"), encoding="utf-8")
+    Image.new("RGB", (320, 180), (11, 22, 33)).save(tmp_path / "05_panels/S01-C02-P1.png")
+    assert ar.build_project(tmp_path)["version"] == 2
+    pack2 = ar.pack_project(tmp_path)
+    assert pack2["ok"]
+    sheet2 = json.loads((tmp_path / "06_animatic/v02/review-sheet.json").read_text())
+    advisory = sheet2["machine_checks"]["quality_gap"]
+    assert advisory["advisory"] is True
+    assert advisory["auto_pass"] is False
+    assert advisory["analysis_mode"] == "animatic"
+    assert all(c["verdict"] == "pending" for c in pack2["template"]["cuts"])
+    assert all(
+        ax["verdict"] == "pending"
+        for c in pack2["template"]["cuts"] for ax in c["checks"].values()
+    )

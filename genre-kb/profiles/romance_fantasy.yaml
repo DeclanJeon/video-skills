@@ -1,0 +1,178 @@
+# GDP — 로맨스 판타지(로판) 초기 seed 프로파일 (DES-66 §2.1, schema genre-directing-profile-v1)
+# 밴드 밴값: docs/research/evidence/2026-12-16-awarded-corpus/corpus-profile.json p25/p75 원값.
+# 제약 절단은 asl_s 상한 3.2(DES-31)와 cu_share 하한 0.35(DES-31)만 적용했다.
+schema: genre-directing-profile-v1
+profile_id: romance_fantasy
+title: 로맨스 판타지 (로판)
+status: seed
+match:
+  romance_concept: [romance_fantasy]
+  genre: [romance, fantasy]
+  format: [micro_drama]
+  aspect: [r9_16]
+emphasis: [costume-designer, production-designer, performance-director, cinematographer, lighting-director]
+cards:
+  - GDC-romance_concept.romance_fantasy
+  - GDC-genre.romance
+  - GDC-genre.fantasy
+  - GDC-reference_pattern.ai_awarded_short_common
+caveat: "수상작 20편은 1280×540~1920×804·aspect 1.778~2.388·3.4~7.2분 단편이고 비수상 대조군이 없다. 로판 파일럿2(로판 8 vs 오피스 8)는 가족오류 보정 후 유의한 장르 차이가 없고(최저 p=0.15) 카메라 움직임 판독은 κ=0.60으로 P-14에 따라 후보 근거로 쓰지 않는다. 아래 밴드는 기술적 참고 패턴이며 성공 원인 단정이 아니고, status=seed라서 로판 장르 자체의 통계적 확정 근거도 아직 없다."
+evidence_refs:
+  - CR-AWARDED-2026              # DES-65 corpus-profile (docs/research/evidence/2026-12-16-awarded-corpus/)
+  - GAP-REPORT.md#gaps           # DES-65/DES-67 격차 원값
+  - DES-31                       # 리듬 하한/상한 교차 검증
+  - DES-21:P-14                  # 카메라 움직임 판독 κ<0.70 필드 후보 근거 금지
+  - GDC-reference_pattern.ai_awarded_short_common  # 기존 VLM 표본 카드(별도 방법론, 덮어쓰지 않음)
+  - PILOT2-ROFAN-VS-OFFICE       # 로판 vs 오피스 파일럿2: 통계적 확정 없음·배경 가설 참고만
+  - REF-CORPUS-ROFAN-01..11      # 기존 로판 코퍼스(DES-21 웨이브1) 배경 가설 참고(교차 보정 근거 아님)
+bands:
+  # target = corpus-profile.json median(p50) 참고값, band = p25–p75 원값(제약 절단만 예외)
+  asl_s: {target: 2.88, band: [2.5175, 3.2], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide, constraint: "DES-31 상한 3.2 우선(p75 3.4075 절단)"}
+  frac_lt_2_5s: {target: 0.608, band: [0.4938, 0.6723], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide, constraint: "DES-31 하한 0.35 우선(하한 비구속)"}
+  cuts_per_min: {target: 20.86, band: [17.5925, 23.8025], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide}
+  hook_first_15s_shots: {target: 6.0, band: [3.75, 8.0], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide}
+  hook_first_15s_asl: {target: 2.93, band: [2.21, 6.275], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide}
+  cu_share: {target: 0.4471, band: [0.35, 0.5639], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide, definition: "(size_mix.get('ECU/CU',0)+size_mix.get('MCU',0))/rhythm.shot_count", constraint: "DES-31 하한 0.35 우선(하한 비구속)"}
+  mean_luma: {target: 69.2, band: [59.525, 80.6], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide}
+  mean_sat: {target: 98.3, band: [86.3, 105.6], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide}
+  mean_warmth: {target: 0.0489, band: [0.009, 0.0894], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide}
+  mean_motion_diff: {target: 4.46, band: [3.415, 4.7725], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide}
+  static_ratio: {target: 0.3315, band: [0.2457, 0.416], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide}
+  silence_ratio: {target: 0.0585, band: [0.02, 0.1427], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide}
+  dynamic_range_db: {target: 29.35, band: [27.1, 30.75], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide}
+  onset_rate_per_min: {target: 49.1, band: [43.075, 58.5], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide}
+# wpm_over_video는 corpus ASR n=0(unmeasured)이므로 bands에서 제외한다(DES-67 optional_metrics).
+color_light_notes:
+  - text: "장면별 단일 색온도(따뜻한 촉광/벽난로 vs 차가운 궁정 창가)로 감정 전환을 표시"
+    confidence: P
+    evidence: ["CR-AWARDED-2026:color", "GDC-romance_concept.romance_fantasy.D02", "GAP-REPORT.md#gaps"]
+  - text: "프로덕션 디자인·의상의 대비색 1쌍을 캐릭터 식별자로 고정"
+    confidence: P
+    evidence: ["GDC-reference_pattern.ai_awarded_short_common.D06", "GDC-genre.romance.D06"]
+  - text: "장소 이동 시 색팔레트를 분리하되 장면 내부 광원 방향·노출은 유지"
+    confidence: P
+    evidence: ["CR-AWARDED-2026:color", "GDC-reference_pattern.ai_awarded_short_common.D06"]
+camera_vocab:
+  - {name: slow_push_in, confidence: P, evidence: ["GDC-reference_pattern.ai_awarded_short_common.D03", "CR-AWARDED-2026:motion"]}
+  - {name: locked_off_hold, confidence: P, evidence: ["GDC-reference_pattern.ai_awarded_short_common.D03", "CR-AWARDED-2026:motion"]}
+  - {name: lateral_track, confidence: I, evidence: ["seed:camera_vocab", "DES-21:P-14"]}
+  - {name: whip_pan_reveal, confidence: I, evidence: ["seed:camera_vocab", "DES-21:P-14"]}
+  - {name: in_camera_seam, confidence: I, evidence: ["seed:camera_vocab", "DES-21:P-14"]}
+sound_cues:                      # 청취 불가(리뷰 audio: not listened) → 악기·음색 단정 금지, 측정 가능 단서만
+  - {text: "리빌 직전 0.5–1.5초 침묵 구간을 둔다(또는 최소 음량 dip)", confidence: P, evidence: ["CR-AWARDED-2026:audio", "GDC-reference_pattern.ai_awarded_short_common.D07"]}
+  - {text: "접촉 순간 옷자락·숨·소품 SFX를 강조하되 dB/onset 수치로 검증", confidence: P, evidence: ["CR-AWARDED-2026:audio", "GDC-genre.romance.D02"]}
+  - {text: "구간별 onset_rate_per_min 43.075–58.5 참고; 자사 184.4는 과밀 검토 대상", confidence: P, evidence: ["CR-AWARDED-2026:audio", "GAP-REPORT.md#gaps"]}
+  - {text: "silence_ratio 0.02–0.1427·dynamic_range_db 27.1–30.75 밴드 안에서 침묵·다이내믹스를 설계", confidence: P, evidence: ["CR-AWARDED-2026:audio", "GAP-REPORT.md#gaps"]}
+subtitle_notes:                  # 자막 세부 규격은 caption-direction 소관으로 위임
+  - {text: "자막/캡션은 하단 중앙 1–2행·박스 없는 흰 sans·한·영 병기 사례를 기준으로 검수", confidence: P, evidence: ["GDC-romance_concept.romance_fantasy.D05", "GDC-reference_pattern.ai_awarded_short_common.D02"], delegated_to: caption-direction}
+  - {text: "ASR과 화면 자막을 대조 QC(불일치·오탈자 기록)", confidence: P, evidence: ["CR-AWARDED-2026:speech", "GDC-romance_concept.romance_fantasy.D05"]}
+structure:
+  hook: {text: "0–3초: 감정적 균열 또는 신분/관계의 위협을 클로즈업으로 제시", confidence: P, evidence: ["CR-AWARDED-2026:rhythm", "GDC-reference_pattern.ai_awarded_short_common.D02"]}
+  escalation: {text: "굴욕→침묵→작은 반격의 반복, 비트마다 판돈 상승", confidence: P, evidence: ["GDC-romance_concept.romance_fantasy.D04", "DES-58"]}
+  turn: {text: "정체·마음의 공개는 70–85% 지점(창작 가설 seed; 수상작 코퍼스에서 위치 미측정), 그전에 2회 이상 복선(시선·소품)", confidence: I, origin: creative_hypothesis, evidence: ["seed:structure-turn-70-85", "GDC-romance_concept.romance_fantasy.D04"]}
+  button: {text: "마지막 1–2샷은 반응 클로즈업 + 다음 화 질문; 엔딩 빠른 몽타주/타이틀 카드 사례는 타이틀 홀드로 축약", confidence: P, evidence: ["CR-AWARDED-2026:rhythm", "GDC-reference_pattern.ai_awarded_short_common.D08"]}
+beats:
+  - function: hook
+    shot_size: CU
+    duration_s: 1.5              # seed 기본값(DES-31/리듬 참고, 수상작 직접 측정값 아님)
+    camera: slow_push_in
+    light: "motivated window/candle, 3/4 key"
+    sound: "low-density bed + room tone"
+    performance: "held breath, direct gaze"
+    transition: hard_cut
+    prompt_hint: "close-up on protagonist, single motivated warm source, shallow depth"
+    confidence: P
+    evidence: ["CR-AWARDED-2026:rhythm", "GDC-reference_pattern.ai_awarded_short_common.D02"]
+    seed: true
+  - function: escalation
+    shot_size: MCU
+    duration_s: 3.0
+    camera: lateral_track
+    light: "same scene source, rising contrast"
+    sound: "room tone + rising onset density"
+    performance: "guarded jaw, glance shift"
+    transition: cut_on_movement
+    prompt_hint: "medium close-up, pressure from blocking, single motivated source"
+    confidence: P
+    evidence: ["CR-AWARDED-2026:rhythm", "GDC-reference_pattern.ai_awarded_short_common.D02"]
+    seed: true
+  - function: contact
+    shot_size: INSERT
+    duration_s: 1.0
+    camera: locked_off_hold
+    light: "same scene key, practical highlight on hands/prop"
+    sound: "touch cloth/hand SFX, music lifts"
+    performance: "small precise gesture"
+    transition: match_cut
+    prompt_hint: "insert close-up of hands or prop, single motivated source"
+    confidence: P
+    evidence: ["CR-AWARDED-2026:rhythm", "GDC-reference_pattern.ai_awarded_short_common.D02"]
+    seed: true
+  - function: reveal
+    shot_size: MCU
+    duration_s: 2.5
+    camera: slow_push_in
+    light: "key shift to warm or cold single tone"
+    sound: "silence before hit, then swell (onset/dB로 검증)"
+    transition: cut_on_movement
+    confidence: P
+    evidence: ["CR-AWARDED-2026:audio", "CR-AWARDED-2026:rhythm"]
+    seed: true
+  - function: turn
+    shot_size: CU
+    duration_s: 3.0
+    camera: slow_push_in
+    light: "motivated key, warm/cool split on face"
+    sound: "silence beat then low swell"
+    performance: "held gaze, small reaction"
+    transition: cut_on_movement
+    prompt_hint: "tight close-up, decisive emotional turn, single source contrast"
+    confidence: P
+    evidence: ["CR-AWARDED-2026:rhythm", "DES-31"]
+    seed: true
+  - function: button
+    shot_size: CU
+    duration_s: 1.5
+    camera: locked_off_hold
+    light: "same scene key, closing falloff"
+    sound: "held silence or final low swell"
+    performance: "reaction hold, gaze release"
+    transition: hard_cut_to_black
+    prompt_hint: "reaction close-up, ending hold or quick title card"
+    confidence: P
+    evidence: ["CR-AWARDED-2026:rhythm", "DES-31"]
+    seed: true
+  - function: dual_rhythm
+    shot_size: CU
+    duration_s: 0.8
+    camera: locked_off_hold
+    sound: "cut on onset or held silence"
+    performance: "micro-expression hold then short reaction beats"
+    transition: hard_cut
+    confidence: P
+    evidence: ["CR-AWARDED-2026:rhythm", "GDC-reference_pattern.ai_awarded_short_common.D08"]
+    seed: true
+  - function: ecu_insert
+    shot_size: ECU
+    duration_s: 1.0
+    camera: locked_off_hold
+    light: "same scene key, reflected practical"
+    sound: "cut on onset or held silence"
+    performance: "eyes / mouth / hands micro-insert"
+    transition: hard_cut
+    prompt_hint: "extreme close-up eyes/mouth/hands, shallow DOF"
+    confidence: P
+    evidence: ["CR-AWARDED-2026:scale", "GDC-reference_pattern.ai_awarded_short_common.D02"]
+    seed: true
+devices: [GDC-device.cold_open, GDC-device.delayed_reveal]
+directives_extra: []
+optional_metrics: [wpm_over_video]
+do_not:
+  - {text: "180도 축을 예고 없이 뒤집지 않는다", strength: never, confidence: P, evidence: ["GDC-genre.romance.D09", "DES-58"]}
+  - {text: "모든 컷에 같은 색보정 LUT를 씌우지 않는다", strength: never, confidence: P, evidence: ["CR-AWARDED-2026:color", "GDC-reference_pattern.ai_awarded_short_common.D06"]}
+qa_questions:
+  - {text: "시청자는 첫 5초에 무엇을 알아야 하는가? (비밀 보유자·판돈·위협)", confidence: P, evidence: ["CR-AWARDED-2026:rhythm", "GDC-reference_pattern.ai_awarded_short_common.D02"]}
+  - {text: "감정 전환마다 색온도/광원이 하나씩 바뀌는가?", confidence: P, evidence: ["CR-AWARDED-2026:color", "GDC-romance_concept.romance_fantasy.D02"]}
+  - {text: "정체·감정 공개의 위치가 70–85%인가, 아니면 의도적 반전인가? (70–85%는 창작 가설 seed이며 코퍼스 측정값 아님)", confidence: I, origin: creative_hypothesis, evidence: ["seed:structure-turn-70-85", "GDC-romance_concept.romance_fantasy.D04"]}
+  - {text: "침묵이 가장 중요한 곳에 배치됐는가? (최소 1회)", confidence: P, evidence: ["CR-AWARDED-2026:audio", "GDC-reference_pattern.ai_awarded_short_common.D07"]}
+  - {text: "샷 크기 교대가 CU/MCU ↔ WS/insert로 이뤄지는가?", confidence: P, evidence: ["CR-AWARDED-2026:scale", "GDC-reference_pattern.ai_awarded_short_common.D02"]}

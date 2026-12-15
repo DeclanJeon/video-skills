@@ -15,7 +15,7 @@
 |---|---|---|---|---|
 | E-A | 타깃 감정 | ✅ | 댓글 감정 어휘 시드는 승인 대기(E3-4) | `target_emotion_check.py`(TE01–TE04), `audience-label-aliases.yaml`, SYN `## target_emotion` |
 | E-B | 초 단위 구조 | ✅ | 길이 구간별 `observed`(N=228 드라마, 구간 66/78/82, `P`, 기술 통계). **가드 값은 의도적으로 `I` 유지**(인기 영상의 구성이지 품질 기준이 아님; 첫 컷 가드 3.0s는 표본 절반이 위반) | `short_structure_check.py`(ST01–ST07), `short-structure-profiles.yaml`, `validate_profiles`(n<30이면 `P` 금지) |
-| E-C | 자막 안전영역 | ✅ | 전 플랫폼 `unverified`(E1 공식 문서 열람 대기) → 위반 판정 안 함 | `caption_zone_check.py`(CZ01–CZ03), `caption_zones.py`, `caption_master(platform_zones=)` |
+| E-C | 자막 안전영역 | ✅ | Instagram Reels만 공식 문서(Meta 광고 가이드: 위 14%·아래 35%·양옆 6%, 광고 지면 권장)로 `verified`. YouTube Shorts·TikTok은 공식 수치 없음 → `unverified`(위반 판정 안 함) | `caption_zone_check.py`(CZ01–CZ03), `caption_zones.py`, `caption_master(platform_zones=)` |
 | E-D | 침묵 비트 | ✅ | 기본 침묵 길이 보정 대기(E5-6) | `cp2/silence.py`, `pause_before_check.py`(SB01) |
 | E-E | 시간대→조명 | ✅ | 색 군집 분포 측정(≤3이 92.5%, 팔레트 3색 잠금과 정합), 임계 변경 없음. 시간대 표는 `I` | `time-of-day-light.csv`, `tod_select.py` |
 | E-F | 컷 내부 감정 곡선 | ✅ | PAD 도약·전이 상한 출발값 | `cp2/emotion_curve.py`(DA03·DA04) |
@@ -25,7 +25,7 @@
 | E-J | 조명 기법 사전 | ✅ | 키 방향·대비 신호 비교는 장면 휘도 대리 지표 기반(`low`). 얼굴 내부 패턴은 측정하지 않음 | `lighting-technique-matrix.csv`, `light-technique-map.csv`, `lighting_technique_check.py`(LT01–LT05) |
 | E-K | 소품 상징 | ✅ | 의미는 후보, 문화 노트 필수 | `prop-symbol-matrix.csv`, `prop_symbol_check.py`(PS01–PS04), PRP `## symbol`, IX22 |
 | E-L | 장르 톤 레퍼런스 | ✅ | 레퍼런스 영상 수집·관측은 E2/E10 데이터 대기. 관측 없는 레퍼런스는 `unknown` | `tone_refs_check.py`(TN01–TN04), BRF `## tone_refs` |
-| E-M | 플랫폼 사양·첫 프레임 | △ | YouTube Shorts 길이 상한(180s)·썸네일 사양은 공식 문서 카드로 `official_doc`(V). Instagram·TikTok·안전영역은 `unverified`(브라우저 선택 대기). 첫 프레임 검사는 동작, 얼굴 검출기 없어 FF03은 unmeasured | `platform-delivery-profiles.yaml`, `cover_frame_check.py`(FF01–FF04), GPR `delivery.cover_frame` |
+| E-M | 플랫폼 사양·첫 프레임 | △ | YouTube Shorts 길이(180s)·썸네일, Instagram Reels 9:16·15분, TikTok 9:16(광고 지면)은 공식 문서 카드로 `official_doc`(V). TikTok 업로드 길이·커버 정책·YouTube 안전영역은 `unverified`. 첫 프레임 검사는 동작, 얼굴 검출기 없어 FF03은 unmeasured | `platform-delivery-profiles.yaml`, `cover_frame_check.py`(FF01–FF04), GPR `delivery.cover_frame` |
 | E-N | 믹싱 척도 정합 | ✅ | 프리셋 기본값(−12±3 dBFS, 6–9 dB)은 체크리스트 해석 `I`, 자체 스템 보정 대기(E11-6) | `mix-presets.yaml`, `loudness_balance_check.py --preset`(MX01–MX03) |
 | E-O | 대사 끝 직전 컷 | ✅ | `fast` 0.3초만 체크리스트 값, `standard`/`slow`는 `null`(E12-13 대기) | `cut_timing_check.py`(CT01–CT04) |
 | E-P | 관계 역학 | ✅ | flip 상한 보정 대기(E12-18) | `power-relation-map.csv`, `relationship_dynamics_check.py`(RD01–RD04), CHR `## relations` |
@@ -37,13 +37,12 @@
 ## 3. 설계 §7 완료 기준
 1. **E-A~E-R 각각에 프로필·스키마·린트(경고)·테스트, 레거시 불변** — 충족. 레지스트리 검사 통과, 방향 필드 없는 프로젝트 회귀 테스트(`CP2_DIRECTION=off` byte-identical 포함).
 2. **N≥150 구조 측정과 편향 보고** — **충족(제한적).** YouTube 드라마 N=228(층 18개 중 12개 ≥8, 6개 미달)을 측정하고 편향·한계를 보고했다(`docs/research/2026-12-14-dramatic-shorts-corpus.md`). 프로필 `observed`는 `P`(기술 통계)이고 가드 값은 `I`로 유지한다. 라벨러는 에이전트 1명(독립성 없음), 실사/AI 구분 불가. 프로필 검증기가 `n<30`에 `P`를 금지한다.
-3. **플랫폼 안전영역: 공식 문서 증거 카드 또는 `unverified`** — **안전영역은 `unverified`.** YouTube 도움말·Gemini Omni 문서는 정적 fetch로 읽어 카드 3장을 만들었으나 안전영역 수치는 거기 없다. Instagram·TikTok은 브라우저 선택(E1-1) 대기. 저장소 시드(14/25/15%)는 출처 미확인으로 표기.
+3. **플랫폼 안전영역: 공식 문서 증거 카드 또는 `unverified`** — **부분 충족.** Instagram Reels는 공식 가이드 카드(`EV-PLATFORM-0005`)로 채웠고, TikTok은 "안전영역은 방향·캡션 길이·형식에 따라 달라지며 다운로드 가이드 파일로 제공"이라는 문서 사실만 확인돼 수치를 단언하지 않는다(`EV-PLATFORM-0004`). YouTube Shorts는 공식 수치를 찾지 못해 저장소 시드(14/25/15%)를 출처 미확인으로 둔다.
 4. **참조 이미지 실험: 결과 기록 또는 승인 대기** — **승인 대기.** 사전 등록 문서 완료.
 
 ## 4. 승인·입력 대기 항목 (실행하지 않은 것)
 | 구분 | 작업 | 필요한 것 |
 |---|---|---|
-| 브라우저 | E1-1·E1-2 나머지(Instagram·TikTok 도움말, Seedance·Kling 문서 — JS 렌더링) | 사용자가 obscura/agbrowse-profile/ego-browser 중 선택 |
 | 자막 데이터 | E5-6(대사 직전 무음)·E12-13(자막 종료 vs 컷) | YouTube 쇼츠는 자막(VTT)이 대부분 없어 별도 확보 필요 |
 | 라벨링 | E9-6(손 클로즈업 라벨)·E12-18(지위 역전 라벨) | 사람 또는 에이전트의 추가 판독 |
 | 로그인 | X·Instagram·TikTok 열람(코퍼스는 YouTube만 수집함) | 로그인 세션 사용 승인 |

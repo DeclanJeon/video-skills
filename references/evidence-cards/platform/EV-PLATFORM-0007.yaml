@@ -1,0 +1,17 @@
+card_id: EV-PLATFORM-0007
+source_id: SRC-KLING-OMNI-DOC
+claim: 'Kling 4.0 Omni API 문서: 영상 길이 3~30초, 참조 영상 최대 5개, Element 최대 7개(영상 캐릭터 Element
+  최대 3), 프롬프트에서 @id로 참조 지정. 참조 이미지 개수 상한은 이 페이지에 명시되지 않았다.'
+kind: measured_range
+parameters:
+  duration_s:
+  - 3
+  - 30
+  max_reference_videos: 5
+  max_elements: 7
+  max_video_character_elements: 3
+locator: sections "contents" parameters and limits (read 2026-12-15)
+transfer_risk: 이미지 참조 한도가 빠져 있어 1장 vs N장 실험 조건에 직접 쓸 수 없다. Kling 3.0·4.0 Flash 등 모델별
+  문서가 따로 있다.
+license_boundary: 요약+URL만, 원문 복사 금지
+status: read

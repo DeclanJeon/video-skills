@@ -1,0 +1,20 @@
+card_id: EV-PLATFORM-0005
+source_id: SRC-META-ADSGUIDE-REELS
+claim: 'Instagram Reels 광고 가이드: 9:16, 1440x2560 권장, 길이 0초~15분, 4GB 이하. 텍스트·로고·핵심 요소는
+  상단 14%, 하단 35%, 양옆 6% 영역에 두지 말 것을 권장한다.'
+kind: measured_range
+parameters:
+  aspect: '9:16'
+  recommended_px:
+  - 1440
+  - 2560
+  max_length_min: 15
+  avoid_pct:
+    top: 14
+    bottom: 35
+    sides: 6
+locator: section "Design recommendations" and "Technical requirements" (read 2026-12-15)
+transfer_risk: 광고 지면 가이드이며 '두지 않는 것이 좋다'는 권장이다. 오가닉 릴스의 UI 오버레이(프로필 아이콘·행동 유도 버튼)와
+  같은 영역으로 보지만 문서가 오가닉을 직접 보장하진 않는다. 광고 길이 최대 15분은 문서가 일반 릴스와 같다고 서술한 부분을 따른 것이다.
+license_boundary: 요약+URL만, 원문 복사 금지
+status: read

@@ -35,12 +35,17 @@ def validate_zones(zones: dict) -> list[str]:
                 errs.append(f"{name}: missing {k}")
         if p.get("status") == "verified" and not (p.get("verified_at") and p.get("evidence_card")):
             errs.append(f"{name}: verified needs verified_at and an evidence_card")
+        if p.get("status") == "verified" and p.get("evidence_card"):
+            sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+            import evidence_card_check  # noqa: PLC0415
+            if not evidence_card_check.is_citable(p["evidence_card"]):
+                errs.append(f"{name}: evidence card {p['evidence_card']} is missing or not citable")
         if p.get("status") == "unverified" and p.get("verified_at"):
             errs.append(f"{name}: unverified value carries a verification date")
         if p.get("status") not in ("verified", "unverified"):
             errs.append(f"{name}: status must be verified or unverified")
         hard = p.get("hard")
-        if hard is not None and any(not isinstance(hard.get(k), (int, float)) or not 0 <= hard[k] < 100 for k in ("top_pct", "bottom_pct", "right_pct")):
+        if hard is not None and any(not isinstance(hard.get(k), (int, float)) or not 0 <= hard[k] < 100 for k in ("top_pct", "bottom_pct", "right_pct") + (("left_pct",) if "left_pct" in hard else ())):
             errs.append(f"{name}: hard zones must be percentages in [0, 100)")
     return errs
 
@@ -57,9 +62,10 @@ def check_boxes(boxes: list[tuple[float, float, float, float]], size: tuple[int,
         out.append({"code": "CZ01", "severity": "info", "message": f"{platform} zone not confirmed (status {plat.get('status')}): no violation can be reported"})
     else:
         top, bottom, right = hard["top_pct"] / 100 * h, h - hard["bottom_pct"] / 100 * h, w - hard["right_pct"] / 100 * w
+        left = hard.get("left_pct", 0) / 100 * w
         for i, (x0, y0, x1, y1) in enumerate(boxes):
-            if y0 < top or y1 > bottom or x1 > right:
-                out.append({"code": "CZ01", "severity": "warning", "box": i, "message": f"caption box {i} enters the {platform} UI zone (top {hard['top_pct']}%, bottom {hard['bottom_pct']}%, right {hard['right_pct']}%)"})
+            if y0 < top or y1 > bottom or x1 > right or x0 < left:
+                out.append({"code": "CZ01", "severity": "warning", "box": i, "message": f"caption box {i} enters the {platform} UI zone (top {hard['top_pct']}%, bottom {hard['bottom_pct']}%, right {hard['right_pct']}%, left {hard.get('left_pct', 0)}%)"})
     if layout:
         spec = zones["layouts"].get(layout)
         if spec is None:

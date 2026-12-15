@@ -22,9 +22,18 @@ def codes(f):
 
 
 # ---------------------------------------------------------------- caption zones
-def test_shipped_zones_are_all_unverified_so_no_violation_can_be_reported():
+def test_only_the_instagram_zone_is_verified_and_the_others_report_nothing():
     z = cz.load_zones()
-    assert all(p["status"] == "unverified" for p in z["platforms"].values())
+    assert {k: p["status"] for k, p in z["platforms"].items()} == {"youtube_shorts": "unverified", "instagram_reels": "verified", "tiktok": "unverified"}
+    ig = z["platforms"]["instagram_reels"]
+    assert ig["hard"] == {"top_pct": 14, "bottom_pct": 35, "right_pct": 6, "left_pct": 6} and ig["evidence_card"] == "EV-PLATFORM-0005" and ig["scope"] == "ads_guidance_recommendation"
+    box = cz.check_boxes([(0, 0, 1000, 100)], SIZE, "tiktok", zones=z)
+    assert [f["severity"] for f in box] == ["info"]
+    inside = cz.check_boxes([(100, 400, 900, 700)], SIZE, "instagram_reels", zones=z)
+    assert inside == []
+    for bad in ([(100, 200, 900, 400)], [(100, 1400, 900, 1500)], [(30, 500, 900, 700)], [(100, 500, 960, 700)]):    # 10% top, 70% bottom, 3% left, 96% right
+        assert [f["severity"] for f in cz.check_boxes(bad, SIZE, "instagram_reels", zones=z)] == ["warning"]
+    z = dict(z, platforms={"youtube_shorts": z["platforms"]["youtube_shorts"]})
     f = cz.check_boxes([(0, 0, 1000, 100)], SIZE, "youtube_shorts", zones=z)
     assert codes(f) == ["CZ01"] and f[0]["severity"] == "info" and "not confirmed" in f[0]["message"]
 
@@ -134,3 +143,10 @@ def test_zone_file_provenance_rules():
                          "d": {}}}
     text = " ".join(cz.validate_zones(bad))
     assert "verified needs verified_at and an evidence_card" in text and "unverified value carries a verification date" in text and "status must be" in text and "percentages" in text and "d: missing source" in text
+
+
+def test_post_geometry_honours_a_left_margin():
+    from postproduction.caption_zones import HardZones, violating_boxes
+    z = HardZones(top_pct=14, bottom_pct=35, right_pct=6, left_pct=6)
+    assert violating_boxes([(100, 400, 900, 700), (30, 400, 900, 700), (100, 400, 970, 700)], 1000, 2000, z) == [1, 2]
+    assert violating_boxes([(0, 400, 900, 700)], 1000, 2000, HardZones(14, 35, 6)) == []        # left_pct defaults to 0

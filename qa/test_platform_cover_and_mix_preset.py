@@ -26,11 +26,11 @@ def test_every_profile_value_carries_provenance_and_only_cited_official_docs_are
     assert cf.validate_profiles(CFG) == []
     vals = [(plat, k, v) for plat, p in CFG["platforms"].items() for k, v in p.items()]
     official = [(plat, k) for plat, k, v in vals if v["status"] == "official_doc"]
-    assert official == [("youtube_shorts", "max_length_s"), ("youtube_shorts", "cover_thumbnail_spec")]
+    assert official == [("youtube_shorts", "max_length_s"), ("youtube_shorts", "cover_thumbnail_spec"), ("instagram_reels", "aspect"), ("instagram_reels", "max_length_s"), ("tiktok", "aspect")]
     assert all(v["verified_at"] and v["evidence_card"] and v["confidence"] == "V" for _, _, v in vals if v["status"] == "official_doc")
     assert all(v["verified_at"] is None and v["confidence"] == "I" for _, _, v in vals if v["status"] == "unverified")
     assert CFG["platforms"]["youtube_shorts"]["max_length_s"]["value"] == 180
-    assert not any(v["status"] == "official_doc" for plat, _, v in vals if plat in ("instagram_reels", "tiktok"))
+    assert CFG["platforms"]["tiktok"]["max_length_s"]["status"] == "unverified" and CFG["platforms"]["instagram_reels"]["cover_policy"]["status"] == "unverified"
     assert set(CFG["platforms"]) == {"youtube_shorts", "instagram_reels", "tiktok"}
 
 

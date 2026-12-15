@@ -1,5 +1,11 @@
 # 변경 기록
 
+## 2026-12-15 — DES-62 E1: 브라우저(agbrowse)로 읽은 공식 문서 카드 4장 추가
+
+- 사용자가 agbrowse를 지정해 web-use 규칙(내 작업·내 탭만, 로그인 없음)으로 읽었다: TikTok 인피드 광고 문서(9:16·540x960 이상·최대 10분, **안전영역은 단일 수치가 아니라 방향·캡션 길이·형식별 다운로드 가이드**), Meta 광고 가이드 Instagram Reels(9:16·1440x2560·최대 15분, **상단 14%·하단 35%·양옆 6%에 텍스트·로고·핵심 요소를 두지 말 것**), BytePlus Seedance 2.5(영상 30초, 참조 이미지 30장, **실제 사람 얼굴 참조 직접 업로드 불가**), Kling 4.0 Omni(3~30초, 참조 영상 5개, Element 7개). 카드 `EV-PLATFORM-0004~0007`.
+- `caption-safe-zones.yaml`: Instagram Reels `verified`(광고 지면 권장 사항임을 `scope`에 명시, 카드 연결, 좌우 `left_pct` 지원 추가), TikTok·YouTube Shorts는 계속 `unverified`. `validate_zones`가 verified 값의 카드가 citable인지 확인. 플랫폼 프로필에 Instagram 비율·길이, TikTok 비율(광고 지면) 반영.
+- 한계: 광고 지면 문서이며 오가닉 UI 겹침과 같다는 보장이 없다. help.instagram.com 오가닉 릴스 도움말은 본문이 비어 읽지 못했다.
+
 ## 2026-12-14 — DES-62 E1 일부: 공식 문서 카드와 플랫폼 프로필의 `official_doc` 값
 
 - 정적 HTTP로 열람 가능한 문서만 읽었다(브라우저 아님): YouTube 도움말(Shorts 길이 상한 3분, Shorts 썸네일 9:16·2160×3840·최소 높이 640px·데스크톱 50MB)과 Gemini Omni Flash 문서(참조 이미지 최대 6장·캐릭터당 3장·2캐릭터, 3~15초). 증거 카드 `EV-PLATFORM-0001~0003`(`read`)과 출처 3건을 등록하고 `platform-delivery-profiles.yaml`의 해당 값만 `official_doc`/`V`로 올렸다(카드가 citable이 아니면 검증기가 거부). **자막 안전영역의 공식 수치는 이 문서들에 없어 `unverified` 유지**, Instagram·TikTok은 JS 렌더링이라 브라우저 선택 대기.

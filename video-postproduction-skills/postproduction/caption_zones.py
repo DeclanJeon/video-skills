@@ -12,6 +12,7 @@ class HardZones:
     top_pct: float
     bottom_pct: float
     right_pct: float
+    left_pct: float = 0.0
 
 
 def violating_boxes(boxes: list[tuple[int, int, int, int]], width: int, height: int, zones: HardZones) -> list[int]:
@@ -19,4 +20,5 @@ def violating_boxes(boxes: list[tuple[int, int, int, int]], width: int, height: 
     top = zones.top_pct / 100 * height
     bottom = height - zones.bottom_pct / 100 * height
     right = width - zones.right_pct / 100 * width
-    return [i for i, (x0, y0, x1, y1) in enumerate(boxes) if y0 < top or y1 > bottom or x1 > right or x0 < 0]
+    left = zones.left_pct / 100 * width
+    return [i for i, (x0, y0, x1, y1) in enumerate(boxes) if y0 < top or y1 > bottom or x1 > right or x0 < left]

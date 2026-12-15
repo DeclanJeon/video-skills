@@ -10,15 +10,17 @@ platforms:
     verified_at: null
     confidence: I
   instagram_reels:
-    hard: null
-    status: unverified
-    source: "official document not read"
-    verified_at: null
-    confidence: I
+    hard: {top_pct: 14, bottom_pct: 35, right_pct: 6, left_pct: 6}
+    status: verified
+    source: "Meta Ads Guide, Instagram Reels video ads: keep text/logos/key elements out of the top 14%, bottom 35% and 6% on each side (a recommendation for the ad placement; organic Reels overlays are not described)"
+    scope: ads_guidance_recommendation
+    evidence_card: EV-PLATFORM-0005
+    verified_at: "2026-12-15"
+    confidence: V
   tiktok:
     hard: null
     status: unverified
-    source: "official document not read"
+    source: "TikTok Business Help Center (in-feed ads) states the safe zone varies by orientation, caption length and format and ships it as downloadable guide files, not as one percentage (card EV-PLATFORM-0004); the guide images were not read, so no zone is asserted"
     verified_at: null
     confidence: I
 soft_band:                       # preferred caption centre, share of frame height (checklist starting point, not a rule)

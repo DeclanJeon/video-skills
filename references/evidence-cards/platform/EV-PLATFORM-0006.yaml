@@ -1,0 +1,19 @@
+card_id: EV-PLATFORM-0006
+source_id: SRC-BYTEPLUS-SEEDANCE25
+claim: 'Seedance 2.5 문서: 한 요청에 최대 30초 영상, 참조 이미지 최대 30장(이미지+영상+오디오 합계 50), 참조 영상은
+  4~30초. 실제 사람 얼굴이 담긴 참조 이미지·영상의 직접 업로드는 지원하지 않는다. Seedance 2는 참조 이미지 9장.'
+kind: measured_range
+parameters:
+  max_duration_s: 30
+  max_reference_images: 30
+  max_assets_total: 50
+  reference_video_s:
+  - 4
+  - 30
+  real_human_face_direct_upload: false
+  seedance_2_max_reference_images: 9
+locator: sections on omni reference, "Seedance-2.5" limit table and notes (read 2026-12-15)
+transfer_risk: 문서 값이며 호스트(Dreamina 웹·API)별 제한이 다를 수 있다. 실제 얼굴 참조 불가 규칙은 이 저장소의 실사
+  인물 파이프라인에 직접 영향을 준다(승인 에셋 ID 경유 안내가 있으나 읽지 않음).
+license_boundary: 요약+URL만, 원문 복사 금지
+status: read

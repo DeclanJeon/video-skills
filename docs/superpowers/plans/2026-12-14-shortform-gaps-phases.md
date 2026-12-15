@@ -31,8 +31,8 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 
 **Files:** Create `references/evidence-cards/platform/*.yaml`, `docs/research/2026-12-14-platform-specs.md`, `references/caption-safe-zones.yaml`(초안, 값은 카드에서); tests.
 
-- [ ] E1-1 ⚠ 열람 도구 선택 확인: 설치된 브라우저(obscura/agbrowse/ego-browser) 중 사용자가 선택. 선택 후 **web-use** 규칙대로 새 탭·재사용 규칙 준수.
-- [ ] E1-2 ⚠(YouTube 도움말 2건·Gemini Omni 문서는 정적 fetch로 열람해 카드 EV-PLATFORM-0001~0003 작성 완료; Instagram·TikTok·Seedance·Kling은 JS 렌더링이라 E1-1 브라우저 선택 대기) 열람 대상(렌더링 필요): YouTube Shorts·Instagram Reels·TikTok의 공식 안전영역/크리에이터 규격 문서, Seedance(BytePlus)·Veo·Kling의 참조 이미지·영상 입력 한도 문서(`provider-doc-registry`의 `official_docs_url`). 페이지마다 URL·열람 시각·locator·요약(원문 장문 복사 금지)을 증거 카드로 기록. 열람 실패/로그인 벽은 `unverified`로 남김.
+- [x] E1-1 (사용자가 agbrowse 선택, 2026-12-15) 열람 도구 선택 확인: 설치된 브라우저(obscura/agbrowse/ego-browser) 중 사용자가 선택. 선택 후 **web-use** 규칙대로 새 탭·재사용 규칙 준수.
+- [x] E1-2 (YouTube·Instagram·TikTok·Seedance·Kling·Gemini Omni 문서를 읽어 카드 EV-PLATFORM-0001~0007 작성. Instagram 오가닉 도움말은 본문이 비어 못 읽었고 TikTok 안전영역은 가이드 이미지라 수치 없음) 열람 대상(렌더링 필요): YouTube Shorts·Instagram Reels·TikTok의 공식 안전영역/크리에이터 규격 문서, Seedance(BytePlus)·Veo·Kling의 참조 이미지·영상 입력 한도 문서(`provider-doc-registry`의 `official_docs_url`). 페이지마다 URL·열람 시각·locator·요약(원문 장문 복사 금지)을 증거 카드로 기록. 열람 실패/로그인 벽은 `unverified`로 남김.
 - [x] E1-3 (검증 규칙 `validate_zones`와 `unverified` 시드 상태까지 완료; 확인값 반영은 E1-2 이후) `caption-safe-zones.yaml`: 카드에서 확인된 값만 `source: official_doc`로, 나머지는 `unverified` 시드(저장소 기존 14/25/15%는 출처 미확인 표기). failing test: 값마다 `source`·`verified_at`·카드 ID 필수, `unverified` 값은 린트에서 경고 문구로만 사용.
 - [x] E1-4 모델 제공자 참조 한도 카드는 `model-facts`(프로젝트) 작성 가이드와 연결(저장소에는 검증값을 넣지 않음, 카드와 locator만).
 - [x] E1-5 commit.

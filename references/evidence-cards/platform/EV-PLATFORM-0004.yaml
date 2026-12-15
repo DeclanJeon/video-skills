@@ -1,0 +1,18 @@
+card_id: EV-PLATFORM-0004
+source_id: SRC-TIKTOK-ADS-INFEED
+claim: 'TikTok 인피드 광고 문서: 비스파크 광고 세로 9:16 권장(540x960 이상), 길이 최대 10분, 500MB 이하. 안전영역은
+  하나의 수치가 아니라 화면 방향·캡션 길이·추가 형식에 따라 달라지며 다운로드 가이드 파일로 제공된다.'
+kind: measured_range
+parameters:
+  aspect: '9:16'
+  min_px:
+  - 540
+  - 960
+  max_length_min: 10
+  safe_zone: variable, delivered as downloadable guide files
+locator: 'section "Non-Spark Ads" and "Safe Zone" (read 2026-12-15, page "Last updated:
+  June 2026")'
+transfer_risk: 광고 지면 사양이다. 오가닉 업로드의 UI 겹침은 설명하지 않으며, 안전영역을 단일 퍼센트로 줄이면 문서의 취지와 어긋난다.
+  가이드 .zip 내용(이미지)은 읽지 않았다.
+license_boundary: 요약+URL만, 원문 복사 금지
+status: read

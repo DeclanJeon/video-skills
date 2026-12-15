@@ -20,7 +20,7 @@
 | E-E | 시간대→조명 | ✅ | 색 군집 분포 측정(≤3이 92.5%, 팔레트 3색 잠금과 정합), 임계 변경 없음. 시간대 표는 `I` | `time-of-day-light.csv`, `tod_select.py` |
 | E-F | 컷 내부 감정 곡선 | ✅ | PAD 도약·전이 상한 출발값 | `cp2/emotion_curve.py`(DA03·DA04) |
 | E-G | 팔레트 2+1·대비 | ✅ | `MIN_DELTA_L` 출발값 | `palette_check.py`(PA01·CB01, CIEDE2000 검증) |
-| E-H | 참조 이미지 1장 vs N장 | △ | **실험 사전 등록 완료, 생성·판독 미실행(AP-VID 승인 대기).** 결론 전까지 현행 정책 유지 | `2026-12-14-reference-count-experiment.md` |
+| E-H | 참조 이미지 1장 vs N장 | ✅ | **실행 완료(15클립, 135크레딧).** `form_break` 0/5·0/5·0/5로 구분 불가 → 정책 변경 없음. 사후 관찰: 장소 참조가 장소를 고정. 판독은 에이전트 1명(독립성 없음) | `2026-12-14-reference-count-experiment.md`(사전 등록), `2026-12-15-reference-count-experiment-report.md` |
 | E-I | 손 연기 | ✅ | 손 라벨 집계 대기(E9-6). `primary` 손 클로즈업은 완화/수용 없이 컴파일 거부 | `hand-business-matrix.csv`, `cp2/hand_business.py`, `hand_business_check.py`(HB01–HB04) |
 | E-J | 조명 기법 사전 | ✅ | 키 방향·대비 신호 비교는 장면 휘도 대리 지표 기반(`low`). 얼굴 내부 패턴은 측정하지 않음 | `lighting-technique-matrix.csv`, `light-technique-map.csv`, `lighting_technique_check.py`(LT01–LT05) |
 | E-K | 소품 상징 | ✅ | 의미는 후보, 문화 노트 필수 | `prop-symbol-matrix.csv`, `prop_symbol_check.py`(PS01–PS04), PRP `## symbol`, IX22 |
@@ -38,7 +38,7 @@
 1. **E-A~E-R 각각에 프로필·스키마·린트(경고)·테스트, 레거시 불변** — 충족. 레지스트리 검사 통과, 방향 필드 없는 프로젝트 회귀 테스트(`CP2_DIRECTION=off` byte-identical 포함).
 2. **N≥150 구조 측정과 편향 보고** — **충족(제한적).** YouTube 드라마 N=228(층 18개 중 12개 ≥8, 6개 미달)을 측정하고 편향·한계를 보고했다(`docs/research/2026-12-14-dramatic-shorts-corpus.md`). 프로필 `observed`는 `P`(기술 통계)이고 가드 값은 `I`로 유지한다. 라벨러는 에이전트 1명(독립성 없음), 실사/AI 구분 불가. 프로필 검증기가 `n<30`에 `P`를 금지한다.
 3. **플랫폼 안전영역: 공식 문서 증거 카드 또는 `unverified`** — **부분 충족.** Instagram Reels는 공식 가이드 카드(`EV-PLATFORM-0005`)로 채웠고, TikTok은 "안전영역은 방향·캡션 길이·형식에 따라 달라지며 다운로드 가이드 파일로 제공"이라는 문서 사실만 확인돼 수치를 단언하지 않는다(`EV-PLATFORM-0004`). YouTube Shorts는 공식 수치를 찾지 못해 저장소 시드(14/25/15%)를 출처 미확인으로 둔다.
-4. **참조 이미지 실험: 결과 기록 또는 승인 대기** — **승인 대기.** 사전 등록 문서 완료.
+4. **참조 이미지 실험: 결과 기록 또는 승인 대기** — **결과 기록.** 사용자 승인으로 실행해 보고서를 남겼다(구분 불가, 방향성만).
 
 ## 4. 승인·입력 대기 항목 (실행하지 않은 것)
 | 구분 | 작업 | 필요한 것 |
@@ -47,7 +47,6 @@
 | 라벨링 | E9-6(손 클로즈업 라벨)·E12-18(지위 역전 라벨) | 사람 또는 에이전트의 추가 판독 |
 | 로그인 | X·Instagram·TikTok 열람(코퍼스는 YouTube만 수집함) | 로그인 세션 사용 승인 |
 | 댓글 | E3-4 댓글 감정 어휘 | 약관·사전 라이선스 확인, 개인정보 규칙(작성자 즉시 폐기) |
-| 유료 생성 | E8-2(≈135 크레딧, 상한 150), D7-1b(≈27 크레딧) | AP-VID 승인 |
 | 자체 믹스 | E11-6 덕킹·피크 보정 | 스템 보유 프로젝트 |
 | 도구 설치(강제 정렬) | E5-6·E12-13: 단어 끝 시각이 있어야 실제 무음과 `lead`를 잴 수 있음 | 설치·라이선스 승인 |
 | 도구 설치 | D4-0 얼굴 도구(mediapipe는 이 환경에서 `matplotlib` 부재로 import 실패), D4-6 | 설치·라이선스 승인 |

@@ -143,11 +143,16 @@ def compile_cut(project: Path, row: dict, indexes: dict, family: dict, cache: di
                     clauses[f"technique_{lang}"] = _clause(ltc.phrase(tech, lang), tid, tech.get("evidence_refs", ""), tech.get("confidence", "I"), lang, False)
     if env_state:
         bits = [f"weather {env_state['weather']['state']}", f"{env_state['wetness']['surface']} surfaces"]
-        if sun_info is not None:
-            bits.append(f"sun elevation {sun_info['elevation_deg']:.0f} deg")
+        if sun_info is not None:                      # D7 pilot F4: a generator cannot use a degree figure; say the time of day in words
+            el = sun_info["elevation_deg"]
+            bits.append("night" if el < -6 else "twilight" if el < 0 else "daytime")
         clauses["environment"] = _clause("environment: " + ", ".join(bits), "ENV state", "", "I", "en", False)
     mk = indexes["makeup"].get((row.get("makeup_rule") or "").strip() or (row_e or {}).get("makeup_rule", ""))
     if mk and mk.get("prompt_lock"):
+        if packet["never"] is not None and any(r.get("rule") == "character_profile" and r.get("style") in ("suppress", "mask") for r in packet["resolution"]) \
+                and re.search(r"\b(tear|tears|tearful|crying|sob)\w*", mk["prompt_lock"], re.I):
+            # D7 pilot F6: a suppress/mask profile asks for restraint but the makeup lock asks for visible tears; the clauses are kept (nothing is silently edited), the conflict is recorded
+            packet["resolution"].append({"rule": "profile_vs_makeup", "field": "makeup", "reason": f"expression profile is {next(r['style'] for r in packet['resolution'] if r.get('rule') == 'character_profile')} but the makeup lock mentions tears"})
         clauses["makeup"] = _clause(mk["prompt_lock"], mk["makeup_rule"], mk.get("evidence_refs", ""), mk.get("confidence", "I"), "en", False)
     ex = indexes["extras"].get((row.get("extras_rule") or "").strip() or (row_e or {}).get("extras_rule", ""))
     if ex:

@@ -24,12 +24,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "video-preproductio
 EXPECT_SCHEMA = "take-expectations-v1"
 COMPARE_SCHEMA = "take-compare-v1"
 SEVERITY = {"dir_expression_polarity": "warning", "dir_expression_frozen": "warning", "dir_light_side": "warning", "dir_temp_band": "warning",
-            "dir_sound_arousal": "warning", "dir_light_flip": "warning", "dir_temp_jump": "warning", "dir_roomtone_jump": "warning", "dir_env_state": "info", "dir_unmeasured": "info"}
+            "dir_sound_arousal": "warning", "dir_contrast_band": "warning", "dir_light_flip": "warning", "dir_temp_jump": "warning", "dir_roomtone_jump": "warning", "dir_env_state": "info", "dir_unmeasured": "info"}
 RLM_MAP = {"dir_expression_polarity": "rlm_expression_mismatch", "dir_expression_frozen": "rlm_expression_frozen",
            "dir_light_side": "rlm_light_flip", "dir_light_flip": "rlm_light_flip"}
 POLARITY_MARGIN = 0.1            # starting values (hypotheses), all advisory until D6 calibrates them
 TEMP_MARGIN_K = 300.0
 TEMP_JUMP_RB = 25.0
+CONTRAST_TOL = 1.5               # starting value (hypothesis): multiplicative slack around the expected ratio band
 ROOMTONE_JUMP_DB = 6.0           # starting value (hypothesis): room-tone envelope distance across a cut above which a continuity reviewer should listen
 AROUSAL_BANDS = {"low": [0.0, 0.45], "medium": [0.25, 0.75], "high": [0.5, 1.0], "very_high": [0.65, 1.0]}
 FROZEN_MIN_INTENSITY = 3         # a micro-expression (intensity 1-2) is allowed to be still
@@ -115,6 +116,11 @@ def compare(expectation: dict, flat: dict) -> dict:
         lo, hi = lx["temp_K"]
         if v is not None and not lo - TEMP_MARGIN_K <= v <= hi + TEMP_MARGIN_K:
             mismatch("dir_temp_band", [lo, hi], v, f"gray-world estimate {v:.0f} K is outside {lo:.0f}-{hi:.0f} K (an estimate, compare relatively)")
+    if lx.get("contrast_ratio"):
+        v = need("contrast_ratio_est", "contrast ratio")
+        lo, hi = lx["contrast_ratio"]
+        if v is not None and not lo / CONTRAST_TOL <= v <= hi * CONTRAST_TOL:
+            mismatch("dir_contrast_band", [lo, hi], v, f"estimated contrast {v:.1f}:1 is outside {lo:g}:1-{hi:g}:1 (the estimate inflates on dark frames; look before believing it)")
     s = ex.get("sound") or {}
     if s.get("arousal_proxy"):
         v = need("arousal_proxy", "sound activity")

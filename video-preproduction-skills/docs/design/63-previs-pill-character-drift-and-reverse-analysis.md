@@ -1,202 +1,261 @@
-# DES-63 — 범용 카메라 프리비즈(Pill Stand-in · 137 카메라 어휘), 캐릭터 드리프트 진단·복구 및 근거 기반 영상 역분석 계약
+# DES-63 — 프리프로덕션 전 집중 기획 질문(방향·레퍼런스 확립), 범용 카메라 프리비즈(Pill/Pin · 137 어휘), 가챠 방지(防抽卡) · 캐릭터 드리프트 진단·통합 수리, 근거 기반 역분석 및 오케스트레이터 자동 연동 계약
 
-- **문서 ID:** `DES-63` · **상태:** `draft` (승인 대기) · **작성일:** 2026-12-15
+- **문서 ID:** `DES-63` · **버전:** `v4` (2026-12-15 최종 확정안 — 프리프로덕션 진입 전 집중 기획 인터뷰 + 참고 레퍼런스 확인으로 방향 완전 확립(`S0b` Discovery Lock), 확정 후 프리→프로→포스트 논스톱 자동 실행, Pill/Pin·세트·소품·`location_ref` 규율, `L31`~`L33`·`BN09` 기계 게이트 및 오탐 가드, 가챠 방지 4대 규율, `DRF-01`~`07`·`take-repair.md` 시각 수리 통합, 리메이크 오디오 분리/안전 폴백·단일 이미지 3D 리라이팅 백로그, 세로 16종 레이아웃 어휘·드라마 충돌 방지 포함)
+- **상태:** `draft` (최종 점검 후 구현 승인 대기) · **작성일:** 2026-12-15
 - **대상 저장소:** `/home/declan/Documents/Projects/Products/04_Skills/Skills-and-Automation/video-skills`
 - **상위/연계 계약:**
   - 프리비즈·모션 전이: [DES-35](35-previs-v2v-camera-lock-contract.md), [DES-39](39-previs-guided-motion-bundle.md), [DES-46](46-bonedry-plate-and-complex-motion-contract.md), [DES-50](50-threejs-plate-fallback-and-viewer.md), [DES-60](60-previs-first-class-clip-and-provider-neutral-motion-transfer.md)
-  - 캐릭터·연속성·참조: [DES-37](37-generation-manifest-and-reference-plan.md), [DES-45](45-action-prompt-compilation-and-slot-dialects.md), [DES-48](48-continuity-seam-and-jump-cut-mitigation.md), [DES-49](49-reference-planner.md), [DES-61](61-direction-realization-loop.md)
-  - 벤치마크·리서치: [DES-04](04-qa1-audience-reaction.md), [DES-62](62-shortform-planning-structure-and-delivery-gaps.md)
+  - 캐릭터·연속성·참조·수리: [DES-37](37-generation-manifest-and-reference-plan.md), [DES-45](45-action-prompt-compilation-and-slot-dialects.md), [DES-48](48-continuity-seam-and-jump-cut-mitigation.md), [DES-49](49-reference-planner.md), [DES-61](61-direction-realization-loop.md), `video-postproduction-skills/references/take-repair.md`
+  - 벤치마크·리서치·세로 납품·백로그: [DES-04](04-qa1-audience-reaction.md), [DES-18](18-genre-profile-and-routing.md), [DES-62](62-shortform-planning-structure-and-delivery-gaps.md), `references/motion-infographic-backlog-triage.md`
 - **외부 근거 레퍼런스 (2026-12-15 열람 검증):**
-  1. `sirioberati/ai-filmmaking-camera-control-seedance-2-5` (MIT, ★730) — Pill/Pin stand-in, Failure Ladder, Video vs Sketch-Sheet 트레이드오프, 137 카메라 무브먼트 어휘
-  2. `Nagacash/character-continuity-skill` (MIT / CC BY 4.0) — 7대 드리프트 분류, Repair vs Regenerate 결정 트리, Canon→Turnaround→Detail Plates→Lighting Test 순서, `LOCKED`/`FREE` 정체성 블록
+  1. `sirioberati/ai-filmmaking-camera-control-seedance-2-5` (MIT, ★730) — Pill/Pin stand-in, Failure Ladder, 세트·소품·1패널 `location_ref` 규칙(`docs/rules.md`), `qa4.py` 기계 게이트(`Q0`/`Q4`/`Q8`), Video vs Sketch-Sheet 트레이드오프, 137 카메라 어휘
+  2. `Nagacash/character-continuity-skill` (MIT / CC BY 4.0) — 7대 드리프트 분류(`drift.md`), `Repair` vs `Regenerate` 결정 트리(`repair.md`), Canon→개별 Turnaround→Detail Plates→Lighting Test 순서, `LOCKED`/`FREE` 정체성 블록(`prompt-blocks.md`)
   3. `hechucaixuanzhi/character-anchor-skill` (MIT) — Golden Reference Gallery(승인 앵커 vs 실패·피드백 분리)
-  4. `nigo-studio/ai-film-skills` (MIT) — Brief 확장 패턴 및 단독/3뷰 규격(혼합 시트 bleed 경계 포함)
-  5. `dichenxiang/muse-video-prompt` / `masonmosen/muse-video-prompt-skill` (MIT, ★827) — 프레임번호+타임스탬프 컨택트 시트 역분석, 관찰/추측/창작 분리
+  4. `nigo-studio/ai-film-skills` (MIT) — Brief 확장 패턴 및 3뷰/단독 규격
+  5. `dichenxiang/muse-video-prompt` / `masonmosen/muse-video-prompt-skill` (MIT, ★827) — 프레임번호+PTS 컨택트 시트 역분석(`video-reverse.md`), 관찰/추측/창작 분리
+  6. `08_Private/v.txt` (`@videoai_otaku`) — 세로 숏폼 화면 레이아웃 16종 어휘·세이프존 개념
+  7. `[2026-12-11] X 레퍼런스 22선` #3 (`lonely-dance-lab/one-person-video-studio`) — 가챠 방지(防抽卡) 4대 규율(레이어 역추적, 동일 컷 최대 2회 재시도, AI 생성 vs 후반 처리 분리, 주체별 앵커 규격, `troubleshooting.md`)
+  8. `[2026-12-11] X 레퍼런스 22선` #11 (`@leaf_sanren`) — 바이럴 리메이크 시 오디오 분리→편집 모드 생성→재합성 및 얼굴 차단 폴백·듀얼 룩 PK
+  9. `[2026-12-11] X 레퍼런스 22선` #14 (`@kabumaru555`) — 단일 공간 이미지 → Depth/Normal Map → Three.js 3D 리라이팅 배경 재사용 패턴
 
 ---
 
-## 1. 배경 및 해결하려는 3가지 범용 결함
+## 1. 배경 및 해결하려는 6가지 범용 공백
 
-현재 `video-skills`는 `DES-35/46/50/60`(BoneDry + Three.js 프리비즈 및 provider-neutral 모션 전이), `DES-48/49`(연속성 심 완화 및 참조 플래너), `DES-61/62`(연출 실현 루프 및 구조 측정)까지 고도화되어 있다. 그러나 특정 모델(`Seedance`, `Muse` 등)에 종속되지 않고 **모든 R2V/V2V·멀티샷 AI 영상 제작에 범용 적용할 때** 아래 3가지 실전 공백이 남아 있다.
+현재 `video-skills`는 `DES-35/46/50/60`, `DES-48/49`, `DES-61/62`까지 고도화되어 있으나, 사용자가 **심플한 요청("신제품 30초 숏폼 만들어줘", "비 오는 편의점 재회 드라마 쇼츠 만들어줘", "이 영상 느낌으로 만들어줘")**을 던졌을 때 모델 중립적으로 안정 작동하기 위해 아래 6가지 공백을 채워야 한다.
 
 | # | 공백 | 현재 상태 (코드/문서 근거) | 실전 문제 |
 |---|---|---|---|
-| **G1** | **프리비즈 stand-in의 동작 누수(body-motion leakage)** | `DES-50` `threejs/scene.js`는 팔다리가 있는 관절 마네킹(`buildMannequin`)만 지원한다. | 순수 카메라 워킹(orbit, dolly-zoom, whip-pan, FPV 등)만 잠그고 인물의 연기는 모델이 자연스럽게 생성하길 원할 때, 관절 마네킹을 넣으면 V2V/R2V 모델이 로봇 같은 뻣뻣한 마네킹 동작까지 복제한다. |
-| **G2** | **캐릭터 드리프트의 체계적 진단·복구 분기 및 조명 스트레스 테스트 부재** | `character-designer`는 `#anchor` 1–3문장과 7뷰를 정의하고, `continuity-reviewer`는 `face_gate.py`/`voice_gate.py`로 판정한다. 그러나 드리프트 원인 분류(7대 원인), `LOCKED`/`FREE` 경계, 실조명 사전 테스트, 결함 발견 시 `Repair` vs `Regenerate` 판정 규칙이 분산·누락되어 있다. | 샷이 늘어날수록 캐릭터가 점진적으로 어려지거나(age regression)·흉터가 소실되거나·조명 변화로 타인처럼 변할 때, 원인 제거 없이 무조건 재생성하거나(크레딧 낭비) 잘못된 얼굴을 복원(더 선명한 다른 사람)하는 실수가 반복된다. |
-| **G3** | **레퍼런스 영상 역분석 시 관찰·추측·창작 혼재** | `concept-benchmark`는 1fps 분해와 `flucto analyze prepare`를 안내하지만, 프레임 번호+타임스탬프 컨택트 시트 생성과 "관찰 사실 vs 추측 vs 창작 보완"의 명시적 분리 규칙이 표준화되어 있지 않다. | 레퍼런스 분석 문서나 BMK/BOR에 실제로 안 본 프레임의 렌즈 초점거리·조명 장비·미청취 대사가 사실처럼 기록되어 환각이 하류 프롬프트로 전파된다. |
+| **G1** | **프리비즈 stand-in 동작 누수 및 세트·무드 오염** | `DES-50` `threejs/scene.js`는 관절형 `buildMannequin`만 지원. 세트 무채색·인물별 색 페어·`location_ref` 1패널 규율 부재. | 순수 카메라 워킹(`M1`–`M2`)에 관절 마네킹을 쓰면 로봇 동작이 누수되고, 디테일 세트나 4패널 장소 사진은 게임 그래픽·인물 겹침으로 전이됨. |
+| **G2** | **프롬프트·플레이트 사전 기계 게이트 사각지대** | `prompt_lint.py`(`L10`~`L30`)에 동상 금지어(`motionless`/`frozen`), `CU` 하체 동작 모순, `#anchor` 의역, 무동작 플레이트(`Q0`) 검출 부재. | 석고상 멈춤, 클로즈업 구도 붕괴, 카메라 고정 버그 플레이트의 무의미한 유료 제출 발생. |
+| **G3** | **가챠 방지(防抽卡) 롤백·재시도 상한·주체별 앵커 규율 부족** | `take-reviewer`에 "원인 레이어(P2/P5)로 되돌아가기", "동일 컷 최대 2회 재시도 후 정지", "제품/무인 공간 앵커 규격", "AI 생성 vs 후반(UI·텍스트·변속) 역할 분리"가 분산·누락. | 키프레임/앵커가 잘못됐는데 영상만 4~5번 재추첨해 크레딧을 낭비하고, 제품 로고·변속을 AI에 맡겨 깨짐. |
+| **G4** | **캐릭터 드리프트 7대 원인 분류 및 시각 수리(`take-repair.md`) 공백** | `take-repair.md`는 오디오 1단어 수리만 다루고 영상/얼굴 수리는 미정의. `continuity-reviewer`에 7대 드리프트 코드와 조명 스트레스 테스트 부재. | 국소 블러를 전면 재생성하거나, 타인으로 변한 얼굴을 복원해 더 선명한 가짜 얼굴을 만드는 실수 반복. |
+| **G5** | **레퍼런스 역분석 시 관찰·추측·창작 혼재 및 리메이크 안전 폴백 부재** | `concept-benchmark`에 PTS 컨택트 시트 도구와 `[OBS]`/`[INF]`/`[CRE]` 분리 의무 부재. 리메이크 시 오디오 분리 재합성·얼굴 차단 폴백 미정리. | 안 본 프레임·추정 화각이 사실처럼 전파되고, 실존 인물 유사 이미지 차단 시 파이프라인이 막힘. |
+| **G6** | **세로 숏폼(정보/광고/리믹스) 표준 레이아웃 어휘 부재** | `DES-62`는 첫 프레임·UI 크롭 침범(`FF02`)만 검사. 상하 분할·PiP·전후 비교·자동 리프레임 표준 어휘표 부재. | 정보/광고/편집형 숏폼에서 자료·얼굴 겹침 및 버튼 가림 반복. |
 
-### 1.1 명시적 제외 항목 (채택하지 않는 외부 리소스)
+### 1.1 명시적 제외 항목 (기존 계약 충돌 차단)
 
-| 외부 리소스 | 제외 사유 (`video-skills` 기존 계약 충돌) |
+| 외부 리소스 | 제외 사유 |
 |---|---|
-| `MaxLiu22/Motion2MixamoRig` | `DES-50`(2026-12-11)에서 Blender 의존성을 코드까지 전면 삭제함. 또한 내부 인체·추론 가중치에 비상업적(non-commercial) 제한이 있어 상업/수익화 파이프라인에 부적합. |
-| `debpalash/VoiceStudio` | `backend-registry.yaml`의 잠금 결정("노트북 로컬 중량 추론 금지", `typecast` API + `voxcpm2-colab` Apache-2.0) 및 **AGPL-3.0** 라이선스 리스크와 충돌. 단, `backend-registry.yaml`에 `status: candidate` 참고 주석만 허용. |
-| 특정 호스트 종속(`Tein MCP`, `Muse4AI` 클라이언트) | `DES-47`·`DES-60`의 provider-neutral 원칙 위반. 프로바이더 종속 호출은 `MotionTransferAdapter` / 호스트 어댑터 경계 밖으로 격리한다. |
+| `MaxLiu22/Motion2MixamoRig` | `DES-50`(2026-12-11)에서 Blender 의존성을 코드까지 삭제함 + 내부 인체/추론 가중치 비상업적(non-commercial) 제한. |
+| `debpalash/VoiceStudio` | `backend-registry.yaml` 잠금 결정("노트북 로컬 중량 추론 금지") + **AGPL-3.0** 라이선스 리스크. `backend-registry.yaml`에 `status: omitted_or_candidate` 사유 메모만 기록해 중복 검토를 방지한다. |
+| 호스트 종속 클라이언트 (`Tein MCP`, `Muse4AI`, `ChatCut` 앱 종속) | `DES-47`·`DES-60`의 provider-neutral 원칙 위반. 외부 호출은 `MotionTransferAdapter` / 호스트 어댑터 뒤에 격리한다. |
+| `voice-clone-tts` (VoxCPM2) / `Colab CLI` / `gflow-cli` | 이미 `backend-registry.yaml` (`voxcpm2-colab`) 및 Pi MCP(`mcp__gflow`)에 검증 반영 완료 (중복 작업 없음). |
+| `Monid API`, `Motion Skill`(유료 키트), `Live2D`, `RuView` | SNS 리서치·별도 버튜버 영역·유료 서드파티로 `video-skills` 정본 범위 밖. |
 
 ---
 
-## 2. 설계 모듈 A — 범용 카메라 프리비즈 고도화 (`DES-50`·`DES-60` 확장)
+## 2. 오케스트레이터 연동 아키텍처 — "프리프로덕션 진입 전 집중 질문으로 방향·레퍼런스 완전 확립 + 확정 후 100% 자동 논스톱 실행"
 
-특정 모델(Seedance 2.5)에 종속되지 않도록 **`DES-60`의 `MotionTransferAdapter` 및 `DES-50`의 `threejs` 엔진 위에 provider-neutral 개념**으로 통합한다.
+### 2.1 앞단: 프리프로덕션 진입 전 집중 기획 인터뷰 (`S0b` Discovery Lock 확장)
 
-### 2.1 `standin_mode` 추상화 (`pill` | `pin` | `mannequin` | `empty_set`)
+**핵심 원칙:** 프리프로덕션 작업(P0 브리프·P1 대본·P2 캐릭터·P3/P4 콘티·에셋 생성)에 들어가기 전에 대충 추측해서 시작하지 않는다. **`S0` → `S0b` 단계에서 스킬이 사용자가 만들고 싶은 영상의 방향을 100% 이해할 때까지 충분한 질문과 선택지를 던져 기획 의도를 확립**한다. 단, **일단 방향이 확립되어 프리프로덕션에 진입한 이후(P0~P6 → 프로덕션 → 포스트프로덕션)**에는 단계마다 되묻지 않고 논스톱으로 진행한다(유료 크레딧 승인·권리/안전 차단 제외).
 
-기존 `threejs/scene.js`와 `frame_script.py`의 인물 표현을 4가지 모드로 추상화한다.
+**프리프로덕션 진입 전 필수 확인 7대 기획 질문 축 (선택지 포함, 모호한 축이 남으면 방향이 선명해질 때까지 추가 확인 라운드 진행):**
+1. **목적·플랫폼·타깃 시청자:** 어디에 올릴 영상인가(YouTube 쇼츠/롱폼, Instagram 릴스, 광고 등)? 시청자가 보고 어떤 감정·행동을 하길 원하는가?
+2. **참고할 레퍼런스 유무 (필수 질문):** *"참고하고 싶은 영상 링크·파일·채널이나 '이런 분위기/연출'이 있나요?"*
+   - **있음 (URL/파일 제공)** → 아래 3가지 차용 범위를 함께 확인:
+     1. 카메라·리듬 구조만 차용해 새 소재로 제작 (기본 추천)
+     2. 세로 화면 레이아웃·자막 틀까지 맞춤
+     3. 프레임별 `[OBS]/[INF]/[CRE]` 역분석 리포트만 먼저 확인 후 제작 여부 결정
+     *(확정 시 P0에서 `video_contact_sheet.py` + 3계층 역분석 자동 발동)*
+   - **없음** → 아래 3번 포맷·화풍 선택지와 카탈로그(`suggest_cards.py`/`catalog_menu.py`)로 방향을 좁힌다.
+3. **포맷·장르·화풍(비주얼 톤):** 실사 시네마틱 / 2D·그림동화 / 3D / 코드 모션그래픽 / 세로 16종 분할 레이아웃(정보·후기·광고형) / 스토리 드라마 중 어느 결인가?
+4. **핵심 주체·스토리·메시지:** 주인공이 누구(인물 / 제품 / 공간)이며, 반드시 담아야 할 사건·핵심 메시지·훅/반전은 무엇인가?
+5. **길이·호흡·카메라 무드:** 러닝타임(15s/30s/60s/롱폼), 화면비(`9:16`/`16:9`), 빠른 컷 전환 vs 시네마틱 롱테이크·특수 카메라 무빙(스핀/오비트/원테이크 등) 여부?
+6. **사운드·대사·자막 방향:** 대사·내레이션 유무(언어·목소리 톤), BGM 분위기, 자막 유무 및 크기(`작게 64px / 보통 80px / 크게 96px / 특대 112px`)?
+7. **제약·금지사항·종료점:** 절대 나오면 안 되는 요소, 실존 인물/브랜드 권리 사항, 어디까지 만들지(기획·프롬프트까지 vs 최종 MP4 납품까지)?
 
-| `standin_mode` | 형상 | 모델에 전달되는 신호 | 모델에 자유를 주는 영역 | 기본 적용 기준 (플래너 자동 추천) |
-|---|---|---|---|---|
-| **`pin`** *(신규 권장 기본)* | 머리+슬림 몸통의 줄무늬 핀(팔다리 없음) + 눈높이 정면 흰 점(`FACING_MARKER`) | 위치, 신장 비율, 정면 방향, 카메라 궤적, 컷 타이밍 | 팔다리 동작, 자연스러운 보행·표정·연기 | **M1–M2 카메라 중심 컷** (orbit, crane, dolly-zoom, one-take, 대화·보행 등 동작 잠금이 불필요한 대다수 컷) |
-| **`pill`** *(신규)* | 단순 줄무늬 캡슐(인물/제품 공용) + 눈높이 흰 점 | 점유 부피, 위치, 정면 방향, 카메라 궤적 | 전신 실루엣·동작 전체 | 제품 스핀(`OBJ`/`PRD`), 원거리 군중, 추상 블로킹 |
-| **`mannequin`** *(기존)* | 관절형 스틱 마네킹(BoneDry / Three.js) | 정확한 사지 포즈, 소품 파지, 격투/안무 동선 | 외형·질감·얼굴 | **M3–M4 정밀 동작 컷** (손-소품 상호작용, 안무, 격투 동선 고정 필수 시) |
-| **`empty_set`** *(신규)* | 인물 없음, 거친 공간 블록만 렌더 | 순수 카메라 이동·공간 원근만 | 인물 배치·동작 전체 | 풍경·건축·무인 인서트·카메라 패스 전용 |
+**프리프로덕션 착수 전 감독 브리프 요약 확인 (Direction Brief Lock):**
+- 수집한 답변을 **감독 브리프 7줄 요약표**로 정리해 *"이 방향으로 프리프로덕션부터 최종 종료점까지 논스톱 진행하면 맞나요?"* 최종 확인을 받은 뒤 `S0c`(프로젝트 홈 생성) → `P0`로 진입한다.
+- **생략 조건:** 사용자가 `"알아서 / 추천대로 바로 진행해줘"`라고 명시했거나, 이미 완성된 기획서·대본·레퍼런스를 전부 제공한 경우, 또는 자막 단독(`R-CAPTION-ONLY`)·기존 작업 재개 요청에서는 불필요한 질문을 생략한다.
+- **기술 구현 디테일 질문 금지:** 창작·기획 의도는 충분히 묻되, 내부 실행 파라미터(`standin_mode`, `sketch_sheet`, `L31~L33`, `BN09`, `DRF`, `max_retry`, `REPAIR/REGENERATE`)는 사용자에게 묻지 않고 아래 §2.2 상태 기반 트리거로 자동 실행한다.
 
-**핵심 원리 (Failure Ladder 기반):**
-- 레퍼런스 영상은 *카메라 경로*와 *인체 동작* 두 가지를 함께 운반한다. `M1–M2`(카메라만 고정하면 되는 컷)에 `mannequin`을 쓰면 경직된 로봇 움직임이 누수되므로, `previs_planner.py`가 모션 등급(`M0`–`M4`)에 따라 `standin_mode`를 자동 추천하도록 확장한다:
-  - `M0`: 프리비즈 불필요 (`not_needed`)
-  - `M1`/`M2` (카메라 워킹·프레이밍·멀티샷 타이밍이 핵심, 사지 안무 비필수): **`pin`** (제품은 **`pill`**)
-  - `M3`/`M4` (특정 포즈·상호작용·복합 안무 필수): **`mannequin`** (M4는 기존 `DES-50`대로 BoneDry 필수, Three.js 폴백 금지 유지)
+### 2.2 뒷단: 단계별 상태 기반 자동 트리거 매트릭스 (`stage_bridge.py` 직결)
 
-### 2.2 프리비즈 전달 경로 선택 (`delivery_mode`: `plate_video` vs `sketch_sheet`)
-
-`DES-39`의 `previs_ref` 번들에 경량 대안 경로를 선택지로 추가한다.
-
-| `delivery_mode` | 입력 형태 | 강점 | 한계 (실측 근거) | 권장 용도 |
-|---|---|---|---|---|
-| **`plate_video`** *(기본)* | 3D 플레이트 MP4 (`reference_video`) | 프레임 단위 정확한 컷 타이밍·카메라 속도 고정 (9/9 컷 적중) | 비디오 참조 지원 모델 필요, 비용 상대적 높음 | 컷 타이밍·원테이크·고속 카메라(whip pan, FPV, orbit) 고정 필수 컷 |
-| **`sketch_sheet`** *(신규 옵션)* | 3D 플레이트에서 핵심 프레임을 추출·윤곽선화한 컨택트 시트 1장 (`reference_image`, 예: 3×3 그리드) | 이미지 참조만 지원하는 모델(비디오 참조 미지원 호스트)에서도 사용 가능, 비용 저렴, 자연스러운 동작 | 타임클럭 부재로 컷 시점이 **0.2~0.8초 드리프트** 가능 | 저비용 초안, 비디오 참조 미지원 모델 폴백, 카메라 해석 자유도를 허용하는 컷 |
-
-- `previs_planner.py`는 선택 모델의 `model-facts`에서 `mode_reference_caps.video_edit`(비디오 참조 지원 여부)를 읽어, 지원 시 `plate_video`, 미지원 시 `sketch_sheet` 폴백을 제안하되 **타이밍 드리프트 경고(`PV-SKETCH-DRIFT`)**를 번들 메타에 명시 기록한다.
-
-### 2.3 범용 카메라 무브먼트 어휘 카탈로그 (`references/camera-move-catalog.yaml` 신설)
-
-`sirioberati`의 137종 템플릿 분류 체계를 특정 엔진 코드 복사가 아닌 **재사용 가능한 카메라 프리셋 메타데이터 카탈로그**로 추상화하여 `cinematographer`와 `previs_v2v/spec_draft.py`가 공통 참조한다.
-
-- **카테고리 체계 (6대 패밀리):**
-  1. `CAM` — 기본·복합 카메라 무브 (Dolly-In/Out, Dolly-Zoom/Vertigo, Orbit 180°/360°, Arc & Rise, Crane Up/Down, Whip Pan, Pan Reveal, FPV Dive, Barrel Roll, Dutch Push 등)
-  2. `ONE` — 원테이크 복합 궤적 (Crane→Follow→Whip, Corridor Track→Door Reveal 등)
-  3. `ACT` — 액션·동적 추적 (Bullet-Time Orbit, Over-the-Shoulder Chase, Impact Shake Push 등)
-  4. `SC` — 공간 제약 씬 (Car Interior, Narrow Alley, Stairwell Spiral, Mirror/Window Reveal 등)
-  5. `OBJ` / `PRD` — 제품·사물 연출 (Product 360° Spin, Glambot Slow-Mo Arc, Macro Slide Reveal 등)
-  6. `FAM` — 시그니처 시네마틱 샷 문법 (360° Booth Spin, God's Eye Pull-Back, Kubrick One-Point Track 등)
-- **각 항목 스키마:** `id`, `family`, `name_ko`, `name_en`, `default_standin_mode`, `duration_range_s`, `motion_class(M1–M4)`, `camera_spatial_preset`(시작/중간/끝 상대 좌표·FOV 파라미터), `prompt_motion_phrases`(모델 중립 카메라 서술).
-- **프롬프트 역할 분리 강화 (`DES-45`·`DES-47` 연계):** `plate_video`를 사용하는 프리비즈 컷의 프롬프트 컴파일 시, `Reference Asset Roles` 블록에 아래 3대 실사화 가드를 자동 주입한다:
-  1. 플레이트 영상은 **카메라 경로·프레이밍·타이밍·피사체 위치/방향**만 참조한다.
-  2. 줄무늬 핀/캡슐(`pin`/`pill`)과 회색 기하 박스는 실사 인물/제품/실제 공간으로 **완전 치환**하며, 줄무늬·회색 점토 질감·마커 점을 최종 프레임에 남기지 않는다.
-  3. 얼굴·의상·색감은 전용 `identity_ref`·`location_ref`와 텍스트 묘사에서만 가져온다.
-
----
-
-## 3. 설계 모듈 B — 캐릭터 정체성 락, 7대 드리프트 진단 및 복구/재생성 게이트
-
-`character-designer`(P2), `image-prompt-engineer`(P5), `take-reviewer`·`continuity-reviewer`(Production)에 걸쳐 범용 캐릭터 일관성 규율을 강화한다.
-
-### 3.1 P2 캐스팅 & 에셋 잠금 순서 (`character-designer` 보강)
-
-기존 `CHR` 7뷰 절차에 아래 4가지 실전 규율을 명문화한다:
-
-1. **Canon Frame(정본 1장) 불변 원칙:** 정면·중립 표정·입 다문 상태·균일 소프트 중립광(강한 키라이트/색조 배제)·어깨 포함 여백(최소 1024px 단변)으로 1장을 승인한 뒤 **절대 재생성하지 않는다**. 모든 파생 뷰는 정본에서 생성한다.
-2. **개별 파일 Turnaround 원칙 (Composite Sheet Bleed 방지):** 3패널/7뷰 합본 시트는 검토용 인덱스로만 쓰고, 영상/이미지 생성 모델 입력 시에는 **각도별 단일 파일(front, 3/4 L/R, profile L/R, back, full-body)**로 분리 공급한다(합본 시트 입력 시 패널 간 얼굴·의상 오염 방지 — `DES-49`의 패널 의상 오염 교훈과 일관).
-3. **Detail Plates & `LOCKED` / `FREE` 경계 선언:**
-   - 흉터·점·문신·안경·헤어라인·핵심 의상 디테일은 별도 클로즈업 Detail Plate로 등록한다.
-   - `CHR`의 `## anchor` 블록에 **구체적 연령 범위(형용사 대신 숫자 범위 예: `38–42`)**, **골격·비율 구조 묘사**, **피부 질감**, 그리고 명시적 **`LOCKED` / `FREE` 선언**을 포함한다(모델이 자유롭게 변주해도 되는 축과 절대 고정할 축을 구분).
-   - **원문 불변(Verbatim Paste) 규칙:** `## anchor`는 모든 하류 컷 프롬프트에 단 한 단어도 의역하지 않고 원문 그대로 복사한다(자동 린트 검증 대상).
-4. **Lighting Stress Test (본 제작 전 1장 검증):** 중립광 Canon Frame이 완성되면 본격 샷 생성 전에 **실제 작품의 극단 조명·렌즈(예: 강한 측면 키라이트, 야간 네온, 85mm)** 환경에서 테스트 스틸 1장을 먼저 검증한다. 여기서 무너지면 앵커·특징점을 먼저 보강한다.
-
-### 3.2 Golden Reference Gallery (`02_assets/characters/<CHR-ID>/gallery.json` 선택 표준)
-
-`hechucaixuanzhi/character-anchor-skill`의 자산 분리 구조를 기존 원장(`production-ledger`)과 충돌하지 않는 경량 보조 인덱스로 녹인다.
-
-- `canon`: 승인 정본 1건 (불변 SHA-256)
-- `golden_anchors`: 각도별·조명별 검증 통과 레퍼런스 목록 (점수, 조명 태그, 승인일)
-- `rejected_feedback`: 실패 사례 및 거절 사유(예: `age_regression`, `scar_missing`, `lighting_melt`) — 다음 생성 시 실수 반복 방지용 음성 근거로만 참조하며 생성 레퍼런스 슬롯에 넣지 않음.
-
-### 3.3 7대 캐릭터 드리프트 진단 체크리스트 (`continuity-reviewer` & `take-reviewer`)
-
-테이크/연속성 검수 시 얼굴·인물 불일치를 막연한 "얼굴이 다름"이 아니라 **7가지 원인 코드**로 분류해 정확한 수정 지시로 연결한다.
-
-| 코드 | 드리프트 유형 | 발생 메커니즘 | 즉시 조치 (수정 대상) |
+| 단계 | 자동 감지 상태 (사용자 지시 불필요) | 오케스트레이터·스크립트가 자동 실행하는 동작 | 오탐·충돌 가드 |
 |---|---|---|---|
-| `DRF-01` | **프롬프트 의역 (`prompt_rewording`)** | 컷마다 캐릭터 묘사를 다르게 써서 모델이 새 인물로 리샘플링 | `## anchor` 원문 verbatim 복원 (린트 검사) |
-| `DRF-02` | **조명 급변 (`lighting_shift`)** | 키라이트 방향·경도·색온도 변화가 얼굴 윤곽·피부톤 왜곡 | 씬 조명 블록 고정; 새 조명 환경용 중간 레퍼런스 생성 |
-| `DRF-03` | **극단 각도 (`angle_extreme`)** | 정면 앵커만으로 측면/후면 생성 시 턱선·귀·헤어 임의 발명 | 해당 각도의 개별 Turnaround 이미지 슬롯 추가 |
-| `DRF-04` | **의상 드리프트 (`wardrobe_drift`)** | 모호한 의상 묘사("어두운 코트")로 컷마다 소재·디테일 변형 | 의상 불변 텍스트(소재·여밈·부속) + `DES-49` 충돌 패널 제외 |
-| `DRF-05` | **연령 회귀 (`age_regression`)** | 나이 범위·피부 질감 미명시 시 모델 평균의 젊고 매끈한 얼굴로 회귀 | 연령 숫자 범위(`38–42`) 및 피부 질감/주름 앵커 명시 |
-| `DRF-06` | **특징점 소실 (`mark_decay`)** | 풀샷·장시간 시퀀스에서 흉터·점·안경 등 미세 표지 증발 | 위치·크기 수치 명시 + 클로즈업 시 Detail Plate 슬롯 결합 |
-| `DRF-07` | **다인 혼합 (`multi_actor_bleed`)** | 한 프레임 내 2인 이상 배치 시 얼굴 특징이 서로 섞임 | 단일 컷 인물 분리 또는 `DES-45` 슬롯 인덱스 명시(`@image1` vs `@image2`) + 좌/우 공간 분리 |
+| **S0 → P0** | 요청에 레퍼런스 영상 파일 또는 URL 존재 | `stage_bridge.py`(P0) `mandatory_commands`에 `video_contact_sheet.py` 노출 → `concept-benchmark`가 `[OBS]`/`[INF]`/`[CRE]` 태그 + 커버리지 보고 + 리메이크 시 오디오 분리/재합성 계획 기록 | 비어 있지 않은 출력 폴더 덮어쓰기 금지 |
+| **S0 → P3/P7** | `genre_profile.py`가 `delivery_aspect == "9:16"` **AND** route ∈ `{R-REMIX-SHORTS, R-BRANDED-SHORTS-EDIT, R-LONG-TO-SHORTS, R-CODE-MOTION}` 또는 `O-AD` | `genre_context.vertical_layout_vocab` 자동 활성화 (`references/vertical-layout-vocabulary.yaml`) | **`R-LIVE`·`R-HYBRID` 드라마 서사 경로(`DES-18` `letterbox_16x9`)에는 자동 주입 금지** |
+| **P2 (주체 앵커)** | 대본(`SCR`)에 재등장 주체(인물 / 제품 / 공간) 존재 | 주체별 앵커 규칙 자동 적용: **인물**(Canon 불변 + 개별 Turnaround + Detail Plates + `LOCKED`/`FREE` + 조명 스트레스 테스트 + 필요 시 듀얼 모델 룩 PK) · **제품**(정/측/배 3뷰 + 재질/비율, 로고·텍스트는 후반) · **무인 공간**(씬별 공경 empty-plate 1장) | 기존 프로젝트 하위 호환을 위해 `LOCKED`/`FREE`·`gallery.json`은 선택(optional) 필드로 시작 |
+| **P3/P4 (프리비즈)** | `previs_planner.py`가 보드 스캔 후 `M1`–`M4` 판정 | `M1`/`M2` → **`standin_mode: "pin"`**(제품은 `"pill"`) + `camera-move-catalog.yaml` 프리셋 + 인물별 고유 색 페어 자동 배정. 비디오 참조 미지원 모델 → `delivery_mode: "sketch_sheet"` + `PV-SKETCH-DRIFT` 경고 | **예외 가드:** `M2`라도 `extras`/`intent`에 `hand_prop`·`pose` 키가 있으면 **`mannequin`** 유지. `M4`는 BoneDry 강제 유지. `scene.js` 단독 호출 기본값은 `mannequin` 하위 호환 유지 |
+| **P6 (QA4)** | 모든 GEN 프롬프트·프리비즈 번들 생성 직후 | `prompt_lint.py` 자동 실행: **`L31`(동상어)·`L32`(CU 하체 모순)·`L33`(anchor 의역)** + AI/후반 역할 분리 점검(텍스트·UI·변속은 후반). `bundle.py` 자동 실행: **`BN09`(플레이트 3프레임 무동작 차단)** + 3대 실사 치환 가드 주입 | `L31`~`L33`은 기본 **`warning`**으로 시작. `L32`는 `CU`/`ECU`의 `Subject`/`Action` 줄만, `L33`은 동일 언어 `#anchor`가 있을 때만 검사 |
+| **GEN / QA5 → P7** | 생성 실패·안전 차단 또는 `face_gate.py`/육안 결함 발생 | ① `DRF-01`~`07` 원인 진단 + **원인 레이어 역추적(P5/P2 복귀 여부 판정)** ② **동일 컷 재시도 상한 2회(`max_retry=2`)** 초과 시 중단·대안 제시 ③ 얼굴 안전 차단 시 편집 모드/스타일 치환 폴백 ④ 통합 `take-repair.md` 트리로 `REPAIR`/`LOCAL_REPAIR`/`TEMPORAL_FIX`/`REGENERATE` 분기 | `REGENERATE` 판정 시 복원 금지; 시드만 바꾸는 무작정 재시도 금지; 기존 승인 산출물 무변경 보존 |
 
-### 3.4 `Repair` vs `Regenerate` 결정 트리 (`take-reviewer` & `video-postproduction-skills` 경계)
+---
 
-결함 테이크를 만났을 때 불필요한 전면 재생성(크레딧 손실)이나 잘못된 얼굴 복원(품질 악화)을 막기 위한 표준 분기표다.
+## 3. 설계 모듈 A — 범용 카메라 프리비즈 고도화 (`DES-50`·`DES-60` 확장)
+
+### 3.1 `standin_mode` 4종 (`pin` | `pill` | `mannequin` | `empty_set`)
+
+| `standin_mode` | 형상 | 전달 신호 | 모델 자유 영역 | 플래너 자동 선택 규칙 |
+|---|---|---|---|---|
+| **`pin`** *(M1–M2 인물 기본)* | 머리+슬림 몸통(어깨 폭 비율, 1.75m, 팔다리 없음) + 줄무늬 + 눈높이 정면 흰 점(`FACING_MARKER`) | 위치, 신장, 정면 방향, 카메라 궤적, 컷 타이밍 | 팔다리 동작, 자연스러운 보행·표정·연기 | `M1`–`M2` 인물 컷 (**단, `hand_prop`/`pose` 지정 시 `mannequin` 유지**) |
+| **`pill`** *(제품/원거리)* | 단순 줄무늬 캡슐(제품 기본 0.24m) + 눈높이 흰 점 | 점유 부피, 위치, 정면 방향, 카메라 궤적 | 실루엣·질감 전체 | 제품 스핀(`OBJ`/`PRD`), 원거리 군중 |
+| **`mannequin`** *(기존 유지)* | 관절형 스틱 마네킹(BoneDry / Three.js) | 정확한 사지 포즈, 소품 파지, 격투/안무 동선 | 외형·질감·얼굴 | `M3`–`M4` 정밀 동작 컷 및 `hand_prop`/`pose`가 있는 `M2` 컷 |
+| **`empty_set`** | 인물 없음, 거친 무채색 공간 블록만 렌더 | 순수 카메라 이동·공간 원근 | 인물 배치·동작 전체 | 풍경·건축·무인 인서트 |
+
+### 3.2 프리비즈 세트·소품·`location_ref` 3대 규율
+
+1. **인물별 고유 색 페어 고정 & 소품 단색 라벨:** 각 인물은 고유 줄무늬 색 페어(`CHR-01` 빨강-흰색 등)를 작품 전체에서 고정. 상호작용 소품은 줄무늬 대신 단색 라벨 사용.
+2. **세트 저디테일·무채색 회색 원칙:** 블록아웃 세트에 유채색 조명·체커보드 바닥·발자국 마커·세밀한 나무/벤치/램프 금지(게임 그래픽 누수 방지).
+3. **장소 사진(`location_ref`) 1패널 제한:** 무드 참조용 장소 이미지는 단일 패널(1장)까지만 허용(4패널 합본 시 레이아웃 복사로 인물이 가구 안에 서는 오류 유발).
+
+### 3.3 `delivery_mode` (`plate_video` vs `sketch_sheet`) & 3대 실사 치환 가드
+
+- **`plate_video`(기본):** 프레임 단위 정확한 컷 타이밍·카메라 속도 고정(9/9 컷 적중).
+- **`sketch_sheet`(폴백):** 비디오 참조 미지원 모델 또는 저비용 초안 시 3D 플레이트 핵심 프레임 컨택트 시트 1장(`reference_image`)으로 대체 + **0.2~0.8초 드리프트 경고(`PV-SKETCH-DRIFT`)** 필수 기록.
+- **3대 실사 치환 가드 (`bundle.py` 자동 주입):** `pin`/`pill` 컷에 ① 플레이트는 카메라·프레이밍·타이밍·위치/방향 전용 ② 줄무늬 핀/캡슐·회색 박스를 실사 인물/제품/실제 공간으로 완전 치환(줄무늬·회색 점토·마커 점 잔류 금지) ③ 얼굴·의상·무드는 전용 `identity_ref`/`location_ref`·텍스트에서만 참조, 3문장 자동 삽입.
+
+### 3.4 범용 카메라 무브먼트 카탈로그 (`references/camera-move-catalog.yaml` 신설)
+
+6대 패밀리(`CAM` 기본/복합 · `ONE` 원테이크 · `ACT` 액션 추적 · `SC` 공간 제약 · `OBJ`/`PRD` 제품/사물 · `FAM` 시그니처 샷)로 구성된 모델 중립 카메라 프리셋 카탈로그(초기 핵심 36종 → 확장 스키마)를 `cinematographer`와 `previs_v2v/spec_draft.py`가 공용 참조한다.
+
+### 3.5 프리비즈 플레이트 무동작 검출 (`BN09` — `bundle.py`)
+
+`plate_<cut>.mp4`의 3시점(시작 +0.3s, 중간, 종료 -0.3s) 프레임 간 최대 평균 픽셀 차이(`max_mean_diff`)를 측정해, `camera_move != static`인데 `max_mean_diff < 8.0`(0–255 스케일)이면 **`BN09` 차단**하여 카메라 고정 버그 플레이트의 유료 제출을 원천 방지한다.
+
+### 3.6 선택 확장 백로그 — 단일 공간 이미지 → 3D 리라이팅 배경 재사용 (`MG-14` × `DES-50`)
+
+`[2026-12-11] #14(@kabumaru555)`의 기법(단일 광각 장소 사진 → 1:1 미터 깊이맵 + 표면 법선맵 추정 → 역투영 메시 → Three.js + GLSL 실시간 리라이팅: 낮→비 오는 네온 밤 전환)은 `references/motion-infographic-backlog-triage.md`에 **시리즈·드라마용 3D 배경 재사용 패턴(`MG-14b`)**으로 등록한다. 동일 골목/실내에서 시간대·날씨·다각도 카메라 무빙이 반복되는 시리즈 제작 시 선택적으로 적용한다(기본 파이프라인에 강제 투입하지 않음).
+
+---
+
+## 4. 설계 모듈 B — 가챠 방지(防抽卡) 4대 규율, 프롬프트 게이트(`L31`~`L33`), 캐릭터 드리프트 진단 및 통합 수리
+
+### 4.1 가챠 방지(防抽卡) 4대 실전 규율 (`one-person-video-studio` 일반화)
+
+1. **원인 레이어 역추적 원칙 (Root-Layer Rollback):**
+   - 영상(GEN) 결함이 키프레임(P5)에서 이미 보이면 → **P5 키프레임만 수정** (영상만 반복 재추첨 금지).
+   - 키프레임 결함이 앵커/삼면도(P2)에서 비롯됐으면 → **P2 앵커만 수정**.
+   - 리듬·순서·길이 문제면 → **P1/P3 스크립트·콘티로 복귀**.
+   - 이미 승인된 타 컷·산출물은 절대 건드리지 않으며, 역추적 전 영향 범위와 예상 크레딧을 고지한다.
+2. **동일 컷 재시도 상한 2회 (`max_retry = 2`):**
+   - 모든 재시도 전에 반드시 **원인 진단(`DRF-01`~`07` 또는 구조 결함)과 변경 변수 1가지**를 기록한다(시드만 바꿔 원안 그대로 재추첨 금지).
+   - 방법을 바꿔 **최대 2회** 재시도해도 실패하면 즉시 멈추고 사용자에게 4가지 대안(① 컷 분할·단축 ② 동작/공간 전환 단순화 ③ 해상도/모델 변경 ④ 앞 단계 복귀)을 제시한다.
+3. **AI 생성 vs 후반 처리 역할 분리 (Credit-Safe Boundary):**
+   - **AI 영상 생성 담당:** 실사/애니메이션 화면·인물 연기·카메라 무빙·자연 환경음.
+   - **후반 타임라인(Post) 전담:** 화면 내 텍스트/자막, UI 오버레이/로고(제품 로고 포함), 속도 변속(슬로모션/스피드램프 — `L20`과 정합), BGM/OST(`L21`과 정합). AI 영상은 정상 속도로 생성하고 변속·텍스트는 후반에서 입힌다.
+4. **주체별 P2 앵커 규격 일반화:**
+   - **인물/가상 캐릭터/동물:** Canon 정본 1장(불변) + 개별 파일 Turnaround + Detail Plates + `LOCKED`/`FREE` + Lighting Stress Test 1장 (선택적 듀얼 모델 룩 PK로 2안 비교 후 사실성/식별성 우위 채택).
+   - **제품(광고/커머스):** 정면·측면·후면 3뷰 + 재질/비율 디테일 클로즈업 1장(패키지 미세 로고/카피는 후반 합성 원칙).
+   - **무인 공간/분위기 컷:** 씬별 인물 없는 공경(empty-plate) 1장으로 색온도·광원·구조 고정.
+
+### 4.2 `prompt_lint.py` 사전 기계 게이트 `L31`~`L33` (기본 `warning` + 오탐 가드)
+
+| 코드 | 검사 대상 | 탐지 조건 | 오탐 방지 가드 |
+|---|---|---|---|
+| **`L31`** | 동상 금지어 (`statue_wording`) | 행동/연기 블록에 `"motionless"`, `"completely still"`, `"frozen in place"`, `"stands still"`, `"does not move"`, `"without moving"` 사용 | 짧은 충격 표현(`"freezes in shock for a split second"`) 등은 허용; 기본 `warning` |
+| **`L32`** | 가시 신체 불일치 (`offframe_body_cue`) | 보드/사이드카 샷 크기가 **`CU` 또는 `ECU`**인데 주 피사체 `Subject`/`Action` 줄에 `feet`, `steps`, `knees`, `legs`, `walks across`, `발걸음`, `무릎`, `다리` 지시 포함 | 배경 인물 설명(`background pedestrians`) 및 `MS`/`WS`/`FS` 샷 제외; 기본 `warning` |
+| **`L33`** | 정체성 앵커 의역 (`anchor_drift_text`) | `CHR` 문서의 동일 언어(`ko`/`en`) `## anchor` 원문이 존재하는 컷에서 B3 캐릭터 묘사가 원문 핵심 토큰과 임의 변형·누락됨 | 해당 언어 `#anchor` 미등록 또는 타 언어 번역본이면 `unverified` 생략; 기본 `warning` |
+
+### 4.3 P2 캐스팅 & Golden Reference Gallery (`character-designer` 보강)
+
+- **Canon Frame 불변 원칙:** 정면·중립 표정·입 다문 상태·균일 소프트 중립광·어깨 포함 여백(단변 ≥ 1024px) 정본 1장 승인 후 절대 재생성 금지.
+- **개별 파일 Turnaround 원칙:** 3패널/7뷰 합본 시트는 검토 인덱스 전용이며 생성 모델 입력 시 각도별 단일 파일로 분리 공급(합본 시트 bleed 방지).
+- **Detail Plates & `LOCKED`/`FREE`:** 흉터·점·안경·헤어라인은 Detail Plate로 분리하고 `## anchor`에 숫자 연령 범위(`38–42`)·골격·피부 질감·`LOCKED`/`FREE` 경계 명시.
+- **Lighting Stress Test:** 본 제작 전 실제 작품의 극단 조명·렌즈로 테스트 스틸 1장 사전 검증.
+- **선택적 `gallery.json` (`02_assets/characters/<CHR-ID>/gallery.json`):** `canon`(불변 SHA-256), `golden_anchors`, `rejected_feedback`(레퍼런스 슬롯 투입 금지) 3분리.
+
+### 4.4 7대 캐릭터 드리프트 진단 코드 (`DRF-01`~`DRF-07`)
+
+| 코드 | 유형 | 메커니즘 | 즉시 교정 대상 |
+|---|---|---|---|
+| `DRF-01` | 프롬프트 의역 (`prompt_rewording`) | 컷마다 묘사 변형으로 리샘플링 | `## anchor` 원문 verbatim 복원 (`L33`) |
+| `DRF-02` | 조명 급변 (`lighting_shift`) | 키라이트 방향·경도·색온도 변화로 얼굴 왜곡 | 씬 조명 블록 고정; 해당 조명용 중간 레퍼런스 생성 |
+| `DRF-03` | 극단 각도 (`angle_extreme`) | 정면 앵커만으로 측면/후면 생성 시 턱선·귀 임의 발명 | 해당 각도의 개별 Turnaround 파일 추가 |
+| `DRF-04` | 의상 드리프트 (`wardrobe_drift`) | 모호한 의상 묘사로 소재·여밈 변형 | 불변 의상 텍스트 + `DES-49` 충돌 패널 제외 |
+| `DRF-05` | 연령 회귀 (`age_regression`) | 연령·피부 질감 미고정으로 젊고 매끈한 평균 얼굴 회귀 | 숫자 연령 범위 + 피부 질감/주름 앵커 명시 |
+| `DRF-06` | 특징점 소실 (`mark_decay`) | 풀샷/장시간 시퀀스에서 흉터·점·안경 증발 | 위치·크기 수치 명시 + 클로즈업 Detail Plate 결합 |
+| `DRF-07` | 다인 혼합 (`multi_actor_bleed`) | 단일 프레임 다인 배치 시 얼굴 특징 혼합 | 컷 분리 또는 `DES-45` 슬롯 분리(`@image1` vs `@image2`) + 좌/우 공간 분리 |
+
+### 4.5 `take-repair.md` 통합 수리 계약 (오디오 + 시각 단일 정본)
+
+기존 `video-postproduction-skills/references/take-repair.md`(오디오 1단어 수리)에 **§5 시각·얼굴 국소 수리 vs 시간축 안정화 vs 재생성 결정 트리**를 통합한다.
 
 | 관찰 증상 | 판정 | 실행 경로 |
 |---|---|---|
-| 동일 인물 확실; 국소 블러·압축 열화·경미한 프레임 워핑만 존재 | **`REPAIR`** | 포스트/복원 단계: **원본 해상도에서 얼굴 영역만 페더 마스크로 보수적 복원 → 업스케일은 항상 마지막**(배경/얼굴 분리) |
+| 동일 인물 확실; 국소 블러·압축 열화·경미한 워핑만 존재 | **`REPAIR`** | **원본 해상도에서 얼굴 영역만 페더 마스크로 보수적 복원 → 업스케일은 항상 마지막**(배경/얼굴 분리) |
 | 시퀀스 중 소수 프레임(2~5프레임)만 깨짐 | **`LOCAL_REPAIR`** | 해당 윈도우만 국소 복원/보간 후 인접 프레임 블렌드 |
-| 개별 프레임은 선명하나 재생 시 얼굴이 미세하게 떨림(플리커) | **`TEMPORAL_FIX`** | 단일 프레임 복원 금지(악화됨). Face ID 트래킹 + 프레임 간 설정 고정 + 시간축 안정화(`deflicker_clip`) |
-| 다른 사람 얼굴로 변형, 골격 구조 붕괴, `DRF-07` 다인 혼합, 표지 완전 소실 | **`REGENERATE`** | 복원 금지(더 선명한 가짜 얼굴만 만듦). 7대 드리프트 원인 제거 후 잠긴 `canon`/`golden_anchors`에서 재생성 |
+| 각 프레임은 선명하나 재생 시 미세 떨림(플리커) | **`TEMPORAL_FIX`** | 단일 프레임 복원 금지(악화됨). Face ID 트래킹 + 프레임 간 설정 고정 + 시간축 안정화(`deflicker_clip`) |
+| 다른 사람으로 변형, 골격 붕괴, `DRF-07` 다인 혼합, 특징점 완전 소실 | **`REGENERATE`** | 복원 금지. `DRF-01`~`07` 원인 진단 + 원인 레이어 역추적 후 잠긴 `canon`/`golden_anchors`에서 재생성(`max_retry=2` 준수) |
 
 ---
 
-## 4. 설계 모듈 C — 근거 기반 레퍼런스 영상 역분석 계약 (`concept-benchmark` 보강)
+## 5. 설계 모듈 C — 근거 기반 역분석, 리메이크 폴백 & 세로 숏폼 16종 레이아웃 어휘
 
-`dichenxiang/muse-video-prompt`의 `video-reverse.md` 및 `analyze_video.py`의 핵심 방법론을 특정 도구(Muse)에서 분리하여 `video-skills`의 `concept-benchmark`(P0 BMK/BOR)에 범용 표준으로 통합한다.
+### 5.1 3계층 진술 분리 및 PTS 컨택트 시트 (`concept-benchmark` + `scripts/video_contact_sheet.py`)
 
-### 4.1 3계층 진술 분리 규칙 (환각 차단)
+- **3계층 태그 의무화:** 레퍼런스 영상 분해 시 모든 항목에 **`[OBS]`**(열람 프레임 번호·PTS `#0042 @ 00:01.75` 또는 청취 오디오 사실), **`[INF]`**(유추 화각/조명 추정), **`[CRE]`**(우리 작품을 위한 창작 대안)을 구분 표기한다.
+- **`scripts/video_contact_sheet.py` 신설:** `ffmpeg` + `ffprobe` + `Pillow`로 입력 영상의 PTS·프레임 번호가 각인된 배치 컨택트 시트 PNG + `manifest.json`을 새 빈 출력 디렉터리에 생성(기존 파일 덮어쓰기 차단, 외부 유료 API 미사용).
+- **정직한 커버리지 헤더:** `전체 길이 / 확인 프레임 수 / 미확인 구간 / 오디오 청취 여부` 명시, 미확인 항목은 `unknown` 표기.
 
-레퍼런스 영상을 분석해 `BMK`/`BOR` 또는 역설계 프롬프트를 작성할 때 모든 항목을 아래 3계층으로 명시 태그한다:
-- **`[OBS]` 관찰 사실 (Observed):** 실제 열람한 프레임 번호·타임스탬프(`#0042 @ 00:01.75`) 또는 실제 청취/전사한 오디오에서 직접 확인된 내용.
-- **`[INF]` 추정 (Inferred):** 화면 구도·원근·그림자에서 유추했으나 메타데이터/원본 없이 확정 불가한 요소(예: 추정 렌즈 화각, 추정 광원 배치). 절대 사실처럼 단정하지 않는다.
-- **`[CRE]` 창작 보완 (Creative):** 원본에 없거나 미확인이라 우리 작품 제작을 위해 새로 제안하는 연출/카메라 대안.
+### 5.2 레퍼런스 리메이크 오디오 분리 및 안전 차단 폴백 (`production-supervisor` 보강)
 
-### 4.2 컨택트 시트 생성 및 열람 커버리지 계약
+`[2026-12-11] #11(@leaf_sanren)`의 실전 우회 패턴을 모델 중립 규율로 정리한다:
+- **오디오 분리→생성→재합성:** 기존 영상 기반 스타일 변환/리메이크 시 원본 오디오가 있으면 먼저 `ffmpeg`로 오디오 트랙을 분리하고, 무음 영상으로 스타일/비주얼 편집을 수행한 뒤 후반에서 오디오를 재합성한다(음성 변질·립싱크 붕괴 방지).
+- **실존 인물 유사 차단(Provider Safety Block) 폴백:** 실존 인물과 유사하다는 이유로 I2V/R2V 생성이 거부될 경우, `max_retry`를 소진하지 말고 ① 호스트의 **편집 모드(video_edit) 스타일 치환**으로 우회하거나 ② 텍스트 캐스트 락 + 추상화/오리지널 캐릭터 재캐스팅으로 전환한다(타인 초상권·원작자 표기·권리 게이트 필수 준수).
 
-- 경량 공용 스크립트 `scripts/video_contact_sheet.py`(Python3 + `ffmpeg`/`ffprobe` + `Pillow`, 외부 유료 API 불필요)를 추가해, 주어진 영상에서 **프레임 번호 + 제시 타임스탬프(PTS)가 각인된 배치 컨택트 시트 PNG + `manifest.json`**을 새 빈 출력 디렉터리에 생성한다.
-- **정직한 커버리지 보고:** 분석 문서 상단에 반드시 `분석 범위(전체 길이 / 확인 프레임 수 / 미확인 구간 / 오디오 청취 여부)`를 남긴다. 미청취 오디오·판독 불가 텍스트는 `unknown`으로 기록한다.
-- **기존 도구와의 관계:** `flucto analyze prepare`나 `scripts/corpus/shorts_structure_measure.py`(DES-62)가 정량 구조 수치를 뽑고, `video_contact_sheet.py`는 시각 연출·카메라·전환의 정성 프레임 증거를 제공한다(상호 보완, 중복 없음).
+### 5.3 세로 숏폼 16종 표준 레이아웃 어휘 (`references/vertical-layout-vocabulary.yaml` 신설)
+
+정보·해설·광고·브랜디드·리믹스형 `9:16` 숏폼(`R-REMIX-SHORTS`, `R-BRANDED-SHORTS-EDIT`, `R-LONG-TO-SHORTS`, `R-CODE-MOTION`, `O-AD`) 전용 4대 그룹 × 16종 어휘 + `DES-62` 세이프존 매핑을 정의한다.
+
+1. **분할형 (Split):** `split_top_bottom_50_50`, `split_top_bottom_65_35`, `split_left_right_before_after`, `split_top_bottom_before_after`
+2. **오버레이·리액션형 (PiP/Reaction):** `pip_corner_face`, `green_screen_cutout`, `reaction_inset_card`, `floating_evidence_inset`
+3. **리프레임·다중 소스형 (Reframe/Grid):** `auto_reframe_16x9_to_9x16`, `blurred_pillar_16x9`, `triple_stack_progression`, `quad_grid_montage`
+4. **타이포·정보 강조형 (Typography/UI-Safe):** `headline_band_center_media`, `full_bleed_safe_caption`, `product_hero_spec_card`, `chapter_progress_bar`
+
+- **드라마 충돌 방지 규칙:** `R-LIVE`·`R-HYBRID` 서사 드라마 경로(`DES-18` `letterbox_16x9`)에는 자동 주입하지 않는다.
 
 ---
 
-## 5. 파일별 변경 계획 및 구현 로드맵
-
-### 5.1 파일 변경 매트릭스
+## 6. 파일별 변경 계획 및 구현 로드맵
 
 | 배치 | 대상 파일 | 유형 | 반영 내용 |
 |---|---|---|---|
-| **B1 (문서/카탈로그)** | `video-preproduction-skills/docs/design/63-previs-pill-character-drift-and-reverse-analysis.md` | **신규** | 이 설계 문서 (`DES-63`, 승인 후 `active` 승격 및 `STATUS.md` 갱신) |
-| **B1** | `references/camera-move-catalog.yaml` | **신규** | 6대 패밀리 범용 카메라 무브먼트 카탈로그(초기 핵심 36종 → 확장 가능 스키마) |
-| **B1** | `references/backend-registry.yaml` | **수정** | `voicestudio`를 `status: omitted_or_candidate`로 라이선스(AGPL-3.0)·로컬 추론 제약 사유와 함께 명시 기록 (추후 중복 검토 방지) |
-| **B2 (프리비즈 코드)** | `video-preproduction-skills/scripts/previs_v2v/threejs/scene.js` + `frame_script.py` | **수정** | `standin_mode: pin | pill | mannequin | empty_set` 지원 (`buildPin`, `buildPill` + 눈높이 정면 흰 점 마커) |
-| **B2** | `video-preproduction-skills/scripts/previs_v2v/planner.py` + `bundle.py` | **수정** | 모션 등급(`M1–M4`)별 `standin_mode` 자동 추천, 비디오 참조 미지원 모델 시 `sketch_sheet` 폴백 + `PV-SKETCH-DRIFT` 경고, 3대 실사화 가드 프롬프트 템플릿 연결 |
-| **B3 (캐릭터/연속성)** | `video-preproduction-skills/character-designer/SKILL.md` + `assets/CHR-template.md` | **수정** | Canon 불변 원칙, 개별 Turnaround 원칙, Detail Plates, `LOCKED`/`FREE` 블록, 본 제작 전 Lighting Stress Test 단계 추가 |
-| **B3** | `video-preproduction-skills/scripts/index_lint.py` (또는 `prompt_lint.py`) | **수정** | `## anchor` 원문 verbatim 일치 여부 선택 검사 경고(`L31` 등) |
-| **B3** | `video-production-skills/take-reviewer/SKILL.md` + `continuity-reviewer/SKILL.md` | **수정** | `DRF-01`~`DRF-07` 7대 드리프트 분류표 및 `REPAIR`/`LOCAL_REPAIR`/`TEMPORAL_FIX`/`REGENERATE` 결정 트리 반영 |
-| **B4 (역분석 도구)** | `scripts/video_contact_sheet.py` | **신규** | `ffmpeg`+`ffprobe`+`Pillow` 기반 프레임번호+PTS 컨택트 시트 + `manifest.json` 생성기 |
-| **B4** | `video-preproduction-skills/concept-benchmark/SKILL.md` | **수정** | `[OBS]`/`[INF]`/`[CRE]` 3계층 분리 및 커버리지 보고 의무 연결 |
-| **B5 (진입점/QA)** | `SKILL.md`, `video-preproduction-skills/docs/design/STATUS.md`, `qa/gates.toml` | **수정** | 오케스트레이터 인덱스 연결 및 단위 테스트(`tests/test_des63_*.py`) 추가 |
+| **B1 (정본·카탈로그)** | `video-preproduction-skills/docs/design/63-previs-pill-character-drift-and-reverse-analysis.md` | **신규** | 이 설계 문서 (`DES-63`, 구현 완료 후 `active` 승격 및 `STATUS.md` 갱신) |
+| **B1** | `references/camera-move-catalog.yaml` | **신규** | 6대 패밀리 모델 중립 카메라 무브먼트 카탈로그(초기 핵심 36종) |
+| **B1** | `references/vertical-layout-vocabulary.yaml` | **신규** | 4대 그룹 16종 세로 숏폼 레이아웃 어휘 + `DES-62` 세이프존 매핑 |
+| **B1** | `references/backend-registry.yaml` + `references/motion-infographic-backlog-triage.md` | **수정** | `voicestudio` 제외 사유(`AGPL-3.0`/로컬 제약) 기록 + `MG-14b`(단일 이미지→3D 리라이팅 배경 재사용) 백로그 등록 |
+| **B2 (프리비즈 코드)** | `video-preproduction-skills/scripts/previs_v2v/threejs/scene.js` + `frame_script.py` | **수정** | `standin_mode: pin | pill | mannequin | empty_set`, 인물별 색 페어·단색 소품 라벨·무채색 세트 가드 (`mannequin` 단독 호출 하위 호환 유지) |
+| **B2** | `video-preproduction-skills/scripts/previs_v2v/planner.py` + `bundle.py` | **수정** | `M1`–`M2`→`pin`/`pill` 자동 추천(`hand_prop`/`pose` 시 `mannequin` 예외 가드), 비디오 미지원 시 `sketch_sheet` + `PV-SKETCH-DRIFT`, `BN09`(3프레임 무동작 검출), 3대 실사 치환 가드 |
+| **B3 (린트·캐릭터·방추카·수리)** | `video-preproduction-skills/scripts/prompt_lint.py` | **수정** | `L31`(동상어)·`L32`(CU/ECU 하체 모순)·`L33`(동일 언어 `#anchor` 의역) 추가 (기본 `warning` + 오탐 가드) |
+| **B3** | `video-preproduction-skills/character-designer/SKILL.md`, `production-designer/SKILL.md`, `assets/CHR-template.md` | **수정** | 주체별 앵커(인물·제품·무인 공간), Canon 불변, 개별 Turnaround, Detail Plates, `LOCKED`/`FREE`, Lighting Stress Test, 선택 `gallery.json`·듀얼 룩 PK |
+| **B3** | `video-production-skills/production-supervisor/SKILL.md`, `take-reviewer/SKILL.md`, `continuity-reviewer/SKILL.md`, `video-postproduction-skills/references/take-repair.md` | **수정** | 가챠 방지 4대 규율(레이어 역추적·`max_retry=2`·AI/후반 역할 분리), 리메이크 오디오 분리/안전 차단 폴백, `DRF-01`~`07` 진단표 + `take-repair.md` §5 시각 수리 통합 |
+| **B4 (역분석·브릿지)** | `scripts/video_contact_sheet.py` | **신규** | `ffmpeg`+`ffprobe`+`Pillow` 기반 프레임번호+PTS 컨택트 시트 + `manifest.json` 생성기 |
+| **B4** | `video-preproduction-skills/concept-benchmark/SKILL.md`, `scripts/stage_bridge.py`, `scripts/genre_crosswalk.py`, `SKILL.md` | **수정** | `[OBS]`/`[INF]`/`[CRE]` 분리, `stage_bridge.py` 조건부 명령 노출, `genre_context.vertical_layout_vocab` 분기(드라마 제외), `S0b` 프리프로덕션 전 집중 기획 질문(7대 축 + 참고 레퍼런스 필수 확인 + Direction Brief Lock) 및 오케스트레이터 인덱스 연결 |
+| **B5 (테스트·QA)** | `tests/test_des63_auto_triggers.py`, `tests/test_video_contact_sheet.py`, `qa/gates.toml`, `STATUS.md` | **신규/수정** | 심플 시나리오 4종·`standin_mode`·`BN09`·`L31`~`L33` 오탐 테스트 + `qa/run_gates.py --full` |
 
 ---
 
-## 6. 테스트 및 검증 계획
+## 7. 테스트 및 검증 계획
 
-1. **Three.js `standin_mode` 회귀 테스트 (`tests/test_previs_standin_modes.py`):**
-   - `pin`, `pill`, `mannequin`, `empty_set` 4개 모드 모두 `frame_script.py` → `render.mjs` 정상 렌더 및 `spatial_spec.project` 대비 3% 오차 이내 투영 일치 확인.
-   - `M1`/`M2` 컷에서 플래너가 `pin`을 추천하고 `M4`에서 `mannequin` + BoneDry 강제(`DES-50` 계약)가 깨지지 않음을 검증.
-2. **카메라 카탈로그 스키마 검증 (`tests/test_camera_move_catalog.py`):**
-   - `references/camera-move-catalog.yaml`의 모든 항목이 필수 필드(`id`, `family`, `default_standin_mode`, `motion_class`, `camera_spatial_preset`)를 만족하고 중복 ID가 없음을 확인.
-3. **드리프트 코드 및 `Repair`/`Regenerate` 계약 테스트:**
-   - `DRF-01`~`DRF-07` 코드 및 `REPAIR`/`REGENERATE` 판정이 리뷰 스키마와 일관됨을 검증.
-4. **컨택트 시트 생성기 테스트 (`tests/test_video_contact_sheet.py`):**
-   - FFmpeg로 생성한 2초 합성 MP4로 `scripts/video_contact_sheet.py`를 실행해 컨택트 시트 PNG, PTS 라벨, `manifest.json` 생성 및 기존 비어 있지 않은 디렉터리 덮어쓰기 차단 확인.
-5. **표준 유지보수 게이트:**
-   - `python3 qa/run_gates.py --quick` 및 경로/계약 변경 완료 후 `python3 qa/run_gates.py --full` 통과.
+1. **Three.js `standin_mode` & `BN09` 테스트:**
+   - `pin`, `pill`, `mannequin`, `empty_set` 4모드 렌더 및 `spatial_spec.project` 대비 3% 오차 이내 투영 일치 확인.
+   - 정지 플레이트 MP4 → `BN09` 차단, 이동 플레이트 MP4 → `BN09` 통과 확인.
+2. **심플 시나리오 자동 트리거 4종 (`tests/test_des63_auto_triggers.py`):**
+   - `M1` 궤도 카메라 컷 → 플래너가 `standin_mode="pin"` 자동 선택.
+   - `M2` 컷 + `hand_prop="cup"` → 플래너가 `standin_mode="mannequin"` 유지(예외 가드 검증).
+   - 비디오 참조 미지원 모델 → `delivery_mode="sketch_sheet"` + `PV-SKETCH-DRIFT` 경고 기록.
+   - `9:16` 리믹스 쇼츠 → `vertical_layout_vocab` 활성화 / `9:16` 드라마 쇼츠(`R-LIVE`) → `vertical_layout_vocab` 미주입(충돌 방지 검증).
+3. **`prompt_lint.py` `L31`~`L33` 정확도·오탐 테스트:**
+   - `"completely still"` → `L31` warning / 짧은 서스펜스 표현 → 미탐지.
+   - `CU` 샷 `Action`에 `"steps forward"` → `L32` warning / `WS` 샷 또는 배경 인물 → 미탐지.
+   - 동일 언어 `#anchor` 변형 → `L33` warning / 미등록 언어 → `unverified` 생략.
+4. **카탈로그 & 컨택트 시트 테스트:**
+   - `camera-move-catalog.yaml`·`vertical-layout-vocabulary.yaml` 스키마·중복 ID 0건 검증.
+   - `video_contact_sheet.py` 합성 2초 MP4 실행 → PNG·PTS 라벨·`manifest.json` 생성 및 비어 있지 않은 폴더 덮어쓰기 차단 확인.
+5. **표준 게이트:** `python3 qa/run_gates.py --quick` 및 최종 `python3 qa/run_gates.py --full` 100% 통과.
 
 ---
 
-## 7. 위험 요소 및 완화
+## 8. 위험 요소 및 완화
 
 | 위험 | 완화 방안 |
 |---|---|
-| `pin`/`pill` 도입 시 기존 `DES-50` 마네킹 테스트(`scene.js` 픽셀 투영 검사)가 깨질 수 있음 | 기본 CLI 호환성에서 기존 테스트가 명시적으로 기대하는 기본값이 있다면 `standin_mode` 기본값을 플래너 레이어에서 주입하고 `scene.js`는 `mannequin` 하위 호환을 100% 유지한다. |
-| `sketch_sheet`가 `plate_video` 대신 남용되어 컷 타이밍 정확도가 저하됨 | `sketch_sheet`는 모델이 비디오 참조를 미지원하거나 사용자가 명시 선택한 경우에만 발동하며, `PV-SKETCH-DRIFT`(0.2~0.8초 오차 가능) 경고를 번들에 강제 기록한다. |
-| `CHR-template.md`에 `LOCKED`/`FREE`를 강제 필수로 넣으면 기존 프로젝트가 `index_lint`에서 실패 | 신규 섹션과 `gallery.json`은 모두 **선택(optional)** 필드로 도입해 기존 프로젝트와의 하위 호환성을 유지한다. |
-| 외부 오픈소스 코드/문구 직접 복사로 인한 라이선스·종속성 오염 | MIT/CC-BY-4.0 원리와 아키텍처 개념만 `video-skills` 자체 스키마로 재설계하며, 외부 코드나 호스트 전용 설정(`Tein`, `Muse4AI`)은 가져오지 않는다. |
+| 기존 `DES-50` 마네킹 투영 테스트 깨짐 | `scene.js` 단독 호출 기본값은 `mannequin` 유지, `pin`/`pill`은 `planner.py`가 명시 지정. |
+| `L31`~`L33` 오탐으로 정상 컷 차단 | 3종 모두 `warning`으로 도입하고 스코프(`CU`/`ECU`, 동일 언어 `#anchor`)를 엄격히 제한. |
+| 드라마 9:16 쇼츠에 정보형 분할 레이아웃이 섞임 | `vertical_layout_vocab` 활성 조건을 정보/광고/편집/리믹스 route로 화이트리스트 제한(`R-LIVE`/`R-HYBRID` 제외). |
+| `max_retry=2`가 정상적인 탐색 작업까지 과도하게 끊음 | 동일 컷의 **실패 재시도**에만 적용하며, 사용자가 의도적으로 방향 변경(신규 크리에이티브 탐색)을 요청한 경우는 카운트를 리셋한다. |
+| 프리프로덕션 전 집중 질문이 완성 기획서 보유·자막 단독·`"알아서"` 요청까지 막음 | 완성 기획서·대본이 이미 있거나 자막 단독(`R-CAPTION-ONLY`)·작업 재개·`"알아서"` 명시 시에는 질문을 생략/축소하며, 방향이 확립된 뒤(P0~QAF)에는 되묻지 않고 논스톱 진행한다. |
+| 외부 오픈소스 코드 직복사 및 호스트 종속 오염 | MIT/CC-BY-4.0 개념과 아키텍처만 `video-skills` 자체 스키마로 재설계하며 외부 코드·호스트 클라이언트(`Tein`, `Muse4AI`, `ChatCut`)는 제외한다. |

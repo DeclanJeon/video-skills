@@ -1,6 +1,6 @@
 # 61 — 연출 실현 폐루프 (Direction Realization Loop)
 
-- 문서 ID: `DES-61` · 상태: `approved` (2026-12-14 설계, 구현 완료·실제 생성 파일럿 대기: 인수 보고서 `docs/superpowers/plans/d7-acceptance-report.md`) · 작성일: 2026-12-14
+- 문서 ID: `DES-61` · 상태: `active` (2026-12-14 설계·구현, 2026-12-15 실제 생성 파일럿 2컷 완료: 인수 보고서 `docs/superpowers/plans/d7-acceptance-report.md`, 라벨 데이터 전까지 모든 규칙은 `I`) · 작성일: 2026-12-14
 - 상위/연계: [DES-58](58-direction-matching-layer.md) · [DES-57](57-emotion-direction-thread-and-previs-grammar-check.md) · [DES-59](59-music-score-map-and-score-audit.md) · [DES-52](52-loudness-stem-balance-measurement.md) · [DES-48](48-continuity-seam-and-jump-cut-mitigation.md) · [DES-21](21-genre-reference-corpus-pipeline.md) · [DES-20](20-genre-direction-rag.md) · [DES-14](14-nonverbal-visual-storytelling-contract.md)
 - 작업지시서: `docs/superpowers/plans/2026-12-14-direction-realization-loop-phases.md` (D0–D7)
 
@@ -269,3 +269,4 @@ take-reviewer는 불일치 목록을 **체크리스트로 받되 판정은 사�
 | 2026-12-14 | `review` 중 수정 | agent(pi) | 같은 QA 보고서의 H2·H3·H4·H5, M2–M4·M6·M10 본문 반영 | 사용자 승인(`approved`)은 아직 없음 |
 | 2026-12-14 | `review` → `approved` | user | 사용자 메시지("QA 해보고 문제없으면 설계를 승인한다")와 완결성 QA 통과: 공백 E-A~E-R 18개 모두 설계·계획에 존재, 두 계획 생성 파일 중복 0, 설계 린트 코드 계획 누락 0(LT04·MX02·MX03 보완) | 조건부 승인 — QA 통과 후 기록. 구현 착수 |
 | 2026-12-14 | `approved` 유지 | agent(pi) | `docs/superpowers/plans/d7-acceptance-report.md` | 구현은 완료했으나 D7-1b(실제 생성 파일럿)·D6-5/6(라벨 데이터)이 없어 `active` 전이를 보류함 |
+| 2026-12-15 | `approved` → `active` | agent(pi) | `docs/superpowers/plans/d7-acceptance-report.md`, `docs/research/2026-12-14-d7-pilot-report.md` §7 | 실제 생성 2컷(사용자 승인 크레딧, 대조군 없음)으로 체인 점검과 결함 3건(F4–F6) 수정. 효과 크기·측정기 정확도는 미검증이며 규칙은 전부 `I`. 독립 검토 아님 |

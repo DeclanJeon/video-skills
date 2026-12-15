@@ -1,5 +1,11 @@
 # 변경 기록
 
+## 2026-12-15 — 유료 생성 실행: 참조 이미지 실험(E8)과 D7 실제 생성 파일럿, 결함 3건 수정
+
+- 사용자 승인(상한 160크레딧)으로 gflow `omni-1.2-flash`에서 15클립 실험(135크레딧)과 2컷 파일럿(18크레딧) 실행, 총 153. 결과: `docs/research/2026-12-15-reference-count-experiment-report.md`(참조 1/2/3장 모두 `form_break` 0/5, 구분 불가; 평가자 독립성 없음), `2026-12-14-d7-pilot-report.md` §7.
+- F4 환경 절의 태양 고도 숫자를 daytime/twilight/night 단어로, F5 `direction_compare`에 `dir_contrast_band`(대비비 기대 비교, 곱셈 여유 1.5) 추가, F6 suppress/mask 프로필과 눈물 분장 잠금의 충돌을 `packet.resolution`에 `profile_vs_makeup`로 기록(절은 유지).
+- DES-61 `active`(실제 생성 2컷 파일럿 완료, 라벨 데이터 전까지 모든 규칙 `I`).
+
 ## 2026-12-15 — DES-62 E1: 브라우저(agbrowse)로 읽은 공식 문서 카드 4장 추가
 
 - 사용자가 agbrowse를 지정해 web-use 규칙(내 작업·내 탭만, 로그인 없음)으로 읽었다: TikTok 인피드 광고 문서(9:16·540x960 이상·최대 10분, **안전영역은 단일 수치가 아니라 방향·캡션 길이·형식별 다운로드 가이드**), Meta 광고 가이드 Instagram Reels(9:16·1440x2560·최대 15분, **상단 14%·하단 35%·양옆 6%에 텍스트·로고·핵심 요소를 두지 말 것**), BytePlus Seedance 2.5(영상 30초, 참조 이미지 30장, **실제 사람 얼굴 참조 직접 업로드 불가**), Kling 4.0 Omni(3~30초, 참조 영상 5개, Element 7개). 카드 `EV-PLATFORM-0004~0007`.

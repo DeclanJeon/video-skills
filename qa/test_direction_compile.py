@@ -79,7 +79,7 @@ def test_physical_night_state_overrides_a_natural_light_source(proj):
     p = packet(proj)["cuts"]["S01-C01"]
     assert "창가" not in p["clauses"]["light"]["text"] and "desk_lamp" in p["clauses"]["light"]["text"]
     assert any(r["rule"] == "physical>matrix" for r in p["resolution"])
-    assert "sun elevation" in p["clauses"]["environment"]["text"] and p["acoustic"]["rt60_class"] == "room"
+    assert "night" in p["clauses"]["environment"]["text"] and "deg" not in p["clauses"]["environment"]["text"] and p["acoustic"]["rt60_class"] == "room"
 
 
 def test_budget_drops_lowest_priority_first_and_language_filter_skips_korean_clauses(proj):
@@ -248,3 +248,12 @@ def test_score_draft_cli_writes_the_draft_file(proj):
     dc.write_packet(proj)
     assert score_map.main(["draft-from-direction", "--project", str(proj)]) == 0
     assert json.loads((proj / score_map.DRAFT_PATH).read_text(encoding="utf-8"))["status"] == "draft"
+
+
+def test_a_suppress_profile_with_a_tearful_makeup_lock_records_the_conflict_without_editing_the_clauses(proj):
+    board(proj, {"emotion_id": "EMO-09", "speakers_onscreen": "CHR-01@v1"})
+    p = packet(proj)["cuts"]["S01-C01"]
+    assert any(r["rule"] == "profile_vs_makeup" and "suppress" in r["reason"] for r in p["resolution"])
+    assert "tear" in p["clauses"]["makeup"]["text"].lower() and "턱" in p["clauses"]["expression"]["text"]        # both kept: the conflict is reported, not silently resolved
+    board(proj, {"emotion_id": "EMO-09"})                                                                         # no profile: no conflict entry
+    assert not any(r["rule"] == "profile_vs_makeup" for r in packet(proj)["cuts"]["S01-C01"]["resolution"])

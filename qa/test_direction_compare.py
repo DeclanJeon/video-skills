@@ -169,3 +169,13 @@ def test_roomtone_jump_is_a_listening_suspect_only_inside_a_scene_and_only_when_
     assert dc.roomtone("S01-C01", "S02-C01", far, False) == [] and dc.roomtone("S01-C01", "S01-C02", None, True) == []
     assert dc.roomtone("S01-C01", "S01-C02", {"metric": "roomtone_distance", "value": None, "status": "unmeasured"}, True) == []
     assert "dir_roomtone_jump" not in dc.RLM_MAP and dc.severity("dir_roomtone_jump") == "warning"
+
+
+def test_contrast_band_is_compared_with_slack_and_unmeasured_is_reported():
+    e = exp("EMO-04")                                     # expects 6:1-12:1
+    assert "dir_contrast_band" not in codes(dc.compare(e, obs(contrast_ratio_est=8.0)))
+    assert "dir_contrast_band" not in codes(dc.compare(e, obs(contrast_ratio_est=17.0)))      # 12 x 1.5 = 18
+    f = dc.compare(e, obs(contrast_ratio_est=23.0))
+    assert "dir_contrast_band" in codes(f) and "inflates on dark frames" in [m for m in f["mismatches"] if m["code"] == "dir_contrast_band"][0]["message"]
+    assert "dir_unmeasured" in codes(dc.compare(e, obs(contrast_ratio_est=None)))
+    assert dc.severity("dir_contrast_band") == "warning" and "dir_contrast_band" not in dc.RLM_MAP

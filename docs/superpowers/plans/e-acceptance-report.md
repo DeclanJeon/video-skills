@@ -16,7 +16,7 @@
 | E-A | 타깃 감정 | ✅ | 댓글 감정 어휘 시드는 승인 대기(E3-4) | `target_emotion_check.py`(TE01–TE04), `audience-label-aliases.yaml`, SYN `## target_emotion` |
 | E-B | 초 단위 구조 | ✅ | 길이 구간별 `observed`(N=228 드라마, 구간 66/78/82, `P`, 기술 통계). **가드 값은 의도적으로 `I` 유지**(인기 영상의 구성이지 품질 기준이 아님; 첫 컷 가드 3.0s는 표본 절반이 위반) | `short_structure_check.py`(ST01–ST07), `short-structure-profiles.yaml`, `validate_profiles`(n<30이면 `P` 금지) |
 | E-C | 자막 안전영역 | ✅ | Instagram Reels만 공식 문서(Meta 광고 가이드: 위 14%·아래 35%·양옆 6%, 광고 지면 권장)로 `verified`. YouTube Shorts·TikTok은 공식 수치 없음 → `unverified`(위반 판정 안 함) | `caption_zone_check.py`(CZ01–CZ03), `caption_zones.py`, `caption_master(platform_zones=)` |
-| E-D | 침묵 비트 | ✅ | 기본 침묵 길이 보정 대기(E5-6) | `cp2/silence.py`, `pause_before_check.py`(SB01) |
+| E-D | 침묵 비트 | ✅ | 발화 간격 분포 측정(중앙 0.88s; 0.5s 하한은 정의상 인공물). 감정 강도 라벨이 없어 기본 침묵 길이는 보정하지 않음 | `cp2/silence.py`, `pause_before_check.py`(SB01) |
 | E-E | 시간대→조명 | ✅ | 색 군집 분포 측정(≤3이 92.5%, 팔레트 3색 잠금과 정합), 임계 변경 없음. 시간대 표는 `I` | `time-of-day-light.csv`, `tod_select.py` |
 | E-F | 컷 내부 감정 곡선 | ✅ | PAD 도약·전이 상한 출발값 | `cp2/emotion_curve.py`(DA03·DA04) |
 | E-G | 팔레트 2+1·대비 | ✅ | `MIN_DELTA_L` 출발값 | `palette_check.py`(PA01·CB01, CIEDE2000 검증) |
@@ -27,7 +27,7 @@
 | E-L | 장르 톤 레퍼런스 | ✅ | 레퍼런스 영상 수집·관측은 E2/E10 데이터 대기. 관측 없는 레퍼런스는 `unknown` | `tone_refs_check.py`(TN01–TN04), BRF `## tone_refs` |
 | E-M | 플랫폼 사양·첫 프레임 | △ | YouTube Shorts 길이(180s)·썸네일, Instagram Reels 9:16·15분, TikTok 9:16(광고 지면)은 공식 문서 카드로 `official_doc`(V). TikTok 업로드 길이·커버 정책·YouTube 안전영역은 `unverified`. 첫 프레임 검사는 동작, 얼굴 검출기 없어 FF03은 unmeasured | `platform-delivery-profiles.yaml`, `cover_frame_check.py`(FF01–FF04), GPR `delivery.cover_frame` |
 | E-N | 믹싱 척도 정합 | ✅ | 프리셋 기본값(−12±3 dBFS, 6–9 dB)은 체크리스트 해석 `I`, 자체 스템 보정 대기(E11-6) | `mix-presets.yaml`, `loudness_balance_check.py --preset`(MX01–MX03) |
-| E-O | 대사 끝 직전 컷 | ✅ | `fast` 0.3초만 체크리스트 값, `standard`/`slow`는 `null`(E12-13 대기) | `cut_timing_check.py`(CT01–CT04) |
+| E-O | 대사 끝 직전 컷 | ✅ | `lead` 분포 측정(IQR −0.5~+2.9s, 넓음) → `standard`/`slow` 목표는 `null` 유지, 기술 통계만 기록 | `cut_timing_check.py`(CT01–CT04) |
 | E-P | 관계 역학 | ✅ | flip 상한 보정 대기(E12-18) | `power-relation-map.csv`, `relationship_dynamics_check.py`(RD01–RD04), CHR `## relations` |
 | E-Q | 린트 코드 레지스트리 | ✅ | — | `lint_code_registry.py`(LR01–LR08), `lint-code-registry.csv` |
 | E-R | 설계 문서 상태·승인 기록 | ✅ | 레거시 18건은 `legacy_unrecorded`로만 보고 | `design_doc_status_check.py`(DD01–DD07), `docs/design/STATUS.md` |
@@ -43,13 +43,10 @@
 ## 4. 승인·입력 대기 항목 (실행하지 않은 것)
 | 구분 | 작업 | 필요한 것 |
 |---|---|---|
-| 자막 데이터 | E5-6(대사 직전 무음)·E12-13(자막 종료 vs 컷) | YouTube 쇼츠는 자막(VTT)이 대부분 없어 별도 확보 필요 |
-| 라벨링 | E9-6(손 클로즈업 라벨)·E12-18(지위 역전 라벨) | 사람 또는 에이전트의 추가 판독 |
+| 라벨링 | E9-6(손 클로즈업 라벨)·E12-18(지위 역전 라벨) | 한 프레임 계약 시트로는 판독 불가(손·지위 역전은 전체 시퀀스를 봐야 함): 사람 또는 영상 전체 판독 |
 | 로그인 | X·Instagram·TikTok 열람(코퍼스는 YouTube만 수집함) | 로그인 세션 사용 승인 |
-| 댓글 | E3-4 댓글 감정 어휘 | 약관·사전 라이선스 확인, 개인정보 규칙(작성자 즉시 폐기) |
+| 댓글 | E3-4 댓글 감정 어휘 | KNU 사전은 라이선스 미명시로 불가 → 라이선스가 명확한 사전 선택, YouTube 댓글은 공식 API 키 필요 |
 | 자체 믹스 | E11-6 덕킹·피크 보정 | 스템 보유 프로젝트 |
-| 도구 설치(강제 정렬) | E5-6·E12-13: 단어 끝 시각이 있어야 실제 무음과 `lead`를 잴 수 있음 | 설치·라이선스 승인 |
-| 도구 설치 | D4-0 얼굴 도구(mediapipe는 이 환경에서 `matplotlib` 부재로 import 실패), D4-6 | 설치·라이선스 승인 |
 
 ## 5. 검증
 - 전체 스위트와 게이트 결과는 `d7-acceptance-report.md` §5에 같은 날짜 기준으로 기록한다.

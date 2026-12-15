@@ -42,6 +42,7 @@ def measure(path: Path) -> dict:
 
 
 FRAME_S = 0.05
+MAX_SPEAKING_SHARE = 0.85       # starting value (hypothesis); found on a real DX+FX stem that read 90% active
 PRESETS = Path(__file__).resolve().parents[1] / "references" / "mix-presets.yaml"
 
 
@@ -78,6 +79,8 @@ def ducking_depth(dx: Path, mx: Path, active_db: float = -45.0, floor_db: float 
         return {"depth_db": None, "reason": "no audio frames"}
     d, m = d[:k], m[:k]
     speaking, quiet = d > active_db, (d <= active_db) & (m > floor_db)
+    if speaking.mean() > MAX_SPEAKING_SHARE:        # a dialogue stem that is "active" nearly all the time holds more than dialogue (DX+FX, room tone): the mask would be meaningless
+        return {"depth_db": None, "reason": f"the DX stem is active in {speaking.mean():.0%} of frames (> {MAX_SPEAKING_SHARE:.0%}): it probably holds more than dialogue, so dialogue activity cannot be separated"}
     if speaking.sum() < 4 or quiet.sum() < 4:
         return {"depth_db": None, "reason": f"too few frames to compare (speaking {int(speaking.sum())}, music-only {int(quiet.sum())})"}
     level = lambda sel: float(10 * np.log10(np.mean(10 ** (m[sel] / 10))))      # power mean: loud frames weigh as the ear hears them

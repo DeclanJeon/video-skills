@@ -151,7 +151,7 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 - [x] E9-3 사이드카 `hand_business` 필드 + `prompt_compile`이 `incidental` 제스처를 B5 동사 1개로 컴파일(필드 없으면 byte-identical), `primary`는 완화 경로 없으면 컴파일 거부 메시지.
 - [x] E9-4 `lighting_technique_check.py`: `LT01`(알 수 없는 id)·`LT02`(기법–시간대/광원 모순, E6 `tod_select`/ENV 상태 사용)·`LT03`(인접 컷 기법 급변)·`LT04`(프롬프트 언어에 맞는 조명 문구 없음 — 번역하지 않고 절 생략). 조명 절 컴파일(`ai_phrase_*`)과 길이 예산.
 - [x] E9-5 (`compare_signature`·`measured_from_observations`로 D4 `light` 관측과 연결 완료) 측정 연동(DES-61 D4 선행): 키 방향·대비비·역광 여부를 `signature`와 비교, 얼굴 내부 패턴은 `unmeasured` 고정(테스트로 고정).
-- [ ] E9-6 ⚠ E2 표본에 `hands_primary` 라벨 추가·집계(소표본 보고, n 표기), 키 방향·대비 분포(720p 소표본).
+- [x] E9-6 (손 검출기로 228건 측정: hands_primary 7.9%, 임계 민감도 0.4~19%, 보고서 §2d — 라벨은 검출기 기반이라 "손이 서사 핵심인가"가 아니라 "손이 크게 보이는가") E2 표본에 `hands_primary` 라벨 추가·집계(소표본 보고, n 표기), 키 방향·대비 분포(720p 소표본).
 - [x] E9-7 SKILL/CHANGELOG, commit.
 
 **QA:** G1–G5 + (E9-Q1) `primary` 손 클로즈업이 완화·수용 없이 컴파일되지 않음 (E9-Q2) 얼굴 내부 조명 패턴을 자동 판정하지 않음 (E9-Q3) 레거시 보드·VPR byte-identical.
@@ -181,7 +181,7 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 - [x] E11-3 GPR `delivery.cover_frame` 선택 필드(`first_frame|picked_frame`, `t_s`)와 `genre_crosswalk` 반영(필드 없으면 불변).
 - [x] E11-4 `mix-presets.yaml`(`shorts_dialogue_forward`: `dx_peak_dbfs`, `duck_depth_db`, `source: checklist`, `confidence: I`, 해석 모호성 메모) + `loudness_balance_check`에 DX 피크·덕킹 깊이 측정 추가(스템 있을 때만, 기본 출력 불변). failing test: 합성 DX/MX 스템(알려진 레벨·덕킹 깊이)에서 측정값이 알려진 값과 허용오차 내.
 - [x] E11-5 `MX01`(프리셋인데 스템 부재)·`MX02`(덕킹 깊이 미달)·`MX03`(DX 피크 기준 이탈) 린트(프리셋 선택 시에만), 스템 없는 단일 믹스는 `unmeasured`(스템 분해 금지 테스트로 고정). DES-52 6 LU 기본값·`final_loudness` 정책과 충돌 없음 회귀.
-- [ ] E11-6 ⚠ 자체 프로젝트 믹스(스템 보유분)로 덕킹·피크 기본값 보정 제안(n 표기). 외부 영상은 최종 믹스 LUFS 분포 참고만.
+- [ ] E11-6 ⚠(디스크의 스템 보유 프로젝트 1건 `signal-0017-ep01`을 측정했으나 DX가 효과음과 섞인 `STEM_DX_FX`라 덕킹 깊이는 측정 불가(가드 추가), n=1이라 기본값 보정 불가) 자체 프로젝트 믹스(스템 보유분)로 덕킹·피크 기본값 보정 제안(n 표기). 외부 영상은 최종 믹스 LUFS 분포 참고만.
 - [x] E11-7 SKILL/CHANGELOG, commit.
 
 **QA:** G1–G5 + (E11-Q1) 프리셋 값이 플랫폼 목표로 표기되지 않음 (E11-Q2) 스템 없는 믹스에서 DX/MX를 임의 생성하지 않음 (E11-Q3) `unverified` 플랫폼 값이 `official_doc`로 표기되지 않음 (E11-Q4) post 기존 믹싱·라우드니스 테스트 불변.

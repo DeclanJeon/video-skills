@@ -147,7 +147,7 @@ def test_ducking_depth_is_unmeasured_not_invented_when_the_music_never_gets_a_fr
     write_wav(tmp_path / "dx.wav", 0.25 * np.sin(2 * np.pi * 220 * t))               # dialogue all the time
     write_wav(tmp_path / "mx.wav", 0.1 * np.sin(2 * np.pi * 330 * t))
     out = lb.ducking_depth(tmp_path / "dx.wav", tmp_path / "mx.wav")
-    assert out["depth_db"] is None and "too few frames" in out["reason"]
+    assert out["depth_db"] is None and ("holds more than dialogue" in out["reason"] or "too few frames" in out["reason"])
 
 
 PRESET = lb.load_preset("shorts_dialogue_forward")
@@ -186,3 +186,12 @@ def test_cli_without_a_preset_is_unchanged_and_with_one_adds_findings(tmp_path):
 def test_no_stem_splitting_code_exists_in_the_checker():
     src = (_ROOT / "scripts/loudness_balance_check.py").read_text(encoding="utf-8").lower()
     assert not any(w in src for w in ("demucs", "spleeter", "separate_stems", "source_separation"))
+
+
+@needs_ffmpeg
+def test_a_dx_stem_that_is_always_active_is_unmeasured_not_a_nonsense_depth(tmp_path):
+    t = np.arange(SR * 6) / SR
+    write_wav(tmp_path / "dx.wav", 0.2 * np.sin(2 * np.pi * 220 * t) + 0.01 * np.sin(2 * np.pi * 50 * t))      # dialogue + constant bed: active everywhere
+    write_wav(tmp_path / "mx.wav", np.where((t % 2) < 1, 0.05, 0.2) * np.sin(2 * np.pi * 330 * t))
+    out = lb.ducking_depth(tmp_path / "dx.wav", tmp_path / "mx.wav")
+    assert out["depth_db"] is None and "holds more than dialogue" in out["reason"]

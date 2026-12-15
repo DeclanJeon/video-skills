@@ -1,5 +1,10 @@
 # 변경 기록
 
+## 2026-12-17 — DES-62 E9-6 손 프로미넌스 측정, E11-6 스템 점검과 가드
+
+- `scripts/observers/hands_mediapipe.py`(MediaPipe Hand Landmarker, 선택 도구): 코퍼스 228건에서 `hands_primary` 7.9%(임계 민감도 0.4~19%), 기본 임계는 눈으로 16프레임 확인 후 3%·3프레임. 검출 누락 있음(하한).
+- E11-6: 디스크의 스템 보유 프로젝트(`signal-0017-ep01`)는 DX가 FX와 섞인 스템이라 덕킹 깊이가 −6.8 dB라는 무의미한 값으로 나왔다. `ducking_depth`에 가드 추가(DX가 85% 넘게 활성이면 unmeasured). n=1이라 프리셋 기본값은 보정하지 않았다.
+
 ## 2026-12-17 — DES-62 E5-6·E12-13: 단어 끝 시각 기반 발화 타이밍
 
 - `scripts/corpus/word_alignment.py`(+테스트): Whisper 단어 타임스탬프에서 발화 묶기·발화 간격·`lead`(발화 끝 − 다음 컷) 계산. 60건 결과는 `docs/research/2026-12-14-dramatic-shorts-corpus.md` §2c.

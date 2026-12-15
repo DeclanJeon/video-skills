@@ -1,6 +1,8 @@
 # 변경 기록
 
-## 2026-12-16 — DES-64 애니매틱(가편집본) 검수 게이트 ANIM / QA-A
+## 2026-12-16 — 패키지 버전 0.4.0 — DES-64 애니매틱(가편집본) 검수 게이트 ANIM / QA-A
+
+- 패키지 버전을 `0.3.0`에서 `0.4.0`으로 올렸다(세 패키지 manifest·prod/post pyproject·README 배지 동기). 전체 노트는 `docs/release/notes-0.4.0.md` / GitHub Release `v0.4.0`.
 
 - `PRE_STAGES`에 `ANIM`(가편집본 빌드 + 컷별 4축 검수)과 `QA-A`(`QAR-A`, `build_sha256`/`review_sha256` 교차 검증)를 `P5B_VOICE`와 `P6` 사이에 추가. `qa/pre_fixtures.py`·`stage_gate`·`stage_bridge`·`project_pre_to_pro` 자동 차단 연동.
 - 신규 `scripts/animatic_review.py`(`build`/`pack`/`record`/`verify`), `scripts/cp2/animatic_gate.py`(공유 판정기). `06_animatic/vNN/` 불변 버전 디렉터리, 무음 가편집본, 렌더 프레임 검수 시트, `review.json` 승계 규칙, `qa/QAR-A-rN.md`.

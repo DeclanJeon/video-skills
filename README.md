@@ -8,7 +8,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.14%2B-3776AB?logo=python&logoColor=white)](video-postproduction-skills/pyproject.toml)
 [![Stages](https://img.shields.io/badge/Pipeline-3_Stages-0F766E)](#-제작-파이프라인)
-[![Version](https://img.shields.io/badge/Version-0.3.0-4B5563)](#-패키지-구성)
+[![Version](https://img.shields.io/badge/Version-0.4.0-4B5563)](#-패키지-구성)
 [![Post checks](https://img.shields.io/badge/Post-622_Tests_Passed-22863A)](video-postproduction-skills/qa/implementation/current-test-results.xml)
 [![Post review](https://img.shields.io/badge/Post_Review-Approved-22863A)](video-postproduction-skills/docs/reviews/postproduction-implementation-final-review-03.md)
 
@@ -52,7 +52,7 @@ flowchart LR
 | 🎥 **Production** | 총괄·배치·참조/연속성·QA·인계, 5개 역할 | [프로덕션 README](video-production-skills/README.md) · [총괄](video-production-skills/production-supervisor/SKILL.md) | 소스 생성 작업의 계약·관측·채택·Handoff (`still-only` 분기 시 생략). previs 컷은 정식 `PV-<cut>` production 클립으로 인계 |
 | 🎞️ **Postproduction** | 총괄·편집·모션·컬러·음향·자막·피니싱·QA, 8개 역할 | [포스트프로덕션 README](video-postproduction-skills/README.md) · [총괄](video-postproduction-skills/postproduction-supervisor/SKILL.md) | 실제 native 후반작업·`still-only` 스틸 로컬 MP4 조립·현재 QA·로컬 납품 |
 
-세 패키지의 현재 동기화 버전은 **0.3.0**입니다. 패키지별 정본은 각 `manifest.json`이며, production·postproduction은 `pyproject.toml`도 같은 값을 유지합니다.
+세 패키지의 현재 동기화 버전은 **0.4.0**입니다. 패키지별 정본은 각 `manifest.json`이며, production·postproduction은 `pyproject.toml`도 같은 값을 유지합니다.
 
 공용 에이전트 진입점은 **[SKILL.md](SKILL.md)** 입니다. 기존 부서 지침과 자동 호출 금지 설정을 임의로 바꾸지 않습니다. 영상 생성 모델 없이 승인 스틸+오디오로 로컬 MP4를 조립하는 요청은 `video-production`을 건너뛰고 [스틸 조립 계약](video-postproduction-skills/references/still-only-assembly.md)(선택형 `webtoon-shorts` 프로필 경계 포함)으로 연결됩니다.
 
@@ -96,11 +96,11 @@ cd video-skills
 
 | 확인 항목 | 기록된 결과 | 기준 |
 | :--- | :--- | :--- |
-| 🧪 프리프로덕션 pytest | **1452 passed**, 23 subtests passed | 2026-12-15 canonical 직접 측정 |
+| 🧪 프리프로덕션 pytest | **1462 passed**, 23 subtests passed | 2026-12-16 quick gate |
 | 🧪 프로덕션 pytest | **259 passed**, 1 skipped | 2026-12-15 직접 측정 |
 | 🧪 포스트프로덕션 pytest | **622 passed**, 실패·오류·건너뜀 0 | 2026-12-15 4-shard 재실행·acceptance JUnit 갱신(0.3.0) |
 | 🧪 caption-direction pytest | **293 passed** | 2026-12-15 full gate |
-| 🧪 루트 pytest | **838 passed** | 2026-12-15 canonical 직접 측정 |
+| 🧪 루트 pytest | **880 passed** | 2026-12-16 quick gate |
 | 🧷 타입 검사 | production·postproduction basedpyright 각각 **0 errors, 0 warnings, 0 notes** | 2026-12-14 quick gate |
 | 🧩 패키지 구조 | production·postproduction `check_package` OK, preproduction `check-skills` OK | 2026-12-14 quick gate |
 | 🗂️ 수락 사례 추적 | 52개 ID → 실제 실행된 PASS 사례 **334개**, `post-acceptance` OK | 2026-12-14 재기록 |

@@ -186,7 +186,7 @@ def test_p6_fixed_block_baseline_json_is_not_generation_plan_evidence(tmp_path: 
 
 # ---- 12: routes and waivers
 def test_route_skip_allows_complete_without_prompts(tmp_path: Path) -> None:
-    fx.build(tmp_path, "QA3", skip=("P5B_VOICE",), register=True)
+    fx.build(tmp_path, "QA-A", skip=("P5B_VOICE",), register=True)
     (tmp_path / "00_brief/index.json").write_text(json.dumps({"ready": True, "route": "R-ANIMATIC"}), encoding="utf-8")
     fx.register_all(tmp_path)
     assert ev(tmp_path)["pre_complete"] is True
@@ -196,7 +196,7 @@ def test_route_skip_allows_complete_without_prompts(tmp_path: Path) -> None:
 
 
 def test_waiver_requires_reason_and_approver(tmp_path: Path) -> None:
-    fx.build(tmp_path, "QA3", skip=("P5B_VOICE",), register=True)
+    fx.build(tmp_path, "QA-A", skip=("P5B_VOICE",), register=True)
     rul = tmp_path / "00_brief/RUL-01.md"
     rul.write_text("waived_stage: P6\nreason: 사용자 요청: 프롬프트 불필요\n", encoding="utf-8")
     book = Ledger.load(tmp_path)
@@ -458,3 +458,86 @@ def test_voice_required_no_dialogue_missing_index(tmp_path):
         _json.dumps({"audio_path": "separate", "runtime_s": 210.0}), encoding="utf-8")
     from cp2 import stage_gate
     assert stage_gate._voice_required(tmp_path) is True
+
+
+# ---- DES-64: ANIM / QA-A animatic review gate
+def test_animatic_stage_order_and_entry_lock(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P5B_VOICE", register=True)
+    r = ev(tmp_path)
+    assert r["current"] == "ANIM" and r["pre_complete"] is False
+    fx.write_stage(tmp_path, "ANIM")
+    fx.register_all(tmp_path)
+    assert ev(tmp_path)["current"] == "QA-A"
+    fx.write_stage(tmp_path, "QA-A")
+    fx.register_all(tmp_path)
+    assert ev(tmp_path)["current"] in ("P6", None)
+
+
+def test_animatic_revise_marks_anim_unfinished(tmp_path: Path) -> None:
+    fx.build(tmp_path, "ANIM", register=True)
+    review_path = tmp_path / "06_animatic/review.json"
+    review = json.loads(review_path.read_text(encoding="utf-8"))
+    review["verdict"] = "REVISE"
+    review["cuts"][0]["verdict"] = "revise"
+    review["cuts"][0]["issue_target"] = "index"
+    review["cuts"][0]["checks"]["rhythm"] = {"verdict": "revise", "note": "too long"}
+    review_path.write_text(json.dumps(review), encoding="utf-8")
+    r = ev(tmp_path)
+    assert r["current"] == "ANIM"
+    problems = r["stages"]["ANIM"]["problems"]
+    assert any("revise cuts" in p for p in problems)
+
+
+def test_animatic_missing_build_is_current_anim(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P5B_VOICE", skip=("P5B_VOICE",), register=True)
+    r = ev(tmp_path)
+    assert r["current"] == "ANIM"
+    assert r["stages"]["ANIM"]["missing"] == ["06_animatic/v*/build.json", "06_animatic/review.json"]
+
+
+def test_qa_a_rejects_stale_qar(tmp_path: Path) -> None:
+    fx.build(tmp_path, "QA4", register=True)
+    qar = tmp_path / "qa/QAR-A.md"
+    lines = ["build_sha256: " + "0" * 64 if line.startswith("build_sha256:") else line
+             for line in qar.read_text(encoding="utf-8").splitlines()]
+    qar.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    r = ev(tmp_path)
+    assert r["current"] == "QA-A"
+    assert any("QAR-A stale" in p for p in r["stages"]["QA-A"]["problems"])
+
+
+def test_animatic_and_qa_a_waiver_rules(tmp_path: Path) -> None:
+    fx.build(tmp_path, "QA-A", skip=("P5B_VOICE",), register=True)
+    # QA-A waiver without user approval is rejected (gate stage)
+    qar = tmp_path / "qa/QAR-A.md"
+    saved = qar.read_text(encoding="utf-8")
+    qar.unlink()
+    rul = tmp_path / "00_brief/RUL-02.md"
+    rul.write_text("waived_stage: QA-A\nreason: test\napproved_by: director\n", encoding="utf-8")
+    book = Ledger.load(tmp_path)
+    book.register("RUL-02", rul.relative_to(tmp_path), 1, [], enforce_stage=False)
+    r = ev(tmp_path)
+    assert r["stages"]["QA-A"]["exit"] is False
+    rul.write_text("waived_stage: QA-A\nreason: test\napproved_by: user\n", encoding="utf-8")
+    book = Ledger.load(tmp_path)
+    book.register("RUL-02", rul.relative_to(tmp_path), 2, [], enforce_stage=False)
+    r = ev(tmp_path)
+    assert r["stages"]["QA-A"]["waived"]["approved_by"] == "user" and r["stages"]["QA-A"]["exit"] is True
+    # ANIM waiver allows a director approval (non-gate stage)
+    import shutil as _shutil
+    _shutil.rmtree(tmp_path / "06_animatic")
+    rul_anim = tmp_path / "00_brief/RUL-03.md"
+    rul_anim.write_text("waived_stage: ANIM\nreason: legacy project\napproved_by: director\n", encoding="utf-8")
+    book = Ledger.load(tmp_path)
+    book.register("RUL-03", rul_anim.relative_to(tmp_path), 1, [], enforce_stage=False)
+    r = ev(tmp_path)
+    assert r["stages"]["ANIM"]["waived"]["approved_by"] == "director" and r["stages"]["ANIM"]["exit"] is True
+    qar.write_text(saved, encoding="utf-8")
+
+
+def test_route_animatic_requires_anim_not_just_qa3(tmp_path: Path) -> None:
+    fx.build(tmp_path, "QA3", skip=("P5B_VOICE",), register=True)
+    (tmp_path / "00_brief/index.json").write_text(json.dumps({"ready": True, "route": "R-ANIMATIC"}), encoding="utf-8")
+    fx.register_all(tmp_path)
+    r = ev(tmp_path)
+    assert r["current"] == "ANIM" and r["pre_complete"] is False

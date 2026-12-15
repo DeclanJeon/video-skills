@@ -19,9 +19,11 @@ import re
 import sys
 from typing import Any, Callable
 
+from cp2 import animatic_gate
+
 # Stage order (S0 is folded into the P0 exit: GPR.json / index.json must exist).
-PRE_STAGES = ("P0", "P1", "QA1", "P2", "DNT", "P3", "P4", "QA2", "P5", "QA3", "P5B_VOICE", "P6", "QA4")
-GATE_STAGES = {"QA1": "QAR-1", "QA2": "QAR-2", "QA3": "QAR-3", "QA4": "QAR-4"}
+PRE_STAGES = ("P0", "P1", "QA1", "P2", "DNT", "P3", "P4", "QA2", "P5", "QA3", "P5B_VOICE", "ANIM", "QA-A", "P6", "QA4")
+GATE_STAGES = {"QA1": "QAR-1", "QA2": "QAR-2", "QA3": "QAR-3", "QA-A": "QAR-A", "QA4": "QAR-4"}
 TEXT_ONLY_LAST = "QA2"
 
 DIRS = {
@@ -59,7 +61,7 @@ PREFIX_STAGE = {
     "IMG": "P5", "SHT": "P5",
     "GEN": "P6", "VPR": "P6", "APR": "P6", "MPR": "P6",  # MPR: music brief, written after the VPRs (DES-38)
 }
-QAR_STAGE = {"1": "QA1", "2": "QA2", "3": "QA3", "4": "QA4"}
+QAR_STAGE = {"1": "QA1", "2": "QA2", "3": "QA3", "A": "QA-A", "4": "QA4"}
 NO_LOCK_PREFIXES = {"RUL", "TAK", "EDL", "QAR"}  # QAR numbered handled; others never locked
 
 ACCEPT = ("pass", "pass_with_residual")
@@ -421,6 +423,11 @@ def _stage_artifacts(project: Path, stage: str, ctx: dict) -> tuple[list[str], l
         gen_evidence = [p for p in _files(project, "prompt", "GEN*.md", recursive=True)] or _batch_generation_plan(project)
         need("GEN", gen_evidence)
         need("VPR", _files(project, "prompt", "VPR*.md", recursive=True))
+    elif stage == "ANIM":
+        anim = animatic_gate.evaluate(project, route=_route(project))
+        found.extend(list(anim.get("found") or []))
+        missing.extend(list(anim.get("missing") or []))
+        problems.extend(list(anim.get("problems") or []))
     return found, missing, problems
 
 
@@ -631,6 +638,11 @@ def evaluate(project: Path | str, *, goal: str = "final", endpoint: str = "full"
                 entry["found"].append(info["path"])
             if info["status"] not in ACCEPT:
                 entry["missing"].append(GATE_STAGES[stage]) if info["status"] == "missing" else entry["problems"].append(f"{GATE_STAGES[stage]} {info['status']}")
+            elif stage == "QA-A":
+                # DES-64: a PASS QAR-A must pin the current build + review and the review must be PASS for every cut
+                matched, why = animatic_gate.qar_matches(project)
+                if not matched:
+                    entry["problems"].append(f"QAR-A stale: {why}")
             entry["qar"] = info["status"]
         else:
             found, missing, problems = _stage_artifacts(project, stage, {})

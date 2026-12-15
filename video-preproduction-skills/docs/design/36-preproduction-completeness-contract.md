@@ -60,6 +60,8 @@
 | P5 | `REF-*`, `IMG-*`, `SHT-nn` | `index_lint --stage sheet`, `check_sheet_evidence.py` | — | 텍스트 전용 요청이면 종료점(§7) |
 | QA3 | `QAR-3` | — | §5 | |
 | P5B_VOICE | (조건부) `separate`/`hybrid` 또는 재등장 화자 미복제일 때 음성 파일·실측 보정 | `check_voice_consistency`, `timeline_check` | `AP-AUD` 승인 | 조건 불충족이면 자동 면제 |
+| ANIM | `06_animatic/vNN/build.json`(입력 해시 핀)·`review-sheet.png/json`·`frames/*.png`·`review.json`(전 컷 4축 pass) | `animatic_review.py verify`(해시·stale·증거) | — | 가편집본 빌드 멱등, 컷별 사람 검수, DES-64 |
+| QA-A | `QAR-A-rN.md` | `animatic_review.py verify`, `build_sha256`/`review_sha256` 교차 검증 | §5 | 통과 후 P6 |
 | P6 | `GEN` 계획(`GEN*.md` 또는 유효한 루트 `batch.json`), `VPR-nn`, 사이드카 | `index_lint --stage prompt`, `prompt_lint`, `prompt_batch_check` | — | `previs_v2v` 컷은 DES-35; `GEN-01` 고정블록 기준선 JSON은 계획 증거가 아님 |
 | QA4 | `QAR-4` | `project_pre_to_pro.py` | §5 | 통과 = 프리 완결 |
 
@@ -129,7 +131,7 @@ pre_complete = required ∩ [S0..QA4] 전부 exit 참   # 프로 진입의 유�
 | 입력 | 예 | 처리 |
 |---|---|---|
 | 종료점(`--goal`) | `pre`(QA4까지), 텍스트 전용(P4/QA2까지, 이미지 생성 없음) | 종료점 뒤 단계는 required에서 제외. 텍스트 전용이면 P5를 "요청 범위 밖"으로 표시하고 프로 진입 불가 |
-| 경로(`GPR.route`) | `R-ANIMATIC`: P6·GEN 생략, `R-STILLS`: GEN 생략, `R-CAPTION-ONLY`·`R-REMIX-SHORTS`·`R-CODE-MOTION`: 프리 파이프라인 대상 아님 | 경로별 생략 표를 코드 상수로 둔다 |
+| 경로(`GPR.route`) | `R-ANIMATIC`: `P5B_VOICE`·`P6`·`QA4` 생략(단 `ANIM`·`QA-A` 필수, DES-64), `R-STILLS`: `P5B_VOICE`·`P6`·`QA4` 생략(`ANIM`·`QA-A` 필수), `R-CAPTION-ONLY`·`R-REMIX-SHORTS`·`R-CODE-MOTION`: 프리 파이프라인 대상 아님 | 경로별 생략 표를 코드 상수로 둔다 |
 | 모드 | 경량(60초 이하이면서 씬 3개 이하): P3 합본, 부서 "해당 없음" | 생략·합본은 원장에 `RUL-nn`(판정 기록)으로 남긴다. 새 ID를 만들지 않는다 |
 | 직행 | "시놉시스 써줘" | 파이프라인 판정 대상 아님. `tmp:` ID 규칙(DES-01 §6) |
 | 연재 | DES-17 | P1 required에 `STK`·`EPQ`·`HK`와 `serial_lint` 추가. `SYN-lite` 통과 전 패널 생성 금지 |

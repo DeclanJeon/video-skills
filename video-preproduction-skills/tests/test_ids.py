@@ -24,6 +24,10 @@ def test_planned_image_ids_and_final_report():
     assert parse_ref('IMG-REF-CHR-01-front').suffix == '-REF-CHR-01-front'
     assert parse_ref('IMG-S01-C02-P1').prefix == 'IMG'
     assert parse_ref('QAR-F').suffix == '-F'
+    assert parse_ref('QAR-A').suffix == '-A'
+    assert parse_ref('QAR-A').number is None
+    assert parse_ref('QAR-A@v1').version == 1
+    assert parse_ref('QAR-5').number == '5'
 
 
 def test_cut_and_segment():

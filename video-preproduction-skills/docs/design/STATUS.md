@@ -68,5 +68,5 @@
 | 60-previs-first-class-clip-and-provider-neutral-motion-transfer.md | active | `active` | legacy(기록 없음) |
 | 61-direction-realization-loop.md | active | `active` | 있음 |
 | 62-shortform-planning-structure-and-delivery-gaps.md | active | `active` | 있음 |
-| 63-previs-pill-character-drift-and-reverse-analysis.md | active | `active` | 있음 |
 | 63-previs-pill-character-drift-and-reverse-analysis.md | ? | `-` | 점검 필요 |
+| 64-animatic-review-gate-contract.md | draft | `draft` | 있음 |

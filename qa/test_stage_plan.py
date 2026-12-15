@@ -39,7 +39,7 @@ def test_plan_after_script_backfills_in_order_and_reuses_existing(tmp_path: Path
     fx.build(tmp_path, "QA1", register=True)
     plan = stage_bridge.build_plan(project=tmp_path, goal="final", endpoint="full", genre=None)
     assert plan["current"] == "P2"
-    assert stage_names(plan) == ["P2", "DNT", "P3", "P4", "QA2", "P5", "QA3", "P6", "QA4"]
+    assert stage_names(plan) == ["P2", "DNT", "P3", "P4", "QA2", "P5", "QA3", "ANIM", "QA-A", "P6", "QA4"]
     assert {"BRF", "BOR", "SYN", "PLT", "SCR"} <= set(plan["reuse"])
     first = plan["plan"][0]
     assert first["read"] and first["commands"] and first["exit_gates"]

@@ -51,6 +51,7 @@ v1(`../contents-production-skills`, 2.66)은 수정하지 않으며, v1 공급�
 
 - **스토리보드 문서·분할 (`storyboard-artist`)**: `scripts/render_storyboard_document.py`, `scripts/storyboard_pdf.py`, `scripts/split_storyboard.py` — `STB.md`·`SHT-nn.png`의 A4 검토용 PDF/HTML 변환, 래스터 공유 PDF, 패널·씬 분할 및 `split-manifest.json` 생성([도구 규약](storyboard-artist/references/storyboard-document-tools.md)).
 - **한국어 발화 후편집 선택 게이트 (`story-writer`)**: `scripts/korean_script_postediting.py`, `scripts/korean_script_packet.py` — `Dnnn` ID·전달 메타를 보존하며 diff 대조([가이드](story-writer/references/korean-script-postediting.md)).
+- **애니매틱 검수 게이트 (`ANIM`/`QA-A`, DES-64)**: `scripts/animatic_review.py`(`build`→`pack`→`record`→`verify`) · `scripts/cp2/animatic_gate.py` — 보드·패널로 버전별 무음 가편집본을 만들고 컷별 4축 판정과 `QAR-A`를 해시로 핀한다.
 - **애니매틱·컷 리듬 계측 (`film-editor`)**: `scripts/validate_sequence.py`, `scripts/render_sequence.py`, `scripts/measure_cut_rhythm.py` — 승인 스틸/테이크 기반 로컬 프리뷰 및 계획 대 실측 리듬 자기 대조([애니매틱](film-editor/references/animatic-direction.md) · [리듬 계측](film-editor/references/cut-rhythm-measurement.md)).
 - **2D 평면·핀홀 투영 (`cinematographer`)**: `scripts/spatial_spec.py`, `scripts/render_projection.py` — 컷 리스트 확정 전 블로킹·180도 축·여유 거리 수치 검증([투영 가이드](cinematographer/references/spatial-projection.md)).
 - **브리프 축 충돌 검사 (`concept-benchmark`)**: `scripts/concept_check.py` — P0 벤치마킹 전 BRF/BOR 필수 축·호환성 충돌 점검([축 검사 가이드](concept-benchmark/references/brief-axis-check.md)).

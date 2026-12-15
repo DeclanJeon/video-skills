@@ -16,7 +16,7 @@
 | `SCR` | 각본 | story-writer | P1 | `Snn` 씬, `Dnnn` 대사 |
 | `EPQ-nn` | 회차 질문 (Episode Question) | story-writer | P1 | `HK-nn` 연결, 답/미답 상태 |
 | `HK-nn` | 회차 훅 | story-writer(P1) / storyboard-artist(P4) | P1–P4 | `hook_type`(H1–H5), 대상 컷 ID |
-| `QAR-x` | QA 보고 (1,2,3,4,5,F) | audience-reaction-qa / production-qa | 게이트 | `Fnn` 수정 지시 |
+| `QAR-x` | QA 보고 (1,2,3,A,4,5,F) | audience-reaction-qa / production-qa | 게이트 | `Fnn` 수정 지시; `QAR-A`는 `build_sha256`/`review_sha256` 머리줄로 현재 빌드·리뷰를 핀 |
 | `WLD` | 세계관 바이블 | world-designer | P2 | `#rules`, `#forbidden`, `#palette` |
 | `CHR-nn` | 캐릭터 (페르소나 포함) | character-designer | P2 | `#anchor`, `#persona`, `#voice-identity` |
 | `WRD-nnx` | 의상 상태 (캐릭터 nn의 상태 x) | costume-designer | P2 | — |
@@ -77,6 +77,7 @@ dialogue := "D" nnn                         # 프로젝트 전역 일련번호 (
   03_conti/  CNT.md  CTY.md
   04_board/  STB.md  index.csv
   05_sheet/  IMG/  REF/  SHT-01.png
+  06_animatic/ v01/animatic.mp4  v01/build.json  v01/review-sheet.png  v01/frames/  review.json  reviews/
   06_prompt/ GEN-01.md(또는 루트 batch.json)  VPR-01.md  VPR-01.map.json
   07_takes/  TAK-01-1.mp4 …
   08_post/   EDL.md  mix/  subs/

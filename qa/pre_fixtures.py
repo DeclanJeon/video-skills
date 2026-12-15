@@ -22,6 +22,111 @@ def _w(path: Path, text: str = "x\n") -> None:
     path.write_text(text, encoding="utf-8")
 
 
+def _write_qar_a(root: Path, qar: str) -> None:
+    """Write qa/QAR-A.md pinned to the fixture animatic build + review hashes."""
+    from cp2 import animatic_gate as ag  # noqa: PLC0415
+
+    lb = ag.latest_build(root)
+    review_path = root / "06_animatic/review.json"
+    if lb is None or not review_path.is_file():
+        _w(root / "qa/QAR-A.md", f"# QAR-A\nverdict: {qar}\nround: 1\nreviewer_mode: subagent\n")
+        return
+    _, _, build = lb
+    _w(root / "qa/QAR-A.md", (
+        "# QAR-A\n"
+        f"verdict: {qar}\n"
+        "round: 1\n"
+        "reviewer_mode: subagent\n"
+        f"build_sha256: {build.get('build_sha256')}\n"
+        f"review_sha256: {ag.sha256_file(review_path)}\n"
+        "residual_risk: none\n"
+    ))
+
+
+def write_animatic_fixture(root: Path) -> None:
+    """Create hash-consistent synthetic 06_animatic artifacts that pass animatic_gate.evaluate."""
+    from cp2 import animatic_gate as ag  # noqa: PLC0415
+    from cp2 import ids as cp2_ids  # noqa: F401,PLC0415
+
+    index_path = root / "04_board/index.csv"
+    header_path = root / "04_board/index-header.json"
+    header = json.loads(header_path.read_text(encoding="utf-8")) if header_path.is_file() else {}
+    fps = 24
+    rows = []
+    if index_path.is_file():
+        with index_path.open(newline="", encoding="utf-8") as handle:
+            rows = list(csv.DictReader(handle))
+    base = root / "06_animatic/v01"
+    frames_dir = base / "frames"
+    frames_dir.mkdir(parents=True, exist_ok=True)
+    video = base / "animatic.mp4"
+    video.write_bytes(b"fixture-animatic-mp4")
+    sheet_png = base / "review-sheet.png"
+    sheet_png.write_bytes(b"fixture-review-sheet")
+    cuts = []
+    for row in rows:
+        t_start = float(row.get("t_start") or 0)
+        t_end = float(row.get("t_end") or 0)
+        frame_in = round(t_start * fps)
+        frame_out = round(t_end * fps)
+        input_fields = {"row": {k: row.get(k, "") for k in sorted(row.keys())}, "panels": {},
+                        "frame_in": frame_in, "frame_out": frame_out, "motion": {"source": "static", "text": ""}}
+        cut = {
+            "cut": row.get("cut", ""), "t_start_s": t_start, "t_end_s": t_end,
+            "frames": max(1, frame_out - frame_in), "frame_in": frame_in, "frame_out": frame_out,
+            "panel_ids": [], "multi_panel": False, "scene": "", "episode": "",
+            "camera": row.get("camera", ""), "motion_source": "static", "transition_out": "",
+            "emotion_id": "", "arc_shape": "", "beat_ref": "",
+            "rendered_start_s": t_start, "rendered_end_s": t_end, "boundary_delta_ms": 0.0,
+            "input_sha256": ag.cut_input_sha(input_fields), "input_fields": input_fields,
+        }
+        cuts.append(cut)
+        (frames_dir / f"{cut['cut']}.png").write_bytes(b"fixture-frame-" + cut["cut"].encode())
+    inputs = {
+        "index_csv_sha256": ag.sha256_file(index_path) if index_path.is_file() else "",
+        "index_header_sha256": ag.sha256_file(header_path) if header_path.is_file() else "",
+        "panels": {}, "cam_artifacts": {}, "story_docs": {}, "sheets": {},
+    }
+    params = {"fps": str(fps), "width": 1920, "height": 1080, "aspect": "16:9", "audio_mode": "silent"}
+    build = {
+        "schema": ag.SCHEMA_BUILD, "version": 1, "created_at": "fixture",
+        "fps": str(fps), "width": 1920, "height": 1080, "aspect": "16:9",
+        "duration_s": sum(float(r.get("t_end") or 0) for r in rows),
+        "audio_mode": "silent", "build_key": ag.compute_build_key(inputs, params),
+        "video_sha256": ag.sha256_file(video), "inputs": inputs, "cuts": cuts,
+        "sheet_refs": [], "findings": [],
+    }
+    build["build_sha256"] = ag.build_sha(build)
+    (base / "build.json").write_text(json.dumps(build, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    frames_map = {c["cut"]: {"path": f"06_animatic/v01/frames/{c['cut']}.png",
+                             "sha256": ag.sha256_file(frames_dir / f"{c['cut']}.png")} for c in cuts}
+    sheet_data = {
+        "schema": ag.SCHEMA_SHEET, "build_id": ag.build_id(1, build["build_sha256"]), "version": 1,
+        "images": {
+            "video": {"path": "06_animatic/v01/animatic.mp4", "sha256": ag.sha256_file(video)},
+            "sheet": {"path": "06_animatic/v01/review-sheet.png", "sha256": ag.sha256_file(sheet_png)},
+            "frames": frames_map,
+        },
+        "cells": [], "cuts": {c["cut"]: {"input_sha256": c["input_sha256"], "panel_ids": []} for c in cuts},
+        "machine_checks": {},
+    }
+    (base / "review-sheet.json").write_text(json.dumps(sheet_data, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    review = {
+        "schema": ag.SCHEMA_REVIEW, "build_id": sheet_data["build_id"], "round": 1,
+        "reviewer_mode": "subagent", "verdict": "PASS", "carry_unchanged": False,
+        "silent_narrative_watched": True,
+        "evidence": {"watched_video": True, "video_sha256": build["video_sha256"],
+                     "sheet_sha256": ag.sha256_file(sheet_png),
+                     "opened_frames": [c["cut"] for c in cuts]},
+        "cuts": [
+            {"cut": c["cut"], "input_sha256": c["input_sha256"], "verdict": "pass", "issue_target": "",
+             "checks": {a: {"verdict": "pass", "note": "fixture"} for a in ag.AXES}}
+            for c in cuts
+        ],
+    }
+    (root / "06_animatic/review.json").write_text(json.dumps(review, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
 def write_stage(root: Path, stage: str, *, runtime: float = 6.0, qar: str = "PASS", audio_path: str = "native") -> None:
     if stage == "P0":
         _w(root / "00_brief/index.json", json.dumps({"ready": True, "genre": "story"}))
@@ -66,6 +171,10 @@ def write_stage(root: Path, stage: str, *, runtime: float = 6.0, qar: str = "PAS
         _w(root / "qa/QAR-3.md", f"# QAR-3\nverdict: {qar}\n")
     elif stage == "P5B_VOICE":
         _w(root / "04_board/voice-manifest.json", "{}")
+    elif stage == "ANIM":
+        write_animatic_fixture(root)
+    elif stage == "QA-A":
+        _write_qar_a(root, qar)
     elif stage == "P6":
         _w(root / "06_prompt/GEN.md", "# GEN\n")
         _w(root / "06_prompt/VPR-01.md", "# VPR\n")

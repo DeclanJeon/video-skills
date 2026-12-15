@@ -33,12 +33,12 @@ PRE_SCRIPTS = ROOT / "video-preproduction-skills" / "scripts"
 if str(PRE_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(PRE_SCRIPTS))
 
-from cp2 import stage_gate  # noqa: E402  (single source of truth for stage judgement, DES-36)
+from cp2 import animatic_gate, stage_gate  # noqa: E402  (single source of truth for stage judgement, DES-36)
 import score_map  # noqa: E402
 
 STAGES = (
     "S0", "P0", "P1", "QA1", "P2", "DNT", "P3", "P4", "QA2",
-    "P5", "QA3", "P5B_VOICE", "P6", "QA4", "GEN", "QA5", "P7", "QAF",
+    "P5", "QA3", "P5B_VOICE", "ANIM", "QA-A", "P6", "QA4", "GEN", "QA5", "P7", "QAF",
 )
 EXIT_STRICT = 3
 
@@ -409,7 +409,9 @@ def inspect_project(project: Path, *, goal: str = "final", endpoint: str = "full
     qar1 = _qar_status(project, header, "QAR-1")
     qar2 = _qar_status(project, header, "QAR-2")
     qar3 = _qar_status(project, header, "QAR-3")
+    qar_a = _qar_status(project, header, "QAR-A")
     qar4 = _qar_status(project, header, "QAR-4")
+    animatic_state = animatic_gate.evaluate(project)
     prod_ns = prod_ledger.get("production") if isinstance(prod_ledger, dict) and isinstance(prod_ledger.get("production"), dict) else (prod_ledger or {})
     post_ns = prod_ledger.get("postproduction") if isinstance(prod_ledger, dict) and isinstance(prod_ledger.get("postproduction"), dict) else {}
     prod_ready_for_post = bool(prod_ns.get("selections") and (prod_ns.get("flow_reviews") or (project / "handoff.json").is_file() or (project / "09_delivery/handoff.json").is_file()))
@@ -448,6 +450,8 @@ def inspect_project(project: Path, *, goal: str = "final", endpoint: str = "full
             "board": has_board,
             "board_cuts": len(rows),
             "sheets": has_sheets,
+            "animatic": bool(animatic_state.get("build_path")),
+            "animatic_review": (project / "06_animatic/review.json").is_file(),
             "prompts": has_prompts,
             "production_input": has_pro_input,
             "takes": has_takes,
@@ -456,7 +460,7 @@ def inspect_project(project: Path, *, goal: str = "final", endpoint: str = "full
             "post_delivered": post_delivered,
         },
         "qar_status": {
-            "QAR-1": qar1, "QAR-2": qar2, "QAR-3": qar3, "QAR-4": qar4,
+            "QAR-1": qar1, "QAR-2": qar2, "QAR-3": qar3, "QAR-A": qar_a, "QAR-4": qar4,
         },
         "header": header,
         "rows": rows,
@@ -708,7 +712,7 @@ def _stage_spec(
         },
         "QA3": {
             "phase_owner": "production-director",
-            "next_stage": "P6",
+            "next_stage": "ANIM",
             "mandatory_read_skills": [
                 f"{pre}/production-qa/SKILL.md",
                 f"{pre}/docs/design/01-pipeline-and-gates.md",
@@ -721,7 +725,7 @@ def _stage_spec(
         },
         "P5B_VOICE": {
             "phase_owner": "orchestrator",
-            "next_stage": "P6",
+            "next_stage": "ANIM",
             "mandatory_read_skills": [
                 "references/phase-contract.md",
                 f"{pre}/sound-designer/SKILL.md",
@@ -741,6 +745,53 @@ def _stage_spec(
             "forbidden_shortcuts": [
                 "Generating paid TTS/voice clones without AP-AUD",
                 "Skipping AD duration recalibration after voice synthesis",
+            ],
+        },
+        "ANIM": {
+            "phase_owner": "production-director",
+            "next_stage": "QA-A",
+            "mandatory_read_skills": [
+                f"{pre}/production-qa/SKILL.md",
+                f"{pre}/film-editor/SKILL.md",
+                f"{pre}/film-editor/references/animatic-direction.md",
+                f"{pre}/docs/design/64-animatic-review-gate-contract.md",
+            ],
+            "mandatory_commands": [
+                f"python3 {pre}/scripts/animatic_review.py verify --project {project_str} --json",
+            ],
+            "conditional_commands": [
+                f"python3 {pre}/scripts/animatic_review.py build --project {project_str} --json",
+                f"python3 {pre}/scripts/animatic_review.py pack --project {project_str} --json",
+            ],
+            "exit_gates": [
+                "06_animatic/vNN/build.json pins current index/header/panels/story docs and animatic.mp4",
+                "06_animatic/review.json pins that build; every cut has 4-axis pass (story_flow, rhythm, emotion_fit, legibility)",
+                "evidence hashes (watched_video, video_sha256, sheet_sha256, opened_frames) verified",
+                "animatic_review.py verify exits 0",
+            ],
+            "forbidden_shortcuts": [
+                "Claiming rhythm PASS from the static storyboard sheet without building the animatic",
+                "Reusing a stale review after index/panel/story/CAM inputs changed",
+                "Treating machine timeline lints as a substitute for the per-cut human verdicts",
+            ],
+        },
+        "QA-A": {
+            "phase_owner": "production-director",
+            "next_stage": "P6",
+            "mandatory_read_skills": [
+                f"{pre}/production-qa/SKILL.md",
+                f"{pre}/docs/design/64-animatic-review-gate-contract.md",
+            ],
+            "mandatory_commands": [
+                f"python3 {pre}/scripts/animatic_review.py verify --project {project_str} --json",
+            ],
+            "exit_gates": [
+                "QAR-A PASS recorded in qa/QAR-A-rN.md and pins current build_sha256/review_sha256",
+                "animatic_review.py verify exits 0 (all cuts pass, evidence hashes match)",
+            ],
+            "forbidden_shortcuts": [
+                "Passing QA-A with an old QAR-A report that does not pin the current build/review",
+                "Marking REVISE as pass_with_residual to bypass revise cuts",
             ],
         },
         "P6": {
@@ -1497,6 +1548,12 @@ def build_plan(*, project: Path, goal: str, endpoint: str, genre: str | None) ->
                 stops.append({"stage": st, "reason": "AP-IMG: paid image generation needs an estimated-credit notice and approval (DES-36 §8.3); free codex-imagen path needs none"})
             if st == "P5B_VOICE":
                 stops.append({"stage": st, "reason": "AP-AUD: paid TTS/voice clone needs an estimated-credit notice, approval and REF-*-rights"})
+            if st == "ANIM":
+                anim = animatic_gate.evaluate(project)
+                if anim.get("revise_cuts"):
+                    targets = anim.get("revise_targets") or {}
+                    detail = ", ".join(f"{c}->{targets.get(c, '?')}" for c in sorted(anim["revise_cuts"]))
+                    stops.append({"stage": st, "reason": f"animatic revise cuts ({detail}): fix upstream (STB/index/hold->P4, CNT->P3, panel/camera->P5, timing->P5B_VOICE or P4) then rebuild/pack/record"})
             if st == "P0" and any("ready=false" in p for p in e["problems"]):
                 stops.append({"stage": st, "reason": "genre_dir ready=false: answer the pending genre question before P1"})
             if st == "P0" and "BRF" in e["missing"] and not (project / "00_brief").is_dir():

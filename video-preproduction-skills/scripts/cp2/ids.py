@@ -41,9 +41,9 @@ def parse_ref(ref: str) -> Ref:
         number, suffix = tail[:2], tail[2:]
     elif prefix == 'TAK' and re.fullmatch(rf'{_NUMBER}-[1-9][0-9]*', tail):
         number, suffix = tail[:2], tail[2:]
-    elif prefix == 'QAR' and re.fullmatch(r'[1-5F]', tail):
-        suffix = '-F' if tail == 'F' else None
-        number = tail if tail != 'F' else None
+    elif prefix == 'QAR' and re.fullmatch(r'[1-5AF]', tail):
+        suffix = f'-{tail}' if tail in ('F', 'A') else None
+        number = tail if tail not in ('F', 'A') else None
     elif prefix in {'IMG', 'REF'} and tail:
         suffix = '-' + tail
     else:

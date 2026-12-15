@@ -281,3 +281,10 @@ BN11,BN,DES-63,video-preproduction-skills/scripts/previs_v2v/bundle.py,error,lin
 L31,L,DES-63,video-preproduction-skills/scripts/prompt_lint.py,warning,lint,active,true,statue wording risks freezing subject motion
 L32,L,DES-63,video-preproduction-skills/scripts/prompt_lint.py,warning,lint,active,true,CU/ECU close-up Subject/Action directs off-frame lower-body movement
 L33,L,DES-63,video-preproduction-skills/scripts/prompt_lint.py,warning,lint,active,true,B3 character anchor text deviates from same-language CHR anchor verbatim wording
+AM01,AM,DES-64,video-preproduction-skills/scripts/animatic_review.py,error,lint,active,false,animatic timeline/index invalid or runtime missing
+AM02,AM,DES-64,video-preproduction-skills/scripts/animatic_review.py,error,lint,active,false,animatic panel image missing
+AM03,AM,DES-64,video-preproduction-skills/scripts/animatic_review.py,error,lint,active,false,animatic cut quantizes to zero frames
+AM04,AM,DES-64,video-preproduction-skills/scripts/animatic_review.py,warning,lint,active,false,animatic camera motion unresolved from CAM pin (static fallback)
+AM05,AM,DES-64,video-preproduction-skills/scripts/animatic_review.py,error,lint,active,false,animatic render failed or frame count mismatch
+AM06,AM,DES-64,video-preproduction-skills/scripts/cp2/animatic_gate.py,warning,lint,active,false,animatic story document pin unresolved
+AM07,AM,DES-64,video-preproduction-skills/scripts/animatic_review.py,warning,lint,active,false,animatic sheet cell ref unresolved

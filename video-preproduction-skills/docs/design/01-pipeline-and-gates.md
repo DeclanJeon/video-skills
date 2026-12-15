@@ -26,7 +26,11 @@ flowchart TD
     AP1 --> QA3{QA3 시트 검수}
     QA3 -- REVISE --> P5
     QA3 -- RETHINK --> P3
-    QA3 -- PASS --> P6[P6 프로덕션<br/>VPR 영상 프롬프트]
+    QA3 -- PASS --> ANIM[ANIM 가편집본<br/>빌드 + 컷별 검수]
+    ANIM -- REVISE --> P4
+    ANIM -- PASS --> QA_A{QA-A 가편집본 검수}
+    QA_A -- REVISE --> ANIM
+    QA_A -- PASS --> P6[P6 프로덕션<br/>VPR 영상 프롬프트]
     P6 --> QA4{QA4 제출 전 검수}
     QA4 -- REVISE --> P6
     QA4 -- PASS --> AP2{{AP-VID 영상 실행·비용 승인}}
@@ -54,6 +58,8 @@ flowchart TD
 | **QA2** | 프리프로덕션 1차 완료 검수 | `production-qa` (+ 필요 부서 자문) | 모든 P0–P4 산출물 | `QAR-2` | PASS 또는 2회차 종료 |
 | **P5 프리프로덕션 2차** | 스토리보드 시트 이미지 | `image-prompt-engineer` → (실행) → `storyboard-artist` 시트 조립 | STB, 바이블 | `IMG` 프롬프트, 에셋 기준 이미지 `REF`, 시트 `SHT` | 모든 패널에 이미지 또는 `blocked` 사유 |
 | **QA3** | 시트 검수 (정체성·구도·가독성) | `production-qa` | SHT, STB, 바이블 | `QAR-3` | PASS 또는 2회차 종료 |
+| **ANIM** | 가편집본 빌드·컷별 프레임 검수 (이야기 흐름·리듬·감정 포인트·가독성) | `film-editor` 조립, `production-qa` 검수 | 승인 보드·패널·시트, `06_animatic/` | `vNN/animatic.mp4`, `build.json`, `review.json` | 4축 전 컷 pass·증거 해시·`animatic_review.py verify` 0 (DES-64) |
+| **QA-A** | 가편집본 검수 게이트 | `production-qa` | `review-sheet.png`·`frames/*.png`·렌더 MP4 | `QAR-A` | PASS·`build_sha256`/`review_sha256` 일치 |
 | **P6 프로덕션** | 타임라인별 영상 프롬프트 | `video-prompt-engineer` | SHT, STB, 전 바이블, 선택 모델 | `GEN` 생성 작업 묶음, `VPR` 프롬프트 + 사이드카(`split_from`, `voice_references`) | `prompt_lint`(`L1`–`L28`) 및 `prompt_batch` 통과 |
 | **QA4** | 제출 전 검수 | `production-qa` | VPR, 사이드카, STB, 실제 `generation_input` 오디오(`AMB`/`SFX`/`AP-AUD` 승인 `VOC`/음성참조)의 현재 핀·권리·청취·모드 근거 | `QAR-4` | 해당 제출 PASS; 별도 소스 포함 납품 완료는 §2.1 대조 (`post_only` `MUS` 제외) |
 | **생성** | 실제 영상 생성 | `production-director`가 공급자 어댑터 호출 | VPR, REF, `AP-VID` 승인 | `TAK` 테이크 파일 | 모든 GEN에 테이크 ≥1 (`native` `pilot_required` 시 파일럿 `pilot_result` PASS 선행) |

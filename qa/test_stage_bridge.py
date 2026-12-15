@@ -571,3 +571,31 @@ def test_stage_bridge_does_not_invent_score_commands_when_no_score_exists(tmp_pa
     payload = stage_bridge.build_bridge_payload(project=tmp_path, stage="P6", goal="final", genre=None)
     assert payload["inspection"]["score_audit"]["status"] == "absent"
     assert not any("score_map.py" in cmd for cmd in payload["mandatory_commands"])
+
+
+# ---- DES-64: ANIM / QA-A bridge
+def test_animatic_stage_specs_and_next_stage() -> None:
+    anim = stage_bridge.build_bridge_payload(project=None, stage="ANIM", goal="final", genre="drama")
+    assert anim["next_stage"] == "QA-A"
+    assert any("animatic_review.py verify" in cmd for cmd in anim["mandatory_commands"])
+    assert any("64-animatic-review-gate-contract.md" in rel for rel in anim["mandatory_read_skills"])
+    qa_a = stage_bridge.build_bridge_payload(project=None, stage="QA-A", goal="final", genre="drama")
+    assert qa_a["next_stage"] == "P6"
+    for stage in ("QA3", "P5B_VOICE"):
+        assert stage_bridge._stage_spec(stage, "<ROOT>", False)["next_stage"] == "ANIM"
+
+
+def test_plan_reports_anim_revise_stop(tmp_path: Path) -> None:
+    fx.build(tmp_path, "ANIM", register=True)
+    review_path = tmp_path / "06_animatic/review.json"
+    review = json.loads(review_path.read_text(encoding="utf-8"))
+    review["verdict"] = "REVISE"
+    review["cuts"][1]["verdict"] = "revise"
+    review["cuts"][1]["issue_target"] = "camera"
+    review["cuts"][1]["checks"]["legibility"] = {"verdict": "revise", "note": "cropped subject"}
+    review_path.write_text(json.dumps(review), encoding="utf-8")
+    plan = stage_bridge.build_plan(project=tmp_path, goal="final", endpoint="full", genre=None)
+    assert plan["current"] == "ANIM"
+    anim_stops = [s for s in plan["stops"] if s["stage"] == "ANIM"]
+    assert anim_stops and "animatic revise cuts" in anim_stops[0]["reason"]
+    assert "camera" in anim_stops[0]["reason"]

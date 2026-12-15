@@ -16,7 +16,7 @@
 
 ### 프리 완결 게이트와 크레딧 승인 (DES-36)
 
-프리→프로 진입은 `cp2/stage_gate.py`의 `pre_complete`(필수 단계 전부 산출물·원장 등록·QAR 판정 충족)가 참일 때만 열린다. `project_pre_to_pro.py`가 이를 직접 확인하고(`pre_incomplete` 차단), `ledger.py register`는 앞 단계 미완 상태의 전진 등록을 거부한다. 면제는 사용자/감독 승인 근거가 있는 `RUL`(`waived_stage`·`reason`·`approved_by`)로만 한다. 생성(GEN) 예약 전에는 `scripts/credit_estimate.py`의 예상 크레딧 보고서를 사용자에게 알리고 승인(`approve`, 원문 기록)을 받아야 하며(`production reserve`가 확인), 한도·만료는 두지 않는다. 설계: [DES-36](../video-preproduction-skills/docs/design/36-preproduction-completeness-contract.md).
+프리→프로 진입은 `cp2/stage_gate.py`의 `pre_complete`(필수 단계 전부 산출물·원장 등록·QAR 판정 충족)가 참일 때만 열린다. `project_pre_to_pro.py`가 이를 직접 확인하고(`pre_incomplete` 차단), `ledger.py register`는 앞 단계 미완 상태의 전진 등록을 거부한다. 면제는 사용자/감독 승인 근거가 있는 `RUL`(`waived_stage`·`reason`·`approved_by`)로만 한다. 생성(GEN) 예약 전에는 `scripts/credit_estimate.py`의 예상 크레딧 보고서를 사용자에게 알리고 승인(`approve`, 원문 기록)을 받아야 하며(`production reserve`가 확인), 한도·만료는 두지 않는다. 프리 마지막에는 `ANIM`(보드·패널로 가편집본을 조립해 렌더 프레임 컷별 4축 검수)과 `QA-A`(`QAR-A`, 현재 빌드·리뷰 해시 교차 검증)가 있으며 `video-preproduction-skills/scripts/animatic_review.py`가 단일 판정기다([DES-64](../video-preproduction-skills/docs/design/64-animatic-review-gate-contract.md)). 설계: [DES-36](../video-preproduction-skills/docs/design/36-preproduction-completeness-contract.md).
 
 ### QA4 전 오디오 경로 판정 및 separate/hybrid 선행 작업
 

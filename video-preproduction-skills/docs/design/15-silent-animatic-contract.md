@@ -56,4 +56,4 @@
 
 ## 5. 무음 검수 게이트 연동
 
-애니매틱 가편집본은 반드시 소리를 끈 상태에서 `DES-14 §4`의 3문항(① 공간·상황 ② 욕구·행동 ③ 지위·변화)을 1회 확인(`silent_narrative_watched`)한 뒤, 소리를 켜고 `AMB`/`SFX`가 타이밍과 타격감을 강화했는지(과잉 음향으로 리듬을 망치지 않았는지) 검증한다.
+애니매틱 가편집본은 반드시 소리를 끈 상태에서 `DES-14 §4`의 3문항(① 공간·상황 ② 욕구·행동 ③ 지위·변화)을 1회 확인(`silent_narrative_watched`)한 뒤, 소리를 켜고 `AMB`/`SFX`가 타이밍과 타격감을 강화했는지(과잉 음향으로 리듬을 망치지 않았는지) 검증한다. `R-ANIMATIC`을 포함한 모든 프리 경로의 가편집본 검수는 `ANIM`/`QA-A` 단계([DES-64](64-animatic-review-gate-contract.md), `scripts/animatic_review.py`)가 담당하며 무성/`R-ANIMATIC` 프로젝트는 검수 기록에 `silent_narrative_watched: true`가 필수다.

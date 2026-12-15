@@ -82,15 +82,26 @@ def validate_card(card, path: Path | None = None, sources: set[str] | None = Non
 
 def validate_all(root: Path = ROOT) -> list[str]:
     sources = source_ids(root)
+    access = source_access(root)
     errors, seen = [], {}
     for path, card in load_cards(root):
         rel = path.relative_to(root).as_posix()
         errors += [f"{rel}: {e}" for e in validate_card(card, path, sources)]
+        if isinstance(card, dict) and card.get("status") in ("read", "cross_checked") and access.get(card.get("source_id")) in ("unverified", "bibliographic_verified"):
+            errors.append(f"{rel}: status {card['status']} but source {card['source_id']} is only {access[card['source_id']]!r}: a source that was not opened cannot back a read card")
         cid = (card or {}).get("card_id")
         if cid in seen:
             errors.append(f"{rel}: duplicate card_id {cid} (also {seen[cid]})")
         seen[cid] = rel
     return errors
+
+
+def source_access(root: Path = ROOT) -> dict[str, str]:
+    p = root / SOURCES
+    if not p.is_file():
+        return {}
+    with p.open(newline="", encoding="utf-8") as f:
+        return {r["source_id"]: r.get("access", "") for r in csv.DictReader(f)}
 
 
 def is_citable(card_id: str, root: Path = ROOT) -> bool:

@@ -1,5 +1,11 @@
 # 변경 기록
 
+## 2026-12-15 — DES-61 D4-6 표정 측정기 백엔드, D0-4/D0-5 출처 확인
+
+- 사용자 승인으로 mediapipe(Apache-2.0)의 누락 의존성 matplotlib만 `~/.local/share/direction-tools`에 설치(깨진 `~/.local` pip은 건드리지 않고 `uv --target` 사용). 얼굴 랜드마크 모델은 저장소 밖(`~/Documents/research/models/`).
+- `scripts/observers/mediapipe_backend.py`: 블렌드셰이프(smile·brow_down·mouth_frown·eye_wide) 백엔드, 도구가 없으면 아무것도 등록하지 않음. 검증: 중립 참조 얼굴 smile 0.007, 미소 요청 클립 끝 프레임 11/15 검출·평균 0.71, 옆얼굴 시작 프레임은 None(→ unmeasured). **한계: 극성 공식(smile − max(brow_down, mouth_frown))이 눈물 연기를 못 잡았다**(파일럿 컷2 극성 ≈ 0, 사람은 잡음). 2건 근거로 공식을 튜닝하지 않았다.
+- 출처: OpenAlex로 서지 16건 `bibliographic_verified`(DOI·날짜 기록, 본문 미열람), 일치가 약한 6건은 `unverified` 유지, KNU 사전은 라이선스 미명시로 사용 금지, FSD50K는 클립별 혼합 라이선스. 오픈액세스 논문 2편(Cowen&Keltner 2017, Jack 2012)을 읽어 카드 `EV-AFFECT-0001/0002`, `EV-EXPRESSION-0001`. `evidence_card_check`가 "열지 않은 출처가 뒷받침하는 read 카드"를 거부.
+
 ## 2026-12-15 — 유료 생성 실행: 참조 이미지 실험(E8)과 D7 실제 생성 파일럿, 결함 3건 수정
 
 - 사용자 승인(상한 160크레딧)으로 gflow `omni-1.2-flash`에서 15클립 실험(135크레딧)과 2컷 파일럿(18크레딧) 실행, 총 153. 결과: `docs/research/2026-12-15-reference-count-experiment-report.md`(참조 1/2/3장 모두 `form_break` 0/5, 구분 불가; 평가자 독립성 없음), `2026-12-14-d7-pilot-report.md` §7.

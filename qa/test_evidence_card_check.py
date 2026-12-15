@@ -71,9 +71,25 @@ def test_is_citable_only_for_read_or_cross_checked(tmp_path):
     assert ec.is_citable("EV-AFFECT-0001", tmp_path) and not ec.is_citable("EV-AFFECT-0002", tmp_path) and not ec.is_citable("EV-AFFECT-9999", tmp_path)
 
 
-def test_real_repository_cards_validate_and_candidate_sources_are_unverified():
+def test_real_repository_cards_validate_and_papers_are_bibliographic_only_until_read():
     assert ec.validate_all() == []
     import csv
     rows = {r["source_id"]: r for r in csv.DictReader((ec.ROOT / ec.SOURCES).open(encoding="utf-8"))}
     for sid in ("SRC-RUSSELL-CIRCUMPLEX", "SRC-EKMAN-FACS", "SRC-GROSS-1998"):
-        assert rows[sid]["access"] == "unverified" and rows[sid]["last_checked"] == "unchecked"
+        assert rows[sid]["access"] in ("unverified", "bibliographic_verified")
+        if rows[sid]["access"] == "bibliographic_verified":                  # checked against a bibliographic database, never read: it must carry a DOI link and a date
+            assert rows[sid]["url"].startswith("https://doi.org/") and rows[sid]["last_checked"] != "unchecked"
+        else:
+            assert rows[sid]["last_checked"] == "unchecked"
+    for sid in ("SRC-HALL-HIDDEN", "SRC-LABAN-EFFORT", "SRC-MURCH-DENSE"):     # weak or no database match: stay unverified
+        assert rows[sid]["access"] == "unverified"
+
+
+def test_a_read_card_cannot_cite_a_source_that_was_only_matched_bibliographically(tmp_path):
+    (tmp_path / "references").mkdir()
+    (tmp_path / "references/knowledge-source-registry.csv").write_text("source_id,access\nSRC-A,bibliographic_verified\nSRC-B,reachable\n", encoding="utf-8")
+    put(tmp_path, {**GOOD, "card_id": "EV-AFFECT-0001", "source_id": "SRC-A", "status": "read", "locator": "p.3"})
+    put(tmp_path, {**GOOD, "card_id": "EV-AFFECT-0002", "source_id": "SRC-B", "status": "read", "locator": "p.3"})
+    errs = ec.validate_all(tmp_path)
+    assert any("EV-AFFECT-0001" in e and "was not opened" in e or "only 'bibliographic_verified'" in e for e in errs)
+    assert not any("0002" in e and "was not opened" in e for e in errs)

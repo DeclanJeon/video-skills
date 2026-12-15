@@ -1,0 +1,14 @@
+card_id: EV-AFFECT-0002
+source_id: SRC-COWEN-KELTNER-2017
+claim: '감정 범주 사이의 경계는 뚜렷하지 않고 서로 이어지며(예: 불안→공포→공포감→혐오), 이 기울기는 valence·dominance 같은
+  차원의 부드러운 변화와 대응한다.'
+kind: model
+parameters:
+  gradients:
+  - anxiety-fear-horror-disgust
+  - calmness-aesthetic appreciation-awe
+locator: Abstract (read 2026-12-15, PMC5617253)
+transfer_risk: 같은 연구의 자기보고 결과다. 혼합 감정(`emotion_blend`)을 허용하는 설계의 근거일 뿐 블렌드 비율 값을 제공하지
+  않는다.
+license_boundary: 요약+DOI만, 원문 복사 금지
+status: read

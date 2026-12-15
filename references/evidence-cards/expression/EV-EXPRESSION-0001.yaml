@@ -1,0 +1,15 @@
+card_id: EV-EXPRESSION-0001
+source_id: SRC-JACK-2012
+claim: 서양 참가자는 여섯 기본 표정마다 구별되는 얼굴 움직임 묶음을 보인 반면 동아시아 참가자는 그렇지 않았고, 강도는 눈 주변의 동적 움직임으로
+  표현했다(참가자 30명).
+kind: measured_range
+parameters:
+  participants: 30
+  cultures:
+  - Western
+  - East Asian
+locator: Abstract (read 2026-12-15, PMC3358835)
+transfer_risk: 30명 규모의 정신 표상 재구성 실험이며 연기·촬영된 표정이 아니다. 표정 매트릭스의 `facial_action`을 보편값으로
+  쓰지 말고 문화권 메모와 함께 후보로 다루라는 근거일 뿐이다.
+license_boundary: 요약+DOI만, 원문 복사 금지
+status: read

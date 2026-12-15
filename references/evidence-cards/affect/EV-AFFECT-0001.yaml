@@ -1,0 +1,13 @@
+card_id: EV-AFFECT-0001
+source_id: SRC-COWEN-KELTNER-2017
+claim: 2,185개 짧은 영상을 본 사람들의 자기보고에서 27가지 감정 범주가 안정적으로 나타났고, 범주 라벨이 valence·arousal
+  같은 차원보다 보고된 경험을 더 잘 설명했다.
+kind: model
+parameters:
+  n_videos: 2185
+  categories: 27
+locator: Abstract (read 2026-12-15, PMC5617253)
+transfer_risk: 자기보고 기반의 시청자 표본이고 영상 연출 규칙이 아니다. '이 감정이면 이 연출'로 직접 환산하지 않는다. 감정 어휘를
+  이분법(긍/부정)으로 줄이면 정보를 잃는다는 근거로만 쓴다.
+license_boundary: 요약+DOI만, 원문 복사 금지
+status: read

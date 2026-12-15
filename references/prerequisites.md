@@ -50,3 +50,16 @@ python3 -c "import PIL; print('[OK] Pillow', PIL.__version__)" 2>/dev/null || ec
 python3 -c "import whisper; print('[OK] openai-whisper')" 2>/dev/null || echo "[MISSING] openai-whisper (pip install -U openai-whisper)"
 fc-list :lang=ko family 2>/dev/null | head -n 1 | grep -q . && echo "[OK] Korean font" || echo "[MISSING] Korean font (NanumSquare Neo / Noto Sans KR)"
 ```
+
+## 선택 도구: 연출 측정기·코퍼스 (DES-61 D4, DES-62 E2·E9)
+
+필수가 아니다. 없으면 해당 측정은 `unmeasured`로 남고 스위트는 그대로 통과한다(도구 의존 테스트는 skip, 부재 경로 테스트는 항상 실행).
+
+| 도구 | 용도 | 설치·경로 | 확인 |
+|---|---|---|---|
+| mediapipe (Apache-2.0) + matplotlib | 표정(`observers/mediapipe_backend.py`)·손(`hands_mediapipe.py`) | mediapipe가 import 시 matplotlib를 요구한다. 깨진 pip을 건드리지 않으려면 `uv pip install --python /usr/bin/python3 --target ~/.local/share/direction-tools matplotlib`로 따로 설치하고 실행 시 `PYTHONPATH=~/.local/share/direction-tools`를 건다 | `PYTHONPATH=~/.local/share/direction-tools python3 -c "import mediapipe; from mediapipe.tasks.python import vision"` |
+| 얼굴·손 모델 파일(Apache-2.0) | 위 두 측정기 | **저장소 밖** `~/Documents/research/models/face_landmarker.task`, `hand_landmarker.task`(Google `storage.googleapis.com/mediapipe-models/...`에서 받는다). 경로는 `MEDIAPIPE_FACE_MODEL`·`MEDIAPIPE_HAND_MODEL`로 바꿀 수 있다 | 각 모듈의 `available()` |
+| openai-whisper `small` 가중치 | 단어 끝 시각(`corpus/word_alignment.py`용 정렬) | `whisper.load_model("small", download_root="~/Documents/research/models/whisper")`, CPU에서 영상당 약 4분 | 위 whisper 확인 |
+| yt-dlp (flucto 동봉) | 코퍼스 수집(`corpus/collect_youtube_shorts.py`, 다운로드는 `--approved` 필요) | `~/.local/opt/flucto-cli/bin`을 PATH에 | `yt-dlp --version` |
+
+모델·원본 영상·정렬 결과는 모두 저장소 밖(`~/Documents/research/`)에 둔다. 저장소에는 파생 수치와 보고서만 있다.

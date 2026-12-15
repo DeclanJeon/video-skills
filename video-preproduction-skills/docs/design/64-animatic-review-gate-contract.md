@@ -1,7 +1,7 @@
 # DES-64 — 애니매틱(가편집본) 검수 게이트 계약 (ANIM / QA-A)
 
-- **문서 ID:** `DES-64` · **버전:** `draft-r1` · **작성일:** 2026-12-16
-- 상태: `draft`
+- **문서 ID:** `DES-64` · **버전:** `active-r1` · **작성일:** 2026-12-16
+- 상태: `active`
 - **상위/연계 계약:** [DES-36](36-preproduction-completeness-contract.md)(프리 완결·단계 게이트), [DES-15](15-silent-animatic-contract.md)(무성 애니매틱), [DES-14](14-nonverbal-visual-storytelling-contract.md) §4(무음 검수), [DES-58](58-direction-matching-layer.md)(감정·연출 ID), [DES-03](03-artifact-index.md)(아티팩트·인덱스)
 - **설계 문서:** `docs/superpowers/specs/2026-12-16-animatic-review-gate-design.md`
 - **적용 부서:** `production-director`(단계 소유), `production-qa`(검수), `film-editor`(애니매틱 조립·시간 배치), `storyboard-artist`(보드·시트)
@@ -107,3 +107,6 @@ REVISE 컷 → issue_target에 따라 업스트림 수정
 | 날짜 | 상태 전이 | 승인자 | 증거 | 비고 |
 |---|---|---|---|---|
 | 2026-12-16 | `(신규)` → `draft` | 사용자 | 설계 문서 `docs/superpowers/specs/2026-12-16-animatic-review-gate-design.md` | 설계 승인 후 구현 |
+| 2026-12-16 | `draft` → `review` | 사용자 | 독립 빌더 체크 반영 및 구현 완료 | `1910a6e` |
+| 2026-12-16 | `review` → `approved` | user | 설계 문서 승인 + 구현 테스트·게이트 검증 | 사용자 승인 |
+| 2026-12-16 | `approved` → `active` | user | `1910a6e` feat(pre): add ANIM/QA-A animatic review gate | 구현 완료 |

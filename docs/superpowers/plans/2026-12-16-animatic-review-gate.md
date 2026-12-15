@@ -1,6 +1,6 @@
 # 애니매틱 검수 게이트 (ANIM / QA-A) Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans (native). Steps use checkbox (`- [ ]`).
+> **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans (native). Steps use checkbox (`- [x]`).
 
 **Goal:** 프리프로덕션 마지막에 가편집본을 조립·컷별 프레임 검수하고, 전 컷 PASS 확정 전에는 프로덕션 진입을 막는 `ANIM`/`QA-A` 단계를 DES-36 게이트 기계에 추가한다.
 
@@ -35,9 +35,9 @@
 **Interfaces:**
 - Produces: `parse_ref("QAR-A") == Ref(prefix="QAR", number=None, suffix="-A", ...)`; `stage_gate.stage_of_artifact("QAR-A") == "QA-A"`(Task 4).
 
-- [ ] Test in `tests/test_ids.py`: `parse_ref("QAR-A").suffix == "-A"`, `parse_ref("QAR-A@v1").version == 1`; `parse_ref("QAR-F").suffix == "-F"` 그대로; `parse_ref("QAR-5").number == "5"`.
-- [ ] `ids.py`: `re.fullmatch(r'[1-5AF]', tail)`, `suffix = f'-{tail}' if tail in ('F','A') else None`, `number = tail if tail not in ('F','A') else None`.
-- [ ] Run `pytest video-preproduction-skills/tests/test_ids.py -q` → PASS. Commit.
+- [x] Test in `tests/test_ids.py`: `parse_ref("QAR-A").suffix == "-A"`, `parse_ref("QAR-A@v1").version == 1`; `parse_ref("QAR-F").suffix == "-F"` 그대로; `parse_ref("QAR-5").number == "5"`.
+- [x] `ids.py`: `re.fullmatch(r'[1-5AF]', tail)`, `suffix = f'-{tail}' if tail in ('F','A') else None`, `number = tail if tail not in ('F','A') else None`.
+- [x] Run `pytest video-preproduction-skills/tests/test_ids.py -q` → PASS. Commit.
 
 ### Task 2: 순수 판정기 `cp2/animatic_gate.py`
 
@@ -52,8 +52,8 @@
   - checks 순서: latest build 존재 → 입력 해시(현재 파일 vs `build.inputs`) 일치 → mp4 존재/해시 → pack 산출물(`review-sheet.png`+`frames/<cut>.png`) 해시 vs `review-sheet.json` → `review.json` 존재 & `build_id` 일치 & cuts 전부 4축 pass & `input_sha256` 일치 → evidence(`watched_video is True`, `video_sha256`,`sheet_sha256`, `opened_frames` == 전 컷 set) → 무성 route/`production_tier=="silent_animatic"`면 `silent_narrative_watched is True`.
   - status: pass / revise(REVISE 컷) / stale(입력·해시·핀 불일치, pending 포함) / unverified(증거 미기록) / missing(빌드·리뷰 없음). exit_code: pass 0, unverified 3, 그 외 1.
   - `qar_matches(project: Path) -> tuple[bool, str]` — 최신 빌드 `build_sha256`·`review.json` sha가 `qa/QAR-A*.md` 머리 `build_sha256`/`review_sha256`과 일치하고 리뷰 판정이 PASS인지(최신 QAR 파일은 `stage_gate._qar_report`와 같은 규칙: `qa/QAR-A*.md` + ledger 등록 경로 후보 → 자연 번호 최대).
-- [ ] Tests: missing build → `status=="missing"`, exit 1; fixture 빌드/리뷰를 손으로 만든 헬퍼로 pass → exit 0; mp4/panel/index 해시 1바이트 변경 → stale; frame png 변경 → stale; `watched_video false` → unverified exit 3; QAR-A 다른 `build_sha256` → `qar_matches` False.
-- [ ] 구현 후 `pytest video-preproduction-skills/tests/test_animatic_gate.py -q` PASS. Commit.
+- [x] Tests: missing build → `status=="missing"`, exit 1; fixture 빌드/리뷰를 손으로 만든 헬퍼로 pass → exit 0; mp4/panel/index 해시 1바이트 변경 → stale; frame png 변경 → stale; `watched_video false` → unverified exit 3; QAR-A 다른 `build_sha256` → `qar_matches` False.
+- [x] 구현 후 `pytest video-preproduction-skills/tests/test_animatic_gate.py -q` PASS. Commit.
 
 ### Task 3: CLI `scripts/animatic_review.py`
 
@@ -79,12 +79,12 @@
 - `review.json` 스키마(`animatic-review-v1`): `{schema, build_id, round, reviewer_mode, verdict, carry_unchanged, silent_narrative_watched, evidence:{watched_video, video_sha256, sheet_sha256, opened_frames:[cut...]}, cuts:[{cut, input_sha256, verdict, issue_target, carried_from_round, checks:{story_flow:{verdict,note},rhythm:{...},emotion_fit:{...},legibility:{...}}}]}`.
 - `QAR-A-r{N}.md` 머리(첫 60줄): `verdict:`, `round:`, `reviewer_mode:`, `build_sha256:`, `review_sha256:`, `residual_risk: none`.
 
-- [ ] 실패 테스트: 2컷 1초 픽스처(실제 PNG 2장, Pillow로 생성, ffmpeg 사용)에서 `build` → `pack` → 템플릿 채워 `record` → `verify` exit 0.
-- [ ] 실패 테스트: 패널 누락·타임라인 갭·프레임 0 컷 → build 실패 + `v01` 없음; 같은 입력 재빌드 → `v01`만 존재; 입력 변경 → `v02`.
-- [ ] 실패 테스트: `record` 거부 6종(미기입 축, revise에 issue_target 없음, PASS인데 revise 컷, 증거 해시 불일치, opened_frames 누락, placeholder note).
-- [ ] 실패 테스트: 입력 변경 후 `pack` 템플릿이 바뀐 컷만 pending으로 두고 나머지는 `carried_from_round` 승계; `record`가 승계 검증.
-- [ ] 실패 테스트: `verify` 1(stale/revise)/3(증거 미기록) 및 QAR-A 머리줄이 첫 60줄 안에 있음.
-- [ ] 구현 후 테스트 PASS. Commit.
+- [x] 실패 테스트: 2컷 1초 픽스처(실제 PNG 2장, Pillow로 생성, ffmpeg 사용)에서 `build` → `pack` → 템플릿 채워 `record` → `verify` exit 0.
+- [x] 실패 테스트: 패널 누락·타임라인 갭·프레임 0 컷 → build 실패 + `v01` 없음; 같은 입력 재빌드 → `v01`만 존재; 입력 변경 → `v02`.
+- [x] 실패 테스트: `record` 거부 6종(미기입 축, revise에 issue_target 없음, PASS인데 revise 컷, 증거 해시 불일치, opened_frames 누락, placeholder note).
+- [x] 실패 테스트: 입력 변경 후 `pack` 템플릿이 바뀐 컷만 pending으로 두고 나머지는 `carried_from_round` 승계; `record`가 승계 검증.
+- [x] 실패 테스트: `verify` 1(stale/revise)/3(증거 미기록) 및 QAR-A 머리줄이 첫 60줄 안에 있음.
+- [x] 구현 후 테스트 PASS. Commit.
 
 ### Task 4: `stage_gate.py` 연결
 
@@ -94,33 +94,33 @@
 - `_stage_artifacts("ANIM")`이 `animatic_gate.evaluate(project, route=_route(project))`의 found/missing/problems를 반환(problem 문자열: `animatic build stale: ...`, `animatic review stale: ...`, `unreviewed cuts: ...`, `revise cuts: ...`, `unverified: ...`).
 - `evaluate()`의 gate stage 루프에서 `stage == "QA-A"`이고 `info["status"] in ACCEPT`이면 `animatic_gate.qar_matches(project)` 확인, 실패 시 `problems.append("QAR-A stale: ...")`, `exit=False`.
 
-- [ ] 테스트: `PRE_STAGES` 순서, 빌드/리뷰 없는 프로젝트(current=="ANIM"), stale/revise/QA-A fail/QA-A stale, `pre_complete False`, waiver(ANIM 감독 가능 / QA-A user만), R-ANIMATIC 필수, text 종료점 무영향.
-- [ ] 구현 후 `pytest qa/test_stage_gate.py -q` PASS. Commit.
+- [x] 테스트: `PRE_STAGES` 순서, 빌드/리뷰 없는 프로젝트(current=="ANIM"), stale/revise/QA-A fail/QA-A stale, `pre_complete False`, waiver(ANIM 감독 가능 / QA-A user만), R-ANIMATIC 필수, text 종료점 무영향.
+- [x] 구현 후 `pytest qa/test_stage_gate.py -q` PASS. Commit.
 
 ### Task 5: `stage_bridge.py` 연결
 
 **Files:** Modify `scripts/stage_bridge.py`; Test `qa/test_stage_bridge.py`
 
-- [ ] `STAGES`에 `ANIM`,`QA-A`; `QA3.next_stage`·`P5B_VOICE.next_stage`를 `"ANIM"`으로; `ANIM`: mandatory `verify --json`, conditional `build`/`pack`, reads 4개, exit/forbidden; `QA-A`: mandatory `verify --json`, reads 2개, `next_stage "P6"`.
-- [ ] `inspect_project`: `qar_status["QAR-A"]`, `artifacts["animatic"]`/`artifacts["animatic_review"]`.
-- [ ] `--plan`: current=="ANIM"이고 revise 컷이 있으면 stop reason에 컷 목록 + `issue_target`별 대상(P4/P5/P5B 또는 P4).
-- [ ] 테스트: `test_all_stage_mandatory_skill_paths_exist`/`flags_exist_in_help` 통과, detected stage가 ANIM/QA-A를 반영, revise stop. Commit.
+- [x] `STAGES`에 `ANIM`,`QA-A`; `QA3.next_stage`·`P5B_VOICE.next_stage`를 `"ANIM"`으로; `ANIM`: mandatory `verify --json`, conditional `build`/`pack`, reads 4개, exit/forbidden; `QA-A`: mandatory `verify --json`, reads 2개, `next_stage "P6"`.
+- [x] `inspect_project`: `qar_status["QAR-A"]`, `artifacts["animatic"]`/`artifacts["animatic_review"]`.
+- [x] `--plan`: current=="ANIM"이고 revise 컷이 있으면 stop reason에 컷 목록 + `issue_target`별 대상(P4/P5/P5B 또는 P4).
+- [x] 테스트: `test_all_stage_mandatory_skill_paths_exist`/`flags_exist_in_help` 통과, detected stage가 ANIM/QA-A를 반영, revise stop. Commit.
 
 ### Task 6: 픽스처·기존 테스트 갱신
 
 **Files:** Modify `qa/pre_fixtures.py` (+ 영향 테스트)
 
-- [ ] `write_stage("ANIM")`: `06_animatic/v01/` 합성(더미 mp4/png 바이트, `build.json`, `review-sheet.json/png`, `frames/*.png`), `review.json`, `qa/QAR-A.md`(verdict 파라미터 반영, 머리에 build/review sha) — ffmpeg 없이 `animatic_gate.evaluate`가 pass 하도록 해시 일관.
-- [ ] `write_stage("QA-A")`: 현재 build/review 해시로 `qa/QAR-A.md` 작성(verdict=`qar`).
-- [ ] `qa/test_stage_*.py`, `test_entry_lock.py`, `test_credit_gate.py`, `test_stage_hook.py`, `test_stage_plan.py` 실행·실패 수정. Commit.
+- [x] `write_stage("ANIM")`: `06_animatic/v01/` 합성(더미 mp4/png 바이트, `build.json`, `review-sheet.json/png`, `frames/*.png`), `review.json`, `qa/QAR-A.md`(verdict 파라미터 반영, 머리에 build/review sha) — ffmpeg 없이 `animatic_gate.evaluate`가 pass 하도록 해시 일관.
+- [x] `write_stage("QA-A")`: 현재 build/review 해시로 `qa/QAR-A.md` 작성(verdict=`qar`).
+- [x] `qa/test_stage_*.py`, `test_entry_lock.py`, `test_credit_gate.py`, `test_stage_hook.py`, `test_stage_plan.py` 실행·실패 수정. Commit.
 
 ### Task 7: 문서 갱신
 
 **Files:** `SKILL.md`, `references/phase-contract.md`, `video-preproduction-skills/{production-director,production-qa,film-editor,storyboard-artist}/SKILL.md`, `docs/design/{01-pipeline-and-gates,03-artifact-index,15-silent-animatic-contract,36-preproduction-completeness-contract}.md`, `video-preproduction-skills/README.md`, `video-preproduction-skills/CHANGELOG.md`, `docs/design/STATUS.md`
 
-- [ ] 각 문서에 ANIM/QA-A 단계·QAR-A·검수 규칙 반영; DES-64 상태 승격 + 승인 기록(구현 커밋 해시). `python3 scripts/design_doc_status_check.py index`. Commit.
+- [x] 각 문서에 ANIM/QA-A 단계·QAR-A·검수 규칙 반영; DES-64 상태 승격 + 승인 기록(구현 커밋 해시). `python3 scripts/design_doc_status_check.py index`. Commit.
 
 ### Task 8: 전체 검증
 
-- [ ] `python3 qa/run_gates.py --quick` → 17/17 PASS (또는 신규 18). 실패 시 수정.
-- [ ] 작업지시서 진행률 100% 갱신. Commit.
+- [x] `python3 qa/run_gates.py --quick` → 17/17 PASS (또는 신규 18). 실패 시 수정.
+- [x] 작업지시서 진행률 100% 갱신. Commit.

@@ -69,4 +69,4 @@
 | 61-direction-realization-loop.md | active | `active` | 있음 |
 | 62-shortform-planning-structure-and-delivery-gaps.md | active | `active` | 있음 |
 | 63-previs-pill-character-drift-and-reverse-analysis.md | ? | `-` | 점검 필요 |
-| 64-animatic-review-gate-contract.md | draft | `draft` | 있음 |
+| 64-animatic-review-gate-contract.md | active | `active` | 있음 |

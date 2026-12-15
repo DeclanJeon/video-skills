@@ -17,14 +17,27 @@ profiles:
     windows: *windows
     guards: {first_cut_max_s: 3.0, first_sound_max_s: 0.3}
     provenance: {source: checklist, n: 0, confidence: I}
+    observed: {source: "corpus e2 2026-12-14: YouTube Korean hashtag shorts, 6 hashtag routes, agent-labelled drama only, no independent second reader", n: 66, confidence: P, scope: descriptive,
+      duration_s_p10_p50_p90: [16.917, 20.139, 23.733], asl_s_p25_p50_p75: [1.693, 2.472, 5.208],
+      first_cut_s_p25_p50_p75: [1.05, 1.835, 3.054], share_no_cut_in_0_3s: 0.364, share_sound_within_0_3s: 0.909,
+      share_hue_clusters_le_3: 0.924, loudness_lufs_p25_p50_p75: [-17.8, -15.15, -13.725]}
   std_25_45:
     windows: *windows
     guards: {first_cut_max_s: 3.0, first_sound_max_s: 0.3}
     provenance: {source: checklist, n: 0, confidence: I}
+    observed: {source: "corpus e2 2026-12-14: YouTube Korean hashtag shorts, 6 hashtag routes, agent-labelled drama only, no independent second reader", n: 78, confidence: P, scope: descriptive,
+      duration_s_p10_p50_p90: [26.69, 31.957, 41.694], asl_s_p25_p50_p75: [2.004, 3.138, 4.957],
+      first_cut_s_p25_p50_p75: [2.002, 3.033, 4.767], share_no_cut_in_0_3s: 0.564, share_sound_within_0_3s: 0.91,
+      share_hue_clusters_le_3: 0.936, loudness_lufs_p25_p50_p75: [-16.175, -14.4, -13.0]}
   long_45_60:
     windows: *windows
     guards: {first_cut_max_s: 3.0, first_sound_max_s: 0.3}
     provenance: {source: checklist, n: 0, confidence: I}
+    observed: {source: "corpus e2 2026-12-14: YouTube Korean hashtag shorts, 6 hashtag routes, agent-labelled drama only, no independent second reader", n: 82, confidence: P, scope: descriptive,
+      duration_s_p10_p50_p90: [45.517, 53.493, 57.982], asl_s_p25_p50_p75: [2.264, 3.331, 5.296],
+      first_cut_s_p25_p50_p75: [1.65, 3.0, 4.804], share_no_cut_in_0_3s: 0.549, share_sound_within_0_3s: 0.951,
+      share_hue_clusters_le_3: 0.915, loudness_lufs_p25_p50_p75: [-17.25, -15.2, -14.0]}
+# `observed` describes how the sampled videos are built; it is NOT evidence that a deviation is a defect, so the guards above stay hypotheses (provenance I).
 tolerance_s: 1.0                 # beat edges may sit this far outside their declared window before ST01
 loop:
   visual_ssim_min: 0.6           # first vs last frame similarity expected when loop_plan is `visual` (hypothesis)

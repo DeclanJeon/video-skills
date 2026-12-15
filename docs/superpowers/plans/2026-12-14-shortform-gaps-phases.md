@@ -32,7 +32,7 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 **Files:** Create `references/evidence-cards/platform/*.yaml`, `docs/research/2026-12-14-platform-specs.md`, `references/caption-safe-zones.yaml`(초안, 값은 카드에서); tests.
 
 - [ ] E1-1 ⚠ 열람 도구 선택 확인: 설치된 브라우저(obscura/agbrowse/ego-browser) 중 사용자가 선택. 선택 후 **web-use** 규칙대로 새 탭·재사용 규칙 준수.
-- [ ] E1-2 ⚠(E1-1 브라우저 선택 대기) 열람 대상(렌더링 필요): YouTube Shorts·Instagram Reels·TikTok의 공식 안전영역/크리에이터 규격 문서, Seedance(BytePlus)·Veo·Kling의 참조 이미지·영상 입력 한도 문서(`provider-doc-registry`의 `official_docs_url`). 페이지마다 URL·열람 시각·locator·요약(원문 장문 복사 금지)을 증거 카드로 기록. 열람 실패/로그인 벽은 `unverified`로 남김.
+- [ ] E1-2 ⚠(YouTube 도움말 2건·Gemini Omni 문서는 정적 fetch로 열람해 카드 EV-PLATFORM-0001~0003 작성 완료; Instagram·TikTok·Seedance·Kling은 JS 렌더링이라 E1-1 브라우저 선택 대기) 열람 대상(렌더링 필요): YouTube Shorts·Instagram Reels·TikTok의 공식 안전영역/크리에이터 규격 문서, Seedance(BytePlus)·Veo·Kling의 참조 이미지·영상 입력 한도 문서(`provider-doc-registry`의 `official_docs_url`). 페이지마다 URL·열람 시각·locator·요약(원문 장문 복사 금지)을 증거 카드로 기록. 열람 실패/로그인 벽은 `unverified`로 남김.
 - [x] E1-3 (검증 규칙 `validate_zones`와 `unverified` 시드 상태까지 완료; 확인값 반영은 E1-2 이후) `caption-safe-zones.yaml`: 카드에서 확인된 값만 `source: official_doc`로, 나머지는 `unverified` 시드(저장소 기존 14/25/15%는 출처 미확인 표기). failing test: 값마다 `source`·`verified_at`·카드 ID 필수, `unverified` 값은 린트에서 경고 문구로만 사용.
 - [x] E1-4 모델 제공자 참조 한도 카드는 `model-facts`(프로젝트) 작성 가이드와 연결(저장소에는 검증값을 넣지 않음, 카드와 locator만).
 - [x] E1-5 commit.
@@ -45,12 +45,12 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 
 **Files:** `docs/research/2026-12-1x-dramatic-shorts-corpus.md`, `references/short-structure-profiles.yaml`(초안→보정).
 
-- [ ] E2-1 ⚠ 수집 승인(G-DL) 후 층화 표본 구성(설계 §3.2, QA H7 수정): **경로(6)×길이(3)=18층, 층당 ≥8, 총 N≥150(관련성 필터 통과분)**. 제작 유형(AI/실사/기타)은 라벨 비율로 보고하고 유형별 부표본이 각 ≥30일 때만 비교. 해시태그·채널 탭 병용.
-- [ ] E2-2 ⚠(E2-1 수집 승인 대기) 관련성 라벨링(에이전트 시트 판독, 라벨러 기록). `non_drama` 비율 보고, 제외 후 N 재계산.
-- [ ] E2-3 ⚠(E2-1 수집 승인 대기) 구조 측정(E0 도구): 길이·ASL·첫 컷·0–3 s 컷·창별 컷 수·오디오 시작·LUFS·색 군집·루프 지표. 층별 분위수와 표본 수 표.
-- [ ] E2-4 ⚠(E2-3 표본 필요; 프로필 스키마·`confidence` 규칙 검증기 `validate_profiles`와 테스트는 완료) 프로필 보정: 길이 구간별 비트 창·가드를 분위수에서 도출하되 N<30인 층은 `I` 유지. 변경 근거를 보고서에 기록. failing test: 프로필 스키마·`confidence` 규칙(n<30이면 `P` 금지).
-- [ ] E2-5 ⚠ 720p 이상 소표본(자막·표정 판독용) 별도 수집·라벨링(N≈40).
-- [ ] E2-6 ⚠(E2-1~5 대기) 보고서(편향·한계 필수), commit.
+- [x] E2-1 ⚠ 수집 승인(G-DL) 후 층화 표본 구성(설계 §3.2, QA H7 수정): **경로(6)×길이(3)=18층, 층당 ≥8, 총 N≥150(관련성 필터 통과분)**. 제작 유형(AI/실사/기타)은 라벨 비율로 보고하고 유형별 부표본이 각 ≥30일 때만 비교. 해시태그·채널 탭 병용.
+- [x] E2-2 ⚠(E2-1 수집 승인 대기) 관련성 라벨링(에이전트 시트 판독, 라벨러 기록). `non_drama` 비율 보고, 제외 후 N 재계산.
+- [x] E2-3 ⚠(E2-1 수집 승인 대기) 구조 측정(E0 도구): 길이·ASL·첫 컷·0–3 s 컷·창별 컷 수·오디오 시작·LUFS·색 군집·루프 지표. 층별 분위수와 표본 수 표.
+- [x] E2-4 ⚠(E2-3 표본 필요; 프로필 스키마·`confidence` 규칙 검증기 `validate_profiles`와 테스트는 완료) 프로필 보정: 길이 구간별 비트 창·가드를 분위수에서 도출하되 N<30인 층은 `I` 유지. 변경 근거를 보고서에 기록. failing test: 프로필 스키마·`confidence` 규칙(n<30이면 `P` 금지).
+- [x] E2-5 ⚠ 720p 이상 소표본(자막·표정 판독용) 별도 수집·라벨링(N≈40).
+- [x] E2-6 ⚠(E2-1~5 대기) 보고서(편향·한계 필수), commit.
 
 **QA:** G1–G5 + (E2-Q1) 모든 수치에 n과 표본 층 명시 (E2-Q2) 비드라마·AI/실사 미구분 한계 명기 (E2-Q3) 원본 영상이 저장소에 없음.
 
@@ -93,7 +93,7 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 - [x] E5-3 프리 단계 `CZ02`(선언·줄 수·안전영역), `CZ03`(무음 시청 `silent_readable` 컷의 `caption_cues ⊇ Dnnn`).
 - [x] E5-4 침묵 비트: 사이드카 `segments[].pause_before_s`·`pause_basis` 스키마, 감정 행 `silence_policy`/강도로 제안값 생성(작성자 덮어쓰기), `prompt_compile`이 native 경로에서 대사 행에 침묵 절 컴파일(없으면 byte-identical 회귀), separate 경로는 큐시트에서 **기존 필드(`start`/`offset`)로 표현 가능한지 먼저 검토**하고 불가할 때만 `pre_pause_s` 신설(스키마 재생성·호환 테스트 비용을 별도 task로 평가, QA M8).
 - [x] E5-5 `pause_before_check`: 자막/대사 타임스탬프와 무음 구간 교차로 실제 직전 무음 측정, 허용 오차 ±0.15 s(`I`) 밖이면 `SB01` 경고. 대사 라벨이 없으면 `unmeasured`.
-- [ ] E5-6 ⚠ (E2 표본) 자막(VTT)+무음 교차로 대사 직전 무음 분포 산출 → 감정 강도별 기본값 보정 제안(n 표기).
+- [ ] E5-6 ⚠(부분 결과: 자동 캡션 단어 시작 간격 분포를 `caption_timing.py`로 산출 — 단어 끝 시각이 없어 실제 무음·감정 강도별 보정은 불가, 강제 정렬 도구 승인 대기) (E2 표본) 자막(VTT)+무음 교차로 대사 직전 무음 분포 산출 → 감정 강도별 기본값 보정 제안(n 표기).
 - [x] E5-7 SKILL/문서/CHANGELOG, commit.
 
 **QA:** G1–G5 + (E5-Q1) PBG06(≥0.3 s)과 충돌 없음 (E5-Q2) 침묵 절이 없는 프로젝트의 VPR 컴파일 byte-identical (E5-Q3) 외부 영상 자막 위치를 신뢰 불가 휴리스틱으로 측정하지 않음.
@@ -108,7 +108,7 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 - [x] E6-2 `tod_select.py`: `sun_position` 고도 → 행 선택, 실내·인공광 분기, 충돌 해소 우선순위(물리 실제 > DIR > 매트릭스). 알려진 일시(사람 확인 기준값)로 테스트.
 - [x] E6-3 `palette_check.py`(측정기 `hue_clusters` 재사용): `palette_lock` 대비 군집 수·색 범위 초과 **`PA01`**(DES-46 `PL01`과 충돌해 개명). 합성 프레임 테스트. 선택 필드 없으면 불변.
 - [x] E6-4 `costume_bg_contrast.py`: 시트 영역 평균색 ΔL*·ΔE00 `CB01`(경고). 알려진 색 쌍으로 테스트(경계 포함).
-- [ ] E6-5 ⚠(E2 표본 필요) E2 표본으로 군집 수 분포 재측정(드라마 전용) → 기본 임계 보정 제안(n 표기).
+- [x] E6-5 ⚠(E2 표본 필요) E2 표본으로 군집 수 분포 재측정(드라마 전용) → 기본 임계 보정 제안(n 표기).
 - [x] E6-6 SKILL/CHANGELOG, commit.
 
 **QA:** G1–G5 + (E6-Q1) 천문 기준값은 사람이 확인한 fixture (E6-Q2) 신규 CSV 고아 0 (E6-Q3) 임계값 `confidence` 표기.
@@ -218,7 +218,7 @@ E0 → **E12-A/E12-B(코드 레지스트리·문서 상태, 선행)** → (E1 �
 - [x] E12-10 failing tests `cut_timing_check`: `lead` 계산(컷 경계−대사 종료의 부호), `CT01`(`fast`에서 tail_gap>0.5), `CT02`(lead>0.8), `CT03`(목표 대역 비율, n 표기), `CT04`(문장 도중 컷). `timeline_check` 입력(`bN`, `overlap`, `lcut`, `jcut`)과 동일 fixture 재사용, 입력 없는 프로젝트 불변.
 - [x] E12-11 프로필 파일(`fast`만 `lead_target_s: 0.3`, `source: checklist`, `confidence: I`; `standard`/`slow`는 `null` 유지) + 리듬 프로필 연결(선언 없으면 점검 안 함).
 - [x] E12-12 후반 연계: `audio_lead_frames = round(lead × fps)` 변환 헬퍼와 단위 테스트(기존 `crossfade_join` 호출 방식 불변).
-- [ ] E12-13 ⚠ E2 표본의 자막 종료 vs 컷 시각으로 `lead` 분포 산출 → `standard`/`slow` 보정 제안(n 표기, 자막 지연 한계 명시).
+- [ ] E12-13 ⚠(부분 결과: 컷의 63.5%가 발화 쉼 구간, 15.9%가 단어 시작 직후 — `lead`는 단어 끝 시각이 없어 계산 불가, 프로필 `null` 유지) E2 표본의 자막 종료 vs 컷 시각으로 `lead` 분포 산출 → `standard`/`slow` 보정 제안(n 표기, 자막 지연 한계 명시).
 - [x] E12-14 SKILL(film-editor·assistant-director)/CHANGELOG, commit.
 
 ### E12-D 관계 역학 추적 (E-P)

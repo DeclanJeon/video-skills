@@ -196,3 +196,13 @@ def test_structure_profile_provenance_rules():
                         "none": {}, "odd": {"provenance": {"source": "x", "n": -1, "confidence": "Z"}}}}
     text = " ".join(ssc.validate_profiles(bad))
     assert "n=12 is below 30" in text and "needs a measured source" in text and "provenance is required" in text and "confidence must be I, P or V" in text and "non-negative integer" in text
+
+
+def test_observed_block_rules_for_corpus_distributions():
+    import short_structure_check as ssc
+    cfg = ssc.load_profiles()
+    assert ssc.validate_profiles(cfg) == []
+    assert all(p["observed"]["n"] >= 30 and p["provenance"]["confidence"] == "I" for p in cfg["profiles"].values())        # corpus n is enough for P, the guards stay hypotheses
+    bad = {"profiles": {"a": {"provenance": {"source": "c", "n": 0, "confidence": "I"}, "observed": {"n": 5, "confidence": "P", "scope": "causal"}}}}
+    text = " ".join(ssc.validate_profiles(bad))
+    assert "observed needs a source" in text and "observed.n=5 is below 30" in text and "scope: descriptive" in text

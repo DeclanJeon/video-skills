@@ -22,10 +22,15 @@ CFG = cf.load_profiles()
 
 
 # ---------------------------------------------------------------- platform profiles
-def test_every_profile_value_carries_provenance_and_nothing_is_official_yet():
+def test_every_profile_value_carries_provenance_and_only_cited_official_docs_are_verified():
     assert cf.validate_profiles(CFG) == []
-    vals = [v for p in CFG["platforms"].values() for v in p.values()]
-    assert vals and all(v["status"] == "unverified" and v["verified_at"] is None and v["confidence"] == "I" for v in vals)
+    vals = [(plat, k, v) for plat, p in CFG["platforms"].items() for k, v in p.items()]
+    official = [(plat, k) for plat, k, v in vals if v["status"] == "official_doc"]
+    assert official == [("youtube_shorts", "max_length_s"), ("youtube_shorts", "cover_thumbnail_spec")]
+    assert all(v["verified_at"] and v["evidence_card"] and v["confidence"] == "V" for _, _, v in vals if v["status"] == "official_doc")
+    assert all(v["verified_at"] is None and v["confidence"] == "I" for _, _, v in vals if v["status"] == "unverified")
+    assert CFG["platforms"]["youtube_shorts"]["max_length_s"]["value"] == 180
+    assert not any(v["status"] == "official_doc" for plat, _, v in vals if plat in ("instagram_reels", "tiktok"))
     assert set(CFG["platforms"]) == {"youtube_shorts", "instagram_reels", "tiktok"}
 
 
@@ -33,7 +38,9 @@ def test_profile_validation_rejects_unsupported_claims():
     bad = {"platforms": {"p": {"aspect": {"value": "9:16", "source": "x", "verified_at": None, "confidence": "V", "status": "official_doc"},
                                "grid_crop": {"value": None, "source": "x", "verified_at": "2026-12-14", "confidence": "I", "status": "unverified"},
                                "max_length_s": {"value": 1}}}}
+    bad["platforms"]["p"]["aspect"]["evidence_card"] = "EV-PLATFORM-9999"
     errs = " ".join(cf.validate_profiles(bad))
+    assert "EV-PLATFORM-9999 is missing or not citable" in errs
     assert "official_doc needs verified_at and an evidence_card" in errs and "unverified value carries a verification date" in errs and "missing source" in errs
 
 

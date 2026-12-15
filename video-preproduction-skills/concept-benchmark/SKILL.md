@@ -49,3 +49,7 @@ BRF·BMK·BOR. [부서와 산출물 정본](../docs/design/02-crew-roster.md)와
 [납품 패킷](../production-director/assets/DLV-template.yaml)으로 입력 핀, 산출물, 점검, 미확인 사항을 감독에게 반환한다. 원장을 직접 쓰지 않는다. 공용 도구: 장르 카드 승격 파일럿 상태기 `../scripts/genre_pilot.py`.
 
 **톤 레퍼런스(DES-62):** BRF에 선택 섹션 `## tone_refs`(2~3개, 각 `role`·`axes_taken`·`axes_rejected`·`borrow_limit`)를 두면 `python3 scripts/tone_refs_check.py check --brf <BRF.md> [--bmk-dir <dir>]`가 `TN01`(개수), `TN02`(축·한계 선언), `TN03`(BMK 출처의 URL·게시일·수집일·비교 조건 — 없으면 `observed`가 아니라 `unknown`으로만 기록), `TN04`(조합이 `concept_check` 규칙에 걸림)를 낸다. `bor-draft`는 역할별 표 초안만 출력하고 확정은 작성자가 한다. 레퍼런스 영상의 실제 구조는 `attach --bmk <BMK.md> --measure <measure.json>`이 BMK에 `## 구조 수치`로 붙인다(측정기 `scripts/corpus/shorts_structure_measure.py`, 원본 영상은 저장소 밖 `~/Documents/research/`, 수집은 `scripts/corpus/collect_youtube_shorts.py`에서 다운로드에 `--approved` 필요, 오검출·관측≠규칙 한계 명시).
+
+코퍼스 집계는 `python3 scripts/corpus/aggregate_structure.py --measures … --labels … --manifest …`가 `non_drama`를 제외한 뒤 측정된 길이 구간(15–25/25–45/45–60)별 분위수·점유율을 낸다(n<30 구간은 `thin`). 결과는 기술 통계이며 품질 기준이 아니다(`docs/research/2026-12-14-dramatic-shorts-corpus.md`).
+
+자동 캡션 발화 시점은 `scripts/corpus/caption_timing.py`가 단어 시작 시각으로만 계산한다(끝 시각이 없어 대사 끝→컷 `lead`·실제 무음은 알 수 없음).

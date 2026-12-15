@@ -18,6 +18,7 @@ import numpy as np
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 FF01_MIN_LUMA = 20.0          # starting value (hypothesis), 0-255 mean of the BT.601 luma
 PROFILES = Path(__file__).resolve().parents[2] / "references" / "platform-delivery-profiles.yaml"
 FACE_DETECTORS: dict = {}     # name -> callable(BGR frame) -> number of faces; empty until a tool is installed with approval
@@ -36,6 +37,10 @@ def validate_profiles(cfg: dict) -> list[str]:
                     errs.append(f"{plat}.{k}: missing {need}")
             if v.get("status") == "official_doc" and not (v.get("verified_at") and v.get("evidence_card")):
                 errs.append(f"{plat}.{k}: official_doc needs verified_at and an evidence_card")
+            if v.get("status") == "official_doc" and v.get("evidence_card"):
+                import evidence_card_check  # noqa: PLC0415
+                if not evidence_card_check.is_citable(v["evidence_card"]):
+                    errs.append(f"{plat}.{k}: evidence card {v['evidence_card']} is missing or not citable (status must be read/cross_checked)")
             if v.get("status") == "unverified" and v.get("verified_at"):
                 errs.append(f"{plat}.{k}: unverified value carries a verification date")
     return errs

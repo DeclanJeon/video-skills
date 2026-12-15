@@ -1,0 +1,16 @@
+card_id: EV-PLATFORM-0002
+source_id: SRC-YT-HELP-THUMBNAILS
+claim: Shorts 커스텀 썸네일은 9:16 권장, 2160x3840 권장·최소 높이 640px, 데스크톱 업로드 50MB 한도로 안내된다.
+kind: measured_range
+parameters:
+  aspect: '9:16'
+  recommended_px:
+  - 2160
+  - 3840
+  min_height_px: 640
+  desktop_max_mb: 50
+locator: section "Add custom thumbnails" (Shorts rows of the spec list, read 2026-12-14)
+transfer_risk: 썸네일 이미지 사양이며 영상 본편 해상도·안전영역 규정이 아니다. 저장소 `youtube-thumbnail-spec.md`는
+  2MB 상한을 안전 마진으로 적고 있어 공식 50MB와 다르다(차이를 문서에 명시).
+license_boundary: 요약+URL만, 원문 복사 금지
+status: read

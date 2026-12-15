@@ -1,5 +1,16 @@
 # 변경 기록
 
+## 2026-12-14 — DES-62 E1 일부: 공식 문서 카드와 플랫폼 프로필의 `official_doc` 값
+
+- 정적 HTTP로 열람 가능한 문서만 읽었다(브라우저 아님): YouTube 도움말(Shorts 길이 상한 3분, Shorts 썸네일 9:16·2160×3840·최소 높이 640px·데스크톱 50MB)과 Gemini Omni Flash 문서(참조 이미지 최대 6장·캐릭터당 3장·2캐릭터, 3~15초). 증거 카드 `EV-PLATFORM-0001~0003`(`read`)과 출처 3건을 등록하고 `platform-delivery-profiles.yaml`의 해당 값만 `official_doc`/`V`로 올렸다(카드가 citable이 아니면 검증기가 거부). **자막 안전영역의 공식 수치는 이 문서들에 없어 `unverified` 유지**, Instagram·TikTok은 JS 렌더링이라 브라우저 선택 대기.
+- `scripts/corpus/caption_timing.py`: 자동 캡션 단어 시작 시각 기반 발화 쉼·컷 위치 통계(상한 추정, `lead` 계산 불가를 명시).
+
+## 2026-12-14 — DES-62 E2: 드라마 숏폼 코퍼스(N=228)와 프로필 `observed`
+
+- 수집·라벨·측정: 해시태그 6개 × 길이 3구간, 370건(480p, 저장소 밖), 에이전트 라벨(비드라마 38.4% 제외) → N=228, 720p 자막 레이아웃 40건. `scripts/corpus/aggregate_structure.py`(+테스트)가 구간별 분위수를 낸다. 보고서 `docs/research/2026-12-14-dramatic-shorts-corpus.md`.
+- `short-structure-profiles.yaml`에 길이 구간별 `observed` 블록(`P`, `descriptive`)을 추가하고 `validate_profiles`가 n<30의 P·descriptive 아닌 scope를 거부. **가드 값은 변경하지 않았다.**
+- 한계: 라벨러 1명(독립성 없음), 실사/AI 구분 불가, 해시태그는 경로의 대리 변수, 컷 검출 임계 기반.
+
 ## 2026-12-14 — DES-61 D7(생성 없는 구간) 파일럿 발견 반영
 
 - `qa/test_direction_pilot_e2e.py`: 드라마 6컷·비드라마 3컷의 intent→컴파일→프롬프트→기대→측정→비교→원장→보정·승격 문 확인. 보고서 `docs/research/2026-12-14-d7-pilot-report.md`.

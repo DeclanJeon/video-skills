@@ -1,0 +1,17 @@
+card_id: EV-PLATFORM-0003
+source_id: SRC-GEMINI-OMNI-DOC
+claim: 'Gemini Omni Flash API 문서: 참조 이미지는 요청당 최대 6장(캐릭터당 최대 3장, 최대 2캐릭터), 영상 길이 3~15초,
+  참조 영상은 11~15초 영상에서 1개·3~10초 영상에서 최대 3개(각 3초 이하).'
+kind: measured_range
+parameters:
+  max_reference_images: 6
+  images_per_character_max: 3
+  characters_max: 2
+  duration_s:
+  - 3
+  - 15
+locator: sections "Subject reference" and "Limitations" (read 2026-12-14)
+transfer_risk: API 문서의 한도다. gflow 같은 호스트는 다른 제약을 둘 수 있고 문서는 바뀐다(Veo 3.1 프리뷰는 같은 문서에서
+  종료로 표기됨). 한도 안에 든다는 것이 품질이 같다는 뜻이 아니다.
+license_boundary: 요약+URL만, 원문 복사 금지
+status: read

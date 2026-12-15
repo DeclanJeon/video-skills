@@ -51,6 +51,17 @@ def validate_profiles(cfg: dict) -> list[str]:
             errs.append(f"{name}: n={n} is below {MIN_N_FOR_P}, so confidence {conf} is not allowed (keep I)")
         if conf in ("P", "V") and pv.get("source") in (None, "checklist"):
             errs.append(f"{name}: confidence {conf} needs a measured source, not the checklist")
+        ob = prof.get("observed")
+        if ob is not None:
+            on, oc = ob.get("n"), ob.get("confidence")
+            if not str(ob.get("source") or "").strip():
+                errs.append(f"{name}: observed needs a source")
+            if not isinstance(on, int) or isinstance(on, bool) or on < 0:
+                errs.append(f"{name}: observed.n must be a non-negative integer")
+            elif oc in ("P", "V") and on < MIN_N_FOR_P:
+                errs.append(f"{name}: observed.n={on} is below {MIN_N_FOR_P}, so confidence {oc} is not allowed (keep I)")
+            if ob.get("scope") != "descriptive":
+                errs.append(f"{name}: observed must be scope: descriptive (a corpus distribution is not a quality criterion)")
     return errs
 
 

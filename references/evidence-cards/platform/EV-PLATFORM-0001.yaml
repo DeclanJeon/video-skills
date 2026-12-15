@@ -1,0 +1,11 @@
+card_id: EV-PLATFORM-0001
+source_id: SRC-YT-HELP-SHORTS-START
+claim: YouTube 도움말은 Shorts를 최대 3분 길이까지 만들 수 있다고 안내한다(멀티 세그먼트 카메라 설명 문맥).
+kind: measured_range
+parameters:
+  max_length_s: 180
+locator: section "Get started creating YouTube Shorts", intro paragraph (read 2026-12-14)
+transfer_risk: 크리에이터 도구 안내 문장이며 업로드 파일 한도·추천 길이와 같지 않을 수 있다. 3분은 플랫폼 상한이지 권장 길이가 아니다(파일럿·코퍼스
+  중앙값은 약 20~35초).
+license_boundary: 요약+URL만, 원문 복사 금지
+status: read

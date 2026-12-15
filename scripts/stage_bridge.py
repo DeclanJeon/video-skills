@@ -107,6 +107,73 @@ def _read_gate_strict(project: Path | None) -> bool:
     return data.get("gate_strict") is True
 
 
+def _profile_by_id(profile_id: str) -> Path | None:
+    root = ROOT / "genre-kb" / "profiles"
+    direct = root / f"{profile_id}.yaml"
+    if direct.is_file():
+        return direct
+    if root.is_dir():
+        for cand in sorted(root.glob("*.yaml")):
+            try:
+                data = yaml.safe_load(cand.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            if isinstance(data, dict) and str(data.get("profile_id") or cand.stem) == profile_id:
+                return cand
+    return None
+
+
+def _profile_from_value(project: Path, value: Any) -> Path | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    raw = value.strip()
+    cand = Path(raw)
+    if cand.is_absolute():
+        return cand if cand.is_file() else None
+    for base in (project, ROOT):
+        p = base / cand
+        if p.is_file():
+            return p
+    return _profile_by_id(cand.stem) if cand.suffix == ".yaml" else _profile_by_id(raw)
+
+
+def _resolve_project_profile(project: Path) -> Path | None:
+    header = _read_json(project / "04_board/index-header.json") or {}
+    for key in ("profile_path", "profile", "genre_profile"):
+        found = _profile_from_value(project, header.get(key))
+        if found:
+            return found
+    for rel in (
+        "00_brief/profile.yaml",
+        "00_brief/genre_profile.yaml",
+        "02_bible/profile.yaml",
+        "02_bible/genre_profile.yaml",
+        "quality_gap/profile.yaml",
+    ):
+        cand = project / rel
+        if cand.is_file():
+            return cand
+    for rel in ("00_brief/GPR.json", "02_brief/GPR.json"):
+        gpr = _read_json(project / rel)
+        if not isinstance(gpr, dict):
+            continue
+        for key in ("profile_path", "profile", "genre_profile"):
+            found = _profile_from_value(project, gpr.get(key))
+            if found:
+                return found
+        pid = gpr.get("profile_id") or gpr.get("genre_profile_id")
+        if isinstance(pid, str) and pid.strip():
+            found = _profile_by_id(pid.strip())
+            if found:
+                return found
+    return None
+
+
+def _animatic_version_key(path: Path) -> tuple[int, str]:
+    m = re.search(r"v(\d+)", path.parent.name)
+    return (int(m.group(1)) if m else -1, str(path))
+
+
 def _resolve_strict_command(cmd: str, project: Path) -> tuple[str, list[str]]:
     """Resolve DES-66/67 strict-gate artifact placeholders; return (command, missing placeholders)."""
     missing: list[str] = []
@@ -116,8 +183,14 @@ def _resolve_strict_command(cmd: str, project: Path) -> tuple[str, list[str]]:
             cmd = cmd.replace("<DIRECTING_PLAN_JSON>", shlex.quote(str(plan)))
         else:
             missing.append("<DIRECTING_PLAN_JSON>")
+    if "<PROFILE_YAML>" in cmd:
+        profile = _resolve_project_profile(project)
+        if profile is not None:
+            cmd = cmd.replace("<PROFILE_YAML>", shlex.quote(str(profile)))
+        else:
+            missing.append("<PROFILE_YAML>")
     if "<ANIMATIC_ANALYSIS_JSON>" in cmd:
-        candidates = sorted((project / "06_animatic").glob("*/animatic-analysis.json"))
+        candidates = sorted((project / "06_animatic").glob("*/animatic-analysis.json"), key=_animatic_version_key)
         if not candidates and (project / "06_animatic/animatic-analysis.json").is_file():
             candidates = [project / "06_animatic/animatic-analysis.json"]
         if candidates:
@@ -803,7 +876,7 @@ def _stage_spec(
                 f"python3 {pre}/scripts/animatic_review.py pack --project {project_str} --json",
             ],
             "strict_gate_commands": [
-                f"python3 scripts/quality_gap.py check --mode animatic --analysis <ANIMATIC_ANALYSIS_JSON> --json",
+                f"python3 scripts/quality_gap.py check --mode animatic --analysis <ANIMATIC_ANALYSIS_JSON> --profile <PROFILE_YAML> --project {project_str} --json",
             ],
             "exit_gates": [
                 "06_animatic/vNN/build.json pins current index/header/panels/story docs and animatic.mp4",
@@ -877,7 +950,7 @@ def _stage_spec(
             ],
             "strict_gate_commands": [
                 f"python3 {pre}/scripts/directing_compiler.py check --plan <DIRECTING_PLAN_JSON> --json",
-                "python3 scripts/quality_gap.py check --analysis-dir <GAP_ANALYSIS_DIR> --json",
+                f"python3 scripts/quality_gap.py check --analysis-dir <GAP_ANALYSIS_DIR> --label own --profile <PROFILE_YAML> --project {project_str} --json",
             ],
             "exit_gates": [
                 "QAR-4 PASS recorded",

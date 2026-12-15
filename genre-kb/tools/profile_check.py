@@ -24,6 +24,7 @@ import yaml
 SCHEMA_ID = "genre-directing-profile-v1"
 STATUSES = ("seed", "evidence_backed", "reviewed", "deprecated")
 CONFIDENCES = {"O", "P", "I"}
+OPTIONAL_METRICS_FIXED = {"wpm_over_video"}
 FIXED_METRICS = (
     "asl_s",
     "frac_lt_2_5s",
@@ -520,8 +521,8 @@ class ProfileValidator:
             mkey = str(metric)
             if mkey not in FIXED_METRICS:
                 self.add(file, "BAND_UNKNOWN_METRIC", f"bands.{mkey}: metric is outside the fixed 15-metric list")
-            if mkey in optional_metrics:
-                self.add(file, "BAND_OPTIONAL_METRIC", f"bands.{mkey}: metric is listed in optional_metrics and must not be in bands")
+            if mkey in optional_metrics or mkey in OPTIONAL_METRICS_FIXED:
+                self.add(file, "BAND_OPTIONAL_METRIC", f"bands.{mkey}: metric is optional_metric and must not be in bands")
             if not isinstance(entry, dict):
                 self.add(file, "BAND_TYPE", f"bands.{mkey}: must be an object")
                 continue
@@ -677,8 +678,10 @@ class ProfileValidator:
                 self.add(path, "OPTIONAL_METRICS_DUPLICATE", "optional_metrics contains duplicates")
             for metric in optional:
                 optional_set.add(metric)
-                if metric not in FIXED_METRICS:
-                    self.add(path, "OPTIONAL_METRIC_INVALID", f"optional_metrics: unknown fixed metric {metric!r}")
+                if metric not in FIXED_METRICS or metric not in OPTIONAL_METRICS_FIXED:
+                    self.add(path, "OPTIONAL_METRIC_INVALID", f"optional_metrics: only fixed optional metrics are allowed, got {metric!r}")
+            if set(optional) != OPTIONAL_METRICS_FIXED:
+                self.add(path, "OPTIONAL_METRICS_MISMATCH", f"optional_metrics must be exactly {sorted(OPTIONAL_METRICS_FIXED)}")
 
         # bands
         self._validate_bands(path, data, optional_set, status if isinstance(status, str) else "")

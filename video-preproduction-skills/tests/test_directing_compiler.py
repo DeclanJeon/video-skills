@@ -315,3 +315,100 @@ def test_plan_free_request_tied_profiles_requires_confirmation(tmp_path):
     plan = json.loads(out.read_text(encoding="utf-8"))
     assert plan["ready"] is False
     assert any("multiple profile candidates" in q for q in plan["open_questions"])
+
+
+def test_check_dc05_requires_complete_rhythm_plan_keys_and_types(tmp_path):
+    plan, _, _ = make_plan(tmp_path)
+    mutated = copy.deepcopy(plan)
+    mutated["rhythm_plan"] = {
+        "cuts_target": len(mutated["beats"]),
+        "dr10_ok": True,
+        "static_streak_max": 2,
+        "override_reason": None,
+    }
+    res, rc, _ = check_payload(tmp_path, mutated)
+    assert rc == 2 and "DC-05" in codes_of(res)
+    missing_messages = [c["message"] for c in res["codes"] if c["code"] == "DC-05"]
+    for key in ("asl_s", "frac_lt_2_5s", "frac_gt_5s", "cv", "cu_share", "ws_share", "jl_cut_share"):
+        assert any(key in msg for msg in missing_messages), key
+
+    wrong_type = copy.deepcopy(plan)
+    wrong_type["rhythm_plan"]["asl_s"] = "2.8"
+    res2, rc2, _ = check_payload(tmp_path, wrong_type)
+    assert rc2 == 2 and any(c["code"] == "DC-05" and "asl_s" in c["message"] for c in res2["codes"])
+
+    wrong_int = copy.deepcopy(plan)
+    wrong_int["rhythm_plan"]["cuts_target"] = "33"
+    res3, rc3, _ = check_payload(tmp_path, wrong_int)
+    assert rc3 == 2 and any(c["code"] == "DC-05" and "cuts_target" in c["message"] for c in res3["codes"])
+
+    wrong_bool = copy.deepcopy(plan)
+    wrong_bool["rhythm_plan"]["dr10_ok"] = "true"
+    res4, rc4, _ = check_payload(tmp_path, wrong_bool)
+    assert rc4 == 2 and any(c["code"] == "DC-05" and "dr10_ok" in c["message"] for c in res4["codes"])
+
+
+def test_check_dc05_beat_override_does_not_waive_global_rhythm_violations(tmp_path):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import directing_compiler as dc
+    plan, _, _ = make_plan(tmp_path)
+    mutated = copy.deepcopy(plan)
+    for b in mutated["beats"]:
+        b["shot_size"] = "WS"
+    mutated["beats"][0]["override_reason"] = "single-beat override"
+    mutated["rhythm_plan"].update(dc.rhythm_from_beats(mutated["beats"]))
+    mutated["rhythm_plan"]["override_reason"] = None
+    res, rc, _ = check_payload(tmp_path, mutated)
+    assert rc == 2 and "DC-05" in codes_of(res)
+
+
+def test_plan_request_with_genre_hint_still_requires_confirmation_on_tie(tmp_path):
+    out = tmp_path / "tied-with-genre.json"
+    proc = run(
+        "plan", "--request", "로맨스 90초 세로 드라마", "--genre", "로맨스 판타지",
+        "--script", str(FIXTURE), "--format", "micro_drama", "--aspect", "r9_16",
+        "--duration", "90", "--out", str(out),
+    )
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+    plan = json.loads(out.read_text(encoding="utf-8"))
+    assert plan["ready"] is False
+    assert any("multiple profile candidates" in q for q in plan["open_questions"])
+
+
+def test_plan_emotion_fallback_metadata_is_consistent(tmp_path, monkeypatch):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import directing_compiler as dc
+    prof, sha, err = dc.load_profile("romance_fantasy")
+    assert err is None and prof is not None
+    beats = dc.parse_markdown_beats(FIXTURE.read_text(encoding="utf-8"))
+    monkeypatch.setattr(dc, "dm", None)
+    plan = dc.compile_plan(beats, prof, sha, {"axes": {}}, "micro_drama", "r9_16", 90.0, [], [])
+    beat = plan["beats"][0]
+    assert beat["field_sources"]["emotion_id"] == "fallback"
+    assert beat["source"] == "fallback"
+    assert beat["confidence"] == "I"
+
+
+def test_plan_rejects_zero_negative_and_nonfinite_duration(tmp_path):
+    for value in ("0", "-5", "nan", "inf"):
+        out = tmp_path / f"bad-{value}.json"
+        proc = run(
+            "plan", "--profile", "romance_fantasy", "--script", str(FIXTURE),
+            "--duration", value, "--out", str(out),
+        )
+        assert proc.returncode == 2, (value, proc.stdout, proc.stderr)
+        assert not out.exists()
+
+
+def test_check_dc04_rejects_invalid_format_and_beat_durations(tmp_path):
+    plan, _, _ = make_plan(tmp_path)
+    for bad in ("90", 0, -1):
+        mutated = copy.deepcopy(plan)
+        mutated["format"]["duration_s"] = bad
+        res, rc, _ = check_payload(tmp_path, mutated)
+        assert rc == 2 and "DC-04" in codes_of(res), bad
+
+    beat_bad = copy.deepcopy(plan)
+    beat_bad["beats"][0]["duration_s"] = "3"
+    res2, rc2, _ = check_payload(tmp_path, beat_bad)
+    assert rc2 == 2 and "DC-03" in codes_of(res2)

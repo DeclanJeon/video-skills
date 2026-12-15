@@ -744,8 +744,12 @@ def compile_plan(macro_beats: list[dict[str, Any]], profile: dict[str, Any], psh
         t_start = round2(t_cursor)
         t_end = round2(t_cursor + dur)
         t_cursor += dur
-        primary_src = "profile" if not templ.get("_fallback_used") and emo["emotion_source"] != "fallback" else (
-            "fallback" if templ.get("_fallback_used") else "profile")
+        primary_src = "fallback" if (
+            templ.get("_fallback_used") or emo["emotion_source"] == "fallback"
+        ) else "profile"
+        beat_confidence = templ.get("confidence", "P") if templ.get("confidence") in ("O", "P", "I") else "P"
+        if templ.get("_fallback_used") or emo["emotion_source"] == "fallback":
+            beat_confidence = "I"
         field_sources = {
             "shot_size": size_src,
             "camera": cam_src,
@@ -780,7 +784,7 @@ def compile_plan(macro_beats: list[dict[str, Any]], profile: dict[str, Any], psh
             "override_reason": None,
             "evidence": evidence,
             "source": primary_src,
-            "confidence": templ.get("confidence", "P") if templ.get("confidence") in ("O", "P", "I") else "P",
+            "confidence": beat_confidence,
             "field_sources": field_sources,
             "classification": {
                 "function": fn,
@@ -876,7 +880,16 @@ def check_plan(plan: dict[str, Any], profiles_dir: Path | None = None,
         missing = []
         for field in REQUIRED_BEAT_FIELDS:
             val = b.get(field)
-            if val is None or val == "" or (field == "duration_s" and (not isinstance(val, (int, float)) or val <= 0)):
+            if field == "duration_s":
+                dur_ok = (
+                    isinstance(val, (int, float))
+                    and not isinstance(val, bool)
+                    and math.isfinite(float(val))
+                    and float(val) > 0
+                )
+                if not dur_ok:
+                    missing.append(field)
+            elif val is None or val == "":
                 missing.append(field)
         if missing:
             add_code(codes, "DC-03", "error", f"missing required beat field(s): {', '.join(missing)}", bid)
@@ -884,16 +897,25 @@ def check_plan(plan: dict[str, Any], profiles_dir: Path | None = None,
     # DC-04 duration sum
     fmt_obj = plan.get("format") if isinstance(plan.get("format"), dict) else {}
     fmt_dur = fmt_obj.get("duration_s")
-    ds = [float(b.get("duration_s")) for b in beats if isinstance(b, dict) and isinstance(b.get("duration_s"), (int, float))]
-    if isinstance(fmt_dur, (int, float)) and fmt_dur > 0 and beats:
+
+    def _valid_dur(v: Any) -> bool:
+        return (
+            isinstance(v, (int, float))
+            and not isinstance(v, bool)
+            and math.isfinite(float(v))
+            and float(v) > 0
+        )
+
+    ds = [float(b.get("duration_s")) for b in beats if isinstance(b, dict) and _valid_dur(b.get("duration_s"))]
+    if _valid_dur(fmt_dur) and beats:
         if len(ds) != len(beats):
             add_code(codes, "DC-04", "error", "some beats have no numeric duration_s")
         else:
             total = sum(ds)
-            if abs(total - fmt_dur) / fmt_dur > 0.05:
+            if abs(total - float(fmt_dur)) / float(fmt_dur) > 0.05:
                 add_code(codes, "DC-04", "error", f"sum(duration_s)={total:.2f} differs from format.duration_s={fmt_dur:.2f} by >5%")
-    elif fmt_dur is None:
-        add_code(codes, "DC-04", "error", "format.duration_s missing")
+    else:
+        add_code(codes, "DC-04", "error", "format.duration_s missing or not a positive finite number")
 
     # DC-05 rhythm plan bands / DES-31
     rhythm = plan.get("rhythm_plan")
@@ -901,19 +923,35 @@ def check_plan(plan: dict[str, Any], profiles_dir: Path | None = None,
         add_code(codes, "DC-05", "error", "rhythm_plan missing")
     else:
         recomputed = rhythm_from_beats([b for b in beats if isinstance(b, dict)])
-        override = rhythm.get("override_reason") or any(
-            isinstance(b, dict) and str(b.get("override_reason") or "").strip() for b in beats
-        )
-        # consistency
+        # Global rhythm_plan checks require rhythm_plan.override_reason; beat-level
+        # override_reason applies only to beat-level deviations.
+        override = bool(str(rhythm.get("override_reason") or "").strip())
+        valid_rhythm = True
         for key in ("asl_s", "frac_lt_2_5s", "frac_gt_5s", "cv", "cu_share", "ws_share", "jl_cut_share"):
             rv = rhythm.get(key)
-            cv = recomputed.get(key)
-            if isinstance(rv, (int, float)) and abs(float(rv) - float(cv)) > 0.001:
-                add_code(codes, "DC-05", "error", f"rhythm_plan.{key}={rv} does not match beats-derived {cv}")
-        for key in ("cuts_target", "static_streak_max", "dr10_ok"):
-            if rhythm.get(key) != recomputed.get(key):
-                add_code(codes, "DC-05", "error", f"rhythm_plan.{key}={rhythm.get(key)} does not match beats-derived {recomputed.get(key)}")
-        if not override:
+            if (
+                not isinstance(rv, (int, float))
+                or isinstance(rv, bool)
+                or not math.isfinite(float(rv))
+            ):
+                add_code(codes, "DC-05", "error", f"rhythm_plan.{key} missing or not a finite number")
+                valid_rhythm = False
+            elif abs(float(rv) - float(recomputed.get(key))) > 0.001:
+                add_code(codes, "DC-05", "error", f"rhythm_plan.{key}={rv} does not match beats-derived {recomputed.get(key)}")
+        for key in ("cuts_target", "static_streak_max"):
+            rv = rhythm.get(key)
+            if isinstance(rv, bool) or not isinstance(rv, int):
+                add_code(codes, "DC-05", "error", f"rhythm_plan.{key} missing or not an integer")
+                valid_rhythm = False
+            elif rv != recomputed.get(key):
+                add_code(codes, "DC-05", "error", f"rhythm_plan.{key}={rv} does not match beats-derived {recomputed.get(key)}")
+        dr10 = rhythm.get("dr10_ok")
+        if not isinstance(dr10, bool):
+            add_code(codes, "DC-05", "error", "rhythm_plan.dr10_ok missing or not a boolean")
+            valid_rhythm = False
+        elif dr10 != recomputed.get("dr10_ok"):
+            add_code(codes, "DC-05", "error", f"rhythm_plan.dr10_ok={dr10} does not match beats-derived {recomputed.get('dr10_ok')}")
+        if not override and valid_rhythm:
             violations = []
             # profile bands with same names only
             bands = (profile or {}).get("bands") or {}
@@ -1024,7 +1062,7 @@ def resolve_profile_and_gpr(args: argparse.Namespace, profiles_dir: Path | None)
         if not cands:
             errors.append("no profile matches request facets")
         else:
-            if _tied_top_candidates(cands) and not genre:
+            if _tied_top_candidates(cands):
                 open_q.append("multiple profile candidates: " + ", ".join(c[1].get("profile_id", "") for c in cands) + "; confirm with --profile")
             profile, psha, err = load_profile(str(cands[0][1].get("profile_id")), profiles_dir)
             if err:
@@ -1121,7 +1159,12 @@ def cmd_plan(args: argparse.Namespace) -> int:
 
     fmt = args._resolved_format
     aspect = args._resolved_aspect
-    duration = float(args.duration or 90.0)
+    if args.duration is None:
+        duration = 90.0
+    else:
+        duration = float(args.duration)
+        if not math.isfinite(duration) or duration <= 0:
+            return hard_fail("DC-04", "--duration must be a positive finite number")
     plan = compile_plan(macro_beats, profile, psha or "", gpr, fmt, aspect, duration, warnings, open_q)
     if args.out:
         out_path = Path(args.out)

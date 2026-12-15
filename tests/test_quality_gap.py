@@ -589,3 +589,56 @@ def test_report_own_dir_variant_and_invalid_markers(tmp_path: Path):
              "--out-md", str(rev))
     assert r3.returncode == 2
     assert rev.read_text(encoding="utf-8") == rev_text
+
+
+def test_dqp05_incomplete_profile_and_unknown_band_key_rejected(tmp_path: Path):
+    apath = write_json(tmp_path / "a.json", base_analysis())
+    incomplete = tmp_path / "incomplete.yaml"
+    incomplete.write_text(
+        "schema: genre-directing-profile-v1\nprofile_id: fake\nbands:\n  asl_s: {band: [2.0, 3.0]}\n",
+        encoding="utf-8",
+    )
+    res = run("check", "--analysis", str(apath), "--profile", str(incomplete), "--json")
+    assert res.returncode == 2
+    assert any(f["code"] == "DQP-05" and f["severity"] == "error" for f in json.loads(res.stdout)["findings"])
+
+    text = REAL_PROFILE.read_text(encoding="utf-8")
+    unknown = tmp_path / "unknown-band.yaml"
+    unknown.write_text(
+        text.replace(
+            "bands:\n",
+            "bands:\n  bogus_metric: {target: 1, band: [0, 2], n: 20, source: CR-AWARDED-2026, cohort: x}\n",
+            1,
+        ),
+        encoding="utf-8",
+    )
+    res2 = run("check", "--analysis", str(apath), "--profile", str(unknown), "--json")
+    assert res2.returncode == 2
+    assert any(f["code"] == "DQP-05" and "bogus_metric" in f["message"] for f in json.loads(res2.stdout)["findings"])
+
+    missing_key = tmp_path / "missing-band-key.yaml"
+    missing_key.write_text(
+        text.replace(
+            "  onset_rate_per_min: {target: 49.1, band: [43.075, 58.5], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide}",
+            "  onset_rate_per_min: {band: [43.075, 58.5]}",
+            1,
+        ),
+        encoding="utf-8",
+    )
+    res3 = run("check", "--analysis", str(apath), "--profile", str(missing_key), "--json")
+    assert res3.returncode == 2
+    assert any(f["code"] == "DQP-05" and "onset_rate_per_min" in f["message"] for f in json.loads(res3.stdout)["findings"])
+
+
+def test_animatic_analysis_ids_distinguish_versions(tmp_path: Path):
+    v1 = animatic_analysis()
+    v1["source_build"] = "06_animatic/v01/build.json"
+    v2 = animatic_analysis()
+    v2["source_build"] = "06_animatic/v02/build.json"
+    p1 = write_json(tmp_path / "v01.json", v1)
+    p2 = write_json(tmp_path / "v02.json", v2)
+    res = run("check", "--analysis", str(p1), "--analysis", str(p2),
+              "--profile", str(REAL_PROFILE), "--json")
+    assert res.returncode == 0, res.stderr
+    payload = json.loads(res.stdout)
+    assert payload["analysis_ids"] == ["06_animatic/v01/build", "06_animatic/v02/build"]

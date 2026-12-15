@@ -653,3 +653,157 @@ def test_advance_blocks_on_strict_gate_failure_when_gate_strict_true(tmp_path: P
     assert result["stage"] == "P3" and result["next"] == "P3"
     assert result["all_passed"] is False
     assert any(r["status"] == "failed" for r in result["strict_results"])
+
+
+# ---- impl-17 B-1 regression: strict quality_gap commands actually run with profile/project
+def _animatic_analysis(overrides: dict | None = None) -> dict:
+    data = {
+        "schema": "animatic-analysis-v1",
+        "analysis_mode": "animatic",
+        "source_build": "06_animatic/v01/build.json",
+        "rhythm": {
+            "shot_count": 10,
+            "asl_s": 2.8,
+            "median_s": 2.5,
+            "p10_s": 1.2,
+            "p90_s": 4.5,
+            "max_s": 6.0,
+            "frac_lt_1s": 0.1,
+            "frac_lt_2_5s": 0.6,
+            "frac_lt_4s": 0.8,
+            "frac_gt_8s": 0.0,
+            "cuts_per_min": 20.0,
+            "hook_first_15s_shots": 6,
+            "hook_first_15s_asl": 2.9,
+        },
+        "cuts": [],
+        "available_metrics": [
+            "asl_s", "frac_lt_2_5s", "cuts_per_min",
+            "hook_first_15s_shots", "hook_first_15s_asl",
+        ],
+        "unmeasured_reason": {
+            m: "not_applicable_animatic" for m in (
+                "cu_share", "mean_luma", "mean_sat", "mean_warmth", "mean_motion_diff",
+                "static_ratio", "silence_ratio", "dynamic_range_db", "onset_rate_per_min",
+            )
+        },
+    }
+    if overrides:
+        data.update(overrides)
+    return data
+
+
+def _inband_reverse_analysis() -> dict:
+    return {
+        "schema": "reverse-analysis-v1",
+        "id": "own_01",
+        "label": "own",
+        "source": "/tmp/own_01.mp4",
+        "meta": {"duration_s": 80.0},
+        "audio": {
+            "measured": True,
+            "silence_ratio": 0.06,
+            "dynamic_range_db": 29.0,
+            "onset_rate_per_min": 50.0,
+        },
+        "asr": {"model": None, "segments": None},
+        "shots": [],
+        "rhythm": {
+            "shot_count": 10,
+            "asl_s": 2.8,
+            "median_s": 2.0,
+            "p10_s": 1.0,
+            "p90_s": 5.0,
+            "max_s": 7.0,
+            "frac_lt_1s": 0.2,
+            "frac_lt_2_5s": 0.6,
+            "frac_lt_4s": 0.8,
+            "frac_gt_8s": 0.04,
+            "cuts_per_min": 20.0,
+            "hook_first_15s_shots": 6,
+            "hook_first_15s_asl": 2.9,
+        },
+        "size_mix": {"ECU/CU": 2, "MCU": 3, "WS/EIS": 4, "NOFACE/insert": 1},
+        "color": {"mean_luma": 69.0, "mean_sat": 98.0, "mean_warmth": 0.05},
+        "motion": {"mean_diff": 4.5, "static_ratio": 0.33},
+    }
+
+
+def _write_project_profile(project: Path) -> None:
+    src = ROOT / "genre-kb/profiles/romance_fantasy.yaml"
+    path = project / "00_brief/profile.yaml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+
+
+def _enable_gate_strict(project: Path) -> None:
+    ledger = project / "ledger.json"
+    data = json.loads(ledger.read_text(encoding="utf-8")) if ledger.is_file() else {"schema_version": "1", "artifacts": {}}
+    data["gate_strict"] = True
+    ledger.write_text(json.dumps(data), encoding="utf-8")
+
+
+def test_anim_strict_gate_runs_quality_gap_with_profile_and_blocks_band_violation(tmp_path: Path) -> None:
+    fx.build(tmp_path, "ANIM", register=True)
+    _write_project_profile(tmp_path)
+    _enable_gate_strict(tmp_path)
+    analysis = tmp_path / "06_animatic/v01/animatic-analysis.json"
+    analysis.write_text(json.dumps(_animatic_analysis()), encoding="utf-8")
+
+    cmd = stage_bridge._stage_spec("ANIM", shlex.quote(str(tmp_path)), True)["strict_gate_commands"][0]
+    resolved, missing = stage_bridge._resolve_strict_command(cmd, tmp_path)
+    assert not missing
+    assert "--profile" in resolved and "--project" in resolved
+    passed = stage_bridge.run_gate_command(resolved, tmp_path)
+    assert passed["status"] == "passed", passed
+
+    bad = _animatic_analysis()
+    bad["rhythm"].update({"asl_s": 1.0, "frac_lt_2_5s": 1.0, "cuts_per_min": 60.0})
+    analysis.write_text(json.dumps(bad), encoding="utf-8")
+    failed = stage_bridge.run_gate_command(resolved, tmp_path)
+    assert failed["status"] == "failed" and failed["exit_code"] == 2, failed
+
+
+def test_qa4_strict_gate_runs_quality_gap_on_own_analysis_dir(tmp_path: Path) -> None:
+    fx.build(tmp_path, "QA4", register=True)
+    _write_project_profile(tmp_path)
+    _enable_gate_strict(tmp_path)
+    analysis = tmp_path / "qa/analysis/own_01.json"
+    analysis.parent.mkdir(parents=True, exist_ok=True)
+    analysis.write_text(json.dumps(_inband_reverse_analysis()), encoding="utf-8")
+
+    cmds = stage_bridge._stage_spec("QA4", shlex.quote(str(tmp_path)), True)["strict_gate_commands"]
+    qg_cmd = next(c for c in cmds if "quality_gap.py check" in c)
+    resolved, missing = stage_bridge._resolve_strict_command(qg_cmd, tmp_path)
+    assert not missing
+    assert "--profile" in resolved and "--project" in resolved and "--label own" in resolved
+    passed = stage_bridge.run_gate_command(resolved, tmp_path)
+    assert passed["status"] == "passed", passed
+
+    bad = _inband_reverse_analysis()
+    bad["color"]["mean_luma"] = 50.0
+    bad["color"]["mean_sat"] = 130.0
+    analysis.write_text(json.dumps(bad), encoding="utf-8")
+    failed = stage_bridge.run_gate_command(resolved, tmp_path)
+    assert failed["status"] == "failed" and failed["exit_code"] == 2, failed
+
+
+def test_strict_command_profile_resolution_and_numeric_animatic_version(tmp_path: Path) -> None:
+    cmd, missing = stage_bridge._resolve_strict_command("... --profile <PROFILE_YAML> ...", tmp_path)
+    assert missing == ["<PROFILE_YAML>"]
+
+    (tmp_path / "00_brief").mkdir()
+    (tmp_path / "00_brief/GPR.json").write_text(
+        json.dumps({"profile_id": "hidden_heiress_revenge"}), encoding="utf-8"
+    )
+    resolved, missing2 = stage_bridge._resolve_strict_command("... --profile <PROFILE_YAML> ...", tmp_path)
+    assert not missing2 and "micro_drama_hidden_heiress.yaml" in resolved
+
+    for version in ("v9", "v10"):
+        path = tmp_path / "06_animatic" / version / "animatic-analysis.json"
+        path.parent.mkdir(parents=True)
+        path.write_text("{}", encoding="utf-8")
+    anim_resolved, missing3 = stage_bridge._resolve_strict_command(
+        "... --analysis <ANIMATIC_ANALYSIS_JSON> ...", tmp_path
+    )
+    assert not missing3 and "/v10/" in anim_resolved, anim_resolved

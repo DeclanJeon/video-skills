@@ -244,3 +244,25 @@ def test_duplicate_profile_ids_rejected(tmp_path, capsys):
     payload = json.loads(capsys.readouterr().out)
     assert rc == 2
     assert "PROFILE_ID_DUPLICATE" in error_codes(payload)
+
+
+def test_optional_metrics_fixed_to_wpm_and_band_rejected_regardless(tmp_path, capsys):
+    profile = load_real_profile()
+    profile["optional_metrics"] = []
+    profile["bands"]["wpm_over_video"] = {
+        "target": 80,
+        "band": [70, 90],
+        "n": 20,
+        "source": "CR-AWARDED-2026",
+        "cohort": "x",
+        "constraint": "test",
+    }
+    rc, payload = run_single(tmp_path, capsys, profile)
+    assert rc == 2
+    assert "BAND_OPTIONAL_METRIC" in error_codes(payload)
+
+    profile = load_real_profile()
+    profile["optional_metrics"] = ["mean_luma"]
+    rc, payload = run_single(tmp_path, capsys, profile)
+    assert rc == 2
+    assert "OPTIONAL_METRIC_INVALID" in error_codes(payload)

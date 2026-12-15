@@ -200,6 +200,92 @@ def _as_of(value: Any, default: date) -> date:
 
 
 # ------------------------------------------------------------------ profile
+GDP_TOP_LEVEL_REQUIRED = (
+    "schema", "profile_id", "title", "status", "match", "emphasis", "cards",
+    "caveat", "evidence_refs", "bands", "color_light_notes", "camera_vocab",
+    "sound_cues", "subtitle_notes", "structure", "beats", "devices",
+    "directives_extra", "optional_metrics", "do_not", "qa_questions",
+)
+GDP_STATUSES = ("seed", "evidence_backed", "reviewed", "deprecated")
+
+
+def _is_nonempty_str(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _validate_gdp_schema(data: dict[str, Any]) -> tuple[str | None, dict[str, tuple[float, float]]]:
+    for key in GDP_TOP_LEVEL_REQUIRED:
+        if key not in data:
+            return f"profile schema violation: missing required key {key!r}", {}
+    if data.get("schema") != PROFILE_SCHEMA:
+        return f"profile schema violation: schema must be {PROFILE_SCHEMA}", {}
+    if not _is_nonempty_str(data.get("profile_id")):
+        return "profile schema violation: profile_id must be a non-empty string", {}
+    if not _is_nonempty_str(data.get("title")):
+        return "profile schema violation: title must be a non-empty string", {}
+    if data.get("status") not in GDP_STATUSES:
+        return f"profile schema violation: status must be one of {', '.join(GDP_STATUSES)}", {}
+    if not _is_nonempty_str(data.get("caveat")):
+        return "profile schema violation: caveat must be a non-empty string", {}
+    match = data.get("match")
+    if not isinstance(match, dict) or not match:
+        return "profile schema violation: match must be a non-empty mapping", {}
+    for axis, values in match.items():
+        if not isinstance(values, list) or not values or not all(_is_nonempty_str(v) for v in values):
+            return f"profile schema violation: match.{axis} must be a non-empty list of strings", {}
+    if not isinstance(data.get("cards"), list) or not all(_is_nonempty_str(c) for c in data.get("cards", [])):
+        return "profile schema violation: cards must be a list of strings", {}
+    if not isinstance(data.get("emphasis"), list) or not all(_is_nonempty_str(v) for v in data.get("emphasis", [])):
+        return "profile schema violation: emphasis must be a list of strings", {}
+    if not isinstance(data.get("evidence_refs"), list) or not all(_is_nonempty_str(v) for v in data.get("evidence_refs", [])):
+        return "profile schema violation: evidence_refs must be a list of strings", {}
+    beats = data.get("beats")
+    if not isinstance(beats, list) or not beats or not all(isinstance(b, dict) and _is_nonempty_str(b.get("function")) for b in beats):
+        return "profile schema violation: beats must be a non-empty list of objects with function", {}
+    do_not = data.get("do_not")
+    if not isinstance(do_not, list) or not all(isinstance(r, dict) for r in do_not):
+        return "profile schema violation: do_not must be a list of objects", {}
+    if not isinstance(data.get("optional_metrics"), list):
+        return "profile schema violation: optional_metrics must be a list", {}
+    bands = data.get("bands")
+    if not isinstance(bands, dict) or not bands:
+        return "profile schema violation: bands must be a non-empty mapping", {}
+    parsed: dict[str, tuple[float, float]] = {}
+    for name, entry in bands.items():
+        if name not in FIXED_METRICS:
+            return f"profile schema violation: bands.{name} is outside the fixed 15-metric list", {}
+        if not isinstance(entry, dict):
+            return f"profile schema violation: bands.{name} must be a mapping", {}
+        for key in ("target", "band", "n", "source", "cohort"):
+            if key not in entry:
+                return f"profile schema violation: bands.{name} missing required key {key!r}", {}
+        target = _num(entry.get("target"))
+        if target is None:
+            return f"profile schema violation: bands.{name}.target must be a finite number", {}
+        band = entry.get("band")
+        if not (
+            isinstance(band, list)
+            and len(band) == 2
+            and _num(band[0]) is not None
+            and _num(band[1]) is not None
+        ):
+            return f"profile schema violation: bands.{name}.band must be [lo, hi]", {}
+        lo, hi = float(band[0]), float(band[1])
+        if lo > hi:
+            return f"profile schema violation: bands.{name}.band lo > hi", {}
+        if not (lo <= target <= hi):
+            return f"profile schema violation: bands.{name}.target outside band", {}
+        n = entry.get("n")
+        if isinstance(n, bool) or not isinstance(n, int) or n < 1:
+            return f"profile schema violation: bands.{name}.n must be an integer >= 1", {}
+        if not _is_nonempty_str(entry.get("source")):
+            return f"profile schema violation: bands.{name}.source must be a non-empty string", {}
+        if not _is_nonempty_str(entry.get("cohort")):
+            return f"profile schema violation: bands.{name}.cohort must be a non-empty string", {}
+        parsed[name] = (lo, hi)
+    return None, parsed
+
+
 def load_profile(path: Path) -> tuple[dict[str, Any] | None, str | None, str | None]:
     """Return (data, sha256_hex, error_message)."""
     if not path.is_file():
@@ -221,32 +307,9 @@ def load_profile(path: Path) -> tuple[dict[str, Any] | None, str | None, str | N
         return None, None, f"profile parse error: {exc}"
     if not isinstance(data, dict):
         return None, sha, "profile schema violation: root must be a mapping"
-    if data.get("schema") != PROFILE_SCHEMA:
-        return None, sha, f"profile schema violation: schema must be {PROFILE_SCHEMA}"
-    pid = data.get("profile_id")
-    if not isinstance(pid, str) or not pid.strip():
-        return None, sha, "profile schema violation: profile_id must be a non-empty string"
-    bands = data.get("bands")
-    if not isinstance(bands, dict):
-        return None, sha, "profile schema violation: bands must be a mapping"
-    parsed: dict[str, tuple[float, float]] = {}
-    for name, entry in bands.items():
-        if name not in FIXED_METRICS:
-            continue
-        if not isinstance(entry, dict):
-            return None, sha, f"profile schema violation: bands.{name} must be a mapping"
-        band = entry.get("band")
-        if not (
-            isinstance(band, list)
-            and len(band) == 2
-            and _num(band[0]) is not None
-            and _num(band[1]) is not None
-        ):
-            return None, sha, f"profile schema violation: bands.{name}.band must be [lo, hi]"
-        lo, hi = float(band[0]), float(band[1])
-        if lo > hi:
-            return None, sha, f"profile schema violation: bands.{name}.band lo > hi"
-        parsed[name] = (lo, hi)
+    err, parsed = _validate_gdp_schema(data)
+    if err:
+        return None, sha, err
     out = dict(data)
     out["_bands_parsed"] = parsed
     return out, sha, None
@@ -324,7 +387,11 @@ def _analysis_id(path: Path, data: dict[str, Any]) -> str:
         return ident.strip()
     source_build = data.get("source_build")
     if isinstance(source_build, str) and source_build.strip():
-        return Path(source_build).stem if Path(source_build).stem else path.stem
+        rel = source_build.strip().replace("\\", "/")
+        if rel.endswith(".json"):
+            rel = rel[:-5]
+        if rel:
+            return rel
     return path.stem
 
 

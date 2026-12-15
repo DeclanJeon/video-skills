@@ -87,7 +87,7 @@
     },
     {
       "path": "manifest.json",
-      "sha256": "37b62379a28b072283bac3fc39995cb78bd8ade842c61bd49bd886ec4527083b"
+      "sha256": "90e6413bcea10bb0182582d58c047552dd23ab867785f77180a1a3d7c268f3a6"
     },
     {
       "path": "motion-compositor/SKILL.md",
@@ -707,7 +707,7 @@
     },
     {
       "path": "pyproject.toml",
-      "sha256": "a0079f993143c58eb9d289a87ea4c48bf46ba4b256946ac64d30f24504d887cf"
+      "sha256": "981f96ec357f4dc94e08cac24e05e19ef43b33eb1e439e75e77ea0b424a9db05"
     },
     {
       "path": "references/branded-shorts-edit.md",

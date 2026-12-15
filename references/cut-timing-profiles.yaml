@@ -10,7 +10,7 @@ profiles:
     n: 0
     confidence: I
     observed:
-      source: "corpus e2 2026-12-17: 60 drama shorts (20 per cut-speed tertile; the tertile is a proxy for the rhythm profile, not an author-declared profile), openai-whisper small word timestamps, agent pipeline"
+      source: "corpus e2 2026-12-15: 60 drama shorts (20 per cut-speed tertile; the tertile is a proxy for the rhythm profile, not an author-declared profile), openai-whisper small word timestamps, agent pipeline"
       scope: descriptive
       confidence: P
       n_videos: 20
@@ -25,7 +25,7 @@ profiles:
     n: 0
     confidence: I
     observed:
-      source: "corpus e2 2026-12-17: 60 drama shorts (20 per cut-speed tertile; the tertile is a proxy for the rhythm profile, not an author-declared profile), openai-whisper small word timestamps, agent pipeline"
+      source: "corpus e2 2026-12-15: 60 drama shorts (20 per cut-speed tertile; the tertile is a proxy for the rhythm profile, not an author-declared profile), openai-whisper small word timestamps, agent pipeline"
       scope: descriptive
       confidence: P
       n_videos: 20
@@ -40,7 +40,7 @@ profiles:
     n: 0
     confidence: I
     observed:
-      source: "corpus e2 2026-12-17: 60 drama shorts (20 per cut-speed tertile; the tertile is a proxy for the rhythm profile, not an author-declared profile), openai-whisper small word timestamps, agent pipeline"
+      source: "corpus e2 2026-12-15: 60 drama shorts (20 per cut-speed tertile; the tertile is a proxy for the rhythm profile, not an author-declared profile), openai-whisper small word timestamps, agent pipeline"
       scope: descriptive
       confidence: P
       n_videos: 20

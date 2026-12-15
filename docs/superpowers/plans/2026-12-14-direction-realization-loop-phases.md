@@ -19,7 +19,7 @@
 - [x] D0-2 구현 + 통과. CLI `evidence_card_check.py validate`.
 - [x] D0-3 레지스트리에 설계 §3.2 후보 행을 `access=unverified`, `last_checked` 공란으로 추가(출처명·유형·도메인·`license_boundary`는 "확인 전 사용 금지"). 레지스트리 린트 통과.
 - [x] D0-4 (OpenAlex로 서지 16건 확인, 일치 약한 6건 unverified 유지, 데이터셋 KNU는 라이선스 미명시·FSD50K는 클립별 혼합으로 사용 금지 기록, 열람 2건 read) **사람 확인 task**: 후보별 접근 가능성·라이선스를 확인해 `access`/`last_checked`/`license_boundary`를 채운다(웹 조사 필요 → web-use/ultimate-browsing 사용, 확인 불가 항목은 `unverified` 유지·제외). 결과표를 `docs/research/2026-12-14-direction-sources-check.md`에 남긴다.
-- [ ] D0-5 (2026-12-17 OpenAlex로 서지 확인된 14건 전부 합법적 오픈액세스 사본 없음(closed) 확인 — 열람 경로 없이는 더 못 늘림; 열람 가능한 오픈액세스 2편으로 카드 3장 작성; 나머지는 유료·미열람이라 ~30장 목표는 미달, 열람 승인/경로 필요) 확인된 출처 우선순위 1차(감정 분류·표정 AU·근접학·감정 조절·사운드 연출·음악-정서)로 증거 카드 작성 — 카드당 규칙 1개, 약 30장 목표(원문 복사 금지, locator 필수). `evidence_card_check` 통과.
+- [ ] D0-5 (2026-12-15 OpenAlex로 서지 확인된 14건 전부 합법적 오픈액세스 사본 없음(closed) 확인 — 열람 경로 없이는 더 못 늘림; 열람 가능한 오픈액세스 2편으로 카드 3장 작성; 나머지는 유료·미열람이라 ~30장 목표는 미달, 열람 승인/경로 필요) 확인된 출처 우선순위 1차(감정 분류·표정 AU·근접학·감정 조절·사운드 연출·음악-정서)로 증거 카드 작성 — 카드당 규칙 1개, 약 30장 목표(원문 복사 금지, locator 필수). `evidence_card_check` 통과.
 - [x] D0-6 ⚠ 자체 코퍼스 웨이브 계획서 `docs/research/…-corpus-wave-comedy-horror-awe.md`(DES-21 형식): 장르 5종×15편+ 층화 표본·질의·비용 추정. **실행은 G-DL/G-VIS 승인 후 D6과 병행**(D0에서는 계획까지).
 - [x] D0-7 commit.
 
@@ -119,7 +119,7 @@
 - [x] D6-0 보정 하한 정의(QA M10): 지표별로 탐지하려는 최소 효과 크기·허용 오류율(α, β)을 사전 등록하고 파워 분석으로 필요한 라벨 수를 계산한다(초기 n≥30은 임의 기본값이며 이 계산으로 대체). 결과를 `direction_calibrate`의 `min_n`으로 기록. 테스트: 합성 데이터에서 계산한 `min_n`이 효과 크기에 따라 단조 감소.
 - [x] D6-3 failing tests `direction_calibrate`: 합성 라벨 데이터에서 알려진 임계가 복원된다(심은 효과 검출), `n < min_n`이면 `calibration: deferred`, 보정 결과는 지표·모델·장르 층별.
 - [x] D6-4 failing tests `rule_promote`: DES-21 `genre-kb/tools`의 순열·FWER 판정 재사용. 귀무(효과 없음) 합성 데이터에서 승격 거짓 양성 ≤ 기준, 심은 효과는 승격. 승격은 `I→P`, `P→V` 규칙 구분, 같은 모델·장르 층 안에서만 비교.
-- [x] D6-5 (코미디·공포·경이·향수 137건 수집·판독·측정 완료 → 가족별 n=21/16/7/9로 모두 <30이라 P 후보 없음, `dir_contrast_band`를 info로 내리는 결함 발견, 문화권 표본은 미수행: `docs/research/2026-12-17-emotion-family-corpus.md`) 자체 코퍼스 웨이브 실행(G-DL/G-VIS 승인 후): D0-6 계획에 따라 코미디·호러·경이·향수·문화권 표본 수집·판독 → 카드/매트릭스 행 근거 보강(`P` 후보). 결과·한계 보고서.
+- [x] D6-5 (코미디·공포·경이·향수 137건 수집·판독·측정 완료 → 가족별 n=21/16/7/9로 모두 <30이라 P 후보 없음, `dir_contrast_band`를 info로 내리는 결함 발견, 문화권 표본은 미수행: `docs/research/2026-12-15-emotion-family-corpus.md`) 자체 코퍼스 웨이브 실행(G-DL/G-VIS 승인 후): D0-6 계획에 따라 코미디·호러·경이·향수·문화권 표본 수집·판독 → 카드/매트릭스 행 근거 보강(`P` 후보). 결과·한계 보고서.
 - [ ] D6-6 ⚠ 실제 제작 컷에서 결과 원장 축적(최소 30 라벨 컷 목표). 임계 보정은 이 데이터가 있을 때만 실행해 `tolerance_basis`를 `calibrated:<run>`으로 갱신, 그 뒤에만 reject 후보 등급 논의(별도 승인).
 - [x] D6-7 commit.
 

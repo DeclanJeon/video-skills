@@ -1,6 +1,6 @@
 # 드라마 밖 감정 가족 코퍼스 (DES-61 D6-5)
 
-작성 2026-12-17. 도구: `scripts/corpus/{collect_youtube_shorts,shorts_structure_measure,family_observed}.py`, 관측기 `scripts/direction_observe.py`(조명·색·소리). 원본은 저장소 밖(`~/Documents/research/dir-corpus/d6/`).
+작성 2026-12-15. 도구: `scripts/corpus/{collect_youtube_shorts,shorts_structure_measure,family_observed}.py`, 관측기 `scripts/direction_observe.py`(조명·색·소리). 원본은 저장소 밖(`~/Documents/research/dir-corpus/d6/`).
 승인 근거: 앞선 YouTube 공개 영상 소규모 수집 승인(G-DL)과 "남은 작업을 진행해" 지시의 연장. 로그인 수집은 하지 않았다.
 
 ## 1. 표본

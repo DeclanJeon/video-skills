@@ -1,6 +1,6 @@
 {
   "name": "video-production-skills",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "local-implementation-unreleased",
   "entry_skill": "production-supervisor",
   "automatic_invocation": false,

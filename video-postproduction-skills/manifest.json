@@ -1,7 +1,7 @@
 {
   "format": "video-postproduction-package/1",
   "name": "video-postproduction-skills",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "entry": "SKILL.md",
   "automatic_invocation": false,
   "installed_globally": false,

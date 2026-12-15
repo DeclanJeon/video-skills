@@ -1,17 +1,24 @@
 # 변경 기록
 
-## 2026-12-17 — DES-61 D6-5: 드라마 밖 감정 가족 코퍼스, `dir_contrast_band` 정보 등급 하강
+## 2026-12-15 — 패키지 버전 0.3.0
 
-- 코미디·공포·경이·향수 137건 수집·측정(`scripts/corpus/family_observed.py`+테스트). 해시태그 정밀도 20–60%, 가족별 genuine n=21/16/7/9(모두 <30, P 후보 없음). 보고서 `docs/research/2026-12-17-emotion-family-corpus.md`.
+- `video-preproduction-skills`, `video-production-skills`, `video-postproduction-skills`의 manifest·pyproject·README 버전을 `0.2.0`에서 `0.3.0`으로 올렸다. 0.2.0 이후 40개 커밋: **DES-60**(previs 일급 클립·호스트 중립 어댑터·자동 플래너), **DES-61**(연출 실현 폐루프: 감정 가족·PAD, 인물/환경/음향 블록, 컴파일러·게이트, 측정기 6종, `dir_*` 비교, 결과 원장·검정력 보정·승격 제안, 증거 카드), **DES-62**(숏폼 공백 E-A~E-R 18개), **DES-63**(previs 약 캐릭터 드리프트, 다른 세션).
+- 근거 데이터·실험: 드라마 숏폼 N=228, 감정 가족 137건, 참조 이미지 1/2/3장 15클립(구분 불가), 실제 생성 파일럿 2컷. 결함 수정: 표정 프로필 평탄화, 절 예산 25%, 환경 절 수치, `dir_contrast_band` info 하강, 덕킹 측정 가드, 다운로더 시간 초과, 후반 스키마 드리프트.
+- 검증(2026-12-15): pre 1452 · prod 259(+1 skip) · post 622(4-shard, acceptance 52/52 `ok=true`) · caption-direction 293 · root 838 passed, basedpyright 0 errors. 후반 인수 스냅샷·JUnit 재기록.
+- **한계: 연출 절이 영상을 좋아지게 하는지는 검증하지 못했다**(대조군·사람 평가자 없음). 새 수치는 전부 `I`, 새 검사는 경고·정보 등급. 전체 릴리스 노트는 GitHub Release `v0.3.0`.
+
+## 2026-12-15 — DES-61 D6-5: 드라마 밖 감정 가족 코퍼스, `dir_contrast_band` 정보 등급 하강
+
+- 코미디·공포·경이·향수 137건 수집·측정(`scripts/corpus/family_observed.py`+테스트). 해시태그 정밀도 20–60%, 가족별 genuine n=21/16/7/9(모두 <30, P 후보 없음). 보고서 `docs/research/2026-12-15-emotion-family-corpus.md`.
 - **결함 발견:** 장면 대비 추정기(27–70:1)가 행렬의 얼굴 주광:보조광 비율과 비교 불가 → `dir_contrast_band`를 warning에서 info로 하강(보정하지 않음). 소리 활동 대리 지표는 가족을 구분하지 못함, 인기 공포 영상의 색 온도(중앙 6141K)는 행렬 기대(3200–4300K)와 어긋남(n=16, 가설로만 표시).
 - `collect_youtube_shorts.default_runner`가 yt-dlp 시간 초과로 배치 전체가 죽던 결함 수정(rc 124 실패로 보고).
 
-## 2026-12-17 — DES-62 E9-6 손 프로미넌스 측정, E11-6 스템 점검과 가드
+## 2026-12-15 — DES-62 E9-6 손 프로미넌스 측정, E11-6 스템 점검과 가드
 
 - `scripts/observers/hands_mediapipe.py`(MediaPipe Hand Landmarker, 선택 도구): 코퍼스 228건에서 `hands_primary` 7.9%(임계 민감도 0.4~19%), 기본 임계는 눈으로 16프레임 확인 후 3%·3프레임. 검출 누락 있음(하한).
 - E11-6: 디스크의 스템 보유 프로젝트(`signal-0017-ep01`)는 DX가 FX와 섞인 스템이라 덕킹 깊이가 −6.8 dB라는 무의미한 값으로 나왔다. `ducking_depth`에 가드 추가(DX가 85% 넘게 활성이면 unmeasured). n=1이라 프리셋 기본값은 보정하지 않았다.
 
-## 2026-12-17 — DES-62 E5-6·E12-13: 단어 끝 시각 기반 발화 타이밍
+## 2026-12-15 — DES-62 E5-6·E12-13: 단어 끝 시각 기반 발화 타이밍
 
 - `scripts/corpus/word_alignment.py`(+테스트): Whisper 단어 타임스탬프에서 발화 묶기·발화 간격·`lead`(발화 끝 − 다음 컷) 계산. 60건 결과는 `docs/research/2026-12-14-dramatic-shorts-corpus.md` §2c.
 - `cut-timing-profiles.yaml`: 프로필마다 기술 통계 `observed`(대리 변수·n·한계 명시) 추가. **`lead` 분포가 넓어 `standard`/`slow` 목표는 `null` 유지**, 침묵 제안 기본값도 라벨이 없어 불변.

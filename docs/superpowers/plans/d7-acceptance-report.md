@@ -36,7 +36,7 @@
 | 스위트·게이트 | 결과 |
 |---|---|
 | `video-preproduction-skills/tests` | 1448 passed |
-| `qa/` | 806 passed |
+| `qa/` | 815 passed |
 | `video-production-skills/tests` | 259 passed, 1 skipped |
 | `video-postproduction-skills/tests` | 전 파일 통과(3회 분할 실행: 474 + 18 + 139). 첫 실행에서 `test_package`가 `runtime schema drift`(post-state·intake-revision)로 실패 → D3의 `EditBrief.grade_intent` 추가로 생긴 스키마 미반영이었고 `schemas/*.json`을 모델에서 재생성해 해결(추가 63줄뿐, 이전 단계에서 포스트 스위트를 돌리지 않아 놓친 회귀) |
 | `basedpyright postproduction` | 0 errors |

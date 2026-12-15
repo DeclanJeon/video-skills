@@ -83,6 +83,19 @@ def profile_path(profile_id: str, profiles_dir: Path | None = None) -> Path:
 def load_profile(profile_id: str, profiles_dir: Path | None = None) -> tuple[dict[str, Any] | None, str | None, str | None]:
     path = profile_path(profile_id, profiles_dir)
     if not path.is_file():
+        # Profile files may use a descriptive filename (<slug>.yaml) while declaring
+        # profile_id inside; resolve by declared profile_id as a deterministic fallback.
+        root = profiles_dir or PROFILES_DIR
+        if root.is_dir():
+            for candidate in sorted(root.glob("*.yaml")):
+                try:
+                    cand = load_data(candidate.read_bytes().decode("utf-8"))
+                except Exception:
+                    continue
+                if isinstance(cand, dict) and str(cand.get("profile_id") or candidate.stem) == profile_id:
+                    path = candidate
+                    break
+    if not path.is_file():
         return None, None, f"profile not found: {profile_id}"
     raw = path.read_bytes()
     try:

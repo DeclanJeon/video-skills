@@ -9,6 +9,7 @@ import profile_check
 
 ROOT = Path(__file__).resolve().parents[2]
 REAL_PROFILE = ROOT / "genre-kb" / "profiles" / "romance_fantasy.yaml"
+SECOND_PROFILE = ROOT / "genre-kb" / "profiles" / "micro_drama_hidden_heiress.yaml"
 REAL_CORPUS = ROOT / "docs" / "research" / "evidence" / "2026-12-16-awarded-corpus" / "corpus-profile.json"
 
 
@@ -42,7 +43,28 @@ def test_all_profiles_pass(capsys):
     assert rc == 0, payload
     assert payload["ok"] is True
     assert "romance_fantasy" in payload["profiles"]
+    assert "hidden_heiress_revenge" in payload["profiles"]
     assert payload["errors"] == []
+
+
+def test_second_profile_passes_and_declares_bands(capsys):
+    assert SECOND_PROFILE.is_file()
+    data = yaml.safe_load(SECOND_PROFILE.read_text(encoding="utf-8"))
+    assert data["profile_id"] == "hidden_heiress_revenge"
+    assert data["status"] == "seed"
+    assert data["match"]["format"] == ["micro_drama"]
+    assert data["match"]["aspect"] == ["r9_16"]
+    assert "romance" in data["match"]["genre"]
+    assert "포맷" in data["caveat"] or "9:16" in data["caveat"]
+    for metric, band in data["bands"].items():
+        assert band.get("n", 0) >= 1, metric
+        assert band.get("source"), metric
+        assert band.get("cohort"), metric
+    rc = profile_check.main(["--profile", str(SECOND_PROFILE), "--json"])
+    payload = json.loads(capsys.readouterr().out)
+    assert rc == 0, payload
+    assert payload["ok"] is True
+    assert payload["profiles"] == ["hidden_heiress_revenge"]
 
 
 def test_single_profile_json_passes(tmp_path, capsys):

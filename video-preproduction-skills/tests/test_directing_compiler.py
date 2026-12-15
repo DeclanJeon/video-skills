@@ -52,9 +52,36 @@ def test_profiles_lists_gdp_and_match_axes():
     data = json.loads(proc.stdout)
     assert data["schema"] == "genre-directing-profiles-v1"
     assert data["match_axes"] == ["romance_concept", "genre", "format", "aspect"]
-    assert data["profiles"][0]["profile_id"] == "romance_fantasy"
-    assert data["profiles"][0]["profile_sha256"]
-    assert data["profiles"][0]["match"]["format"] == ["micro_drama"]
+    by_id = {p["profile_id"]: p for p in data["profiles"]}
+    assert set(by_id) == {"romance_fantasy", "hidden_heiress_revenge"}
+    romance = by_id["romance_fantasy"]
+    assert romance["profile_sha256"]
+    assert romance["match"]["format"] == ["micro_drama"]
+    heiress = by_id["hidden_heiress_revenge"]
+    assert heiress["profile_sha256"]
+    assert heiress["match"]["format"] == ["micro_drama"]
+    assert heiress["match"]["aspect"] == ["r9_16"]
+
+
+def test_plan_hidden_heiress_profile_passes_check(tmp_path):
+    out = tmp_path / "heiress-plan.json"
+    proc = run(
+        "plan", "--profile", "hidden_heiress_revenge",
+        "--request", "숨은 상속녀 복수 로맨스 90초 세로 드라마",
+        "--script", str(FIXTURE), "--format", "micro_drama", "--aspect", "r9_16",
+        "--duration", "90", "--out", str(out),
+    )
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+    assert out.is_file()
+    plan = json.loads(out.read_text(encoding="utf-8"))
+    assert plan["profile_id"] == "hidden_heiress_revenge"
+    assert plan["format"] == {"id": "micro_drama", "aspect": "r9_16", "duration_s": 90.0}
+    assert plan["ready"] is True
+    check = run("check", "--plan", str(out), "--json")
+    assert check.returncode == 0, check.stdout + check.stderr
+    payload = json.loads(check.stdout)
+    assert payload["ok"] is True
+    assert payload["codes"] == []
 
 
 def test_plan_schema_fields_and_rhythm_bounds(tmp_path):

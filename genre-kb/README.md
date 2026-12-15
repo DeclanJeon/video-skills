@@ -22,7 +22,7 @@
 DES-66 §2.1의 `genre-directing-profile-v1` 데이터 계약이다. 카드(`genre-cards/*.yaml`)가 부서별 규칙 문장이라면, 프로파일은 장르별 연출 축·수치 밴드·비트 문법을 한 파일로 요약하고 `cards`/`devices`로 카드 ID를 참조한다.
 
 - 스키마 문서: `genre-kb/profiles/_schema.md`
-- 초기 프로파일: `genre-kb/profiles/romance_fantasy.yaml` (`status: seed`)
+- 프로파일 목록: `genre-kb/profiles/romance_fantasy.yaml`(로판), `genre-kb/profiles/micro_drama_hidden_heiress.yaml`(숨은 상속녀 복수 로맨스 9:16); 새 프로파일은 `genre-kb/profiles/<id>.yaml` 작성 후 `profile_check.py --all`로 검증한다.
 - 밴드 수치는 DES-65 수상작 코퍼스 `docs/research/evidence/2026-12-16-awarded-corpus/corpus-profile.json`의 p25/p75 원값(제약 절단은 `constraint` 필드로 명시)이며, `wpm_over_video`처럼 미측정 지표는 `bands`가 아니라 `optional_metrics`에 둔다.
 - 검증 명령:
   ```bash

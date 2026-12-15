@@ -1,0 +1,188 @@
+# GDP — 숨은 상속녀 복수 로맨스(현대 9:16 마이크로드라마) seed 프로파일 (DES-66 §2.1, schema genre-directing-profile-v1)
+# 밴드 근거: 수상작 20편 CR-AWARDED-2026(GAP-REPORT.md#gaps) + DES-31 리듬 제약 + 자사 heiress-in-uniform EP02–07 6편 실측.
+# 수상작 코퍼스 p25/p75와 다른 밴드는 constraint에 절단·혼합 근거를 명시한다.
+schema: genre-directing-profile-v1
+profile_id: hidden_heiress_revenge
+title: 숨은 상속녀 복수 로맨스 (현대 9:16 마이크로드라마)
+status: seed
+match:
+  romance_concept: [chaebol_romance]
+  genre: [romance, melodrama]
+  format: [micro_drama]
+  aspect: [r9_16]
+emphasis: [performance-director, cinematographer, film-editor, sound-designer, production-designer]
+cards:
+  - GDC-genre.romance
+  - GDC-genre.melodrama
+  - GDC-culture_style.k_drama
+  - GDC-reference_pattern.ai_awarded_short_common
+caveat: "status=seed 참고 프로파일이다. 수상작 코퍼스 20편은 1280×540~1920×804·aspect 1.778~2.388·3.4~7.2분 단편이고 비수상 대조군이 없으며, 자사 실측은 heiress-in-uniform EP02–07 6편(1080×1920 9:16·79.5~89.0초) 단일 시리즈뿐이다. 따라서 일부 밴드는 9:16 마이크로드라마에 맞춰 자사 6편 median/범위를 쓰고 수상작 p25–p75와 DES-31 제약을 constraint에 함께 적었다. 포맷 차이(가로 장편 vs 세로 80초)가 수치 차이를 만들 수 있으므로 이 밴드는 성공 원인·합격 기준이 아니라 연출 검토용 기술 참고 대역이다. reviews 근거는 36프레임 샘플 시각 역분석이며 오디오는 청취하지 않고 측정치만 사용했다."
+evidence_refs:
+  - CR-AWARDED-2026
+  - GAP-REPORT.md#gaps
+  - DES-31
+  - DES-58
+  - DES-66
+  - DES-21:P-14
+  - reviews/heiress_ep02.md
+  - reviews/heiress_ep07.md
+bands:
+  # ── 자사 6편(heiress_ep02–07) 실측 + DES-31 절단 밴드 ──
+  asl_s: {target: 2.70, band: [2.47, 3.2], n: 6, source: GAP-REPORT.md#gaps, cohort: own_series_heiress_ep02_07, constraint: "자사 6편 실측 median 2.70·min 2.47, DES-31 상한 3.2 우선(자사 max 3.61·수상작 p75 3.4075 절단)"}
+  frac_lt_2_5s: {target: 0.500, band: [0.35, 0.576], n: 6, source: GAP-REPORT.md#gaps, cohort: own_series_heiress_ep02_07, constraint: "자사 6편 실측 median 0.500·max 0.576, DES-31 하한 0.35 우선(자사 min 0.318·수상작 p25 0.4938 참고)"}
+  cuts_per_min: {target: 22.24, band: [16.62, 24.27], n: 6, source: GAP-REPORT.md#gaps, cohort: own_series_heiress_ep02_07, constraint: "자사 6편 실측 median 22.24·범위 16.62–24.27(수상작 p25–p75 17.5925–23.8025와 겹침)"}
+  hook_first_15s_shots: {target: 7.0, band: [6.0, 9.0], n: 6, source: GAP-REPORT.md#gaps, cohort: own_series_heiress_ep02_07, constraint: "자사 6편 실측 median 7.0·범위 6–9(수상작 p25–p75 3.75–8.0 참고)"}
+  hook_first_15s_asl: {target: 2.365, band: [1.7, 2.78], n: 6, source: GAP-REPORT.md#gaps, cohort: own_series_heiress_ep02_07, constraint: "자사 6편 실측 median 2.365·범위 1.7–2.78(수상작 p25–p75 2.21–6.275 참고)"}
+  cu_share: {target: 0.841, band: [0.35, 0.9394], n: 6, source: GAP-REPORT.md#gaps, cohort: own_series_heiress_ep02_07, definition: "(size_mix.get('ECU/CU',0)+size_mix.get('MCU',0))/rhythm.shot_count", constraint: "자사 6편 실측 median 0.841·max 0.939, DES-31 하한 0.35와 컴파일러 공통 상한 0.5639를 함께 포괄(수상작 p25–p75 0.3765–0.5639 참고)"}
+  mean_sat: {target: 106.3, band: [84.5, 142.7], n: 6, source: GAP-REPORT.md#gaps, cohort: own_series_heiress_ep02_07, constraint: "자사 6편 실측 median 106.3·범위 84.5–142.7(수상작 p25–p75 86.3–105.6 대비 고채도)"}
+  mean_warmth: {target: 0.1152, band: [0.0282, 0.1239], n: 6, source: GAP-REPORT.md#gaps, cohort: own_series_heiress_ep02_07, constraint: "자사 6편 실측 median 0.1152·범위 0.0282–0.1239(수상작 p25–p75 0.009–0.0894 대비 웜)"}
+  mean_motion_diff: {target: 5.585, band: [3.32, 9.59], n: 6, source: GAP-REPORT.md#gaps, cohort: own_series_heiress_ep02_07, constraint: "자사 6편 실측 median 5.585·범위 3.32–9.59(수상작 p25–p75 3.415–4.7725 참고)"}
+  static_ratio: {target: 0.1185, band: [0.047, 0.334], n: 6, source: GAP-REPORT.md#gaps, cohort: own_series_heiress_ep02_07, constraint: "자사 6편 실측 median 0.1185·범위 0.047–0.334(수상작 p25–p75 0.2457–0.416 대비 정적 컷 적음)"}
+  onset_rate_per_min: {target: 184.4, band: [163.8, 208.3], n: 6, source: GAP-REPORT.md#gaps, cohort: own_series_heiress_ep02_07, constraint: "자사 6편 실측 median 184.4·범위 163.8–208.3(수상작 p25–p75 43.075–58.5의 약 3.8배, 과밀 여부 QA 검토)"}
+  # ── 수상작 코퍼스 p25/p75 원값 유지 밴드(자사 median이 대역 안) ──
+  mean_luma: {target: 69.2, band: [59.525, 80.6], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide}
+  silence_ratio: {target: 0.0585, band: [0.02, 0.1427], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide}
+  dynamic_range_db: {target: 29.35, band: [27.1, 30.75], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide}
+# wpm_over_video는 corpus ASR n=0(unmeasured)이므로 bands에서 제외한다(DES-67 optional_metrics).
+color_light_notes:
+  - text: "장면별 단일 색온도로 감정 전환을 표시하고 컷마다 무작위 팔레트를 바꾸지 않는다"
+    confidence: P
+    evidence: ["CR-AWARDED-2026:color", "GDC-reference_pattern.ai_awarded_short_common.D06", "reviews/heiress_ep02.md"]
+  - text: "주인공 의상 1색과 환경 대비색을 고정해 인물 식별자를 만든다"
+    confidence: P
+    evidence: ["GDC-genre.romance.D06", "GDC-culture_style.k_drama.D01"]
+  - text: "동기 광원 1개와 명암 대비를 장면 내내 유지한다"
+    confidence: P
+    evidence: ["CR-AWARDED-2026:color", "GDC-reference_pattern.ai_awarded_short_common.D05"]
+  - text: "자사 6편 mean_warmth 0.1152·mean_sat 106.3은 수상작 밴드 밖(웜·고채도)이므로 9:16 그레이딩 의도인지 검토한다"
+    confidence: P
+    evidence: ["GAP-REPORT.md#gaps", "CR-AWARDED-2026:color"]
+camera_vocab:
+  - {name: slow_push_in, confidence: P, evidence: ["GDC-reference_pattern.ai_awarded_short_common.D03", "CR-AWARDED-2026:motion"]}
+  - {name: locked_off_hold, confidence: P, evidence: ["GDC-reference_pattern.ai_awarded_short_common.D03", "CR-AWARDED-2026:motion"]}
+  - {name: over_shoulder_reaction, confidence: P, evidence: ["GDC-genre.romance.D01", "GDC-culture_style.k_drama.D01"]}
+  - {name: lateral_track, confidence: I, evidence: ["seed:camera_vocab", "DES-21:P-14"]}
+  - {name: whip_pan_reveal, confidence: I, evidence: ["seed:camera_vocab", "DES-21:P-14"]}
+  - {name: in_camera_seam, confidence: I, evidence: ["seed:camera_vocab", "DES-21:P-14"]}
+sound_cues:                      # 청취 불가(리뷰 audio: not listened) → 악기·음색 단정 금지, 측정 가능 단서만
+  - {text: "리빌·반전 직전 0.28–0.50초 침묵 또는 최소 음량 dip을 둔다", confidence: P, evidence: ["CR-AWARDED-2026:audio", "GDC-device.silence_drop.D01"]}
+  - {text: "구간별 onset_rate_per_min은 자사 6편 163.8–208.3·수상작 43.075–58.5이므로 자사 과밀 여부를 수치로 검토한다", confidence: P, evidence: ["GAP-REPORT.md#gaps", "CR-AWARDED-2026:audio"]}
+  - {text: "silence_ratio 0.02–0.1427·dynamic_range_db 27.1–30.75 밴드 안에서 침묵과 다이내믹스를 설계한다", confidence: P, evidence: ["CR-AWARDED-2026:audio", "GAP-REPORT.md#gaps"]}
+  - {text: "J/L 컷 25% 이상에서 대사·호흡이 컷 경계를 넘도록 설계한다", confidence: P, evidence: ["DES-31", "GDC-reference_pattern.ai_awarded_short_common.D07"]}
+subtitle_notes:                  # 자막 세부 규격은 caption-direction 소관으로 위임
+  - {text: "자막/캡션은 하단 중앙 1–2행·박스 없는 흰 sans 사례를 기준으로 검수한다", confidence: P, evidence: ["GDC-culture_style.k_drama.D01", "reviews/heiress_ep02.md"], delegated_to: caption-direction}
+  - {text: "ASR과 화면 자막을 대조 QC하고 불일치·오탈자를 기록한다", confidence: P, evidence: ["CR-AWARDED-2026:speech", "reviews/heiress_ep07.md"]}
+structure:
+  hook: {text: "0–3초: 굴욕·신분 위협·복수 결의를 클로즈업과 대사로 제시하고 콜드오픈 훅을 건다", confidence: P, evidence: ["CR-AWARDED-2026:rhythm", "GDC-culture_style.k_drama.D01", "GDC-device.cold_open.D01"]}
+  escalation: {text: "굴욕→침묵→작은 반격을 반복하며 매 비트마다 판돈과 관계 위협을 올린다", confidence: P, evidence: ["GDC-genre.melodrama.D01", "GDC-device.serial_cliff.D01"]}
+  turn: {text: "숨은 상속녀 정체·복수 폭로는 70–85% 지점(창작 가설 seed; 코퍼스 위치 미측정), 그전에 2회 이상 시선·소품 복선을 둔다", confidence: I, origin: creative_hypothesis, evidence: ["seed:structure-turn-70-85", "GDC-device.delayed_reveal.D01"]}
+  button: {text: "마지막 1–2샷은 반응 클로즈업으로 오픈 루프를 남기고 다음 화 질문으로 끊는다", confidence: P, evidence: ["CR-AWARDED-2026:rhythm", "GDC-device.serial_cliff.D01"]}
+beats:
+  - function: hook
+    shot_size: CU
+    duration_s: 1.5
+    camera: slow_push_in
+    light: "motivated single key, warm/cool scene contrast"
+    sound: "low-density bed + room tone"
+    performance: "suppressed anger, direct gaze"
+    transition: hard_cut
+    prompt_hint: "close-up on heiress hiding identity, single motivated source, shallow depth"
+    confidence: P
+    evidence: ["CR-AWARDED-2026:rhythm", "GDC-culture_style.k_drama.D01"]
+    seed: true
+  - function: escalation
+    shot_size: MCU
+    duration_s: 3.0
+    camera: lateral_track
+    light: "same scene source, rising contrast"
+    sound: "room tone + rising onset density"
+    performance: "guarded jaw, glance shift"
+    transition: cut_on_movement
+    prompt_hint: "medium close-up, pressure from blocking, single motivated source"
+    confidence: P
+    evidence: ["CR-AWARDED-2026:rhythm", "GDC-genre.melodrama.D01"]
+    seed: true
+  - function: contact
+    shot_size: INSERT
+    duration_s: 1.0
+    camera: locked_off_hold
+    light: "same scene key, practical highlight on hands/prop"
+    sound: "touch cloth/hand SFX, music lifts"
+    performance: "small precise gesture"
+    transition: match_cut
+    prompt_hint: "insert close-up of hands or heiress heirloom prop, single motivated source"
+    confidence: P
+    evidence: ["CR-AWARDED-2026:rhythm", "GDC-genre.romance.D04"]
+    seed: true
+  - function: reveal
+    shot_size: MCU
+    duration_s: 2.5
+    camera: slow_push_in
+    light: "key shift to single warm or cold tone"
+    sound: "silence before hit, then swell (onset/dB로 검증)"
+    transition: cut_on_movement
+    prompt_hint: "medium close-up on identity reveal, one motivated key"
+    confidence: P
+    evidence: ["CR-AWARDED-2026:audio", "CR-AWARDED-2026:rhythm"]
+    seed: true
+  - function: turn
+    shot_size: CU
+    duration_s: 3.0
+    camera: slow_push_in
+    light: "motivated key, warm/cool split on face"
+    sound: "silence beat then low swell"
+    performance: "held gaze, small reaction"
+    transition: cut_on_movement
+    prompt_hint: "tight close-up, decisive revenge turn, single source contrast"
+    confidence: P
+    evidence: ["CR-AWARDED-2026:rhythm", "DES-31"]
+    seed: true
+  - function: button
+    shot_size: CU
+    duration_s: 1.5
+    camera: locked_off_hold
+    light: "same scene key, closing falloff"
+    sound: "held silence or final low swell"
+    performance: "reaction hold, gaze release"
+    transition: hard_cut_to_black
+    prompt_hint: "reaction close-up, serial cliffhanger hold"
+    confidence: P
+    evidence: ["CR-AWARDED-2026:rhythm", "GDC-device.serial_cliff.D02"]
+    seed: true
+  - function: dual_rhythm
+    shot_size: CU
+    duration_s: 0.8
+    camera: locked_off_hold
+    sound: "cut on onset or held silence"
+    performance: "micro-expression hold then short reaction beats"
+    transition: hard_cut
+    prompt_hint: "short reaction close-up cluster"
+    confidence: P
+    evidence: ["CR-AWARDED-2026:rhythm", "GDC-reference_pattern.ai_awarded_short_common.D08"]
+    seed: true
+  - function: ecu_insert
+    shot_size: ECU
+    duration_s: 1.0
+    camera: locked_off_hold
+    light: "same scene key, reflected practical"
+    sound: "cut on onset or held silence"
+    performance: "eyes / mouth / hands micro-insert"
+    transition: hard_cut
+    prompt_hint: "extreme close-up eyes/mouth/heirloom prop, shallow DOF"
+    confidence: P
+    evidence: ["CR-AWARDED-2026:scale", "GDC-reference_pattern.ai_awarded_short_common.D02"]
+    seed: true
+devices: [GDC-device.serial_cliff, GDC-device.silence_drop, GDC-device.cold_open]
+directives_extra: []
+optional_metrics: [wpm_over_video]
+do_not:
+  - {text: "180도 축을 예고 없이 뒤집지 않는다", strength: never, confidence: P, evidence: ["GDC-genre.romance.D09", "DES-58"]}
+  - {text: "모든 컷에 같은 색보정 LUT를 씌우지 않는다", strength: never, confidence: P, evidence: ["CR-AWARDED-2026:color", "GDC-reference_pattern.ai_awarded_short_common.D06"]}
+  - {text: "정체·복수 폭로를 복선 없이 5초 이내 대사로 소진하지 않는다", strength: never, confidence: I, origin: creative_hypothesis, evidence: ["seed:do-not-early-reveal", "GDC-device.delayed_reveal.D01"]}
+qa_questions:
+  - {text: "시청자는 첫 5초에 무엇을 알아야 하는가? (숨은 신분·판돈·복수 대상)", confidence: P, evidence: ["CR-AWARDED-2026:rhythm", "GDC-culture_style.k_drama.D01"]}
+  - {text: "감정 전환마다 색온도/광원이 하나씩 바뀌는가?", confidence: P, evidence: ["CR-AWARDED-2026:color", "GDC-reference_pattern.ai_awarded_short_common.D06"]}
+  - {text: "정체·복수 공개 위치가 70–85%인가, 아니면 의도적 반전인가? (70–85%는 창작 가설 seed이며 코퍼스 측정값 아님)", confidence: I, origin: creative_hypothesis, evidence: ["seed:structure-turn-70-85", "GDC-device.delayed_reveal.D01"]}
+  - {text: "onset_rate_per_min 자사 184.4(6편 median)가 수상작 49.1 대비 과밀인지, 9:16 마이크로드라마 의도인지 검토했는가?", confidence: P, evidence: ["GAP-REPORT.md#gaps", "CR-AWARDED-2026:audio"]}
+  - {text: "cu_share 자사 0.841(6편 median)이 9:16 포맷 차이인지 의도된 과밀 클로즈업인지 근거를 남겼는가?", confidence: P, evidence: ["GAP-REPORT.md#gaps", "CR-AWARDED-2026:scale"]}
+  - {text: "샷 크기 교대가 CU/MCU ↔ WS/insert로 이뤄지는가?", confidence: P, evidence: ["CR-AWARDED-2026:scale", "GDC-reference_pattern.ai_awarded_short_common.D02"]}

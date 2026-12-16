@@ -1,6 +1,6 @@
 # DES-66 — 대본→연출 선택 컴파일러 & 장르 연출 프로파일 (Script-to-Directing Compiler)
 
-- **문서 ID:** `DES-66` · **버전:** `draft-r4` · **작성일:** 2026-12-16
+- **문서 ID:** `DES-66` · **버전:** `draft-r5` · **작성일:** 2026-12-16
 - 상태: `draft`
 - **상위/연계 계약:** [DES-18](18-genre-profile-and-routing.md)(GPR·라우팅) · [DES-20](20-genre-direction-rag.md)(GDK/GDC·DIR) · [DES-21](21-genre-reference-corpus-pipeline.md)(코퍼스) · [DES-31](31-narrative-drama-rhythm-contract.md)(내러티브 리듬) · [DES-57](57-emotion-direction-thread-and-previs-grammar-check.md)(emotion_tag/sg_rule) · [DES-58](58-direction-matching-layer.md)(통합 연출 매칭 레이어) · [DES-63](63-previs-pill-character-drift-and-reverse-analysis.md)(역분석) · [DES-65](65-awarded-corpus-frame-reverse-analysis.md)(수상작 프레임 역분석·격차) · [DES-67](67-directing-quality-benchmark-and-gap-gate.md)(격차 게이트) · [DES-03](03-artifact-index.md)(아티팩트·인덱스)
 - **적용 부서:** `production-director`(소유·실행), `story-writer`(비트), `cinematographer`, `lighting-director`, `performance-director`, `film-editor`, `sound-designer`, `storyboard-artist`, `video-prompt-engineer`, `costume-designer`, `production-designer`, `assistant-director`, `production-qa`
@@ -70,7 +70,7 @@ bands:                           # 키 = DES-65 corpus_compare.py / DES-67 quali
   silence_ratio: {target: 0.0585, band: [0.02, 0.1427], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide}
   dynamic_range_db: {target: 29.35, band: [27.1, 30.75], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide}
   onset_rate_per_min: {target: 49.1, band: [43.075, 58.5], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide}
-# wpm_over_video는 corpus ASR n=0(unmeasured)이므로 bands에서 제외한다(DES-67 optional_metrics).
+# wpm_over_video는 DES-67 optional_metrics 고정 지표라 bands에서 제외한다(측정됨: corpus n=20 median 50.9·own n=6 81.25, corpus-profile.json·GAP-REPORT 참조).
 color_light_notes:
   - text: "장면별 단일 색온도(따뜻한 촉광/벽난로 vs 차가운 궁정 창가)로 감정 전환을 표시"
     confidence: P
@@ -195,7 +195,7 @@ beats:                           # 비트 기능별 기본 연출 결정(컴파�
     seed: true
 devices: [GDC-device.cold_open, GDC-device.delayed_reveal]   # GDK device 카드 id 참조
 directives_extra: []             # 카드 외 추가 지시(선택)
-optional_metrics: [wpm_over_video]   # ASR 미측정 지표는 bands에 넣지 않는다
+optional_metrics: [wpm_over_video]   # 선택 지표는 밴드 판정 없이 optional_unmeasured로만 기록한다
 do_not:                          # 각 항목은 strength: never(금지)로 해석; 기계 검출용 forbids는 선택
   - {text: "180도 축을 예고 없이 뒤집지 않는다", strength: never, confidence: P, evidence: ["GDC-genre.romance.D09", "DES-58"]}
   - {text: "모든 컷에 같은 색보정 LUT를 씌우지 않는다", strength: never, confidence: P, evidence: ["CR-AWARDED-2026:color", "GDC-reference_pattern.ai_awarded_short_common.D06"]}
@@ -380,7 +380,7 @@ python3 video-preproduction-skills/scripts/directing_compiler.py profiles [--jso
 | `genre_profile.py` | 그대로 사용(컴파일러가 import). 프로파일 후보 facet 추출용. `format=micro_drama`, `aspect=r9_16` 확인. |
 | `direction_matrix.py` | 그대로 사용(비트 텍스트 → `emotion_id`/`sg_rule` 제안). |
 | `genre_dir.py build` | 변경 없음. `DIRECTING_PLAN.json`이 `gpr_ref`로 참조; 감독 콜시트에 plan 경로를 적는다. |
-| `scripts/stage_bridge.py` (루트 공용) | `P1`·`P3` `mandatory_commands`에 넣지 않는다. 기존 `conditional_commands`(P0/ANIM)는 advisory emit으로 불변. DES-66/67 전용 조건부 게이트는 **별도 필드 `strict_gate_commands`**에 두어 `advance()`가 `ledger.json.gate_strict`가 `true`일 때만 실행하고 비영향(exit 2 포함)을 단계 완료 차단으로 기록한다(`false`/키 없음이면 `skipped`로 payload·결과에 표시하고 실행하지 않음). `DIRECTING_PLAN.json`이 없으면 fail이 아니라 `skipped`. `stage_gate`/`LedgerView`는 `gate_strict`를 읽기만 하며 `cp2/ledger.py` 수정은 불필요(기존 `_save`가 최상위 키 보존). 상세는 DES-67 §2.3.4. `qa/test_stage_bridge.py` 회귀 유지(`ANIM mandatory_commands = verify --json` 불변). |
+| `scripts/stage_bridge.py` (루트 공용) | `P1`·`P3` `mandatory_commands`에 넣지 않는다. 기존 `conditional_commands`(P0/ANIM)는 advisory emit으로 불변. DES-66/67 전용 조건부 게이트는 **별도 필드 `strict_gate_commands`**에 두어 `advance()`가 `ledger.json.gate_strict`가 `true`일 때만 실행하고 비영향(exit 2 포함)을 단계 완료 차단으로 기록한다(`false`/키 없음이면 `skipped`로 payload·결과에 표시하고 실행하지 않음). `gate_strict=false`이면 `DIRECTING_PLAN.json`이 없어도 `skipped`다. `gate_strict=true`이면 P1만 `skipped`(DPLAN은 P2 소유)이고, P2(`DPLAN` 부재)·P3(`DPLAN` 부재)·ANIM/QA4(strict 필수 산출물 부재)는 fail-closed로 차단한다(DES-67 §2.3.4). `stage_gate`/`LedgerView`는 `gate_strict`를 읽기만 하며 `cp2/ledger.py` 수정은 불필요(기존 `_save`가 최상위 키 보존). 상세는 DES-67 §2.3.4. `qa/test_stage_bridge.py` 회귀 유지(`ANIM mandatory_commands = verify --json` 불변). |
 | `SKILL.md` | `S0b` 이후 "장르 연출 프로파일 컴파일" 한 단계를 추가: 대본/요청이 있으면 P1 진입 전 `directing_compiler.py plan` 실행, `ready:false`면 감독 질문 답을 받아 재실행. |
 | 부서 SKILL.md (13종) | 13개 부서에 "연출 계획 소비" 1문단과 DES-67 §2.4 판단 체크리스트를 **한 배치에서 통합 편집**한다(DES-66 B6 단일 소유; DES-67은 내용 계약만 제공). |
 | `genre-kb/profiles/` | 신규: `_schema.md`, `romance_fantasy.yaml` |
@@ -394,7 +394,7 @@ python3 video-preproduction-skills/scripts/directing_compiler.py profiles [--jso
 ## 4. 로맨스 판타지 프로파일 초기 데이터 근거
 
 - **상태**: 초기 파일은 `status: seed`다. `evidence_backed`는 모든 밴드에 `n>=6`·해소 가능한 출처가 있고 `optional_metrics` 외 미측정 지표가 `bands`에 없을 때만 `profile_check.py`를 통과해 승격한다(`draft` 값은 쓰지 않는다).
-- **수치 밴드**: DES-65 수상작 코퍼스 20편(1280×540~1920×804, aspect 1.778~2.388 — 16:9 10편 + 2.327~2.388:1 10편, 3.4~7.2분)의 2026-12-16 측정 median/p25–p75(`CR-AWARDED-2026`, `corpus-profile.json`)을 기계 복사하고, `format=wide/16:9 단편`과 목표 `9:16 마이크로드라마(79.5~89.0초)`의 차이를 반영해 DES-31 리듬 하한·상한으로 절단한다. `asl_s` 상한 3.2, `cu_share` 하한 0.35만 제약 절단이며 나머지는 p25–p75 원값(4자리)이다. `wpm_over_video`는 corpus ASR n=0·own n=6(median 81.25)이라 비교 불가이므로 `bands`에서 빼고 `optional_metrics`에 둔다.
+- **수치 밴드**: DES-65 수상작 코퍼스 20편(1280×540~1920×804, aspect 1.778~2.388 — 16:9 10편 + 2.327~2.388:1 10편, 3.4~7.2분)의 2026-12-16 측정 median/p25–p75(`CR-AWARDED-2026`, `corpus-profile.json`)을 기계 복사하고, `format=wide/16:9 단편`과 목표 `9:16 마이크로드라마(79.5~89.0초)`의 차이를 반영해 DES-31 리듬 하한·상한으로 절단한다. `asl_s` 상한 3.2, `cu_share` 하한 0.35만 제약 절단이며 나머지는 p25–p75 원값(4자리)이다. `wpm_over_video`는 DES-66/67 `optional_metrics` 고정 지표라 `bands`에 넣지 않는다(corpus n=20 median 50.9 [28.48–70.83] vs own n=6 81.25 [72.8–90.15]는 `corpus-profile.json`·`GAP-REPORT.md` 참고값이며, `DQP-08` 밴드 판정은 합성 프로파일 테스트로만 검증한다 — DES-67 §2.2).
 - **로판 근거의 한계(파일럿2)**: `docs/research/2026-12-01-genre-corpus-pilot2-rofan-vs-office.md`는 로판 8 vs 오피스 8에서 가족오류 보정 후 유의한 장르 특징이 없다(최저 p=0.15; 후보 3개는 순열 기준 우연 범위). 카메라 움직임 판독은 κ=0.60으로 **P-14에 따라 후보 근거로 쓰지 않는다**. 따라서 `REF-CORPUS-ROFAN-01..11`은 배경 가설 참고(통계적 확정 아님·개별 밴드 수치의 직접 출처 아님)이며, 카메라 이동 관련 `camera_vocab`(`lateral_track`, `whip_pan_reveal`, `in_camera_seam`)은 `confidence: I` + `seed:`/`DES-21:P-14`로만 둔다.
 - **연출 규칙**: 기존 `GDC-romance_concept.romance_fantasy`(5개) + `GDC-genre.romance`(9개) + `GDC-genre.fantasy` 지시 + `GDC-reference_pattern.ai_awarded_short_common`(기존 VLM 표본 카드, 수치 덮어쓰지 않음) + 수상작·자사 리뷰에서 반복 관측된 문법으로 채운다. 리뷰 §10 반복 관측 매핑: 장면별 단일 색온도·실용광 키·장소별 색 분리 → `color_light_notes`, 정지 클로즈업 미세표정·접촉 전 긴장 → performance/체크리스트, 눈·입·손 ECU 인서트 → `beats.ecu_insert`, 리빌 전 침묵·onset/dB/다이내믹스 → `sound_cues`, 엔딩 빠른 몽타주/타이틀 카드 → `structure.button`, 이중 리듬(롱홀드+단샷) → `beats.dual_rhythm`, 자막/캡션(리뷰 21/26편) → `subtitle_notes` 및 `caption-direction`/`GDC-romance_concept.romance_fantasy.D05` 위임. 각 규칙은 `confidence`와 `evidence`를 가진다(근거 없는 `O` 금지).
 - **카드 수정**: `romance_concept.romance_fantasy.yaml`의 지시 `evidence`에는 `CR-AWARDED-2026`, `GDC-reference_pattern.ai_awarded_short_common.D0n`, `DES-31`처럼 해소 가능한 ID 문자열을 비어 있지 않은 목록으로 넣는다. 수정 후 `python3 video-preproduction-skills/scripts/gdk_build.py --check`가 0 error로 통과해야 한다.
@@ -410,7 +410,7 @@ python3 video-preproduction-skills/scripts/directing_compiler.py profiles [--jso
 | B4 | `video-preproduction-skills/scripts/directing_compiler.py`, `video-preproduction-skills/tests/test_directing_compiler.py` | 신규 | `plan`/`check`/`profiles` + 픽스처·결정적 해시 테스트 |
 | B5 | `video-preproduction-skills/genre-cards/romance_concept.romance_fantasy.yaml` | 수정 | 지시 추가·근거 보강(`CR-AWARDED-2026`·`GDC-reference_pattern...` 참조, `gdk_build --check` 통과) |
 | B6 | `SKILL.md`, 부서 SKILL 13종 | 수정 | 컴파일러 진입 + 13개 부서 "연출 계획 소비" 1문단 + DES-67 §2.4 판단 체크리스트 통합 편집(단일 배치·단일 소유) |
-| B7 | `scripts/stage_bridge.py`, `qa/test_stage_bridge.py` | 수정 | 기존 `conditional_commands` advisory 유지, P1/P3 전용 `strict_gate_commands` 추가(plan 없으면 skip), `gate_strict: true`만 실행·차단. gate_strict false/키 없음 회귀 + true 차단 + ANIM 불변 테스트 |
+| B7 | `scripts/stage_bridge.py`, `qa/test_stage_bridge.py` | 수정 | 기존 `conditional_commands` advisory 유지, P1/P3 전용 `strict_gate_commands` 추가, `gate_strict: true`만 실행(부재 시 P3/ANIM/QA4 fail-closed, P1만 skip). gate_strict false/키 없음 회귀 + true 차단 + ANIM 불변 테스트 |
 | B8 | `video-preproduction-skills/scripts/plan_check.py`, `video-preproduction-skills/tests/test_plan_check.py` | 신규 | 경로 정본. `DPLAN` 원장 등록(`artifacts.DPLAN` sha256)·헤더 핀·`cuts_target`·board beats 버전 무관 매칭·런타임 ±5% 교차 검증(`DC-10` exit 1, 입력 오류 2, skip 0) + 테스트 |
 | B9 | `video-preproduction-skills/docs/design/03-artifact-index.md`, `video-preproduction-skills/scripts/cp2/stage_gate.py` | 수정 | `DPLAN` 아티팩트 행/`PREFIX_STAGE` P2 매핑(파일 또는 gate_strict true일 때만 검사). `LedgerView.gate_strict` 읽기는 DES-67 B7 |
 | B10 | `video-preproduction-skills/docs/design/STATUS.md` | 수정(자동) | `python3 scripts/design_doc_status_check.py index` |

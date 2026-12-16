@@ -807,3 +807,46 @@ def test_strict_command_profile_resolution_and_numeric_animatic_version(tmp_path
         "... --analysis <ANIMATIC_ANALYSIS_JSON> ...", tmp_path
     )
     assert not missing3 and "/v10/" in anim_resolved, anim_resolved
+
+
+# ---- follow-up: gate_strict fail-closed on missing owned artifacts (DES-67 §2.3.4)
+def test_strict_missing_artifacts_fail_closed_for_p3_anim_qa4_but_p1_skips(tmp_path: Path) -> None:
+    # P1: DPLAN is owned by P2 -> skipped even under gate_strict
+    p1_cmds = stage_bridge._stage_spec("P1", shlex.quote(str(tmp_path)), True)["strict_gate_commands"]
+    p1 = stage_bridge._evaluate_strict_commands("P1", tmp_path, p1_cmds, True)
+    assert p1 and all(r["status"] == "skipped" and "owned by P2" in r["reason"] for r in p1)
+
+    # P3: DPLAN absent under gate_strict -> failed (fail-closed)
+    p3_cmds = stage_bridge._stage_spec("P3", shlex.quote(str(tmp_path)), True)["strict_gate_commands"]
+    p3 = stage_bridge._evaluate_strict_commands("P3", tmp_path, p3_cmds, True)
+    assert p3 and p3[0]["status"] == "failed"
+    assert p3[0]["missing"] == ["<DIRECTING_PLAN_JSON>"]
+    # gate_strict=false stays skipped
+    p3_off = stage_bridge._evaluate_strict_commands("P3", tmp_path, p3_cmds, False)
+    assert all(r["status"] == "skipped" and r["reason"] == "gate_strict=false" for r in p3_off)
+
+    # ANIM: animatic analysis/profile absent under gate_strict -> failed with missing placeholders
+    _write_project_profile(tmp_path)
+    anim_cmds = stage_bridge._stage_spec("ANIM", shlex.quote(str(tmp_path)), True)["strict_gate_commands"]
+    anim = stage_bridge._evaluate_strict_commands("ANIM", tmp_path, anim_cmds, True)
+    assert anim and anim[0]["status"] == "failed"
+    assert "<ANIMATIC_ANALYSIS_JSON>" in anim[0]["missing"]
+
+    # QA4: DPLAN/profile/analysis dir absent under gate_strict -> failed (fail-closed)
+    qa4_cmds = stage_bridge._stage_spec("QA4", shlex.quote(str(tmp_path)), True)["strict_gate_commands"]
+    qa4 = stage_bridge._evaluate_strict_commands("QA4", tmp_path, qa4_cmds, True)
+    assert qa4 and all(r["status"] == "failed" for r in qa4)
+    assert any("<GAP_ANALYSIS_DIR>" in (r.get("missing") or []) for r in qa4)
+
+
+def test_advance_fails_closed_when_gate_strict_and_dplan_absent(tmp_path: Path) -> None:
+    fx.build(tmp_path, "DNT", register=True)
+    ledger = tmp_path / "ledger.json"
+    data = json.loads(ledger.read_text(encoding="utf-8"))
+    data["gate_strict"] = True
+    ledger.write_text(json.dumps(data), encoding="utf-8")
+    result = stage_bridge.advance(project=tmp_path, goal="final", endpoint="full", genre=None)
+    # gate_strict makes P2 DPLAN mandatory, so the lowest unsatisfied gate stays P2 (fail-closed)
+    assert result["stage"] == "P2" and result["next"] == "P2"
+    assert "DPLAN" in result["missing"]
+    assert result["stage_exit"] is False

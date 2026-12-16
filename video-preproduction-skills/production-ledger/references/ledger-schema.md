@@ -1,7 +1,7 @@
 # 제작 원장 v1 — 로컬 계약
 
 - 프로젝트 루트의 `ledger.json`: `schema_version: 1`, `artifacts: {ID: [버전 레코드, …]}`.
-- **게이트 엄격 모드 (`gate_strict`, DES-67 §2.2):** `ledger.json` 최상위 선택 키 `gate_strict`(boolean, 기본값 `false`). 키가 없는 기존 프로젝트는 `false`로 동작한다. `production-qa`가 QA4에서 `quality_gap.py check`의 `DQP-*` findings를 검토해 승격을 권고하면 `production-director`가 이 키를 `true`로 기록한다. `stage_gate.LedgerView`·`stage_bridge.py`·`quality_gap.py`는 이 값을 읽기만 하며, `cp2/ledger.py`의 저장은 기존 최상위 키를 보존한다(스키마 수정 불필요). `gate_strict=true`에서만 `DPLAN` 필수 검사와 `stage_bridge`의 `strict_gate_commands` 차단이 활성화된다.
+- **게이트 엄격 모드 (`gate_strict`, DES-67 §2.2):** `ledger.json` 최상위 선택 키 `gate_strict`(boolean, 기본값 `false`). 키가 없는 기존 프로젝트는 `false`로 동작한다. `production-qa`가 QA4에서 `quality_gap.py check`의 `DQP-*` findings를 검토해 승격을 권고하면 `production-director`가 이 키를 `true`로 기록한다. `stage_gate.LedgerView`·`stage_bridge.py`·`quality_gap.py`는 이 값을 읽기만 하며, `cp2/ledger.py`의 저장은 기존 최상위 키를 보존한다(스키마 수정 불필요). `gate_strict=true`에서만 `DPLAN` 필수 검사와 `stage_bridge`의 `strict_gate_commands` 차단이 활성화된다(소유 산출물 부재는 fail-closed 차단, P1만 P2 소유 DPLAN 부재 시 skip; `gate_strict=false`는 모두 skip).
 - 버전 레코드: `version`(1부터 연속 증가), `path`(프로젝트 기준 상대경로), `sha256`(등록 시 파일 해시), `consumes`(현재 유효한 버전 핀 목록), `status`(`current`, `stale`, `superseded`).
 - 버전 증가 시 이전 버전 소비자와 그 하위 소비자는 stale. `mark-stale`에 앵커를 주면 해당 앵커 또는 전체 아티팩트 참조 소비자부터 전파한다. `@draft` 변경은 전파하지 않는다.
 - 등록 파일은 루트 내부에 먼저 만들어야 한다. 기존 버전의 파일은 덮어쓰지 않는다. 원장 쓰기는 임시 파일 교체 방식이나 동시 쓰기 잠금은 없으므로 감독만 순차 실행한다.

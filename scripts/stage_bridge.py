@@ -1746,6 +1746,31 @@ def _resolve_placeholders(cmd: str, project: Path) -> str:
     return cmd
 
 
+def _evaluate_strict_commands(stage: str, project: Path, commands: list[str], gate_strict: bool) -> list[dict[str, Any]]:
+    """Evaluate DES-66/67 strict gate commands. gate_strict is fail-closed for artifact absence.
+
+    P1 is the only exception: DPLAN is owned by P2, so an absent artifact stays skipped at P1.
+    """
+    if not commands:
+        return []
+    if not gate_strict:
+        return [{"command": c, "status": "skipped", "reason": "gate_strict=false"} for c in commands]
+    results: list[dict[str, Any]] = []
+    for cmd in commands:
+        resolved, missing = _resolve_strict_command(cmd, project)
+        if missing:
+            if stage == "P1":
+                results.append({"command": cmd, "status": "skipped",
+                                "reason": "artifact absent (owned by P2): " + ", ".join(missing)})
+            else:
+                results.append({"command": cmd, "status": "failed",
+                                "reason": "artifact absent: " + ", ".join(missing),
+                                "missing": list(missing)})
+        else:
+            results.append(run_gate_command(resolved, project))
+    return results
+
+
 def run_gate_command(cmd: str, project: Path, *, timeout: int = 300) -> dict[str, Any]:
     resolved = _resolve_placeholders(cmd, project)
     if re.search(r"<[A-Za-z_.]+>", resolved):
@@ -1810,18 +1835,7 @@ def advance(*, project: Path, goal: str, endpoint: str, genre: str | None) -> di
     results = [run_gate_command(c, project) for c in payload["mandatory_commands"]]
     gate_strict = _read_gate_strict(project)
     strict_commands = payload.get("strict_gate_commands", [])
-    strict_results: list[dict[str, Any]] = []
-    if strict_commands:
-        if not gate_strict:
-            strict_results = [{"command": c, "status": "skipped", "reason": "gate_strict=false"} for c in strict_commands]
-        else:
-            for cmd in strict_commands:
-                resolved, missing = _resolve_strict_command(cmd, project)
-                if missing:
-                    strict_results.append({"command": cmd, "status": "skipped",
-                                           "reason": "artifact absent: " + ", ".join(missing)})
-                else:
-                    strict_results.append(run_gate_command(resolved, project))
+    strict_results = _evaluate_strict_commands(stage, project, strict_commands, gate_strict)
     strict_ok = all(r["status"] in ("passed", "skipped") for r in strict_results)
     ok = all(r["status"] == "passed" for r in results) and strict_ok
     gate_after = stage_gate.evaluate(project, goal=goal, endpoint=endpoint)

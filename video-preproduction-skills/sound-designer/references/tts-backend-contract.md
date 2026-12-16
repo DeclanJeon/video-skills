@@ -5,9 +5,11 @@
 ## 잠긴 결정
 
 1. **노트북은 오케스트레이션만 한다.** 무거운 TTS 추론은 `cloud-api` 또는 `remote-gpu` 티어에서만 실행한다. 로컬 CPU-only VoxCPM2는 RTF ~45로 폐기됐다 (`docs/research/2026-12-07-local-tts-korean-voice-lock.md`).
-2. **canonical 1순위는 Typecast** — 프로덕션 검증 완료, `/with-timestamps`가 타임스탬프를 반환하므로 Whisper 정렬 없이 컷·자막 동기화 가능.
-3. **VoxCPM2는 Colab GPU 워커 래퍼** — 검증된 경로(Colab T4, RTF 2.74, F0 PASS)만 사용한다.
-4. **Mimvox는 omitted** — 개인·비상업 라이선스 + 로컬 추론 비현실.
+2. **보이스 클로닝 1순위는 Fish Audio (`fish-audio`, cloud-api)** — 영상 모델 참조용 레퍼런스 음성을 클론할 때 1순위로 사용하며 **프리프로덕션 단계(`P5B_VOICE`, QA4 이전)에서 완료**해 `REF-CHR-*-voice`로 영상 모델에 결속한다. 원래 캐릭터 보이스를 유지해야 하는 나레이션 클론에도 기본값으로 사용한다.
+3. **일반 나레이션 기본은 Typecast (`typecast`, cloud-api)** — 드라마·연기가 필요 없는 숏폼/롱폼 나레이션의 기본값이며, `/with-timestamps`가 타임스탬프를 반환하므로 Whisper 정렬 없이 컷·자막 동기화가 가능하다. 프리프로덕션에서 구간·목소리·출처(`narration_plan`)를 확정하고 실제 나레이션 합성·믹싱은 포스트프로덕션에서 수행한다.
+4. **모든 음성 fallback 및 참조 미제공 기본은 영상 모델 `native`** — 원본 레퍼런스 음성 리소스를 제공하지 않은 경우와 모든 음성 fallback은 영상 모델의 `native` 사운드에서 처리한다.
+5. **VoxCPM2는 Colab GPU 워커 래퍼** — 검증된 경로(Colab T4, RTF 2.74, F0 PASS)만 사용한다.
+6. **Mimvox는 omitted** — 개인·비상업 라이선스 + 로컬 추론 비현실.
 
 ## TTS-JOB 패킷 스키마
 

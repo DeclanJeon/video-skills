@@ -296,6 +296,17 @@ def _audit_audio_path(project: Path, header: dict[str, Any] | None, rows: list[d
         "custom_audio_clone": custom_audio_clone,
         "single_gen_multishot": single_gen_multishot,
         "recurring_speakers": recurring_speakers,
+        "voice_policy": {
+            "voice_clone_priority_1": "fish-audio",
+            "voice_clone_stage": "preproduction",
+            "narration_default_tts": "typecast",
+            "narration_character_clone_tts": "fish-audio",
+            "narration_design_stage": "preproduction",
+            "narration_execution_stage": "postproduction",
+            "no_reference_voice_default": "video_model_native",
+            "voice_fallback": "video_model_native",
+            "bgm_ost_stage": "postproduction",
+        },
         "warnings": warnings,
     }
 
@@ -718,7 +729,8 @@ def _stage_spec(
             ],
             "exit_gates": [
                 "CK-B bible index_lint passes",
-                "2-Tier Voice-Lock evaluated against model_facts (custom_audio_clone vs Voice-First Hybrid)",
+                "2-Tier Voice-Lock evaluated against model_facts (custom_audio_clone vs Voice-First Hybrid; without provided reference voice, default to video model native sound)",
+                "Reference voice cloning routes to Fish Audio (Priority 1) for preproduction completion; narration intervals, voice, and source locked in preproduction (Typecast default, Fish Audio if preserving original character voice) for postproduction execution",
                 "MUS cues marked use_stage='post_only'",
             ],
             "forbidden_shortcuts": [
@@ -851,11 +863,13 @@ def _stage_spec(
             ],
             "exit_gates": [
                 "AP-AUD approval + REF-*-rights verified before voice generation",
+                "Reference voice cloning uses Fish Audio (Priority 1) and completes in preproduction before QA4 so REF-CHR-*-voice binds to video model; all voice fallbacks route to video model native",
                 "Locked speaker voices pass check_voice_consistency.py (F0 drift <= 25Hz)",
                 "AD recalibrated measured speech durations in 04_board/index.csv",
             ],
             "forbidden_shortcuts": [
                 "Generating paid TTS/voice clones without AP-AUD",
+                "Deferring reference voice cloning for video-model conditioning past QA4 into production",
                 "Skipping AD duration recalibration after voice synthesis",
             ],
         },
@@ -1050,6 +1064,7 @@ def _stage_spec(
             ],
             "exit_gates": [
                 "Low-res/draft/480p production takes upscaled to 1080p (1920x1080 landscape / 1080x1920 portrait) before caption/typography burn-in",
+                "Post-deferred narration generated/mixed per preproduction narration_plan (Typecast default, Fish Audio if preserving character voice; fallback to video model native)",
                 "color_ops.shot_match + color_ops.color_qa (max Delta E <= 8.0) executed",
                 "Continuous scene AMB bed + finish_ops.room_tone_fill + crossfade_join applied (seam dip ratio <= 10%)",
                 "no_bare_sine_ost check passes on MUS stem",

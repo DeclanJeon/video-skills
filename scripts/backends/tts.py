@@ -2,9 +2,11 @@
 
 Follows the music_route.py gemflow pattern: the adapter writes a call packet; the actual
 provider call is made by the agent/human through the proper tool, and the adapter records
-the result. Locked decisions: laptop orchestrates only (no local heavy inference), Typecast
-is the canonical cloud-api backend, VoxCPM2 runs only through the validated Colab GPU path,
-Mimvox is omitted.
+the result. Locked decisions: laptop orchestrates only (no local heavy inference), Fish Audio
+is Priority 1 for reference voice cloning (completed in preproduction before QA4), Typecast
+is the default cloud-api backend for non-acting narration (executed in postproduction),
+VoxCPM2 runs only through the validated Colab GPU path, Mimvox is omitted, and all voice
+fallbacks route to the video model's native audio.
 """
 from __future__ import annotations
 
@@ -31,16 +33,16 @@ def validate_tts_job(job: Record) -> list[str]:
     errors: list[str] = []
     if job.get("format") != "tts-job/1":
         errors.append("job.format must be tts-job/1")
-    if job.get("backend") not in ("typecast", "voxcpm2-colab"):
-        errors.append("job.backend must be typecast or voxcpm2-colab (mimvox is omitted)")
+    if job.get("backend") not in ("fish-audio", "typecast", "voxcpm2-colab"):
+        errors.append("job.backend must be fish-audio, typecast, or voxcpm2-colab (mimvox is omitted)")
     voice = job.get("voice")
     if not isinstance(voice, dict):
         errors.append("job.voice is required")
     else:
         if voice.get("consent") != "explicit":
             errors.append("voice.consent must be explicit — no consent, no synthesis")
-        if job.get("backend") == "voxcpm2-colab" and not voice.get("reference_sha256"):
-            errors.append("voxcpm2-colab cloning requires voice.reference_sha256")
+        if job.get("backend") in ("fish-audio", "voxcpm2-colab") and not voice.get("reference_sha256"):
+            errors.append(f"{job.get('backend')} cloning requires voice.reference_sha256")
     units = job.get("units")
     if not isinstance(units, list) or not units:
         errors.append("job.units must be a non-empty list")
@@ -56,6 +58,119 @@ def validate_tts_job(job: Record) -> list[str]:
         if not re.fullmatch(r"[0-9a-f]{64}", weights):
             errors.append("voxcpm2-colab requires weights_sha256 (64 hex chars) — unverified weights are forbidden")
     return errors
+
+
+# ---------- voice policy router ----------
+
+def resolve_voice_backend(
+    role: str = "dialogue",
+    *,
+    needs_cloning: bool = False,
+    has_reference_voice: bool = False,
+    has_original_character_voice: bool = False,
+    override_backend: str | None = None,
+) -> dict[str, object]:
+    """Resolve canonical voice/TTS backend and lifecycle stage.
+
+    Policy:
+      - Reference voice cloning -> Fish Audio (Priority 1), MUST finish in preproduction
+        before QA4 and bind as a video-model voice reference.
+      - Non-acting narration (short-form/long-form) -> Typecast by default, or Fish Audio
+        when preserving an original character voice; designed in preproduction (intervals,
+        voice, source) and executed in postproduction.
+      - Dialogue/acting without a provided reference voice resource -> video model native
+        sound (`video_model_native`).
+      - All voice fallbacks route to `video_model_native`.
+    """
+    norm_role = (role or "dialogue").strip().lower()
+    is_narration = norm_role in ("narration", "nar", "voiceover", "vo")
+
+    if override_backend and override_backend.strip():
+        chosen = override_backend.strip()
+        return {
+            "backend": chosen,
+            "stage": "postproduction" if is_narration else "preproduction",
+            "bind_to_video_model": not is_narration,
+            "fallback": "video_model_native",
+            "policy": "explicit_override",
+        }
+
+    if is_narration:
+        if has_original_character_voice or needs_cloning:
+            return {
+                "backend": "fish-audio",
+                "mode": "voice_clone",
+                "design_stage": "preproduction",
+                "execution_stage": "postproduction",
+                "bind_to_video_model": False,
+                "fallback": "video_model_native",
+                "policy": "narration_character_voice_clone_fish_audio",
+            }
+        return {
+            "backend": "typecast",
+            "mode": "tts",
+            "design_stage": "preproduction",
+            "execution_stage": "postproduction",
+            "bind_to_video_model": False,
+            "fallback": "video_model_native",
+            "policy": "narration_default_typecast",
+        }
+
+    if needs_cloning or has_original_character_voice:
+        return {
+            "backend": "fish-audio",
+            "mode": "voice_clone",
+            "stage": "preproduction",
+            "must_complete_before": "QA4",
+            "bind_to_video_model": True,
+            "fallback": "video_model_native",
+            "policy": "reference_clone_fish_audio_preproduction",
+        }
+
+    if has_reference_voice:
+        return {
+            "backend": "video_model_native",
+            "mode": "voice_reference",
+            "stage": "preproduction",
+            "must_complete_before": "QA4",
+            "bind_to_video_model": True,
+            "fallback": "video_model_native",
+            "policy": "supplied_reference_voice_bound_to_video_model",
+        }
+
+    return {
+        "backend": "video_model_native",
+        "mode": "native_audio",
+        "stage": "production",
+        "bind_to_video_model": False,
+        "fallback": "video_model_native",
+        "policy": "no_reference_voice_use_video_model_native",
+    }
+
+
+# ---------- fish-audio (cloud-api, priority-1 voice cloning) ----------
+
+def prepare_fish_audio_call(project: Path, job: Record) -> Record:
+    """Write tts/TTS-nn.call.json for Fish Audio cloning. Never calls the provider directly."""
+    patched = dict(job)
+    patched.setdefault("backend", "fish-audio")
+    if patched.get("backend") != "fish-audio":
+        raise ValueError("prepare_fish_audio_call requires backend='fish-audio'")
+    errors = validate_tts_job(patched)
+    if errors:
+        raise ValueError("; ".join(errors))
+    job_id = str(patched["job_id"])
+    packet = dict(patched)
+    packet["prepared_at"] = _now()
+    packet["packet_sha256"] = _sha_text(json.dumps(patched, ensure_ascii=False, sort_keys=True))
+    out = project / "tts" / f"{job_id}.call.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if out.is_file():
+        existing = json.loads(out.read_text(encoding="utf-8"))
+        if existing.get("packet_sha256") == packet["packet_sha256"]:
+            return existing
+    out.write_text(json.dumps(packet, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return packet
 
 
 # ---------- typecast (cloud-api, canonical) ----------

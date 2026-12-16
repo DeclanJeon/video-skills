@@ -516,6 +516,33 @@ def project_pre_to_pro(
     from genre_crosswalk import resolve_genre_context  # noqa: E402
     genre_context = resolve_genre_context(gpr_data) if gpr_data else None
 
+    nar_cfg = header.get("narration") if isinstance(header.get("narration"), dict) else {}
+    nar_segments: list[dict] = []
+    for row in rows:
+        offscreen = (row.get("speakers_offscreen") or "").upper()
+        onscreen = (row.get("speakers_onscreen") or "").upper()
+        voice_col = (row.get("voice") or "").upper()
+        if "NAR" in offscreen or "NAR" in onscreen or "REF-NAR" in voice_col:
+            nar_segments.append({
+                "cut": row["cut"].strip(),
+                "t_start": float(row["t_start"]),
+                "t_end": float(row["t_end"]),
+                "dialogue": (row.get("dialogue") or "").strip(),
+                "voice_ref": (row.get("voice_ref") or "").strip() or None,
+            })
+    preserve_chr_voice = bool(nar_cfg.get("preserve_character_voice") or nar_cfg.get("voice_clone_required"))
+    narration_plan = {
+        "design_stage": "preproduction",
+        "execution_stage": "postproduction",
+        "default_tts_backend": "fish-audio" if preserve_chr_voice else str(nar_cfg.get("backend") or "typecast"),
+        "voice_clone_backend": "fish-audio",
+        "fallback": "video_model_native",
+        "preserve_character_voice": preserve_chr_voice,
+        "voice_id": nar_cfg.get("voice_id"),
+        "voice_source": nar_cfg.get("voice_source"),
+        "segments": nar_segments,
+    }
+
     source_map = {
         "schema_version": 1,
         "projection_mode": projection_mode,
@@ -525,6 +552,7 @@ def project_pre_to_pro(
         "delivery_aspect": header.get("delivery_aspect") or gpr_delivery.get("delivery_aspect"),
         "vertical_mode": header.get("vertical_mode") or gpr_delivery.get("vertical_mode"),
         "genre_context": genre_context,
+        "narration_plan": narration_plan,
         "source_map_is_not_rights_or_creative_approval": True,
         # DES-37: projects with generation prompts must freeze a manifest before any generation call,
         # even if `generation_manifest.py freeze` is skipped; production prepare then fails with gmf_missing.

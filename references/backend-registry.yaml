@@ -46,13 +46,20 @@ backends:
     canonical: false
     probe: {type: command, target: rife-ncnn-vulkan}
     install_hint: "optional; use only when slow motion is requested"
+  - name: fish-audio
+    kind: tts
+    tier: cloud-api
+    provides: tts_clone
+    canonical: true
+    probe: {type: none}
+    install_hint: "Priority 1 default for reference voice cloning (Fish Audio MCP/API); must finish in preproduction before QA4 and bind to video model voice_references"
   - name: typecast
     kind: tts
     tier: cloud-api
     provides: tts_timed
     canonical: true
     probe: {type: none}
-    install_hint: "production-proven; /with-timestamps removes the need for whisper alignment"
+    install_hint: "Default for non-acting narration (executed in postproduction after preproduction interval/voice lock); /with-timestamps removes whisper alignment"
   - name: voxcpm2-colab
     kind: tts
     tier: remote-gpu

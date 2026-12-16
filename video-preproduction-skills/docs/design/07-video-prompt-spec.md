@@ -257,7 +257,7 @@ QA5가 테이크 결함을 블록 단위로 지시한다(예: "B5 샷 2 .b4 손�
 
 ## 9. 오디오 경로 분기
 
-`index-header.json`의 `audio_path`(`native` | `separate` | `hybrid`, `hybrid` 시 `hybrid_strategy`: `sfx_native` | `cut_level`)는 `sound-designer`가 P2에서 `native` 우선을 기본 목표로 제안하고 감독이 `model_facts` 확인 후 확정한다. **오디오는 사용자가 요구하지 않는 한 영상 안에서(native) 생성한다.** 오디오 없는 컷(`cut_audio_path: silent`)은 사용자 요청·각본이 의도한 침묵·폴백 소진 후 사용자 승인 중 하나의 근거가 있어야 하며 에이전트 판단만으로 정하지 않는다([production 02 §6](../../../video-production-skills/docs/design/02-reference-continuity.md)). 대사 없는 컷의 허위 발화는 부정 지시가 아니라 소리 원인을 긍정 서술하고 재생성해 푼다. BGM/OST(`MUS`)는 전 경로에서 포스트프로덕션 전담이며 영상·이미지·영상단계 오디오 프롬프트에 넣지 않는다(L21).
+`index-header.json`의 `audio_path`(`native` | `separate` | `hybrid`, `hybrid` 시 `hybrid_strategy`: `sfx_native` | `cut_level`)는 `sound-designer`가 P2에서 `native` 우선을 기본 목표로 제안하고 감독이 `model_facts` 확인 후 확정한다. **원본 레퍼런스 음성 리소스를 제공하지 않은 경우에는 영상 모델 `native` 사운드를 기본 사용하며, 음성에 대한 모든 fallback도 영상 모델 `native`로 진행한다.** 반대로 참조할 레퍼런스 음성을 클론해야 하면 **Fish Audio 1순위**로 **프리프로덕션(`P5B_VOICE`, QA4 이전)에서 완료**해 `voice_references`로 결속한다. 드라마·연기가 필요 없는 **나레이션**은 프리에서 구간·목소리·출처만 확정하고(`Typecast` 기본, 캐릭터 보이스 유지 시 `Fish Audio` 클론) 실제 생성·합성은 포스트프로덕션에서 실행한다. 오디오 없는 컷(`cut_audio_path: silent`)은 사용자 요청·각본이 의도한 침묵·폴백 소진 후 사용자 승인 중 하나의 근거가 있어야 하며 에이전트 판단만으로 정하지 않는다([production 02 §6](../../../video-production-skills/docs/design/02-reference-continuity.md)). 대사 없는 컷의 허위 발화는 부정 지시가 아니라 소리 원인을 긍정 서술하고 재생성해 푼다. 다중 클립 이음새 사운드 튐 보정과 BGM/OST(`MUS`)는 전 경로에서 포스트프로덕션 전담이며 영상·이미지·영상단계 오디오 프롬프트에 넣지 않는다(L21).
 
 | 경로 | `hybrid_strategy` | 조건 | 순서 | B6 내용 |
 |---|---|---|---|---|

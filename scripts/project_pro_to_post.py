@@ -427,6 +427,12 @@ def project_pro_to_post(
                 low_res_clips.append(cid)
     upscale_required = bool(low_res_clips)
 
+    narration_plan = (
+        (handoff_data or {}).get("narration_plan")
+        or source_map.get("narration_plan")
+        or board_header.get("narration")
+    )
+
     result = {
         "ready": len(missing) == 0,
         "missing": missing,
@@ -439,6 +445,7 @@ def project_pro_to_post(
         "upscale_required": upscale_required,
         "upscale_target": "1080p",
         "low_res_clips": low_res_clips,
+        "narration_plan": narration_plan,
         "genre_context": genre_context,
         "request": projected,
     }

@@ -32,6 +32,11 @@ advisory_aspects:
 supported_modes:
 - t2v
 - i2v
+supports_draft_mode: false
+supported_resolutions:
+- 480p
+- 720p
+- 1080p
 max_prompt_chars: 5000
 max_prompt_chars_by_model:
   wan-2.6: 1500

@@ -141,6 +141,8 @@ TEMPLATE: dict = {
         "external_face_ref_allowed": {"value": None, "status": "unverified"},
         "combat_weapon_policy": {"value": None, "status": "unverified"},
         "duration_quanta": {"value": None, "status": "unverified"},
+        "draft_mode": {"value": None, "status": "unverified"},
+        "resolutions": {"value": [], "status": "unverified"},
         "pricing": {"value": None, "status": "unverified"},
     },
     "ttl_days": 30,

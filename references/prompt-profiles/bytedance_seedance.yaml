@@ -34,6 +34,11 @@ supported_modes:
 - t2v
 - i2v
 - r2v
+supports_draft_mode: false
+supported_resolutions:
+- 480p
+- 720p
+- 1080p
 max_prompt_chars: 5000
 prompt_budget_chars: 3000
 max_prompt_chars_status: official

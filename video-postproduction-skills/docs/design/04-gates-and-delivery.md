@@ -69,7 +69,7 @@ CLI: `postproduction.py finish <project.json> <spec.json> [--attach <submission.
 
 P2 연산(모두 `finish` spec으로 실행, `OpResult` 증거):
 - 음향: `dialogue_chain`(de-ess→하이패스·presence EQ→compressor→정적 게인→192 kHz 리미터, 샘플 길이 보존), `room_tone_fill`(사람이 승인한 무음 구간에만 룸톤을 루프·10 ms 경계 페이드로 깐다. 무음을 스스로 판정하지 않는다), `verify_stem_sum`(스템 합과 믹스의 잔차 ≤ −40 dB).
-- 픽처: `conform_clip`(이종 해상도·fps·SAR → 레터박스·정사각 픽셀·CFR·48k 스테레오. 오디오 없는 클립엔 무음 베드를 기록·추가), `retime_clip`(25–400 %, 슬로는 blend/mci 보간, 오디오는 피치 유지 atempo, 길이 1프레임 이내), `crossfade_join`(디졸브 overlap, `audio_lead_frames`로 J/L 컷, 5 ms 디클릭), `suggest_trims`(black·frozen·scene cut을 **제안만** 한다. `adopted: false`, `--attach` 불가).
+- 픽처: `upscale`(저해상도/draft/480p 클린 테이크를 기본 **1080p** — 16:9 `1920×1080` / 9:16 `1080×1920` / 단변 `1080px` — 로 Lanczos+BT.709 업스케일. 타이포그래피·자막 burn-in 전에 실행하며 `upscaled_to_1080p` 측정값으로 PG3 증거를 남긴다; 별도 승인 원격 AI 업스케일 `scripts/remote/upscale.py`도 기본 `1080p` 타깃), `conform_clip`(이종 해상도·fps·SAR → 레터박스·정사각 픽셀·CFR·48k 스테레오. 오디오 없는 클립엔 무음 베드를 기록·추가), `retime_clip`(25–400 %, 슬로는 blend/mci 보간, 오디오는 피치 유지 atempo, 길이 1프레임 이내), `crossfade_join`(디졸브 overlap, `audio_lead_frames`로 J/L 컷, 5 ms 디클릭), `suggest_trims`(black·frozen·scene cut을 **제안만** 한다. `adopted: false`, `--attach` 불가).
 - 중간 파일은 `.mov`(PCM)를 쓰면 샘플 단위로 정확하다. `.mp4`(AAC)는 인코더 패딩이 생긴다.
 - 이 연산들은 클립 준비·대체 산출물을 만든다. 최종 master 채택은 native 조립과 PG 게이트를 거친다.
 

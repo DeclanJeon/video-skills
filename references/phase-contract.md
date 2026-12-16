@@ -24,6 +24,8 @@ video-preproduction-skills/docs/design/07-video-prompt-spec.md §9의 `audio_pat
 
 **세로 납품 인계.** 프로젝트 헤더의 선택 필드 `delivery_aspect`·`vertical_mode`([DES-18 §5.0](../video-preproduction-skills/docs/design/18-genre-profile-and-routing.md))를 인계 항목에 포함한다. `aspect`는 생성 화면비이고 두 필드는 납품 캔버스·방식이다. 값이 없으면 `aspect`를 따른다. 프로덕션은 `aspect` 기준으로 생성하고, 납품 방식은 포스트가 수령 시 읽는다.
 
+**프로덕션 생성 해상도(`draft` 우선 / `480p` 기본) → 포스트 1080p 업스케일 경계.** 프로덕션 영상 생성은 가능하면 무조건 **`draft` 모드**, `draft` 미지원 시 **`480p` 해상도**로 실행한다(`cp2/prompt_compile.py`의 `resolve_production_quality()`가 `provider_params`에 `production_resolution_policy`·`post_upscale_target="1080p"`를 주입하고 `production/resolution_policy.py`의 `enforce_production_resolution()`이 미승인 720p/1080p 직접 생성을 차단한다). 두 옵션 모두 미지원 모델만 최저 지원 해상도로 폴백하고 사유를 남긴다. 프로덕션에서 생성된 1080p 미만 클린 테이크의 **1080p 업스케일**(`1920×1080` 가로 / `1080×1920` 세로 / 단변 `1080px`)은 포스트프로덕션 전담이며, 자막·타이포그래피 합성 전에 클린 원본을 먼저 업스케일한다.
+
 이 음성 생성은 프리 설계에 필요한 prerequisite이며 전체 영상 배치 init/G0/QA4 통과를 꾸미지 않는다. 실제 출력·job/attempt·승인·실측 근거는 기존 작품 이력/프리 원장에 기록하고 이후 프로 projection에 자산·핀·음성 coverage로 인계한다. 감독은 프리 설계 소유권을 유지하고 장비 결과가 돌아온 뒤 보정된 설계부터 재개한다. 별도 포스트 구현이나 legacy P7을 호출하지 않는다. 텍스트 전용 요청에서는 추정/미실측임을 표시하고 실제 음성을 생성하지 않는다.
 
 ## 프리 사운드 소스 확보 → 인계

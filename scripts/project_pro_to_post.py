@@ -413,6 +413,20 @@ def project_pro_to_post(
                 json.dumps(genre_context, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
             )
 
+    selections = (handoff_data.get("selections") if isinstance(handoff_data, dict) else None) or prod.get("selections") or []
+    low_res_clips: list[str] = []
+    for sel in selections:
+        if not isinstance(sel, dict):
+            continue
+        take = sel.get("take") if isinstance(sel.get("take"), dict) else {}
+        w = take.get("width")
+        h = take.get("height")
+        cid = str(take.get("clip_id") or "")
+        if isinstance(w, (int, float)) and isinstance(h, (int, float)) and min(w, h) < 1080 and cid:
+            if cid not in low_res_clips:
+                low_res_clips.append(cid)
+    upscale_required = bool(low_res_clips)
+
     result = {
         "ready": len(missing) == 0,
         "missing": missing,
@@ -422,6 +436,9 @@ def project_pro_to_post(
         "post_deferred_cues_count": len(deferred_cues),
         "delivery_aspect": delivery_aspect,
         "vertical_mode": vertical_mode,
+        "upscale_required": upscale_required,
+        "upscale_target": "1080p",
+        "low_res_clips": low_res_clips,
         "genre_context": genre_context,
         "request": projected,
     }

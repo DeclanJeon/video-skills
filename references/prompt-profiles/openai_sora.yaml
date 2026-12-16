@@ -37,6 +37,10 @@ advisory_aspects:
 supported_modes:
 - t2v
 - i2v
+supports_draft_mode: false
+supported_resolutions:
+- 720p
+- 1080p
 max_prompt_chars: 32000
 prompt_budget_chars: 3500
 max_prompt_chars_status: official

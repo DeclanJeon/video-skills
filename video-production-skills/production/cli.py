@@ -210,6 +210,27 @@ def extract_tail(
     }, indent=2))
 
 
+@app.command("resolution-policy")
+def resolution_policy(
+    supports_draft: bool = False,
+    resolutions: str = "",
+    aspect: str = "16:9",
+    override_resolution: str | None = None,
+    override_reason: str | None = None,
+) -> None:
+    """Resolve production generation policy (draft first, else 480p; postproduction upscales to 1080p)."""
+    from production.resolution_policy import select_production_generation_spec
+    res_list = [r.strip() for r in resolutions.split(",") if r.strip()]
+    spec = select_production_generation_spec(
+        supports_draft=supports_draft,
+        supported_resolutions=res_list,
+        aspect=aspect,
+        override_resolution=override_resolution,
+        override_reason=override_reason,
+    )
+    typer.echo(json.dumps(spec, ensure_ascii=False, indent=2))
+
+
 @app.command("handoff")
 def handoff(
     ledger: Path,

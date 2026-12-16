@@ -317,3 +317,41 @@ def test_delivery_profile_ids_follow_vertical_mode(mode, platform, expected):
 def test_delivery_profile_ids_reject_unknown_mode():
     with pytest.raises(ValueError):
         require("finish_ops", "delivery_profile_ids")("crop", None)
+
+
+@pytest.mark.parametrize("src_size,expected", [
+    ((854, 480), (1920, 1080)),
+    ((832, 480), (1920, 1080)),
+    ((1280, 720), (1920, 1080)),
+    ((480, 854), (1080, 1920)),
+    ((480, 832), (1080, 1920)),
+    ((720, 1280), (1080, 1920)),
+    ((480, 480), (1080, 1080)),
+])
+def test_target_1080p_size_preserves_aspect_and_hits_1080_short_edge(src_size, expected):
+    target_fn = require("finish_ops", "target_1080p_size")
+    assert target_fn(*src_size) == expected
+
+
+@needs_ffmpeg
+def test_upscale_video_defaults_to_1080p_and_records_evidence(tmp_path):
+    upscale = require("finish_ops", "upscale_video")
+    evidence_status = require("finish_evidence", "evidence_status")
+    verdict = require("quality_models", "QualityVerdict")
+
+    src_land = clip(tmp_path / "in_480p.mp4", "854x480")
+    out_land = tmp_path / "out_1080p.mp4"
+    res_land = upscale(src_land, out_land)
+    assert res_land.op == "upscale"
+    assert probe(out_land, "width,height") == "1920,1080"
+    assert res_land.measurements["width"] == 1920.0
+    assert res_land.measurements["height"] == 1080.0
+    assert res_land.measurements["upscaled_to_1080p"] == 1.0
+    assert evidence_status((res_land,), frozenset({res_land.input_sha256})) == verdict.PASS
+
+    src_port = clip(tmp_path / "in_480p_v.mp4", "480x854")
+    out_port = tmp_path / "out_1080p_v.mp4"
+    res_port = upscale(src_port, out_port)
+    assert probe(out_port, "width,height") == "1080,1920"
+    assert res_port.measurements["upscaled_to_1080p"] == 1.0
+

@@ -7,7 +7,7 @@
     },
     {
       "path": "SKILL.md",
-      "sha256": "c6e2295d0928bc5f6de0891d97864997ff2fc4ec5fd01c696e00d8a4afab0b42"
+      "sha256": "06edcd07c1227ba888e5972364ad12e921985e793cf9d17c9f8cdb639187a0d9"
     },
     {
       "path": "caption-direction/SKILL.md",
@@ -43,7 +43,7 @@
     },
     {
       "path": "docs/design/04-gates-and-delivery.md",
-      "sha256": "90537e16923fdf451dc45368cfa2602174cfe5679c0b7d0f58cc9fb61412cafc"
+      "sha256": "455e26e360cb24a37744f11c525cb9ce7d4f7c02f2e9df8db13a2ac84466600b"
     },
     {
       "path": "docs/design/05-validation-and-decisions.md",
@@ -83,7 +83,7 @@
     },
     {
       "path": "finishing-operator/SKILL.md",
-      "sha256": "533145ae73793abf12a722e740e7f9e6e5600565789c7ae8961eb60574f3ba35"
+      "sha256": "442382d6e3b775d2a94cfee746c7310d44c2ff104a03f67d4ccca2c5376d1426"
     },
     {
       "path": "manifest.json",
@@ -275,7 +275,7 @@
     },
     {
       "path": "postproduction/cli_finish.py",
-      "sha256": "c7ef46c56d834aea3e3d564efccbca7e320a5e22592d3a123d50f32d83b8f6d2"
+      "sha256": "bc3ff77f51cc73bb34bf84f6e67911fbda8cdac8fb6aebb1a96bdb9f6c099afd"
     },
     {
       "path": "postproduction/cli_project.py",
@@ -503,11 +503,11 @@
     },
     {
       "path": "postproduction/finish_evidence.py",
-      "sha256": "0917baabc9b2065e0444439cf15ba9b15ae1f2a7d93cf854f198f8ad24fa8b2d"
+      "sha256": "f83dbb77e2cf76f390aa82cc7e6ea0a7711fec2f630cbb150770c5d4464931cd"
     },
     {
       "path": "postproduction/finish_ops.py",
-      "sha256": "df71fee00e2d4ed0a0c2da7ec2ffd6e8562cba593821ef1aaa9d2651f3fde11c"
+      "sha256": "0a9e4c16fc5a3a3c1121d88d79711bf5b1ab34b608dd4f8b70ba23f109d69dd5"
     },
     {
       "path": "postproduction/finishing.py",
@@ -703,7 +703,7 @@
     },
     {
       "path": "postproduction-supervisor/SKILL.md",
-      "sha256": "9ae568be52c87463685107144d626c7eca0225477d820ced4b715bcf17fcd7a1"
+      "sha256": "defd2f26eb0728f2549a2cfd629a0aa94be6710992ec6811a12d7cf1327e6756"
     },
     {
       "path": "pyproject.toml",
@@ -811,7 +811,7 @@
     },
     {
       "path": "scripts/remote/upscale.py",
-      "sha256": "d9c33f1cc19b42e022a8d3761aa01982052b6486a68ef6b534f4e7e78a10588d"
+      "sha256": "04b34f7c6a06e32a40fdf4017c0944af6ba0a5e983f0cdb2e0ff4b42f645eeec"
     },
     {
       "path": "sound-editor-mixer/SKILL.md",
@@ -967,7 +967,7 @@
     },
     {
       "path": "tests/test_finish_ops.py",
-      "sha256": "e53ae011af6f5faaca89397427554d6cd9f9a509a6ab34629c5e272ad5fd1419"
+      "sha256": "954722a40bc6a921f05121878e57ce108bb5a379856e1e8f8116ceb2d4b271a3"
     },
     {
       "path": "tests/test_finish_ops_p2.py",

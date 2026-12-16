@@ -228,6 +228,78 @@ def interpolate_fps(src: Path, dst: Path, *, fps: int, crf: int = 16, ffmpeg: st
 
 
 _BT709 = "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv"
+UPSCALE_TARGET_SHORT_EDGE = 1080
+
+
+def _even(value: float) -> int:
+    return max(2, int(round(value / 2.0)) * 2)
+
+
+def target_1080p_size(width: int, height: int, *, target_short_edge: int = UPSCALE_TARGET_SHORT_EDGE) -> tuple[int, int]:
+    """Compute canonical 1080p upscale dimensions preserving aspect ratio with even pixels.
+
+    16:9 landscape (e.g. 854x480, 832x480, 1280x720) -> (1920, 1080)
+    9:16 portrait  (e.g. 480x854, 480x832, 720x1280) -> (1080, 1920)
+    1:1 square     (e.g. 480x480)                    -> (1080, 1080)
+    """
+    if width <= 0 or height <= 0:
+        raise ContractError("input", f"invalid source video dimensions: {width}x{height}")
+    short = _even(float(target_short_edge))
+    if width == height:
+        return (short, short)
+    if width > height:
+        ratio = width / height
+        if short == UPSCALE_TARGET_SHORT_EDGE and abs(ratio - (16.0 / 9.0)) < 0.08:
+            return (1920, 1080)
+        return (_even(ratio * short), short)
+    ratio = height / width
+    if short == UPSCALE_TARGET_SHORT_EDGE and abs(ratio - (16.0 / 9.0)) < 0.08:
+        return (1080, 1920)
+    return (short, _even(ratio * short))
+
+
+def upscale_video(
+    src: Path,
+    dst: Path,
+    *,
+    target_short_edge: int = UPSCALE_TARGET_SHORT_EDGE,
+    width: int | None = None,
+    height: int | None = None,
+    crf: int = 14,
+    ffmpeg: str = "ffmpeg",
+) -> OpResult:
+    """Upscale a low-res/draft/480p production clip to 1080p (default) before typography/caption burn-in."""
+    _require_file(src)
+    src_w, src_h = _size(src)
+    if width is not None or height is not None:
+        if width is None or height is None or width <= 0 or height <= 0:
+            raise ContractError("spec", "upscale width and height must both be positive integers when specified")
+        out_w, out_h = _even(float(width)), _even(float(height))
+    else:
+        out_w, out_h = target_1080p_size(src_w, src_h, target_short_edge=target_short_edge)
+
+    vf = f"scale={out_w}:{out_h}:flags=lanczos+accurate_rnd+full_chroma_int,setsar=1,{_BT709}"
+    if dst.suffix == ".mov":
+        vcodec = ["-c:v", "prores_ks", "-profile:v", "3", "-pix_fmt", "yuv422p10le"]
+    else:
+        vcodec = ["-c:v", "libx264", "-crf", str(crf), "-preset", "medium", "-pix_fmt", "yuv420p"]
+    cmd = [
+        ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), "-vf", vf,
+        *vcodec,
+        "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
+        "-c:a", "copy", str(dst),
+    ]
+    _ = _run(cmd)
+    actual_w, actual_h = _size(dst)
+    short_edge = min(actual_w, actual_h)
+    return _result("upscale", src, dst, cmd, {
+        "src_width": float(src_w),
+        "src_height": float(src_h),
+        "width": float(actual_w),
+        "height": float(actual_h),
+        "target_short_edge": float(target_short_edge),
+        "upscaled_to_1080p": 1.0 if short_edge == UPSCALE_TARGET_SHORT_EDGE else 0.0,
+    })
 
 
 def encode_delivery(src: Path, dst: Path, profile: DeliveryProfile, *, ffmpeg: str = "ffmpeg") -> OpResult:

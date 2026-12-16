@@ -532,6 +532,107 @@ def _structure_veo_audio(b6_text: str) -> str:
     return ' | '.join(parts)
 
 
+def _parse_resolution_short_edge(label: str) -> int | None:
+    m = re.search(r'(\d{3,4})\s*p\b', str(label).strip().lower())
+    if m:
+        return int(m.group(1))
+    m_wh = re.search(r'(\d{3,4})\s*[x×]\s*(\d{3,4})', str(label).strip().lower())
+    if m_wh:
+        return min(int(m_wh.group(1)), int(m_wh.group(2)))
+    return None
+
+
+def resolve_production_quality(
+    side: dict[str, Any],
+    model_profile: dict[str, Any],
+    model_facts: dict[str, Any] | None,
+    today: datetime.date,
+) -> tuple[dict[str, Any], list[str]]:
+    """Enforce production draft-first / 480p-second policy; postproduction owns 1080p upscale.
+
+    Precedence:
+      1. Explicit override when `resolution_override_reason` is non-empty alongside `resolution`/`quality_tier`.
+      2. Draft mode whenever supported by verified `model_facts.facts.draft_mode`, `side.draft_mode_supported`,
+         or `model_profile.supports_draft_mode`.
+      3. `480p` resolution whenever supported (or when the model does not restrict resolutions above 480p).
+      4. Lowest supported resolution fallback with explicit reason when neither draft nor 480p is supported.
+    """
+    warnings: list[str] = []
+    fdict = (model_facts or {}).get('facts') or {}
+    ttl = int((model_facts or {}).get('ttl_days') or 30)
+
+    def _verified_fact(key: str) -> Any:
+        entry = fdict.get(key)
+        if isinstance(entry, dict) and mf_mod.effective_status(entry, ttl, today=today) == 'verified':
+            return entry.get('value')
+        return None
+
+    verified_draft = _verified_fact('draft_mode')
+    if isinstance(verified_draft, bool):
+        supports_draft = verified_draft
+    elif isinstance(side.get('draft_mode_supported'), bool):
+        supports_draft = bool(side['draft_mode_supported'])
+    else:
+        supports_draft = bool(model_profile.get('supports_draft_mode', False))
+
+    verified_res = _verified_fact('resolutions')
+    raw_res: list[str] = []
+    if isinstance(verified_res, list) and verified_res:
+        raw_res = [str(r).strip().lower() for r in verified_res if str(r).strip()]
+    elif isinstance(model_profile.get('supported_resolutions'), list) and model_profile['supported_resolutions']:
+        raw_res = [str(r).strip().lower() for r in model_profile['supported_resolutions'] if str(r).strip()]
+
+    sorted_res = sorted(
+        raw_res,
+        key=lambda r: (_parse_resolution_short_edge(r) or 99999, r),
+    )
+    supports_480p = (not sorted_res) or any((_parse_resolution_short_edge(r) or 99999) <= 480 for r in sorted_res)
+    lowest_res = sorted_res[0] if sorted_res else '480p'
+
+    override_reason = str(side.get('resolution_override_reason') or '').strip()
+    requested_res = str(side.get('resolution') or '').strip().lower()
+    requested_edge = _parse_resolution_short_edge(requested_res) if requested_res else None
+
+    params: dict[str, Any] = {}
+    if override_reason and requested_res:
+        params['resolution'] = requested_res
+        params['quality_tier'] = str(side.get('quality_tier') or requested_res)
+        params['production_resolution_policy'] = 'explicit_override'
+        params['resolution_override_reason'] = override_reason
+        params['post_upscale_target'] = '1080p' if (requested_edge is None or requested_edge < 1080) else 'none_already_1080p'
+        return params, warnings
+
+    if supports_draft:
+        params['quality_tier'] = 'draft'
+        params['draft'] = True
+        params['resolution'] = '480p' if supports_480p else lowest_res
+        params['production_resolution_policy'] = 'draft_preferred'
+        params['post_upscale_target'] = '1080p'
+    elif supports_480p:
+        params['quality_tier'] = '480p'
+        params['resolution'] = '480p'
+        params['production_resolution_policy'] = '480p_default'
+        params['post_upscale_target'] = '1080p'
+    else:
+        params['quality_tier'] = 'lowest_supported'
+        params['resolution'] = lowest_res
+        params['production_resolution_policy'] = 'fallback_lowest_supported'
+        params['production_resolution_fallback_reason'] = (
+            f"draft mode and 480p unsupported by model; selected lowest supported resolution ({lowest_res})"
+        )
+        low_edge = _parse_resolution_short_edge(lowest_res)
+        params['post_upscale_target'] = '1080p' if (low_edge is None or low_edge < 1080) else 'none_already_1080p'
+
+    if requested_res and requested_edge is not None and requested_edge > 480:
+        if params['resolution'] != requested_res or params.get('draft'):
+            warnings.append(
+                f"production resolution policy clamped requested '{requested_res}' to "
+                f"{params['quality_tier']}/{params['resolution']} (postproduction upscales to 1080p); "
+                "set resolution_override_reason to override"
+            )
+    return params, warnings
+
+
 def compile_for_model(
     vpr_text: str,
     side: dict[str, Any],
@@ -678,8 +779,8 @@ def compile_for_model(
     if isinstance(side.get('aspect'), str):
         provider_params['aspect'] = side['aspect']
         provider_params['aspect_ratio'] = side['aspect']
-    if isinstance(side.get('resolution'), str):
-        provider_params['resolution'] = side['resolution']
+    quality_params, quality_warnings = resolve_production_quality(side, model_profile, model_facts, now)
+    provider_params.update(quality_params)
     if isinstance(side.get('seed'), int):
         provider_params['seed'] = side['seed']
     if side.get('start_frame'):
@@ -692,7 +793,7 @@ def compile_for_model(
         provider_params['generate_audio'] = side.get('audio_path') == 'native'
     elif dialect == 'kling':
         provider_params['cfg_scale'] = float(side.get('cfg_scale', 0.5))
-        provider_params['mode'] = str(side.get('kling_mode') or 'pro')
+        provider_params['mode'] = str(side.get('kling_mode') or 'std')
         if side.get('camera_control') is not None:
             provider_params['camera_control'] = side['camera_control']
         elif _clean_text(blocks.get('B1', '')):
@@ -702,7 +803,13 @@ def compile_for_model(
     elif dialect == 'sora':
         provider_params['seconds'] = int(round(float(side.get('duration_s') or 8)))
         asp = str(side.get('aspect') or '16:9')
-        provider_params['size'] = '720x1280' if asp == '9:16' else '1280x720'
+        res_edge = _parse_resolution_short_edge(str(provider_params.get('resolution') or '720p')) or 720
+        if res_edge <= 480:
+            provider_params['size'] = '480x854' if asp == '9:16' else '854x480'
+        elif res_edge >= 1080:
+            provider_params['size'] = '1080x1920' if asp == '9:16' else '1920x1080'
+        else:
+            provider_params['size'] = '720x1280' if asp == '9:16' else '1280x720'
         if side.get('start_frame'):
             provider_params['input_reference'] = side['start_frame']
     elif dialect == 'luma':
@@ -726,7 +833,7 @@ def compile_for_model(
         provider_params.update(stripped_params)
         compiled_prompt = compiled_prompt.strip() + '\n'
 
-    extra_warnings: list[str] = []
+    extra_warnings: list[str] = list(quality_warnings)
     if model_profile.get('inline_camera_tags'):
         single_mv = bool(model_profile.get('single_camera_move_per_shot', True))
         compiled_prompt, cam_warns = _inject_inline_camera_tags(compiled_prompt.strip(), single_move=single_mv)

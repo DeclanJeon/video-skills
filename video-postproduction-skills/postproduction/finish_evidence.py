@@ -27,6 +27,8 @@ def _op_verdict(item: OpResult) -> QualityVerdict:
             return QualityVerdict.FAIL if m.get("failed_seams", 0.0) > 0.0 else QualityVerdict.PASS
         case "deflicker":
             return QualityVerdict.PASS if m.get("flicker_reduced") == 1.0 else QualityVerdict.UNVERIFIED
+        case "upscale":
+            return QualityVerdict.PASS if m.get("upscaled_to_1080p") == 1.0 else QualityVerdict.FAIL
         case _:
             return QualityVerdict.PASS
 

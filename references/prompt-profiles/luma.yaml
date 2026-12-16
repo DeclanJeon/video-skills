@@ -31,6 +31,11 @@ advisory_aspects:
 supported_modes:
 - t2v
 - i2v
+supports_draft_mode: true
+supported_resolutions:
+- 540p
+- 720p
+- 1080p
 max_prompt_chars: 2000
 max_prompt_chars_status: estimate
 max_prompt_chars_source: 'Dream Machine API states no limit (docs.lumalabs.ai/reference/creategeneration); Bedrock Ray 2: 1-5000 chars and 300 tokens; Luma Agents API: 1-6000 chars; researched 2026-12-10. 2000 kept as a conservative estimate - record prompt_chars_max in model facts for the host in use.'

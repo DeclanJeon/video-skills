@@ -17,4 +17,4 @@ disable-model-invocation: true
 5. 정확한 최종 파일 QA와 receiver·`CueSheet` 권리·`AttributionRecord`(`records/attribution.json`)를 받아 로컬 no-clobber bundle을 만든다. editable은 native/media relink·font dependency/재배포와 실제 세 앱 reopen을 확인한다. master/variant/fixture/reported를 구별한다.
 
 ## 반환
-actual saved/rendered/materialized/current, 전체 input→output/clip map, native/editable/mix inventory·checksum·손실/dependency 지침과 열린 QA/납품 조치. export는 작품/게시 완료가 아니다. 선택형 원격 업스케일 보조기는 `../scripts/remote/upscale.py`(별도 승인 시에만 실행)이다.
+actual saved/rendered/materialized/current, 전체 input→output/clip map, native/editable/mix inventory·checksum·손실/dependency 지침과 열린 QA/납품 조치. export는 작품/게시 완료가 아니다. 저해상도/480p/draft 프로덕션 테이크 업스케일은 항상 **1080p**(`1920×1080` 가로 / `1080×1920` 세로 / 단변 `1080px`)를 목표로 자막·타이포그래피 burn-in 전에 클린 원본에 적용한다(로컬 `postproduction.py finish` `op="upscale"` 또는 별도 승인 시 선택형 원격 AI 업스케일 보조기 `../scripts/remote/upscale.py` 기본 `1080p` 타깃).

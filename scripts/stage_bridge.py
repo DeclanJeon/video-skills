@@ -982,12 +982,14 @@ def _stage_spec(
                 f"python3 scripts/generation_manifest.py check --project {project_str}",
             ],
             "exit_gates": [
+                "Production generation uses draft mode whenever supported, otherwise 480p (falling back to lowest supported resolution only when both are unsupported; postproduction owns 1080p upscale)",
                 "Chain cuts use prev_tail/prev_ref after predecessor acceptance",
                 "Zero ignored provider voice-binding warnings (e.g. character_voice_set_without_reply)",
                 "Zero silent panel drops to REF-LOC on safety-filter fallback",
                 "Zero generation-manifest guard rejections (undesigned_generation, prompt_not_qa4_approved, delivery_downgrade_unapproved, refplan_mismatch, gmf_scope_mismatch, gmf_credit_unbound); a rejection is return_to_pre (owner re-freezes after RUL), never filled by generating",
             ],
             "forbidden_shortcuts": [
+                "Generating directly at 720p/1080p in production when draft mode or 480p is supported without an explicit user override",
                 "Ignoring provider voice-binding warnings",
                 "Dropping storyboard panel and falling back to REF-LOC on safety-filter error",
                 "Setting CP2_GMF_LOCK=off to get past a guard",
@@ -1047,12 +1049,14 @@ def _stage_spec(
                 f"python3 {post}/caption-direction/scripts/build_ass.py <CUES_JSON> <OUT_ASS> --strict-orphan",
             ],
             "exit_gates": [
+                "Low-res/draft/480p production takes upscaled to 1080p (1920x1080 landscape / 1080x1920 portrait) before caption/typography burn-in",
                 "color_ops.shot_match + color_ops.color_qa (max Delta E <= 8.0) executed",
                 "Continuous scene AMB bed + finish_ops.room_tone_fill + crossfade_join applied (seam dip ratio <= 10%)",
                 "no_bare_sine_ost check passes on MUS stem",
                 "build_ass.py --strict-orphan passes with 0 orphan-word errors",
             ],
             "forbidden_shortcuts": [
+                "Upscaling to a non-1080p arbitrary multiplier instead of 1080p target, or upscaling after typography/caption burn-in",
                 "Delivering bare procedural sine-wave drone as MUS stem",
                 "Skipping shot_match, color_qa, or room_tone_fill",
                 "Allowing single orphan-word second lines in drama captions",

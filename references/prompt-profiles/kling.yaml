@@ -34,6 +34,11 @@ supported_modes:
 - t2v
 - i2v
 - r2v
+supports_draft_mode: false
+supported_resolutions:
+- 480p
+- 720p
+- 1080p
 max_prompt_chars: 2500
 max_prompt_chars_status: official
 max_prompt_chars_source: 'https://kling.ai/document-api/api/video/2-1-master/text-to-video.md prompt and negative_prompt max 2500 chars (also Novita/WaveSpeed); researched 2026-12-10.'

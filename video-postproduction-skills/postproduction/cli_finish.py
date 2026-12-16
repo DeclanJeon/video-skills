@@ -17,7 +17,7 @@ from postproduction.files import confined_path
 from postproduction.finish_ops import (
     PROFILES, OpResult, TrimReport, apply_lut, assemble_sequence, clean_dialogue, conform_clip, crossfade_join,
     deflicker_clip, dialogue_chain, encode_delivery, export_otio, retime_clip, room_tone_fill, suggest_trims,
-    verify_stem_sum, interpolate_fps, measure_quality, normalize_loudness, verify_quality,
+    upscale_video, verify_stem_sum, interpolate_fps, measure_quality, normalize_loudness, verify_quality,
 )
 from postproduction.caption_master import caption_master
 from postproduction.color_ops import color_qa, shot_match
@@ -32,7 +32,7 @@ class _Cues(RootModel[tuple[SubCue, ...]]):
 class FinishSpec(Frozen):
     op: Literal["apply_lut", "normalize_loudness", "clean_dialogue", "interpolate_fps", "encode_delivery", "measure_quality", "export_otio",
                 "dialogue_chain", "room_tone_fill", "verify_stem_sum", "conform_clip", "retime_clip",
-                "crossfade_join", "assemble_sequence", "deflicker", "suggest_trims", "shot_match", "color_qa", "caption_master"]
+                "crossfade_join", "assemble_sequence", "deflicker", "suggest_trims", "shot_match", "color_qa", "caption_master", "upscale"]
     source: Nonempty
     output: Nonempty
     lut: Nonempty | None = None
@@ -129,6 +129,8 @@ def _run_op(root: Path, value: FinishSpec) -> OpResult:
                             measurements=report.measurements)
         case "deflicker":
             return deflicker_clip(src, dst)
+        case "upscale":
+            return upscale_video(src, dst, width=value.width, height=value.height)
         case "assemble_sequence":
             if len(value.clips) < 2:
                 raise ContractError("spec", "assemble_sequence requires at least 2 clips")

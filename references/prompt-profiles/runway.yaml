@@ -31,6 +31,9 @@ advisory_aspects:
 supported_modes:
 - t2v
 - i2v
+supports_draft_mode: false
+supported_resolutions:
+- 720p
 max_prompt_chars: 1000
 max_prompt_chars_status: official
 max_prompt_chars_source: 'https://docs.dev.runwayml.com/api/ promptText max length 1000 (UTF-16 code units) for gen4.5/gen4_turbo; researched 2026-12-10.'

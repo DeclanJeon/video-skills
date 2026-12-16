@@ -35,8 +35,8 @@
 | tempo_bpm_estimate | audio | 234.4 [208.3–234.4] (20) | 187.5 (6) | -46.9000 (-20%) | below_band |
 | voice_band_ratio | audio | 0.5145 [0.4898–0.5565] (20) | 0.522 (6) | +0.0075 (+2%) | within_band |
 | speech_modulation_index | audio | 0.4505 [0.421–0.478] (8) | 0.4425 (6) | -0.0080 (-2%) | within_band |
-| wpm_over_video | speech | unmeasured (n=0) | 81.25 (6) | — | unmeasured |
-| speech_coverage | speech | unmeasured (n=0) | 0.639 (6) | — | unmeasured |
+| wpm_over_video | speech | 50.9 [28.475–70.825] (20) | 81.25 (6) | +30.3500 (+60%) | above_band |
+| speech_coverage | speech | 0.7255 [0.5122–0.7522] (20) | 0.639 (6) | -0.0865 (-12%) | within_band |
 
 ## 가장 큰 격차 (상대 차이 절대값 순)
 - **onset_rate_per_min** (audio): own 184.4 vs corpus 49.1 (p25–p75 43.075–58.5) → above_band
@@ -47,10 +47,10 @@
 - **ws_insert_share** (scale): own 0.0913 vs corpus 0.3997 (p25–p75 0.3284–0.4828) → below_band
 - **frac_gt_8s** (rhythm): own 0.015 vs corpus 0.044 (p25–p75 0.0312–0.08) → below_band
 - **static_ratio** (motion): own 0.1185 vs corpus 0.3315 (p25–p75 0.2457–0.416) → below_band
+- **wpm_over_video** (speech): own 81.25 vs corpus 50.9 (p25–p75 28.475–70.825) → above_band
 - **mcu_share** (scale): own 0.2462 vs corpus 0.1842 (p25–p75 0.1437–0.2453) → above_band
 - **mean_motion_diff** (motion): own 5.585 vs corpus 4.46 (p25–p75 3.415–4.7725) → above_band
 - **mean_colorfulness** (color): own 34.9 vs corpus 28.3 (p25–p75 21.075–32.425) → above_band
-- **silence_ratio** (audio): own 0.046 vs corpus 0.0585 (p25–p75 0.02–0.1427) → within_band
 
 ## 지표 정의
 
@@ -82,7 +82,7 @@ python3 scripts/corpus_compare.py --corpus-dir analysis/corpus --own-dir analysi
 - profile: romance_fantasy (sha256 dfe9637b317c2892323832d7876024c1a53c77e97c51989dc4e08bccbcd6e417)
 - analysis_mode: final · assessment: measured
 - analysis_ids (6): heiress_ep02, heiress_ep03, heiress_ep04, heiress_ep05, heiress_ep06, heiress_ep07
-- generated_at: 2026-12-15T20:54:11+00:00
+- generated_at: 2026-12-16T06:46:29+00:00
 - summary: below=1, above=5, within=8, unmeasured=0, optional_unmeasured=1
 
 ### 지표 판정

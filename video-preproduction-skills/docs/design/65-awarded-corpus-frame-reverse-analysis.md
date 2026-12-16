@@ -1,6 +1,6 @@
 # DES-65 — 수상작 프레임 역분석 계약 (Awarded-Film Frame Reverse-Analysis & Own-Series Gap)
 
-- **문서 ID:** `DES-65` · **버전:** `draft-r4` · **작성일:** 2026-12-16
+- **문서 ID:** `DES-65` · **버전:** `draft-r5` · **작성일:** 2026-12-16
 - 상태: `draft`
 - **상위/연계 계약:** [DES-63](63-previs-pill-character-drift-and-reverse-analysis.md) §5(근거 기반 역분석·PTS 컨택트 시트) · [DES-21](21-genre-reference-corpus-pipeline.md)(장르 코퍼스 파이프라인) · [DES-31](31-narrative-drama-rhythm-contract.md)(내러티브 리듬) · [DES-61](61-direction-realization-loop.md)(관찰자·실현 루프) · [DES-66](66-script-to-directing-compiler.md)(대본→연출 컴파일러) · [DES-67](67-directing-quality-benchmark-and-gap-gate.md)(격차 게이트) · [DES-03](03-artifact-index.md)(아티팩트·인덱스)
 - **적용 부서:** `concept-benchmark`, `production-director`, `film-editor`, `cinematographer`, `lighting-director`, `sound-designer`, `production-qa`
@@ -105,7 +105,7 @@
 
 ### 2.4 측정 요약 (2026-12-16, 20편 corpus + 6편 own `heiress_ep02–07` median [p25–p75])
 
-*(정본 수치는 `analysis/GAP-REPORT.md`·`analysis/corpus-profile.json`·`analysis/gap-report.json`이며 아래는 같은 JSON에서 재계산한 요약이다. QA2 후속 보완으로 `corpus_compare.py`가 `cu_only_share`(ECU/CU만)와 `cu_share`(ECU/CU+MCU)를 모두 산출하고 `GAP-REPORT.md`·`gap-report.json`·`corpus-profile.json`을 재생성했다. ASR은 corpus 20편 모두 `model:null, segments:null`, own 6/6편 모두 `model:"tiny.en"`·segments 존재, `wpm_over_video` 값 64.2/109.7/70.1/81.6/80.9/93.0 → own n=6 median **81.25 [72.8–90.15]**, corpus n=0이므로 전체 판정은 `unmeasured`다.)*
+*(정본 수치는 `analysis/GAP-REPORT.md`·`analysis/corpus-profile.json`·`analysis/gap-report.json`이며 아래는 같은 JSON에서 재계산한 요약이다. QA2 후속 보완으로 `corpus_compare.py`가 `cu_only_share`(ECU/CU만)와 `cu_share`(ECU/CU+MCU)를 모두 산출하고 `GAP-REPORT.md`·`gap-report.json`·`corpus-profile.json`을 재생성했다. ASR은 후속 보완으로 corpus 20/20편·own 6/6편 모두 `tiny.en`으로 측정됐다(segments 존재). `wpm_over_video` corpus median **50.9 [28.48–70.83] (n=20)** vs own **81.25 [72.8–90.15] (n=6)** → **above_band(+60%)**; `speech_coverage` corpus 0.7255 [0.5122–0.7522] vs own 0.639 → within_band. L3 리뷰는 corpus ASR 완료 전에 작성되어 리뷰 Coverage에 `transcript: ASR absent`가 남아 있으나, 측정 JSON은 ASR 포함으로 갱신됐고 리뷰 판단에는 ASR을 사용하지 않았다.)*
 
 재현 명령 — (A) 조사 폴더 측정 재생산(작업 루트 = `~/Documents/Media_Studio/50_기획-조사/2026-12-16-awarded-corpus-to-video-skills`):
 
@@ -159,11 +159,12 @@ python3 scripts/corpus_compare.py \
 | onset_rate/min | 49.1 [43.1–58.5] | 184.4 | above_band (약 3.8배) |
 | tempo_bpm 추정 | 234.4 [208.3–234.4] | 187.5 | below_band |
 | speech_modulation_index | 0.451 [0.421–0.478] (n=8) | 0.443 | within_band |
-| wpm_over_video | n=0 → unmeasured | n=6 median 81.25 [72.8–90.15] | unmeasured |
+| wpm_over_video | 50.9 [28.48–70.83] (n=20) | 81.25 [72.8–90.15] (n=6) | above_band |
+| speech_coverage | 0.7255 [0.5122–0.7522] (n=20) | 0.639 (n=6) | within_band |
 
 - **EP02 개별 사례(6편 median과 별개, 비교 기준 아님)**: ASL 3.61s, `<2.5s` 0.318, `<1s` 0.000, cuts/min 16.62, static_ratio 0.219, silence_ratio 0.015, mean_db -22.1dB, onset_rate/min 177.3. EP02 한 편만 떼면 6편 중앙값보다 느리고 조용해 보이므로 표·리포트 결론은 반드시 6편 median으로 쓴다.
 - **`cu_share` 명명 정리(반영 완료)**: `corpus_compare.py`는 `cu_only_share = size_mix.get("ECU/CU",0)/shot_count`(구 `cu_share`, 0.270/0.609)와 정본 `cu_share = (size_mix.get("ECU/CU",0)+size_mix.get("MCU",0))/shot_count`(0.447/0.841)를 모두 산출하며, `gap-report.json`·`GAP-REPORT.md`·`corpus-profile.json`은 이 정의로 재생성되었다. 정본 `cu_share`는 DES-31 CU/MCU/ECU 하한과 같은 의미이며, `shot_count==0`이면 `unmeasured`다.
-- 위 수치는 **참고 패턴**이다. 6편 기준으로 ASL·cuts/min·`frac_lt_2_5s`·침묵 비율·평균 음압·dynamic_range는 수상작 분포와 근접한다. **GAP-REPORT 기준 밴드 밖 전체 목록**: `median_shot_s`(above), `frac_lt_1s`(below), `frac_gt_8s`(below), `cu_only_share`(above), `cu_share`(above), `mcu_share`(above), `ws_insert_share`(below), `mean_sat`(above), `mean_warmth`(above), `mean_colorfulness`(above), `mean_motion_diff`(above), `p90_motion_diff`(above), `static_ratio`(below), `onset_rate_per_min`(above), `tempo_bpm_estimate`(below). 이 중 **가장 큰 상대 격차는 음향 과밀 `onset_rate_per_min`(184.4 vs 49.1, 약 3.8배)**이며, `tempo_bpm_estimate`(187.5 vs 234.4)는 과밀이 아니라 **저tempo 이탈**로 구분한다. "ASL을 무조건 2.88초로 맞춰라"가 아니라 "장르·포맷에 맞게 쇼트 컷/인서트·감정 홀드·공간 확립 컷·사운드 온셋 밀도를 의도적으로 설계할지 판단하라"는 질문을 만든다.
+- 위 수치는 **참고 패턴**이다. 6편 기준으로 ASL·cuts/min·`frac_lt_2_5s`·침묵 비율·평균 음압·dynamic_range는 수상작 분포와 근접한다. **GAP-REPORT 기준 밴드 밖 전체 목록**: `median_shot_s`(above), `frac_lt_1s`(below), `frac_gt_8s`(below), `cu_only_share`(above), `cu_share`(above), `mcu_share`(above), `ws_insert_share`(below), `mean_sat`(above), `mean_warmth`(above), `mean_colorfulness`(above), `mean_motion_diff`(above), `p90_motion_diff`(above), `static_ratio`(below), `onset_rate_per_min`(above), `tempo_bpm_estimate`(below), `wpm_over_video`(above). 이 중 **가장 큰 상대 격차는 음향 과밀 `onset_rate_per_min`(184.4 vs 49.1, 약 3.8배)**이며, `tempo_bpm_estimate`(187.5 vs 234.4)는 과밀이 아니라 **저tempo 이탈**로 구분한다. "ASL을 무조건 2.88초로 맞춰라"가 아니라 "장르·포맷에 맞게 쇼트 컷/인서트·감정 홀드·공간 확립 컷·사운드 온셋 밀도를 의도적으로 설계할지 판단하라"는 질문을 만든다.
 - **`size_mix` 0값 키**: 실측 26편(고유) 기준 WS/EIS 3편(`heiress_ep02`, `heiress_ep06`, `heiress_ep07`), ECU/CU 1편(`14_the-shoulder-s-story__transformingapple-pure`), MS 1편(`heiress_ep03`)에서 키가 생략되어 있다. 스키마 소비자는 `.get(k,0)`을 쓰며 직접 인덱싱 파생식(`size_mix["ECU/CU"] + size_mix["MCU"]`)을 쓰지 않는다.
 - 얼굴 프록시 `ECU/CU 비율`은 비인물·동물·원거리 샷이 많은 수상작에서 과소 추정되고, 자사 9:16 인물 드라마에서 과대 추정될 수 있다. 절대치 비교보다 "insert/wide로 리듬을 끊는가"를 L3 리뷰 `[OBS]`로 확인한다.
 - 시각 리뷰에서 반복 관측된 문법은 DES-66 프로파일과 DES-67 부서 체크리스트에 **실제 매핑**된다: 장면별 단일 색온도와 실용광 키 → `color_light_notes`/lighting-director, 눈·입·손 ECU 인서트 → `beats`의 `contact`·cinematographer/performance-director 체크리스트, 정지 클로즈업 미세표정 유지 → performance-director, 리빌 전 침묵 → `sound_cues`/sound-designer, 접촉/소품 match cut → `beats`·film-editor, 장소별 색 분리 → production-director/lighting-director. 리뷰 §10에서 반복된 자막/캡션(21/26편), 사운드 onset/dB/다이내믹스(다수 편), 엔딩 빠른 몽타주/타이틀 카드(다수 편), 이중 리듬(롱홀드+단샷)은 DES-66 `subtitle_notes`·`sound_cues`·`structure`와 DES-67 체크리스트에 매핑하고, 자막 세부 규격은 `caption-direction`/`GDC-romance_concept.romance_fantasy.D05` 소관으로 명시 위임한다.
@@ -239,5 +240,5 @@ python3 scripts/video_contact_sheet.py VIDEO --kind reverse36 --id ID --label co
 - 얼굴 면적 프록시는 캐릭터가 작은 와이드/군중/동물/스타일라이즈드 장면에서 과소·과대 추정될 수 있다 → L3 비전 리뷰의 `[OBS]`와 병기한다.
 - 컷 검출은 밝기·히스토그램 변화가 작은 디졸브/페이드를 놓칠 수 있다(기존 DES-21 한계와 동일).
 - **기존 방법론과 비교 불가**: 이 문서의 컷 검출(히스토그램 상관 이탈/픽셀 diff + 0.25s NMS, ASL p50 2.88)은 DES-21의 `scene>0.15` 분할, `measure_cut_rhythm.py`의 ffmpeg `scene 0.30`, 기존 `reference_pattern.ai_awarded_short_common` 카드의 VLM 3구간×10샷 표본(ASL p50 2.742)과 서로 다른 검출 방식이다. 수치를 섞어 단일 밴드로 만들지 말고 방법론별 표본으로 표기한다. 기존 카드 수치는 이번 측정으로 덮어쓰지 않고, GDP `evidence_refs`에서 두 근거를 함께 참조한다.
-- ASR(`tiny.en`)은 정확도 한계가 있어 단어수·밀도 지표 참고용이며 대사 원문 인용은 리뷰에서 신중히 다룬다. corpus는 ASR 미측정(n=0)이고 own은 6/6편 측정(n=6, median 81.25 [72.8–90.15])이지만 corpus 비교가 불가하므로 `wpm_over_video` 밴드·판정은 `unmeasured`로 둔다.
+- ASR(`tiny.en`)은 정확도 한계가 있어 단어수·밀도 지표 참고용이며 대사 원문 인용은 리뷰에서 신중히 다룬다. corpus 20/20편·own 6/6편 모두 측정됐다(corpus `wpm_over_video` median 50.9 [28.48–70.83], own 81.25 [72.8–90.15] → above_band). 다만 `wpm_over_video`는 DES-67 `optional_metrics` 고정 지표라 GDP `bands`·`DQP-08` 밴드 판정에는 넣지 않고 `GAP-REPORT` 참고 지표로만 쓴다.
 - 수상작은 1280×540~1920×804(16:9 10편 + 2.327~2.388:1 10편), 3.4~7.2분 단편이고 자사는 9:16 79.5~89.0초 마이크로드라마라 절대 비교는 화면비·포맷 차이를 포함한다. L3 리뷰는 36프레임 샘플(10+26)이며 연속 시청·오디오 청취가 아니다.

@@ -50,7 +50,7 @@
     "onset_rate_per_min": 36.6,
     "tempo_bpm_estimate": 234.4
    },
-   "wpm_over_video": null
+   "wpm_over_video": 58.1
   },
   {
    "id": "02_googly__machinamachina",
@@ -100,7 +100,7 @@
     "onset_rate_per_min": 76.2,
     "tempo_bpm_estimate": 156.2
    },
-   "wpm_over_video": null
+   "wpm_over_video": 0.2
   },
   {
    "id": "03_and-first-place-and-200-000-goes-to__shestak",
@@ -150,7 +150,7 @@
     "onset_rate_per_min": 45.5,
     "tempo_bpm_estimate": 234.4
    },
-   "wpm_over_video": null
+   "wpm_over_video": 70.6
   },
   {
    "id": "04_out-of-character__avaren",
@@ -200,7 +200,7 @@
     "onset_rate_per_min": 44.8,
     "tempo_bpm_estimate": 234.4
    },
-   "wpm_over_video": null
+   "wpm_over_video": 55.5
   },
   {
    "id": "05_locker__reel-akz",
@@ -250,7 +250,7 @@
     "onset_rate_per_min": 43.0,
     "tempo_bpm_estimate": 234.4
    },
-   "wpm_over_video": null
+   "wpm_over_video": 37.7
   },
   {
    "id": "06_little-boy__tambv",
@@ -300,7 +300,7 @@
     "onset_rate_per_min": 55.4,
     "tempo_bpm_estimate": 208.3
    },
-   "wpm_over_video": null
+   "wpm_over_video": 59.7
   },
   {
    "id": "07_seventh__luchy1",
@@ -350,7 +350,7 @@
     "onset_rate_per_min": 36.5,
     "tempo_bpm_estimate": 234.4
    },
-   "wpm_over_video": null
+   "wpm_over_video": 46.9
   },
   {
    "id": "08_deserta__andreatrias",
@@ -400,7 +400,7 @@
     "onset_rate_per_min": 92.9,
     "tempo_bpm_estimate": 133.9
    },
-   "wpm_over_video": null
+   "wpm_over_video": 96.2
   },
   {
    "id": "09_10-000-hours__anime-revised",
@@ -450,7 +450,7 @@
     "onset_rate_per_min": 47.7,
     "tempo_bpm_estimate": 234.4
    },
-   "wpm_over_video": null
+   "wpm_over_video": 29.3
   },
   {
    "id": "10_you-re-here-i-m-not__davidacfilm",
@@ -500,7 +500,7 @@
     "onset_rate_per_min": 50.5,
     "tempo_bpm_estimate": 234.4
    },
-   "wpm_over_video": null
+   "wpm_over_video": 5.9
   },
   {
    "id": "11_cardboard-kingdom__swannyoann",
@@ -550,7 +550,7 @@
     "onset_rate_per_min": 40.1,
     "tempo_bpm_estimate": 234.4
    },
-   "wpm_over_video": null
+   "wpm_over_video": 71.5
   },
   {
    "id": "12_are-you-okay-sweetheart__issproduction",
@@ -600,7 +600,7 @@
     "onset_rate_per_min": 52.0,
     "tempo_bpm_estimate": 125.0
    },
-   "wpm_over_video": null
+   "wpm_over_video": 26.3
   },
   {
    "id": "13_not-a-christmas-movie__mjay-ia",
@@ -650,7 +650,7 @@
     "onset_rate_per_min": 67.8,
     "tempo_bpm_estimate": 208.3
    },
-   "wpm_over_video": null
+   "wpm_over_video": 20.4
   },
   {
    "id": "14_the-shoulder-s-story__transformingapple-pure",
@@ -699,7 +699,7 @@
     "onset_rate_per_min": 79.7,
     "tempo_bpm_estimate": 133.9
    },
-   "wpm_over_video": null
+   "wpm_over_video": 29.2
   },
   {
    "id": "15_who-am-i__h8888m",
@@ -749,7 +749,7 @@
     "onset_rate_per_min": 54.1,
     "tempo_bpm_estimate": 234.4
    },
-   "wpm_over_video": null
+   "wpm_over_video": 99.4
   },
   {
    "id": "16_hit-by-history__sergeysoboleff",
@@ -799,7 +799,7 @@
     "onset_rate_per_min": 43.1,
     "tempo_bpm_estimate": 234.4
    },
-   "wpm_over_video": null
+   "wpm_over_video": 54.9
   },
   {
    "id": "17_hands-are-funny-little-things__lindohabie",
@@ -849,7 +849,7 @@
     "onset_rate_per_min": 40.0,
     "tempo_bpm_estimate": 234.4
    },
-   "wpm_over_video": null
+   "wpm_over_video": 22.6
   },
   {
    "id": "18_hold-your-horses__myrzakhan",
@@ -899,7 +899,7 @@
     "onset_rate_per_min": 72.1,
     "tempo_bpm_estimate": 208.3
    },
-   "wpm_over_video": null
+   "wpm_over_video": 108.1
   },
   {
    "id": "19_spare-change__vumster",
@@ -949,7 +949,7 @@
     "onset_rate_per_min": 53.1,
     "tempo_bpm_estimate": 234.4
    },
-   "wpm_over_video": null
+   "wpm_over_video": 97.9
   },
   {
    "id": "20_flores-la-candela__seeyousoonx",
@@ -999,7 +999,7 @@
     "onset_rate_per_min": 46.5,
     "tempo_bpm_estimate": 208.3
    },
-   "wpm_over_video": null
+   "wpm_over_video": 32.5
   }
  ],
  "metrics": {
@@ -1257,21 +1257,21 @@
   },
   "wpm_over_video": {
    "family": "speech",
-   "n": 0,
-   "median": null,
-   "p25": null,
-   "p75": null,
-   "min": null,
-   "max": null
+   "n": 20,
+   "median": 50.9,
+   "p25": 28.475,
+   "p75": 70.825,
+   "min": 0.2,
+   "max": 108.1
   },
   "speech_coverage": {
    "family": "speech",
-   "n": 0,
-   "median": null,
-   "p25": null,
-   "p75": null,
-   "min": null,
-   "max": null
+   "n": 20,
+   "median": 0.7255,
+   "p25": 0.5122,
+   "p75": 0.7522,
+   "min": 0.022,
+   "max": 0.805
   }
  }
 }

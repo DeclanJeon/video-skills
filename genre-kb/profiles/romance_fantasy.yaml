@@ -41,7 +41,7 @@ bands:
   silence_ratio: {target: 0.0585, band: [0.02, 0.1427], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide}
   dynamic_range_db: {target: 29.35, band: [27.1, 30.75], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide}
   onset_rate_per_min: {target: 49.1, band: [43.075, 58.5], n: 20, source: CR-AWARDED-2026, cohort: awarded_corpus_wide}
-# wpm_over_video는 corpus ASR n=0(unmeasured)이므로 bands에서 제외한다(DES-67 optional_metrics).
+# wpm_over_video는 DES-67 optional_metrics 고정 지표라 bands에서 제외한다(측정값 corpus n=20 median 50.9·own n=6 81.25는 corpus-profile.json·GAP-REPORT 참조).
 color_light_notes:
   - text: "장면별 단일 색온도(따뜻한 촉광/벽난로 vs 차가운 궁정 창가)로 감정 전환을 표시"
     confidence: P

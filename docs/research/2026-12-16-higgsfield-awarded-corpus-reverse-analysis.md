@@ -21,7 +21,7 @@
 ## 3. 방법
 
 1. **L1 전체 프레임 스트림 계측:** ffmpeg 파이프로 매 프레임 디코드(AV1/VP9/H264 무관). 프레임별 luma·contrast·saturation·warmth(R−B)·colorfulness·HSV 히스토그램 거리·인접 프레임 pixel diff 측정, 2프레임마다 위상 상관으로 pan/tilt 추정, 2fps YuNet 얼굴 면적비로 샷 크기 프록시(ECU/CU ≥0.10, MCU ≥0.03, MS ≥0.008, WS/EIS >0, NOFACE/insert 0). 컷 검출은 히스토그램 상관 이탈(>0.42 & diff>12) 또는 diff>34 또는 (hdist>0.62 & diff>7) + 0.25초 NMS. 산출: `shots[]`, `rhythm`, `size_mix`, `color`, `motion`, `energy_5s`, `thirds`.
-2. **L2 오디오·음성 계측:** ffmpeg로 mono 16k PCM을 메모리/임시 처리하고 즉시 삭제. 20ms RMS → 1초 bin envelope, silence_ratio(`<-42dB`), dynamic_range(p95−p5), spectral flux 기반 onset_rate·tempo 추정, voice-band(300–3400Hz), speech modulation index. ASR은 자사 6편만 `tiny.en`으로 수행했고(corpus 20편은 `model:null, segments:null`), 따라서 `wpm_over_video`·`speech_coverage`는 corpus `n=0` → `unmeasured`다.
+2. **L2 오디오·음성 계측:** ffmpeg로 mono 16k PCM을 메모리/임시 처리하고 즉시 삭제. 20ms RMS → 1초 bin envelope, silence_ratio(`<-42dB`), dynamic_range(p95−p5), spectral flux 기반 onset_rate·tempo 추정, voice-band(300–3400Hz), speech modulation index. ASR은 자사 6편 + 수상작 20편 전부 `tiny.en`으로 수행했다(후속 보완). corpus `wpm_over_video` median 50.9 [28.48–70.83] vs 자사 81.25 [72.8–90.15] → above_band, `speech_coverage` corpus 0.7255 [0.5122–0.7522] vs 자사 0.639 → within_band. corpus 최솟값 0.2 wpm(`02_googly`, 대사 없는 애니메이션) 포함 분포다.
 3. **L3 비전 리뷰:** 영상당 36프레임 타임스탬프 컨택트 시트와 측정 md를 비전 모델이 판독해 `reviews/<id>.md`에 `[OBS]`/`[INF]`/`[CRE]` 태그, 커버리지 헤더, 전이 규칙(각 규칙 신뢰도 O/P/I)을 기록했다. 오디오는 청취하지 않고 측정치만 사용했다(`audio: not listened (metrics only)`).
 4. **집계·격차:** `corpus_compare.py`가 20편·6편의 median/p25/p75와 밴드 판정(`below_band`/`within_band`/`above_band`)을 계산하고, `quality_gap.py report --label own`이 GDP `romance_fantasy` 밴드 대비 DQP 판정을 `GAP-REPORT.md`의 `DES-67:DQP` 마커 블록에 병합한다.
 5. **재현 명령:** §8 참조. 저장소 정본 갱신 순서는 `corpus_compare` → `quality_gap report`다.
@@ -49,7 +49,7 @@
 
 - **두 스케일 정의:** `cu_only_share = size_mix.get("ECU/CU",0) / rhythm.shot_count`(수상작 0.2698 / 자사 0.6086), `cu_share = (size_mix.get("ECU/CU",0) + size_mix.get("MCU",0)) / rhythm.shot_count`(수상작 0.4471 / 자사 0.8409). `shot_count==0`은 `max(1,…)` 없이 `unmeasured`다. 0값 클래스 키 생략은 정상이며 모든 파생식은 `.get(k,0)`을 쓴다.
 - **대역 안/추가 지표:** `asl_s`, `frac_lt_2_5s`, `cuts_per_min`, `hook_first_15s_shots` 6.0 [3.75–8.0] vs 7.0, `hook_first_15s_asl` 2.93 [2.21–6.275] vs 2.365, `mean_luma` 69.2 [59.525–80.6] vs 65.7, `silence_ratio` 0.0585 [0.02–0.1427] vs 0.046, `mean_db` -26.7 [-30.4–-23.2] vs -26.1, `dynamic_range_db` 29.35 [27.1–30.75] vs 29.8은 within_band다. `tempo_bpm_estimate`는 234.4 [208.3–234.4] vs 187.5로 below_band(과밀이 아니라 저tempo 이탈로 구분)다.
-- **ASR 미측정:** `wpm_over_video`는 corpus n=0(`unmeasured`), 자사 6편 median 81.25 [72.8–90.15]다. `speech_coverage`도 corpus n=0, 자사 median 0.639 [0.632–0.679]다.
+- **ASR:** `wpm_over_video`는 corpus 50.9 [28.48–70.83] (n=20) vs 자사 81.25 [72.8–90.15] (n=6) → **above_band(+60%)**. `speech_coverage`는 corpus 0.7255 [0.5122–0.7522] vs 자사 0.639 [0.632–0.679] → within_band. L3 리뷰는 corpus ASR 완료 전에 작성되어 리뷰 Coverage에 `transcript: ASR absent`가 남아 있으며 리뷰 판단에는 ASR을 사용하지 않았다.
 - **GAP 기준 밴드 밖 전체 목록:** `median_shot_s`, `frac_lt_1s`, `frac_gt_8s`, `cu_only_share`, `cu_share`, `mcu_share`, `ws_insert_share`, `mean_sat`, `mean_warmth`, `mean_colorfulness`, `mean_motion_diff`, `p90_motion_diff`, `static_ratio`, `onset_rate_per_min`, `tempo_bpm_estimate`. 가장 큰 상대 차이 중 하나는 `onset_rate_per_min`(자사 184.4 vs 수상작 49.1)다.
 - **quality_gap_v1(자사 6편, `romance_fantasy` GDP 밴드):** summary `below=1, above=5, within=8, unmeasured=0, optional_unmeasured=1`. findings 3건: `DQP-02`(`cu_share` above), `DQP-03`(`onset_rate_per_min` above), `DQP-04`(`mean_sat`, `mean_warmth`, `mean_motion_diff` above, `static_ratio` below). `wpm_over_video`는 밴드 없음(`no_band`)으로 `optional_unmeasured`, `cu_only_share`는 `reference_only`다.
 
@@ -87,7 +87,7 @@
 - **표본 편향:** 수상작 20편은 확률 표본이 아니라 대회 수상작 전수이며, 장르·제작 유형(AI/실사) 층화가 없다. 일부 수상 부문 메타는 미확인이다. 자사 6편은 동일 시리즈·유사 길이의 편의 표본이다.
 - **포맷 차이:** 수상작은 1280×540~1920×804(16:9 10편 + 2.327~2.388:1 10편), 3.4~7.2분 단편이고 자사는 1080×1920(9:16) 79.5~89.0초 마이크로드라마다. 절대 비교는 화면비·길이 차이를 포함한다.
 - **얼굴검출 프록시 오차:** YuNet 얼굴 면적비 프록시는 비인물·동물·원거리·특수 캐릭터·원샷에서 과소/과대 추정될 수 있다. 자사 9:16 인물 드라마에서는 과대 추정될 수 있어 `cu_share`/`cu_only_share`는 리뷰 `[OBS]`와 병기한다.
-- **오디오 미청취·측정만:** 리뷰는 오디오를 청취하지 않았고 RMS·스펙트럴·onset·tempo 추정치만 사용했다. 악기·음색·대사 의미·음악 진입/이탈은 모른다. `speech_modulation_index`는 corpus n=8, ASR은 corpus n=0으로 `wpm_over_video`/`speech_coverage`는 `unmeasured`다.
+- **오디오 미청취·측정만:** 리뷰는 오디오를 청취하지 않았고 RMS·스펙트럴·onset·tempo 추정치만 사용했다. 악기·음색·대사 의미·음악 진입/이탈은 모른다. `speech_modulation_index`는 corpus n=8이며 ASR은 corpus 20/20·own 6/6 측정됐다(위 ASR 항목 참조). `wpm_over_video`는 `optional_metrics` 고정 지표라 프로파일 밴드·`DQP-08` 판정에는 쓰지 않는다.
 - **프레임 판독 한계:** L3는 영상당 36프레임(10+26) 샘플이며 연속 시청이 아니다. 컷 검출은 밝기·히스토그램 변화가 작은 디졸브/페이드를 놓칠 수 있고, 얼굴 프록시 오분류는 리뷰에서도 확인된다.
 - **방법론 비교 불가:** 기존 `genre-kb`의 `reference_pattern.ai_awarded_short_common` 카드(VLM 3구간 표본, ASL p50 2.742)와 이 보고서의 프레임 스트림 컷 검출(ASL p50 2.88)은 방법이 달라 직접 비교·합산하지 않는다. `genre-kb/tools/describe_awarded_corpus.py` 산출도 대체하지 않는다.
 

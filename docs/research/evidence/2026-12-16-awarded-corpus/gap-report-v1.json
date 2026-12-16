@@ -338,6 +338,30 @@
    "verdict": "within_band",
    "own_n": 6,
    "corpus_n": 8
+  },
+  "wpm_over_video": {
+   "family": "speech",
+   "corpus_median": 50.9,
+   "corpus_p25": 28.475,
+   "corpus_p75": 70.825,
+   "own_median": 81.25,
+   "delta": 30.35,
+   "relative_delta": 0.596,
+   "verdict": "above_band",
+   "own_n": 6,
+   "corpus_n": 20
+  },
+  "speech_coverage": {
+   "family": "speech",
+   "corpus_median": 0.7255,
+   "corpus_p25": 0.5122,
+   "corpus_p75": 0.7522,
+   "own_median": 0.639,
+   "delta": -0.0865,
+   "relative_delta": -0.119,
+   "verdict": "within_band",
+   "own_n": 6,
+   "corpus_n": 20
   }
  }
 }

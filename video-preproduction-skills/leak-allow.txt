@@ -5,3 +5,8 @@ genre-cards/visual_aesthetic.panavision_1950s.yaml	1950
 concept-benchmark/references/genre-aliases.yaml	1950
 concept-benchmark/references/concept-taxonomy.ext.yaml	1950
 genre-cards/subgenre.retro_50s_panavision.yaml	1950
+# 'fences'는 레퍼런스 고유어이지만 이 파일들에서는 마크다운 코드 펜스(code fences)를 가리키는
+# 프로그래밍 공통어로만 쓰인다(주석·docstring·검사 메시지). 레퍼런스 내용과 무관함을 확인하고 허용한다.
+scripts/serial_continuity.py	fences
+scripts/serial_lint.py	fences
+scripts/cp2/stage_gate.py	fences

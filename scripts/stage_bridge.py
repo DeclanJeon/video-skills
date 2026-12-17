@@ -1071,7 +1071,7 @@ def _stage_spec(
                 f"python3 {post}/caption-direction/scripts/build_ass.py <CUES_JSON> <OUT_ASS> --strict-orphan",
             ],
             "exit_gates": [
-                "Low-res/draft/480p production takes upscaled to 1080p (1920x1080 landscape / 1080x1920 portrait) before caption/typography burn-in",
+                "Low-res/draft/480p production takes upscaled to the delivery canvas (1080p class; cinemascope letterboxed inside 1920x1080) before caption/typography burn-in; IntakeRequest.upscale_plan pins clip/method/target and unknown-resolution clips, scaffold drafts are draft_unapproved and no scaffold edit-authority exists (real approver required)",
                 "Post-deferred narration generated/mixed per preproduction narration_plan (Typecast default, Fish Audio if preserving character voice; fallback to video model native)",
                 "color_ops.shot_match + color_ops.color_qa (max Delta E <= 8.0) executed",
                 "Continuous scene AMB bed + finish_ops.room_tone_fill + crossfade_join applied (seam dip ratio <= 10%)",
@@ -1079,7 +1079,7 @@ def _stage_spec(
                 "build_ass.py --strict-orphan passes with 0 orphan-word errors",
             ],
             "forbidden_shortcuts": [
-                "Upscaling to a non-1080p arbitrary multiplier instead of 1080p target, or upscaling after typography/caption burn-in",
+                "Upscaling to a non-1080p arbitrary multiplier instead of the canvas target (remote --raw-scale only with an explicit approval record), calling lanczos plain resize AI upscale, or upscaling after typography/caption burn-in",
                 "Delivering bare procedural sine-wave drone as MUS stem",
                 "Skipping shot_match, color_qa, or room_tone_fill",
                 "Allowing single orphan-word second lines in drama captions",

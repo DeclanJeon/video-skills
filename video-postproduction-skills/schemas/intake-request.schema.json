@@ -220,6 +220,16 @@
       "title": "ProtectedSpeechRange",
       "type": "object"
     },
+    "ResolutionException": {
+      "enum": [
+        "face_closeup",
+        "onscreen_text",
+        "hero",
+        "product_detail",
+        "none"
+      ],
+      "type": "string"
+    },
     "SourceRange": {
       "additionalProperties": false,
       "description": "Half-open source frame interval, never an invented exterior handle.",
@@ -335,6 +345,129 @@
       ],
       "title": "StemAsset",
       "type": "object"
+    },
+    "UpscaleMethod": {
+      "enum": [
+        "lanczos",
+        "ai_remote"
+      ],
+      "type": "string"
+    },
+    "UpscalePlan": {
+      "additionalProperties": false,
+      "description": "Production->post upscale handoff pinned inside IntakeRequest, not console-only.\n\n``unknown_resolution_clips`` are clips whose take width/height was missing:\nunknown is never read as \"no upscale needed\" (warning mode).",
+      "properties": {
+        "required": {
+          "default": false,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "clips": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/UpscalePlanClip"
+          },
+          "title": "Clips",
+          "type": "array"
+        },
+        "unknown_resolution_clips": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Nonempty"
+          },
+          "title": "Unknown Resolution Clips",
+          "type": "array"
+        },
+        "canvas_width": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Positive"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "canvas_height": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Positive"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "warnings": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "title": "UpscalePlan",
+      "type": "object"
+    },
+    "UpscalePlanClip": {
+      "additionalProperties": false,
+      "description": "One clip's pinned post-upscale instruction (DES-63 round 6).\n\nmethod disclosure: ``lanczos`` is a plain resize (no detail recovery);\n``ai_remote`` needs explicit approval and may flicker temporally.",
+      "properties": {
+        "clip_id": {
+          "$ref": "#/$defs/Nonempty"
+        },
+        "src_w": {
+          "$ref": "#/$defs/Positive"
+        },
+        "src_h": {
+          "$ref": "#/$defs/Positive"
+        },
+        "target_w": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Positive"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "target_h": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Positive"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "method": {
+          "$ref": "#/$defs/UpscaleMethod",
+          "default": "lanczos"
+        },
+        "resolution_exception": {
+          "$ref": "#/$defs/ResolutionException",
+          "default": "none"
+        },
+        "quality_review_required": {
+          "default": false,
+          "title": "Quality Review Required",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "clip_id",
+        "src_w",
+        "src_h"
+      ],
+      "title": "UpscalePlanClip",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -441,6 +574,17 @@
       ],
       "default": null,
       "title": "Vertical Mode"
+    },
+    "upscale_plan": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/UpscalePlan"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [

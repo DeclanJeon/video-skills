@@ -17,7 +17,8 @@
 후반 총괄이 현재 [IntakeRequest](../video-postproduction-skills/postproduction/intake_models.py)와 [실제 intake 검증](../video-postproduction-skills/postproduction/intake.py)을 읽고 작품 입력으로 요청 파일을 작성한다.
 - 고정된 production Handoff, 불변 production snapshot, 실제 production model schema pin.
 - `audio_path` (`native` | `separate` | `hybrid`), `clip_audio_paths` (컷별 `native`/`separate`/`silent` 및 `has_speech`), `post_deferred_cues` (`MUS` 등 포스트 전담 큐 요약), `native` 클립 내장 오디오(`extracted_from_native`로 분리 추출)와 `hybrid`/`separate` 별도 stem의 구분 명세.
-- 편집 brief, 출력/branch/자막/음향/납품 profile, 유효한 편집 authority와 source 승인.
+- 편집 brief, 출력/branch/자막/음향/납품 profile, 유효한 편집 authority와 source 승인. scaffold 초안(`status: draft_unapproved`) brief/profile은 경고로 가시화되고, draft edit-authority는 수령 근거가 아니며 intake가 거부한다.
+- `upscale_plan`: 클립별 업스케일 대상·src/target(캔버스 기준)·method(`lanczos` 단순 확대/`ai_remote` 승인 필요·깜빡임 가능)·`resolution_exception`, 해상도 미상 클립 목록과 경고. 콘솔 출력만으로 인계하지 않는다.
 - full original 요구 분모, 정확한 source/take/range/revision/hash, 필수 upstream 자산·별도 stem·권리 근거.
 - 실제 receiver, 조건부 결함의 인수·해소 계약, 요청한 master-only/editable 및 필수 variant/native/font 범위.
 

@@ -18,6 +18,11 @@ class Change(StrEnum):
     BRANCH = "branch"
 
 
+# Scaffolded brief/profile drafts carry status="draft_unapproved" (warning mode);
+# a draft_unapproved EditAuthority is rejected at intake from the start (DES-63 r6).
+type ApprovalStatus = Literal["approved", "draft_unapproved"]
+
+
 class DeliveryProfile(Frozen):
     id: Nonempty
     width: Positive
@@ -29,6 +34,7 @@ class DeliveryProfile(Frozen):
     video_codec: Nonempty
     audio_codec: Nonempty
     loudness: LoudnessPolicy | None = None
+    status: ApprovalStatus = "approved"
 
 
 class AudioRightsGrant(Frozen):
@@ -61,6 +67,7 @@ class EditBrief(Frozen):
     cue_sheet: Pin | None = None
     beat_locked_edit: bool = False
     grade_intent: GradeIntent | None = None
+    status: ApprovalStatus = "approved"
 
 
 class EditAuthority(Frozen):
@@ -75,3 +82,4 @@ class EditAuthority(Frozen):
     assets: tuple[Pin, ...] = ()
     audio_grants: tuple[AudioRightsGrant, ...] = ()
     evidence: Pin
+    status: ApprovalStatus = "approved"

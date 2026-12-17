@@ -1,4 +1,12 @@
-"""Remote: upscale a video frame-by-frame with a Real-ESRGAN family model to 1080p by default; audio copied."""
+"""Remote: upscale a video frame-by-frame with a Real-ESRGAN family model to 1080p by default; audio copied.
+
+Method disclosure (DES-63 round 6): ai_remote per-frame upscale; temporal
+consistency is NOT guaranteed (flicker possible) and explicit approval is
+required. --raw-scale (arbitrary multiplier, bypasses the 1080p rule) only
+runs with an explicit --raw-scale-approval "<record>" argument. Output
+fps/duration/audio sync are measured with ffprobe and reported in the result
+JSON; on failure the partial output is marked invalid (<dst>.invalid.json).
+"""
 from __future__ import annotations
 
 import hashlib
@@ -67,18 +75,115 @@ def resolve_output_dimensions(width: int, height: int, target: str = "1080p", *,
     raise ValueError(f"unsupported upscale target: {target!r} (expected '1080p')")
 
 
+TEMPORAL_DISCLOSURE = "ai_remote per-frame upscale; temporal consistency not guaranteed (flicker possible)"
+
+
+def parse_cli(args: list[str]) -> dict:
+    """Parse CLI; --raw-scale without an approval record is refused."""
+    raw_scale = "--raw-scale" in args
+    args = [a for a in args if a != "--raw-scale"]
+    approval = None
+    if "--raw-scale-approval" in args:
+        idx = args.index("--raw-scale-approval")
+        if idx + 1 >= len(args) or not args[idx + 1].strip():
+            raise ValueError("--raw-scale-approval requires a non-empty approval record")
+        approval = args[idx + 1].strip()
+        args = args[:idx] + args[idx + 2:]
+    if raw_scale and not approval:
+        raise ValueError(
+            "--raw-scale bypasses the 1080p rule and requires explicit approval: "
+            'pass --raw-scale-approval "<who approved what, when>"'
+        )
+    if len(args) < 3:
+        raise ValueError("usage: upscale.py <src> <dst> <model_name> [1080p|scale] [--raw-scale --raw-scale-approval TEXT]")
+    return {
+        "src": args[0], "dst": args[1], "model": args[2],
+        "target": args[3] if len(args) >= 4 else "1080p",
+        "raw_scale": raw_scale, "raw_scale_approval": approval,
+    }
+
+
+def _fps(rate: str | None) -> float | None:
+    if not rate:
+        return None
+    try:
+        num, _, den = str(rate).partition("/")
+        value = float(num) / float(den) if den else float(num)
+        return round(value, 3) if value > 0 else None
+    except (ValueError, ZeroDivisionError):
+        return None
+
+
+def probe_media(path: str) -> dict:
+    """ffprobe fps/duration/audio-duration for sync verification (None when absent)."""
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries",
+         "stream=codec_type,width,height,r_frame_rate,avg_frame_rate,duration",
+         "-show_entries", "format=duration", "-of", "json", path],
+        capture_output=True, text=True, check=False,
+    )
+    meta: dict = {"width": None, "height": None, "fps": None, "duration_s": None, "audio_duration_s": None}
+    if out.returncode != 0 or not out.stdout.strip():
+        return meta
+    data = json.loads(out.stdout)
+    for stream in data.get("streams") or []:
+        if stream.get("codec_type") == "video" and meta["width"] is None:
+            meta["width"] = stream.get("width")
+            meta["height"] = stream.get("height")
+            meta["fps"] = _fps(stream.get("avg_frame_rate") or stream.get("r_frame_rate"))
+            if stream.get("duration"):
+                meta["duration_s"] = round(float(stream["duration"]), 3)
+        elif stream.get("codec_type") == "audio" and stream.get("duration"):
+            meta["audio_duration_s"] = round(float(stream["duration"]), 3)
+    fmt_dur = (data.get("format") or {}).get("duration")
+    if meta["duration_s"] is None and fmt_dur:
+        meta["duration_s"] = round(float(fmt_dur), 3)
+    return meta
+
+
+def assess_sync(src_meta: dict, dst_meta: dict, *, tolerance_s: float = 0.15) -> dict:
+    """Compare input/output fps, duration and audio sync; unknown stays unknown, never PASS."""
+    def _diff(a, b):
+        return round(abs(a - b), 3) if isinstance(a, (int, float)) and isinstance(b, (int, float)) else None
+
+    fps_diff = _diff(src_meta.get("fps"), dst_meta.get("fps"))
+    dur_diff = _diff(src_meta.get("duration_s"), dst_meta.get("duration_s"))
+    audio_diff = _diff(dst_meta.get("audio_duration_s"), dst_meta.get("duration_s"))
+    checks = {
+        "fps_match": None if fps_diff is None else fps_diff <= 0.05,
+        "duration_match": None if dur_diff is None else dur_diff <= tolerance_s,
+        "audio_sync": None if audio_diff is None else audio_diff <= tolerance_s,
+    }
+    known = [v for v in checks.values() if v is not None]
+    return {
+        "src": src_meta, "dst": dst_meta,
+        "fps_diff": fps_diff, "duration_diff_s": dur_diff, "audio_vs_video_diff_s": audio_diff,
+        "checks": checks,
+        "sync_ok": bool(known) and all(known),
+        "sync_verified": len(known) == len(checks),
+    }
+
+
+def mark_invalid(dst: str, reason: str, verification: dict | None = None) -> str:
+    """Mark a partial/failed output invalid next to the file; returns the marker path."""
+    marker = f"{dst}.invalid.json"
+    with open(marker, "w", encoding="utf-8") as fh:
+        json.dump({"valid": False, "output": dst, "reason": reason, "verification": verification}, fh, indent=2)
+        fh.write("\n")
+    return marker
+
+
 def main(argv: list[str] | None = None) -> int:
     import torch  # noqa: PLC0415
     from spandrel import ModelLoader  # noqa: PLC0415
 
-    args = list(sys.argv[1:] if argv is None else argv)
-    raw_scale = "--raw-scale" in args
-    args = [a for a in args if a != "--raw-scale"]
-    if len(args) < 3:
-        print("usage: upscale.py <src> <dst> <model_name> [1080p|scale] [--raw-scale]", file=sys.stderr)
+    try:
+        cli = parse_cli(list(sys.argv[1:] if argv is None else argv))
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
         return 2
-    src, dst, name = args[0], args[1], args[2]
-    target = args[3] if len(args) >= 4 else "1080p"
+    src, dst, name = cli["src"], cli["dst"], cli["model"]
+    target, raw_scale = cli["target"], cli["raw_scale"]
 
     url, digest = MODELS[name]
     path = f"/content/{name}.pth"
@@ -120,17 +225,32 @@ def main(argv: list[str] | None = None) -> int:
     enc.stdin.close()
     enc.wait()
     dec.wait()
-    assert enc.returncode == 0 and dec.returncode == 0
-    print(json.dumps({
+    verification = assess_sync(probe_media(src), probe_media(dst)) if os.path.exists(dst) else None
+    ok = enc.returncode == 0 and dec.returncode == 0 and bool(verification and verification["sync_ok"])
+    result = {
+        "valid": ok,
         "frames": n,
         "seconds": round(time.time() - t, 2),
         "in": [w, h],
         "out": [ow, oh],
         "target": "1080p" if not raw_scale else target,
+        "raw_scale_approval": cli["raw_scale_approval"],
+        "method": "ai_remote",
+        "disclosure": TEMPORAL_DISCLOSURE,
         "model": name,
         "model_sha256": digest,
-    }))
-    return 0
+        "verification": verification,
+    }
+    if not ok:
+        reason = (
+            f"encoder/decoder failed (enc={enc.returncode}, dec={dec.returncode})"
+            if enc.returncode != 0 or dec.returncode != 0
+            else "output fps/duration/audio sync verification failed or unverifiable"
+        )
+        result["invalid_marker"] = mark_invalid(dst, reason, verification)
+        result["invalid_reason"] = reason
+    print(json.dumps(result))
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

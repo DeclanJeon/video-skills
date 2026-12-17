@@ -10,6 +10,26 @@ from pydantic import JsonValue
 from production.models import Capability, Clip, ContractError
 
 PRODUCTION_MAX_SHORT_EDGE = 480
+# DES-63 round 6 exception table: cuts whose detail 480p->upscale cannot recover.
+# Native-resolution override should reference one of these (warning mode first).
+RESOLUTION_EXCEPTIONS = ("face_closeup", "onscreen_text", "hero", "product_detail", "none")
+QUALITY_REVIEW_EXCEPTIONS = ("face_closeup", "onscreen_text")
+
+
+def valid_resolution_exception(value: object) -> str | None:
+    """Normalize a resolution_exception value; None when absent/invalid."""
+    if isinstance(value, str) and value.strip().lower() in RESOLUTION_EXCEPTIONS:
+        return value.strip().lower()
+    return None
+
+
+def _override_warnings(exception: str | None) -> list[str]:
+    if exception and exception != "none":
+        return []
+    return [
+        "resolution override without a resolution_exception reference "
+        f"({'|'.join(RESOLUTION_EXCEPTIONS)}); record which exception-table row justifies native resolution"
+    ]
 POST_UPSCALE_TARGET = "1080p"
 POST_UPSCALE_SHORT_EDGE = 1080
 
@@ -63,6 +83,7 @@ def select_production_generation_spec(
     aspect: str = "16:9",
     override_resolution: str | None = None,
     override_reason: str | None = None,
+    resolution_exception: str | None = None,
 ) -> dict[str, object]:
     """Deterministically choose draft mode first, else 480p, else lowest supported resolution."""
     cleaned = [r.strip().lower() for r in supported_resolutions if r.strip()]
@@ -73,8 +94,11 @@ def select_production_generation_spec(
 
     if override_resolution and override_reason and override_reason.strip():
         edge = parse_short_edge(override_resolution)
+        exception = valid_resolution_exception(resolution_exception)
         return {
             "policy": "explicit_override",
+            "resolution_exception": exception or "none",
+            "warnings": _override_warnings(exception),
             "draft": False,
             "quality_tier": override_resolution.strip().lower(),
             "resolution": override_resolution.strip().lower(),
@@ -130,7 +154,13 @@ def enforce_production_resolution(capability: Capability, clip: Clip) -> dict[st
     """Fail-closed check in prepare_request: production uses draft mode or <=480p unless justified."""
     lock = os.environ.get("CP2_PRODUCTION_RESOLUTION_LOCK", "auto").strip().lower()
     if lock == "off":
-        return {"ok": True, "policy": "disabled"}
+        # Recorded in the returned dict so the generation log shows the lock was off.
+        return {
+            "ok": True,
+            "policy": "disabled",
+            "env_lock_off": True,
+            "warnings": ["CP2_PRODUCTION_RESOLUTION_LOCK=off: production resolution policy disabled for this generation"],
+        }
 
     params = clip.provider_params
     raw_policy = params.get("production_resolution_policy")
@@ -143,7 +173,14 @@ def enforce_production_resolution(capability: Capability, clip: Clip) -> dict[st
 
     override_reason = params.get("resolution_override_reason")
     if isinstance(override_reason, str) and override_reason.strip():
-        return {"ok": True, "policy": "explicit_override", "reason": override_reason.strip()}
+        exception = valid_resolution_exception(params.get("resolution_exception"))
+        return {
+            "ok": True,
+            "policy": "explicit_override",
+            "reason": override_reason.strip(),
+            "resolution_exception": exception or "none",
+            "warnings": _override_warnings(exception),
+        }
     if policy == "fallback_lowest_supported":
         return {"ok": True, "policy": "fallback_lowest_supported", "post_upscale_target": POST_UPSCALE_TARGET}
 
@@ -154,4 +191,11 @@ def enforce_production_resolution(capability: Capability, clip: Clip) -> dict[st
             + "postproduction handles 1080p upscale (provide resolution_override_reason to override)"
         )
         raise ContractError("resolution_policy", msg)
-    return {"ok": True, "policy": "legacy_unpinned"}
+    return {
+        "ok": True,
+        "policy": "legacy_unpinned",
+        "warnings": [
+            f"{clip.id}: production resolution policy unpinned (legacy_unpinned); "
+            f"{capability.width}x{capability.height} passed without draft/480p pinning"
+        ],
+    }

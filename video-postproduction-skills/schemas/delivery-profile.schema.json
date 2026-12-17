@@ -1,5 +1,12 @@
 {
   "$defs": {
+    "ApprovalStatus": {
+      "enum": [
+        "approved",
+        "draft_unapproved"
+      ],
+      "type": "string"
+    },
     "ClockRate": {
       "additionalProperties": false,
       "description": "Exact positive rational units per second (frames, ticks or samples).",
@@ -102,6 +109,10 @@
         }
       ],
       "default": null
+    },
+    "status": {
+      "$ref": "#/$defs/ApprovalStatus",
+      "default": "approved"
     }
   },
   "required": [

@@ -66,6 +66,14 @@ def adopt_request(root: Path, request: IntakeRequest, ledger: Path | None = None
                             brief=read_model(root,request.brief,EditBrief),
                             authority=read_model(root,request.authority,EditAuthority),
                             profile=read_model(root,request.profile,DeliveryProfile))
+        if intake.authority.status == "draft_unapproved":
+            raise ContractError(
+                "authority",
+                "draft_unapproved edit-authority is not approval evidence; "
+                "a real approver must replace the scaffold draft before intake",
+            )
+        if set(intake.authority.handoff_digest) == {"0"}:
+            raise ContractError("authority", "edit-authority handoff_digest is all zeros (scaffold placeholder, not a handoff)")
         upstream = {p.id for p in request.upstream}
         if len(upstream) != len(request.upstream) or set(intake.brief.required_assets)-upstream:
             raise ContractError("asset", "required assets are missing or ambiguously identified")

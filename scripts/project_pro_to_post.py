@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -193,12 +194,195 @@ def _resolve_upstream_and_stems(
     return upstream, stems
 
 
+# --- DES-63 round 6: post handoff / upscale boundary (warning mode) ---
+RESOLUTION_EXCEPTIONS = ("face_closeup", "onscreen_text", "hero", "product_detail", "none")
+QUALITY_REVIEW_EXCEPTIONS = ("face_closeup", "onscreen_text")
+UPSCALE_METHOD_DISCLOSURE = {
+    "lanczos": "lanczos plain resize; no detail recovery (not AI upscale)",
+    "ai_remote": "ai_remote requires explicit approval; per-frame AI upscale, temporal flicker possible",
+}
+_ASPECT_RE = re.compile(r"(\d+(?:\.\d+)?)\s*[:x×/]\s*(\d+(?:\.\d+)?)")
+_FPS_RE = re.compile(r"(\d+(?:\.\d+)?)\s*fps", re.IGNORECASE)
+
+
+def _even(value: float) -> int:
+    return max(2, int(round(value / 2.0)) * 2)
+
+
+def _parse_aspect(value: Any) -> tuple[float, float] | None:
+    if isinstance(value, (list, tuple)):
+        for item in value:
+            parsed = _parse_aspect(item)
+            if parsed:
+                return parsed
+        return None
+    if isinstance(value, (int, float)) and value > 0:
+        return (float(value), 1.0)
+    if isinstance(value, str):
+        m = _ASPECT_RE.search(value)
+        if m and float(m.group(2)) > 0:
+            return (float(m.group(1)), float(m.group(2)))
+    return None
+
+
+def canvas_for_aspect(value: Any) -> tuple[int, int] | None:
+    """Delivery canvas for an aspect: short edge 1080, long edge capped at 1920.
+
+    Wider than 16:9 (cinemascope) letterboxes inside a 1920x1080 canvas instead
+    of growing to e.g. 2584x1080; taller than 9:16 caps at 1080x1920.
+    """
+    parsed = _parse_aspect(value)
+    if not parsed:
+        return None
+    aw, ah = parsed
+    if aw / ah > 16 / 9:  # cinemascope letterboxes inside the 16:9 delivery canvas
+        return (1920, 1080)
+    if ah / aw > 16 / 9:  # taller than 9:16 letterboxes inside the vertical canvas
+        return (1080, 1920)
+    scale = 1080 / min(aw, ah)
+    return (_even(aw * scale), _even(ah * scale))
+
+
+def fit_inside_canvas(src_w: int, src_h: int, canvas_w: int, canvas_h: int) -> tuple[int, int]:
+    """Largest even size with the source aspect that fits inside the delivery canvas."""
+    scale = min(canvas_w / src_w, canvas_h / src_h)
+    return (_even(src_w * scale), _even(src_h * scale))
+
+
+def _derive_delivery(project: Path, *sources: dict[str, Any] | None) -> dict[str, Any]:
+    """Derive delivery aspect/fps from direction-brief, handoff, source-map, board header.
+
+    Returns aspect/fps/canvas possibly None (= unknown); never invents 1920x1080/24fps.
+    """
+    aspect: Any = None
+    fps: float | None = None
+    brief = _read_json(project / "00_brief/direction-brief.json") or {}
+    candidates: list[dict[str, Any]] = [brief, *[x for x in sources if isinstance(x, dict)]]
+    delivery = brief.get("delivery") if isinstance(brief.get("delivery"), dict) else {}
+    if delivery:
+        candidates.insert(0, delivery)
+    for cand in candidates:
+        if aspect is None:
+            aspect = cand.get("delivery_aspect") or cand.get("aspect_ratio") or cand.get("aspect")
+        if fps is None:
+            raw = cand.get("fps") or cand.get("frame_rate")
+            if isinstance(raw, (int, float)) and raw > 0:
+                fps = float(raw)
+    axes = brief.get("axes") if isinstance(brief.get("axes"), dict) else {}
+    for axis in axes.values():
+        if not isinstance(axis, dict):
+            continue
+        structured = axis.get("structured") if isinstance(axis.get("structured"), dict) else {}
+        if aspect is None:
+            aspect = structured.get("delivery_aspect") or structured.get("aspect_ratio") or structured.get("aspect")
+        if fps is None:
+            raw = structured.get("fps") or structured.get("frame_rate")
+            if isinstance(raw, (int, float)) and raw > 0:
+                fps = float(raw)
+        value = str(axis.get("value") or "")
+        if aspect is None and _ASPECT_RE.search(value):
+            aspect = value
+        if fps is None and (m := _FPS_RE.search(value)):
+            fps = float(m.group(1))
+    canvas = canvas_for_aspect(aspect)
+    return {"aspect": aspect, "fps": fps, "canvas": canvas}
+
+
+def _resolution_exception(*dicts: dict[str, Any]) -> str:
+    for d in dicts:
+        raw = d.get("resolution_exception")
+        if isinstance(raw, str) and raw.strip().lower() in RESOLUTION_EXCEPTIONS:
+            return raw.strip().lower()
+    return "none"
+
+
+def build_upscale_plan(
+    selections: list[Any],
+    *,
+    canvas: tuple[int, int] | None,
+    batch_clips: list[Any] | None = None,
+) -> tuple[dict[str, Any], list[str]]:
+    """Pin per-clip upscale instructions for IntakeRequest (not console-only).
+
+    Unknown take resolution goes to unknown_resolution_clips with a warning;
+    it is never silently read as "no upscale needed".
+    """
+    clip_meta = {
+        str(c["id"]): c for c in (batch_clips or []) if isinstance(c, dict) and c.get("id")
+    }
+    clips: list[dict[str, Any]] = []
+    unknown: list[str] = []
+    warnings: list[str] = []
+    seen: set[str] = set()
+    for sel in selections:
+        if not isinstance(sel, dict):
+            continue
+        take = sel.get("take") if isinstance(sel.get("take"), dict) else {}
+        cid = str(take.get("clip_id") or sel.get("clip_id") or take.get("id") or "")
+        if not cid or cid in seen:
+            continue
+        seen.add(cid)
+        w, h = take.get("width"), take.get("height")
+        if not (isinstance(w, (int, float)) and isinstance(h, (int, float)) and w > 0 and h > 0):
+            unknown.append(cid)
+            warnings.append(
+                f"{cid}: take resolution unknown (width/height missing); "
+                "probe with ffprobe before deciding upscale is unnecessary"
+            )
+            continue
+        sw, sh = int(w), int(h)
+        meta = clip_meta.get(cid, {})
+        exception = _resolution_exception(take, sel, meta)
+        method_raw = str(take.get("upscale_method") or sel.get("upscale_method") or meta.get("upscale_method") or "lanczos").lower()
+        method = method_raw if method_raw in UPSCALE_METHOD_DISCLOSURE else "lanczos"
+        if method == "ai_remote":
+            warnings.append(f"{cid}: upscale method ai_remote requires explicit approval; temporal flicker possible")
+        if canvas:
+            tw, th = fit_inside_canvas(sw, sh, canvas[0], canvas[1])
+            required = tw > sw or th > sh
+        else:
+            tw = th = None
+            required = min(sw, sh) < 1080
+            if required:
+                warnings.append(f"{cid}: delivery canvas unknown; upscale target not pinned (no 1920x1080 default invented)")
+        if not required:
+            continue
+        clips.append({
+            "clip_id": cid,
+            "src_w": sw,
+            "src_h": sh,
+            "target_w": tw,
+            "target_h": th,
+            "method": method,
+            "resolution_exception": exception,
+            "quality_review_required": exception in QUALITY_REVIEW_EXCEPTIONS,
+        })
+    plan = {
+        "required": bool(clips),
+        "clips": clips,
+        "unknown_resolution_clips": unknown,
+        "canvas_width": canvas[0] if canvas else None,
+        "canvas_height": canvas[1] if canvas else None,
+        "warnings": warnings,
+    }
+    return plan, [c["clip_id"] for c in clips]
+
+
+
 def scaffold_post_inputs(
     project: Path,
     *,
     receiver: str = "postproduction-supervisor",
 ) -> dict[str, str]:
-    """Generate schema-valid edit-brief.json, delivery-profile.json, and edit-authority.json if absent."""
+    """Scaffold draft edit-brief/delivery-profile only (DES-63 round 6).
+
+    Drafts are stamped status=draft_unapproved. edit-authority is NEVER
+    scaffolded: self-approval (approved_by=<receiver>, zero handoff_digest)
+    is fake receipt evidence, so a real approver must supply it. Profile
+    canvas/fps are derived from direction-brief/source-map; when derivation
+    is impossible they stay null (unknown) instead of inventing 1920x1080/24fps.
+    """
+    del receiver  # authority is not scaffolded, so no receiver is stamped anywhere
     project = project.resolve()
     deliv_dir = project / "09_delivery"
     deliv_dir.mkdir(parents=True, exist_ok=True)
@@ -208,7 +392,6 @@ def scaffold_post_inputs(
     prod = ledger_data.get("production") if isinstance(ledger_data.get("production"), dict) else ledger_data
     batch = prod.get("batch") if isinstance(prod.get("batch"), dict) else {}
     project_id = str(batch.get("id") or project.name)
-    scope_rev = str(batch.get("scope_revision") or "1")
 
     brief_path = _first_existing(project, ("09_delivery/edit-brief.json", "08_post/edit-brief.json", "edit-brief.json"))
     if brief_path is None:
@@ -219,6 +402,7 @@ def scaffold_post_inputs(
             "required_assets": [],
             "required_stems": [],
             "bgm_policy": "none",
+            "status": "draft_unapproved",
         }
         brief_path.write_text(json.dumps(brief_obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         created["edit_brief"] = str(brief_path)
@@ -227,44 +411,24 @@ def scaffold_post_inputs(
     if profile_path is None:
         profile_path = deliv_dir / "delivery-profile.json"
         source_map = _read_json(project / "production-source-map-v1.json") or {}
-        aspect = str((source_map.get("delivery") or {}).get("delivery_aspect") or source_map.get("delivery_aspect") or "16:9")
-        width, height = (1080, 1920) if "9:16" in aspect else (1920, 1080)
+        board_header = _read_json(project / "04_board/index-header.json") or {}
+        derived = _derive_delivery(project, source_map, board_header)
+        canvas = derived["canvas"]
+        fps = derived["fps"]
         profile_obj = {
             "id": f"profile-{project_id}",
-            "width": width,
-            "height": height,
-            "fps": 24,
+            "width": canvas[0] if canvas else None,
+            "height": canvas[1] if canvas else None,
+            "fps": (int(fps) if fps and float(fps).is_integer() else fps),
             "sample_rate": 48000,
             "channels": 2,
             "container": "mp4",
             "video_codec": "h264",
             "audio_codec": "aac",
+            "status": "draft_unapproved",
         }
         profile_path.write_text(json.dumps(profile_obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         created["delivery_profile"] = str(profile_path)
-
-    authority_path = _first_existing(project, ("09_delivery/edit-authority.json", "08_post/edit-authority.json", "edit-authority.json"))
-    if authority_path is None:
-        authority_path = deliv_dir / "edit-authority.json"
-        handoff_path = _first_existing(project, ("handoff.json", "09_delivery/handoff.json", "08_post/handoff.json"))
-        handoff_digest = _sha256_file(handoff_path) if handoff_path else ("0" * 64)
-        ev_file = deliv_dir / "edit-authority-evidence.json"
-        ev_file.write_text(json.dumps({"approved_by": receiver, "project_id": project_id}, indent=2) + "\n", encoding="utf-8")
-        auth_obj = {
-            "id": f"auth-{project_id}",
-            "project_id": project_id,
-            "receiver": receiver,
-            "handoff_digest": handoff_digest,
-            "scope_revision": scope_rev,
-            "brief_digest": _sha256_file(brief_path),
-            "profile_digest": _sha256_file(profile_path),
-            "allowed_changes": ["trim", "audio", "captions", "color"],
-            "assets": [],
-            "audio_grants": [],
-            "evidence": _pin(project, ev_file, "edit-authority-evidence"),
-        }
-        authority_path.write_text(json.dumps(auth_obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        created["edit_authority"] = str(authority_path)
 
     return created
 
@@ -297,7 +461,24 @@ def project_pro_to_post(
     brief_path = _first_existing(project, ("09_delivery/edit-brief.json", "08_post/edit-brief.json", "edit-brief.json"))
     brief_data = _read_json(brief_path) if brief_path else None
     authority_path = _first_existing(project, ("09_delivery/edit-authority.json", "08_post/edit-authority.json", "edit-authority.json"))
+    authority_data = _read_json(authority_path) if authority_path else None
     profile_path = _first_existing(project, ("09_delivery/delivery-profile.json", "08_post/delivery-profile.json", "delivery-profile.json"))
+    profile_data = _read_json(profile_path) if profile_path else None
+    warnings: list[str] = []
+    if brief_data and brief_data.get("status") == "draft_unapproved":
+        warnings.append("edit-brief.json is a scaffold draft (status=draft_unapproved); a human must approve/replace it")
+    if profile_data and profile_data.get("status") == "draft_unapproved":
+        warnings.append("delivery-profile.json is a scaffold draft (status=draft_unapproved); a human must approve/replace it")
+    if profile_data and not (isinstance(profile_data.get("width"), (int, float)) and isinstance(profile_data.get("height"), (int, float))):
+        warnings.append("delivery-profile canvas unknown (width/height null); choose a delivery canvas instead of assuming 1920x1080")
+    if profile_data and not isinstance(profile_data.get("fps"), (int, float)):
+        warnings.append("delivery-profile fps unknown (null); choose fps instead of assuming 24")
+    authority_rejected = bool(authority_data) and (
+        authority_data.get("status") == "draft_unapproved"
+        or set(str(authority_data.get("handoff_digest") or "")) == {"0"}
+    )
+    if authority_rejected:
+        warnings.append("edit-authority.json rejected: draft_unapproved/zero handoff_digest is not approval evidence")
 
     clip_audio_paths: list[dict[str, Any]] = []
     if handoff_data and isinstance(handoff_data.get("clip_audio_paths"), list) and handoff_data["clip_audio_paths"]:
@@ -358,7 +539,7 @@ def project_pro_to_post(
         missing.append("handoff.json")
     if brief_path is None:
         missing.append("edit-brief.json")
-    if authority_path is None:
+    if authority_path is None or authority_rejected:
         missing.append("edit-authority.json")
     if profile_path is None:
         missing.append("delivery-profile.json")
@@ -388,13 +569,22 @@ def project_pro_to_post(
         from genre_crosswalk import resolve_genre_context
         genre_context = resolve_genre_context(_read_json(project / "00_brief/GPR.json"))
 
+    selections = (handoff_data.get("selections") if isinstance(handoff_data, dict) else None) or prod.get("selections") or []
+    canvas: tuple[int, int] | None = None
+    if profile_data and isinstance(profile_data.get("width"), (int, float)) and isinstance(profile_data.get("height"), (int, float)):
+        canvas = (int(profile_data["width"]), int(profile_data["height"]))
+    if canvas is None:
+        canvas = _derive_delivery(project, handoff_data, source_map, board_header)["canvas"]
+    upscale_plan, low_res_clips = build_upscale_plan(selections, canvas=canvas, batch_clips=clips)
+    warnings.extend(upscale_plan["warnings"])
+
     projected: dict[str, Any] = {
         "project_id": str(batch.get("id") or project.name),
         "snapshot": snapshot_pin,
         "handoff": _pin(project, handoff_path, "production-handoff") if handoff_path else None,
         "schema": schema_pin,
         "brief": _pin(project, brief_path, "edit-brief") if brief_path else None,
-        "authority": _pin(project, authority_path, "edit-authority") if authority_path else None,
+        "authority": _pin(project, authority_path, "edit-authority") if (authority_path and not authority_rejected) else None,
         "profile": _pin(project, profile_path, "delivery-profile") if profile_path else None,
         "upstream": upstream,
         "stems": stems,
@@ -403,6 +593,7 @@ def project_pro_to_post(
         "post_deferred_cues": deferred_cues,
         "delivery_aspect": delivery_aspect,
         "vertical_mode": vertical_mode,
+        "upscale_plan": upscale_plan,
     }
 
     target = out_path or (project / "post-intake-request-v1.json")
@@ -413,19 +604,7 @@ def project_pro_to_post(
                 json.dumps(genre_context, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
             )
 
-    selections = (handoff_data.get("selections") if isinstance(handoff_data, dict) else None) or prod.get("selections") or []
-    low_res_clips: list[str] = []
-    for sel in selections:
-        if not isinstance(sel, dict):
-            continue
-        take = sel.get("take") if isinstance(sel.get("take"), dict) else {}
-        w = take.get("width")
-        h = take.get("height")
-        cid = str(take.get("clip_id") or "")
-        if isinstance(w, (int, float)) and isinstance(h, (int, float)) and min(w, h) < 1080 and cid:
-            if cid not in low_res_clips:
-                low_res_clips.append(cid)
-    upscale_required = bool(low_res_clips)
+    upscale_required = bool(upscale_plan["required"])
 
     narration_plan = (
         (handoff_data or {}).get("narration_plan")
@@ -445,6 +624,8 @@ def project_pro_to_post(
         "upscale_required": upscale_required,
         "upscale_target": "1080p",
         "low_res_clips": low_res_clips,
+        "upscale_plan": upscale_plan,
+        "warnings": warnings,
         "narration_plan": narration_plan,
         "genre_context": genre_context,
         "request": projected,
@@ -457,7 +638,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--project", type=Path, required=True, help="Project directory")
     parser.add_argument("--out", type=Path, default=None, help="Output IntakeRequest JSON path")
     parser.add_argument("--draft", action="store_true", help="Write draft JSON even if post handoff pins are missing")
-    parser.add_argument("--scaffold-missing", action="store_true", help="Scaffold missing edit-brief/delivery-profile/edit-authority JSONs")
+    parser.add_argument("--scaffold-missing", action="store_true", help="Scaffold draft edit-brief/delivery-profile JSONs (never edit-authority)")
     parser.add_argument("--json", action="store_true", dest="as_json")
     args = parser.parse_args(argv)
 

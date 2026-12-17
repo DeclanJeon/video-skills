@@ -152,6 +152,44 @@ def _facts_price(project: Path, header: dict, *, duration_s: float | None = None
     return round(total, 4), f"model-facts:{ref}", value.get("unit")
 
 
+
+RESOLUTION_EXCEPTIONS = ("face_closeup", "onscreen_text", "hero", "product_detail", "none")
+
+
+def resolution_comparison(line_items: list[dict]) -> dict | None:
+    """Draft/480p saving vs native-resolution alternative, from line_items (DES-63 r6).
+
+    Items may carry ``native_unit_price`` (what native generation would cost)
+    alongside ``unit_price`` (the draft/480p price actually planned) and a
+    ``resolution_exception`` row. Returns None when no item prices the native
+    alternative, so the report never invents a saving.
+    """
+    planned = native = 0.0
+    priced = exception_qty = total_qty = 0
+    for it in line_items:
+        qty = int(it.get("qty") or 0)
+        total_qty += qty
+        exc = str(it.get("resolution_exception") or "none").strip().lower()
+        if exc in RESOLUTION_EXCEPTIONS and exc != "none":
+            exception_qty += qty
+        unit, nat = it.get("unit_price"), it.get("native_unit_price")
+        if isinstance(unit, (int, float)) and isinstance(nat, (int, float)) and qty:
+            planned += float(unit) * qty
+            native += float(nat) * qty
+            priced += qty
+    if not priced:
+        return None
+    return {
+        "planned_draft_total": round(planned, 4),
+        "native_alternative_total": round(native, 4),
+        "draft_saving": round(native - planned, 4),
+        "priced_qty": priced,
+        "exception_qty": exception_qty,
+        "total_qty": total_qty,
+        "note": "draft/480p planned cost vs native-resolution alternative; exception cuts (face_closeup/onscreen_text/hero/product_detail) may justify native",
+    }
+
+
 def build_report(project: Path | str, *, gate: str = "AP-VID", model: str | None = None,
                  credits_per_clip: float | None = None, price_source: str | None = None, unit: str | None = None,
                  balance: float | None = None, balance_source: str | None = None, free_path: str | None = None,
@@ -301,6 +339,15 @@ def build_report(project: Path | str, *, gate: str = "AP-VID", model: str | None
         "delta_notice": delta_notice(previous if isinstance(previous, dict) else None, report),
         "price_as_of": datetime.now(timezone.utc).date().isoformat(),
     }
+    comparison = resolution_comparison(items)
+    if comparison is not None:
+        report["resolution_comparison"] = comparison
+        summary.append(
+            f"Resolution: draft/480p planned {comparison['planned_draft_total']} vs native alternative "
+            f"{comparison['native_alternative_total']} {unit_name} (saving {comparison['draft_saving']}); "
+            f"exception cuts {comparison['exception_qty']}/{comparison['total_qty']}."
+        )
+        report["snapshot_context"]["summary_lines"] = summary
     report["balance_check"] = {"status": bstatus, "balance": balance, "estimate": est_value}
     report["estimate_range"] = rng
     report["summary_lines"] = summary

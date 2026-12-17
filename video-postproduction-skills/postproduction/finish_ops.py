@@ -258,6 +258,23 @@ def target_1080p_size(width: int, height: int, *, target_short_edge: int = UPSCA
     return (short, _even(ratio * short))
 
 
+UPSCALE_METHOD_DISCLOSURE = {
+    "lanczos": "lanczos plain resize; no detail recovery (not AI upscale)",
+    "ai_remote": "ai_remote requires explicit approval; per-frame AI upscale, temporal consistency not guaranteed (flicker possible)",
+}
+
+
+def fit_inside_canvas(src_w: int, src_h: int, canvas_w: int, canvas_h: int) -> tuple[int, int]:
+    """Largest even size with the source aspect inside the delivery canvas (letterbox, never crop).
+
+    Cinemascope 854x357 in a 1920x1080 canvas -> 1920x802, not 2584x1080.
+    """
+    if min(src_w, src_h, canvas_w, canvas_h) <= 0:
+        raise ContractError("input", f"invalid fit dimensions: {src_w}x{src_h} in {canvas_w}x{canvas_h}")
+    scale = min(canvas_w / src_w, canvas_h / src_h)
+    return (_even(src_w * scale), _even(src_h * scale))
+
+
 def upscale_video(
     src: Path,
     dst: Path,
@@ -265,13 +282,28 @@ def upscale_video(
     target_short_edge: int = UPSCALE_TARGET_SHORT_EDGE,
     width: int | None = None,
     height: int | None = None,
+    canvas_width: int | None = None,
+    canvas_height: int | None = None,
+    quality_review_required: bool = False,
+    quality_reviewed: bool = False,
     crf: int = 14,
     ffmpeg: str = "ffmpeg",
 ) -> OpResult:
-    """Upscale a low-res/draft/480p production clip to 1080p (default) before typography/caption burn-in."""
+    """Upscale a low-res/draft/480p clip before typography/caption burn-in.
+
+    Method is lanczos plain resize (see UPSCALE_METHOD_DISCLOSURE): size PASS
+    is recorded separately from quality review. Face/onscreen-text cuts set
+    quality_review_required and stay UNVERIFIED in finish_evidence until a
+    human side-by-side frame review is recorded (quality_reviewed=True).
+    Target is the delivery canvas when given, else the 1080p short edge.
+    """
     _require_file(src)
     src_w, src_h = _size(src)
-    if width is not None or height is not None:
+    if canvas_width is not None or canvas_height is not None:
+        if canvas_width is None or canvas_height is None:
+            raise ContractError("spec", "canvas_width and canvas_height must both be specified")
+        out_w, out_h = fit_inside_canvas(src_w, src_h, canvas_width, canvas_height)
+    elif width is not None or height is not None:
         if width is None or height is None or width <= 0 or height <= 0:
             raise ContractError("spec", "upscale width and height must both be positive integers when specified")
         out_w, out_h = _even(float(width)), _even(float(height))
@@ -292,13 +324,25 @@ def upscale_video(
     _ = _run(cmd)
     actual_w, actual_h = _size(dst)
     short_edge = min(actual_w, actual_h)
+    scale_factor = out_w / src_w if src_w else 0.0
+    size_pass = (actual_w, actual_h) == (out_w, out_h) and scale_factor > 1.0
     return _result("upscale", src, dst, cmd, {
         "src_width": float(src_w),
         "src_height": float(src_h),
         "width": float(actual_w),
         "height": float(actual_h),
-        "target_short_edge": float(target_short_edge),
-        "upscaled_to_1080p": 1.0 if short_edge == UPSCALE_TARGET_SHORT_EDGE else 0.0,
+        "target_width": float(out_w),
+        "target_height": float(out_h),
+        "target_short_edge": float(min(out_w, out_h)),
+        "scale_factor": round(scale_factor, 4),
+        # 1.0 = lanczos plain resize (UPSCALE_METHOD_DISCLOSURE); not AI upscale.
+        "method_lanczos": 1.0,
+        "size_pass": 1.0 if size_pass else 0.0,
+        "quality_review_required": 1.0 if quality_review_required else 0.0,
+        "quality_reviewed": 1.0 if quality_reviewed else 0.0,
+        # Legacy key, tightened: a downscale (e.g. 4K->1080) or a no-op resize
+        # no longer counts as "upscaled to 1080p".
+        "upscaled_to_1080p": 1.0 if (short_edge == UPSCALE_TARGET_SHORT_EDGE and scale_factor > 1.0) else 0.0,
     })
 
 

@@ -49,6 +49,10 @@ class FinishSpec(Frozen):
     second: Nonempty | None = None
     width: int | None = None
     height: int | None = None
+    canvas_width: int | None = None
+    canvas_height: int | None = None
+    quality_review_required: bool = False
+    quality_reviewed: bool = False
     speed_percent: float | None = None
     interpolation: Literal["blend", "mci", "none"] = "blend"
     overlap_frames: int = 0
@@ -130,7 +134,7 @@ def _run_op(root: Path, value: FinishSpec) -> OpResult:
         case "deflicker":
             return deflicker_clip(src, dst)
         case "upscale":
-            return upscale_video(src, dst, width=value.width, height=value.height)
+            return upscale_video(src, dst, width=value.width, height=value.height, canvas_width=value.canvas_width, canvas_height=value.canvas_height, quality_review_required=value.quality_review_required, quality_reviewed=value.quality_reviewed)
         case "assemble_sequence":
             if len(value.clips) < 2:
                 raise ContractError("spec", "assemble_sequence requires at least 2 clips")

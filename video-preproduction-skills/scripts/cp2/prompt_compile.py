@@ -590,6 +590,9 @@ def resolve_production_quality(
     lowest_res = sorted_res[0] if sorted_res else '480p'
 
     override_reason = str(side.get('resolution_override_reason') or '').strip()
+    _exceptions = ("face_closeup", "onscreen_text", "hero", "product_detail", "none")
+    _raw_exception = str(side.get('resolution_exception') or '').strip().lower()
+    resolution_exception = _raw_exception if _raw_exception in _exceptions else None
     requested_res = str(side.get('resolution') or '').strip().lower()
     requested_edge = _parse_resolution_short_edge(requested_res) if requested_res else None
 
@@ -599,6 +602,13 @@ def resolve_production_quality(
         params['quality_tier'] = str(side.get('quality_tier') or requested_res)
         params['production_resolution_policy'] = 'explicit_override'
         params['resolution_override_reason'] = override_reason
+        params['resolution_exception'] = resolution_exception or 'none'
+        if not resolution_exception or resolution_exception == 'none':
+            warnings.append(
+                "resolution override without a resolution_exception reference "
+                "(face_closeup|onscreen_text|hero|product_detail|none); "
+                "record which exception-table row justifies native resolution"
+            )
         params['post_upscale_target'] = '1080p' if (requested_edge is None or requested_edge < 1080) else 'none_already_1080p'
         return params, warnings
 

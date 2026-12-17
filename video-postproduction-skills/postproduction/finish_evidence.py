@@ -28,7 +28,16 @@ def _op_verdict(item: OpResult) -> QualityVerdict:
         case "deflicker":
             return QualityVerdict.PASS if m.get("flicker_reduced") == 1.0 else QualityVerdict.UNVERIFIED
         case "upscale":
-            return QualityVerdict.PASS if m.get("upscaled_to_1080p") == 1.0 else QualityVerdict.FAIL
+            # Size PASS and quality review are separate judgements (DES-63 r6):
+            # lanczos reaching the target size never proves face/text quality.
+            if "size_pass" in m:
+                if m.get("size_pass") != 1.0:
+                    return QualityVerdict.FAIL
+            elif m.get("upscaled_to_1080p") != 1.0:  # legacy evidence
+                return QualityVerdict.FAIL
+            if m.get("quality_review_required") == 1.0 and m.get("quality_reviewed") != 1.0:
+                return QualityVerdict.UNVERIFIED
+            return QualityVerdict.PASS
         case _:
             return QualityVerdict.PASS
 

@@ -160,7 +160,9 @@ def test_w16_03_project_pro_to_post_stem_role_and_scaffold(tmp_path: Path):
     (tmp_path / "handoff.json").write_text(json.dumps({"batch_id": "demo-proj"}), encoding="utf-8")
 
     created = project_pro_to_post.scaffold_post_inputs(tmp_path)
-    assert set(created.keys()) == {"edit_brief", "delivery_profile", "edit_authority"}
+    # DES-63 r6: scaffold never creates edit-authority (self-approval is fake evidence)
+    assert set(created.keys()) == {"edit_brief", "delivery_profile"}
+    assert not (tmp_path / "09_delivery/edit-authority.json").exists()
 
     brief_path = Path(created["edit_brief"])
     brief = json.loads(brief_path.read_text(encoding="utf-8"))
@@ -168,7 +170,9 @@ def test_w16_03_project_pro_to_post_stem_role_and_scaffold(tmp_path: Path):
     brief_path.write_text(json.dumps(brief), encoding="utf-8")
 
     code, payload = project_pro_to_post.project_pro_to_post(tmp_path, allow_draft=True)
-    assert code == 0
+    assert code == 1  # real edit-authority still missing; scaffold draft is not approval
+    assert "edit-authority.json" in payload["missing"]
+    assert any("draft_unapproved" in w for w in payload["warnings"])
     stems = payload["request"]["stems"]
     assert len(stems) == 1
     validated = StemAsset.model_validate(stems[0])

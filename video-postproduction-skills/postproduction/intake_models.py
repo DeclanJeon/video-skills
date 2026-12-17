@@ -71,6 +71,42 @@ class EventAnchor(Frozen):
     protected_speech_ranges: tuple[SourceRange, ...] = ()
 
 
+type UpscaleMethod = Literal["lanczos", "ai_remote"]
+type ResolutionException = Literal["face_closeup", "onscreen_text", "hero", "product_detail", "none"]
+
+
+class UpscalePlanClip(Frozen):
+    """One clip's pinned post-upscale instruction (DES-63 round 6).
+
+    method disclosure: ``lanczos`` is a plain resize (no detail recovery);
+    ``ai_remote`` needs explicit approval and may flicker temporally.
+    """
+
+    clip_id: Nonempty
+    src_w: Positive
+    src_h: Positive
+    target_w: Positive | None = None
+    target_h: Positive | None = None
+    method: UpscaleMethod = "lanczos"
+    resolution_exception: ResolutionException = "none"
+    quality_review_required: bool = False
+
+
+class UpscalePlan(Frozen):
+    """Production->post upscale handoff pinned inside IntakeRequest, not console-only.
+
+    ``unknown_resolution_clips`` are clips whose take width/height was missing:
+    unknown is never read as "no upscale needed" (warning mode).
+    """
+
+    required: bool = False
+    clips: tuple[UpscalePlanClip, ...] = ()
+    unknown_resolution_clips: tuple[Nonempty, ...] = ()
+    canvas_width: Positive | None = None
+    canvas_height: Positive | None = None
+    warnings: tuple[str, ...] = ()
+
+
 class IntakeRequest(Frozen):
     project_id: Nonempty
     snapshot: Pin
@@ -88,6 +124,7 @@ class IntakeRequest(Frozen):
     protected_speech_ranges: tuple[ProtectedSpeechRange, ...] = ()
     delivery_aspect: str | tuple[str, ...] | None = None
     vertical_mode: str | None = None
+    upscale_plan: UpscalePlan | None = None
 
 
 class PostIntake(Frozen):

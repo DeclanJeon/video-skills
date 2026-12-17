@@ -24,7 +24,7 @@ from cp2 import credit_gate  # noqa: E402
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
-    for name in ("report", "approve", "check", "actual"):
+    for name in ("report", "approve", "check", "actual", "badges", "cache-price"):
         p = sub.add_parser(name)
         p.add_argument("--project", type=Path, required=True)
         p.add_argument("--gate", choices=credit_gate.GATES, default="AP-VID")
@@ -39,7 +39,14 @@ def main(argv: list[str] | None = None) -> int:
     rep.add_argument("--resolution", help="target resolution (e.g. 480p/720p/1080p) for pricing resolution_multiplier")
     rep.add_argument("--budget-cap", type=float, help="optional hard cap on total recorded spend for this approval")
     rep.add_argument("--max-retries-per-cut", type=int, help="optional cap on paid attempts per GEN")
+    rep.add_argument("--line-items-json", help="JSON list of {stage,model,unit,unit_price,qty,known} for mixed models / draft-final ladder")
+    rep.add_argument("--provider", help="balance provider pool name (balance comparison scope)")
+    sub.choices["cache-price"].add_argument("--model", required=True)
+    sub.choices["cache-price"].add_argument("--unit-price", type=float, required=True)
+    sub.choices["cache-price"].add_argument("--unit", default="credits")
     sub.choices["approve"].add_argument("--statement", required=True, help="the user's approval, verbatim")
+    sub.choices["approve"].add_argument("--acknowledged-unknown", choices=credit_gate.UNKNOWN_CHOICES,
+                                        help="unknown-price choice: trial_first (recommended) or full_proceed")
     sub.choices["actual"].add_argument("--spent", type=float, required=True)
     args = parser.parse_args(argv)
     try:
@@ -48,15 +55,23 @@ def main(argv: list[str] | None = None) -> int:
                                               price_source=args.price_source, unit=args.unit, balance=args.balance,
                                               balance_source=args.balance_source, free_path=args.free_path,
                                               budget_cap=args.budget_cap, max_paid_retries_per_cut=args.max_retries_per_cut,
-                                              resolution=args.resolution)
+                                              resolution=args.resolution,
+                                              line_items=json.loads(args.line_items_json) if args.line_items_json else None,
+                                              provider=args.provider)
             path = credit_gate.write_report(args.project, report)
             print(json.dumps({"report": report, "path": path.name}, ensure_ascii=False, indent=2))
             return 0
         if args.cmd == "approve":
-            print(json.dumps(credit_gate.approve(args.project, args.statement, gate=args.gate), ensure_ascii=False))
+            print(json.dumps(credit_gate.approve(args.project, args.statement, gate=args.gate, acknowledged_unknown=args.acknowledged_unknown), ensure_ascii=False))
             return 0
         if args.cmd == "actual":
             print(json.dumps(credit_gate.actual(args.project, args.spent, gate=args.gate), ensure_ascii=False))
+            return 0
+        if args.cmd == "badges":
+            print(json.dumps(credit_gate.gate_badges(args.project), ensure_ascii=False, indent=2))
+            return 0
+        if args.cmd == "cache-price":
+            print(json.dumps(credit_gate.record_observed_price(args.project, model=args.model, unit_price=args.unit_price, unit=args.unit), ensure_ascii=False))
             return 0
         result = credit_gate.check(args.project, gate=args.gate)
         print(json.dumps(result, ensure_ascii=False))

@@ -12,7 +12,7 @@ description: "Use when video preproduction, production, postproduction, still-on
 2. 부족하면 `python3 scripts/stage_bridge.py --project <ROOT> --plan --json`(읽기 전용)으로 보충 계획을 받아, 요청 범위가 종합이면 **빠진 단계를 순서대로 보충**한다. 유효한 산출물은 재사용하고, 단계마다 "계속할까요?"는 묻지 않는다. 멈추는 경우는 소재 부재·권리/안전 차단·유료 승인뿐이다.
 3. 단계 완료는 산출물 + 원장 등록 + QAR 판정(`pass`/`pass_with_residual`)이다. 명령 성공(`--advance`)이나 파일 존재만으로 통과시키지 않는다. 프리 마감에는 **`ANIM`**(`06_animatic/vNN/` 가편집본 빌드 + 컷별 4축 검수 `story_flow`/`rhythm`/`emotion_fit`/`legibility`) → **`QA-A`**(`QAR-A`)가 있어 `python3 video-preproduction-skills/scripts/animatic_review.py verify --project <ROOT> --json`이 0이 아니면 `pre_complete`가 거짓이다([DES-64](video-preproduction-skills/docs/design/64-animatic-review-gate-contract.md)).
 4. 등록·진입은 스크립트가 막는다: `ledger.py register`(앞 단계 미완이면 `blocked_by`로 거부), `project_pre_to_pro.py`(프리 미완결이면 `pre_incomplete`로 거부), `project_pro_to_post.py`(프로덕션→포스트 인계 투영). 브릿지를 호출하지 않아도 동일하다([하네스 어댑터](references/harness-adapters.md)).
-5. 프리가 끝나면 생성 전에 `python3 scripts/credit_estimate.py report`로 **예상 크레딧을 사용자에게 알리고**, 사용자가 승인하면(`approve`, 원문 기록) 한도 없이 진행한다. 단가를 모르면 `unknown`과 사유를 알린다. 권리·게시는 별도 게이트다.
+5. 프리가 끝나면 생성 전에 `python3 scripts/credit_estimate.py report`로 **예상 크레딧을 사용자에게 알리고**, 사용자가 승인하면(`approve`, 원문 기록) 한도 없이 진행한다. 단가를 모르면 `unknown`과 사유를 알리고 2선택지(1컷 시험 후 확인 권장 / 미상 감수 전체 진행)를 제시해 `acknowledged_unknown`으로 기록한다. 고지는 보고서 `summary_lines` 2줄과 승인 식별자를 숫자 재계산·의역 없이 원문 인용하고, 잔액 4상태(sufficient/tight/exceeds/balance_unknown)를 함께 알린다. 잔액만 바뀌면 재승인 불필요(basis 해시 바인딩), known→unknown·잔액 악화 전환만 재고지한다. 권리·게시는 별도 게이트다.
 
 ## 접수와 라우팅
 

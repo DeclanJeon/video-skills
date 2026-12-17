@@ -26,7 +26,7 @@ def main(argv: list[str] | None = None) -> int:
     rec = sub.add_parser("record")
     rec.add_argument("--project", type=Path, required=True)
     rec.add_argument("--gen", required=True)
-    rec.add_argument("--credits", type=float, required=True)
+    rec.add_argument("--credits", type=float)
     rec.add_argument("--status", required=True, choices=credit_spend.STATUSES)
     rec.add_argument("--model")
     rec.add_argument("--mode")
@@ -37,6 +37,9 @@ def main(argv: list[str] | None = None) -> int:
     rec.add_argument("--job-id")
     rec.add_argument("--note")
     rec.add_argument("--ladder", choices=["draft", "final"])
+    rec.add_argument("--credits-source", choices=list(credit_spend.CREDITS_SOURCES), default="manual")
+    rec.add_argument("--kind", choices=list(credit_spend.KINDS), default="spend")
+    rec.add_argument("--idempotency-key")
     for name in ("summary", "attempts"):
         p = sub.add_parser(name)
         p.add_argument("--project", type=Path, required=True)
@@ -49,7 +52,8 @@ def main(argv: list[str] | None = None) -> int:
                 args.project, gen=args.gen, credits=args.credits, status=args.status,
                 model=args.model, mode=args.mode, duration_s=args.duration_s,
                 resolution=args.resolution, attempt=args.attempt,
-                accepted_s=args.accepted_s, job_id=args.job_id, note=args.note, ladder=args.ladder)
+                accepted_s=args.accepted_s, job_id=args.job_id, note=args.note, ladder=args.ladder,
+                credits_source=args.credits_source, kind=args.kind, idempotency_key=args.idempotency_key)
             print(json.dumps({"ok": True, "record": row}, ensure_ascii=False))
             return 0
         if args.cmd == "summary":

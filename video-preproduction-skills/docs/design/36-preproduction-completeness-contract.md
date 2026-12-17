@@ -215,6 +215,8 @@ pre_complete = required ∩ [S0..QA4] 전부 exit 참   # 프로 진입의 유�
 - 승인 질문 외에 "계속할까요?" 같은 단계별 확인은 하지 않는다(오케스트레이터 규칙 유지).
 - **구현 선결 조건:** 단가 데이터가 없다(§9 M3, `model-facts/`는 스키마만 있음). 그래서 예상 보고서는 공급자 도구(예: 잔액·모델별 크레딧 조회)에서 값을 얻거나, 없으면 `unknown`으로 고지하는 두 경로를 모두 지원해야 한다. 값을 모르는 채 "승인하시겠습니까"만 묻는 것은 이 결정의 취지(예상 소모 고지)를 채우지 못하므로, `unknown`일 때는 모르는 사실과 확인 방법을 함께 알린다.
 
+**4회차 보완 (2026-12-17, Declan 승인)**: 보고서는 `approval_basis`(GMF 해시·`line_items[]`{stage draft/final, model, unit, unit_price, qty, known}·재시도 단가·선택형 한도)와 `snapshot_context`(잔액·기준일·범위·요약)로 분리하고 RUL 바인딩은 basis 해시에만 건다 — 잔액 숫자만 바뀌면 재승인 불필요. 단, known→unknown 전환·잔액 sufficient/tight→exceeds 악화는 승계 제외하고 재고지한다. 잔액은 4상태(sufficient/tight/exceeds/balance_unknown)로 대조하고 null을 충분으로 묵인하지 않는다. 고지는 구조화 요약 2줄(보통 예상·참고 범위, 범위=제한 아님 명시)과 승인 식별자(`AP-VID · 300cr · #a1b2`)를 원문 인용한다. unknown이면 2선택지(`trial_first` 권장/`full_proceed`)를 `acknowledged_unknown`으로 기록하고, 시험 실측 단가는 `user_observed`+기준일로 로컬 캐시(`credit-price-cache.json`)한다. 실소모는 Receipt `credits`+`credits_source`를 observe 시 멱등키 upsert로 자동 기록하고(환불 kind 분리, 0≠null), deviation은 기록된 컷끼리만 계산하며 coverage·미기록 건수를 병기한다. 선택형 캡은 기본 OFF 옵트인 유지. 범위 변경은 델타 고지(`+40cr (+2 billed clips)`)를 붙인다. `stage_bridge --plan`에 AP-IMG/AP-AUD/AP-VID 배지(승인됨/미승인/무료경로/비용 미확인)를 표시하고 애매한 경로는 무료가 아니라 확인 필요로 분류한다.
+
 ### 8.4 보충 후 진행 (Backfill-then-Proceed)
 
 **문제.** 영상 제작 요청이 들어왔을 때 프리프로덕션이 일부만 되어 있으면(예: 각본만 있음, 콘티는 있는데 DNT·바이블이 없음) 빠진 부분을 메우고 프로덕션으로 이어 가야 한다. 현재는 오케스트레이터 `SKILL.md`의 "기존 작업 재개/수정"(원장의 마지막 유효 판정부터)과 `stage_gap` 경고(빠진 산출물을 먼저 만들 것)라는 **문서 규칙만** 있다. 빠진 단계를 찾아 순서대로 계획·실행하고 프로덕션까지 잇는 절차는 코드에도 설계에도 없었다. 게다가 판정이 부정확해 "마지막 유효 단계"를 잘못 잡는다(F1·F2).

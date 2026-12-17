@@ -370,6 +370,8 @@ class Receipt(Frozen):
     job_id: str | None = None
     evidence: Nonempty
     request_hash: Digest
+    credits: float | None = None  # P2: real spend if the provider receipt shows it (null != 0)
+    credits_source: str = "unknown"  # receipt_exact|derived|manual|refunded|unknown
 
 
 class JoinReview(Frozen):

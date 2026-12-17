@@ -94,7 +94,21 @@ def reserve_attempt(ledger: Path, packet: Path, attempt: str, revision: int, ext
 @app.command("observe")
 def observe_receipt(ledger: Path, attempt: str, receipt: Path, revision: int) -> None:
     """Import a supplied exact request/job receipt; never re-submit an unknown job."""
-    result = ProjectStore(ledger).record_observation(attempt,load(receipt,Receipt),revision)
+    rec = load(receipt,Receipt)
+    result = ProjectStore(ledger).record_observation(attempt,rec,revision)
+    # P2 producer: observing a receipt auto-records real spend (idempotent by attempt id)
+    try:
+        import sys as _sys
+        _pre = Path(__file__).resolve().parents[2] / "video-preproduction-skills" / "scripts"
+        if str(_pre) not in _sys.path:
+            _sys.path.insert(0, str(_pre))
+        from cp2 import credit_spend as _cs
+        _cs.record(ledger.parent, gen=attempt, credits=rec.credits,
+                   status="succeeded" if rec.credits is not None else "submitted",
+                   job_id=rec.job_id, credits_source=rec.credits_source if rec.credits is not None else "unknown",
+                   idempotency_key=f"attempt:{attempt}")
+    except Exception:
+        pass  # spend recording never blocks observation; coverage shows the gap
     typer.echo(json.dumps({"recorded": attempt, **asdict(result)}))
 
 

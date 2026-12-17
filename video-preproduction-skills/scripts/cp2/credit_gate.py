@@ -24,6 +24,75 @@ GATE_REPORT_NAMES = {
 GMF_NAME = "generation-manifest-v1.json"  # keep equal to production.gmf.GMF_NAME (a qa test pins it)
 GATES = ("AP-VID", "AP-IMG", "AP-AUD")
 DEVIATION_NOTICE_RATIO = 0.25
+PRICE_CACHE_NAME = "credit-price-cache.json"
+UNKNOWN_CHOICES = ("trial_first", "full_proceed")
+BALANCE_STATES = ("sufficient", "tight", "exceeds", "balance_unknown")
+# 3-point reference range (P4): not a limit, never blocks (user decision DES-36 §8.3)
+RANGE_FACTORS = {"low": 1.0, "typical": 1.5, "high": 2.75}
+
+
+def _canonical_sha(obj: Any) -> str:
+    return hashlib.sha256(json.dumps(obj, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+
+
+def basis_sha256(report: dict) -> str | None:
+    basis = report.get("approval_basis")
+    return _canonical_sha(basis) if isinstance(basis, dict) else None
+
+
+def balance_status(balance: float | None, estimate_value: float | None) -> str:
+    """4-state balance check (P1). Unknown balance/estimate is never silently 'sufficient'."""
+    if balance is None or estimate_value is None:
+        return "balance_unknown"
+    if balance >= estimate_value * RANGE_FACTORS["typical"]:
+        return "sufficient"
+    if balance >= estimate_value:
+        return "tight"
+    return "exceeds"
+
+
+def estimate_range(value: float | None) -> dict | None:
+    if value is None:
+        return None
+    return {k: round(value * f, 4) for k, f in RANGE_FACTORS.items()} | {"note": "reference range only, not a limit"}
+
+
+def record_observed_price(project: Path | str, *, model: str, unit_price: float, unit: str = "credits",
+                          observed_on: str | None = None) -> dict:
+    """Local price cache from a user-observed trial (P1 unknown guard)."""
+    project = Path(project).resolve(strict=True)
+    cache = _json(project / PRICE_CACHE_NAME) or {}
+    entry = {"model": model, "unit_price": float(unit_price), "unit": unit,
+             "source": "user_observed", "confidence": "user_observed",
+             "observed_on": observed_on or datetime.now(timezone.utc).date().isoformat()}
+    cache[model] = entry
+    (project / PRICE_CACHE_NAME).write_text(json.dumps(cache, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return entry
+
+
+def _cached_price(project: Path, model: str | None) -> tuple[float | None, str | None, str | None]:
+    if not model:
+        return None, None, None
+    entry = (_json(project / PRICE_CACHE_NAME) or {}).get(model)
+    if isinstance(entry, dict) and isinstance(entry.get("unit_price"), (int, float)):
+        return float(entry["unit_price"]), f"user_observed cache ({entry.get('observed_on')})", entry.get("unit")
+    return None, None, None
+
+
+def delta_notice(old: dict | None, new: dict) -> str | None:
+    """P3: scope-change delta vs the previous report, e.g. '+40 (2 more clips)'."""
+    if not isinstance(old, dict):
+        return None
+    old_v = (old.get("estimate") or {}).get("value")
+    new_v = (new.get("estimate") or {}).get("value")
+    if not (isinstance(old_v, (int, float)) and isinstance(new_v, (int, float))) or old_v == new_v:
+        return None
+    old_n = (old.get("targets") or {}).get("billed_clip_count")
+    new_n = (new.get("targets") or {}).get("billed_clip_count")
+    clip_part = ""
+    if isinstance(old_n, int) and isinstance(new_n, int) and old_n != new_n:
+        clip_part = f" ({new_n - old_n:+d} billed clips)"
+    return f"estimate delta {new_v - old_v:+g} {new.get('unit') or 'credits'}{clip_part} vs previous report"
 
 
 def report_name_for(gate: str) -> str:
@@ -87,7 +156,8 @@ def build_report(project: Path | str, *, gate: str = "AP-VID", model: str | None
                  credits_per_clip: float | None = None, price_source: str | None = None, unit: str | None = None,
                  balance: float | None = None, balance_source: str | None = None, free_path: str | None = None,
                  budget_cap: float | None = None, max_paid_retries_per_cut: int | None = None,
-                 resolution: str | None = None) -> dict:
+                 resolution: str | None = None, line_items: list[dict] | None = None,
+                 provider: str | None = None) -> dict:
     if gate not in GATES:
         raise ValueError(f"gate must be one of {GATES}")
     if free_path and gate != "AP-IMG":
@@ -144,6 +214,8 @@ def build_report(project: Path | str, *, gate: str = "AP-VID", model: str | None
     price, source, fact_unit = ((credits_per_clip, price_source or "user-supplied", None)
                                 if credits_per_clip is not None
                                 else _facts_price(project, header, duration_s=mean_duration, resolution=resolution))
+    if price is None and line_items is None:
+        price, source, fact_unit = _cached_price(project, model)
     unit_name = unit or fact_unit or "credits"
     report: dict[str, Any] = {
         "schema": "credit-estimate-v1",
@@ -180,7 +252,82 @@ def build_report(project: Path | str, *, gate: str = "AP-VID", model: str | None
         }
     else:
         report["estimate"] = {"status": "known", "value": round(price * count, 4), "basis": f"{count} clips x {price} {unit_name}"}
+    # --- P0: approval_basis (hash-bound) vs snapshot_context (free to change) ---
+    items = line_items if line_items is not None else [{
+        "stage": "final", "model": model, "unit": unit_name, "unit_price": price,
+        "qty": count, "known": price is not None and count > 0,
+        "price_source": source,
+        "confidence": "known" if price is not None else "unknown",
+    }]
+    for it in items:
+        if it.get("stage") not in ("draft", "final"):
+            raise ValueError("line_items stage must be draft or final")
+    if line_items is not None:
+        known_items = [i for i in items if i.get("known") and isinstance(i.get("unit_price"), (int, float))]
+        if known_items and len(known_items) == len(items):
+            total = round(sum(float(i["unit_price"]) * int(i.get("qty") or 0) for i in items), 4)
+            report["estimate"] = {"status": "known", "value": total, "basis": f"{len(items)} line_items"}
+        elif not free_path:
+            report["estimate"] = {"status": "unknown", "value": None,
+                                  "reason": "some line_items have unknown unit price",
+                                  "how_to_check": "trial one clip per unknown SKU, then record_observed_price"}
+    est_value = report["estimate"].get("value")
+    bstatus = balance_status(balance, est_value if isinstance(est_value, (int, float)) else None)
+    basis = {
+        "gate": gate, "gmf_sha256": report.get("gmf_sha256"), "line_items": items,
+        "retry_unit_price": price, "limits": report.get("limits") or {},
+        "free_path": free_path, "estimate_status": report["estimate"]["status"],
+    }
+    bsha = _canonical_sha(basis)
+    rng = estimate_range(est_value if isinstance(est_value, (int, float)) else None)
+    approval_id = f"{gate} · {est_value if est_value is not None else 'unknown'}{unit_name} · #{bsha[:4]}"
+    if report["estimate"]["status"] == "unknown":
+        summary = [f"{approval_id}: unit price unknown — cost cannot be estimated yet.",
+                   "Choose: trial_first (make 1 clip per unknown SKU, record the real cost; recommended) "
+                   "or full_proceed (proceed with all, acknowledging the unknown)."]
+    elif free_path:
+        summary = [f"{approval_id}: free path ({free_path}), no credits."]
+    else:
+        summary = [f"{approval_id}: typically ~{rng['typical']} {unit_name} for {count} billed clips.",
+                   f"Reference range {rng['low']}–{rng['high']} {unit_name} (not a limit). "
+                   f"Balance: {balance if balance is not None else 'unknown'} ({bstatus})."]
+    previous = _json(project / report_name_for(gate))
+    report["approval_basis"] = basis
+    report["basis_sha256"] = bsha
+    report["approval_id"] = approval_id
+    report["snapshot_context"] = {
+        "balance": {"value": balance, "source": balance_source, "provider": provider, "status": bstatus},
+        "estimate_range": rng, "summary_lines": summary,
+        "delta_notice": delta_notice(previous if isinstance(previous, dict) else None, report),
+        "price_as_of": datetime.now(timezone.utc).date().isoformat(),
+    }
+    report["balance_check"] = {"status": bstatus, "balance": balance, "estimate": est_value}
+    report["estimate_range"] = rng
+    report["summary_lines"] = summary
+    if report["estimate"]["status"] == "unknown":
+        report["unknown_options"] = list(UNKNOWN_CHOICES)
     return report
+
+
+def gate_badges(project: Path | str) -> dict:
+    """P5: AP-IMG/AP-AUD/AP-VID visibility badges for plan output. Ambiguous = needs_check, never free."""
+    project = Path(project).resolve()
+    out = {}
+    for gate in GATES:
+        report = _json(project / report_name_for(gate))
+        if not isinstance(report, dict) or report.get("gate") != gate:
+            out[gate] = {"status": "needs_check", "label_ko": "비용 미확인 (실행 전 확인 대상)"}
+        elif report.get("free_path"):
+            out[gate] = {"status": "free_path", "label_ko": "무료경로"}
+        elif (report.get("estimate") or {}).get("status") == "unknown":
+            out[gate] = {"status": "cost_unknown", "label_ko": "비용 미확인 (unknown 고지 필요)",
+                         "approval_id": report.get("approval_id")}
+        elif check(project, gate=gate)["ok"]:
+            out[gate] = {"status": "approved", "label_ko": "승인됨", "approval_id": report.get("approval_id")}
+        else:
+            out[gate] = {"status": "unapproved", "label_ko": "미승인 (실행 전 확인 대상)",
+                         "approval_id": report.get("approval_id")}
+    return out
 
 
 def write_report(project: Path | str, report: dict, out_name: str | None = None) -> Path:
@@ -198,7 +345,8 @@ def _next_rul(artifacts: dict) -> int:
     return (max(nums) + 1) if nums else 1
 
 
-def approve(project: Path | str, statement: str, *, gate: str = "AP-VID", report_name: str | None = None) -> dict:
+def approve(project: Path | str, statement: str, *, gate: str = "AP-VID", report_name: str | None = None,
+            acknowledged_unknown: str | None = None) -> dict:
     """Record the user's approval (verbatim statement) as a ledger RUL bound to the report hash."""
     from cp2.ledger import Ledger  # noqa: PLC0415
 
@@ -210,6 +358,10 @@ def approve(project: Path | str, statement: str, *, gate: str = "AP-VID", report
     report = _json(report_path)
     if not isinstance(report, dict) or report.get("gate") != gate:
         raise ValueError(f"no {gate} credit report at {rname}; run `report` first")
+    if acknowledged_unknown is not None and acknowledged_unknown not in UNKNOWN_CHOICES:
+        raise ValueError(f"acknowledged_unknown must be one of {UNKNOWN_CHOICES}")
+    if (report.get("estimate") or {}).get("status") == "unknown" and acknowledged_unknown is None:
+        acknowledged_unknown = "full_proceed"  # legacy path, now recorded explicitly
     book = Ledger.load(project)
     number = _next_rul(book.artifacts)
     rul_id = f"RUL-{number:02d}"
@@ -220,6 +372,10 @@ def approve(project: Path | str, statement: str, *, gate: str = "AP-VID", report
         f"gate: {gate}\n"
         f"credit_report: {rname}\n"
         f"credit_report_sha256: {_sha(report_path)}\n"
+        f"credit_basis_sha256: {basis_sha256(report) or ''}\n"
+        f"approval_id: {report.get('approval_id') or ''}\n"
+        f"balance_status: {(report.get('balance_check') or {}).get('status') or ''}\n"
+        f"acknowledged_unknown: {acknowledged_unknown or ''}\n"
         f"estimate_status: {report['estimate']['status']}\n"
         f"approved_statement: {statement.strip()}\n"
         f"approved_at: {datetime.now(timezone.utc).isoformat(timespec='seconds')}\n"
@@ -264,8 +420,19 @@ def check(project: Path | str, *, gate: str = "AP-VID", report_name: str | None 
         if not art.startswith("RUL-") or not versions or versions[-1].get("status") != "current":
             continue
         text = (project / versions[-1]["path"]).read_text(encoding="utf-8", errors="replace") if (project / versions[-1]["path"]).is_file() else ""
-        if re.search(rf"^gate:\s*{re.escape(gate)}\s*$", text, re.M) and re.search(rf"^credit_report_sha256:\s*{digest}\s*$", text, re.M) \
+        bsha = basis_sha256(report)
+        bound = bool(re.search(rf"^credit_report_sha256:\s*{digest}\s*$", text, re.M)) or \
+            bool(bsha and re.search(rf"^credit_basis_sha256:\s*{bsha}\s*$", text, re.M))
+        if re.search(rf"^gate:\s*{re.escape(gate)}\s*$", text, re.M) and bound \
                 and re.search(r"^approved_by:\s*\S", text, re.M) and re.search(r"^approved_statement:\s*\S", text, re.M):
+            # P0/P3 worsening transitions are not inherited: known->unknown or balance sufficient/tight->exceeds
+            approved_status = re.search(r"^estimate_status:\s*(\S+)", text, re.M)
+            if approved_status and approved_status.group(1) == "known" and (report.get("estimate") or {}).get("status") == "unknown":
+                return {"ok": False, "reason": "estimate became unknown after approval; re-notice with the unknown options and ask again"}
+            approved_balance = re.search(r"^balance_status:\s*(\S+)", text, re.M)
+            if approved_balance and approved_balance.group(1) in ("sufficient", "tight") \
+                    and (report.get("balance_check") or {}).get("status") == "exceeds":
+                return {"ok": False, "reason": "balance now exceeds-check failed (was sufficient/tight at approval); re-notice and ask again"}
             approved: CreditCheckResult = {"ok": True, "rul": art, "report_sha256": digest}
             return _enforce_limits(project, report, gen, approved)
     return {"ok": False, "reason": f"no user approval bound to the current {gate} report (report hash {digest[:12]}); present the estimate and ask the user"}

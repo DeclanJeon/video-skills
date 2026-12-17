@@ -33,7 +33,7 @@ PRE_SCRIPTS = ROOT / "video-preproduction-skills" / "scripts"
 if str(PRE_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(PRE_SCRIPTS))
 
-from cp2 import animatic_gate, stage_gate  # noqa: E402  (single source of truth for stage judgement, DES-36)
+from cp2 import animatic_gate, credit_gate, stage_gate  # noqa: E402  (single source of truth for stage judgement, DES-36)
 import score_map  # noqa: E402
 
 STAGES = (
@@ -1734,6 +1734,7 @@ def build_plan(*, project: Path, goal: str, endpoint: str, genre: str | None) ->
         "stops": stops,
         "entry": entry,
         "warnings": gate["warnings"],
+        "credit_gates": credit_gate.gate_badges(project),  # P5 AP-IMG/AP-AUD/AP-VID badges
     }
     if goal in ("pro", "post") and current is not None:
         plan["request_scope"] = {

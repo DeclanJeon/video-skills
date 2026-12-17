@@ -123,16 +123,59 @@ def _cue_id(cell: str) -> str:
     return re.sub(r"@v\d+.*$", "", cell.strip().strip("*`").strip())
 
 
+def _table_scan(text: str) -> list[tuple[list[str] | None, list[str]]]:
+    """Every markdown table row in order of appearance as (active_header, cells).
+
+    `active_header` is the header row of the table the row belongs to (None when unknown); data rows
+    carry the header of their own table so column semantics survive width differences between tables."""
+    lines = text.splitlines()
+    scan: list[tuple[list[str] | None, list[str]]] = []
+    active: list[str] | None = None
+    for i, line in enumerate(lines):
+        if not line.lstrip().startswith("|"):
+            active = None
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if cells and all(SEPARATOR_CELL.match(c.replace(" ", "")) for c in cells if c) and any(cells):
+            continue
+        nxt = next((l for l in lines[i + 1:] if l.strip()), "")
+        if nxt.lstrip().startswith("|"):
+            nxt_cells = [c.strip() for c in nxt.strip().strip("|").split("|")]
+            if nxt_cells and any(nxt_cells) and all(SEPARATOR_CELL.match(c.replace(" ", "")) for c in nxt_cells if c):
+                active = cells
+                continue
+        scan.append((active, cells))
+    return scan
+
+
+def _legacy_column_map(header: list[str] | None) -> dict[str, int]:
+    """Column indices for a legacy cue table from its header labels. Positional fallback matches the
+    EP09 5-column shape; EP11-style tables insert `required·근거` before `구간·컷` and shift everything."""
+    mapping = {"kind": 1, "cut_or_range": 2, "description": 3, "path_status": 4}
+    if not header:
+        return mapping
+    for index, cell in enumerate(header):
+        if "종류" in cell:
+            mapping["kind"] = index
+        elif "구간" in cell:
+            mapping["cut_or_range"] = index
+        elif "용도" in cell:
+            mapping["description"] = index
+        elif "경로" in cell:
+            mapping["path_status"] = index
+    return mapping
+
+
 def parse_cues(snd_text: str) -> dict[str, dict]:
     """Cue inventory from the SND cue table.
 
     canonical rows recover the description column (기능·감정·질감, index 6 when present) and use_stage;
     legacy rows recover only cue_id/kind/cut_or_range/description/path_status and are never promoted to
-    full canonical facts (no required/rights/ducking information exists in them)."""
+    full canonical facts (no required/rights/ducking information exists in them). Legacy column positions
+    are resolved from the table's own header so both the 5-column (EP09) and 6-column (EP11) variants read."""
     fmt = cue_table_format(snd_text)
-    _, rows = _table_rows(snd_text)
     cues: dict[str, dict] = {}
-    for cells in rows:
+    for header, cells in _table_scan(snd_text):
         if not cells:
             continue
         cue = _cue_id(cells[0])
@@ -140,10 +183,11 @@ def parse_cues(snd_text: str) -> dict[str, dict]:
             continue
         entry: dict = {"cue_id": cue, "format": fmt}
         if fmt == "legacy":
-            entry["kind"] = cells[1] if len(cells) > 1 else ""
-            entry["cut_or_range"] = cells[2] if len(cells) > 2 else ""
-            entry["description"] = cells[3] if len(cells) > 3 else ""
-            entry["path_status"] = cells[4] if len(cells) > 4 else ""
+            col = _legacy_column_map(header)
+            entry["kind"] = cells[col["kind"]] if len(cells) > col["kind"] else ""
+            entry["cut_or_range"] = cells[col["cut_or_range"]] if len(cells) > col["cut_or_range"] else ""
+            entry["description"] = cells[col["description"]] if len(cells) > col["description"] else ""
+            entry["path_status"] = cells[col["path_status"]] if len(cells) > col["path_status"] else ""
         else:
             entry["use_stage"] = cells[1] if len(cells) > 1 else ""
             entry["description"] = cells[6] if len(cells) > 6 else (cells[3] if len(cells) > 3 else "")

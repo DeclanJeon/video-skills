@@ -598,3 +598,29 @@ def test_ep09_shaped_fixed_project_compiles_cane_scene(tmp_path) -> None:
     assert entry["post_brief"]["silence_before_s"] == [1.2, 2.0]
     assert "music" in entry["post_brief"]["must_remove"]
     assert entry["take_expectations"]["sound_performance"]["take_acceptance"][0].startswith("if native")
+
+def test_parse_cues_legacy_six_column_variant_uses_header_labels():
+    """EP11-style legacy tables insert a `required·근거` column before `구간·컷`; the description must
+    still resolve to the `용도·연출` column, not shift one position left."""
+    from sonic_dramaturgy import parse_cues
+    text = (
+        "| 큐ID | 종류 | required·근거 | 구간·컷 | 용도·연출 | 경로/상태 |\n"
+        "|---|---|---|---|---|---|\n"
+        "| SFX-02 | SFX | 필수(증거 폴더) | `19.4–21.0s` | 가죽 폴더 타격음 | `native` |\n"
+    )
+    cues = parse_cues(text)
+    assert cues["SFX-02"]["description"] == "가죽 폴더 타격음"
+    assert cues["SFX-02"]["cut_or_range"] == "`19.4–21.0s`"
+    assert cues["SFX-02"]["path_status"] == "`native`"
+
+
+def test_parse_cues_legacy_five_column_still_positional():
+    from sonic_dramaturgy import parse_cues
+    text = (
+        "| 큐ID | 종류 | 구간·컷 | 용도·연출 | 경로/상태 |\n"
+        "|---|---|---|---|---|\n"
+        "| AMB-01 | AMB | `0.0–90.0s` | 볼룸 웅성임 | `native` |\n"
+    )
+    cues = parse_cues(text)
+    assert cues["AMB-01"]["description"] == "볼룸 웅성임"
+

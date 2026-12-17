@@ -850,3 +850,192 @@ def test_advance_fails_closed_when_gate_strict_and_dplan_absent(tmp_path: Path) 
     assert result["stage"] == "P2" and result["next"] == "P2"
     assert "DPLAN" in result["missing"]
     assert result["stage_exit"] is False
+
+
+# ---- round 14: --resume read-only aggregate (hazards / decisions / recent)
+def test_read_json_status_distinguishes_corrupt_from_missing(tmp_path: Path) -> None:
+    assert stage_bridge._read_json_status(tmp_path / "nope.json") == (None, "missing")
+    bad = tmp_path / "bad.json"
+    bad.write_text("{not json", encoding="utf-8")
+    assert stage_bridge._read_json_status(bad) == (None, "corrupt")
+    assert stage_bridge._read_json(bad) is None  # existing callers unchanged
+    good = tmp_path / "good.json"
+    good.write_text('{"a": 1}', encoding="utf-8")
+    assert stage_bridge._read_json_status(good) == ({"a": 1}, "ok")
+
+
+def test_resume_empty_project_aggregate_shape(tmp_path: Path) -> None:
+    resume = stage_bridge.build_resume(project=tmp_path)
+    assert resume["aggregate_only"] is True and resume["authoritative"] is False
+    assert "정본이 아닙니다" in resume["notice_ko"]
+    assert resume["detected_stage"] in stage_bridge.STAGES
+    prog = resume["progress"]
+    assert prog["total"] == len(stage_bridge.STAGES) and 0 <= prog["done"] < prog["total"]
+    assert prog["label_ko"]
+    assert resume["next_one_action_ko"]
+    assert isinstance(resume["pending_decisions"], list)
+    # future-stage credit stops are not pending decisions yet
+    assert "credit_approval" not in [d["kind"] for d in resume["pending_decisions"]]
+    assert resume["hazards"] == []
+    assert "credit_gates" in resume["approvals"]
+    for key in ("stale", "orphaned", "unregistered", "last_activity", "changed_since"):
+        assert key in resume
+    # read-only: no state file was created
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_resume_unknown_attempt_and_corrupt_pin_next_action(tmp_path: Path) -> None:
+    (tmp_path / "production-ledger.json").write_text(json.dumps({
+        "production": {"attempts": [
+            {"id": "ATT-1", "phase": "unknown", "job_id": "job-42",
+             "prepared": {"clip_id": "GEN-01"}},
+            {"id": "ATT-2", "phase": "downloaded", "job_id": "job-43",
+             "prepared": {"clip_id": "GEN-02"}},
+        ]},
+    }), encoding="utf-8")
+    (tmp_path / "ledger.json").write_text("{broken", encoding="utf-8")
+    resume = stage_bridge.build_resume(project=tmp_path)
+    kinds = [h["kind"] for h in resume["hazards"]]
+    assert "unknown_attempt" in kinds and "corrupt_json" in kinds
+    unknown = next(h for h in resume["hazards"] if h["kind"] == "unknown_attempt")
+    assert unknown["count"] == 1 and unknown["job_ids"] == ["job-42"]
+    assert "재제출 금지" in unknown["message_ko"]
+    corrupt = next(h for h in resume["hazards"] if h["kind"] == "corrupt_json")
+    assert corrupt["path"] == "ledger.json"
+    # next action is pinned to resolving hazards, never to generating
+    assert "대조" in resume["next_one_action_ko"]
+    assert "재제출" in resume["next_one_action_ko"]
+
+
+def test_resume_corrupt_only_pins_next_action_to_repair(tmp_path: Path) -> None:
+    (tmp_path / "00_brief").mkdir()
+    (tmp_path / "00_brief/index.json").write_text("not-json", encoding="utf-8")
+    resume = stage_bridge.build_resume(project=tmp_path)
+    assert [h["kind"] for h in resume["hazards"]] == ["corrupt_json"]
+    assert "복구" in resume["next_one_action_ko"]
+
+
+def test_resume_publish_stale_and_model_facts_expiring(tmp_path: Path) -> None:
+    import hashlib
+    from datetime import date, timedelta
+
+    video = tmp_path / "08_final"
+    video.mkdir()
+    master = video / "master.mp4"
+    master.write_bytes(b"v2-render")
+    (tmp_path / "publish-package.json").write_text(json.dumps({
+        "version": 1, "publish_ready": True,
+        "video": {"path": "08_final/master.mp4",
+                  "sha256": hashlib.sha256(b"v1-render").hexdigest(), "bytes": 9},
+        "thumbnail": {"path": "08_final/thumb.png", "sha256": "0" * 64, "bytes": 1},
+    }), encoding="utf-8")
+    prompt = tmp_path / "06_prompt"
+    prompt.mkdir()
+    soon = (date(2026, 12, 17) - timedelta(days=29)).isoformat()
+    (prompt / "model-facts.json").write_text(json.dumps({
+        "ttl_days": 30,
+        "facts": {"max_duration_s": {"value": 10, "status": "verified",
+                                     "source": "doc:x", "verified_at": soon}},
+    }), encoding="utf-8")
+    resume = stage_bridge.build_resume(project=tmp_path, today=date(2026, 12, 17))
+    by_kind = {h["kind"]: h for h in resume["hazards"]}
+    assert by_kind["publish_stale"]["stale"] == [
+        {"field": "video", "path": "08_final/master.mp4", "reason": "sha256_mismatch"},
+        {"field": "thumbnail", "path": "08_final/thumb.png", "reason": "missing"},
+    ]
+    facts = by_kind["model_facts_expiring"]["facts"]
+    assert facts[0]["fact"] == "max_duration_s" and facts[0]["expires_in_days"] == 1
+
+
+def test_resume_pending_decisions_normalized(tmp_path: Path) -> None:
+    brief = tmp_path / "00_brief"
+    brief.mkdir()
+    axes = {axis: {"value": "", "source": "unset"} for axis in stage_bridge._DIRECTION_AXES_KO}
+    axes["purpose"] = {"value": "쇼츠", "source": "explicit"}
+    (brief / "direction-brief.json").write_text(
+        json.dumps({"schema": "direction-brief@v1", "axes": axes}), encoding="utf-8")
+    board = tmp_path / "04_board"
+    board.mkdir()
+    (board / "index-header.json").write_text(json.dumps({"runtime_s": 6.0}), encoding="utf-8")
+    with (board / "index.csv").open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=["cut", "dialogue"])
+        writer.writeheader()
+        writer.writerow({"cut": "S01-C01", "dialogue": "D001"})
+    resume = stage_bridge.build_resume(project=tmp_path)
+    for decision in resume["pending_decisions"]:
+        assert set(decision) == {"kind", "question_ko", "options", "blocks_stage"}
+        assert decision["options"]
+    kinds = [d["kind"] for d in resume["pending_decisions"]]
+    assert kinds.count("direction_open_axis") == 6  # purpose decided, rest open
+    assert "voice_undecided" in kinds
+    voice = next(d for d in resume["pending_decisions"] if d["kind"] == "voice_undecided")
+    assert voice["blocks_stage"] == "P5B_VOICE"
+
+
+def test_resume_session_marker_opt_in_and_concurrent_warning(tmp_path: Path) -> None:
+    import time as _time
+
+    now = _time.time()
+    first = stage_bridge.build_resume(project=tmp_path, mark_session=True,
+                                      session_id="sess-a", now_ts=now)
+    assert first["session"]["marked"] is True
+    assert (tmp_path / ".resume-session.json").is_file()
+    # a different session resuming right after sees the warning (no lock: still returns)
+    second = stage_bridge.build_resume(project=tmp_path, session_id="sess-b", now_ts=now + 60)
+    assert "concurrent_session" in [h["kind"] for h in second["hazards"]]
+    # the same session does not warn about itself; a stale marker does not warn either
+    own = stage_bridge.build_resume(project=tmp_path, session_id="sess-a", now_ts=now + 60)
+    assert "concurrent_session" not in [h["kind"] for h in own["hazards"]]
+    stale = stage_bridge.build_resume(project=tmp_path, session_id="sess-b",
+                                      now_ts=now + stage_bridge.RESUME_SESSION_RECENT_S + 1)
+    assert "concurrent_session" not in [h["kind"] for h in stale["hazards"]]
+    # changed_since defaults to the session marker (mtime hint, capped)
+    assert second["changed_since"]["since_basis"] == "session_marker"
+    assert second["changed_since"]["basis"] == "mtime_hint"
+
+
+def test_resume_last_activity_and_changed_since_argument(tmp_path: Path) -> None:
+    import os as _os
+    import time as _time
+
+    old = tmp_path / "old.md"
+    old.write_text("old", encoding="utf-8")
+    new = tmp_path / "new.md"
+    new.write_text("new", encoding="utf-8")
+    base = _time.time() - 3600
+    _os.utime(old, (base, base))
+    _os.utime(new, (base + 1800, base + 1800))
+    since = stage_bridge._iso(base + 900)
+    resume = stage_bridge.build_resume(project=tmp_path, changed_since=since)
+    assert resume["last_activity"]["path"] == "new.md"
+    assert resume["last_activity"]["basis"] == "mtime_hint"
+    assert [f["path"] for f in resume["changed_since"]["files"]] == ["new.md"]
+    assert resume["changed_since"]["since_basis"] == "argument"
+
+
+def test_resume_recent_lists_projects_with_caps(tmp_path: Path) -> None:
+    for bucket, name in (("01_drama", "proj-a"), ("01_drama", "proj-b"), ("02_doc", "proj-c")):
+        proj = tmp_path / bucket / name
+        (proj / "00_brief").mkdir(parents=True)
+        (proj / "ledger.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "not-a-project").mkdir()
+    recent = stage_bridge.build_resume_recent(root=tmp_path, limit=2)
+    assert recent["aggregate_only"] is True
+    assert len(recent["projects"]) == 2  # limit honoured
+    assert recent["scanned_candidates"] == 3
+    assert recent["scan_caps"]["depth"] == stage_bridge.RESUME_RECENT_DEPTH
+    for row in recent["projects"]:
+        assert row["detected_stage"] in stage_bridge.STAGES
+        assert "hazard_kinds" in row and "next_one_action_ko" in row
+
+
+def test_resume_cli_json_and_flag_guards(tmp_path: Path, capsys) -> None:
+    assert stage_bridge.main(["--project", str(tmp_path), "--resume", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["aggregate_only"] is True and "next_one_action_ko" in payload
+    assert stage_bridge.main(["--project", str(tmp_path), "--resume", "--recent", "--json"]) == 0
+    recent = json.loads(capsys.readouterr().out)
+    assert "projects" in recent and "scan_caps" in recent
+    assert stage_bridge.main(["--project", str(tmp_path), "--resume", "--plan"]) == 2
+    assert stage_bridge.main(["--project", str(tmp_path), "--recent"]) == 2
+    assert stage_bridge.main(["--resume"]) == 2

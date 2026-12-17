@@ -19,12 +19,17 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import csv
+from datetime import date, datetime, timezone
+import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shlex
+import socket
 import subprocess
 import sys
+import time
 from typing import Any
 import yaml
 
@@ -90,14 +95,25 @@ DRAMA_KEYWORDS = (
 )
 
 
-def _read_json(path: Path) -> dict[str, Any] | None:
+def _read_json_status(path: Path) -> tuple[dict[str, Any] | None, str]:
+    """(data, status): status is ok | missing | corrupt.
+
+    Round 14: a corrupt ledger must not collapse into "absent" — the resume
+    action for the two is opposite. Existing callers keep using _read_json.
+    """
     if not path.is_file():
-        return None
+        return None, "missing"
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else None
     except (OSError, json.JSONDecodeError):
-        return None
+        return None, "corrupt"
+    if not isinstance(data, dict):
+        return None, "corrupt"
+    return data, "ok"
+
+
+def _read_json(path: Path) -> dict[str, Any] | None:
+    return _read_json_status(path)[0]
 
 
 def _read_gate_strict(project: Path | None) -> bool:
@@ -1788,6 +1804,539 @@ def build_plan(*, project: Path, goal: str, endpoint: str, genre: str | None) ->
     return plan
 
 
+# ---------------------------------------------------------------- resume (round 14, read-only aggregate)
+# Aggregation only: this surface never passes a gate and creates no new state
+# file (the optional .resume-session.json marker is the single opt-in write).
+# The judgement canon stays in stage_gate / credit_gate / each subsystem.
+RESUME_NOTICE_KO = (
+    "집계일 뿐 정본이 아닙니다. 판정 정본은 각 게이트(stage_gate·credit_gate 등)이며, "
+    "--resume 자체는 아무것도 통과시키지 않습니다."
+)
+RESUME_SESSION_NAME = ".resume-session.json"
+RESUME_SESSION_RECENT_S = 30 * 60
+RESUME_SCAN_FILE_CAP = 5000
+RESUME_CHANGED_CAP = 50
+RESUME_RECENT_CANDIDATE_CAP = 200
+RESUME_RECENT_DEPTH = 2
+MODEL_FACTS_EXPIRY_WARN_DAYS = 3
+
+STAGE_LABEL_KO = {
+    "S0": "요청·방향 확정", "P0": "기획·브리프", "P1": "이야기·대본", "QA1": "대본 검수",
+    "P2": "세계관·캐릭터 설계", "DNT": "연출 노트", "P3": "콘티", "P4": "컷 보드",
+    "QA2": "보드 검수", "P5": "패널·시트 이미지", "QA3": "시트 검수",
+    "P5B_VOICE": "음성 고정", "ANIM": "가편집(애니매틱)", "QA-A": "가편집 검수",
+    "P6": "생성 프롬프트", "QA4": "생성 전 최종 검수", "GEN": "영상 생성",
+    "QA5": "테이크 검수·인계", "P7": "후반 작업", "QAF": "최종 검수·납품",
+}
+STAGE_NEXT_ACTION_KO = {
+    "S0": "요청 범위와 방향(목적·주체·제약)을 확정하세요.",
+    "P0": "브리프(BRF/BMK/BOR)를 등록하고 00_brief/index.json ready=true로 만드세요.",
+    "P1": "로그라인·플롯·대본(SYN/PLT/SCR)을 완성해 index_lint --stage script를 통과시키세요.",
+    "QA1": "QAR-1 검수를 받아 PASS를 기록하고 대본을 잠그세요.",
+    "P2": "세계관·캐릭터·의상 설계를 등록하세요.",
+    "DNT": "연출 노트를 확정하세요.",
+    "P3": "콘티를 완성하세요.",
+    "P4": "컷 보드(04_board/index.csv)를 완성하세요.",
+    "QA2": "QAR-2 검수를 받아 PASS를 기록하세요.",
+    "P5": "패널·시트 이미지를 만들고 원장에 등록하세요(유료 생성은 크레딧 승인 먼저).",
+    "QA3": "QAR-3 검수를 받아 PASS를 기록하세요.",
+    "P5B_VOICE": "화자 음성을 고정하고 voice-manifest를 등록하세요(유료 TTS/클론은 크레딧 승인 먼저).",
+    "ANIM": "가편집본을 빌드해 흐름·리듬을 확인하세요.",
+    "QA-A": "가편집 검수(QAR-A)를 기록하세요.",
+    "P6": "생성 프롬프트를 컴파일하고 동결하세요.",
+    "QA4": "QAR-4 검수를 받아 프리프로덕션을 완료하세요.",
+    "GEN": "크레딧 승인 후 production 원장을 초기화하고 컷 생성을 제출하세요.",
+    "QA5": "테이크를 검수·선정하고 G5 인계를 만드세요.",
+    "P7": "후반 작업(편집·사운드·자막)을 진행해 최종본을 만드세요.",
+    "QAF": "최종본을 직접 보고 들어 확인한 뒤 납품하세요.",
+}
+_DIRECTION_AXES_KO = {
+    "purpose": ("① 목적·플랫폼·타깃", "P0"),
+    "reference": ("② 레퍼런스 영상/링크/분위기", "P0"),
+    "format_style": ("③ 포맷·장르·화풍", "P2"),
+    "subject_message": ("④ 핵심 주체·스토리·메시지", "P0"),
+    "length_rhythm": ("⑤ 길이·호흡·카메라 무드", "P3"),
+    "sound_subtitle": ("⑥ 사운드·대사·자막 크기", "P5B_VOICE"),
+    "constraints_endpoint": ("⑦ 제약·금지사항·종료점", "P0"),
+}
+_RESUME_KNOWN_JSON = (
+    "ledger.json", "production-ledger.json", "production-state-v1.json",
+    "00_brief/index.json", "00_brief/direction-brief.json", "00_brief/GPR.json",
+    "04_board/index-header.json", "publish-package.json",
+    "09_delivery/manifest.json", "09_delivery/delivery_manifest.json",
+    RESUME_SESSION_NAME,
+)
+
+
+def _iso(ts: float) -> str:
+    return datetime.fromtimestamp(ts, tz=timezone.utc).isoformat(timespec="seconds")
+
+
+def _parse_iso(value: Any) -> float | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        dt = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.timestamp()
+
+
+def _rel(project: Path, path: Path) -> str:
+    try:
+        return str(path.relative_to(project))
+    except ValueError:
+        return str(path)
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _unknown_attempts(project: Path) -> list[dict[str, Any]]:
+    """Attempts whose submission outcome is unknown — resubmission would risk double billing."""
+    out: list[dict[str, Any]] = []
+    for rel in ("production-ledger.json", "production-state-v1.json"):
+        data = _read_json(project / rel)
+        if not data:
+            continue
+        namespaces = [data.get("production"), data] if isinstance(data.get("production"), dict) else [data]
+        for ns in namespaces:
+            attempts = ns.get("attempts") if isinstance(ns, dict) else None
+            if not isinstance(attempts, list):
+                continue
+            for attempt in attempts:
+                if not isinstance(attempt, dict):
+                    continue
+                phase = str(attempt.get("phase") or attempt.get("status") or "").strip().lower()
+                if phase not in ("unknown", "unknown_outcome"):
+                    continue
+                prepared = attempt.get("prepared") if isinstance(attempt.get("prepared"), dict) else {}
+                out.append({
+                    "attempt_id": attempt.get("id") or attempt.get("attempt_id"),
+                    "job_id": attempt.get("job_id"),
+                    "clip_id": prepared.get("clip_id") or attempt.get("clip_id"),
+                    "phase": phase,
+                    "source": rel,
+                })
+    # The same attempt may be mirrored in both files; keep one row per identity.
+    seen: set[tuple[Any, Any]] = set()
+    deduped: list[dict[str, Any]] = []
+    for row in out:
+        key = (row["attempt_id"], row["job_id"])
+        if key in seen and key != (None, None):
+            continue
+        seen.add(key)
+        deduped.append(row)
+    return deduped
+
+
+def _corrupt_json_hazards(project: Path, extra_rels: list[str]) -> list[dict[str, Any]]:
+    hazards: list[dict[str, Any]] = []
+    for rel in dict.fromkeys([*_RESUME_KNOWN_JSON, *extra_rels]):
+        _data, status = _read_json_status(project / rel)
+        if status == "corrupt":
+            hazards.append({
+                "kind": "corrupt_json", "severity": "high", "path": rel,
+                "message_ko": f"{rel} 파일이 손상돼 읽을 수 없습니다(없는 파일이 아닙니다). "
+                              "백업/원본에서 복구하거나 손상 원인을 확인하기 전에는 진행하지 마세요.",
+            })
+    return hazards
+
+
+def _publish_stale_hazard(project: Path) -> dict[str, Any] | None:
+    package = _read_json(project / "publish-package.json")
+    if not package:
+        return None
+    stale: list[dict[str, Any]] = []
+    for field in ("video", "thumbnail", "subtitles", "cue_sheet"):
+        entry = package.get(field)
+        if not isinstance(entry, dict) or not entry.get("path"):
+            continue
+        raw = str(entry["path"])
+        target = (project / raw).resolve()
+        if not target.is_relative_to(project.resolve()):
+            stale.append({"field": field, "path": raw, "reason": "outside_project"})
+            continue
+        if entry.get("missing") or not target.is_file():
+            stale.append({"field": field, "path": raw, "reason": "missing"})
+            continue
+        pinned = entry.get("sha256")
+        if pinned and _sha256_file(target) != pinned:
+            stale.append({"field": field, "path": raw, "reason": "sha256_mismatch"})
+    if not stale:
+        return None
+    return {
+        "kind": "publish_stale", "severity": "medium", "stale": stale,
+        "message_ko": "게시 패키지(publish-package.json)를 만든 뒤 파일이 바뀌었거나 사라졌습니다. "
+                      "게시 전에 패키지를 다시 만드세요.",
+    }
+
+
+def _model_facts_hazards(project: Path, header: dict[str, Any] | None, *, today: date | None = None) -> list[dict[str, Any]]:
+    rels: list[str] = []
+    ref = (header or {}).get("model_facts_ref")
+    if isinstance(ref, str) and ref.strip():
+        rels.append(ref.strip())
+    rels += ["06_prompt/model-facts.json", "00_brief/model-facts.json", "model-facts.json"]
+    path = next((project / rel for rel in dict.fromkeys(rels) if (project / rel).is_file()), None)
+    if path is None:
+        return []
+    data = _read_json(path)
+    if not data or not isinstance(data.get("facts"), dict):
+        return []  # corrupt is reported by _corrupt_json_hazards via extra_rels
+    today = today or date.today()
+    try:
+        ttl = int(data.get("ttl_days", 30))
+    except (TypeError, ValueError):
+        ttl = 30
+    expiring: list[dict[str, Any]] = []
+    for name, fact in sorted(data["facts"].items()):
+        if not isinstance(fact, dict) or fact.get("status") != "verified":
+            continue
+        try:
+            verified_at = date.fromisoformat(str(fact.get("verified_at")))
+        except ValueError:
+            continue
+        expires_in = ttl - (today - verified_at).days
+        if expires_in <= MODEL_FACTS_EXPIRY_WARN_DAYS:
+            expiring.append({"fact": name, "verified_at": str(fact.get("verified_at")),
+                             "expires_in_days": expires_in, "expired": expires_in < 0})
+    if not expiring:
+        return []
+    return [{
+        "kind": "model_facts_expiring", "severity": "medium", "path": _rel(project, path),
+        "ttl_days": ttl, "facts": expiring,
+        "message_ko": "모델 사실(model-facts) 검증이 만료됐거나 곧 만료됩니다. 제출 전에 재검증하세요.",
+    }]
+
+
+def _session_marker(project: Path) -> dict[str, Any] | None:
+    return _read_json(project / RESUME_SESSION_NAME)
+
+
+def _concurrent_session_hazard(project: Path, *, now_ts: float, session_id: str | None) -> dict[str, Any] | None:
+    marker = _session_marker(project)
+    if not marker:
+        return None
+    marked_ts = _parse_iso(marker.get("marked_at"))
+    if marked_ts is None or now_ts - marked_ts > RESUME_SESSION_RECENT_S or marked_ts > now_ts + 300:
+        return None
+    if session_id and marker.get("session_id") == session_id:
+        return None
+    return {
+        "kind": "concurrent_session", "severity": "medium",
+        "session_id": marker.get("session_id"), "host": marker.get("host"),
+        "marked_at": marker.get("marked_at"),
+        "message_ko": "최근 30분 안에 다른 세션이 이 프로젝트를 재개 표시했습니다. "
+                      "동시에 작업 중일 수 있으니 원장 경합에 주의하세요(강제 잠금은 없습니다).",
+    }
+
+
+def _mark_session(project: Path, *, session_id: str | None, goal: str, now_ts: float) -> dict[str, Any]:
+    marker = {
+        "session_id": session_id or f"{socket.gethostname()}-{os.getpid()}",
+        "host": socket.gethostname(),
+        "marked_at": _iso(now_ts),
+        "goal": goal,
+        "note": "resume session marker only; not a lock",
+    }
+    (project / RESUME_SESSION_NAME).write_text(
+        json.dumps(marker, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return marker
+
+
+def _scan_activity(project: Path, *, since_ts: float | None) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    """mtime hints only — hash-based stale judgement stays the canon."""
+    newest: tuple[float, str] | None = None
+    changed: list[tuple[float, str]] = []
+    scanned = 0
+    truncated = False
+    for path in project.rglob("*"):
+        if scanned >= RESUME_SCAN_FILE_CAP:
+            truncated = True
+            break
+        parts = path.relative_to(project).parts
+        if any(p in (".git", "__pycache__") for p in parts) or path.name == RESUME_SESSION_NAME:
+            continue
+        try:
+            if not path.is_file():
+                continue
+            mtime = path.stat().st_mtime
+        except OSError:
+            continue
+        scanned += 1
+        rel = str(path.relative_to(project))
+        if newest is None or mtime > newest[0]:
+            newest = (mtime, rel)
+        if since_ts is not None and mtime > since_ts:
+            changed.append((mtime, rel))
+    last_activity = None
+    if newest is not None:
+        last_activity = {"at": _iso(newest[0]), "path": newest[1],
+                         "basis": "mtime_hint", "hint_ko": "mtime 기준 힌트입니다(복사·동기화로 달라질 수 있음)."}
+    changed.sort(reverse=True)
+    changed_since = {
+        "since": _iso(since_ts) if since_ts is not None else None,
+        "basis": "mtime_hint",
+        "hint_ko": "mtime 기준 힌트입니다. stale 판정 정본은 해시 대조입니다.",
+        "files": [{"path": rel, "modified_at": _iso(mtime)} for mtime, rel in changed[:RESUME_CHANGED_CAP]],
+        "count": len(changed),
+        "truncated": truncated or len(changed) > RESUME_CHANGED_CAP,
+        "scan_truncated": truncated,
+    }
+    return last_activity, changed_since
+
+
+def _pending_decisions(project: Path, plan: dict[str, Any], gate: dict[str, Any],
+                       inspection: dict[str, Any]) -> list[dict[str, Any]]:
+    decisions: list[dict[str, Any]] = []
+
+    def add(kind: str, question_ko: str, options: list[str], blocks_stage: str | None) -> None:
+        row = {"kind": kind, "question_ko": question_ko, "options": options, "blocks_stage": blocks_stage}
+        if row not in decisions:
+            decisions.append(row)
+
+    # Only stops at the current stage are decisions now; later AP-IMG/AP-AUD
+    # stops in the plan become pending when that stage is reached.
+    current_stage = gate.get("current") or inspection.get("detected_stage")
+    for stop in plan.get("stops", []):
+        if stop.get("stage") != current_stage:
+            continue
+        reason = str(stop.get("reason") or "")
+        stage = stop.get("stage")
+        if reason.startswith(("AP-IMG", "AP-AUD")):
+            add("credit_approval",
+                f"{reason.split(':')[0]} 유료 실행의 예상 크레딧을 승인하시겠습니까?",
+                ["승인", "무료 경로로 진행", "보류"], stage)
+        elif "blocked" in reason:
+            add("qar_blocked", f"{stage} 검수가 권리/안전 사유로 막혀 있습니다. 어떻게 처리하시겠습니까?",
+                ["사유 해소 후 재검수", "범위 축소", "보류"], stage)
+        elif "animatic revise" in reason:
+            add("animatic_revise", "가편집에서 수정 지목된 컷을 상류에서 고치시겠습니까?",
+                ["수정 후 재빌드", "사유 기록하고 진행", "보류"], stage)
+        elif "ready=false" in reason:
+            add("genre_question", "장르 방향 질문에 답해 주세요.", ["답변", "알아서 위임"], stage)
+        elif "no topic" in reason:
+            add("topic", "만들 주제·목적을 알려 주세요.", ["주제 입력", "카드 제안 받기"], stage)
+        else:
+            add("stop", reason, ["진행", "보류"], stage)
+
+    brief = _read_json(project / "00_brief/direction-brief.json")
+    if brief and isinstance(brief.get("axes"), dict):
+        for axis_id, (label_ko, blocks) in _DIRECTION_AXES_KO.items():
+            axis = brief["axes"].get(axis_id)
+            decided = (isinstance(axis, dict)
+                       and axis.get("source") in ("explicit", "choice", "delegated")
+                       and str(axis.get("value") or "").strip())
+            if not decided:
+                add("direction_open_axis", f"방향 축 {label_ko}을(를) 어떻게 정하시겠습니까?",
+                    ["직접 정하기", "알아서 위임"], blocks)
+
+    header = inspection.get("header") or {}
+    rows = inspection.get("rows") or []
+    has_dialogue = any((r.get("dialogue") or "").strip() and not (r.get("dialogue") or "").startswith("none")
+                       for r in rows)
+    audio_path = header.get("audio_path")
+    if has_dialogue and (audio_path is None or str(audio_path).strip().lower() in ("", "undecided", "tbd", "unknown")):
+        add("voice_undecided", "대사 음성 경로를 어떻게 정하시겠습니까?",
+            ["native(모델 음성)", "hybrid(고정 음성+네이티브 효과음)", "separate(별도 음성 고정)"],
+            "P5B_VOICE")
+
+    for qar_id, entry in sorted((gate.get("qar") or {}).items()):
+        if isinstance(entry, dict) and entry.get("status") == "blocked":
+            stage = next((s for s, q in stage_gate.GATE_STAGES.items() if q == qar_id), None)
+            add("qar_blocked", f"{qar_id} 검수가 권리/안전 사유로 막혀 있습니다. 어떻게 처리하시겠습니까?",
+                ["사유 해소 후 재검수", "범위 축소", "보류"], stage)
+    return decisions
+
+
+def build_resume(*, project: Path, goal: str = "final", endpoint: str = "full",
+                 genre: str | None = None, mark_session: bool = False,
+                 session_id: str | None = None, changed_since: str | None = None,
+                 now_ts: float | None = None, today: date | None = None) -> dict[str, Any]:
+    """Read-only resume aggregate (round 14). No new state; optional session marker only."""
+    project = project.resolve()
+    now_ts = time.time() if now_ts is None else now_ts
+    inspection = inspect_project(project, goal=goal, endpoint=endpoint)
+    gate = inspection["gate"]
+    plan = build_plan(project=project, goal=goal, endpoint=endpoint, genre=genre)
+    detected = inspection["detected_stage"]
+    header = inspection.get("header")
+
+    # Hazards first: unknown/corrupt pin the next action to resolving them.
+    hazards: list[dict[str, Any]] = []
+    unknown = _unknown_attempts(project)
+    if unknown:
+        hazards.append({
+            "kind": "unknown_attempt", "severity": "high", "count": len(unknown),
+            "job_ids": [row["job_id"] for row in unknown],
+            "attempts": unknown,
+            "message_ko": f"제출 여부가 불명인 생성 시도 {len(unknown)}건이 있습니다. "
+                          "재제출 금지 — 공급자 이력과 먼저 대조하세요(중복 과금 위험).",
+        })
+    extra_json: list[str] = []
+    ref = (header or {}).get("model_facts_ref")
+    if isinstance(ref, str) and ref.strip():
+        extra_json.append(ref.strip())
+    hazards.extend(_corrupt_json_hazards(project, extra_json))
+    publish_hazard = _publish_stale_hazard(project)
+    if publish_hazard:
+        hazards.append(publish_hazard)
+    hazards.extend(_model_facts_hazards(project, header, today=today))
+    concurrent = _concurrent_session_hazard(project, now_ts=now_ts, session_id=session_id)
+    if concurrent:
+        hazards.append(concurrent)
+
+    pending = _pending_decisions(project, plan, gate, inspection)
+
+    marker = _session_marker(project)
+    since_ts = _parse_iso(changed_since) if changed_since else (
+        _parse_iso(marker.get("marked_at")) if marker else None)
+    last_activity, changed = _scan_activity(project, since_ts=since_ts)
+    changed["basis"] = "mtime_hint"
+    changed["since_basis"] = "argument" if changed_since else ("session_marker" if marker and since_ts else None)
+
+    if detected in STAGES:
+        done, total = STAGES.index(detected), len(STAGES)
+        label_ko = STAGE_LABEL_KO.get(detected, detected)
+    else:
+        done, total, label_ko = 0, len(STAGES), str(detected)
+
+    blocking_kinds = [h["kind"] for h in hazards if h["kind"] in ("unknown_attempt", "corrupt_json")]
+    if "unknown_attempt" in blocking_kinds:
+        next_action = ("제출 불명 시도부터 공급자 이력과 대조하세요. 재제출하면 중복 과금될 수 있어 "
+                       "생성 진행을 제안하지 않습니다.")
+        if "corrupt_json" in blocking_kinds:
+            next_action += " 손상된 JSON 파일도 함께 복구해야 합니다."
+    elif "corrupt_json" in blocking_kinds:
+        paths = ", ".join(h["path"] for h in hazards if h["kind"] == "corrupt_json")
+        next_action = f"손상된 JSON({paths})을 복구하세요. 없는 파일이 아니므로 새로 만들면 기록이 사라집니다."
+    elif pending:
+        next_action = f"결정 대기 {len(pending)}건 중 첫 번째를 정해 주세요: {pending[0]['question_ko']}"
+    elif plan.get("direct_route"):
+        next_action = "직행 경로의 다음 명령을 실행하세요(--plan의 commands 참조)."
+    else:
+        next_action = STAGE_NEXT_ACTION_KO.get(detected, f"{detected} 단계를 진행하세요.")
+        current = gate.get("current")
+        entry = (gate.get("stages") or {}).get(current or "", {})
+        missing = entry.get("missing") or []
+        if current == detected and missing:
+            next_action += f" (부족: {', '.join(str(m) for m in missing[:5])})"
+
+    try:
+        credit_gates = credit_gate.gate_badges(project)
+    except Exception:  # noqa: BLE001 - aggregate must not die on one subsystem
+        credit_gates = {}
+
+    result: dict[str, Any] = {
+        "project": str(project),
+        "aggregate_only": True,
+        "authoritative": False,
+        "notice_ko": RESUME_NOTICE_KO,
+        "detected_stage": detected,
+        "pre_complete": gate["pre_complete"],
+        "progress": {"done": done, "total": total, "label_ko": label_ko},
+        "next_one_action_ko": next_action,
+        "pending_decisions": pending,
+        "hazards": hazards,
+        "approvals": {"credit_gates": credit_gates},
+        "stale": gate["stale"],
+        "orphaned": gate["orphaned"],
+        "unregistered": gate["unregistered"],
+        "last_activity": last_activity,
+        "changed_since": changed,
+        "session": {"marker": marker, "marked": False},
+    }
+    if mark_session:
+        result["session"] = {"marker": _mark_session(project, session_id=session_id, goal=goal, now_ts=now_ts),
+                             "marked": True}
+    return result
+
+
+def _is_project_dir(path: Path) -> bool:
+    return any((path / marker).exists() for marker in (
+        "ledger.json", "production-ledger.json", "00_brief", "04_board", "direction-brief.json"))
+
+
+def build_resume_recent(*, root: Path, goal: str = "final", endpoint: str = "full",
+                        genre: str | None = None, limit: int = 10,
+                        now_ts: float | None = None) -> dict[str, Any]:
+    """Recent projects under root (bucket/project, depth-capped, candidate-capped)."""
+    root = root.resolve()
+    candidates: list[Path] = []
+    truncated = False
+
+    def consider(path: Path) -> None:
+        nonlocal truncated
+        if len(candidates) >= RESUME_RECENT_CANDIDATE_CAP:
+            truncated = True
+            return
+        if path.is_dir() and _is_project_dir(path):
+            candidates.append(path)
+
+    if _is_project_dir(root):
+        consider(root)
+    level = [p for p in sorted(root.iterdir()) if p.is_dir()] if root.is_dir() else []
+    for depth in range(RESUME_RECENT_DEPTH):
+        next_level: list[Path] = []
+        for path in level:
+            if path.name.startswith(".") or path.name == "__pycache__":
+                continue
+            consider(path)
+            if depth + 1 < RESUME_RECENT_DEPTH:
+                try:
+                    next_level.extend(p for p in sorted(path.iterdir()) if p.is_dir())
+                except OSError:
+                    continue
+        level = next_level
+
+    def quick_activity(path: Path) -> float:
+        newest = 0.0
+        for marker in ("ledger.json", "production-ledger.json", "00_brief", "04_board"):
+            try:
+                newest = max(newest, (path / marker).stat().st_mtime)
+            except OSError:
+                continue
+        return newest
+
+    candidates = list(dict.fromkeys(candidates))
+    candidates.sort(key=quick_activity, reverse=True)
+    projects: list[dict[str, Any]] = []
+    for path in candidates[:max(0, limit)]:
+        try:
+            resume = build_resume(project=path, goal=goal, endpoint=endpoint, genre=genre, now_ts=now_ts)
+        except Exception as error:  # noqa: BLE001 - one broken project must not hide the rest
+            projects.append({"project": str(path), "error": str(error)})
+            continue
+        projects.append({
+            "project": str(path),
+            "detected_stage": resume["detected_stage"],
+            "progress": resume["progress"],
+            "last_activity": resume["last_activity"],
+            "has_hazards": bool(resume["hazards"]),
+            "hazard_kinds": [h["kind"] for h in resume["hazards"]],
+            "pending_decisions": len(resume["pending_decisions"]),
+            "next_one_action_ko": resume["next_one_action_ko"],
+        })
+    return {
+        "root": str(root),
+        "aggregate_only": True,
+        "authoritative": False,
+        "notice_ko": RESUME_NOTICE_KO,
+        "projects": projects,
+        "scanned_candidates": len(candidates),
+        "scan_truncated": truncated,
+        "scan_caps": {"depth": RESUME_RECENT_DEPTH, "candidates": RESUME_RECENT_CANDIDATE_CAP, "limit": limit},
+    }
+
+
 # ---------------------------------------------------------------- advance (DES-36 B1)
 def _resolve_placeholders(cmd: str, project: Path) -> str:
     header = _read_json(project / "04_board/index-header.json") or {}
@@ -1942,19 +2491,71 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--strict", action="store_true", help="exit 3 on stage gaps, integrity problems or unmet gates")
     parser.add_argument("--plan", action="store_true", help="read-only backfill plan for the missing preproduction stages")
     parser.add_argument("--advance", action="store_true", help="run the current stage's gate commands (writes nothing to the ledger)")
+    parser.add_argument("--resume", action="store_true",
+                        help="read-only resume aggregate: detected stage, progress, next one action, "
+                             "pending decisions, hazards (unknown attempts, corrupt JSON, publish stale, "
+                             "expiring model-facts), approvals, last activity. Aggregate only, not a gate.")
+    parser.add_argument("--recent", action="store_true",
+                        help="with --resume: list recent projects under --project (or cwd), depth/candidate capped")
+    parser.add_argument("--recent-limit", type=int, default=10, help="max projects in --resume --recent output")
+    parser.add_argument("--mark-session", action="store_true",
+                        help="with --resume: leave an optional .resume-session.json marker (not a lock)")
+    parser.add_argument("--session-id", default=None, help="session id for --mark-session / concurrent-session check")
+    parser.add_argument("--changed-since", default=None,
+                        help="ISO timestamp; --resume lists files modified after it (mtime hint)")
     parser.add_argument("--json", action="store_true", dest="as_json")
     args = parser.parse_args(argv)
 
-    if args.stage != "S0" and args.project is None:
+    if sum(bool(x) for x in (args.plan, args.advance, args.resume)) > 1:
+        print(json.dumps({"error": "--plan/--advance/--resume are mutually exclusive"}), file=sys.stderr)
+        return 2
+    if args.recent and not args.resume:
+        print(json.dumps({"error": "--recent requires --resume"}), file=sys.stderr)
+        return 2
+    if args.stage != "S0" and args.project is None and not (args.resume and args.recent):
         print(json.dumps({"error": "--project is required unless --stage S0"}), file=sys.stderr)
         return 2
     if args.project is not None and not args.project.is_dir():
         print(json.dumps({"error": f"project directory not found: {args.project}"}), file=sys.stderr)
         return 2
-    if (args.plan or args.advance) and args.project is None:
-        print(json.dumps({"error": "--plan/--advance require --project"}), file=sys.stderr)
+    if (args.plan or args.advance or (args.resume and not args.recent)) and args.project is None:
+        print(json.dumps({"error": "--plan/--advance/--resume require --project"}), file=sys.stderr)
         return 2
     project = args.project.resolve() if args.project else None
+
+    if args.resume and args.recent:
+        recent = build_resume_recent(root=project or Path.cwd(), goal=args.goal,
+                                     endpoint=args.endpoint, genre=args.genre, limit=args.recent_limit)
+        if args.as_json:
+            print(json.dumps(recent, ensure_ascii=False, indent=2))
+        else:
+            print(recent["notice_ko"])
+            for row in recent["projects"]:
+                if "error" in row:
+                    print(f"- {row['project']}: error {row['error']}")
+                else:
+                    print(f"- {row['project']}: {row['detected_stage']} "
+                          f"({row['progress']['label_ko']}) hazards={row['hazard_kinds']} "
+                          f"decisions={row['pending_decisions']}")
+        return 0
+    if args.resume:
+        resume = build_resume(project=project, goal=args.goal, endpoint=args.endpoint, genre=args.genre,
+                              mark_session=args.mark_session, session_id=args.session_id,
+                              changed_since=args.changed_since)
+        if args.as_json:
+            print(json.dumps(resume, ensure_ascii=False, indent=2))
+        else:
+            prog = resume["progress"]
+            print(resume["notice_ko"])
+            print(f"현재 단계: {resume['detected_stage']} ({prog['label_ko']}) 진행 {prog['done']}/{prog['total']}")
+            print(f"다음 한 가지: {resume['next_one_action_ko']}")
+            for hazard in resume["hazards"]:
+                print(f"위험[{hazard['kind']}]: {hazard['message_ko']}")
+            for decision in resume["pending_decisions"]:
+                print(f"결정 대기[{decision['kind']}]: {decision['question_ko']} 선택지={decision['options']}")
+            if resume["last_activity"]:
+                print(f"마지막 활동(힌트): {resume['last_activity']['at']} {resume['last_activity']['path']}")
+        return 0
 
     if args.plan:
         plan = build_plan(project=project, goal=args.goal, endpoint=args.endpoint, genre=args.genre)

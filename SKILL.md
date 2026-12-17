@@ -83,7 +83,7 @@ AI 1인칭 숙련 POV(`O-POV-MASTERY`) 및 반-광고(`O-ANTI-AD`) 3.5~6.0초 �
 | 스틸 전용 영상 (영상 생성 모델 없음) | [인계 계약](references/phase-contract.md) → [포스트 연결 계약](references/postproduction-slot.md) → [포스트 진입점](video-postproduction-skills/SKILL.md) ([스틸 조립 계약](video-postproduction-skills/references/still-only-assembly.md)). `video-production` 생성 단계 건너뜀, 승인 스틸+오디오로 로컬 MP4 조립·QA까지 |
 | 프리+프로덕션 | 감독 → [인계 계약](references/phase-contract.md) → 총괄, 요청 범위 내 연속 실행 |
 | 최종 영상까지/논스톱 | 프리 → 프로 → [포스트 진입점](video-postproduction-skills/SKILL.md), [포스트 연결 계약](references/postproduction-slot.md)에 따라 현재 QA·로컬 납품까지 |
-| 기존 작업 재개/수정 | `stage_bridge.py --plan`의 진단(현재 단계·stale·orphaned)부터. 승인된 현재 입력·산출물은 재사용하고 영향받는 단계만 재검수 |
+| 기존 작업 재개/수정 | `stage_bridge.py --project <ROOT> --resume --json` 집계(현재 단계·진행도·다음 한 가지·결정 대기·위험: 제출 불명/손상 JSON/게시 stale/모델 사실 만료)부터. 집계일 뿐 정본이 아니며 판정은 각 게이트가 한다. 프로젝트를 모르면 `--resume --recent`. 승인된 현재 입력·산출물은 재사용하고 영향받는 단계만 재검수 |
 
 종합 영상 제작이고 종료점이 따로 없으면 최종 영상 납품을 목표로 해석한다. 단, 재료 없이 "유튜브 핫한 주제/트렌드로 쇼츠 만들어줘"처럼 외부 영상 수집·짜집기 맥락이면 P1–P6 AI 생성 대신 위 **유튜브 짜집기 쇼츠** 경로를 바로 실행한다. “논스톱”만으로 텍스트 전용/프리만 같은 명시 종료점을 확장하지 않는다. 포스트만 요청한 경우 프리/프로를 처음부터 다시 수행하지 않는다. 현재 포스트가 요구하는 입력이 없으면 임의 Handoff나 승인 상태를 만들지 않고 누락 항목과 준비할 단계를 보고한다.
 

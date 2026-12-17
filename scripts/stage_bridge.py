@@ -1107,10 +1107,43 @@ def _stage_spec(
 
 
 def _is_serial(project: Path | None) -> bool:
+    """DES-17 round 12: derived from episode_structure (serial_episode|
+    compilation) in GPR/index, pinned serial, or reasoned manual override —
+    no longer the manual flag alone, so serial checks cannot silently stay
+    off when nobody set `serial`."""
     if project is None:
         return False
-    idx = _read_json(project / "00_brief/index.json") or {}
-    return bool(idx.get("serial"))
+    import serial_continuity as _sc  # noqa: PLC0415  (PRE_SCRIPTS already on sys.path)
+
+    return _sc.is_serial_project(project)
+
+
+def _serial_continuity(project: Path | None) -> dict[str, Any] | None:
+    """Plan badge: serial verdict + bible presence + EPQ/foreshadow/recap
+    counts + warning kinds (warning mode; never a strict finding)."""
+    if project is None:
+        return None
+    try:
+        import serial_continuity as _sc  # noqa: PLC0415
+
+        report = _sc.check_project_bible(project)
+    except Exception:  # noqa: BLE001 - a bible problem must not take the bridge down
+        return None
+    if not report["serial"]["serial"] and not report["bible_present"]:
+        return None
+    warnings = [f for f in report["findings"] if f["severity"] == "warning"]
+    return {
+        "serial": report["serial"]["serial"],
+        "episode_structure": report["serial"]["episode_structure"],
+        "compilation": report["serial"]["compilation"],
+        "basis": report["serial"]["basis"],
+        "source": report["serial"]["source"],
+        "bible_present": report["bible_present"],
+        "badges": report["badges"],
+        "warning_kinds": sorted({f["kind"] for f in warnings}),
+        "warnings": [f"{f['kind']}: {f['message']}" for f in warnings],
+        "knowledge_review_queue": len(report["review_queue"]),
+    }
 
 
 def _previs_candidates(project: Path | None) -> list[dict[str, Any]]:
@@ -1466,7 +1499,7 @@ def build_bridge_payload(
     if resolved_stage == "P4" and _is_serial(project):
         pre = "video-preproduction-skills"
         spec["mandatory_commands"] = [*spec["mandatory_commands"],
-                                      f"python3 {pre}/scripts/serial_lint.py --project {project_str}/04_board --bible {project_str}/02_bible --json"]
+                                      f"python3 {pre}/scripts/serial_lint.py --project {project_str}/04_board --bible {project_str}/02_bible --series-bible {project_str}/series-bible.json --json"]
 
     previs_cuts = [r["cut"] for r in rows if (r.get("render_mode") or "").strip() == "previs_v2v"]
     pre = "video-preproduction-skills"
@@ -1573,6 +1606,14 @@ def build_bridge_payload(
             strict_findings = sorted(dict.fromkeys([*strict_findings, *[f"{f['code']}: {f['message']}" for f in errors]]))
         if warns:
             bridge_warnings.append(f"direction: {len(warns)} warning(s) ({sorted({f['code'] for f in warns})}); run direction_gate.py for details")
+    serial_continuity = _serial_continuity(project)
+    if serial_continuity:
+        for warning in serial_continuity["warnings"]:
+            bridge_warnings.append(f"serial: {warning}")
+        if serial_continuity["knowledge_review_queue"]:
+            bridge_warnings.append(
+                f"serial: {serial_continuity['knowledge_review_queue']} knowledge-asymmetry "
+                "review candidate(s); human review only, never auto-blocked")
     previs_plan = _previs_plan(project)
     if previs_plan:
         if previs_plan["required_unplanned"]:
@@ -1617,6 +1658,7 @@ def build_bridge_payload(
         "previs_candidates": _previs_candidates(project),   # kept for compatibility; superseded by previs_plan (DES-60)
         "previs_plan": previs_plan,
         "direction_gate": direction_gate_result,
+        "serial_continuity": serial_continuity,
         "target_emotion": _target_emotion(project),
         "short_structure": _short_structure(project),
         "relationship_dynamics": _relationship_dynamics(project),
@@ -1734,6 +1776,7 @@ def build_plan(*, project: Path, goal: str, endpoint: str, genre: str | None) ->
         "stops": stops,
         "entry": entry,
         "warnings": gate["warnings"],
+        "serial_continuity": _serial_continuity(project),
         "credit_gates": credit_gate.gate_badges(project),  # P5 AP-IMG/AP-AUD/AP-VID badges
     }
     if goal in ("pro", "post") and current is not None:

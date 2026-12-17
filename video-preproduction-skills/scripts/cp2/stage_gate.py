@@ -236,11 +236,18 @@ def check_script(project: Path) -> list[dict]:
         inline = re.search(r"^\s*(?:[-*]\s*)?(?:로그라인|logline)\s*[:：]\s*\S", text, re.M | re.I)
         if not (inline or any(v.strip() for v in secs.values())):
             add("SC02", "SYN", "SYN needs a non-empty logline")
-        brief_idx = _read_json(project / "00_brief/index.json") or {}
-        if brief_idx.get("serial"):
+        # DES-17 round 12: serial is derived from episode_structure
+        # (GPR/index), not only the manual `serial` flag, and tokens must
+        # appear in field form outside comments/code fences.
+        scripts_dir = Path(__file__).resolve().parents[1]
+        if str(scripts_dir) not in sys.path:
+            sys.path.insert(0, str(scripts_dir))
+        import serial_continuity as _sc  # noqa: PLC0415
+
+        if _sc.derive_serial_project(project)["serial"]:
             for token in ("STK", "antagonist", "EPQ-01"):
-                if token.lower() not in text.lower():
-                    add("SC07", "SYN", f"serial brief requires {token} (DES-17)")
+                if not _sc.has_field(text, token):
+                    add("SC07", "SYN", f"serial brief requires {token} field (DES-17)")
     scenes: set[str] = set()
     if scr is None:
         add("SC03", "SCR", "SCR is missing")

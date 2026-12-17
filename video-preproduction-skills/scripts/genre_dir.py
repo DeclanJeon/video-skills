@@ -20,6 +20,7 @@ import concept_check as cc  # noqa: E402
 import gdk_build as gb  # noqa: E402
 import gdk_query as gq  # noqa: E402
 import genre_profile as gp  # noqa: E402
+import serial_continuity as scont  # noqa: E402
 import suggest_cards as sc  # noqa: E402
 
 
@@ -118,6 +119,22 @@ def build(gpr: dict, out: Path, budget: int = 1200, card_id: str | None = None) 
              "reference_seed_used": any(v.get("reference_ids") for v in depts.values()),
              "recommended_kits": _recommended_kits(gpr),
              "call_fields": {d: {"genre_profile": gpr_pin, "craft_refs": [v["pin"]], "medium_gap": gpr.get("medium_gap", False)} for d, v in depts.items()}}
+    # DES-17 round 12: serial verdict derived once from episode_structure and
+    # pinned into index.json with its basis; a manual override recorded in a
+    # previous index.json (with reason) survives the rebuild.
+    prev_index = scont._read_json(out / "index.json")
+    prev_index = prev_index if isinstance(prev_index, dict) else {}
+    verdict = scont.derive_serial(prev_index, gpr)
+    index["serial"] = verdict["serial"]
+    if verdict["episode_structure"]:
+        index["episode_structure"] = verdict["episode_structure"]
+    index["serial_basis"] = {"source": verdict["source"], "basis": verdict["basis"],
+                             "episode_structure": verdict["episode_structure"],
+                             "derived_serial": verdict["derived_serial"]}
+    if prev_index.get("serial_override") is not None:
+        index["serial_override"] = prev_index["serial_override"]
+    if verdict["warnings"]:
+        index["serial_warnings"] = verdict["warnings"]
     if card_body:
         (out / "CARD.json").write_text(_canon(card_body), encoding="utf-8")
         index["card"] = {"id": card_body["id"], "pin": card_pin, "note": card_body["note"]}

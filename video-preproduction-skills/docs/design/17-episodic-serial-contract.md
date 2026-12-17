@@ -91,3 +91,14 @@
 - `EP03`: 회차 시작/끝 `state_in`/`state_out` 동일(스테이시스)
 - `EP04`: `SYN`에 `STK`/`antagonist` 없음
 - `EP05`: 캡션에 일정·출처 문자열 포함
+
+## 9. 회차 간 연속성 원장 (12회차 반영, warning 모드)
+
+- **연재 판정 단일화**: `episode_structure`(`serial_episode`|`compilation`)에서 파생해 `00_brief/index.json`에 `serial`+`serial_basis`(근거)를 핀한다(`genre_dir.py build` 자동, 기존 프로젝트는 `scripts/series_bible.py pin-serial <ROOT>`). 수동 override는 `serial_override{serial, reason}` — 사유 없으면 무시하고 경고한다. 연재인데 `series-bible.json`이 없으면 경고(차단 아님, 보드에서 `series_bible.py draft`로 골격 생성). 단발·앤솔로지는 무검사.
+- **bible 스키마**: `entities`는 CHR/LOC/PRP/WLD ID 참조만(미등록 경고), 회차 `state_delta`는 5축(`knowledge`/`possession`/`location_state`/`appearance`/`relationship`)+자유 `memo`. `forbidden_changes`는 `{entity, forbidden_state[, axis]}` 선언으로 state_delta와 기계 대조한다. 기존 자유형(`state_changes`, 문장형 forbidden)은 경고로 읽고 강제 마이그레이션하지 않는다.
+- **EPQ·복선 원장**: `open_questions[{id, opened_ep, answered_ep}]`·`foreshadow[{id, planted_ep, payoff_ep, status}]`. 답한 화에 새 EPQ 없음, 선언된 최종화(`final_episode`)의 미답 EPQ·미회수 복선, 심은 적 없는 회수를 경고한다. 보드 `open_question`이 원장에 없으면 드러낸다.
+- **회차 경계 대조**: 축별 누적 상태 vs 다음 화 `state_start` 선언. 근거 없는 번복은 경고, 항목에 `event` 근거를 붙이면 통과한다(기계는 반전을 막지 않고 근거 없는 번복만 드러낸다). 보드 마지막 컷 `state_out`은 종료 상태 후보로만 제안한다.
+- **지식 비대칭 review 큐**: `audience_only` 사실을 인물이 단언하는 대사/캡션 후보를 표시한다. 자동 차단 금지, 최종 판단은 사람 몫이다.
+- **합본·시즌·리캡 배지**: compilation이면 훅/클리프행어 중복과 리캡 삽입 지점을, 시즌 경계에서는 미답 EPQ 이월(`season_carryover` 선언)을 표시한다. `recap_required`는 이전 화 미답 EPQ+간격(`gap_days` 7일 이상/합본/시즌 경계)으로 계산해 선언과 대조한다.
+- `EP04`/`SC07` 필드 검사는 주석·코드블록을 제외하고 제목 또는 `STK:` 라벨 형태만 인정한다(단어 언급만으로 통과하지 않는다).
+- 검사 도구: `scripts/series_bible.py check <ROOT>`(경고는 exit 0, `--strict`에서만 실패), `serial_lint.py --series-bible <ROOT>/series-bible.json`(신규 finding은 `severity=warning`+`kind`, 기존 EP01–EP05 코드 재사용 — 코드 레지스트리 신규 등록은 별도 정리 시).

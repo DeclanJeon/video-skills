@@ -16,10 +16,12 @@ from postproduction.common import Digest, Frozen, Nonempty
 from postproduction.errors import ContractError
 from postproduction.finish_ops import sha256_file
 from postproduction.probe_models import Projection
-from postproduction.subtitles import SubCue, lint_subtitles, parse_sidecar, wrap_korean
+from postproduction.subtitles import SubCue, lint_subtitles, parse_sidecar, wrap_text
 
 SAFE_MARGIN = 0.05
 DIFF_LEVEL = 40
+# 큐 밖 프레임 변경률 상한(%). 측정만 하고 판정하지 않던 것을 문서 계약대로 강제한다.
+GAP_CHANGED_MAX_PCT = 0.5
 
 
 class _ImportResult(Projection):
@@ -74,8 +76,9 @@ def _diff_box(a: bytes, b: bytes, w: int) -> tuple[int, tuple[int, int, int, int
 
 
 def caption_master(src: Path, cues: tuple[SubCue, ...], dst: Path, *, fps: int, sidecar: Literal["srt", "vtt"],
-                   burn: bool, binary: str = "filmcraft-cli", platform_zones: HardZones | None = None) -> CaptionReport:
-    issues = lint_subtitles(cues, fps=fps)
+                   burn: bool, binary: str = "filmcraft-cli", platform_zones: HardZones | None = None,
+                   language: str = "ko", gap_changed_max_pct: float = GAP_CHANGED_MAX_PCT) -> CaptionReport:
+    issues = lint_subtitles(cues, fps=fps, language=language)
     if issues:
         raise ContractError("subtitle", "; ".join(f"#{i.index} {i.kind}: {i.detail}" for i in issues))
     if not src.is_file():
@@ -98,11 +101,11 @@ def caption_master(src: Path, cues: tuple[SubCue, ...], dst: Path, *, fps: int, 
             raise ContractError("native", "FilmCraft did not import exactly one item")
         steps: list[dict[str, object]] = [
             {"id": "timeline.place", "params": {"item": items[0], "track": "V1", "frame": 0, "insert": False}},
-            {"id": "captions.newTrack", "params": {"format": "Subtitle", "name": "KO", "language": "ko"}},
+            {"id": "captions.newTrack", "params": {"format": "Subtitle", "name": language.upper(), "language": language}},
         ]
         for c in cues:
             steps.append({"id": "captions.add", "params": {
-                "track": "C1", "text": "\n".join(wrap_korean(c.text)),
+                "track": "C1", "text": "\n".join(wrap_text(c.text, language=language)),
                 "seconds": float(Fraction(c.start_frame, fps)),
                 "durationSeconds": float(Fraction(c.end_frame - c.start_frame, fps))}})
         steps.append({"id": "file.exportMedia", "params": {"path": str(dst.absolute()), "format": "h264",
@@ -115,7 +118,7 @@ def caption_master(src: Path, cues: tuple[SubCue, ...], dst: Path, *, fps: int, 
     if not dst.is_file() or not side.is_file():
         raise ContractError("native", "FilmCraft export or sidecar missing")
     back = parse_sidecar(side.read_text(encoding="utf-8"), fps=fps)
-    expected = [(c.start_frame, c.end_frame, " ".join(wrap_korean(c.text))) for c in cues]
+    expected = [(c.start_frame, c.end_frame, " ".join(wrap_text(c.text, language=language))) for c in cues]
     matches = [(c.start_frame, c.end_frame, c.text) for c in back] == expected
     if not matches:
         raise ContractError("subtitle", "native sidecar differs from the approved cues")
@@ -135,19 +138,30 @@ def caption_master(src: Path, cues: tuple[SubCue, ...], dst: Path, *, fps: int, 
                 boxes.append(box)
                 with_text += 1
                 inside = inside and box[0] >= safe[0] and box[1] >= safe[1] and box[2] <= safe[2] and box[3] <= safe[3]
-        gap = next((f for f in range(frames) if all(not c.start_frame <= f < c.end_frame for c in cues)), None)
+        # 큐 밖 프레임을 여러 지점에서 표본해 최대 변경률을 잰다(한 프레임만 보면 놓친다).
+        gap_frames = [f for f in range(frames)
+                      if all(not c.start_frame <= f < c.end_frame for c in cues)]
+        if len(gap_frames) > 8:
+            step = len(gap_frames) / 8
+            gap_frames = [gap_frames[int(i * step)] for i in range(8)]
         changed = 0.0
-        if gap is not None:
+        for gap in gap_frames:
             count, _ = _diff_box(_gray(src, gap, fps, sw, sh), _gray(dst, gap, fps, sw, sh), sw)
-            changed = count / (sw * sh) * 100
+            changed = max(changed, count / (sw * sh) * 100)
         if with_text != len(cues):
             raise ContractError("burn", f"burned text found on {with_text}/{len(cues)} cues")
         if not inside:
             raise ContractError("burn", "burned caption leaves the title-safe area")
+        if changed > gap_changed_max_pct:
+            raise ContractError(
+                "burn",
+                f"frames outside cues changed {changed:.3f}% > {gap_changed_max_pct}% limit "
+                "(gap_changed_pct); burned captions must leave gap frames untouched")
         if platform_zones is not None:
             bad = violating_boxes(boxes, sw, sh, platform_zones)
             if bad:
                 raise ContractError("burn", f"burned caption enters a platform UI zone on {len(bad)}/{len(boxes)} cues")
-        m |= {"cues_with_text": float(with_text), "title_safe": 1.0, "gap_changed_pct": changed}
+        m |= {"cues_with_text": float(with_text), "title_safe": 1.0, "gap_changed_pct": changed,
+              "gap_changed_max_pct": float(gap_changed_max_pct)}
     return CaptionReport(input_sha256=sha256_file(src), output_sha256=sha256_file(dst), sidecar_path=str(side),
                          sidecar_sha256=sha256_file(side), command=(binary, "run"), measurements=m)

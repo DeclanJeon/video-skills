@@ -1,9 +1,9 @@
-"""Theme-swappable, genre-adaptive 30fps motion, Stamp FX, infographics, rhythm linting, SFX, storyboard compilation, source audit, and forced-alignment caption kit."""
+"""Theme-swappable, genre-adaptive 30fps motion, Stamp FX, infographics, rhythm linting, SFX, storyboard compilation, source audit, and proportional caption allocation kit (not forced alignment)."""
 
 from .style_loader import StyleBible, load_style_bible, check_no_emojis, draw_text_safe, draw_text_in_box, EASING_FUNCTIONS
 from .rhythm_linter import lint_rhythm_sheet
 from .sfx_engine import build_sfx_track, build_ambient_bed, load_sfx_grammar, extract_silence_windows, build_bgm_silence_filter
-from .forced_captions import align_clauses_to_wav, check_clauses_no_emoji, export_ass, wrap_text, sanitize_caption_text
+from .forced_captions import align_clauses_to_wav, align_clauses_with_report, check_clauses_no_emoji, export_ass, wrap_text, sanitize_caption_text
 from .storyboard_compiler import (
     compile_storyboard,
     export_rhythm_sheet,
@@ -74,6 +74,7 @@ __all__ = [
     "extract_silence_windows",
     "build_bgm_silence_filter",
     "align_clauses_to_wav",
+    "align_clauses_with_report",
     "check_clauses_no_emoji",
     "export_ass",
     "wrap_text",

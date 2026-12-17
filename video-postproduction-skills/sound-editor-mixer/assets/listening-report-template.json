@@ -1,0 +1,44 @@
+{
+  "schema": "listening-report-v1",
+  "media": {"path": "post/<FINAL_MASTER>", "sha256": "<sha256-of-media>", "duration_s": 0.0},
+  "reviewer": {"type": "self_agent", "independent": false, "listened_ranges_s": [[0.0, 0.0]], "playback_contexts": ["headphones"]},
+  "scene_entries": [
+    {
+      "scene": "S01",
+      "arc_verdict": "pass",
+      "dynamics_verdict": "pass",
+      "sound_only": {
+        "performed": true,
+        "prior_context": true,
+        "verdict": "pass",
+        "understood_events": [],
+        "missed_events": [],
+        "notes": ""
+      }
+    }
+  ],
+  "entries": [
+    {
+      "cut": "S01-C01",
+      "intended_focus": "<SND 카드의 sonic_focus>",
+      "observed_focus": "<실제로 가장 크게 들린 소리>",
+      "focus_match": "pass",
+      "silence": {"intended": "<설계된 침묵>", "observed_s": 0.0, "verdict": "na"},
+      "rhythm": {"intended_relation": "sound_leads_image", "observed_lead_ms": 0, "verdict": "na"},
+      "space": {"verdict": "na", "note": ""},
+      "voice": {"verdict": "na"},
+      "dynamics": {"intended": {"before": 0.0, "impact": 0.0, "after": 0.0}, "verdict": "na"},
+      "post_acceptance_results": [
+        {"condition": "<SND 카드의 post_acceptance 조건>", "verdict": "pass"}
+      ],
+      "technical_refs": [],
+      "notes": ""
+    }
+  ],
+  "summary": {
+    "cut_entries": {"pass": 0, "partial": 0, "fail": 0, "conditional": 0, "unverified": 0},
+    "scene_entries": {"pass": 0, "partial": 0, "fail": 0, "conditional": 0, "unverified": 0},
+    "sound_only": {"performed": 0, "not_performed": 0, "required_missing": 0}
+  },
+  "blocking_failures": []
+}

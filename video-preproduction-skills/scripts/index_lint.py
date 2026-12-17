@@ -13,6 +13,10 @@ from cp2.ledger import Ledger, artifact_key
 from cp2.model_facts import audio_gate
 from timeline_check import DIALOGUE, LCUT
 import direction_matrix
+import sonic_dramaturgy
+from sonic_dramaturgy import _check_sound_token as check_sound_token
+
+sonic_mode = sonic_dramaturgy.mode
 
 STAGES = ('script', 'dnt', 'bible', 'board', 'sheet', 'prompt')
 AUDIO_PATHS = ('native', 'separate', 'hybrid')
@@ -118,6 +122,11 @@ def lint_project(project: Path, stage: str) -> list[dict]:
 
     def add(code: str, target: str, message: str) -> None:
         result.append(dict(code=code, target=target, message=message))
+
+    def sd10_add(code: str, _severity: str, target: str, message: str) -> None:
+        # DES-68 §2.7: index_lint owns the board grammar surface of SD10; sonic_dramaturgy.py validate owns
+        # the strict escalation, so the same input is never reported twice by one gate.
+        add(code, target, message)
 
     def resolve(value: str, target: str, prefixes: str) -> str | None:
         try:
@@ -380,6 +389,13 @@ def lint_project(project: Path, stage: str) -> list[dict]:
             if match := LCUT.fullmatch(token.strip()):
                 line, target = match.groups()
                 links.add((line, cut, target))
+        if sonic_mode() != 'off':  # DES-68: machine-readable sound notation; off keeps byte-identical output
+            for field in ('ambience', 'sfx', 'music'):
+                value = (row.get(field) or '').strip()
+                if not value or value == 'TBD':
+                    continue
+                for token in [t.strip() for t in value.split(';') if t.strip()]:
+                    check_sound_token(cut, field, token, sd10_add)
         dialogue = (row.get('dialogue') or '').strip()
         ids = [i.strip() for i in dialogue.split(';')] if dialogue and not is_none(dialogue) else []
         if ids and is_none(row.get('voice') or ''):

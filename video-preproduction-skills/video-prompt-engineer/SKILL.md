@@ -29,6 +29,8 @@ GEN마다 재료별 전달 방식 계획 `VPR-nn.refplan.json`([템플릿](asset
 
 프로젝트에 DES-59 `MSC-nn.map.json`이 있으면 `music-score-compile/1` 산출물의 `native_clauses`만 읽는다. B6에 반영할 수 있는 것은 `mode: "diegetic"` 절뿐이며, 사이드카 `diegetic_music`과 `"no background score/BGM"` 병기 규칙을 그대로 지킨다. `post_deferred_cues`와 `mpr_briefs`는 영상 생성 프롬프트로 복사하지 않는다. `texture_experiment`는 명시적 승인이 있어도 v1의 일반 프롬프트 절로 컴파일되지 않으므로, 이를 손으로 비다이제틱 음악 지시로 바꿔 쓰지 않는다([DES-59](../docs/design/59-music-score-map-and-score-audit.md)).
 
+프로젝트에 `sonic-dramaturgy-compile/1`(`04_board/direction/sonic-dramaturgy-compile.json`, `consumable: true`)이 있으면 우선 컷의 `prompt_audio_clause`를 B6 후보로 소비한다([DES-68](../docs/design/68-sonic-dramaturgy-and-listening-qa-contract.md)). 규칙: ① 사람이 쓴 기존 오디오 서술을 덮어쓰지 않고 예산 안에서 병합한다 ② `lead_ms`·`tolerance_ms` 같은 프레임 정밀 타이밍은 모델 사실이 통제를 확인하지 못하므로 프롬프트에 넣지 않는다(`post_brief` 전용) ③ "no speech/no music" 같은 부정 제약은 해당 모델이 부정 명시를 지원한다는 사실이 있을 때만 포함하고, 없으면 긍정 서술만 남긴다 ④ 비다이제틱 BGM 생성 지시 금지는 여기서도 그대로다 — compile 절에 music 제거가 있으면 "음악을 만들라"가 아니라 긍정 물리음 서술로만 반영한다 ⑤ compile이 `consumable: false`이면 아무것도 소비하지 않는다. `CP2_SONIC_DRAMATURGY=off`에서는 compile 자체가 만들어지지 않으므로 기존 출력과 동일하다.
+
 광고(`O-AD`)는 [광고 AI 약점 회피](references/ad-ai-avoidance.md)를 프롬프트 단계에 반영한다: 클립 길이=리듬, 얼굴 비노출 구도, 로고·카피는 프롬프트에 쓰지 않고 후합성([DES-40](../docs/design/40-ad-blueprint-contract.md) §6).
 
 

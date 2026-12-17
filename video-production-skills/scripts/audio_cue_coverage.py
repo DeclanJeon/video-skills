@@ -45,6 +45,21 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_voice_consistency import load_pcm_mono_16k  # noqa: E402
 
+# DES-68 §2.8: the cue-table normalizer is shared with sonic_dramaturgy.py so the legacy EP09-style
+# 5-column table (`큐ID | 종류 | 구간·컷 | 용도·연출 | 경로/상태`) is read the same way everywhere.
+# Legacy rows carry no required/rights/ducking facts: coverage treats every listed AMB/SFX/VOC cue as
+# required-by-design and reports SD15 instead of silently refusing to run.
+_PREPRO = Path(__file__).resolve().parents[2] / "video-preproduction-skills" / "scripts"
+if (_PREPRO / "sonic_dramaturgy.py").is_file():
+    sys.path.insert(0, str(_PREPRO))
+    from sonic_dramaturgy import cue_table_format, parse_cues  # noqa: E402
+else:  # standalone checkout of the production skills: legacy detection degrades to canonical-only
+    def cue_table_format(_text: str) -> str:  # type: ignore[no-redef]
+        return "canonical"
+
+    def parse_cues(_text: str) -> dict:  # type: ignore[no-redef]
+        return {}
+
 SR = 16000
 MIN_Z = 6.0              # matched-filter z-score; calibrated on wolf-knight-romance-15s: stems in the mix 8.5-150, controls <= 4.3
 SEARCH_S = 0.4           # tolerance around the declared stem start
@@ -186,8 +201,15 @@ def stem_z_any(mix: np.ndarray, stem: np.ndarray, at_s: float) -> tuple[float, f
 
 def check(snd_path: Path, placement_path: Path, media: Path, *, min_z: float = MIN_Z) -> dict[str, Any]:
     snd_text = Path(snd_path).read_text(encoding="utf-8")
-    required = required_cues(snd_text)
-    listed = listed_cues(snd_text)
+    fmt = cue_table_format(snd_text)
+    legacy = fmt == "legacy"
+    if legacy:
+        normalized = parse_cues(snd_text)
+        required = [c for c in normalized if not c.startswith("MUS")]
+        listed = set(required)
+    else:
+        required = required_cues(snd_text)
+        listed = listed_cues(snd_text)
     if not required:
         raise ValueError("no required AMB/SFX/VOC cue could be read from the SND table (third column must start with 필수 or required); refusing to report a pass on zero cues")
     unreadable = unreadable_required_rows(snd_text)
@@ -205,6 +227,11 @@ def check(snd_path: Path, placement_path: Path, media: Path, *, min_z: float = M
 
     def add(code: str, cue: str, severity: str, message: str) -> None:
         findings.append({"code": code, "cue": cue, "severity": severity, "message": message})
+
+    if legacy:
+        add("SD15", "(snd)", "warning",
+            "SND cue table is the legacy 5-column format; every listed AMB/SFX/VOC cue is treated as required-by-design "
+            "because the legacy table carries no required column. Migrate to the canonical table")
 
     for cue in required:
         entry = placement.get(cue)

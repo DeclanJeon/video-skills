@@ -26,6 +26,7 @@
 | `PRP-nn` | 소품/도구 | production-designer | P2 | `#state-a` |
 | `SND` | 사운드 바이블·큐 사용/확보 상태 | sound-designer | P2–납품 | `VOC-nn`, `AMB-nn`, `SFX-nn`, `MUS-nn`(`post_only`); 현재 소스·권리·리뷰 핀 |
 | `MSC-nn` | 음악 스코어 맵(music score map, 씬/컷/타임라인 진입·퇴장·싱크·native/post 실행 의도, [DES-59](59-music-score-map-and-score-audit.md)) | sound-designer | P2–P7 | `MUS-nn` 큐, `native_clauses`/`post_deferred_cues`/`mpr_briefs` 컴파일 |
+| `SOM-nn` | 비음악 sonic motif(캐릭터/장소/사물에 반복 결속된 소리, 예: 권위의 지팡이 타격) — **SND `## sonic-dramaturgy` 블록 내부의 식별자이며 별도 파일이 아니다** ([DES-68](68-sonic-dramaturgy-and-listening-qa-contract.md)) | sound-designer | P2–납품 | `SND` 블록 내 정의, 컷 카드 `motif_refs`로 참조 |
 | `previs-plan/1`, `previs-intent/1` | previs 자동 판정 계획(`04_board/previs/previs-plan-v1.json`, 플래너 산출·감독이 `apply_previs_plan.py`로 보드 반영)과 컷별 구조화 연출 의도(`04_board/previs/intent/<cut>.json`, [DES-60](60-previs-first-class-clip-and-provider-neutral-motion-transfer.md)) | cinematographer(intent)·감독(적용) | P3–P6 | `render_mode`/`previs_ref` 보드 기록, `PV-<cut>` GEN |
 | `GPR` | 장르 프로필(판정 결과·경로·질문·가정) — 파생물, 파일 `00_brief/GPR.json`. 핀 `GPR@<sha7>` | production-director(`genre_dir.py build`) | P0 | — |
 | `DIR-<부서>` | 장르 연출 지시 묶음 — 파생물, 파일 `00_brief/DIR/<부서>.json`. 핀 `DIR-<부서>@<kb_version>`. 상세 [DES-20](20-genre-direction-rag.md) | production-director(`genre_dir.py build`) | P0 | 지시 id `GDC-<카드>.Dnn` |
@@ -124,7 +125,7 @@ v1 결정 승계: 프로젝트 산출물은 스킬 저장소 밖에 저장하고
 | `performance` | ● | 연기 레이어 앵커 | `CNT@v3#S01-C02.perf` |
 | `voice` | ● (대사 있을 때) | 목소리 | `VOC-02` |
 | `voice_ref` | ○ (`model_facts` 지원 시 ●) | 물리 음성·발화영상 참조 핀 | `REF-CHR-02-voice@v1` / `REF-CHR-02-speech-video@v1` / `REF-NAR-voice@v1` / `none(이유)` |
-| `ambience` / `sfx` / `music` | ● | 사운드 또는 `none(이유)` (`MUS`는 전 경로 `post_only`) | `AMB-01` / `SFX-01` / `MUS-01@v1(post_only)` 또는 `none(SND rule: no BGM)` |
+| `ambience` / `sfx` / `music` | ● | SND 큐 핀 또는 `none(사유)` (`MUS`는 전 경로 `post_only`). `none(native 생성 음향에 포함)`처럼 소리 존재를 암시하는 자유문은 기계 판독 불가라 `SD10` — 부수 소리만 있는 비우선 컷은 `none(incidental_unspecified)`, 완전 침묵은 `none(silent_intent)`로 구분한다([DES-68 §2.9](68-sonic-dramaturgy-and-listening-qa-contract.md)) | `AMB-01` / `SFX-01` / `MUS-01@v1(post_only)` 또는 `none(SND rule: no BGM)` |
 | `score_ref` / `native_music_mode` / `post_music_mode` | ○ | DES-59 스코어 맵 참조와 실행 모드. 상세 타이밍은 `MSC`가 소유하고 보드는 조회용 | `MSC-01@v1` / `none` 또는 `diegetic` / `gemflow` |
 | `vfx` | ● | VFX 또는 `none(이유)` | `none(realistic drama)` |
 | `transition_in` / `transition_out` | ● | 전환 | `hardcut` / `hardcut` |

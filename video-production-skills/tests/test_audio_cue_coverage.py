@@ -259,3 +259,39 @@ def test_required_row_with_an_unreadable_cue_id_is_an_input_error(tmp_path: Path
         "| SFX-01 | design_only | 필수 · hook |\n"
         "| MUS-01 | post_only | 필수 · score |\n", encoding="utf-8")
     assert acc.main(["--snd", str(snd), "--placement", str(placement), "--media", str(media)]) in (0, 1, 3)
+
+
+LEGACY_SND = """# SND
+
+| 큐ID | 종류 | 구간·컷 | 용도·연출 | 경로/상태 |
+|---|---|---|---|---|
+| AMB-01 | AMB | S01 전체 | 볼룸 웅성임 | 확보 |
+| SFX-01 | SFX | S01-C01 | 유리잔 깨짐 | 확보 |
+| MUS-01 | MUS | 전체 | 긴장 스코어 | post_only |
+"""
+
+
+def test_legacy_five_column_snd_is_read_with_sd15(tmp_path: Path) -> None:
+    """DES-68 B10: the EP09-style legacy table no longer stops the run; every listed AMB/SFX/VOC cue is
+    treated as required-by-design (the legacy table has no required column) and SD15 stays as a warning."""
+    media, snd, _, placement = _project(tmp_path)
+    snd.write_text(LEGACY_SND, encoding="utf-8")
+    result = _run(tmp_path, placement, media, snd)
+    assert "SD15" in _codes(result)
+    assert result["verdict"] != "FAIL" or not [f for f in result["findings"] if f["severity"] == "error" and f["code"] != "SD15"]
+    assert set(result["required"]) == {"AMB-01", "SFX-01"}  # MUS is post_only and out of scope even in legacy
+    assert result["cues"]["SFX-01"]["status"] == "stem_found"
+
+
+def test_legacy_missing_placement_is_still_cc1(tmp_path: Path) -> None:
+    media, snd, _, placement = _project(tmp_path)
+    snd.write_text(LEGACY_SND, encoding="utf-8")
+    del placement["SFX-01"]
+    result = _run(tmp_path, placement, media, snd)
+    assert "CC1" in _codes(result) and result["verdict"] == "FAIL"
+
+
+def test_canonical_tables_do_not_emit_sd15(tmp_path: Path) -> None:
+    media, snd, _, placement = _project(tmp_path)
+    result = _run(tmp_path, placement, media, snd)
+    assert "SD15" not in _codes(result)

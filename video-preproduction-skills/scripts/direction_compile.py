@@ -38,6 +38,14 @@ def mode() -> str:
     return m if m in ("off", "warning", "on") else "warning"
 
 
+SONIC_COMPILE = "04_board/direction/sonic-dramaturgy-compile.json"
+
+
+def sonic_mode() -> str:
+    m = os.environ.get("CP2_SONIC_DRAMATURGY", "warning").strip().lower()
+    return m if m in ("off", "warning", "on") else "warning"
+
+
 def _sha(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
 
@@ -246,6 +254,37 @@ def budget_for_profile(max_prompt_chars: int | None, share: float = SHARE_OF_PRO
     return max(floor, int(max_prompt_chars * share))
 
 
+def sonic_audio_candidates(project: Path, cuts: list[str]) -> dict | None:
+    """Candidate prompt audio clauses from `sonic-dramaturgy-compile/1` for the given cuts (DES-68 B11).
+
+    The clauses are *candidates*: merging them into the prompt text under budget, filtering negative
+    constraints against model facts and preserving human-written audio description all stay with the
+    prompt compiler. None is returned when the feature is off, the compile is missing, unreadable, not
+    consumable, or its SND hash does not match the current bible bytes (stale compile: SD14 territory —
+    never consumed silently)."""
+    if sonic_mode() == "off":
+        return None
+    path = Path(project) / SONIC_COMPILE
+    if not path.is_file():
+        return None
+    try:
+        packet = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if packet.get("schema") != "sonic-dramaturgy-compile/1" or packet.get("consumable") is not True:
+        return None
+    snd = Path(project) / "02_bible/SND.md"
+    snd_sha = packet.get("source_snd_sha256")
+    if not snd.is_file() or (snd_sha and _sha(snd.read_bytes()) != snd_sha):
+        return None
+    by_cut = {e.get("cut"): (e.get("prompt_audio_clause") or "").strip()
+              for e in packet.get("cuts") or [] if isinstance(e, dict)}
+    clauses = [{"cut": c, "clause": by_cut[c]} for c in dict.fromkeys(cuts) if by_cut.get(c)]
+    if not clauses:
+        return None
+    return {"clauses": clauses, "compile_sha256": _sha(path.read_bytes())}
+
+
 def attach(project: Path, sidecar: Path, budget_chars: int = DEFAULT_BUDGET, max_prompt_chars: int | None = None) -> dict:
     """Write `direction_clauses` and `direction_packet_sha256` into a VPR sidecar (the sidecar hash is frozen by the GMF).
     `max_prompt_chars` (the model profile limit) overrides `budget_chars` with its 25% share."""
@@ -259,6 +298,14 @@ def attach(project: Path, sidecar: Path, budget_chars: int = DEFAULT_BUDGET, max
     rendered = render_for_cuts(packet, cuts, budget_chars, side.get("prompt_language", "ko"))
     side["direction_clauses"] = rendered["text"]
     side["direction_packet_sha256"] = _sha(packet_path.read_bytes())
+    if sonic_mode() != "off":
+        sonic = sonic_audio_candidates(project, cuts)
+        if sonic:
+            side["sonic_audio_clauses"] = sonic["clauses"]
+            side["sonic_compile_sha256"] = sonic["compile_sha256"]
+        else:
+            side.pop("sonic_audio_clauses", None)          # a stale or unconsumable compile must not linger from an earlier attach
+            side.pop("sonic_compile_sha256", None)
     Path(sidecar).write_text(json.dumps(side, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return rendered
 

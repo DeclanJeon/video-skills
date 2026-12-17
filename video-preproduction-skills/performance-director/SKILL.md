@@ -38,7 +38,7 @@ DNT, SCR 원문, CNT, CHR.
 
 ## 다른 부서와의 경계
 
-각본 원문은 작가가 수정한다.
+각본 원문은 작가가 수정한다. 라인의 표면/진심·행동 의도는 이 부서가 정본이고, sound-designer는 그것을 SND `voice_moments`(호흡·휴지 위치·피치 방향·근접감·속도)의 **소리 실행 조건**으로 번역한다([DES-68](../docs/design/68-sonic-dramaturgy-and-listening-qa-contract.md)). subtext가 중요한 컷에서는 대사 뒤 휴지·숨의 연기 의도를 명시해야 sonic dramaturgy가 검증 가능한 조건으로 옮길 수 있다 — "차갑게" 같은 형용사만으로는 부족하다.
 
 ## 자체 점검
 

@@ -23,6 +23,8 @@ disable-model-invocation: true
 
 [보이스·음악·VFX 설계 계약](../docs/design/22-voice-music-vfx-design-contract.md)에 따라 QA2에서는 `VOC` 보이스 바이블(감정 폭·금지)과 `MUS` 모티프/스포팅/감정 곡선(`post_only`), `VFX` 필요 판정과 소싱 상태(소스 원장·개별 권리·미리보기 확인)가 있는지 설계 판정과 확보 판정을 분리해 대조한다. 캐스팅 후 보이스 청취 검수(일관성·감정 폭·구별성·가독성)는 실제 청취 없이 통과 처리하지 않는다.
 
+소리 드라마투르기([DES-68](../docs/design/68-sonic-dramaturgy-and-listening-qa-contract.md))가 있는 프로젝트에서는: **QA2**에서 `python3 ../scripts/sonic_dramaturgy.py validate --project <ROOT> --route <경로>` 결과의 `SD01`–`SD10`·`SD13`·`SD15`를 본다 — 우선 컷 카드의 필수 필드, 참조 정합(보드·LOC·MSC·VOC), 큐 실재성, confirmed 상태의 compile 가능 여부. `CP2_SONIC_DRAMATURGY=warning`에서는 경고로 기록하고 strict에서는 오류다. **QA5**에서는 네이티브 오디오가 있는 우선 컷의 테이크 리뷰에 `sound_performance` 하위 판정(`event_accuracy`·`microtiming`·`acoustic_perspective`·`breath_voice`·`focus_match`·`native_usability`)이 기록됐는지 확인하되, compile이 없거나 `consumable:false`일 때 `not_applicable_no_compile`은 누락이 아니다. **포스트 QA/QA-F**에서는 `post/qa/listening-report-v1.json`의 존재와 `sonic_dramaturgy.py report` 결과(`SD11` coverage·`SD12` 열린 fail/conditional·`SD14` stale)를 본다 — 열린 `fail`/`conditional`이 있으면 완료로 보고하지 않으며, 기술 측정(seam·LUFS·coverage) 통과만으로 의미 청취 verdict를 대신 승인하지 않는다.
+
 액션 구간이 있으면 QA2에서 `action_lint.py` 결과를 확인하고, QA3에서 실제 패널을 열어 위협 노출·일렬 타블로·인서트·공간 존 일치를 판정한다. lint 종료 0을 박진감 합격으로 기록하지 않는다([액션 연출 계약](../docs/design/12-action-direction-contract.md)).
 
 QA3(패널)·QA-A(가편집본)·QA5(테이크)·QA-F(최종본)에서는 [비언어·무성 시각 서사 계약](../docs/design/14-nonverbal-visual-storytelling-contract.md) §4에 따라 **무음 검수(`silent_narrative_watched`: 소리·자막 끄고 1회 확인)** 로 공간·욕구/행동·지위 변화를 판정한다. 2개 이상 판독 불가이면 대사·자막 보강 대신 블로킹·스테이징·병치 수정을 지시한다.

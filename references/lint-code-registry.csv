@@ -288,3 +288,18 @@ AM04,AM,DES-64,video-preproduction-skills/scripts/animatic_review.py,warning,lin
 AM05,AM,DES-64,video-preproduction-skills/scripts/animatic_review.py,error,lint,active,false,animatic render failed or frame count mismatch
 AM06,AM,DES-64,video-preproduction-skills/scripts/cp2/animatic_gate.py,warning,lint,active,false,animatic story document pin unresolved
 AM07,AM,DES-64,video-preproduction-skills/scripts/animatic_review.py,warning,lint,active,false,animatic sheet cell ref unresolved
+SD01,SD,DES-68,video-preproduction-skills/scripts/sonic_dramaturgy.py,warning,lint,active,false,sonic-dramaturgy block missing or invalid
+SD02,SD,DES-68,video-preproduction-skills/scripts/sonic_dramaturgy.py,error,lint,active,false,unresolved cut/cue/LOC/dialogue/motif reference
+SD03,SD,DES-68,video-preproduction-skills/scripts/sonic_dramaturgy.py,warning,lint,active,false,priority cut has no detailed card
+SD04,SD,DES-68,video-preproduction-skills/scripts/sonic_dramaturgy.py,error,lint,active,false,internal contradiction foreground vs must_remove
+SD05,SD,DES-68,video-preproduction-skills/scripts/sonic_dramaturgy.py,error,lint,active,false,schema shape or curve/enum violation
+SD06,SD,DES-68,video-preproduction-skills/scripts/sonic_dramaturgy.py,warning,lint,active,false,intentional silence overlaps dialogue without exception
+SD07,SD,DES-68,video-preproduction-skills/scripts/sonic_dramaturgy.py,warning,lint,active,false,lead_ms or sync tolerance conflicts with cut length or control
+SD08,SD,DES-68,video-preproduction-skills/scripts/sonic_dramaturgy.py,warning,lint,active,false,subtext dialogue cut without voice_moments
+SD09,SD,DES-68,video-preproduction-skills/scripts/sonic_dramaturgy.py,warning,lint,active,false,space-centred card but LOC has no acoustic block
+SD10,SD,DES-68,video-preproduction-skills/scripts/sonic_dramaturgy.py,warning,lint,active,false,board sound notation not machine-readable
+SD11,SD,DES-68,video-preproduction-skills/scripts/sonic_dramaturgy.py,warning,lint,active,false,listening report missing or coverage insufficient
+SD12,SD,DES-68,video-preproduction-skills/scripts/sonic_dramaturgy.py,error,lint,active,false,open fail/conditional verdict without fixed/waived resolution
+SD13,SD,DES-68,video-preproduction-skills/scripts/sonic_dramaturgy.py,warning,lint,active,false,music dropout intent conflicts with MSC
+SD14,SD,DES-68,video-preproduction-skills/scripts/sonic_dramaturgy.py,warning,lint,active,false,compile or report stale against input hashes
+SD15,SD,DES-68,video-preproduction-skills/scripts/sonic_dramaturgy.py,warning,lint,active,false,legacy 5-column SND cue table

@@ -150,7 +150,11 @@ def _rotate(result: dict, seed: int | None) -> dict:
 
 
 def suggest(text: str, content: str | None = None, family: str | None = None, k_content: int = 12, seed: int | None = None) -> dict:
-    return _rotate(_suggest(text, content, family, k_content), seed)
+    result = _rotate(_suggest(text, content, family, k_content), seed)
+    # fallback/cards는 제안이지 확정이 아니다 (DES-18 §5.2, DES-63 §2.1).
+    # 사용자가 고르면 choice, "알아서" 위임하면 delegated로 direction-brief에 기록한다.
+    result["requires_confirmation"] = result.get("mode") in ("suggest", "device")
+    return result
 
 
 def _suggest(text: str, content: str | None = None, family: str | None = None, k_content: int = 12) -> dict:

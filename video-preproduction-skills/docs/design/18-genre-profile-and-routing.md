@@ -224,6 +224,7 @@ overlays = [O-PLATFORM, O-LENGTH] + 조건부(O-SERIAL, O-SILENT, O-ACTION, O-ST
 - **형식**: `format` 명시값 → 키워드(드라마·광고·뮤비·다큐·크리에이터어) → 없으면 `drama` 가정(`assumptions`에 기록).
 - **후보 범위**: 출력 형식 = 원 계열인 카드(교차 카드는 추천 폴백에서 제외). 플랫폼이 세로면 쇼츠 카드, 롱폼이면 가로 카드를 우선(맞는 카드가 없으면 전체).
 - **분류기 2단계**(선택): ① 형식 불명이면 `jev_family_payload`(5지선다 + `none`) → `--family` ② `jev_payload`(소재 choice, 라벨 설명 = 소재명 + `content-hints.json` 일상어) → `decide`: `proceed`(p ≥ 0.6), `proceed_with_alternatives`(0.3 ≤ p < 0.6, 차선 2개를 가정에 기록), `fallback`(`none`·p < 0.3·형식 오류). 결과 소재는 `--content`로 다시 넣어 연출 카드 3장을 얻는다.
+- **fallback은 제안이지 확정이 아니다 (2026-12-17):** 출력에 `requires_confirmation` 필드를 둔다(`mode`가 `suggest`/`device`면 `true`, `noop`이면 `false`). 호스트는 fallback 카드를 사용자가 골랐으면 `choice`, "알아서" 위임했으면 `delegated`로 `direction-brief.json`에 기록하고, 아무 말 없이 채우면 `assumed`가 되어 핵심 3축 게이트(DES-63 §2.1, `direction_brief.py check`)에 걸린다.
 - **반복 회피**: 폴백은 결정적이라 같은 모호 요청에 같은 카드가 나온다. 호스트가 `--seed N`을 주면 후보(`cards`) 안에서 N번째를 1순위로 올린다(소재·형식 판단은 불변, 모듈로). seed는 판정 입력이 아니라 선택 다양화일 뿐이다.
 - **분류기 호출 원칙**: 스크립트는 외부 호출을 하지 않는다. 호스트(pi)의 분류기 도구로만, 사용자가 그 제공자를 설정한 경우에만 호출한다(요청 원문이 전송됨). 없거나 실패하면 규칙 폴백 — 흐름이 멈추지 않는다.
 - **측정(소규모, 참고치)**: 홀드아웃 28건에서 규칙 상위 5 후보 적중 12/28, 분류기 1순위 22/28. 근거 `prompt-guides/_research/flucto-market/REPORT.md`.

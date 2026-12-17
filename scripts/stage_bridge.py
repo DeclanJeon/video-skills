@@ -640,17 +640,19 @@ def _stage_spec(
                 "python3 scripts/preflight.py --mode core --json",
                 "python3 video-preproduction-skills/scripts/genre_profile.py \"<REQUEST>\" --json",
                 "python3 scripts/project_home.py classify --request \"<REQUEST>\" --json",
+                "python3 scripts/direction_brief.py check --project <ROOT> --json",
             ],
             "exit_gates": [
                 "preflight core passes (python3, ffmpeg, ffprobe, Pillow)",
                 "S0 route and genre_profile determined",
-                "S0b Direction Brief Lock completed before preproduction (7 planning axes + reference check, or user explicit '알아서'/complete brief; DES-63 §2.1)",
+                "S0b Direction Brief Lock completed before preproduction (7 planning axes + reference check, or user explicit '알아서'/complete brief; DES-63 §2.1); direction-brief.json exists in 00_brief/ and direction_brief.py check passes (warning mode by default; blocking 3 axes purpose/subject_message/constraints_endpoint explicit/choice/delegated under --strict)",
                 "project_home decided (bucket fixed; new_bucket registered via add-bucket before create)",
             ],
             "forbidden_shortcuts": [
                 "Skipping genre_profile.py or preflight.py",
                 "Creating a project directory directly under Media_Studio (DES-42-HOME)",
                 "Treating planning text as production completion",
+                "Treating suggest_cards fallback/assumptions as confirmed direction without choice or delegated record in direction-brief.json",
             ],
         },
         "P0": {

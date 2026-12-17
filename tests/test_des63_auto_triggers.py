@@ -80,6 +80,11 @@ def test_stage_bridge_s0_has_direction_brief_lock_and_p0_has_contact_sheet(tmp_p
     )
     data_s0 = json.loads(proc_s0.stdout)
     assert any("Direction Brief Lock" in g for g in data_s0["exit_gates"])
+    # 문자열 게이트만이 아니라 실행 가능한 검증기가 편입돼 있어야 한다 (DES-63 §2.1)
+    assert any("direction_brief.py check" in c for c in data_s0["mandatory_commands"])
+    assert any("direction-brief.json" in g for g in data_s0["exit_gates"])
+    assert any("fallback" in f and "direction-brief" in f
+               for f in data_s0["forbidden_shortcuts"])
 
     proc_p0 = subprocess.run(
         [sys.executable, str(ROOT / "scripts" / "stage_bridge.py"), "--project", str(tmp_path), "--stage", "P0", "--json"],

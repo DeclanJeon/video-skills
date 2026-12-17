@@ -284,6 +284,19 @@ def check_refplan(plan: dict, side: dict, rows: list[dict], *, project: Path | N
         add('RP6', f'voice references differ: sidecar {sorted(voices_side)} vs plan {sorted(voices_plan)}')
     _panel_decisions(plan, elements, rows, cuts, add)
     _upload_order(plan, elements, project, add)
+    # RP10 (round 15, warning mode): every uploaded reference carries a
+    # rights_ref (rights-ledger pin); identity/voice also need granted
+    # consent. Warnings, not errors, so legacy plans are not retro-blocked.
+    for el in elements:
+        if el['delivery'] != 'reference':
+            continue
+        if not (isinstance(el.get('rights_ref'), str) and el['rights_ref'].strip()):
+            add('RP10', f"{el['element']}: reference upload without rights_ref "
+                        '(rights-ledger pin: owner/license/consent record)', 'warning')
+        if el.get('role') in ('identity_ref', 'voice_sample', 'speech_video') \
+                and el.get('consent_status') != 'granted':
+            add('RP10', f"{el['element']}: {el.get('role')} without granted consent "
+                        f"(consent_status={el.get('consent_status')!r}); confirm consent before upload", 'warning')
     return findings
 
 

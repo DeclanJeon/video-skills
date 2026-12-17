@@ -44,7 +44,7 @@ rights가 intended use에 대해 cleared이고 다운로드가 허용된 선택 
 
 ## 6. SND와 포스트 인계
 
-[소스 원장](../assets/audio-source-manifest-template.csv)을 작품에 복사해 후보부터 기록하고 큐와 연결한다. rights_status, download_status, audition_status, selection_status를 독립적으로 기록한다. API 서명 URL·쿠키·토큰은 제거하고 안정적인 원본/라이선스 URL과 로컬 증빙을 보존한다.
+[소스 원장](../assets/audio-source-manifest-template.csv)을 작품에 복사해 후보부터 기록하고 큐와 연결한다. 각 행에 레지스트리 `source_id`(SRC-NNN)를 적어 사이트 약관 조사와 연결하고, 권리 판정 정본은 전 에셋 종류를 아우르는 프로젝트 rights-ledger(`rights-ledger.schema.md`, `scripts/rights_ledger.py` 경고 모드 검증, 납품·게시 직전 `--delivery-gate`)에 둔다. 수익화 후보 선택은 `scripts/check_source_registry.py --category SFX --monetized`로 NC·미확인·closed·stale(확인일+180일 파생)를 제외하고 고른다. rights_status, download_status, audition_status, selection_status를 독립적으로 기록한다. API 서명 URL·쿠키·토큰은 제거하고 안정적인 원본/라이선스 URL과 로컬 증빙을 보존한다.
 
 선정된 소스마다 큐 ID·씬/컷·source in/out(없으면 후보 범위임 표시)·작품 사용 시점·루프 가능 구간·전경/배경·대사 회피/덕킹 의도·전환 의도·권리·크레딧·파일 핀을 SND와 납품에 넣는다. 재생 속도/trim/mix를 실제 적용했다고 가장하지 않는다. 여러 큐가 같은 파일을 써도 사용 구간은 큐별로 구분한다.
 

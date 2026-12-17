@@ -33,7 +33,8 @@ def soundlib(tmp_path: Path) -> Path:
 
 def test_scan_builds_registry_with_metadata_and_categories(soundlib: Path, tmp_path: Path):
     out = tmp_path / "registry.json"
-    done = cli("scan", soundlib, "--out", out, "--license-ref", "REF-SONNISS-001")
+    done = cli("scan", soundlib, "--out", out, "--license-ref", "REF-SONNISS-001",
+               "--license-evidence", "REF-SONNISS-001-terms@v1")
     assert done.returncode == 0, done.stderr
     registry = json.loads(out.read_text())
     assert registry["count"] == 2
@@ -60,9 +61,27 @@ def test_unlicensed_records_without_attestation(soundlib: Path, tmp_path: Path):
     assert all(r["license"]["status"] == "unlicensed" for r in registry["records"])
 
 
+def test_bare_license_ref_is_attested_not_cleared(soundlib: Path, tmp_path: Path):
+    # Round 15: "--license-ref trust me" alone must not produce cleared.
+    out = tmp_path / "registry.json"
+    cli("scan", soundlib, "--out", out, "--license-ref", "trust me")
+    registry = json.loads(out.read_text())
+    assert all(r["license"]["status"] == "attested" for r in registry["records"])
+
+
+def test_search_defaults_to_licensed_only(soundlib: Path, tmp_path: Path):
+    out = tmp_path / "registry.json"
+    cli("scan", soundlib, "--out", out)  # unlicensed
+    done = cli("search", out, "--category", "whoosh")
+    assert json.loads(done.stdout)["count"] == 0, "unlicensed must not show by default"
+    done = cli("search", out, "--category", "whoosh", "--no-licensed-only")
+    assert json.loads(done.stdout)["count"] == 1
+
+
 def test_search_filters(soundlib: Path, tmp_path: Path):
     out = tmp_path / "registry.json"
-    cli("scan", soundlib, "--out", out, "--license-ref", "REF-SONNISS-001")
+    cli("scan", soundlib, "--out", out, "--license-ref", "REF-SONNISS-001",
+        "--license-evidence", "REF-SONNISS-001-terms@v1")
     done = cli("search", out, "--category", "whoosh", "--licensed-only")
     result = json.loads(done.stdout)
     assert result["count"] == 1

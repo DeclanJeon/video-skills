@@ -34,14 +34,17 @@ def world(tmp_path):
     plan = dict(gen='GEN-01', vpr='VPR-01@v1', model='m', mode='r2v',
                 slot_budget=dict(images=3, videos=1, audio=2), elements=[
         dict(element='man.face', design='CHR-01@v1#anchor', delivery='reference', asset='REF-CHR-01-front@v1',
-             role='identity_ref', imports=['identity', 'face'], excludes=['costume', 'background'], text_block='B3'),
+             role='identity_ref', imports=['identity', 'face'], excludes=['costume', 'background'], text_block='B3',
+             rights_ref='REF-CHR-01-rights@v1', consent_status='granted'),
         dict(element='man.wardrobe', design='WRD-01a@v1#prompt', delivery='text_anchor', text_block='B3',
              reason='slot budget: images are spent on face and place'),
         dict(element='shed', design='LOC-01@v1', delivery='reference', asset='REF-LOC-01-view-front@v1',
-             role='location_ref', imports=['background', 'material'], excludes=['face', 'costume']),
+             role='location_ref', imports=['background', 'material'], excludes=['face', 'costume'],
+             rights_ref='REF-LOC-01-rights@v1'),
         dict(element='light', design='LGT-01@v1', delivery='model_native', reason='no light asset; described in B1'),
         dict(element='man.voice', design='VOC-01@v1', delivery='reference', asset='REF-CHR-01-voice@v1',
-             role='voice_sample', imports=['audio_voice'], excludes=['face']),
+             role='voice_sample', imports=['audio_voice'], excludes=['face'],
+             rights_ref='REF-CHR-01-voice-rights@v1', consent_status='granted'),
         dict(element='insects+leaves', design='AMB-01@v1', delivery='model_native', reason='native audio, B6 text'),
         dict(element='no music', design='MUS-01@v1', delivery='not_applicable', reason='post_only; user asked for none'),
     ])
@@ -50,7 +53,8 @@ def world(tmp_path):
         shots=[dict(cut='S01-C01')],
         references=[
             dict(ref='REF-CHR-01-front', role='identity_ref', imports=['identity', 'face'], excludes=['costume', 'background']),
-            dict(ref='REF-LOC-01-view-front', role='location_ref', imports=['background', 'material'], excludes=['face', 'costume']),
+            dict(ref='REF-LOC-01-view-front', role='location_ref', imports=['background', 'material'], excludes=['face', 'costume'],
+             rights_ref='REF-LOC-01-rights@v1'),
         ],
         voice_references={'CHR-01': dict(kind='voice_sample', ref='REF-CHR-01-voice@v1', sha256='0' * 64)},
         model_facts=dict(mode_reference_caps=dict(

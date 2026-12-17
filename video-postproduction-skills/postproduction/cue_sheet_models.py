@@ -5,7 +5,17 @@ from typing import Literal, Self
 from pydantic import Field, model_validator
 
 from postproduction.common import Digest, Frozen, Nonempty, Pin
-from postproduction.edit_models import ALLOWED_CONTENT_ID_STATUSES, ContentIdStatus
+from postproduction.edit_models import ALLOWED_CONTENT_ID_STATUSES, ContentIdStatus, RightsStatus
+
+# Round 15: license_type is a controlled vocabulary, not free text. Raw terms
+# stay pinned in license_evidence; the vocabulary is what judgement reads.
+LICENSE_TYPES = (
+    "CC0", "PD", "CC-BY", "CC-BY-SA", "CC-BY-NC", "CC-BY-NC-SA", "CC-other",
+    "licensed_commercial", "site_license", "per_item", "own_work",
+    "client_supplied", "generated_output", "unknown",
+)
+NC_LICENSE_TYPES = ("CC-BY-NC", "CC-BY-NC-SA")
+COMMERCIAL_INTENDED_USES = ("monetized", "ad", "client_delivery")
 from postproduction.errors import ContractError
 from postproduction.files import verified_file
 from postproduction.timeline import timeline_digest
@@ -21,6 +31,13 @@ class MusicCueEntry(Frozen):
     license_type: Nonempty
     license_evidence: Pin
     content_id_status: ContentIdStatus = "unknown"
+    # Round 15: honest rights record. Default "unverified" (legacy cues did
+    # not record it) — allowed to exist, surfaced at the delivery gate.
+    rights_status: RightsStatus = "unverified"
+    intended_use: Literal["personal", "monetized", "ad", "client_delivery", "internal"] = "monetized"
+    attribution_placement: Literal["description", "on_screen", "credits", "metadata", "none"] | None = None
+    license_expiry: str | None = None
+    territory: Nonempty | None = None
     timeline_in_s: float = Field(ge=0.0)
     timeline_out_s: float = Field(gt=0.0)
     source_in_s: float = Field(ge=0.0)
@@ -61,7 +78,10 @@ def validate_cue_sheet(
         if cue_sheet.project_id != timeline.project_id or cue_sheet.timeline_digest != timeline_digest(timeline):
             raise ContractError("cue_sheet", "cue sheet project_id or timeline_digest does not match current PostTimeline")
     for cue in cue_sheet.cues:
-        if cue.content_id_status not in ALLOWED_CONTENT_ID_STATUSES:
+        # An honestly-unverified cue may exist; it surfaces via
+        # cue_sheet_rights_findings at the delivery gate instead of blocking
+        # intake. A cue claiming cleared/conditional must be Content-ID clear.
+        if cue.content_id_status not in ALLOWED_CONTENT_ID_STATUSES and cue.rights_status != "unverified":
             raise ContractError(
                 "cue_sheet",
                 f"cue {cue.cue_id!r} has non-cleared content_id_status={cue.content_id_status!r}",
@@ -69,3 +89,40 @@ def validate_cue_sheet(
         if root is not None:
             _ = verified_file(root, cue.source)
             _ = verified_file(root, cue.license_evidence)
+
+
+def cue_sheet_rights_findings(cue_sheet: CueSheet, *, today=None) -> tuple[dict, ...]:
+    """Warning-mode rights findings for a cue sheet (round 15).
+
+    severity "delivery_block" = surface right before delivery/publish
+    (unverified/blocked/NC-on-commercial/unknown-license/expired);
+    "warning" = incomplete record. Nothing here blocks intake.
+    """
+    import datetime
+
+    today = today or datetime.date.today()
+    out: list[dict] = []
+    for cue in cue_sheet.cues:
+        def add(severity: str, message: str) -> None:
+            out.append({"severity": severity, "cue_id": cue.cue_id, "message": message})
+
+        if cue.license_type not in LICENSE_TYPES:
+            add("warning", f"license_type {cue.license_type!r} outside vocabulary {LICENSE_TYPES}; "
+                           "record the vocabulary value and pin raw terms in license_evidence")
+        if cue.license_type in NC_LICENSE_TYPES and cue.intended_use in COMMERCIAL_INTENDED_USES:
+            add("delivery_block", f"{cue.license_type} (non-commercial) with intended_use={cue.intended_use}")
+        if cue.license_type == "unknown":
+            add("delivery_block", "license_type=unknown: terms not confirmed")
+        if cue.rights_status in ("unverified", "blocked"):
+            add("delivery_block", f"rights_status={cue.rights_status}: confirm terms before delivery/publish")
+        if cue.content_id_status not in ALLOWED_CONTENT_ID_STATUSES:
+            add("delivery_block", f"content_id_status={cue.content_id_status} not cleared")
+        if cue.license_expiry:
+            try:
+                expiry = datetime.date.fromisoformat(cue.license_expiry)
+            except ValueError:
+                add("warning", f"license_expiry {cue.license_expiry!r} is not an ISO date")
+            else:
+                if expiry < today:
+                    add("delivery_block", f"license expired {cue.license_expiry}")
+    return tuple(out)

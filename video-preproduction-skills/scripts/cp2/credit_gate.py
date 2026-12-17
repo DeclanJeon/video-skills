@@ -278,6 +278,16 @@ def build_report(project: Path | str, *, gate: str = "AP-VID", model: str | None
         limits["max_paid_retries_per_cut"] = int(max_paid_retries_per_cut)
     if limits:
         report["limits"] = limits
+    # Round 15: rights facts ride along with the credit notice (warning only).
+    _ref = header.get("model_facts_ref")
+    if isinstance(_ref, str):
+        _facts = _json(project / _ref)
+        if isinstance(_facts, dict):
+            try:
+                from cp2 import model_facts as _mf
+                report["rights_notice"] = _mf.rights_facts(_facts)
+            except Exception:  # noqa: BLE001 - notice must not break the estimate
+                pass
     if gate == "AP-VID" and (frozen := _gmf_sha(project)):
         report["gmf_sha256"] = frozen  # DES-37: this estimate is for exactly these frozen generation inputs
     if free_path:

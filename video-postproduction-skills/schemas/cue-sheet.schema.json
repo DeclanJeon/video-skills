@@ -51,6 +51,64 @@
           "$ref": "#/$defs/ContentIdStatus",
           "default": "unknown"
         },
+        "rights_status": {
+          "$ref": "#/$defs/RightsStatus",
+          "default": "unverified"
+        },
+        "intended_use": {
+          "default": "monetized",
+          "enum": [
+            "personal",
+            "monetized",
+            "ad",
+            "client_delivery",
+            "internal"
+          ],
+          "title": "Intended Use",
+          "type": "string"
+        },
+        "attribution_placement": {
+          "anyOf": [
+            {
+              "enum": [
+                "description",
+                "on_screen",
+                "credits",
+                "metadata",
+                "none"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attribution Placement"
+        },
+        "license_expiry": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "License Expiry"
+        },
+        "territory": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Nonempty"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "timeline_in_s": {
           "minimum": 0.0,
           "title": "Timeline In S",
@@ -125,6 +183,15 @@
       ],
       "title": "Pin",
       "type": "object"
+    },
+    "RightsStatus": {
+      "enum": [
+        "cleared",
+        "conditional",
+        "unverified",
+        "blocked"
+      ],
+      "type": "string"
     }
   },
   "additionalProperties": false,

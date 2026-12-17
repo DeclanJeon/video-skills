@@ -62,6 +62,9 @@ def test_cue_sheet_validates_music_rights_content_id_timecodes_and_timeline_dige
 
 @pytest.mark.parametrize("status", ["unknown", "blocked"])
 def test_cue_sheet_blocks_unknown_or_blocked_license(tmp_path, status):
+    # Round 15: a cue CLAIMING cleared rights with non-cleared Content ID
+    # blocks at intake; an honestly-unverified cue may exist and surfaces
+    # as a delivery-block finding instead (see test below).
     cue_mod = require("cue_sheet_models", "CueSheet")
     validate = require("cue_sheet_models", "validate_cue_sheet")
     _, timeline = _post_timeline(tmp_path)
@@ -72,9 +75,26 @@ def test_cue_sheet_blocks_unknown_or_blocked_license(tmp_path, status):
                 "project_id": timeline.project_id,
                 "timeline_id": timeline.branch,
                 "timeline_digest": digest,
-                "cues": [_valid_cue_payload(tmp_path, cue_id=f"MUS-{status}", content_id_status=status)],
+                "cues": [{**_valid_cue_payload(tmp_path, cue_id=f"MUS-{status}", content_id_status=status),
+                          "rights_status": "cleared"}],
             }
         )
     )
     with pytest.raises(require("errors", "ContractError")):
         validate(sheet, timeline=timeline, root=tmp_path)
+
+
+def test_unverified_cue_exists_but_surfaces_at_delivery_gate(tmp_path):
+    cue_mod = require("cue_sheet_models", "CueSheet")
+    validate = require("cue_sheet_models", "validate_cue_sheet")
+    findings_fn = require("cue_sheet_models", "cue_sheet_rights_findings")
+    _, timeline = _post_timeline(tmp_path)
+    digest = require("timeline", "timeline_digest")(timeline)
+    sheet = cue_mod.model_validate_json(json.dumps({
+        "project_id": timeline.project_id, "timeline_id": timeline.branch,
+        "timeline_digest": digest,
+        "cues": [_valid_cue_payload(tmp_path, cue_id="MUS-unverified", content_id_status="unknown")],
+    }))
+    validate(sheet, timeline=timeline, root=tmp_path)  # intake: allowed, honest label
+    findings = findings_fn(sheet)
+    assert any(f["severity"] == "delivery_block" for f in findings)

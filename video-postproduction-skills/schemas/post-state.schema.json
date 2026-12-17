@@ -317,6 +317,21 @@
           ],
           "title": "Content Id Status",
           "type": "string"
+        },
+        "credit_text": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Nonempty"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rights_status": {
+          "$ref": "#/$defs/RightsStatus",
+          "default": "unverified"
         }
       },
       "required": [
@@ -3608,6 +3623,15 @@
       ],
       "title": "ReviewRender",
       "type": "object"
+    },
+    "RightsStatus": {
+      "enum": [
+        "cleared",
+        "conditional",
+        "unverified",
+        "blocked"
+      ],
+      "type": "string"
     },
     "ScopeChangeRecord": {
       "additionalProperties": false,

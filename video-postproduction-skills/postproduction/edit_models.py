@@ -37,6 +37,9 @@ class DeliveryProfile(Frozen):
     status: ApprovalStatus = "approved"
 
 
+type RightsStatus = Literal["cleared", "conditional", "unverified", "blocked"]
+
+
 class AudioRightsGrant(Frozen):
     id: Nonempty
     stem_id: Nonempty
@@ -44,6 +47,11 @@ class AudioRightsGrant(Frozen):
     asset: Pin
     license_evidence: Pin
     content_id_status: Literal["clear", "claim_cleared", "allowlisted", "disputed", "blocked", "unknown"] = "clear"
+    # Round 15: the actual credit wording (not the internal grant id) and an
+    # honest rights status. "unverified" = terms not confirmed yet; it is
+    # allowed to exist and surfaces at the delivery gate, never as cleared.
+    credit_text: Nonempty | None = None
+    rights_status: RightsStatus = "unverified"
 
 
 type ContentIdStatus = Literal["clear", "claim_cleared", "allowlisted", "disputed", "blocked", "unknown"]

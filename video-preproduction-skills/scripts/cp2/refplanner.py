@@ -129,7 +129,8 @@ def _first_speech(rows: list[dict]) -> dict[str, float]:
 
 
 def _element(asset: dict) -> dict:
-    keys = ('element', 'design', 'asset', 'role', 'imports', 'excludes')
+    keys = ('element', 'design', 'asset', 'role', 'imports', 'excludes',
+            'rights_ref', 'consent_status', 'consent_ref')  # round 15 intake record
     return {k: asset[k] for k in keys if k in asset} | {'delivery': 'reference'}
 
 
@@ -139,7 +140,8 @@ def plan_references(gen: str, rows: list[dict], catalog: dict, caps: dict, *, vp
                     panel_assets: dict[str, dict] | None = None) -> dict:
     """Plan one GEN. `caps` = {'images': n, 'videos': n, 'audio': n} for the chosen mode.
 
-    catalog['assets'] rows: asset, element, kind (image|audio), role, subject, imports, excludes, design, path.
+    catalog['assets'] rows: asset, element, kind (image|audio), role, subject, imports, excludes, design, path,
+    rights_ref (rights-ledger pin), consent_status/consent_ref for identity/voice assets.
     catalog['elements']: pass-through delivery rows (text anchors, model_native, not_applicable), each with an
     optional `subjects` list: kept only when one of the subjects (CHR/LOC/PRP) is used by the take.
     catalog['panel_blocklist']: {panel_id: reason} for panels that must not be uploaded.
@@ -299,6 +301,13 @@ def plan_references(gen: str, rows: list[dict], catalog: dict, caps: dict, *, vp
             continue
         elements.append({k: v for k, v in static.items() if k != 'subjects'})
 
+    for el in elements:  # round 15: missing rights record is a note, never silent
+        if el.get('delivery') != 'reference':
+            continue
+        if not el.get('rights_ref'):
+            notes.append(f"{el.get('element')}: no rights_ref (rights-ledger pin) recorded for upload asset {el.get('asset')}")
+        if el.get('role') in ('identity_ref', 'voice_sample', 'speech_video') and el.get('consent_status') != 'granted':
+            notes.append(f"{el.get('element')}: {el.get('role')} without granted consent (consent_status={el.get('consent_status')!r}); confirm consent before upload")
     uploads = [dict(slot_index=el['slot_index'], kind='audio' if el['role'] == 'voice_sample' else 'image',
                     asset=el['asset'], role=el['role'],
                     path=next((a.get('path') for a in assets if a.get('asset') == el['asset']),

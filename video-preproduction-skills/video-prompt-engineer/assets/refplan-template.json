@@ -13,7 +13,9 @@
       "slot_index": 1,
       "role": "identity_ref",
       "imports": ["identity", "face"],
-      "excludes": ["costume", "background"]
+      "excludes": ["costume", "background"],
+      "rights_ref": "<REF-CHR-01-rights@v1: rights-ledger pin>",
+      "consent_status": "<granted|unverified|denied|n/a (identity/voice는 granted 필요)>"
     },
     {
       "element": "<man.wardrobe>",

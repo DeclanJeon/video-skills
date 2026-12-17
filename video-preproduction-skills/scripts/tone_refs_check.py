@@ -11,6 +11,10 @@ BRF carries an optional `## tone_refs` JSON block:
   TN04  the combined selection of the references hits a concept_check rule that no single reference hits
 
 Counts 2-3 and the role names are checklist practice (confidence I). Nothing here judges taste; `bor_draft` only tabulates.
+
+Round 15: `check` exits 1 when any warning-severity finding exists (info
+findings stay exit 0), so stage_bridge/CI can actually see the warnings
+instead of a silent exit 0. `--json` prints findings as JSON.
 """
 from __future__ import annotations
 
@@ -127,6 +131,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("check"); p.add_argument("--brf", type=Path, required=True); p.add_argument("--bmk-dir", type=Path)
+    p.add_argument("--json", action="store_true")
     p = sub.add_parser("bor-draft"); p.add_argument("--brf", type=Path, required=True)
     p = sub.add_parser("attach"); p.add_argument("--bmk", type=Path, required=True); p.add_argument("--measure", type=Path, required=True)
     a = ap.parse_args(argv)
@@ -142,8 +147,11 @@ def main(argv=None) -> int:
         return 0
     texts = {p.stem: p.read_text(encoding="utf-8") for p in a.bmk_dir.glob("BMK-*.md")} if a.bmk_dir else {}
     found = check(refs, texts)
-    print("\n".join(f"{f['severity']} {f['code']} {f['message']}" for f in found) or "OK")
-    return 0
+    if a.json:
+        print(json.dumps(found, ensure_ascii=False, indent=1))
+    else:
+        print("\n".join(f"{f['severity']} {f['code']} {f['message']}" for f in found) or "OK")
+    return 1 if any(f["severity"] == "warning" for f in found) else 0
 
 
 if __name__ == "__main__":

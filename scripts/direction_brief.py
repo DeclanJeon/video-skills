@@ -45,6 +45,11 @@ PASS_SOURCES = {"explicit", "choice", "delegated"}
 SKILL_MODES = {"beginner", "guided", "expert"}
 REFERENCE_KINDS = {"none", "link", "file", "mood_only"}
 BORROW_SCOPES = {"camera_rhythm", "layout_subtitle", "reverse_report_first"}
+# Round 15: per-reference intake record (references[]). Rights gaps are
+# warnings (warning mode), never retro-blocking for legacy briefs.
+INTENDED_USES = {"personal", "monetized", "ad", "client_delivery", "internal"}
+REFERENCE_ASSET_KINDS = {"video", "image", "audio", "identity", "voice", "other"}
+CONSENT_STATUSES = {"n/a", "granted", "unverified", "denied"}
 
 # genre_profile.py axes 키 → direction-brief 축. explicit만 확정으로 복사하고
 # default/derived는 assumed로 기록한다 (확정 아님).
@@ -92,6 +97,11 @@ def skeleton(request: str = "", route: str = "", project_id: str = "",
         "axes": {axis_id: empty_axis() for axis_id in AXES},
         "reference": {"kind": "none", "url_or_path": "",
                       "borrow_scope": None, "source": "unset"},
+        # Round 15: one intake record per reference actually looked at.
+        # {url_or_path, sha256, owner, license, consent_status, asset_kind,
+        #  borrow_scope, axes_taken[], axes_rejected[]}
+        "references": [],
+        "intended_use": None,  # personal|monetized|ad|client_delivery|internal
         "open_axes": list(AXES),
         "approval": None,
         "tool_recommendations": [],
@@ -194,6 +204,48 @@ def validate(brief: Any, blocking_axes: list[str]) -> dict[str, Any]:
                             "camera_rhythm/layout_subtitle/reverse_report_first 중 선택")
         if ref.get("source") not in SOURCES:
             blocking.append(f"reference.source 값 오류: {ref.get('source')!r}")
+
+    intended = brief.get("intended_use")
+    if intended is not None and intended not in INTENDED_USES:
+        warnings.append(f"intended_use 값 오류: {intended!r} (허용 {sorted(INTENDED_USES)} 또는 null) — "
+                        "수익화 여부 한 질문으로 정하면 권리 판정 프로파일이 된다")
+
+    refs = brief.get("references")
+    if refs is not None:
+        if not isinstance(refs, list):
+            blocking.append("references가 배열이 아님 (건별 인테이크 기록 배열)")
+        else:
+            import re as _re
+            for i, item in enumerate(refs):
+                label = f"references[{i}]"
+                if not isinstance(item, dict):
+                    blocking.append(f"{label}: 객체가 아님")
+                    continue
+                if not str(item.get("url_or_path") or "").strip():
+                    warnings.append(f"{label}: url_or_path 비어 있음 — 어느 레퍼런스인지 추적 불가")
+                sha = item.get("sha256")
+                if sha is not None and not (isinstance(sha, str) and _re.fullmatch(r"[0-9a-f]{64}", sha)):
+                    warnings.append(f"{label}: sha256 형식 오류 (64자리 hex 또는 null)")
+                elif not sha:
+                    warnings.append(f"{label}: sha256 없음 — 본 파일이 그 파일인지 고정 불가")
+                if not str(item.get("owner") or "").strip():
+                    warnings.append(f"{label}: owner(소유자/출처) 미기록")
+                if not str(item.get("license") or "").strip() and not str(item.get("consent_status") or "").strip():
+                    warnings.append(f"{label}: license/consent 미기록 — 권리 확인 전 차용 금지, unverified로 정직 표기")
+                consent = item.get("consent_status")
+                if consent is not None and consent not in CONSENT_STATUSES:
+                    warnings.append(f"{label}: consent_status 값 오류 {consent!r} (허용 {sorted(CONSENT_STATUSES)})")
+                if item.get("asset_kind") in ("identity", "voice") and consent != "granted":
+                    warnings.append(f"{label}: {item.get('asset_kind')} 레퍼런스인데 consent granted 아님 "
+                                    f"({consent!r}) — 제작 전 동의 확인 필요")
+                scope = item.get("borrow_scope")
+                if scope is not None and scope not in BORROW_SCOPES:
+                    warnings.append(f"{label}: borrow_scope 값 오류 {scope!r} (허용 {sorted(BORROW_SCOPES)} 또는 null)")
+                elif scope is None:
+                    warnings.append(f"{label}: borrow_scope(차용 범위) 미정")
+                for field in ("axes_taken", "axes_rejected"):
+                    if not isinstance(item.get(field), list) or not item[field]:
+                        warnings.append(f"{label}: {field} 비어 있음 — 가져오는 축/안 가져오는 축을 건별로 명시")
 
     approval = brief.get("approval")
     if approval is None:

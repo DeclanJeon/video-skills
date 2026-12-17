@@ -1198,6 +1198,30 @@ def _previs_plan(project: Path | None) -> dict[str, Any] | None:
     }
 
 
+def _tone_refs_badge(project: Path | None) -> dict[str, Any] | None:
+    """Round 15: tone_refs warnings as a plan/resume badge (aggregate only,
+    never a gate). Reads 00_brief/BRF.md tone_refs block if present."""
+    if project is None:
+        return None
+    brf = project / "00_brief" / "BRF.md"
+    if not brf.is_file():
+        return None
+    try:
+        import tone_refs_check
+        refs = tone_refs_check.read_refs(brf.read_text(encoding="utf-8"))
+        if not refs:
+            return None
+        bmk_dir = project / "00_brief"
+        texts = {p.stem: p.read_text(encoding="utf-8") for p in bmk_dir.glob("BMK-*.md")}
+        findings = tone_refs_check.check(refs, texts)
+    except Exception as exc:  # badge must never break plan/resume
+        return {"refs": None, "warnings": None, "error": f"{type(exc).__name__}: {exc}"}
+    warnings = [f for f in findings if f.get("severity") == "warning"]
+    return {"refs": len(refs), "warnings": len(warnings),
+            "codes": sorted({f["code"] for f in warnings}),
+            "note": "warning badge only; judgement canon is tone_refs_check"}
+
+
 def _direction_gate(project: Path | None) -> dict[str, Any] | None:
     """DES-61: emotion presence on dialogue cuts and packet freshness. Read-only; never blocks outside CP2_DIRECTION=on."""
     if project is None or not (project / "04_board" / "index.csv").is_file():
@@ -1794,7 +1818,12 @@ def build_plan(*, project: Path, goal: str, endpoint: str, genre: str | None) ->
         "warnings": gate["warnings"],
         "serial_continuity": _serial_continuity(project),
         "credit_gates": credit_gate.gate_badges(project),  # P5 AP-IMG/AP-AUD/AP-VID badges
+        "tone_refs": _tone_refs_badge(project),  # round 15 warning badge (not a gate)
     }
+    if plan["tone_refs"] and plan["tone_refs"].get("warnings"):
+        plan["warnings"].append(
+            f"tone_refs: {plan['tone_refs']['warnings']} warning(s) {plan['tone_refs']['codes']} "
+            "(tone_refs_check.py check --brf 00_brief/BRF.md)")
     if goal in ("pro", "post") and current is not None:
         plan["request_scope"] = {
             "status": "blocked_G0",
@@ -2247,6 +2276,7 @@ def build_resume(*, project: Path, goal: str = "final", endpoint: str = "full",
         "pending_decisions": pending,
         "hazards": hazards,
         "approvals": {"credit_gates": credit_gates},
+        "tone_refs": _tone_refs_badge(project),
         "stale": gate["stale"],
         "orphaned": gate["orphaned"],
         "unregistered": gate["unregistered"],

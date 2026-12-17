@@ -10,7 +10,7 @@ from postproduction.backends.film_native import digest_file, plan_exports_audio
 from postproduction.clock import map_frame
 from postproduction.common import ClockRate
 from postproduction.conditions import resolutions_ready
-from postproduction.delivery_attribution import attribution_records
+from postproduction.delivery_attribution import attribution_findings, attribution_records, hard_block_findings
 from postproduction.currentness import validate_current, validate_structure
 from postproduction.environment.models import Tool
 from postproduction.errors import ContractError
@@ -113,6 +113,11 @@ def evaluate_submission(state: PostState, report: QualitySubmission, project: Pa
     final = check_status(report,("rights","adoption"),root)
     try:
         _ = attribution_records(state,(artifact.id,),root)
+        # Round 15 delivery gate: hard rights blocks (blocked/disputed
+        # Content ID, blocked rights, NC-on-commercial, expired) fail PG6;
+        # merely-unverified records surface as findings, not a PG6 change.
+        if hard_block_findings(attribution_findings(state,(artifact.id,),root)):
+            final = QualityVerdict.FAIL
     except (ContractError,OSError,ValidationError):
         final = QualityVerdict.FAIL
     prior = all(g.status==QualityVerdict.PASS for g in gates)

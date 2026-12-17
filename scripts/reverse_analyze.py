@@ -696,6 +696,10 @@ def transcribe(path: Path, model_name: str, duration: float, whisper_mod=None) -
 # ---------------------------------------------------------------------------
 
 def write_markdown(res: dict, out_md: Path, notes: list[str] | None = None) -> None:
+    notes = [*(notes or []),
+             f"source_url: {res.get('source_url') or '(not recorded)'}",
+             f"sha256: {res.get('sha256') or '(not recorded)'}",
+             f"rights_note: {res.get('rights_note') or 'unverified'}"]
     m = res["meta"]
     r = res["rhythm"]
     c = res["color"]
@@ -816,11 +820,20 @@ def cmd_analyze(a) -> int:
             "loudness_db_per_s": audio_internal.get("loudness_db_per_s")
             if audio_internal.get("measured") else None
         }
+        import hashlib as _hashlib
+        _sha = _hashlib.sha256()
+        with open(path, "rb") as _f:
+            for _chunk in iter(lambda: _f.read(1 << 20), b""):
+                _sha.update(_chunk)
         res = {
             "schema": SCHEMA,
             "id": a.id,
             "label": a.label,
             "source": str(path),
+            # Round 15 reference intake: pin what was analyzed and its rights.
+            "source_url": getattr(a, "source_url", None),
+            "sha256": _sha.hexdigest(),
+            "rights_note": getattr(a, "rights_note", None) or "unverified: owner/license/consent not recorded at intake",
             "meta": meta,
             "audio": audio_out,
             "asr": asr,
@@ -1236,6 +1249,8 @@ def build_parser() -> argparse.ArgumentParser:
     pa.add_argument("--asr-model", choices=["none", "tiny.en", "base.en"], default="none")
     pa.add_argument("--face-model", help="Optional YuNet ONNX model path override")
     pa.add_argument("--tmp-dir", help="Temp root (defaults to TMPDIR then system temp)")
+    pa.add_argument("--source-url", help="Original URL the reference came from (intake record)")
+    pa.add_argument("--rights-note", help="Owner/license/consent note; default records unverified honestly")
     pa.set_defaults(func=cmd_analyze)
 
     pr = sub.add_parser("review-check", help="Validate L3 reviews, coverage and sheet manifests.")

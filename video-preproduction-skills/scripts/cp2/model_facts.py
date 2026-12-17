@@ -144,6 +144,10 @@ TEMPLATE: dict = {
         "draft_mode": {"value": None, "status": "unverified"},
         "resolutions": {"value": [], "status": "unverified"},
         "pricing": {"value": None, "status": "unverified"},
+        # Round 15 rights facts: verified like any other fact (source+date+ttl).
+        "output_commercial_use": {"value": None, "status": "unverified"},
+        "attribution_required": {"value": None, "status": "unverified"},
+        "ai_disclosure_required": {"value": None, "status": "unverified"},
     },
     "ttl_days": 30,
 }
@@ -166,6 +170,7 @@ def check_file(path, today=None):
         "statuses": statuses,
         "expired": expired,
         "blocking_unverified": blocking,
+        "rights": rights_facts(registry, today=today),
         "note": "max_duration_s and aspects must be verified before QA4 PASS (schema rule); expired facts count as unverified",
     }
 
@@ -209,3 +214,30 @@ def estimate_credits(registry, *, duration_s, resolution=None):
     if resolution and isinstance(multipliers, dict) and isinstance(multipliers.get(resolution), (int, float)):
         total *= float(multipliers[resolution])
     return round(total, 4)
+
+
+RIGHTS_FACTS = ("output_commercial_use", "attribution_required", "ai_disclosure_required")
+
+
+def rights_facts(registry, today=None):
+    """Round 15: output-rights facts with effective status, for the credit
+    notice and delivery gate. Unverified stays unverified (never invented):
+    monetizing output whose commercial use is unverified is a warning."""
+    ttl = registry.get("ttl_days", 30)
+    facts = registry.get("facts") or {}
+    out = {}
+    for key in RIGHTS_FACTS:
+        fact = facts.get(key) if isinstance(facts.get(key), dict) else {}
+        out[key] = {"value": fact.get("value"),
+                    "status": effective_status(fact, ttl, today=today)}
+    warnings = []
+    if out["output_commercial_use"]["status"] != "verified":
+        warnings.append("output_commercial_use unverified: do not claim monetization rights for this model's output")
+    elif out["output_commercial_use"]["value"] is False:
+        warnings.append("output_commercial_use=false (verified): output must not be monetized/ad/client-delivered")
+    if out["attribution_required"]["value"] is True and out["attribution_required"]["status"] == "verified":
+        warnings.append("attribution_required: credit the provider/model as its terms state")
+    if out["ai_disclosure_required"]["value"] is True and out["ai_disclosure_required"]["status"] == "verified":
+        warnings.append("ai_disclosure_required: mark the output as AI-generated where published")
+    out["warnings"] = warnings
+    return out

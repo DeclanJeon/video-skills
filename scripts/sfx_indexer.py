@@ -3,7 +3,9 @@
 License guards (Sonniss #GameAudioGDC terms, W8-A):
 1. indexing a directory INSIDE this repository is refused — the wav files themselves must
    never be committed or redistributed; per-project local downloads only
-2. records without a license attestation are marked `unlicensed` and cannot be `cleared`
+2. records without a license attestation are marked `unlicensed` and cannot be `cleared`;
+   a bare `--license-ref "trust me"` string is only `attested` (round 15) —
+   `cleared` requires `--license-evidence <pin/path/url/hash>`
 3. every record carries `no_ml_training: true` — these sounds may be synced into finished
    videos only, never fed into AI/ML training
 """
@@ -62,7 +64,8 @@ def guard_paths(scan_dir: Path) -> None:
                          "SFX wav files must never be committed or redistributed (Sonniss license guard 1)")
 
 
-def scan(scan_dir: Path, out_path: Path, *, license_ref: str | None, source: str) -> dict:
+def scan(scan_dir: Path, out_path: Path, *, license_ref: str | None, source: str,
+         license_evidence: str | None = None) -> dict:
     guard_paths(scan_dir)
     if not scan_dir.is_dir():
         raise SystemExit(f"scan directory not found: {scan_dir}")
@@ -77,8 +80,10 @@ def scan(scan_dir: Path, out_path: Path, *, license_ref: str | None, source: str
             "sfx_id": "SFX-" + re.sub(r"[^A-Za-z0-9]+", "-", path.stem).strip("-")[:60],
             "file": str(path), "relative": str(relative), "bytes": path.stat().st_size,
             "categories": categories, "measured": probe,
-            "license": {"status": "cleared" if license_ref else "unlicensed",
-                        "attestation": license_ref, "source": source},
+            "license": {"status": ("cleared" if license_evidence else
+                                   "attested" if license_ref else "unlicensed"),
+                        "attestation": license_ref, "evidence": license_evidence,
+                        "source": source},
             "no_ml_training": True,
             "usage": "sync-in-finished-video-only",
         })
@@ -89,15 +94,19 @@ def scan(scan_dir: Path, out_path: Path, *, license_ref: str | None, source: str
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(registry, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return {"ok": True, "registry": str(out_path), "count": len(records),
-            "unlicensed": sum(1 for r in records if r["license"]["status"] == "unlicensed")}
+            "unlicensed": sum(1 for r in records if r["license"]["status"] == "unlicensed"),
+            "attested": sum(1 for r in records if r["license"]["status"] == "attested")}
 
 
-def search(registry_path: Path, *, keyword: str | None, category: str | None,
-           max_duration: float | None, licensed_only: bool) -> list[dict]:
+def search(registry_path: Path, *, keyword: str | None = None, category: str | None = None,
+           max_duration: float | None = None, licensed_only: bool = True) -> list[dict]:
+    """Round 15: licensed_only is the default — unlicensed records never show
+    up unless explicitly requested. attested counts as licensed-with-warning
+    (status stays visible in the record); cleared needs evidence."""
     registry = json.loads(registry_path.read_text(encoding="utf-8"))
     out: list[dict] = []
     for record in registry["records"]:
-        if licensed_only and record["license"]["status"] != "cleared":
+        if licensed_only and record["license"]["status"] not in ("cleared", "attested"):
             continue
         if keyword and keyword.lower() not in (record["relative"] + " " + " ".join(record["categories"])).lower():
             continue
@@ -118,7 +127,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("scan_dir", type=Path)
     s.add_argument("--out", type=Path, required=True)
     s.add_argument("--license-ref", default=None,
-                   help="license attestation reference, e.g. REF-SONNISS-001 — without it records stay unlicensed")
+                   help="license attestation reference, e.g. REF-SONNISS-001 — alone it only marks records attested")
+    s.add_argument("--license-evidence", default=None,
+                   help="license evidence pin/path/URL/hash — required for cleared status")
     s.add_argument("--source", default="sonniss-gamedevbundle")
 
     q = sub.add_parser("search")
@@ -126,17 +137,20 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--keyword", default=None)
     q.add_argument("--category", default=None)
     q.add_argument("--max-duration", type=float, default=None)
-    q.add_argument("--licensed-only", action="store_true")
+    q.add_argument("--licensed-only", action=argparse.BooleanOptionalAction, default=True,
+                   help="default on (round 15); --no-licensed-only shows unlicensed records too")
 
     args = parser.parse_args(argv)
     if args.command == "scan":
-        result = scan(args.scan_dir, args.out, license_ref=args.license_ref, source=args.source)
+        result = scan(args.scan_dir, args.out, license_ref=args.license_ref, source=args.source,
+                      license_evidence=args.license_evidence)
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
         found = search(args.registry, keyword=args.keyword, category=args.category,
                        max_duration=args.max_duration, licensed_only=args.licensed_only)
         print(json.dumps({"count": len(found),
-                          "records": [{k: r[k] for k in ("sfx_id", "relative", "categories")} for r in found]},
+                          "records": [{**{k: r[k] for k in ("sfx_id", "relative", "categories")},
+                                   "license_status": r["license"]["status"]} for r in found]},
                          ensure_ascii=False, indent=2))
     return 0
 

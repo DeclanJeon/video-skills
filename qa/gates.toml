@@ -83,7 +83,7 @@ covers = []
 name = "prompt-cards"
 tier = "quick"
 cwd = "prompt-guides"
-cmd = ["python3", "verify.py", "-q"]
+cmd = ["python3", "verify.py", "-q", "--variants"]
 covers = ["prompt-guides"]
 
 [[gate]]

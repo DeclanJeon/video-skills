@@ -1,0 +1,573 @@
+{
+ "_meta": {
+  "purpose": "초보자 자연어 골든 셋 (8회차 P1)",
+  "split": "dev 실패=차단, holdout 실패=라우터 사전 보강 후보 경고",
+  "types": [
+   "beginner",
+   "medium_cross",
+   "colloquial",
+   "negation",
+   "constraint"
+  ]
+ },
+ "cases": [
+  {
+   "phrase": "스틸 이미지로만 쇼츠 만들어줘",
+   "expect_route": "R-STILLS",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "사진 몇 장으로 영상 만들어줘",
+   "expect_route": "R-STILLS",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "사진만으로 쇼츠 만들어줘",
+   "expect_route": "R-STILLS",
+   "type": "beginner",
+   "split": "holdout"
+  },
+  {
+   "phrase": "이미지만으로 영상 만들어줘",
+   "expect_route": "R-STILLS",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "정지 이미지로만 쇼츠 만들어줘",
+   "expect_route": "R-STILLS",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "영상 생성 없이 스틸로 쇼츠 만들어줘",
+   "expect_route": "R-STILLS",
+   "type": "beginner",
+   "split": "holdout"
+  },
+  {
+   "phrase": "스틸 이미지 전용 영상으로 조립해줘",
+   "expect_route": "R-STILLS",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "사진 몇 장 넘기면서 뒤에 목소리만 깔아줘",
+   "expect_route": "R-NARRATION",
+   "type": "beginner",
+   "split": "dev",
+   "note": ""
+  },
+  {
+   "phrase": "옛날이야기 나레이션 쇼츠 만들어줘",
+   "expect_route": "R-NARRATION",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "나레이션 영상 만들어줘",
+   "expect_route": "R-NARRATION",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "나레이션 쇼츠 60초 만들어줘",
+   "expect_route": "R-NARRATION",
+   "type": "beginner",
+   "split": "holdout"
+  },
+  {
+   "phrase": "낭독 쇼츠 만들어줘",
+   "expect_route": "R-NARRATION",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "목소리만 깔아줘 나레이션으로",
+   "expect_route": "R-NARRATION",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "나레만 넣은 영상 만들어줘",
+   "expect_route": "R-NARRATION",
+   "type": "beginner",
+   "split": "holdout"
+  },
+  {
+   "phrase": "전래동화 나레이션 영상 만들어줘",
+   "expect_route": "R-NARRATION",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "설명 나레이션 쇼츠 만들어줘",
+   "expect_route": "R-NARRATION",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "2D 애니메이션 단편 만들어줘",
+   "expect_route": "R-ANIM-2D",
+   "type": "medium_cross",
+   "split": "dev"
+  },
+  {
+   "phrase": "2D 애니 쇼츠 만들어줘",
+   "expect_route": "R-ANIM-2D",
+   "type": "medium_cross",
+   "split": "dev"
+  },
+  {
+   "phrase": "실사 빼고 2D 애니메이션으로 만들어줘",
+   "expect_route": "R-ANIM-2D",
+   "type": "medium_cross",
+   "split": "holdout"
+  },
+  {
+   "phrase": "2D 애니메이션 느낌의 조선 괴담 뮤비 만들어줘",
+   "expect_route": "R-ANIM-2D",
+   "type": "medium_cross",
+   "split": "dev"
+  },
+  {
+   "phrase": "이차원 애니메이션 쇼츠 만들어줘",
+   "expect_route": "R-ANIM-2D",
+   "type": "medium_cross",
+   "split": "dev"
+  },
+  {
+   "phrase": "2D 카툰 애니메이션 영상 만들어줘",
+   "expect_route": "R-ANIM-2D",
+   "type": "medium_cross",
+   "split": "holdout"
+  },
+  {
+   "phrase": "3D 애니 캐릭터 쇼츠 만들어줘",
+   "expect_route": "R-ANIM-3D",
+   "type": "medium_cross",
+   "split": "dev"
+  },
+  {
+   "phrase": "3D 애니메이션 영상 만들어줘",
+   "expect_route": "R-ANIM-3D",
+   "type": "medium_cross",
+   "split": "dev"
+  },
+  {
+   "phrase": "실사 말고 3D 애니메이션으로 만들어줘",
+   "expect_route": "R-ANIM-3D",
+   "type": "medium_cross",
+   "split": "holdout"
+  },
+  {
+   "phrase": "3D 애니메이션 공포 영상 만들어줘",
+   "expect_route": "R-ANIM-3D",
+   "type": "medium_cross",
+   "split": "dev"
+  },
+  {
+   "phrase": "삼차원 애니메이션 쇼츠 만들어줘",
+   "expect_route": "R-ANIM-2D",
+   "type": "medium_cross",
+   "split": "dev",
+   "note": "현재 라우터 판정 기록(사전 보강 후보)"
+  },
+  {
+   "phrase": "뮤직비디오 만들어줘",
+   "expect_route": "R-MV",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "뮤비 쇼츠 만들어줘",
+   "expect_route": "R-MV",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "노래 뮤직비디오 만들어줘",
+   "expect_route": "R-MV",
+   "type": "beginner",
+   "split": "holdout"
+  },
+  {
+   "phrase": "댄스 뮤직비디오 영상 만들어줘",
+   "expect_route": "R-MV",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "밴드 뮤비 만들어줘",
+   "expect_route": "R-MV",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "모션코믹 영상 만들어줘",
+   "expect_route": "R-MOTION-COMIC",
+   "type": "medium_cross",
+   "split": "dev"
+  },
+  {
+   "phrase": "모션코믹으로 웹툰 영상 만들어줘",
+   "expect_route": "R-WEBTOON-SHORTS",
+   "type": "medium_cross",
+   "split": "dev",
+   "note": ""
+  },
+  {
+   "phrase": "모션 코믹 쇼츠 만들어줘",
+   "expect_route": "R-MOTION-COMIC",
+   "type": "medium_cross",
+   "split": "holdout"
+  },
+  {
+   "phrase": "만화 모션코믹 만들어줘",
+   "expect_route": "R-MOTION-COMIC",
+   "type": "medium_cross",
+   "split": "dev"
+  },
+  {
+   "phrase": "웹툰 사연 쇼츠 만들어줘",
+   "expect_route": "R-WEBTOON-SHORTS",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "웹툰 쇼츠 만들어줘",
+   "expect_route": "R-WEBTOON-SHORTS",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "정지 일러스트 웹툰 쇼츠 만들어줘",
+   "expect_route": "R-WEBTOON-SHORTS",
+   "type": "beginner",
+   "split": "holdout"
+  },
+  {
+   "phrase": "무성 애니매틱 콘티 영상 만들어줘",
+   "expect_route": "R-ANIMATIC",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "애니매틱 콘티 만들어줘",
+   "expect_route": "R-ANIMATIC",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "드라마 만들어줘",
+   "expect_route": "R-LIVE",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "복수극 쇼츠 만들어줘",
+   "expect_route": "R-LIVE",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "괴담 드라마 쇼츠 만들어줘",
+   "expect_route": "R-LIVE",
+   "type": "beginner",
+   "split": "holdout"
+  },
+  {
+   "phrase": "로맨스 드라마 영상 만들어줘",
+   "expect_route": "R-LIVE",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "사극 드라마 만들어줘",
+   "expect_route": "R-LIVE",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "청춘 드라마 쇼츠 만들어줘",
+   "expect_route": "R-LIVE",
+   "type": "beginner",
+   "split": "holdout"
+  },
+  {
+   "phrase": "이 영상에 자막 넣어줘 a.mp4",
+   "expect_route": "R-CAPTION-ONLY",
+   "type": "constraint",
+   "split": "dev"
+  },
+  {
+   "phrase": "out/final.mp4에 자막만 넣어줘",
+   "expect_route": "R-CAPTION-ONLY",
+   "type": "constraint",
+   "split": "dev"
+  },
+  {
+   "phrase": "out/ep01.mp4를 영어로 번역 더빙 로컬라이즈해줘",
+   "expect_route": "R-DUB-LOCALIZE",
+   "type": "constraint",
+   "split": "dev"
+  },
+  {
+   "phrase": "리모션 스타일 코드 기반 2D 모션그래픽 데이터 비교 영상 만들어줘",
+   "expect_route": "R-CODE-MOTION",
+   "type": "constraint",
+   "split": "dev"
+  },
+  {
+   "phrase": "릴스용 썰툰 웹툰 쇼츠 만들어줘",
+   "expect_route": "R-WEBTOON-SHORTS",
+   "type": "colloquial",
+   "split": "dev"
+  },
+  {
+   "phrase": "나레만 넣은 다큐 영상 만들어줘",
+   "expect_route": "R-NARRATION",
+   "type": "colloquial",
+   "split": "dev",
+   "note": ""
+  },
+  {
+   "phrase": "실사 빼고 2D 애니메이션 쇼츠 만들어줘",
+   "expect_route": "R-ANIM-2D",
+   "type": "negation",
+   "split": "dev"
+  },
+  {
+   "phrase": "유료 생성 없이 스틸 이미지로만 쇼츠 만들어줘",
+   "expect_route": "R-STILLS",
+   "type": "negation",
+   "split": "dev",
+   "note": ""
+  },
+  {
+   "phrase": "자막만 입혀줘 out/final.mp4",
+   "expect_route": "R-CAPTION-ONLY",
+   "type": "negation",
+   "split": "holdout",
+   "note": ""
+  },
+  {
+   "phrase": "전래동화 나레이션 쇼츠 60초 세로 네이티브 9:16 만들어줘",
+   "expect_route": "R-NARRATION",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "역사 이야기 나레이션 쇼츠 60초 세로 네이티브 9:16 만들어줘",
+   "expect_route": "R-NARRATION",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "과학 설명 나레이션 쇼츠 60초 세로 네이티브 9:16 만들어줘",
+   "expect_route": "R-NARRATION",
+   "type": "beginner",
+   "split": "holdout"
+  },
+  {
+   "phrase": "동물 이야기 나레이션 쇼츠 60초 세로 네이티브 9:16 만들어줘",
+   "expect_route": "R-NARRATION",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "음식 이야기 나레이션 쇼츠 60초 세로 네이티브 9:16 만들어줘",
+   "expect_route": "R-NARRATION",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "여행 이야기 나레이션 쇼츠 60초 세로 네이티브 9:16 만들어줘",
+   "expect_route": "R-NARRATION",
+   "type": "beginner",
+   "split": "holdout"
+  },
+  {
+   "phrase": "괴담 2D 애니메이션 쇼츠 60초 만들어줘",
+   "expect_route": "R-ANIM-2D",
+   "type": "medium_cross",
+   "split": "dev"
+  },
+  {
+   "phrase": "로맨스 2D 애니메이션 쇼츠 60초 만들어줘",
+   "expect_route": "R-ANIM-2D",
+   "type": "medium_cross",
+   "split": "dev"
+  },
+  {
+   "phrase": "액션 2D 애니메이션 쇼츠 60초 만들어줘",
+   "expect_route": "R-ANIM-2D",
+   "type": "medium_cross",
+   "split": "holdout"
+  },
+  {
+   "phrase": "코미디 2D 애니메이션 쇼츠 60초 만들어줘",
+   "expect_route": "R-ANIM-2D",
+   "type": "medium_cross",
+   "split": "dev"
+  },
+  {
+   "phrase": "판타지 2D 애니메이션 쇼츠 60초 만들어줘",
+   "expect_route": "R-ANIM-2D",
+   "type": "medium_cross",
+   "split": "dev"
+  },
+  {
+   "phrase": "학원물 2D 애니메이션 쇼츠 60초 만들어줘",
+   "expect_route": "R-ANIM-2D",
+   "type": "medium_cross",
+   "split": "holdout"
+  },
+  {
+   "phrase": "괴담 3D 애니메이션 쇼츠 60초 만들어줘",
+   "expect_route": "R-ANIM-3D",
+   "type": "medium_cross",
+   "split": "dev"
+  },
+  {
+   "phrase": "로맨스 3D 애니메이션 쇼츠 60초 만들어줘",
+   "expect_route": "R-ANIM-3D",
+   "type": "medium_cross",
+   "split": "dev"
+  },
+  {
+   "phrase": "액션 3D 애니메이션 쇼츠 60초 만들어줘",
+   "expect_route": "R-ANIM-3D",
+   "type": "medium_cross",
+   "split": "holdout"
+  },
+  {
+   "phrase": "코미디 3D 애니메이션 쇼츠 60초 만들어줘",
+   "expect_route": "R-ANIM-3D",
+   "type": "medium_cross",
+   "split": "dev"
+  },
+  {
+   "phrase": "판타지 3D 애니메이션 쇼츠 60초 만들어줘",
+   "expect_route": "R-ANIM-3D",
+   "type": "medium_cross",
+   "split": "dev"
+  },
+  {
+   "phrase": "댄스 뮤직비디오 45초 만들어줘",
+   "expect_route": "R-MV",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "발라드 뮤직비디오 45초 만들어줘",
+   "expect_route": "R-MV",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "힙합 뮤직비디오 45초 만들어줘",
+   "expect_route": "R-MV",
+   "type": "beginner",
+   "split": "holdout"
+  },
+  {
+   "phrase": "인디 뮤직비디오 45초 만들어줘",
+   "expect_route": "R-MV",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "락 뮤직비디오 45초 만들어줘",
+   "expect_route": "R-MV",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "복수 드라마 쇼츠 60초 만들어줘",
+   "expect_route": "R-LIVE",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "로맨스 드라마 쇼츠 60초 만들어줘",
+   "expect_route": "R-LIVE",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "괴담 드라마 쇼츠 60초 만들어줘",
+   "expect_route": "R-LIVE",
+   "type": "beginner",
+   "split": "holdout"
+  },
+  {
+   "phrase": "사극 드라마 쇼츠 60초 만들어줘",
+   "expect_route": "R-LIVE",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "청춘 드라마 쇼츠 60초 만들어줘",
+   "expect_route": "R-LIVE",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "가족 드라마 쇼츠 60초 만들어줘",
+   "expect_route": "R-LIVE",
+   "type": "beginner",
+   "split": "holdout"
+  },
+  {
+   "phrase": "여행 스틸 이미지로만 쇼츠 만들어줘",
+   "expect_route": "R-STILLS",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "음식 스틸 이미지로만 쇼츠 만들어줘",
+   "expect_route": "R-STILLS",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "동물 스틸 이미지로만 쇼츠 만들어줘",
+   "expect_route": "R-STILLS",
+   "type": "beginner",
+   "split": "holdout"
+  },
+  {
+   "phrase": "역사 스틸 이미지로만 쇼츠 만들어줘",
+   "expect_route": "R-STILLS",
+   "type": "beginner",
+   "split": "dev"
+  },
+  {
+   "phrase": "괴담 모션코믹 쇼츠 만들어줘",
+   "expect_route": "R-MOTION-COMIC",
+   "type": "medium_cross",
+   "split": "dev"
+  },
+  {
+   "phrase": "로맨스 모션코믹 쇼츠 만들어줘",
+   "expect_route": "R-MOTION-COMIC",
+   "type": "medium_cross",
+   "split": "dev"
+  },
+  {
+   "phrase": "액션 모션코믹 쇼츠 만들어줘",
+   "expect_route": "R-MOTION-COMIC",
+   "type": "medium_cross",
+   "split": "holdout"
+  },
+  {
+   "phrase": "코미디 모션코믹 쇼츠 만들어줘",
+   "expect_route": "R-MOTION-COMIC",
+   "type": "medium_cross",
+   "split": "dev"
+  }
+ ]
+}

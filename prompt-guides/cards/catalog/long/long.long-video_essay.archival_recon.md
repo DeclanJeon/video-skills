@@ -9,8 +9,8 @@
 
 **수요 근거**: 소재 수요 중앙 조회수 약 36,769회 (YouTube 검색 표본 실측). 점수 6.86
 
-**기대 결과**: route `소재·형식에 따름` · `O-PLATFORM:youtube_longform` · content_kind=video_essay, device=archival_recon
+**기대 결과**: route `R-NARRATION` · `O-PLATFORM:youtube_longform` · content_kind=video_essay, device=archival_recon
 
-<!-- verify: {"phrases": ["소재로 비디오 에세이 자료화면 재연 유튜브 롱폼 15분 만들어줘 (기획까지)"], "overlays_include": ["O-PLATFORM:youtube_longform"], "axes_include": {"content_kind": ["video_essay"], "device": ["archival_recon"]}, "id": "long.long-video_essay.archival_recon"} -->
+<!-- verify: {"phrases": ["소재로 비디오 에세이 자료화면 재연 유튜브 롱폼 15분 만들어줘 (기획까지)"], "overlays_include": ["O-PLATFORM:youtube_longform"], "axes_include": {"content_kind": ["video_essay"], "device": ["archival_recon"]}, "id": "long.long-video_essay.archival_recon", "route": "R-NARRATION", "route_bucket": "exact_route", "forbidden_routes": ["R-CAPTION-ONLY", "R-BRANDED-SHORTS-EDIT"]} -->
 
-<!-- generated-sha: 7fd007b4c152 -->
+<!-- generated-sha: 98535712b69c -->

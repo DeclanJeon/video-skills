@@ -268,8 +268,10 @@ def build(text: str) -> dict:
         notes.append("dub_localize")
     if re.search(r"키네틱\s*타이포|kinetic\s*typograph", reqn) and not re.search(r"뮤비|뮤직\s*비디오|리릭\s*비디오|\bmv\b", reqn) and "code_motion" not in notes:
         notes.append("code_motion")
-    if re.search(r"스틸\s*이미지\s*전용|승인된\s*스틸", reqn):
+    if re.search(r"스틸\s*이미지\s*(?:전용|로만)|승인된\s*스틸|스틸만으로|사진\s*(?:몇\s*장|만)으로|이미지만으로|정지\s*이미지로만|영상\s*생성\s*없이\s*(?:스틸|이미지|사진)", reqn):
         notes.append("stills_only_hint")
+    if re.search(r"나레이션\s*(?:쇼츠|영상|중심|만|으로)|나레만|낭독\s*(?:쇼츠|영상)|목소리만\s*깔", reqn) and not re.search(r"대사|드라마", reqn):
+        notes.append("narration_hint")
     if re.search(r"웹툰\s*(?:사연\s*)?쇼츠", reqn):
         notes.append("webtoon_shorts_hint")
     # 3a) 국가명과 문화권 별칭의 국가가 다르면 국가명을 따른다("일본 … 청춘 드라마"가 한국 청춘물로 가지 않게)
@@ -495,7 +497,7 @@ def route_of(g: dict, medium: str | None = None) -> str:
     if mf == "anim_2d": return "R-ANIM-2D"
     if mf == "anim_3d": return "R-ANIM-3D"
     if fmt == "music_video" or sound == "music_driven": return "R-MV"
-    if fmt in ("explainer", "short_doc") or sound == "narration_driven": return "R-NARRATION"
+    if fmt in ("explainer", "short_doc") or sound == "narration_driven" or "narration_hint" in notes: return "R-NARRATION"
     return "R-LIVE"
 
 

@@ -9,8 +9,8 @@
 
 **수요 근거**: 소재 수요 중앙 조회수 약 36,769회 (YouTube 검색 표본 실측). 점수 6.976
 
-**기대 결과**: route `소재·형식에 따름` · `O-PLATFORM:youtube_shorts` · content_kind=video_essay, device=pov_first_person
+**기대 결과**: route `R-NARRATION` · `O-PLATFORM:youtube_shorts` · content_kind=video_essay, device=pov_first_person
 
-<!-- verify: {"phrases": ["소재로 비디오 에세이 1인칭 시점 유튜브 쇼츠 세로 네이티브 9:16 60초 만들어줘 (기획까지)"], "overlays_include": ["O-PLATFORM:youtube_shorts"], "axes_include": {"content_kind": ["video_essay"], "device": ["pov_first_person"]}, "id": "long.long-video_essay.pov_first_person"} -->
+<!-- verify: {"phrases": ["소재로 비디오 에세이 1인칭 시점 유튜브 쇼츠 세로 네이티브 9:16 60초 만들어줘 (기획까지)"], "overlays_include": ["O-PLATFORM:youtube_shorts"], "axes_include": {"content_kind": ["video_essay"], "device": ["pov_first_person"]}, "id": "long.long-video_essay.pov_first_person", "route": "R-NARRATION", "route_bucket": "exact_route", "forbidden_routes": ["R-CAPTION-ONLY", "R-BRANDED-SHORTS-EDIT"]} -->
 
-<!-- generated-sha: 9f93c255e784 -->
+<!-- generated-sha: f8c3fb489cb7 -->

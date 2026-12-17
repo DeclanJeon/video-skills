@@ -9,8 +9,8 @@
 
 **수요 근거**: 소재 수요 중앙 조회수 약 1,078,567회 (YouTube 검색 표본 실측). 점수 8.502
 
-**기대 결과**: route `소재·형식에 따름` · `O-PLATFORM:youtube_shorts` · subgenre=urban_legend_horror, device=reaction_frame
+**기대 결과**: route `R-LIVE` · `O-PLATFORM:youtube_shorts` · subgenre=urban_legend_horror, device=reaction_frame
 
-<!-- verify: {"phrases": ["소재로 괴담 도시전설 공포 리액션 프레임 삽입 크리에이터 영상 유튜브 쇼츠 세로 네이티브 9:16 60초 만들어줘 (기획까지)"], "overlays_include": ["O-PLATFORM:youtube_shorts"], "axes_include": {"subgenre": ["urban_legend_horror"], "device": ["reaction_frame"]}, "id": "long.drama-urban_legend.reaction_frame"} -->
+<!-- verify: {"phrases": ["소재로 괴담 도시전설 공포 리액션 프레임 삽입 크리에이터 영상 유튜브 쇼츠 세로 네이티브 9:16 60초 만들어줘 (기획까지)"], "overlays_include": ["O-PLATFORM:youtube_shorts"], "axes_include": {"subgenre": ["urban_legend_horror"], "device": ["reaction_frame"]}, "id": "long.drama-urban_legend.reaction_frame", "route": "R-LIVE", "route_bucket": "exact_route", "forbidden_routes": ["R-CAPTION-ONLY", "R-BRANDED-SHORTS-EDIT"]} -->
 
-<!-- generated-sha: 6627e0724341 -->
+<!-- generated-sha: d23730de5cc1 -->

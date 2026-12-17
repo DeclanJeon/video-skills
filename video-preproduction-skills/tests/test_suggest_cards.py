@@ -113,3 +113,29 @@ def test_seed_rotates_fallback_within_shortlist_and_default_is_deterministic():
     d = S.suggest("복수극 쇼츠 만들어줘", seed=1)
     assert d["mode"] == "device" and d["fallback"] == d["cards"][0]["id"]
     assert {c["content"] for c in d["cards"]} == {"revenge_cider"}             # device 모드는 소재를 바꾸지 않는다
+
+
+def test_medium_route_suggests_route_matching_cards_not_drama_fallback():
+    for q, route in [("2D 애니메이션 단편 만들어줘", "R-ANIM-2D"), ("3D 애니 캐릭터 쇼츠", "R-ANIM-3D"),
+                     ("뮤직비디오 만들어줘", "R-MV")]:
+        r = S.suggest(q)
+        assert r["route"] == route and r["fallback_used"] is False
+        assert r["cards"] and all(c["route"] == route and c["match_scope"] == "full" for c in r["cards"])
+
+
+def test_no_route_matching_card_is_transparent_fallback():
+    r = S.suggest("모션코믹으로 웹툰 영상")
+    assert r["fallback_used"] is True and r["unmatched_axes"] == ["medium"]
+    assert all(c["match_scope"] == "structure_only" for c in r["cards"])
+
+
+def test_brief_carries_guardrail_footer_and_score_meta():
+    c = S.suggest("2D 애니메이션 단편 만들어줘")["cards"][0]
+    assert "승인" in c["guardrail_footer"] and "초안 경로" in c["guardrail_footer"]
+    assert c["score_meta"]["verified_at"] == "2026-12" and c["score_meta"]["status"] in ("verified", "unverified")
+
+
+def test_record_selection_is_non_identifying_with_rank(tmp_path):
+    r = S.suggest("드라마 만들어줘")
+    rec = S.record_selection(r, r["cards"][1]["id"], "choice", tmp_path / "sel.jsonl")
+    assert rec["rank_shown"] == 1 and "request" not in rec

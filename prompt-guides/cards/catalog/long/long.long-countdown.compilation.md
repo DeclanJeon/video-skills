@@ -9,8 +9,8 @@
 
 **수요 근거**: 소재 수요 중앙 조회수 약 157,466회 (YouTube 검색 표본 실측). 점수 7.344
 
-**기대 결과**: route `소재·형식에 따름` · `O-PLATFORM:youtube_longform` · content_kind=countdown, episode_structure=compilation
+**기대 결과**: route `R-NARRATION` · `O-PLATFORM:youtube_longform` · content_kind=countdown, episode_structure=compilation
 
-<!-- verify: {"phrases": ["소재로 순위 영상 몰아보기 합본 유튜브 롱폼 15분 만들어줘 (기획까지)"], "overlays_include": ["O-PLATFORM:youtube_longform"], "axes_include": {"content_kind": ["countdown"], "episode_structure": ["compilation"]}, "id": "long.long-countdown.compilation"} -->
+<!-- verify: {"phrases": ["소재로 순위 영상 몰아보기 합본 유튜브 롱폼 15분 만들어줘 (기획까지)"], "overlays_include": ["O-PLATFORM:youtube_longform"], "axes_include": {"content_kind": ["countdown"], "episode_structure": ["compilation"]}, "id": "long.long-countdown.compilation", "route": "R-NARRATION", "route_bucket": "exact_route", "forbidden_routes": ["R-CAPTION-ONLY", "R-BRANDED-SHORTS-EDIT"]} -->
 
-<!-- generated-sha: 0f4573f009f6 -->
+<!-- generated-sha: 99cee57b566b -->

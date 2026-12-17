@@ -9,8 +9,8 @@
 
 **수요 근거**: 소재 수요 중앙 조회수 약 453,146회 (YouTube 검색 표본 실측). 점수 7.816
 
-**기대 결과**: route `소재·형식에 따름` · `O-PLATFORM:youtube_shorts` · content_kind=movie_recap, device=before_after
+**기대 결과**: route `R-NARRATION` · `O-PLATFORM:youtube_shorts` · content_kind=movie_recap, device=before_after
 
-<!-- verify: {"phrases": ["소재로 영화 요약 영상 비포 애프터 대비 유튜브 쇼츠 세로 네이티브 9:16 60초 만들어줘 (기획까지)"], "overlays_include": ["O-PLATFORM:youtube_shorts"], "axes_include": {"content_kind": ["movie_recap"], "device": ["before_after"]}, "id": "long.long-movie_recap.before_after"} -->
+<!-- verify: {"phrases": ["소재로 영화 요약 영상 비포 애프터 대비 유튜브 쇼츠 세로 네이티브 9:16 60초 만들어줘 (기획까지)"], "overlays_include": ["O-PLATFORM:youtube_shorts"], "axes_include": {"content_kind": ["movie_recap"], "device": ["before_after"]}, "id": "long.long-movie_recap.before_after", "route": "R-NARRATION", "route_bucket": "exact_route", "forbidden_routes": ["R-CAPTION-ONLY", "R-BRANDED-SHORTS-EDIT"]} -->
 
-<!-- generated-sha: 12c901f52a69 -->
+<!-- generated-sha: 915bfb6a0704 -->

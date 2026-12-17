@@ -37,6 +37,43 @@ NOOP_ROUTES = {
     "R-BRANDED-SHORTS-EDIT", "R-LONG-TO-SHORTS", "R-DUB-LOCALIZE",
 }
 LEN_PREF = {"youtube_shorts": "shorts", "ig_reels": "shorts", "tiktok": "shorts", "youtube_longform": "long"}
+# 매체가 확정된 route: 모순 축만 하드 제외하고 나머지는 슬롯 분리+라벨로 투명화한다(8회차 P0, Gemini 반박).
+MEDIUM_ROUTES = {"R-ANIM-2D", "R-ANIM-3D", "R-MOTION-COMIC", "R-MV", "R-NARRATION", "R-STILLS", "R-WEBTOON-SHORTS", "R-ANIMATIC"}
+ROUTE_FAMILY = {"R-MV": "mv", "R-NARRATION": "doc"}
+DRAFT_ROUTES = {"R-ANIM-2D", "R-ANIM-3D", "R-MOTION-COMIC", "R-NARRATION", "R-STILLS", "R-WEBTOON-SHORTS", "R-REMIX-SHORTS"}
+SCORE_META = {"source": "YouTube 검색 표본", "verified_at": "2026-12", "confidence": "상대 비교용", "status": "verified"}
+
+
+def guardrail_footer(card: dict) -> str:
+    """복붙 문장 뒤에 붙는 가드 1~2줄을 플래그로 자동 합성한다(카드 본문 대공사 회피, 8회차 P0).
+    플래그는 카드 spec의 guardrails가 있으면 쓰고, 없으면 route에서 유도한다."""
+    flags = card.get("guardrails") or {}
+    route = card.get("route")
+    uses_paid = flags.get("uses_paid_gen", route not in NOOP_ROUTES and route != "R-ANIMATIC")
+    parts = []
+    if uses_paid:
+        parts.append("유료 생성은 예상 크레딧(unknown이면 사유 포함) 확인·승인 후 진행하고, 승인 뒤에는 추가 한도 질문 없이 간다.")
+    if flags.get("has_recurring_cast"):
+        parts.append("재등장 인물 얼굴 앵커와 화자 음성을 편 전체에서 고정한다.")
+    if flags.get("rights_required") or route in NOOP_ROUTES:
+        parts.append("본인 소유·권리 확인된 소재만 사용한다.")
+    if route in DRAFT_ROUTES:
+        parts.append("초안 경로(draft): 전용 도구 미구현 시 표준 경로로 fallback될 수 있다.")
+    if route == "R-MV":
+        parts.append("음악은 포스트 AP-MUS 승인 후 gemflow 전담이다.")
+    return " ".join(parts)
+
+
+def record_selection(result: dict, card_id: str, selection_type: str, path) -> dict:
+    """선택 기록(비식별·프로젝트 로컬 전용). 요청 원문은 남기지 않고 rank_shown을 함께 남겨
+    상위 노출 fallback의 자기강화 편향을 막는다. 자동 재순위는 하지 않는다(8회차 P2)."""
+    ids = [c["id"] for c in result.get("cards", [])]
+    rec = {"card_id": card_id, "route": result.get("route"), "mode": result.get("mode"),
+           "rank_shown": ids.index(card_id) if card_id in ids else None,
+           "selection_type": selection_type, "fallback_used": bool(result.get("fallback_used"))}
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    return rec
 NONE_LABEL = "none"
 
 
@@ -47,7 +84,7 @@ def load_cards() -> tuple[dict, ...]:
         t = f.read_text(encoding="utf-8")
         m = PAT.search(t)
         if not m:
-            continue
+            raise ValueError(f"verify 블록 없는 카탈로그 카드: {f}")  # 조용히 제외하지 않는다(8회차)
         spec = json.loads(m.group(1)); cid = spec["id"]
         fam, mid, struct = cid.split(".")
         src, _, content = mid.partition("-")
@@ -57,7 +94,7 @@ def load_cards() -> tuple[dict, ...]:
         phrase = re.search(r"^> (.+)$", t, re.M).group(1)
         length = "shorts" if "쇼츠" in re.search(r"길이: ([^\n·]+)", t).group(1) else "long"
         cards.append({"id": cid, "family": fam, "src": src, "content": content, "structure": struct, "title": title, "score": score,
-                      "note": note, "phrase": phrase, "length": length, "axes": spec.get("axes_include", {}), "route": spec.get("route"), "file": str(f)})
+                      "note": note, "phrase": phrase, "length": length, "axes": spec.get("axes_include", {}), "route": spec.get("route"), "route_any": spec.get("route_any") or [], "guardrails": spec.get("guardrails"), "file": str(f)})
     return tuple(cards)
 
 
@@ -107,8 +144,31 @@ def _diverse(cards: list[dict], k: int, per_content: int = 1, per_struct: int = 
     return pick
 
 
-def _brief(c: dict) -> dict:
-    return {k: c[k] for k in ("id", "title", "family", "content", "structure", "score", "phrase", "note")}
+def _brief(c: dict, match_scope: str = "full", unmatched_axes: list | None = None) -> dict:
+    b = {k: c[k] for k in ("id", "title", "family", "content", "structure", "score", "phrase", "note")}
+    b["route"] = c.get("route")
+    b["match_scope"] = match_scope
+    b["unmatched_axes"] = unmatched_axes or []
+    b["guardrail_footer"] = guardrail_footer(c)
+    b["score_meta"] = {**SCORE_META, "value": c["score"]}
+    return b
+
+
+def _route_match(card: dict, route: str) -> bool:
+    return card.get("route") == route or route in (card.get("route_any") or [])
+
+
+def _slot_picks(sel: list[dict], route: str, k: int = 3) -> tuple[list[dict], bool]:
+    """매체 확정 route면 정합 카드 우선 슬롯 + 구조 차용 슬롯 1개(라벨 표기).
+    정합 카드가 없으면 fallback_used=True로 투명하게 알린다(조용한 드라마 fallback 금지)."""
+    if route not in MEDIUM_ROUTES:
+        return [_brief(c) for c in _diverse(sel, k, per_content=3, per_struct=1)], False
+    match = [c for c in sel if _route_match(c, route)]
+    other = [c for c in sel if not _route_match(c, route)]
+    picks = [_brief(c) for c in _diverse(match, k - 1, per_content=3, per_struct=1)]
+    rest = _diverse(other, k - len(picks), per_content=3, per_struct=1)
+    picks += [_brief(c, "structure_only", ["medium"]) for c in rest]
+    return picks, not match
 
 
 @lru_cache(maxsize=1)
@@ -181,25 +241,41 @@ def _suggest(text: str, content: str | None = None, family: str | None = None, k
     if content:                                                 # 분류기가 소재를 골랐다
         sel = [c for c in pool if c["content"] == content and _device_ok(c, ux)] or [c for c in allc if c["content"] == content and c["family"] == fam_eff] \
             or [c for c in allc if c["content"] == content]
-        picks = _diverse(sel, 3, per_content=3, per_struct=1)
-        return {**base, "mode": "device", "basis": "분류기 선택 소재", "content": content, "cards": [_brief(c) for c in picks],
-                "fallback": picks[0]["id"] if picks else None}
+        briefs, fb_used = _slot_picks(sel, g["route"])
+        return {**base, "mode": "device", "basis": "분류기 선택 소재", "content": content, "cards": briefs,
+                "fallback": briefs[0]["id"] if briefs else None, "fallback_used": fb_used,
+                **({"unmatched_axes": ["medium"]} if fb_used else {})}
     if has_content:
         sel = [c for c in pool if _match(c, ux)] or [c for c in allc if _match(c, ux) and (fam is None or c["family"] == fam)]
         if ux.get("device"):
             both = [c for c in sel if _device_ok(c, ux)]
             if both:
                 return {**base, "mode": "noop", "reason": "소재와 연출 구조가 이미 지정됨", "cards": [_brief(c) for c in _diverse(both, 1, 3, 3)]}
-        picks = _diverse(sel, 3, per_content=3, per_struct=1)
-        if picks:
-            return {**base, "mode": "device", "basis": "요청에 소재 있음, 연출 구조 없음", "content": picks[0]["content"],
-                    "cards": [_brief(c) for c in picks], "fallback": picks[0]["id"]}
+        briefs, fb_used = _slot_picks(sel, g["route"])
+        if briefs:
+            return {**base, "mode": "device", "basis": "요청에 소재 있음, 연출 구조 없음", "content": briefs[0]["content"],
+                    "cards": briefs, "fallback": briefs[0]["id"], "fallback_used": fb_used,
+                    **({"unmatched_axes": ["medium"]} if fb_used else {})}
         base["assumptions"] = base["assumptions"] + ["카드 소재 사전에 말한 장르 값이 없음 → 소재 후보를 새로 제안"]
+    fb_used = False
+    if g["route"] in MEDIUM_ROUTES:
+        matched = [c for c in allc if _route_match(c, g["route"])]
+        if matched:
+            pool = matched
+            if fam is None:
+                fam = ROUTE_FAMILY.get(g["route"], fam)
+        else:
+            fb_used = True
+            base["assumptions"] = base["assumptions"] + [f"route {g['route']} 정합 카드 없음 → 구조 차용 후보만 제안(fallback)"]
     reps: dict = {}
     for c in sorted(pool, key=lambda c: -c["score"]):
         reps.setdefault((c["family"], c["content"]), c)
     contents = list(reps.values())
-    if fam is None:                                             # 형식 불명: 형식별 대표 1장씩 보여 주되 진행은 드라마 1순위
+    if fam is None and g["route"] in MEDIUM_ROUTES and not fb_used:
+        top = _diverse(contents, 5, per_content=1, per_struct=2)
+        if len(top) < 5:  # 구조 다양성 때문에 모자라면 점수순으로 채운다
+            top += [c for c in sorted(contents, key=lambda c: -c["score"]) if c not in top][:5 - len(top)]
+    elif fam is None:                                           # 형식 불명: 형식별 대표 1장씩 보여 주되 진행은 드라마 1순위
         by = {}
         for c in sorted(native, key=lambda c: -c["score"]):
             by.setdefault(c["family"], c)
@@ -207,8 +283,11 @@ def _suggest(text: str, content: str | None = None, family: str | None = None, k
     else:
         top = _diverse(contents, 5, per_content=1, per_struct=2)
     cand = sorted(contents, key=lambda c: -c["score"])[:80]
+    scope = "structure_only" if fb_used else "full"
     return {**base, "mode": "suggest", "basis": "요청에 소재·장르 단서 없음",
-            "cards": [_brief(c) for c in top], "fallback": top[0]["id"] if top else None,
+            "cards": [_brief(c, scope, ["medium"] if fb_used else []) for c in top],
+            "fallback": top[0]["id"] if top else None, "fallback_used": fb_used,
+            **({"unmatched_axes": ["medium"]} if fb_used else {}),
             "jev_payload": jev_payload(text, cand), **({"jev_family_payload": family_payload(text)} if fam is None else {})}
 
 

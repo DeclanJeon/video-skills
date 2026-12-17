@@ -7,7 +7,7 @@ KO={'drama':'드라마','ad':'광고','mv':'뮤직비디오','doc':'다큐','lon
 ORDER=['drama','ad','mv','doc','long']
 def demand(r):
     v=int(float(r['content_median_views']))
-    return f"소재 수요 중앙 조회수 약 {v:,}회 ({'YouTube 검색 표본 실측' if r['content_measured']=='True' else '표본 부족 — 계열 중앙값 대체, 추정'}). 점수 {r['score']}"
+    return f"소재 수요 중앙 조회수 약 {v:,}회 ({'YouTube 검색 표본 실측' if r['content_measured']=='True' else '표본 부족 — 계열 중앙값 대체, 추정'}). 점수 {r['score']} (기준일 2026-12, status: {'verified' if r['content_measured']=='True' else 'unverified'})"
 import hashlib,re
 MARK=re.compile(r"\n<!-- generated-sha: ([0-9a-f]{12}) -->\n?$")
 def body_sha(body): return hashlib.sha256(body.encode('utf-8')).hexdigest()[:12]
@@ -28,7 +28,7 @@ for f in ORDER:
            "**복붙 문장**",f"> {phrase}","",
            f"**연출 포인트**: {c['note']}. {s['note']}.","",
            f"**수요 근거**: {demand(r)}","",
-           f"**기대 결과**: route `{spec.get('route','소재·형식에 따름')}` · {' '.join('`'+o+'`' for o in spec['overlays_include'])} · {ax}","",
+           f"**기대 결과**: route `{spec['route']}` · {' '.join('`'+o+'`' for o in spec['overlays_include'])} · {ax}","",
            f"<!-- verify: {json.dumps(spec,ensure_ascii=False)} -->",""]
         fn=f"{f}/{r['id']}.md"
         body='\n'.join(L)

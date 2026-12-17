@@ -16,4 +16,10 @@
 ## 기대 결과
 - route `R-REMIX-SHORTS`
 
+## 반드시 들어가야 하는 말
+| 말 | 없으면 |
+|---|---|
+| `짜집기`/`리믹스` | 다른 경로로 가거나 기본값 가정 |
+| 주제·길이 | 기본값 가정·재질문 |
+
 <!-- verify: {"phrases": ["핫한 주제로 쇼츠 만들어줘"], "route": "R-REMIX-SHORTS", "overlays_include": ["O-PLATFORM:youtube_shorts"]} -->

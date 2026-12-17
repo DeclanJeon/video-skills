@@ -9,8 +9,8 @@
 
 **수요 근거**: 소재 수요 중앙 조회수 약 7,960,124회 (YouTube 검색 표본 실측). 점수 9.13
 
-**기대 결과**: route `소재·형식에 따름` · `O-PLATFORM:youtube_shorts` · content_kind=performance, device=reaction_frame
+**기대 결과**: route `R-MV` · `O-PLATFORM:youtube_shorts` · content_kind=performance, device=reaction_frame
 
-<!-- verify: {"phrases": ["소재로 퍼포먼스 뮤직비디오 리액션 프레임 삽입 크리에이터 영상 유튜브 쇼츠 세로 네이티브 9:16 60초 만들어줘 (기획까지)"], "overlays_include": ["O-PLATFORM:youtube_shorts"], "axes_include": {"content_kind": ["performance"], "device": ["reaction_frame"]}, "id": "long.mv-performance.reaction_frame"} -->
+<!-- verify: {"phrases": ["소재로 퍼포먼스 뮤직비디오 리액션 프레임 삽입 크리에이터 영상 유튜브 쇼츠 세로 네이티브 9:16 60초 만들어줘 (기획까지)"], "overlays_include": ["O-PLATFORM:youtube_shorts"], "axes_include": {"content_kind": ["performance"], "device": ["reaction_frame"]}, "id": "long.mv-performance.reaction_frame", "route": "R-MV", "route_bucket": "exact_route", "forbidden_routes": ["R-CAPTION-ONLY", "R-BRANDED-SHORTS-EDIT"]} -->
 
-<!-- generated-sha: 19f9dff67e6d -->
+<!-- generated-sha: 9ec4ae4203b2 -->

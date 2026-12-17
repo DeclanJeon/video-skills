@@ -41,8 +41,11 @@ def build_row(r):
     # content_kind/device 새 값
     spec={'phrases':[test],'overlays_include':[f"O-PLATFORM:{PLAT[lk]}"],'axes_include':{}}
     for a,v in exp: spec['axes_include'].setdefault(a,[]).append(v)
-    route=ROUTE_STRUCT.get(sk) or ('R-ANIM-2D' if ck=='animation_story' else None) or (ROUTE_FAM.get(out) if out!='long' else None)
-    if route: spec['route']=route
+    route=ROUTE_STRUCT.get(sk) or ('R-ANIM-2D' if ck=='animation_story' else None) or ROUTE_FAM.get(out)
+    if route is None:  # long 등: 실제 라우터 판정을 exact_route로 핀 (경로 미검증 금지, 8회차)
+        route=gp.build(test)['route']
+    spec['route']=route; spec['route_bucket']='exact_route'
+    spec['forbidden_routes']=['R-CAPTION-ONLY','R-BRANDED-SHORTS-EDIT']
     if sk=='silent_no_dialog': spec['overlays_include'].append('O-SILENT')
     return phrase,spec
 def check(spec):

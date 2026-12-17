@@ -9,8 +9,8 @@
 
 **수요 근거**: 소재 수요 중앙 조회수 약 676,426회 (YouTube 검색 표본 실측). 점수 8.065
 
-**기대 결과**: route `소재·형식에 따름` · `O-PLATFORM:youtube_shorts` · content_kind=reaction, device=split_screen
+**기대 결과**: route `R-LIVE` · `O-PLATFORM:youtube_shorts` · content_kind=reaction, device=split_screen
 
-<!-- verify: {"phrases": ["소재로 리액션 영상 분할 화면 대비 유튜브 쇼츠 세로 네이티브 9:16 60초 만들어줘 (기획까지)"], "overlays_include": ["O-PLATFORM:youtube_shorts"], "axes_include": {"content_kind": ["reaction"], "device": ["split_screen"]}, "id": "long.long-reaction.split_screen"} -->
+<!-- verify: {"phrases": ["소재로 리액션 영상 분할 화면 대비 유튜브 쇼츠 세로 네이티브 9:16 60초 만들어줘 (기획까지)"], "overlays_include": ["O-PLATFORM:youtube_shorts"], "axes_include": {"content_kind": ["reaction"], "device": ["split_screen"]}, "id": "long.long-reaction.split_screen", "route": "R-LIVE", "route_bucket": "exact_route", "forbidden_routes": ["R-CAPTION-ONLY", "R-BRANDED-SHORTS-EDIT"]} -->
 
-<!-- generated-sha: b105f9bcad07 -->
+<!-- generated-sha: bbf608bdbc2d -->

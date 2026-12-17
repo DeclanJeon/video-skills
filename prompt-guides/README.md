@@ -22,6 +22,12 @@ video-skills에 **어떻게 말해야** 원하는 제작 경로가 켜지는지 
 | 기존 영상 외국어 번역·더빙·로컬라이즈 | [dub-localize](cards/dub-localize.md) | `R-DUB-LOCALIZE` (DES-43) |
 | 긴 강의·인터뷰에서 하이라이트 쇼츠 여러 개 추출 | [longform-to-shorts](cards/longform-to-shorts.md) | `R-LONG-TO-SHORTS` (DES-42) |
 | 웹툰·정지 일러스트 사연 쇼츠 | [webtoon-shorts](cards/webtoon-shorts.md) | `R-WEBTOON-SHORTS` |
+| 뮤직비디오 | [music-video](cards/music-video.md) | `R-MV` (음악은 AP-MUS 승인 후 gemflow 전담) |
+| 나레이션 중심 영상 | [narration](cards/narration.md) | `R-NARRATION` (초안 경로) |
+| 스틸 이미지 전용 조립 | [stills](cards/stills.md) | `R-STILLS` (초안 경로) |
+| 2D 애니메이션 | [anim-2d](cards/anim-2d.md) | `R-ANIM-2D` (초안 경로) |
+| 3D 애니메이션 | [anim-3d](cards/anim-3d.md) | `R-ANIM-3D` (초안 경로) |
+| 모션코믹 | [motion-comic](cards/motion-comic.md) | `R-MOTION-COMIC` (초안 경로) |
 
 ### 카탈로그 (619장, 자동 생성·검증)
 시장조사(YouTube 3,897건)의 수요 상위 소재 × 연출 구조 교집합. 카드 한 장 = 파일 하나(`cards/catalog/<형식>/<카드ID>.md`). 복붙 문장·연출 포인트·수요 근거·검증 블록이 있다. 전체 목록: [INDEX](cards/catalog/INDEX.md)
@@ -30,11 +36,11 @@ video-skills에 **어떻게 말해야** 원하는 제작 경로가 켜지는지 
 |---|---|---|
 | 드라마 (장르·서브장르 × 연출) | 187 | [drama/](cards/catalog/drama/) |
 | 광고 (제품군·형식 × 연출) | 126 | [ad/](cards/catalog/ad/) |
-| 뮤직비디오 | 93 | [mv/](cards/catalog/mv/) |
-| 다큐 | 90 | [doc/](cards/catalog/doc/) |
+| 뮤직비디오 | 90 | [mv/](cards/catalog/mv/) |
+| 다큐 | 93 | [doc/](cards/catalog/doc/) |
 | 롱폼·크리에이터 (요약·썰·ASMR·챌린지 등) | 123 | [long/](cards/catalog/long/) |
 
-모호한 요청에서 카드를 고르는 법: SKILL.md S0b / `video-preproduction-skills/scripts/suggest_cards.py` (규칙 오프라인 + 선택적 분류기). 생성 근거·수요 통계·재생성 스크립트: `_research/flucto-market/` (`REPORT.md`). 수요 수치는 YouTube 검색 표본의 상대 비교용이며 성과 예측이 아니다.
+모호한 요청에서 카드를 고르는 법: SKILL.md S0b / `video-preproduction-skills/scripts/suggest_cards.py` (규칙 오프라인 + 선택적 분류기). 생성 근거·수요 통계·재생성 스크립트: `_research/flucto-market/` (`REPORT.md`). 수요 수치는 YouTube 검색 표본의 상대 비교용이며 성과 예측이 아니다. 점수 메타: `{value, source: YouTube 검색 표본, verified_at: 2026-12, confidence: 상대 비교용, status: verified|unverified(표본 부족 추정)}` — 기준일만으로 신뢰를 만들지 않는다. 카드 선택 기록은 프로젝트 로컬에 비식별(card_id·route·rank_shown·selection_type)로만 남기고 자동 재순위는 하지 않는다.
 
 축별 어휘와 그것이 바꾸는 것: [axis-vocabulary.md](axis-vocabulary.md)
 
@@ -54,3 +60,4 @@ video-skills에 **어떻게 말해야** 원하는 제작 경로가 켜지는지 
 - 카드의 예시 문장은 `verify.py`가 실제 라우터에 돌려 기대값과 비교한다. 라우터·사전이 바뀌어 카드가 어긋나면 실패한다.
   `python3 prompt-guides/verify.py`
 - 새 카드 = `cards/<이름>.md` 하나 + `verify` 블록(파일당 여러 개 가능). README 표에 한 줄 추가. `axes_include`로 라우터가 해당 축 값을 읽는지도 검사한다.
+- verify 블록에는 route/route_any(최대 2 + 사유)/route_bucket 중 하나가 필수다. 아키타입 카드는 복붙 문장·반드시 들어가야 하는 말·선택 문구 섹션이 필수다. 자연어 골든 셋은 `natural-variants.json`, `verify.py --variants`로 검사한다(dev 실패 차단, holdout 경고).

@@ -9,8 +9,8 @@
 
 **수요 근거**: 소재 수요 중앙 조회수 약 7,960,124회 (YouTube 검색 표본 실측). 점수 8.766
 
-**기대 결과**: route `소재·형식에 따름` · `O-PLATFORM:youtube_longform` · content_kind=performance, device=serial_cliff
+**기대 결과**: route `R-MV` · `O-PLATFORM:youtube_longform` · content_kind=performance, device=serial_cliff
 
-<!-- verify: {"phrases": ["소재로 퍼포먼스 뮤직비디오 클리프행어 회차 크리에이터 영상 유튜브 롱폼 15분 만들어줘 (기획까지)"], "overlays_include": ["O-PLATFORM:youtube_longform"], "axes_include": {"content_kind": ["performance"], "device": ["serial_cliff"]}, "id": "long.mv-performance.serial_cliff"} -->
+<!-- verify: {"phrases": ["소재로 퍼포먼스 뮤직비디오 클리프행어 회차 크리에이터 영상 유튜브 롱폼 15분 만들어줘 (기획까지)"], "overlays_include": ["O-PLATFORM:youtube_longform"], "axes_include": {"content_kind": ["performance"], "device": ["serial_cliff"]}, "id": "long.mv-performance.serial_cliff", "route": "R-MV", "route_bucket": "exact_route", "forbidden_routes": ["R-CAPTION-ONLY", "R-BRANDED-SHORTS-EDIT"]} -->
 
-<!-- generated-sha: 832f63a2c01b -->
+<!-- generated-sha: 17c2b7facb13 -->

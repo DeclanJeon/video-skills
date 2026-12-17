@@ -9,8 +9,8 @@
 
 **수요 근거**: 소재 수요 중앙 조회수 약 70,536회 (YouTube 검색 표본 실측). 점수 7.288
 
-**기대 결과**: route `소재·형식에 따름` · `O-PLATFORM:youtube_shorts` · content_kind=how_to, device=pov_first_person
+**기대 결과**: route `R-NARRATION` · `O-PLATFORM:youtube_shorts` · content_kind=how_to, device=pov_first_person
 
-<!-- verify: {"phrases": ["소재로 하우투 튜토리얼 영상 1인칭 시점 유튜브 쇼츠 세로 네이티브 9:16 60초 만들어줘 (기획까지)"], "overlays_include": ["O-PLATFORM:youtube_shorts"], "axes_include": {"content_kind": ["how_to"], "device": ["pov_first_person"]}, "id": "long.long-how_to.pov_first_person"} -->
+<!-- verify: {"phrases": ["소재로 하우투 튜토리얼 영상 1인칭 시점 유튜브 쇼츠 세로 네이티브 9:16 60초 만들어줘 (기획까지)"], "overlays_include": ["O-PLATFORM:youtube_shorts"], "axes_include": {"content_kind": ["how_to"], "device": ["pov_first_person"]}, "id": "long.long-how_to.pov_first_person", "route": "R-NARRATION", "route_bucket": "exact_route", "forbidden_routes": ["R-CAPTION-ONLY", "R-BRANDED-SHORTS-EDIT"]} -->
 
-<!-- generated-sha: b386e3550c3e -->
+<!-- generated-sha: 6474082ff970 -->

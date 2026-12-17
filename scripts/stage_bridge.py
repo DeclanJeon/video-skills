@@ -728,9 +728,11 @@ def _stage_spec(
             ],
             "mandatory_commands": [
                 f"python3 {pre}/scripts/index_lint.py --project {project_str} --stage bible",
+                f"python3 scripts/gallery_check.py check --project {project_str} --json",
             ],
             "exit_gates": [
                 "CK-B bible index_lint passes",
+                "Recurring characters (2+ cuts or series) have 02_assets/characters/<CHR-ID>/gallery.json (canon SHA-256 + golden_anchors + rejected); gallery_check passes (warning mode by default, canon SHA mismatch always error, --strict only after pilot; DES-63 §4.3)",
                 "2-Tier Voice-Lock evaluated against model_facts (custom_audio_clone vs Voice-First Hybrid; without provided reference voice, default to video model native sound)",
                 "Reference voice cloning routes to Fish Audio (Priority 1) for preproduction completion; narration intervals, voice, and source locked in preproduction (Typecast default, Fish Audio if preserving original character voice) for postproduction execution",
                 "MUS cues marked use_stage='post_only'",
@@ -1002,6 +1004,7 @@ def _stage_spec(
                 "Chain cuts use prev_tail/prev_ref after predecessor acceptance",
                 "Zero ignored provider voice-binding warnings (e.g. character_voice_set_without_reply)",
                 "Zero silent panel drops to REF-LOC on safety-filter fallback",
+                "Every generation log entry carries an anchor receipt: anchor_delivered{chr,sha256,slot} or anchor_failed{chr,reason,override?}; recurring-character anchor failure without recorded user override stops and reports (silent anchor-less generation forbidden; gallery_check.py receipts)",
                 "Zero generation-manifest guard rejections (undesigned_generation, prompt_not_qa4_approved, delivery_downgrade_unapproved, refplan_mismatch, gmf_scope_mismatch, gmf_credit_unbound); a rejection is return_to_pre (owner re-freezes after RUL), never filled by generating",
             ],
             "forbidden_shortcuts": [
@@ -1011,6 +1014,7 @@ def _stage_spec(
                 "Setting CP2_GMF_LOCK=off to get past a guard",
                 "Hand-writing the production State instead of generation_manifest.py compile-state",
                 "Generating a missing reference asset during production",
+                "Proceeding anchor-less after a reference upload failure without stopping, reporting, and recording the user override",
             ],
         },
         "QA5": {
@@ -1026,6 +1030,7 @@ def _stage_spec(
                 *hist_skills,
             ],
             "mandatory_commands": [
+                "python3 scripts/face_gate.py --gallery <CHR-ID>=<gallery.json> --expect <CHR-ID> --video <TAKE_MP4> --project <ROOT> --json",
                 f"python3 {pro}/scripts/check_unwanted_speech.py --take <TAKE_MP4>",
                 f"python3 {pro}/scripts/check_voice_consistency.py --board {project_str}/04_board/index.csv --takes-dir {project_str}/07_takes --max-drift-hz 25 --json",
             ],
@@ -1033,6 +1038,7 @@ def _stage_spec(
                 "All cuts accepted; Join/Flow reviews + G5 Handoff created",
                 "check_voice_consistency.py passes (no F0 drift > 25Hz)",
                 "Zero rlm_expression_mismatch, rlm_headroom_cropped, or prop_invariance defects",
+                "face_gate v2 checked for recurring characters (multi-anchor, expect 1:1 assignment, 3-band pass/review/fail, video sampling; warning mode by default, review band goes to human check queue, face-qa.json accumulated; DES-63 §4.3)",
             ],
             "forbidden_shortcuts": [
                 "Using Whisper STT alone to pass voice consistency",

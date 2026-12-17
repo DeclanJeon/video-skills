@@ -49,3 +49,6 @@ scripts/models/*.onnx
 
 # extracted frame sequences under research kits are regenerable from the plate mp4s — evidence strips and mp4s are tracked instead
 video-preproduction-skills/docs/research/**/frame_*.png
+
+# Character face galleries stay project-local (real-person face images)
+**/02_assets/characters/*/gallery.json

@@ -121,7 +121,7 @@ AI 1인칭 숙련 POV(`O-POV-MASTERY`) 및 반-광고(`O-ANTI-AD`) 3.5~6.0초 �
 - **공용 실행·검수 CLI (`scripts/`)**:
   - 기획·SSOT·인제스트: `scripts/source_ingest.py`(장문→씬/에셋 인덱스), `scripts/director_bible.py`(감독 결정 SSOT 린트), `scripts/genre_crosswalk.py`(GPR→`genre_context` 전 단계 전파), `scripts/corpus_to_cards.py` · `scripts/evidence_cards.py`(코퍼스 근거 카드), `scripts/analyze_webtoon_corpus.py`(웹툰 코퍼스 분석), `scripts/video_contact_sheet.py`(DES-63 PTS 각인 레퍼런스 컨택트 시트 생성).
   - 음향·타이밍·예산: `scripts/sfx_indexer.py`(Sonniss/로컬 SFX 인덱싱·라이선스 가드), `scripts/audio_first.py` · `scripts/beatgrid.py`(소리 선행·비트 록), `scripts/credit_spend.py`(GEN 실소모 정산).
-  - 품질·렌더·패키징: `scripts/face_gate.py` · `scripts/voice_gate.py` · `scripts/color_grade.py`(내러티브 광고 일관성·색보정 QA), `scripts/render_manifest.py`(`OUT.render.json` 기록), `scripts/publish_package.py`(납품 게시 패키지 SHA-256), `scripts/catalog_sync.py` · `scripts/check_source_registry.py`(카탈로그·소스 정합 점검).
+  - 품질·렌더·패키징: `scripts/face_gate.py`(v2: gallery 다중 앵커·expect 1:1 배정·3밴드·영상 샘플링, warning 모드 기본) · `scripts/gallery_check.py`(canon SHA·rejected 재투입·앵커 전달 영수증 검사) · `scripts/voice_gate.py` · `scripts/color_grade.py`(내러티브 광고 일관성·색보정 QA), `scripts/render_manifest.py`(`OUT.render.json` 기록), `scripts/publish_package.py`(납품 게시 패키지 SHA-256), `scripts/catalog_sync.py` · `scripts/check_source_registry.py`(카탈로그·소스 정합 점검).
 
 ## 유지보수 게이트 (기여자용)
 

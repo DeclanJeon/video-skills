@@ -166,7 +166,9 @@
 - **개별 파일 Turnaround 원칙:** 3패널/7뷰 합본 시트는 검토 인덱스 전용이며 생성 모델 입력 시 각도별 단일 파일로 분리 공급(합본 시트 bleed 방지).
 - **Detail Plates & `LOCKED`/`FREE`:** 흉터·점·안경·헤어라인은 Detail Plate로 분리하고 `## anchor`에 숫자 연령 범위(`38–42`)·골격·피부 질감·`LOCKED`/`FREE` 경계 명시.
 - **Lighting Stress Test:** 본 제작 전 실제 작품의 극단 조명·렌즈로 테스트 스틸 1장 사전 검증.
-- **선택적 `gallery.json` (`02_assets/characters/<CHR-ID>/gallery.json`):** `canon`(불변 SHA-256), `golden_anchors`, `rejected_feedback`(레퍼런스 슬롯 투입 금지) 3분리.
+- **`gallery.json` (`02_assets/characters/<CHR-ID>/gallery.json`, 반복 인물 필수·단발 선택):** `canon{path,sha256,approved_at,approved_by}` · `golden_anchors[{path,angle,lighting,sim_to_canon}]` · `rejected[{path,sha256,drf}]`(레퍼런스 슬롯 투입 금지) · `threshold_profile{pass,review}`. 검증기 `scripts/gallery_check.py check`가 canon SHA 불일치(몰래 재생성)와 rejected 해시의 refplan 재투입을 항상 error로 잡고, 그 외는 warning 모드 기본·`--strict`에서만 차단한다. gallery는 프로젝트 로컬에만 두고 git 커밋에서 제외하며, 임베딩은 저장하지 않고 검사 시 계산한다.
+- **`face_gate.py` v2:** `--gallery` 모드에서 canon+golden_anchors 전체와 대조(최고값+앵커 보고), `--expect` 인물별 서로 다른 얼굴에 1:1 배정(DRF-07 탐지), 3밴드 판정(≥0.363 pass / 0.30–0.363 review 육안 큐 / <0.30 fail), 컷별 `face_visible: required|optional|absent`, `--video` 프레임 샘플링(시작·중간·끝+씬 컷, 최저·중앙값·드리프트 기울기). 결과는 프로젝트 `face-qa.json`에 누적하고 take-reviewer가 시청 전 점검표로 읽는다(기계 목록 → 사람 확정, 자동 결함 등록 금지). 비실사 화풍은 direction-brief 화풍 축으로 감지해 `unmeasured`로 끈다. warning 모드 기본, 차단 승격은 `--strict`·`gate_strict` 시범 후 재판단.
+- **앵커 전달 영수증:** 생성 로그에 `anchor_delivered{chr,sha256,slot}` 또는 `anchor_failed{chr,reason,override?}`를 필수 기록한다. 반복 인물의 앵커 전달 실패는 중단·보고 분기(재업로드 재시도 / 사용자가 "앵커 없이 진행"을 명시 선택하면 override 기록 후 진행) — 무음 진행 금지. 검사는 `gallery_check.py receipts`.
 
 ### 4.4 7대 캐릭터 드리프트 진단 코드 (`DRF-01`~`DRF-07`)
 

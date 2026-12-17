@@ -148,6 +148,9 @@ TEMPLATE: dict = {
         "output_commercial_use": {"value": None, "status": "unverified"},
         "attribution_required": {"value": None, "status": "unverified"},
         "ai_disclosure_required": {"value": None, "status": "unverified"},
+        # Round 18 cold-start fallback for time estimation (seconds per cut,
+        # queue included). Low confidence by construction; history replaces it.
+        "typical_generation_s": {"value": None, "status": "unverified"},
     },
     "ttl_days": 30,
 }
@@ -241,3 +244,19 @@ def rights_facts(registry, today=None):
         warnings.append("ai_disclosure_required: mark the output as AI-generated where published")
     out["warnings"] = warnings
     return out
+
+
+def typical_generation(registry, today=None):
+    """Round 18: typical_generation_s fallback fact, or None when unrecorded.
+
+    Carries source + verified date so the estimate can label itself
+    confidence=low. An expired/unverified fact is still returned with its
+    status (warning mode) rather than silently treated as verified.
+    """
+    fact = (registry.get("facts") or {}).get("typical_generation_s")
+    if not isinstance(fact, dict) or not isinstance(fact.get("value"), (int, float)) or fact["value"] <= 0:
+        return None
+    return {"typical_generation_s": float(fact["value"]),
+            "source": fact.get("source"), "verified_at": fact.get("verified_at"),
+            "status": effective_status(fact, registry.get("ttl_days", 30), today=today),
+            "confidence": "low"}

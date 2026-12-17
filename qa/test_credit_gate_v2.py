@@ -21,7 +21,8 @@ def test_basis_snapshot_split_and_summary(project):
     assert rep["balance_check"]["status"] == "sufficient"  # 500 >= 100*1.5
     assert rep["estimate_range"]["typical"] == 150.0
     assert rep["approval_id"].startswith("AP-VID · 100")
-    assert len(rep["summary_lines"]) == 2 and "not a limit" in rep["summary_lines"][1]
+    assert len(rep["summary_lines"]) == 3 and "not a limit" in rep["summary_lines"][1]
+    assert rep["summary_lines"][2].startswith("시간:")  # round 18 time line, outside approval_basis
 
 def test_balance_four_states(project):
     assert credit_gate.balance_status(500, 100) == "sufficient"

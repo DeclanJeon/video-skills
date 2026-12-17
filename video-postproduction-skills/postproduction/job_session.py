@@ -6,6 +6,7 @@ or queue workers after separate review.
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import cast
 
 Record = dict[str, object]
@@ -53,4 +54,60 @@ def validate_job_session(session: Record) -> list[str]:
                 errors.append("job_session.approval.approved_by is required")
             if approval.get("decision") not in {"approve", "reject", "revise"}:
                 errors.append("job_session.approval.decision must be approve/reject/revise")
+    # Round 18 progress fields (all optional; absence is not an error).
+    for field in ("started_at", "last_reported_at"):
+        value = session.get(field)
+        if value is not None and _parse_ts(value) is None:
+            errors.append(f"job_session.{field} must be an ISO-8601 timestamp or null")
+    completed, total = session.get("completed_cuts"), session.get("total_cuts")
+    for field, value in (("completed_cuts", completed), ("total_cuts", total)):
+        if value is not None and (not isinstance(value, int) or isinstance(value, bool) or value < 0):
+            errors.append(f"job_session.{field} must be a non-negative integer or null")
+    if isinstance(completed, int) and isinstance(total, int) and completed > total:
+        errors.append("job_session.completed_cuts must not exceed total_cuts")
+    eta = session.get("eta_s")
+    if eta is not None and (not isinstance(eta, (int, float)) or isinstance(eta, bool) or eta < 0):
+        errors.append("job_session.eta_s must be a non-negative number or null")
     return errors
+
+
+def _parse_ts(value: object) -> datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+def _span(seconds: float) -> str:
+    return f"{seconds / 60:.0f}분" if seconds >= 90 else f"{seconds:.0f}초"
+
+
+def progress_report(session: Record, *, now: datetime | None = None) -> str:
+    """Fixed template from state fields only; no invented ETA.
+
+    eta_s empty -> "남은 시간 미산출" verbatim, so the host cannot fill the
+    gap with a guess. Trigger: call on cut-completion events (see
+    should_report_progress), not on a ratio+time dual condition.
+    """
+    completed = session.get("completed_cuts")
+    total = session.get("total_cuts")
+    started = _parse_ts(session.get("started_at"))
+    current = now or datetime.now(timezone.utc)
+    elapsed = f"{_span(max(0.0, (current - started).total_seconds()))} 경과" if started else "경과 시간 미기록"
+    eta = session.get("eta_s")
+    eta_part = f"남은 시간 약 {_span(float(eta))}" if isinstance(eta, (int, float)) and not isinstance(eta, bool) and eta >= 0 else "남은 시간 미산출"
+    counts = f"{total}컷 중 {completed}컷 완료" if isinstance(completed, int) and isinstance(total, int) else "컷 수 미기록"
+    return f"{counts}, {elapsed}, {eta_part}"
+
+
+def should_report_progress(session: Record, *, last_reported_completed: int | None = None) -> bool:
+    """Cut-completion event trigger with duplicate suppression."""
+    completed = session.get("completed_cuts")
+    if not isinstance(completed, int) or isinstance(completed, bool):
+        return False
+    if last_reported_completed is None:
+        return completed > 0
+    return completed > last_reported_completed

@@ -12,7 +12,7 @@ description: "Use when video preproduction, production, postproduction, still-on
 2. 부족하면 `python3 scripts/stage_bridge.py --project <ROOT> --plan --json`(읽기 전용)으로 보충 계획을 받아, 요청 범위가 종합이면 **빠진 단계를 순서대로 보충**한다. 유효한 산출물은 재사용하고, 단계마다 "계속할까요?"는 묻지 않는다. 멈추는 경우는 소재 부재·권리/안전 차단·유료 승인뿐이다.
 3. 단계 완료는 산출물 + 원장 등록 + QAR 판정(`pass`/`pass_with_residual`)이다. 명령 성공(`--advance`)이나 파일 존재만으로 통과시키지 않는다. 프리 마감에는 **`ANIM`**(`06_animatic/vNN/` 가편집본 빌드 + 컷별 4축 검수 `story_flow`/`rhythm`/`emotion_fit`/`legibility`) → **`QA-A`**(`QAR-A`)가 있어 `python3 video-preproduction-skills/scripts/animatic_review.py verify --project <ROOT> --json`이 0이 아니면 `pre_complete`가 거짓이다([DES-64](video-preproduction-skills/docs/design/64-animatic-review-gate-contract.md)).
 4. 등록·진입은 스크립트가 막는다: `ledger.py register`(앞 단계 미완이면 `blocked_by`로 거부), `project_pre_to_pro.py`(프리 미완결이면 `pre_incomplete`로 거부), `project_pro_to_post.py`(프로덕션→포스트 인계 투영). 브릿지를 호출하지 않아도 동일하다([하네스 어댑터](references/harness-adapters.md)).
-5. 프리가 끝나면 생성 전에 `python3 scripts/credit_estimate.py report`로 **예상 크레딧을 사용자에게 알리고**, 사용자가 승인하면(`approve`, 원문 기록) 한도 없이 진행한다. 단가를 모르면 `unknown`과 사유를 알리고 2선택지(1컷 시험 후 확인 권장 / 미상 감수 전체 진행)를 제시해 `acknowledged_unknown`으로 기록한다. 고지는 보고서 `summary_lines` 2줄과 승인 식별자를 숫자 재계산·의역 없이 원문 인용하고, 잔액 4상태(sufficient/tight/exceeds/balance_unknown)를 함께 알린다. 잔액만 바뀌면 재승인 불필요(basis 해시 바인딩), known→unknown·잔액 악화 전환만 재고지한다. 권리·게시는 별도 게이트다.
+5. 프리가 끝나면 생성 전에 `python3 scripts/credit_estimate.py report`로 **예상 크레딧을 사용자에게 알리고**, 사용자가 승인하면(`approve`, 원문 기록) 한도 없이 진행한다. 단가를 모르면 `unknown`과 사유를 알리고 2선택지(1컷 시험 후 확인 권장 / 미상 감수 전체 진행)를 제시해 `acknowledged_unknown`으로 기록한다. 고지는 보고서 `summary_lines`(크레딧 2줄+시간 추정 1줄, 시간은 `approval_basis` 해시 밖 별도 `time_estimate` 블록이며 승인 차단 조건이 아님)와 승인 식별자를 숫자 재계산·의역 없이 원문 인용하고, 잔액 4상태(sufficient/tight/exceeds/balance_unknown)를 함께 알린다. 잔액만 바뀌면 재승인 불필요(basis 해시 바인딩), known→unknown·잔액 악화 전환만 재고지한다. 권리·게시는 별도 게이트다.
 
 ## 접수와 라우팅
 
@@ -105,6 +105,8 @@ AI 1인칭 숙련 POV(`O-POV-MASTERY`) 및 반-광고(`O-ANTI-AD`) 3.5~6.0초 �
 기존 공급자 장비는 현재 콜시트의 범위·핀·승인으로 수행하고 결과를 해당 단계 총괄에게 반환한다. 장비 내부의 `creative-production` 재호출 문구는 이 배정에서 사용하지 않는다. 음악 생성 장비(**gemflow 단독**, Suno 미사용, [DES-38](video-preproduction-skills/docs/design/38-music-prompt-and-gemflow-routing.md)) 호출은 **포스트프로덕션 단계에서 `AP-MUS` 사용자 승인 후에만** 배정하며 프리·프로 단계에서는 호출하지 않는다. 프로덕션은 프리 QA4가 동결한 입력만 쓴다([DES-37](video-preproduction-skills/docs/design/37-generation-manifest-and-reference-plan.md)). 프로덕션 진입 시 선택 모델의 공식 문서/TTL 동기화(`scripts/provider_doc_sync.py`, [공급자 문서 레지스트리](references/provider-doc-registry.yaml))와 모델 맞춤 프롬프트 컴파일(`scripts/model_prompt_adapter.py`, [DES-50](video-preproduction-skills/docs/design/47-provider-doc-sync-and-model-prompt-compiler.md))을 거친 뒤 실제 모델/schema 확인과 전송·비용·권리 게이트를 유지한다.
 
 ## 연속 진행·재개
+
+**진행 보고(18회차).** 긴 생성·렌더 중에는 컷 완료 이벤트마다 고정 템플릿으로 보고한다: `{total}컷 중 {completed}컷 완료, {경과} 경과, 남은 시간 약 {eta}`. eta 근거(표본 10컷 이상 이력 또는 model-facts `typical_generation_s` 기준값)가 없으면 `남은 시간 미산출`로 고정하고 숫자를 지어내지 않는다. async 계약 선택 필드(`started_at`·`completed_cuts`·`total_cuts`·`last_reported_at`·`eta_s`)는 [async-job-session-contract.md](references/async-job-session-contract.md), 추정 로직은 `cp2/time_estimate.py`(큐 대기 포함 라벨, 크레딧 배수를 시간에 곱하지 않음).
 
 요청 범위 안에서 유효한 인계가 되면 다음 단계로 진행한다. 실행 순서는 **요구사항/종료점 확인 → 현재 입력·핀 검증 → 해당 단계 실행 → 실제 QA/인계 확인 → 다음 요청 단계**다. 단계 지침을 읽었다는 사실을 실행 완료로 세지 않는다.
 

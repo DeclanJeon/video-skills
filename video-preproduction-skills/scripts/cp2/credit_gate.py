@@ -195,7 +195,8 @@ def build_report(project: Path | str, *, gate: str = "AP-VID", model: str | None
                  balance: float | None = None, balance_source: str | None = None, free_path: str | None = None,
                  budget_cap: float | None = None, max_paid_retries_per_cut: int | None = None,
                  resolution: str | None = None, line_items: list[dict] | None = None,
-                 provider: str | None = None) -> dict:
+                 provider: str | None = None, time_history: list[dict] | None = None,
+                 max_active: int | None = None) -> dict:
     if gate not in GATES:
         raise ValueError(f"gate must be one of {GATES}")
     if free_path and gate != "AP-IMG":
@@ -357,6 +358,53 @@ def build_report(project: Path | str, *, gate: str = "AP-VID", model: str | None
             f"{comparison['native_alternative_total']} {unit_name} (saving {comparison['draft_saving']}); "
             f"exception cuts {comparison['exception_qty']}/{comparison['total_qty']}."
         )
+        report["snapshot_context"]["summary_lines"] = summary
+    # Round 18: time estimate rides along outside approval_basis (hash-bound
+    # part above is untouched) and is never an approval condition.
+    try:
+        from cp2 import time_estimate as _te
+        _fallback = None
+        if isinstance(_ref, str):
+            _facts = _json(project / _ref)
+            if isinstance(_facts, dict):
+                from cp2 import model_facts as _mf2
+                _fallback = _mf2.typical_generation(_facts)
+        _w = _h = None
+        _m = re.fullmatch(r"(\d+)x(\d+)", str(resolution or header.get("resolution") or ""))
+        if _m:
+            _w, _h = int(_m.group(1)), int(_m.group(2))
+        elif isinstance(header.get("width"), (int, float)) and isinstance(header.get("height"), (int, float)):
+            _w, _h = header["width"], header["height"]
+        _cuts = [{"id": str(r.get("cut") or r.get("clip_id") or r.get("id") or i),
+                  "chain_from": (r.get("chain_from") or "").strip() or None}
+                 for i, r in enumerate(board_rows)]
+        if not _cuts and count:
+            _cuts = [{"id": f"cut-{i}", "chain_from": None} for i in range(count)]
+        _history = time_history
+        _max_active = max_active
+        if _history is None:
+            # On-demand aggregation from this project's production journal:
+            # ledger.json production.attempts (no separate DB).
+            _ledger = _json(project / "ledger.json") or {}
+            _attempts = ((_ledger.get("production") or {}).get("attempts")
+                         if isinstance(_ledger, dict) else None)
+            if isinstance(_attempts, list):
+                _history = _attempts
+                if _max_active is None and _attempts:
+                    _auth = ((_attempts[-1].get("prepared") or {}).get("authority") or {})
+                    _cap = ((_attempts[-1].get("prepared") or {}).get("capability") or {})
+                    _slots = [v for v in (_auth.get("max_active"), _cap.get("max_active"))
+                              if isinstance(v, int) and v >= 1]
+                    _max_active = min(_slots) if _slots else None
+        report["time_estimate"] = _te.build_time_estimate(
+            _history, model=model, width=_w, height=_h, duration_s=mean_duration,
+            fallback=_fallback, cuts=_cuts, max_active=_max_active)
+        summary.append(report["time_estimate"]["summary_line"])
+        report["snapshot_context"]["summary_lines"] = summary
+    except Exception:  # noqa: BLE001 - time notice must not break the estimate
+        report["time_estimate"] = {"status": "unknown",
+                                   "summary_line": "시간: 추정 불가 (계산 실패; 승인 판단과 무관)"}
+        summary.append(report["time_estimate"]["summary_line"])
         report["snapshot_context"]["summary_lines"] = summary
     report["balance_check"] = {"status": bstatus, "balance": balance, "estimate": est_value}
     report["estimate_range"] = rng

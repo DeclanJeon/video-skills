@@ -4,11 +4,19 @@ from typing import Final
 from production.bindings import prepare_request
 from production.files import packet_hash
 from production.contracts import ACTIVE, fingerprint
+from datetime import datetime, timezone
+from pathlib import Path
+
 from production.models import (
     Attempt, AttemptId, Authority, Capability, ContractError, Phase, Prepared,
     Receipt, State,
 )
-from pathlib import Path
+
+TERMINAL_PHASES = {Phase.SUCCEEDED, Phase.FAILED, Phase.CANCELLED, Phase.NOT_RECEIVED}
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 TRANSITIONS: Final[dict[Phase, set[Phase]]] = {
     Phase.SUBMITTING: {Phase.UNKNOWN, Phase.SUBMITTED, Phase.RUNNING, Phase.SUCCEEDED, Phase.NOT_RECEIVED, Phase.FAILED, Phase.CANCELLED},
@@ -32,7 +40,7 @@ def available_slots(state: State, capability: Capability, authority: Authority,
 
 
 def reserve(state: State, packet: Prepared, attempt_id: AttemptId,
-            external_active: int | None, root: Path) -> State:
+            external_active: int | None, root: Path, reserved_at: str | None = None) -> State:
     """Journal a reservation before any external side effect; safe to persist atomically."""
     if any(a.id == attempt_id for a in state.attempts):
         raise ContractError("attempt", "attempt identity already journaled")
@@ -48,7 +56,8 @@ def reserve(state: State, packet: Prepared, attempt_id: AttemptId,
     attempts = sum(a.prepared.clip_id == packet.clip_id for a in state.attempts)
     if attempts >= packet.authority.max_attempts:
         raise ContractError("authority", "attempt allowance exhausted")
-    attempt = Attempt(id=attempt_id, prepared=packet, phase=Phase.SUBMITTING)
+    attempt = Attempt(id=attempt_id, prepared=packet, phase=Phase.SUBMITTING,
+                      reserved_at=reserved_at or _now_iso())
     return state.model_copy(update={"attempts": (*state.attempts, attempt)})
 
 
@@ -72,6 +81,12 @@ def observe(state: State, attempt_id: str, receipt: Receipt) -> State:
     if previous.job_id and receipt.job_id and previous.job_id != receipt.job_id:
         raise ContractError("job", "receipt remote identity changed")
     job_id = receipt.job_id or previous.job_id
+    observed_at = receipt.observed_at or _now_iso()
+    # Clock reversal (observed < reserved) is recorded as-is and excluded at
+    # aggregation time (cp2.time_estimate); observation itself never blocks.
+    terminal_observed_at = previous.terminal_observed_at or (
+        observed_at if receipt.phase in TERMINAL_PHASES else None)
     updated = previous.model_copy(update={"phase": receipt.phase, "job_id": job_id,
-        "terminal_evidence": receipt.evidence})
+        "terminal_evidence": receipt.evidence, "observed_at": observed_at,
+        "terminal_observed_at": terminal_observed_at})
     return state.model_copy(update={"attempts": tuple(updated if a.id == attempt_id else a for a in state.attempts)})

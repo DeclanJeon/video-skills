@@ -4,6 +4,7 @@ It never mutates project state: the printed evidence is pasted into QualitySubmi
 and reaches the ledger only through the normal `review` command.
 """
 from pathlib import Path
+import time
 from typing import Annotated, Literal
 
 from pydantic import RootModel
@@ -191,7 +192,12 @@ def finish(project: Path, spec: Path,
         report: TrimReport = suggest_trims(confined_path(root, value.source), fps=value.fps)
         emit(report)
         return
+    started = time.monotonic()
     result = _run_op(root, value)
+    # Round 18: measured elapsed rides in the evidence so the next render
+    # estimate can calibrate from a real previous run (never a constant).
+    result = result.model_copy(update={"measurements": {
+        **result.measurements, "elapsed_s": round(time.monotonic() - started, 3)}})
     if attach is not None:
         _attach(root, attach, result)
     emit(result)

@@ -363,6 +363,15 @@ class Attempt(Frozen):
     phase: Phase
     job_id: str | None = None
     terminal_evidence: str | None = None
+    # Round 18 time instrumentation (ISO-8601, optional): null = unrecorded,
+    # never 0. reserved_at is the journal time before submission;
+    # observed_at is the latest receipt observation; terminal_observed_at is
+    # the first terminal (succeeded/failed/cancelled/not_received) observation
+    # so failures keep a terminal time and a later download cannot stretch
+    # the generation elapsed time. Old state without these fields still loads.
+    reserved_at: str | None = None
+    observed_at: str | None = None
+    terminal_observed_at: str | None = None
 
 
 class Receipt(Frozen):
@@ -372,6 +381,7 @@ class Receipt(Frozen):
     request_hash: Digest
     credits: float | None = None  # P2: real spend if the provider receipt shows it (null != 0)
     credits_source: str = "unknown"  # receipt_exact|derived|manual|refunded|unknown
+    observed_at: str | None = None  # Round 18: when this phase was observed (null = unrecorded)
 
 
 class JoinReview(Frozen):

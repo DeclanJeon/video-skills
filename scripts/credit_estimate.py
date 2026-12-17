@@ -41,6 +41,8 @@ def main(argv: list[str] | None = None) -> int:
     rep.add_argument("--max-retries-per-cut", type=int, help="optional cap on paid attempts per GEN")
     rep.add_argument("--line-items-json", help="JSON list of {stage,model,unit,unit_price,qty,known} for mixed models / draft-final ladder")
     rep.add_argument("--provider", help="balance provider pool name (balance comparison scope)")
+    rep.add_argument("--max-active", type=int, help="parallel generation slots for the time-estimate band (round 18; never an approval condition)")
+    rep.add_argument("--time-history-json", help="JSON list of attempt records for time estimation; default: project ledger production.attempts")
     sub.choices["cache-price"].add_argument("--model", required=True)
     sub.choices["cache-price"].add_argument("--unit-price", type=float, required=True)
     sub.choices["cache-price"].add_argument("--unit", default="credits")
@@ -57,7 +59,8 @@ def main(argv: list[str] | None = None) -> int:
                                               budget_cap=args.budget_cap, max_paid_retries_per_cut=args.max_retries_per_cut,
                                               resolution=args.resolution,
                                               line_items=json.loads(args.line_items_json) if args.line_items_json else None,
-                                              provider=args.provider)
+                                              provider=args.provider, max_active=args.max_active,
+                                              time_history=json.loads(Path(args.time_history_json).read_text(encoding="utf-8")) if args.time_history_json else None)
             path = credit_gate.write_report(args.project, report)
             print(json.dumps({"report": report, "path": path.name}, ensure_ascii=False, indent=2))
             return 0

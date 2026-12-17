@@ -4,6 +4,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import time
 from typing import Literal
 
 from production.files import verified_file
@@ -30,6 +31,7 @@ class RenderManifest(Frozen):
     silent_padded_clips: tuple[Nonempty, ...] = ()
     audio_sample_rate: int | None = None
     audio_channels: int | None = None
+    elapsed_s: float | None = None  # Round 18: measured local render time (null = unrecorded, old manifests)
 
 
 def slices(state: State) -> tuple[Slice, ...]:
@@ -63,6 +65,7 @@ def _pin(root: Path, path: Path, name: str) -> Pin:
 
 
 def render_review(state: State, root: Path, output: str) -> ReviewRender:
+    started = time.monotonic()
     source_slices = slices(state)
     target = _output(root, output)
     manifest_path = _output(root, output + ".sources.json")
@@ -129,6 +132,7 @@ def render_review(state: State, root: Path, output: str) -> ReviewRender:
         silent_padded_clips=tuple(silent_padded),
         audio_sample_rate=target_sr if any_audio else None,
         audio_channels=target_ch if any_audio else None,
+        elapsed_s=round(time.monotonic() - started, 3),
     )
     with manifest_path.open("x") as out:
         _ = out.write(manifest.model_dump_json(indent=2))

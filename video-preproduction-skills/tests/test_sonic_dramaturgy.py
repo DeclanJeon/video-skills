@@ -624,3 +624,13 @@ def test_parse_cues_legacy_five_column_still_positional():
     cues = parse_cues(text)
     assert cues["AMB-01"]["description"] == "볼룸 웅성임"
 
+
+
+def test_prompt_clause_strips_native_conditionals_from_events():
+    """EP11 pilot finding: `if native` conditionals are take-review instructions and must not leak
+    into generation prompt clauses."""
+    from sonic_dramaturgy import _generation_safe_event
+    assert _generation_safe_event("grip creak, if native, barely audible") == "grip creak, barely audible"
+    assert _generation_safe_event("resistance scuffle — heels scraping marble, if native") == \
+        "resistance scuffle — heels scraping marble"
+    assert _generation_safe_event("heel steps even and unhurried") == "heel steps even and unhurried"

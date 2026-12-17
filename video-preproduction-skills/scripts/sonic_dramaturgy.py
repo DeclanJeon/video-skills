@@ -793,6 +793,15 @@ def _humanize(token: str) -> str:
     return re.sub(r"[_\-]+", " ", str(token)).strip()
 
 
+def _generation_safe_event(text: str) -> str:
+    """must_hear events are written for takes and post; conditional tails like `if native` or `if present`
+    are review instructions, not generatable content. Generation prompts must not carry them — a native
+    take cannot be conditioned on itself, and the phrase reads as noise to the model."""
+    cleaned = _humanize(text)
+    cleaned = re.sub(r"[,;\s]+if (native|present)\b[^,;]*", "", cleaned, flags=re.I).strip()
+    return cleaned
+
+
 def _prompt_clause(card: dict, cues: dict[str, dict]) -> str:
     """Short generation-safe positive-first audio clause. Frame-exact lead/tolerance values never go here;
     they stay in the post brief unless model facts prove control (not available to this compiler)."""
@@ -813,7 +822,9 @@ def _prompt_clause(card: dict, cues: dict[str, dict]) -> str:
     events = []
     for event in (card.get("must_hear") or [])[:3]:
         if isinstance(event, dict) and event.get("event"):
-            text = _humanize(event["event"])
+            text = _generation_safe_event(event["event"])
+            if not text:
+                continue
             quality = str(event.get("quality") or "").strip()
             events.append(f"{text} ({quality})" if quality else text)
     if events:

@@ -21,7 +21,7 @@
     {
       "cut": "S01-C01",
       "intended_focus": "<SND 카드의 sonic_focus>",
-      "observed_focus": "<실제로 가장 크게 들린 소리>",
+      "observed_focus": "<실제로 지배한 큐 ID 또는 silence/none>",
       "focus_match": "pass",
       "silence": {"intended": "<설계된 침묵>", "observed_s": 0.0, "verdict": "na"},
       "rhythm": {"intended_relation": "sound_leads_image", "observed_lead_ms": 0, "verdict": "na"},

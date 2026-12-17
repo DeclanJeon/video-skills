@@ -14,7 +14,7 @@ import direction_compile as dc  # noqa: E402
 
 SND_TEXT = "# SND\n\n## 큐\n\n| cue_id·cue_ref | use_stage | required·근거 | 컷·대사 | 작품 사용 구간(초) | source in/out·실측/추정 길이(초) | 기능·감정·질감 | 루프·끝맺음 | 전경/배경·거리 | 대사 회피·덕킹/J/L 의도 | 금지·무음 사유 |\n|---|---|---|---|---|---|---|---|---|---|---|\n| SFX-04 | post_only | 필수 | S01-C26 | 68.0-69.5 | - | ebony cane on marble | - | 전경 | - | - |\n"
 
-CLAUSE = "two crisp ebony cane taps on polished marble; crowd holds breath; no speech, no music"
+CLAUSE = "two crisp ebony cane taps on polished marble; crowd holds breath"
 
 
 def write_project(tmp_path: Path, *, sonic_compile: dict | None, snd_text: str = SND_TEXT) -> Path:
@@ -41,7 +41,8 @@ def compile_packet(*, consumable: bool = True, clause: str | None = CLAUSE, snd_
         "consumable": consumable,
         "source_snd_sha256": hashlib.sha256(snd_text.encode("utf-8")).hexdigest(),
         "cuts": [
-            {"cut": "S01-C26", "prompt_audio_clause": clause or "", "post_brief": {"focus": "SFX-04"}},
+            {"cut": "S01-C26", "prompt_audio_clause": clause or "",
+             "negative_constraints": ["no speech", "no music"], "post_brief": {"focus": "SFX-04"}},
         ],
         "warnings": [],
     }
@@ -71,7 +72,8 @@ def test_consumable_compile_attaches_clauses(tmp_path, monkeypatch) -> None:
     sidecar = write_sidecar(project, [{"cut": "S01-C26"}])
     attach(project, sidecar)
     side = read_sidecar(sidecar)
-    assert side["sonic_audio_clauses"] == [{"cut": "S01-C26", "clause": CLAUSE}]
+    assert side["sonic_audio_clauses"] == [{"cut": "S01-C26", "clause": CLAUSE,
+                                            "negative_constraints": ["no speech", "no music"]}]
     assert len(side["sonic_compile_sha256"]) == 64
 
 
@@ -170,3 +172,28 @@ def test_wrong_schema_is_not_consumed(tmp_path, monkeypatch) -> None:
     sidecar = write_sidecar(project, [{"cut": "S01-C26"}])
     attach(project, sidecar)
     assert "sonic_audio_clauses" not in read_sidecar(sidecar)
+
+
+def test_stale_board_hash_is_not_consumed(tmp_path, monkeypatch) -> None:
+    """Board-only change after compile: SND hash still matches, but the compile is stale (SD14)."""
+    monkeypatch.delenv("CP2_SONIC_DRAMATURGY", raising=False)
+    packet = compile_packet()
+    packet["board_sha256"] = "0" * 64          # compile made against an older board
+    project = write_project(tmp_path, sonic_compile=packet)
+    (project / "04_board/index.csv").write_text("cut,t_start,t_end\nS01-C26,75,78\n", encoding="utf-8")
+    sidecar = write_sidecar(project, [{"cut": "S01-C26"}])
+    attach(project, sidecar)
+    assert "sonic_audio_clauses" not in read_sidecar(sidecar)
+
+
+def test_fresh_board_hash_is_consumed(tmp_path, monkeypatch) -> None:
+    import hashlib
+    monkeypatch.delenv("CP2_SONIC_DRAMATURGY", raising=False)
+    board_text = "cut,t_start,t_end\nS01-C26,75,78\n"
+    packet = compile_packet()
+    packet["board_sha256"] = hashlib.sha256(board_text.encode("utf-8")).hexdigest()
+    project = write_project(tmp_path, sonic_compile=packet)
+    (project / "04_board/index.csv").write_text(board_text, encoding="utf-8")
+    sidecar = write_sidecar(project, [{"cut": "S01-C26"}])
+    attach(project, sidecar)
+    assert read_sidecar(sidecar)["sonic_audio_clauses"][0]["negative_constraints"] == ["no speech", "no music"]

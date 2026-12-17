@@ -6,10 +6,17 @@
   validate  check schema, references, coverage, contradictions, MSC conflict and board sound notation
             (SD01-SD10, SD13, SD15). Errors exit 2; warnings only exit 0.
   compile   write `sonic-dramaturgy-compile/1` with a short prompt_audio_clause per priority cut and a detailed
-            post_brief. consumable is false when the block status is draft or any error finding exists.
+            post_brief. MUS and use_stage=post_only/design_only cue descriptions never enter the clause
+            (post_brief keeps them); clear music vocabulary in clause-bound text is dropped with a warning,
+            borderline vocabulary warns; negative constraints travel as a separate `negative_constraints`
+            field for the consumer to filter against model facts. consumable is false when the block status
+            is draft or any error finding exists.
             CP2_SONIC_DRAMATURGY=off writes nothing at all (byte-identical legacy behaviour).
   report    check a listening-report-v1 file: media hash freshness (SD14), coverage (SD11), open
-            fail/conditional resolutions (SD12). The semantic verdicts themselves are never machine-judged.
+            fail/conditional resolutions (SD12) and structural integrity (SD16: verdict/reviewer enums,
+            summary recomputation, blocking_failures both ways, intended_focus/post_acceptance 1:1,
+            sound_only verdict+prior_context, media sha required, all-unverified cannot claim completion).
+            The semantic verdicts themselves are never machine-judged.
 
 Nothing here generates audio, video or music, and nothing writes into SND.md.
 """
@@ -43,6 +50,31 @@ TRENDS = ("rising", "falling", "stable")
 SILENCE_FUNCTIONS = ("pressure_reveal", "breath", "emptiness", "shock_aftermath", "transition", "other")
 REMOVE_LAYERS = ("music", "speech", "crowd", "room_tone", "sfx")
 VERDICTS = ("pass", "partial", "conditional", "fail", "unverified", "na")
+FOCUS_VERDICTS = ("pass", "partial", "fail", "unverified", "na")  # focus_match has no conditional (design 2.11.1)
+REVIEWER_TYPES = ("self_agent", "independent_agent", "human_user")
+BLOCK_STATUSES = ("draft", "confirmed")
+# Cue stages whose description must never enter a generation prompt clause. MUS cues are excluded by
+# prefix regardless of the recorded stage (invariant: MUS is post_only on every path). Legacy tables
+# carry no use_stage; unknown-stage non-MUS cues stay eligible and SD15 already warns about the format.
+CLAUSE_EXCLUDED_STAGES = ("post_only", "design_only")
+
+# Music vocabulary guard for clause-bound text (cue descriptions, must_hear event/quality). Field-level
+# exclusion alone leaks when music is described in free text, so clear music words drop the whole part
+# (with a compile warning) and borderline words only warn. Diegetic instrument descriptions are dropped
+# too: the warning tells the author, and must_hear/post_brief still carry the design for post.
+MUSIC_BLOCK_WORDS = (
+    "music", "musical", "score", "soundtrack", "bgm", "ost", "orchestral", "orchestra", "symphony",
+    "symphonic", "melody", "melodic", "leitmotif", "underscore", "piano", "violin", "cello", "guitar",
+    "trumpet", "flute", "clarinet", "saxophone", "harp", "drums", "drum kit",
+)
+MUSIC_BLOCK_KO = ("음악", "배경음악", "오케스트라", "선율", "멜로디", "피아노", "바이올린", "첼로",
+                  "기타 연주", "트럼펫", "플루트", "합창", "교향곡")
+MUSIC_WARN_WORDS = (
+    "beat", "tempo", "bpm", "chord", "song", "singing", "choir", "crescendo", "harmony", "rhythmic pulse",
+)
+MUSIC_WARN_KO = ("노래", "템포", "박자", "화음")
+_MUSIC_BLOCK_RE = re.compile(r"\b(?:" + "|".join(re.escape(w) for w in MUSIC_BLOCK_WORDS) + r")\b", re.I)
+_MUSIC_WARN_RE = re.compile(r"\b(?:" + "|".join(re.escape(w) for w in MUSIC_WARN_WORDS) + r")\b", re.I)
 
 CUT_RE = re.compile(r"^S\d{2}-C\d{2}$")
 SCENE_RE = re.compile(r"^S\d{2}$")
@@ -380,8 +412,36 @@ def validate(project: Path, snd_path: Path, board_path: Path | None, msc_path: P
         _check_board_notation(rows, add)
         return _result(findings, sonic=None, msc_status="not_evaluated")
 
+    # --- input integrity: status enum, empty confirmed design, missing board (reference checks
+    # must never pass silently because their inputs were absent)
+    status = sonic.get("status")
+    if status not in BLOCK_STATUSES:
+        add("SD05", "error", str(snd_path),
+            f"status must be one of {list(BLOCK_STATUSES)}, got {status!r}")
+    for key in ("scene_arcs", "cut_sound_cards"):
+        if key in sonic and not isinstance(sonic.get(key), list):
+            add("SD05", "error", str(snd_path), f"{key} must be a list")
     scene_arcs = sonic.get("scene_arcs") if isinstance(sonic.get("scene_arcs"), list) else []
     cards = sonic.get("cut_sound_cards") if isinstance(sonic.get("cut_sound_cards"), list) else []
+    confirmed = status == "confirmed"
+    if not cards:
+        if confirmed and route in COVERAGE_ROUTES:
+            add("SD05", "error", str(snd_path),
+                "status is confirmed but cut_sound_cards is empty; a confirmed design with no priority "
+                "cards is an empty claim (use draft while designing)")
+        else:
+            add("SD05", "warning", str(snd_path), "cut_sound_cards is empty; no priority cut is designed yet")
+    if not scene_arcs:
+        if confirmed and route in COVERAGE_ROUTES:
+            add("SD05", "error", str(snd_path),
+                "status is confirmed but scene_arcs is empty; priority scenes need at least one arc")
+        else:
+            add("SD05", "warning", str(snd_path), "scene_arcs is empty")
+    board_status = "evaluated" if rows else "not_evaluated"
+    if not rows:
+        add("SD02", "error" if confirmed else "warning", str(snd_path),
+            "board is missing or empty; cut/scene/dialogue reference checks are not_evaluated, "
+            "not passed" + (" (confirmed design cannot be verified without the board)" if confirmed else ""))
     motifs = sonic.get("sonic_motifs") if isinstance(sonic.get("sonic_motifs"), list) else []
     voice_moments = sonic.get("voice_moments") if isinstance(sonic.get("voice_moments"), list) else []
     motif_ids = {m.get("motif_id") for m in motifs if isinstance(m, dict)}
@@ -619,7 +679,7 @@ def validate(project: Path, snd_path: Path, board_path: Path | None, msc_path: P
             add("SD13", "warning", str(msc_file), "MSC file is not readable JSON; dropout comparison not possible")
         if isinstance(msc, dict):
             _check_msc_conflicts(sonic, msc, times, add)
-    return _result(findings, sonic=sonic, msc_status=msc_status)
+    return _result(findings, sonic=sonic, msc_status=msc_status, board_status=board_status)
 
 
 def row_has_dialogue(board_by_cut: dict, cut: str) -> bool:
@@ -719,11 +779,13 @@ def _check_msc_conflicts(sonic: dict, msc: dict, times: dict, add) -> None:
                     "exact music timing belongs to MSC - align the dropout or record the exception")
 
 
-def _result(findings: list[dict], sonic: dict | None, msc_status: str) -> dict:
+def _result(findings: list[dict], sonic: dict | None, msc_status: str,
+            board_status: str = "not_evaluated") -> dict:
     errors = [f for f in findings if f["severity"] == "error"]
     warnings = [f for f in findings if f["severity"] == "warning"]
     return {"findings": findings, "errors": len(errors), "warnings": len(warnings),
-            "msc_status": msc_status, "sonic_present": sonic is not None}
+            "msc_status": msc_status, "board_status": board_status,
+            "sonic_present": sonic is not None}
 
 
 STRICT_ERROR_CODES = {"SD01", "SD03", "SD06", "SD09", "SD10", "SD11", "SD13", "SD14", "SD15"}
@@ -749,6 +811,7 @@ def compile_packet(project: Path, snd_path: Path, board_path: Path | None, msc_p
               "strict": bool(strict), "tool_version": TOOL_VERSION}
     packet: dict = {"schema": COMPILE_SCHEMA, "tool_version": TOOL_VERSION,
                     "consumable": False, "source_snd_sha256": snd_sha, "board_sha256": board_sha,
+                    "msc_sha256": msc_sha,
                     "inputs_sha256": canonical_hash(inputs), "cuts": [], "warnings": []}
 
     error_count = validation["errors"]
@@ -764,17 +827,25 @@ def compile_packet(project: Path, snd_path: Path, board_path: Path | None, msc_p
     packet["warnings"] += [f"{f['code']} {f['target']}: {f['message']}" for f in validation["findings"] if f["severity"] == "warning"]
 
     arcs_by_scene = {a.get("scene"): a for a in sonic.get("scene_arcs") or [] if isinstance(a, dict)}
+    motifs_by_id = {m.get("motif_id"): m for m in sonic.get("sonic_motifs") or [] if isinstance(m, dict)}
+    times = cut_times(rows)
+    board_by_cut = {row["cut"].strip(): row for row in rows}
     for card in sonic.get("cut_sound_cards") or []:
         if not isinstance(card, dict) or not isinstance(card.get("cut"), str):
             continue
         cut = card["cut"]
+        clause = _compile_clause(card, cues)
+        packet["warnings"] += [f"{cut}: {note}" for note in clause["notes"]]
         entry: dict = {"cut": cut,
                        "priority_reasons": card.get("priority_reasons") or [],
                        "priority_evidence": (inferred.get(cut) or {}).get("evidence", ["manual"]),
-                       "prompt_audio_clause": _prompt_clause(card, cues),
+                       "prompt_audio_clause": clause["clause"],
+                       "negative_constraints": clause["negative_constraints"],
+                       "prompt_clause_notes": clause["notes"],
                        "take_expectations": _take_expectations(card),
-                       "post_brief": _post_brief(card),
-                       "inherited": {}}
+                       "post_brief": _post_brief(card, cues, sonic, motifs_by_id, board_by_cut),
+                       "inherited": {},
+                       "inherited_effective": {}}
         arc = arcs_by_scene.get(scene_of(cut))
         if arc:
             if not card.get("dynamics") and arc.get("dynamics_curve"):
@@ -783,50 +854,219 @@ def compile_packet(project: Path, snd_path: Path, board_path: Path | None, msc_p
                 entry["inherited"]["silence"] = "scene_arc"
             if not card.get("density") and arc.get("density_curve"):
                 entry["inherited"]["density"] = "scene_arc"
+            entry["inherited_effective"] = _inherited_effective(card, arc, times.get(cut, (None, None)))
+            removal = _effective_music_removal(card, arc, times.get(cut, (None, None)))
+            if removal:
+                entry["post_brief"]["effective_music_removal"] = removal
         if card.get("matrix_override"):
             entry["matrix_override"] = card["matrix_override"]
         packet["cuts"].append(entry)
     return packet, validation
 
 
+def _overlap(rng: object, start: float | None, end: float | None) -> list[float] | None:
+    if start is None or end is None or not _valid_range(rng):
+        return None
+    a, b = max(float(rng[0]), start), min(float(rng[1]), end)
+    return [a, b] if a < b else None
+
+
+def _inherited_effective(card: dict, arc: dict, cut_span: tuple[float | None, float | None]) -> dict:
+    """Scene-arc values actually in force for this cut, so post does not re-read the SND original:
+    dynamics linearly interpolated at the cut midpoint, density step-held, silence-plan overlaps.
+    Card values win: an axis the card sets itself is not inherited."""
+    start, end = cut_span
+    out: dict = {}
+    if start is None or end is None:
+        return out
+    if not card.get("dynamics") and arc.get("dynamics_curve"):
+        points = sorted({float(p["t"]): float(p["level"]) for p in arc["dynamics_curve"]
+                         if isinstance(p, dict) and _is_num(p.get("t")) and _is_num(p.get("level"))}.items())
+        if points:
+            mid = (start + end) / 2
+            if mid <= points[0][0]:
+                level = points[0][1]
+            elif mid >= points[-1][0]:
+                level = points[-1][1]
+            else:
+                level = next(l1 + (l2 - l1) * (mid - t1) / (t2 - t1)
+                             for (t1, l1), (t2, l2) in zip(points, points[1:]) if t1 <= mid <= t2)
+            out["dynamics"] = {"level": round(level, 3), "at_s": round(mid, 3), "source": "scene_arc"}
+    if not card.get("density") and arc.get("density_curve"):
+        held = None
+        for point in sorted((p for p in arc["density_curve"] if isinstance(p, dict) and _is_num(p.get("t"))),
+                            key=lambda p: p["t"]):
+            if point["t"] <= start:
+                held = point
+        if held:
+            out["density"] = {"density": held.get("density"), "trend": held.get("trend"),
+                              "source": "scene_arc"}
+    if not card.get("silence") and arc.get("silence_plan"):
+        spans = []
+        for item in arc["silence_plan"]:
+            if isinstance(item, dict):
+                hit = _overlap(item.get("range_s"), start, end)
+                if hit:
+                    spans.append({"range_s": hit, "function": item.get("function"),
+                                  "must_preserve": bool(item.get("must_preserve")), "source": "scene_arc"})
+        if spans:
+            out["silence"] = spans
+    return out
+
+
+def _effective_music_removal(card: dict, arc: dict, cut_span: tuple[float | None, float | None]) -> list[dict]:
+    """Card must_remove.music ranges merged with inherited scene dropout overlaps, sources kept
+    (design 2.4.4: duplicates become one effective range, wider card ranges stay additional)."""
+    start, end = cut_span
+    spans: list[dict] = []
+    for item in card.get("must_remove") or []:
+        if isinstance(item, dict) and item.get("layer") == "music" and _valid_range(item.get("range_s")):
+            spans.append({"range_s": [float(item["range_s"][0]), float(item["range_s"][1])],
+                          "sources": ["card"]})
+    dropout = ((arc.get("music_intent") or {}).get("dropout_ranges_s") or []) \
+        if isinstance(arc.get("music_intent"), dict) else []
+    for rng in dropout:
+        hit = _overlap(rng, start, end)
+        if hit:
+            spans.append({"range_s": hit, "sources": ["scene_arc_dropout"]})
+    merged: list[dict] = []
+    for span in sorted(spans, key=lambda s: s["range_s"][0]):
+        if merged and span["range_s"][0] <= merged[-1]["range_s"][1]:
+            merged[-1]["range_s"][1] = max(merged[-1]["range_s"][1], span["range_s"][1])
+            for source in span["sources"]:
+                if source not in merged[-1]["sources"]:
+                    merged[-1]["sources"].append(source)
+        else:
+            merged.append(span)
+    return merged
+
+
+
 def _humanize(token: str) -> str:
     return re.sub(r"[_\-]+", " ", str(token)).strip()
 
 
-def _generation_safe_event(text: str) -> str:
-    """must_hear events are written for takes and post; conditional tails like `if native` or `if present`
-    are review instructions, not generatable content. Generation prompts must not carry them — a native
-    take cannot be conditioned on itself, and the phrase reads as noise to the model."""
+def _music_vocab(text: str) -> tuple[list[str], list[str]]:
+    """(blocked, warning) music terms present in clause-bound text."""
+    blocked = [m.group(0).lower() for m in _MUSIC_BLOCK_RE.finditer(text)]
+    blocked += [w for w in MUSIC_BLOCK_KO if w in text]
+    warned = [m.group(0).lower() for m in _MUSIC_WARN_RE.finditer(text)]
+    warned += [w for w in MUSIC_WARN_KO if w in text]
+    return sorted(set(blocked)), sorted(set(warned))
+
+
+def _cue_clause_exclusion(cue_id: str, cues: dict[str, dict]) -> str | None:
+    """Why a cue description must stay out of the generation clause, or None when eligible.
+
+    MUS is excluded by prefix on every path (the post_only invariant); canonical cues recorded as
+    post_only/design_only are excluded by stage. Legacy cues carry no stage, so non-MUS legacy cues
+    stay eligible (SD15 already warns the table format is only partially recovered)."""
+    if cue_id.startswith("MUS-"):
+        return "MUS cue (post_only invariant)"
+    stage = str((cues.get(cue_id) or {}).get("use_stage") or "").strip().lower()
+    if stage in CLAUSE_EXCLUDED_STAGES:
+        return f"use_stage={stage}"
+    return None
+
+
+_CLEAR_CONDITIONAL_RES = (
+    # parenthetical meta-conditionals: "(if present)", "(when native audio exists)"
+    re.compile(r"\s*\((?:[^)]*\b(?:if|when|unless)\b[^)]*\b(?:native|present|exists|available)\b[^)]*)\)", re.I),
+    # leading conditional segment: "if native cane impacts are present, two impacts"
+    re.compile(r"^\s*(?:if|when|unless)\s+(?:the\s+)?(?:native|present)\b[^,;]*[,;]\s*", re.I),
+    # mid/tail conditional segment: "grip creak, if native, barely audible" / "tap, when native audio exists"
+    re.compile(r"[,;\s]+(?:if|when|unless)\s+(?:the\s+)?(?:native|present)\b[^,;]*", re.I),
+)
+_AMBIGUOUS_CONDITIONAL_RE = re.compile(r"\b(?:if|unless)\b|경우|있다면|있을\s*때", re.I)
+
+
+def _generation_safe_event(text: str, notes: list[str] | None = None, label: str = "must_hear") -> str:
+    """must_hear events/qualities are written for takes and post; clear meta-conditionals (`if native`,
+    `(if present)`, `when native audio exists`) are review instructions, not generatable content, and
+    are stripped. Remaining ambiguous conditionals are kept but reported in `notes` for a rewrite —
+    the pattern list is deliberately not grown into a general conditional parser."""
     cleaned = _humanize(text)
-    cleaned = re.sub(r"[,;\s]+if (native|present)\b[^,;]*", "", cleaned, flags=re.I).strip()
+    for pattern in _CLEAR_CONDITIONAL_RES:
+        cleaned = pattern.sub("", cleaned).strip(" ,;")
+    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip()
+    if notes is not None and cleaned and _AMBIGUOUS_CONDITIONAL_RE.search(cleaned):
+        notes.append(f"{label} {cleaned!r} still carries an ambiguous conditional; "
+                     "rewrite it as unconditional generation text or move the condition to take_acceptance")
     return cleaned
 
 
-def _prompt_clause(card: dict, cues: dict[str, dict]) -> str:
-    """Short generation-safe positive-first audio clause. Frame-exact lead/tolerance values never go here;
-    they stay in the post brief unless model facts prove control (not available to this compiler)."""
+def _compile_clause(card: dict, cues: dict[str, dict]) -> dict:
+    """Generation-safe prompt clause plus separated negative constraints and exclusion notes.
+
+    Short positive-first audio clause. Frame-exact lead/tolerance values never go here; they stay in
+    the post brief unless model facts prove control (not available to this compiler). Negative
+    constraints are NOT merged into the clause: the consumer filters them against model facts
+    (design 2.6) and only then may append them."""
     parts: list[str] = []
+    notes: list[str] = []
+
+    def add_part(text: str, source: str) -> None:
+        text = text.strip()
+        if not text or text in parts:
+            return
+        blocked, warned = _music_vocab(text)
+        if blocked:
+            notes.append(f"{source} dropped from prompt_audio_clause: music vocabulary "
+                         f"{blocked} in {text!r} (music stays post_only; keep the design in post_brief)")
+            return
+        if warned:
+            notes.append(f"{source} kept in prompt_audio_clause but carries borderline music "
+                         f"vocabulary {warned}: {text!r}; rewrite if it describes music")
+        parts.append(text)
+
     focus = str(card.get("sonic_focus") or "")
-    if focus and focus != "silence" and focus in cues:
-        desc = _humanize((cues[focus].get("description") or "").strip())
-        if desc:
-            parts.append(desc)
-    elif focus == "silence":
+    if focus == "silence":
         parts.append("near silence, only faint room tone")
+    elif focus:
+        exclusion = _cue_clause_exclusion(focus, cues)
+        if exclusion:
+            notes.append(f"sonic_focus {focus} is {exclusion}; its description is excluded from "
+                         "prompt_audio_clause and kept in post_brief")
+        elif focus in cues:
+            add_part(_humanize((cues[focus].get("description") or "").strip()), f"sonic_focus {focus} description")
     foreground = (card.get("layers") or {}).get("foreground") or []
     for item in foreground[:2]:
-        if isinstance(item, dict):
-            desc = _humanize((cues.get(item.get("cue"), {}) or {}).get("description") or item.get("function") or "")
-            if desc and desc not in parts:
-                parts.append(desc)
+        if not isinstance(item, dict):
+            continue
+        cue_id = str(item.get("cue") or "")
+        if cue_id:
+            exclusion = _cue_clause_exclusion(cue_id, cues)
+            if exclusion:
+                if cue_id != focus:
+                    notes.append(f"foreground cue {cue_id} is {exclusion}; excluded from prompt_audio_clause")
+                continue
+        desc = _humanize((cues.get(cue_id, {}) or {}).get("description") or item.get("function") or "")
+        add_part(desc, f"foreground {cue_id or 'layer'} description")
     events = []
     for event in (card.get("must_hear") or [])[:3]:
-        if isinstance(event, dict) and event.get("event"):
-            text = _generation_safe_event(event["event"])
-            if not text:
-                continue
-            quality = str(event.get("quality") or "").strip()
-            events.append(f"{text} ({quality})" if quality else text)
+        if not isinstance(event, dict) or not event.get("event"):
+            continue
+        text = _generation_safe_event(event["event"], notes, "must_hear event")
+        if not text:
+            continue
+        blocked, warned = _music_vocab(text)
+        if blocked:
+            notes.append(f"must_hear event dropped from prompt_audio_clause: music vocabulary "
+                         f"{blocked} in {text!r} (music stays post_only)")
+            continue
+        if warned:
+            notes.append(f"must_hear event kept but carries borderline music vocabulary {warned}: {text!r}")
+        quality = _generation_safe_event(str(event.get("quality") or ""), notes, "must_hear quality")
+        if quality:
+            q_blocked, q_warned = _music_vocab(quality)
+            if q_blocked:
+                notes.append(f"must_hear quality dropped from prompt_audio_clause: music vocabulary "
+                             f"{q_blocked} in {quality!r}")
+                quality = ""
+            elif q_warned:
+                notes.append(f"must_hear quality kept but carries borderline music vocabulary "
+                             f"{q_warned}: {quality!r}")
+        events.append(f"{text} ({quality})" if quality else text)
     if events:
         parts.append("; ".join(events))
     removals = {str(r.get("layer")) for r in (card.get("must_remove") or []) if isinstance(r, dict)}
@@ -837,10 +1077,17 @@ def _prompt_clause(card: dict, cues: dict[str, dict]) -> str:
         negatives.append("no music")
     if "crowd" in removals:
         negatives.append("no crowd noise")
-    if negatives:
-        parts.append(", ".join(negatives))
-    clause = "; ".join(p for p in parts if p)
-    return clause[:400]
+    clause = "; ".join(p for p in parts if p)[:400]
+    if not clause:
+        notes.append("prompt_audio_clause is empty (focus/layers are post_only or music); "
+                     "generation gets no audio clause for this cut and post_brief carries the design")
+    return {"clause": clause, "negative_constraints": negatives, "notes": notes}
+
+
+def _prompt_clause(card: dict, cues: dict[str, dict]) -> str:
+    """Clause text only; see _compile_clause for negatives and exclusion notes."""
+    return _compile_clause(card, cues)["clause"]
+
 
 
 def _take_expectations(card: dict) -> dict:
@@ -854,8 +1101,31 @@ def _take_expectations(card: dict) -> dict:
     return out
 
 
-def _post_brief(card: dict) -> dict:
+def _post_brief(card: dict, cues: dict[str, dict] | None = None, sonic: dict | None = None,
+                motifs_by_id: dict | None = None, board_by_cut: dict | None = None) -> dict:
     brief: dict = {"focus": card.get("sonic_focus")}
+    focus = str(card.get("sonic_focus") or "")
+    if cues and focus in cues:
+        # The clause excludes MUS/post_only descriptions; post still needs the design text itself.
+        if cues[focus].get("description"):
+            brief["focus_description"] = cues[focus]["description"]
+        if cues[focus].get("use_stage"):
+            brief["focus_use_stage"] = cues[focus]["use_stage"]
+    if motifs_by_id and card.get("motif_refs"):
+        brief["motifs"] = [{k: motifs_by_id[ref].get(k)
+                            for k in ("motif_id", "name", "sound", "meaning", "recurrence_rule", "avoid")
+                            if motifs_by_id[ref].get(k) is not None}
+                           for ref in card["motif_refs"] if ref in motifs_by_id]
+    if sonic:
+        cut = card.get("cut")
+        dialogue_ids = set(board_dialogue_ids(board_by_cut[cut])) \
+            if board_by_cut and cut in board_by_cut else set()
+        moments = [vm for vm in sonic.get("voice_moments") or []
+                   if isinstance(vm, dict)
+                   and (cut in (vm.get("cuts") or [])
+                        or (vm.get("dialogue") and vm["dialogue"] in dialogue_ids))]
+        if moments:
+            brief["voice_moments"] = moments
     silence = card.get("silence")
     if isinstance(silence, dict):
         if silence.get("target_s"):
@@ -914,29 +1184,48 @@ def draft(project: Path, snd_path: Path | None, board_path: Path | None, route: 
                      "span_s": [min(starts) if starts else 0.0, max(ends) if ends else 0.0],
                      "sonic_thesis": "",
                      "audience_experience": "",
-                     "_draft_note": "fill the thesis: what should the audience hear first, what disappears, how does pressure move"})
+                     "_draft_note": "sonic_thesis를 채워라: 관객이 가장 먼저 들어야 할 소리, 사라지는 소리, 압력이 어떻게 움직이는지"})
     cards = []
     for cut, info in sorted(inferred.items()):
         row = next((r for r in rows if r["cut"].strip() == cut), {})
         loc = re.sub(r"@v\d+.*$", "", (row.get("location") or "").strip())
+        # Minimal hint only: board sfx/ambience pins suggest a focus candidate under _suggested.
+        # sonic_focus itself stays empty so a hint can never harden into a design without review.
+        suggested = None
+        for field in ("sfx", "ambience"):
+            for token in [x.strip() for x in (row.get(field) or "").split(";") if x.strip()]:
+                pin = re.sub(r"@v\d+.*$", "", token.split("(", 1)[0].strip())
+                if CUE_PIN_RE.match(pin):
+                    suggested = {"sonic_focus": pin, "from_board_field": field,
+                                 "description": (cues.get(pin) or {}).get("description", "")}
+                    break
+            if suggested:
+                break
         card = {"cut": cut,
                 "priority_reasons": info["reasons"],
                 "dramatic_function": "",
                 "auditory_pov": {"mode": "objective", "subject": loc or scene_of(cut), "note": ""},
                 "sonic_focus": "",
+                "_suggested": suggested,
                 "_priority_evidence": info["evidence"],
-                "_draft_note": "pick exactly one sonic_focus cue or silence; fill must_hear/must_remove/silence/rhythm as needed"}
+                "_draft_note": "sonic_focus 큐 하나 또는 silence를 골라라(_suggested는 보드 핀 힌트일 뿐 확정이 아니다); "
+                               "must_hear/must_remove/silence/rhythm를 필요만큼 채워라"}
         cards.append(card)
     return {"schema": SCHEMA, "status": "draft", "consumable": False,
             "route": route, "scene_arcs": arcs, "sonic_motifs": [], "cut_sound_cards": cards, "voice_moments": [],
             "_cue_inventory": sorted(cues),
-            "_note": "merge by hand into SND.md ## sonic-dramaturgy after sound-designer review; this file is never consumable"}
+            "_note": "sound-designer 검토 후 SND.md ## sonic-dramaturgy에 손으로 병합하라; 이 파일은 consumable이 아니다"}
 
 
 # ---------------------------------------------------------------- report
 
 def check_report(project: Path, snd_path: Path | None, listening_path: Path, media_path: Path | None,
                  strict: bool) -> dict:
+    """Coverage (SD11), open resolutions (SD12), media freshness (SD14) and structural integrity
+    (SD16). SD16 is machine-checkable self-consistency only — enums, summary recomputation,
+    blocking_failures both ways, card 1:1 comparisons, required fields. Whether a verdict is
+    *true* stays with the listener; a report that contradicts itself or verified nothing cannot
+    support a completion claim."""
     findings: list[dict] = []
 
     def add(code: str, severity: str, target: str, message: str) -> None:
@@ -953,22 +1242,43 @@ def check_report(project: Path, snd_path: Path | None, listening_path: Path, med
     except json.JSONDecodeError as error:
         add("SD11", "warning", str(listening_path), f"listening report is not readable JSON: {error}")
         return _result(findings, sonic=None, msc_status="not_evaluated")
+    if not isinstance(report, dict):
+        add("SD16", "error", str(listening_path), "listening report must be a JSON object")
+        return _result(findings, sonic=None, msc_status="not_evaluated")
     if report.get("schema") != REPORT_SCHEMA:
-        add("SD11", "warning", str(listening_path), f"schema must be {REPORT_SCHEMA}")
+        add("SD16", "error", str(listening_path), f"schema must be {REPORT_SCHEMA}")
     for key in ("media", "reviewer", "scene_entries", "entries", "summary", "blocking_failures"):
         if key not in report:
-            add("SD11", "warning", str(listening_path), f"missing required key: {key}")
+            add("SD16", "error", str(listening_path), f"missing required key: {key}")
 
-    media = report.get("media") or {}
+    # --- media / reviewer integrity
+    media = report.get("media") if isinstance(report.get("media"), dict) else {}
+    if not str(media.get("path") or "").strip():
+        add("SD16", "error", "media", "media.path is required")
+    sha = media.get("sha256")
+    if not (isinstance(sha, str) and re.fullmatch(r"[0-9a-fA-F]{64}", sha)):
+        add("SD16", "error", "media",
+            "media.sha256 is required (64 hex chars); without it the report cannot be tied to the media it judged")
     duration = media.get("duration_s") if _is_num(media.get("duration_s")) else None
-    if media_path and Path(media_path).is_file():
-        actual = sha_file(media_path)
-        if media.get("sha256") and media["sha256"] != actual:
+    if duration is None or duration <= 0:
+        add("SD16", "error", "media", "media.duration_s must be a positive number")
+        duration = None
+    if media_path and Path(media_path).is_file() and isinstance(sha, str) and sha:
+        if sha.lower() != sha_file(media_path):
             add("SD14", "warning", str(listening_path),
                 "media sha256 in the report does not match the current media file; the report is stale")
-    reviewer = report.get("reviewer") or {}
-    ranges = reviewer.get("listened_ranges_s") or []
-    if duration is not None and isinstance(ranges, list) and ranges:
+    reviewer = report.get("reviewer") if isinstance(report.get("reviewer"), dict) else {}
+    if reviewer.get("type") not in REVIEWER_TYPES:
+        add("SD16", "error", "reviewer",
+            f"reviewer.type must be one of {list(REVIEWER_TYPES)}, got {reviewer.get('type')!r}; "
+            "self review must be declared, not hidden")
+    if not isinstance(reviewer.get("independent"), bool):
+        add("SD16", "error", "reviewer", "reviewer.independent (bool) is required")
+    ranges = reviewer.get("listened_ranges_s")
+    if not isinstance(ranges, list):
+        add("SD16", "error", "reviewer", "reviewer.listened_ranges_s (list of [start, end]) is required")
+        ranges = []
+    if duration is not None and ranges:
         covered = sorted((r for r in ranges if _valid_range(r)), key=lambda r: r[0])
         cursor = 0.0
         for a, b in covered:
@@ -981,70 +1291,272 @@ def check_report(project: Path, snd_path: Path | None, listening_path: Path, med
     elif duration is not None:
         add("SD11", "warning", str(listening_path), "no listened_ranges_s recorded")
 
-    # coverage vs SND cards and scene arcs
+    # --- SND cards/arcs for 1:1 comparison
     sonic = None
     if snd_path and Path(snd_path).is_file():
         sonic, _err = extract_block(Path(snd_path).read_text(encoding="utf-8"))
+    cards_by_cut: dict[str, dict] = {}
+    arcs_by_scene: dict[str, dict] = {}
     if sonic and sonic.get("schema") == SCHEMA:
-        entries = {e.get("cut"): e for e in report.get("entries") or [] if isinstance(e, dict)}
-        for card in sonic.get("cut_sound_cards") or []:
-            if not isinstance(card, dict):
+        cards_by_cut = {c["cut"]: c for c in sonic.get("cut_sound_cards") or []
+                        if isinstance(c, dict) and isinstance(c.get("cut"), str)}
+        arcs_by_scene = {a["scene"]: a for a in sonic.get("scene_arcs") or []
+                         if isinstance(a, dict) and isinstance(a.get("scene"), str)}
+    else:
+        sonic = None
+        add("SD11", "warning", str(listening_path),
+            "no readable sonic-dramaturgy block; intended_focus/post_acceptance card comparison "
+            "is not_evaluated, not passed")
+
+    open_items: list[tuple[str, str]] = []       # (target, verdict) fail/conditional still open
+    primary_verdicts: list[str] = []             # focus_match + arc_verdict + performed sound_only
+
+    def check_verdict(value: object, allowed: tuple, target: str, label: str) -> str | None:
+        if value not in allowed:
+            add("SD16", "error", target,
+                f"{label} must be one of {list(allowed)}, got {value!r}")
+            return None
+        return str(value)
+
+    def scan_open(verdict: str | None, resolution: object, target: str, label: str) -> None:
+        if isinstance(resolution, dict) and resolution.get("status") is not None \
+                and resolution.get("status") not in ("open", "fixed", "waived"):
+            add("SD16", "error", target,
+                f"{label} resolution.status must be open|fixed|waived, got {resolution.get('status')!r}")
+        if verdict in ("fail", "conditional"):
+            status = resolution.get("status") if isinstance(resolution, dict) else None
+            if status not in ("fixed", "waived"):
+                add("SD12", "error", target, f"{label} is {verdict} without a fixed/waived resolution")
+                open_items.append((target, verdict))
+
+    # --- cut entries
+    entries_raw = report.get("entries") if isinstance(report.get("entries"), list) else []
+    if "entries" in report and not isinstance(report.get("entries"), list):
+        add("SD16", "error", "entries", "entries must be a list")
+    entries: dict[str, dict] = {}
+    for entry in entries_raw:
+        if not isinstance(entry, dict):
+            add("SD16", "error", "entries", "each entry must be an object")
+            continue
+        cut = entry.get("cut")
+        target = f"entries.{cut}"
+        if not isinstance(cut, str) or not CUT_RE.match(cut):
+            add("SD16", "error", target, "entry cut must look like S01-C01")
+            continue
+        if cut in entries:
+            add("SD16", "error", target, "duplicate listening entry for this cut")
+        entries[cut] = entry
+        card = cards_by_cut.get(cut)
+        if sonic and card is None:
+            add("SD11", "warning", target, f"entry cut {cut} has no card in the sonic-dramaturgy block")
+        intended = entry.get("intended_focus")
+        if not isinstance(intended, str) or not intended.strip():
+            add("SD16", "error", target, "intended_focus is required")
+        elif card is not None and intended != card.get("sonic_focus"):
+            add("SD16", "error", target,
+                f"intended_focus {intended!r} does not match the card sonic_focus "
+                f"{card.get('sonic_focus')!r}; the report judged a different design than the card")
+        elif not (CUE_RE.match(intended) or intended in ("silence", "none")):
+            add("SD16", "error", target,
+                f"intended_focus {intended!r} is neither a cue id nor silence")
+        observed = entry.get("observed_focus")
+        if not isinstance(observed, str) or not observed.strip():
+            add("SD16", "error", target, "observed_focus is required")
+        elif not (CUE_RE.match(observed) or observed in ("silence", "none")):
+            add("SD16", "error", target,
+                f"observed_focus {observed!r} is neither a cue id nor silence/none; "
+                "name the cue that actually dominated, or silence/none")
+        focus_match = check_verdict(entry.get("focus_match"), FOCUS_VERDICTS, target, "focus_match")
+        if focus_match:
+            primary_verdicts.append(focus_match)
+            if focus_match == "pass" and isinstance(intended, str) and isinstance(observed, str) \
+                    and observed != intended:
+                add("SD16", "error", target,
+                    f"focus_match is pass but observed_focus {observed!r} != intended_focus "
+                    f"{intended!r}; a pass cannot contradict its own observation")
+        scan_open(focus_match, entry.get("resolution"), target, "focus_match")
+        for key in ("silence", "rhythm", "space", "voice", "dynamics"):
+            sub = entry.get(key)
+            if sub is None:
                 continue
-            cut = card.get("cut")
-            if cut not in entries:
-                add("SD11", "warning", str(listening_path), f"priority cut {cut} has no listening entry")
-            elif card.get("post_acceptance") and not entries[cut].get("post_acceptance_results"):
-                add("SD11", "warning", str(listening_path), f"{cut} is missing post_acceptance_results")
-        scene_entries = {e.get("scene"): e for e in report.get("scene_entries") or [] if isinstance(e, dict)}
-        for arc in sonic.get("scene_arcs") or []:
-            if not isinstance(arc, dict):
+            if not isinstance(sub, dict):
+                add("SD16", "error", target, f"{key} must be an object with a verdict")
                 continue
-            scene = arc.get("scene")
-            entry = scene_entries.get(scene)
-            if entry is None:
-                add("SD11", "warning", str(listening_path), f"scene {scene} has no scene entry")
+            verdict = check_verdict(sub.get("verdict"), VERDICTS, target, f"{key}.verdict")
+            scan_open(verdict, sub.get("resolution") or entry.get("resolution"), target, f"{key} verdict")
+        # post_acceptance 1:1 against the card
+        results = entry.get("post_acceptance_results")
+        if results is not None and not isinstance(results, list):
+            add("SD16", "error", target, "post_acceptance_results must be a list")
+            results = []
+        results = results or []
+        result_conditions: list[str] = []
+        for item in results:
+            if not isinstance(item, dict) or not str(item.get("condition") or "").strip():
+                add("SD16", "error", target, "each post_acceptance_result needs its condition text")
                 continue
-            needs_sound_only = bool(arc.get("silence_plan")) or any(
-                isinstance(c, dict) and scene_of(str(c.get("cut", ""))) == scene
-                and any(r in ("silence", "acoustic_event") for r in (c.get("priority_reasons") or []))
-                for c in sonic.get("cut_sound_cards") or [])
-            so = entry.get("sound_only") or {}
-            if needs_sound_only and not so.get("performed"):
+            result_conditions.append(str(item["condition"]))
+            verdict = check_verdict(item.get("verdict"), VERDICTS, target,
+                                    f"post acceptance {str(item['condition'])[:60]!r} verdict")
+            scan_open(verdict, item.get("resolution") or entry.get("resolution"), target,
+                      f"post acceptance {str(item['condition'])[:60]!r}")
+        if card is not None:
+            card_conditions = [str(c) for c in card.get("post_acceptance") or []]
+            if sorted(result_conditions) != sorted(card_conditions):
+                missing = sorted(set(card_conditions) - set(result_conditions))
+                extra = sorted(set(result_conditions) - set(card_conditions))
+                add("SD16", "error", target,
+                    "post_acceptance_results must match the card post_acceptance conditions 1:1"
+                    + (f"; missing: {missing}" if missing else "")
+                    + (f"; not on the card: {extra}" if extra else "")
+                    + ("; duplicate condition entries" if len(result_conditions) != len(set(result_conditions)) else ""))
+    for cut in cards_by_cut:
+        if cut not in entries:
+            add("SD11", "warning", str(listening_path), f"priority cut {cut} has no listening entry")
+
+    # --- scene entries
+    scenes_raw = report.get("scene_entries") if isinstance(report.get("scene_entries"), list) else []
+    if "scene_entries" in report and not isinstance(report.get("scene_entries"), list):
+        add("SD16", "error", "scene_entries", "scene_entries must be a list")
+    scene_entries: dict[str, dict] = {}
+    sound_only_counts = {"performed": 0, "not_performed": 0, "required_missing": 0}
+    for entry in scenes_raw:
+        if not isinstance(entry, dict):
+            add("SD16", "error", "scene_entries", "each scene entry must be an object")
+            continue
+        scene = entry.get("scene")
+        target = f"scene_entries.{scene}"
+        if not isinstance(scene, str) or not SCENE_RE.match(scene):
+            add("SD16", "error", target, "scene entry scene must look like S01")
+            continue
+        if scene in scene_entries:
+            add("SD16", "error", target, "duplicate scene entry")
+        scene_entries[scene] = entry
+        arc = arcs_by_scene.get(scene)
+        if sonic and arc is None:
+            add("SD11", "warning", target, f"scene entry {scene} has no scene arc in the block")
+        arc_verdict = check_verdict(entry.get("arc_verdict"), VERDICTS, target, "arc_verdict")
+        if arc_verdict:
+            primary_verdicts.append(arc_verdict)
+        scan_open(arc_verdict, entry.get("resolution"), target, "arc_verdict")
+        if entry.get("dynamics_verdict") is not None or (arc and arc.get("dynamics_curve")):
+            dynamics_verdict = check_verdict(entry.get("dynamics_verdict"), VERDICTS, target,
+                                             "dynamics_verdict")
+            scan_open(dynamics_verdict, entry.get("resolution"), target, "dynamics_verdict")
+        so = entry.get("sound_only")
+        if not isinstance(so, dict):
+            add("SD16", "error", target,
+                "sound_only {performed, verdict, prior_context} is required on every scene entry")
+            continue
+        performed = so.get("performed")
+        if not isinstance(performed, bool):
+            add("SD16", "error", target, "sound_only.performed (bool) is required")
+            performed = False
+        if not isinstance(so.get("prior_context"), bool):
+            add("SD16", "error", target,
+                "sound_only.prior_context (bool) is required; whether the listener already knew "
+                "the intent changes what the sound-only pass proves")
+        needs_sound_only = bool(arc and arc.get("silence_plan")) or any(
+            scene_of(cut) == scene
+            and any(r in ("silence", "acoustic_event") for r in (card.get("priority_reasons") or []))
+            for cut, card in cards_by_cut.items())
+        if performed:
+            sound_only_counts["performed"] += 1
+            verdict = check_verdict(so.get("verdict"), VERDICTS, target, "sound_only.verdict")
+            if verdict == "na":
+                add("SD16", "error", target,
+                    "sound_only was performed but verdict is na; record what was actually heard")
+            elif verdict:
+                primary_verdicts.append(verdict)
+            scan_open(verdict, so.get("resolution") or entry.get("resolution"), target, "sound_only verdict")
+        else:
+            sound_only_counts["not_performed"] += 1
+            if so.get("verdict") not in (None, "na", "unverified"):
+                add("SD16", "error", target,
+                    f"sound_only was not performed but verdict is {so.get('verdict')!r}; "
+                    "an unperformed pass cannot pass")
+            if needs_sound_only:
+                sound_only_counts["required_missing"] += 1
                 add("SD11", "warning", str(listening_path),
                     f"scene {scene} has silence/acoustic priority design but sound_only was not performed")
+    for scene in arcs_by_scene:
+        if scene not in scene_entries:
+            add("SD11", "warning", str(listening_path), f"scene {scene} has no scene entry")
 
-    # SD12: open fail/conditional without fixed/waived resolution
-    def scan_verdicts(obj: dict, target: str) -> None:
-        for key in ("focus_match", "arc_verdict", "dynamics_verdict"):
-            verdict = obj.get(key)
-            if verdict in ("fail", "conditional"):
-                res = obj.get("resolution") or {}
-                if res.get("status") not in ("fixed", "waived"):
-                    add("SD12", "error", target, f"{key} is {verdict} without a fixed/waived resolution")
-        for key in ("silence", "rhythm", "space", "voice", "dynamics"):
-            sub = obj.get(key)
-            if isinstance(sub, dict) and sub.get("verdict") in ("fail", "conditional"):
-                res = sub.get("resolution") or obj.get("resolution") or {}
-                if res.get("status") not in ("fixed", "waived"):
-                    add("SD12", "error", target, f"{key} verdict is {sub['verdict']} without a fixed/waived resolution")
-        for item in obj.get("post_acceptance_results") or []:
-            if isinstance(item, dict) and item.get("verdict") in ("fail", "conditional"):
-                res = item.get("resolution") or obj.get("resolution") or {}
-                if res.get("status") not in ("fixed", "waived"):
-                    add("SD12", "error", target, f"post acceptance {str(item.get('condition'))[:60]!r} is {item['verdict']} and unresolved")
+    # --- unverified cannot carry a completion claim
+    counted = [v for v in primary_verdicts if v != "na"]
+    if counted and all(v == "unverified" for v in counted):
+        add("SD16", "error", str(listening_path),
+            f"all {len(counted)} primary verdicts are unverified; nothing was actually verified, "
+            "so this report cannot support a completion claim")
+    elif "unverified" in counted:
+        add("SD11", "warning", str(listening_path),
+            f"{counted.count('unverified')} of {len(counted)} primary verdicts are unverified")
 
-    for entry in report.get("entries") or []:
-        if isinstance(entry, dict):
-            scan_verdicts(entry, f"entries.{entry.get('cut')}")
-    for entry in report.get("scene_entries") or []:
-        if isinstance(entry, dict):
-            scan_verdicts(entry, f"scene_entries.{entry.get('scene')}")
-            so = entry.get("sound_only") or {}
-            if isinstance(so, dict) and so.get("verdict") in ("fail", "conditional"):
-                res = so.get("resolution") or entry.get("resolution") or {}
-                if res.get("status") not in ("fixed", "waived"):
-                    add("SD12", "error", f"scene_entries.{entry.get('scene')}", "sound_only verdict is unresolved")
+    # --- summary recomputation
+    summary = report.get("summary") if isinstance(report.get("summary"), dict) else {}
+    recomputed = {
+        "cut_entries": {v: sum(1 for e in entries.values() if e.get("focus_match") == v) for v in VERDICTS},
+        "scene_entries": {v: sum(1 for e in scene_entries.values() if e.get("arc_verdict") == v)
+                          for v in VERDICTS},
+        "sound_only": sound_only_counts,
+    }
+    for section, expected in recomputed.items():
+        given = summary.get(section)
+        if not isinstance(given, dict):
+            add("SD16", "error", "summary", f"summary.{section} object is required")
+            continue
+        for key, value in given.items():
+            if key not in expected:
+                add("SD16", "error", "summary", f"summary.{section}.{key} is not a known count key")
+            elif not isinstance(value, int) or isinstance(value, bool):
+                add("SD16", "error", "summary", f"summary.{section}.{key} must be an integer count")
+            elif section == "sound_only" and key == "required_missing" and sonic is None:
+                continue  # requirement depends on the card design; not_evaluated without it
+            elif value != expected[key]:
+                add("SD16", "error", "summary",
+                    f"summary.{section}.{key} is {value} but the entries recompute to {expected[key]}; "
+                    "summary must be derived from the entries, not written separately")
+        for key, value in expected.items():
+            if value and key not in given:
+                if section == "sound_only" and key == "required_missing" and sonic is None:
+                    continue
+                add("SD16", "error", "summary",
+                    f"summary.{section}.{key} is missing but the entries recompute to {value}")
+
+    # --- blocking_failures both ways
+    blocking = report.get("blocking_failures")
+    if blocking is not None and not isinstance(blocking, list):
+        add("SD16", "error", "blocking_failures", "blocking_failures must be a list")
+        blocking = []
+    listed: list[tuple[str, str]] = []
+    for item in blocking or []:
+        if not isinstance(item, dict) or not str(item.get("target") or "").strip():
+            add("SD16", "error", "blocking_failures",
+                "each blocking failure needs {target, verdict, reason, resolution_status}")
+            continue
+        if item.get("verdict") not in ("fail", "conditional"):
+            add("SD16", "error", "blocking_failures",
+                f"blocking failure {item['target']} verdict must be fail|conditional, got {item.get('verdict')!r}")
+            continue
+        if item.get("resolution_status") not in (None, "open"):
+            add("SD16", "error", "blocking_failures",
+                f"blocking failure {item['target']} has resolution_status "
+                f"{item.get('resolution_status')!r}; resolved items must leave blocking_failures")
+            continue
+        listed.append((str(item["target"]), str(item["verdict"])))
+    for target, verdict in sorted(set(open_items)):
+        if open_items.count((target, verdict)) > listed.count((target, verdict)):
+            add("SD16", "error", "blocking_failures",
+                f"open {verdict} at {target} is not copied into blocking_failures; "
+                "open fail/conditional items must be listed there until fixed/waived")
+    for target, verdict in sorted(set(listed)):
+        if listed.count((target, verdict)) > open_items.count((target, verdict)):
+            add("SD16", "error", "blocking_failures",
+                f"blocking_failures lists {verdict} at {target} but no matching open item exists "
+                "in the entries; stale blocking entries must be removed when resolved")
     return _result(findings, sonic=sonic, msc_status="not_evaluated")
+
 
 
 # ---------------------------------------------------------------- CLI
@@ -1098,7 +1610,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: SND not found: {snd}", file=sys.stderr)
             return 2
         result = validate(project, snd, board, args.msc, args.route, args.strict)
-        _print(result["findings"], args.as_json, {"errors": result["errors"], "warnings": result["warnings"], "msc_status": result["msc_status"]})
+        _print(result["findings"], args.as_json, {"errors": result["errors"], "warnings": result["warnings"], "msc_status": result["msc_status"], "board_status": result["board_status"]})
         return 2 if result["errors"] else 0
 
     if args.command == "compile":

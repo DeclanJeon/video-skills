@@ -299,7 +299,9 @@ python3 video-preproduction-skills/scripts/sonic_dramaturgy.py report --project 
       "cut": "S01-C26",
       "priority_reasons": ["reveal", "silence"],
       "priority_evidence": ["manual", "MSC silence overlap"],
-      "prompt_audio_clause": "two crisp ebony cane taps on polished marble; crowd holds breath; no speech, no music",
+      "prompt_audio_clause": "two crisp ebony cane taps on polished marble; crowd holds breath",
+      "negative_constraints": ["no speech", "no music"],
+      "prompt_clause_notes": [],
       "take_expectations": {"sound_performance": {"focus_ref": "SFX-04", "must_hear": ["cane_tap_1", "cane_tap_2"]}},
       "post_brief": {"focus": "SFX-04", "silence_before_s": [1.2, 2.0], "must_remove": ["music"], "post_acceptance": ["two distinct cane impacts are audible in the final mix"], "transition": "hard_cut"},
       "inherited": {"density": "scene_arc"}
@@ -311,7 +313,11 @@ python3 video-preproduction-skills/scripts/sonic_dramaturgy.py report --project 
 
 `inputs_sha256`는 입력 파일별 sha256, route, strict 여부, `tool_version`을 정렬된 canonical JSON으로 직렬화해 다시 해시한 값이다. 이 값이 없거나 현재 입력과 다르면 compile은 stale(`SD14`)이다.
 
-`prompt_audio_clause`는 생성 입력에 들어갈 수 있는 짧고 모델이 실행 가능한 서술이다. 긍정 서술을 우선하되, 원치 않는 발화/음악 제약처럼 부정 명시가 필요한 경우에는 해당 모델 사실이 부정 제약을 지원할 때만 포함한다. 원문 VPR/APR을 직접 덮어쓰지 않고 DES-61 `direction_compile.py`/기존 프롬프트 컴파일러가 예산 안에서 소비한다. `post_brief`는 포스트가 읽는 상세 인계다. `MUS`의 세부 타이밍은 MSC compile이 정본이며, sonic compile은 음악 역할과 제거 의도만 중복 요약한다.
+`prompt_audio_clause`는 생성 입력에 들어갈 수 있는 짧고 모델이 실행 가능한 서술이다. 긍정 서술만 담는다. 부정 제약(`no speech`, `no music`, `no crowd noise`)은 절 본문에 섞지 않고 컷별 `negative_constraints[]` 별도 필드로 분리해, 소비자가 모델 사실이 부정 제약을 지원하는지 확인한 뒤에만 붙인다. 원문 VPR/APR을 직접 덮어쓰지 않고 DES-61 `direction_compile.py`/기존 프롬프트 컴파일러가 예산 안에서 소비한다. `post_brief`는 포스트가 읽는 상세 인계다. `MUS`의 세부 타이밍은 MSC compile이 정본이며, sonic compile은 음악 역할과 제거 의도만 중복 요약한다.
+
+절 생성 안전화(16회차 검토 P0): `MUS` 큐와 `use_stage=post_only|design_only` 큐의 묘사는 초점·전경 어느 쪽이든 `prompt_audio_clause`에 들어가지 않는다(초점이 MUS/post_only면 절은 `must_hear`·침묵 서술만 남고, 제외 사유는 `prompt_clause_notes`와 compile `warnings`에 남으며, 묘사 원문은 `post_brief.focus_description`이 보관한다). 필드 차단만으로는 자유문에 섞인 음악 묘사가 새므로 금지 어휘 검사를 병행한다: 명백한 음악 어휘(music/score/orchestral/악기명/음악·오케스트라 등)가 든 절 조각은 통째로 떨어뜨리고 경고를 남기며, 경계 어휘(beat/tempo/노래 등)는 경고만 남기고 유지한다. 다이제틱 악기 묘사도 떨어지므로 경고로 알리고 설계는 `must_hear`/`post_brief`에 남긴다. 조건절은 명백한 메타 조건(`if native`, `(if present)`, `when native audio exists`)만 제거하고, 남은 모호한 조건절은 경고+재작성 유도로 둔다(정규식을 일반 조건절 파서로 키우지 않는다). `must_hear.quality`도 같은 정제·검사를 받는다.
+
+compile 완성(P1): `post_brief`는 초점 묘사·`use_stage`, 카드가 참조한 motif(이름·소리·의미·recurrence·avoid), 해당 컷의 `voice_moments`, 카드 제거 범위와 씬 dropout 겹침을 합친 `effective_music_removal`(출처 포함)을 싣는다. 상속은 플래그만이 아니라 `inherited_effective` 실값으로 싣는다: dynamics는 컷 중간점 선형 보간, density는 계단식 유지, silence는 씬 `silence_plan`과 컷의 겹침 구간. 포스트가 SND 원문을 다시 읽지 않아도 되게 하는 것이 목적이며, 카드 값이 있는 축은 상속하지 않는다. 소비자의 stale 판정은 SND 해시만이 아니라 `board_sha256`까지 대조한다(보드만 바뀌어도 옛 절을 소비하지 않는다).
 
 모델이 프레임 정확한 오디오 타이밍을 통제할 수 없다면 `lead_ms`와 `tolerance_ms`는 생성 프롬프트에서 제외하고 `post_brief`에만 남긴다. 이 판단은 `model_facts`가 없으면 보수적으로 “통제 불가”로 본다.
 
@@ -325,7 +331,7 @@ python3 video-preproduction-skills/scripts/sonic_dramaturgy.py report --project 
 | `SD02` | `cut`, `cue`, `LOC`, `dialogue`, `scene`, `motif` 참조 또는 voice moment의 `pause_after` 텍스트 앵커가 해소되지 않음 | error | error |
 | `SD03` | 우선 컷에 상세 카드가 없음 | warning | error |
 | `SD04` | 같은 큐/레이어가 `foreground`와 `must_remove`에 동시에 있는 등 내부 모순 | error | error |
-| `SD05` | dynamics/density 곡선 시간 역전, 0–1 범위 위반, 타임라인 밖 시간, 잘못된 enum, 중복 scene arc/cut card | error | error |
+| `SD05` | dynamics/density 곡선 시간 역전, 0–1 범위 위반, 타임라인 밖 시간, 잘못된 enum(`status` 포함), 중복 scene arc/cut card, confirmed인데 카드/아크 배열이 빔(draft는 warning) | error | error |
 | `SD06` | 의도적 침묵이 대사 구간과 겹치는데 예외/덕킹 설명이 없음 | warning | error |
 | `SD07` | `lead_ms`/sync tolerance가 컷 길이 또는 모델 통제 가능성과 충돌 | warning | warning(사람 판단 필요) |
 | `SD08` | 대사 subtext가 중요한 우선 컷인데 `voice_moments`가 없음 | warning | warning |
@@ -336,8 +342,9 @@ python3 video-preproduction-skills/scripts/sonic_dramaturgy.py report --project 
 | `SD13` | sonic dramaturgy의 기계 판독 가능한 음악 dropout/제거/침묵 범위가 MSC compile과 모순 | warning | error |
 | `SD14` | compile 또는 listening report가 현재 SND/board/media hash와 맞지 않음 | warning | error |
 | `SD15` | SND 큐 표가 canonical 10열이 아니라 legacy 5열로 읽힘. 커버리지는 제한적으로 복구하되 신규 작성은 canonical 권장 | warning | error |
+| `SD16` | listening report 구조 정합성 위반: verdict/reviewer enum, summary 재계산 불일치, `blocking_failures` 양방향 불일치(미기재·잔존), `intended_focus`↔카드 불일치, `post_acceptance` 1:1 불일치, `sound_only` verdict/`prior_context` 누락·모순, `media.sha256` 누락, 전부 unverified | error | error |
 
-커맨드별 코드 소유는 다음과 같다. `validate`/`compile`은 `SD01–SD10`, `SD13`, `SD15`를 주로 검사한다. `report`는 `SD11`, `SD12`, `SD14`를 검사한다. compile freshness를 compile 소비자가 검사하는 경우에도 `SD14`를 쓴다. 같은 문제를 여러 커맨드가 중복 보고하지 않도록 게이트는 최신 커맨드 결과 하나만 소비한다.
+커맨드별 코드 소유는 다음과 같다. `validate`/`compile`은 `SD01–SD10`, `SD13`, `SD15`를 주로 검사한다. `report`는 `SD11`, `SD12`, `SD14`, `SD16`을 검사한다. compile freshness를 compile 소비자가 검사하는 경우에도 `SD14`를 쓴다. 같은 문제를 여러 커맨드가 중복 보고하지 않도록 게이트는 최신 커맨드 결과 하나만 소비한다.
 
 초기값은 `warning` 중심이다. 기존 프로젝트를 깨지 않기 위해 `CP2_SONIC_DRAMATURGY=off|warning|on`(기본 `warning`)을 둔다. `off`에서는 컴파일러가 아무 출력도 만들지 않고 기존 프롬프트/게이트 결과가 byte-identical해야 한다. `on` strict 승격은 최소 1개 실제 프로젝트 회귀와 사용자 승인 후에만 한다.
 
@@ -454,6 +461,8 @@ legacy 표는 `cue_id`, `kind`, `cut_or_range`, `description`, `path_status`만 
 7. `playback_contexts`는 선택이다. 폰 스피커/이어폰/모니터 중 실제 들은 환경만 적고, 듣지 않은 환경을 통과로 적지 않는다.
 
 `sonic_dramaturgy.py report`는 최소한 현재 media sha256 일치, 전체 청취 범위, 우선 컷 엔트리, 씬 아크 엔트리, 필수 sound-only 수행 여부, 열린 fail/conditional을 검사한다. 판단 내용의 옳고 그름은 production-qa와 감독이 본다.
+
+구조 정합성(`SD16`, 16회차 검토 P0): 기계는 verdict의 참거짓이 아니라 기록의 완전성·자기일관성을 본다. verdict enum(`focus_match`는 conditional 없음), `reviewer.type` enum, `media.sha256` 필수, `intended_focus`가 카드 `sonic_focus`와 일치, `observed_focus`는 큐 ID 또는 `silence`/`none`(pass인데 관측이 의도와 다르면 모순), `post_acceptance_results`가 카드 조건과 1:1, `sound_only`의 verdict·`prior_context` 필수(수행했는데 verdict 없음/`na`, 미수행인데 pass는 모순), `summary` 재계산 대조, `blocking_failures`와 열린 fail/conditional의 양방향 대조(미기재와 해소 후 잔존 모두 error)를 검사한다. 일부 unverified는 warning으로 표면화하되, 주요 verdict가 전부 unverified면 완료 주장을 할 수 없다(error). 보드가 없으면 참조 검사는 통과가 아니라 `not_evaluated`로 명시하고, confirmed 설계는 보드 없이 검증할 수 없어 error다(draft는 warning).
 
 ### 2.12 성공 사례의 레시피화
 

@@ -258,9 +258,10 @@ def sonic_audio_candidates(project: Path, cuts: list[str]) -> dict | None:
     """Candidate prompt audio clauses from `sonic-dramaturgy-compile/1` for the given cuts (DES-68 B11).
 
     The clauses are *candidates*: merging them into the prompt text under budget, filtering negative
-    constraints against model facts and preserving human-written audio description all stay with the
-    prompt compiler. None is returned when the feature is off, the compile is missing, unreadable, not
-    consumable, or its SND hash does not match the current bible bytes (stale compile: SD14 territory —
+    constraints (carried per cut as `negative_constraints`, never pre-merged into the clause) against
+    model facts and preserving human-written audio description all stay with the prompt compiler.
+    None is returned when the feature is off, the compile is missing, unreadable, not consumable, or
+    its SND/board hash does not match the current project bytes (stale compile: SD14 territory —
     never consumed silently)."""
     if sonic_mode() == "off":
         return None
@@ -277,9 +278,24 @@ def sonic_audio_candidates(project: Path, cuts: list[str]) -> dict | None:
     snd_sha = packet.get("source_snd_sha256")
     if not snd.is_file() or (snd_sha and _sha(snd.read_bytes()) != snd_sha):
         return None
-    by_cut = {e.get("cut"): (e.get("prompt_audio_clause") or "").strip()
-              for e in packet.get("cuts") or [] if isinstance(e, dict)}
-    clauses = [{"cut": c, "clause": by_cut[c]} for c in dict.fromkeys(cuts) if by_cut.get(c)]
+    # Stale check covers the board too: a compile made against an older board must not be
+    # consumed just because the SND bytes still match (SD14). A recorded board hash with no
+    # board file left is stale, not fresh.
+    board_sha = packet.get("board_sha256")
+    if board_sha:
+        board = Path(project) / "04_board/index.csv"
+        if not board.is_file() or _sha(board.read_bytes()) != board_sha:
+            return None
+    by_cut = {e.get("cut"): e for e in packet.get("cuts") or [] if isinstance(e, dict)}
+    clauses = []
+    for c in dict.fromkeys(cuts):
+        entry = by_cut.get(c) or {}
+        clause = (entry.get("prompt_audio_clause") or "").strip()
+        if clause:
+            # Negative constraints travel separately; the prompt compiler filters them against
+            # model facts before appending anything (design 2.6).
+            negatives = [n for n in entry.get("negative_constraints") or [] if isinstance(n, str)]
+            clauses.append({"cut": c, "clause": clause, "negative_constraints": negatives})
     if not clauses:
         return None
     return {"clauses": clauses, "compile_sha256": _sha(path.read_bytes())}

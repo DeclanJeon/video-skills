@@ -1,7 +1,7 @@
 # DES-68 — 소리 드라마투르기·컷 사운드 카드·청취 QA 계약 (Sonic Dramaturgy & Listening QA)
 
-- **문서 ID:** `DES-68` · **버전:** `draft-r2` · **작성일:** 2026-12-17
-- 상태: `draft`
+- **문서 ID:** `DES-68` · **버전:** `active-r1` · **작성일:** 2026-12-17
+- 상태: `active`
 - **상위/연계 계약:** [DES-03](03-artifact-index.md)(SND·보드 인덱스) · [DES-11](11-sound-sourcing-integration.md)(사운드 소싱·use_stage) · [DES-14](14-nonverbal-visual-storytelling-contract.md)(비언어·침묵) · [DES-22](22-voice-music-vfx-design-contract.md)(보이스·음악 설계) · [DES-30](30-rhythm-dual-format-and-motion-sfx-contract.md)(반-메트로놈 리듬·SFX 밀도) · [DES-31](31-narrative-drama-rhythm-contract.md)(내러티브 리듬·J/L 컷) · [DES-38](38-music-prompt-and-gemflow-routing.md)(MPR) · [DES-51](51-music-video-beat-sync-contract.md)(뮤직비디오 비트 동기) · [DES-52](52-loudness-stem-balance-measurement.md)(DX/MX 측정) · [DES-58](58-direction-matching-layer.md)(감정→사운드 규칙) · [DES-59](59-music-score-map-and-score-audit.md)(MSC 음악 지도) · [DES-61](61-direction-realization-loop.md)(공간 음향·폴리·관측 루프) · [DES-66](66-script-to-directing-compiler.md)(DPLAN) · [DES-67](67-directing-quality-benchmark-and-gap-gate.md)(품질 격차 게이트)
 - **적용 부서:** `sound-designer`(소유), `production-director`, `production-designer`, `performance-director`, `video-prompt-engineer`, `film-editor`, `sound-editor-mixer`, `take-reviewer`, `production-qa`
 
@@ -538,3 +538,6 @@ EP09에서 검증된 실행 판단은 개별 세션 기억에 두지 않고 포�
 | 날짜 | 전이 | 승인자 | 근거 | 비고 |
 |---|---|---|---|---|
 | 2026-12-17 | (신규) → `draft` | agent(devin) | 사용자 요청: audio-skills 분리 여부 검토 결과와 EP09 증거를 바탕으로 video-skills 내부 소리 연출 설계 문서 작성 | 초안. 자체 QA 후 `draft-r2`로 보완. [QA 보고](../qa/2026-12-17-des68-sonic-dramaturgy-qa.md) |
+| 2026-12-17 | `draft` → `review` | agent(devin) | 자체 QA 통과: 문서 내 JSON 3개 파싱, `design_doc_status_check` 0 error, `check_md_links` 0 broken, doc_check 신규 오류 없음. [QA 보고](../qa/2026-12-17-des68-sonic-dramaturgy-qa.md) | |
+| 2026-12-17 | `review` → `approved` | user | 구현 완료 보고(수용 기준 커맨드 107 passed, 프리 1555+프로덕션 266+포스트 648 passed, byte-identical 회귀 확인) 후 사용자 지시 "남은 작업들을 진행해"로 승격 승인 | |
+| 2026-12-17 | `approved` → `active` | user | 구현 커밋 b7bc415: sonic_dramaturgy.py·SND 템플릿 블록·craft 레퍼런스·9개 SKILL/템플릿 연계·take/post/QA 계산 배선·B11 direction_compile 소비 완료 | |

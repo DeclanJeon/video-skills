@@ -73,4 +73,4 @@
 | 65-awarded-corpus-frame-reverse-analysis.md | draft | `draft` | 있음 |
 | 66-script-to-directing-compiler.md | draft | `draft` | 있음 |
 | 67-directing-quality-benchmark-and-gap-gate.md | draft | `draft` | 있음 |
-| 68-sonic-dramaturgy-and-listening-qa-contract.md | draft | `draft` | 있음 |
+| 68-sonic-dramaturgy-and-listening-qa-contract.md | active | `active` | 있음 |

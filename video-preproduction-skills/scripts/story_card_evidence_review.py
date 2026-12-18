@@ -8,6 +8,7 @@ After a person fills the `승인` column, a separate change adds the approved id
 confidence and strength stay as they are).
 
 Usage: story_card_evidence_review.py [--cards DIR] --write OUT.md
+       story_card_evidence_review.py [--cards DIR] --apply REVIEW.md
 """
 from __future__ import annotations
 
@@ -91,15 +92,101 @@ def render_markdown(rows: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def parse_approved_review(review_path: Path) -> list[tuple[str, list[str]]]:
+    """Return [(directive_id, [suggested_ids])] for rows where `승인` == 'Y'."""
+    out: list[tuple[str, list[str]]] = []
+    for line in Path(review_path).read_text(encoding="utf-8").splitlines():
+        if not line.startswith("| GDC-"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 7:
+            continue
+        did, suggested_raw, approved = cells[0], cells[4], cells[6]
+        if approved.upper() != "Y" or not suggested_raw or suggested_raw == "-":
+            continue
+        ids = [s.strip() for s in suggested_raw.split(",") if s.strip() and s.strip() != "-"]
+        if ids:
+            out.append((did, ids))
+    return out
+
+
+def _insert_evidence_lines(text: str, directive_id: str, new_ids: list[str]) -> tuple[str, int]:
+    """Insert missing `- <id>` lines into `directive_id`'s `evidence:` block without touching other fields."""
+    lines = text.splitlines(keepends=True)
+    id_re = re.compile(rf"^(\s*)-\s+id:\s*{re.escape(directive_id)}\s*$")
+    start_idx = next((i for i, ln in enumerate(lines) if id_re.match(ln)), None)
+    if start_idx is None:
+        return text, 0
+    # Find end of this directive item (next `- id:` at same indent or EOF)
+    end_idx = len(lines)
+    for i in range(start_idx + 1, len(lines)):
+        if re.match(r"^\s*-\s+id:\s*\S+", lines[i]):
+            end_idx = i
+            break
+    ev_idx = next((i for i in range(start_idx + 1, end_idx) if re.match(r"^\s*evidence:\s*$", lines[i])), None)
+    if ev_idx is None:
+        return text, 0
+    ev_indent = re.match(r"^(\s*)evidence:", lines[ev_idx]).group(1)
+    # Find existing items in evidence list
+    item_re = re.compile(rf"^{re.escape(ev_indent)}-\s+(.*)$")
+    existing: set[str] = set()
+    insert_at = ev_idx + 1
+    for i in range(ev_idx + 1, end_idx):
+        m = item_re.match(lines[i].rstrip("\r\n"))
+        if m:
+            existing.add(m.group(1).strip().strip("'\""))
+            insert_at = i + 1
+        elif lines[i].strip() and not lines[i].startswith(ev_indent + " "):
+            break
+    to_add = [nid for nid in new_ids if nid not in existing]
+    if not to_add:
+        return text, 0
+    nl = "\r\n" if lines[ev_idx].endswith("\r\n") else "\n"
+    added_lines = [f"{ev_indent}- {nid}{nl}" for nid in to_add]
+    updated = lines[:insert_at] + added_lines + lines[insert_at:]
+    return "".join(updated), len(to_add)
+
+
+def apply_review(review_path: Path, cards_dir: Path = CARDS) -> dict[str, int]:
+    approved = parse_approved_review(review_path)
+    want = dict(approved)
+    files_changed = 0
+    directives_updated = 0
+    ids_added = 0
+    for f in sorted(Path(cards_dir).glob("*.yaml")):
+        if f.name == "keys.yaml":
+            continue
+        orig = f.read_text(encoding="utf-8")
+        cur = orig
+        for did, new_ids in want.items():
+            if did in cur:
+                cur, added = _insert_evidence_lines(cur, did, new_ids)
+                if added:
+                    directives_updated += 1
+                    ids_added += added
+        if cur != orig:
+            f.write_text(cur, encoding="utf-8")
+            files_changed += 1
+    return {"approved_rows": len(approved), "files_changed": files_changed,
+            "directives_updated": directives_updated, "ids_added": ids_added}
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     ap.add_argument("--cards", type=Path, default=CARDS)
-    ap.add_argument("--write", type=Path, required=True)
+    ap.add_argument("--write", type=Path)
+    ap.add_argument("--apply", type=Path)
     a = ap.parse_args(argv)
-    rows = build_review(a.cards)
-    a.write.parent.mkdir(parents=True, exist_ok=True)
-    a.write.write_text(render_markdown(rows), encoding="utf-8")
-    print(f"wrote {a.write} ({len(rows)} rows)")
+    if bool(a.write) == bool(a.apply):
+        ap.error("specify exactly one of --write or --apply")
+    if a.write:
+        rows = build_review(a.cards)
+        a.write.parent.mkdir(parents=True, exist_ok=True)
+        a.write.write_text(render_markdown(rows), encoding="utf-8")
+        print(f"wrote {a.write} ({len(rows)} rows)")
+        return 0
+    stats = apply_review(a.apply, a.cards)
+    print(f"applied {a.apply}: {stats}")
     return 0
 
 

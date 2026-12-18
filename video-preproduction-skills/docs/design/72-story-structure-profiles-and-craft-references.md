@@ -1,7 +1,7 @@
 # DES-72 — 길이별 이야기 구조 프로필·작법 참조·근거 레지스트리 (Story Structure Profiles & Craft References)
 
 - **문서 ID:** `DES-72` · **버전:** `draft-r2`(재번호, DES-69 QA-LOGIC 통합) · **작성일:** 2026-12-18
-- 상태: `approved`
+- 상태: `active`
 - **상위/연계 계약:** DES-69(스토리 논리 게이트 QA-LOGIC, 설계안 `docs/superpowers/specs/2026-12-18-story-logic-gate-design.md`) · [DES-17](17-episodic-serial-contract.md)(연재) · [DES-20](20-genre-direction-rag.md)(GDK 카드·근거) · [DES-21](21-genre-reference-corpus-pipeline.md)(근거 등급) · [DES-33](33-historical-storybook-i2v-contract.md)(지연 제목 공개) · [DES-53](53-narration-route-contract.md)(나레이션) · [DES-62](62-shortform-planning-structure-and-delivery-gaps.md) §4.2(숏폼 window) · [DES-66](66-script-to-directing-compiler.md)(GDP `structure.turn`) · [DES-70](70-story-core-and-script-to-directing-handoff.md)(story_core·PLT 필드·SL 코드) · [DES-71](71-story-choices-and-orchestrator-bridge.md)(story_mode·피치 카드)
 - **적용 부서:** `story-writer`(소유), `audience-reaction-qa`, `concept-benchmark`, `performance-director`(대사 의도 수신), `production-director`
 
@@ -157,7 +157,7 @@
 - `SRC-WESTON-ACTORS`·`SRC-MURCH-BLINK`·`SRC-BLOCK-VISUALSTORY`는 이미 있으므로 재사용한다.
 - `trust_tier`는 기존 표기(T1–T3)를 따르되 **작법서는 실측 근거가 아니다.** 이 출처만으로 `confidence`를 `I`보다 올리지 않는다(DES-21 등급 규칙).
 - 저장소에는 `ARCH` 사본을 복사하지 않는다(용량·저작권). 경로는 사용자 로컬 메모다.
-- **구현 시 확인(2026-12-18):** `SRC-MINTO-PYRAMID`의 md 사본은 내용이 비어 있다(`사고·글쓰기/md/피라미드 원리 - 바바라 민토.md`). 레지스트리 행은 `notes`에 "사본 불완전"으로 등록했고, 논증 구조 참조 문서(`argument-structure.md`, §2.5d)에서 이 출처를 인용하려면 PDF/EPUB에서 본문을 다시 추출해 확인하기 전까지 `I` 등급 "개념 메모"로만 쓴다.
+- **구현 시 확인(2026-12-18, 2026-12-19 재확인):** `SRC-MINTO-PYRAMID`의 md 사본은 내용이 비어 있었고, 2026-12-19 EPUB 재추출 시에도 페이지별 이미지 기반(텍스트 미포함, 제목 줄만 존재)으로 확인되었다. 따라서 OCR 없이는 텍스트 추출이 불가하므로 레지스트리 `notes`의 "사본 불완전" 표기를 유지하고 `I` 등급 개념 메모로만 쓴다.
 
 ### 2.7 장르 카드 근거 재부착
 
@@ -168,8 +168,8 @@
 
 ### 2.8 구현 상태 (2026-12-19)
 
-구현됨: §2.1·§2.2 레지스트리 YAML과 `story_lint` SL12(Plan 1), §2.3 시리즈 엔진 경고(`series_engine_*`, DES-17 문구 포함), §2.4 `## 씬 리스트` 양식(PLT 템플릿), §2.5 참조 문서 4종과 `story-writer/SKILL.md` 조건부 로드, §2.6 근거 17행 등록.
-승인 대기: §2.7 장르 카드 근거 재부착 — 검토 목록 `docs/research/2026-12-19-story-card-evidence-review.md`(105행 중 35행에 제안, `승인` 열 비어 있음)만 만들었고 카드는 수정하지 않았다. 사람이 승인한 행만 별도 변경으로 `evidence`에 추가하고 GDK를 재빌드한다. 이 항목이 끝나기 전에는 문서 상태를 `approved`로 둔다.
+구현됨: §2.1·§2.2 레지스트리 YAML과 `story_lint` SL12(Plan 1), §2.3 시리즈 엔진 경고(`series_engine_*`, DES-17 문구 포함), §2.4 `## 씬 리스트` 양식(PLT 템플릿), §2.5 참조 문서 4종과 `story-writer/SKILL.md` 조건부 로드, §2.6 근거 17행 등록, §2.7 검토 목록 35행 승인 및 `story_card_evidence_review.py --apply` 적용(`genre-cards/*.yaml` 27파일·31지시·37근거 추가, `rule`/`value`/`confidence`/`strength` 무변경), `gdk_build.py --check` 통과(`kb_version`: `gdk-8279a4b`), `CHANGELOG.md` 기록.
+참고: `SRC-MINTO-PYRAMID` EPUB은 이미지 기반이라 텍스트 미추출 상태로 `사본 불완전`을 정직하게 유지했다.
 
 ## 3. 비목표·반목표
 
@@ -201,3 +201,4 @@
 | 2026-12-18 | (신규) → `draft` | agent(pi) | 사용자 요청: 대본·시놉·플롯 보강 설계. 아카이브 작법서 대조 공백 분석 반영 | DES-70·70과 짝 |
 | 2026-12-18 | `draft` → `review` | agent(pi) | 자체 QA: `design_doc_status_check` 0 error, 상대 링크 0 broken, DES-69 QA-LOGIC 설계안과 정합(§13 통합 메모), 구현자 관점 재독(빌더 체크) 반영 | |
 | 2026-12-18 | `review` → `approved` | user | 사용자 지시 "응 승인할게 진행해"(DES-70–75 일괄 승인) | 구현은 DES-70 §9 순서로 작업계획서 작성 후 진행 |
+| 2026-12-19 | `approved` → `active` | user | 사용자 지시 "남은 작업들을 전부 진행하자"(2026-12-19). 구현 커밋 b8dd499·fc6b4df·be05bff 및 §2.7 카드 35행 승인·적용(`kb_version: gdk-8279a4b`), `tests/test_gdk.py`·`tests/test_craft_references.py`·`qa/test_knowledge_source_registry.py` 통과 | `SRC-MINTO-PYRAMID` EPUB은 이미지 기반이라 `사본 불완전` 유지 |

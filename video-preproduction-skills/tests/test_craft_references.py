@@ -143,3 +143,54 @@ def test_departments_load_their_reference_conditionally(dept, ref, marker):
 def test_animation_docs_state_what_the_model_decides():
     t = (PRE / "performance-director/references/animation-acting.md").read_text(encoding="utf-8")
     assert "지시 대상 아님" in t
+
+
+def test_story_card_evidence_apply_only_adds_approved_and_is_idempotent(tmp_path):
+    import sys
+    import yaml
+    sys.path.insert(0, str(PRE / "scripts"))
+    import story_card_evidence_review as scr  # noqa: E402
+
+    cards_dir = tmp_path / "cards"
+    cards_dir.mkdir()
+    sample = (
+        "card_id: sample\n"
+        "directives:\n"
+        "- id: GDC-sample.D01\n"
+        "  dept: story-writer\n"
+        "  phase: P1\n"
+        "  key: hook.first_second\n"
+        "  strength: should\n"
+        "  rule: 첫 컷 갈등\n"
+        "  confidence: I\n"
+        "  evidence:\n"
+        "  - 관행 기반\n"
+        "- id: GDC-sample.D02\n"
+        "  dept: story-writer\n"
+        "  phase: P1\n"
+        "  key: story.trope_beat\n"
+        "  strength: should\n"
+        "  rule: 복선 회수\n"
+        "  confidence: I\n"
+        "  evidence:\n"
+        "  - 관행 기반\n"
+    )
+    (cards_dir / "sample.yaml").write_text(sample, encoding="utf-8")
+    review = tmp_path / "review.md"
+    review.write_text(
+        "| 지시 ID | 키 | 규칙(요약) | 현재 근거 | 제안 근거 | 판단 기준 | 승인 |\n"
+        "|---|---|---|---|---|---|---|\n"
+        "| GDC-sample.D01 | hook.first_second | 첫 컷 | 관행 | SRC-DES17 | DES-17 | Y |\n"
+        "| GDC-sample.D02 | story.trope_beat | 복선 | 관행 | SRC-MCKEE-STORY | 맥키 |  |\n",
+        encoding="utf-8",
+    )
+    s1 = scr.apply_review(review, cards_dir)
+    assert s1["directives_updated"] == 1 and s1["ids_added"] == 1
+    data = yaml.safe_load((cards_dir / "sample.yaml").read_text(encoding="utf-8"))
+    d1, d2 = data["directives"]
+    assert d1["evidence"] == ["관행 기반", "SRC-DES17"]
+    assert d1["rule"] == "첫 컷 갈등" and d1["confidence"] == "I" and d1["strength"] == "should"
+    assert d2["evidence"] == ["관행 기반"]
+    # Idempotent second run
+    s2 = scr.apply_review(review, cards_dir)
+    assert s2["directives_updated"] == 0 and s2["ids_added"] == 0

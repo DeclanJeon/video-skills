@@ -31,6 +31,7 @@ directives:
   confidence: I
   evidence:
   - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (한국형 썰툰 · 일본 망가도가)
+  - SRC-DES17
   cliche_risk: low
 - id: GDC-subgenre.storytoon_manga.D03
   dept: film-editor

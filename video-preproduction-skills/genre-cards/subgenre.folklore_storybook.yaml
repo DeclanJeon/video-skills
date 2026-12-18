@@ -20,6 +20,7 @@ directives:
   confidence: I
   evidence:
   - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (세계 신화 · 민화 · 서양 동화 그림동화)
+  - POS-delayed-title
   cliche_risk: low
 - id: GDC-subgenre.folklore_storybook.D02
   dept: production-designer

@@ -19,6 +19,7 @@ directives:
   confidence: I
   evidence:
   - 관행 기반(공개 연출 상식)
+  - SRC-DES17
   cliche_risk: high
   value: face_or_line
 - id: GDC-platform.ig_reels.D02

@@ -20,6 +20,9 @@ directives:
   confidence: I
   evidence:
   - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (기업 · 비즈니스 스릴러 다큐 (MagnatesMedia형))
+  - SRC-YORK-WOODS
+  - SRC-FIELD-SCREENPLAY
+  - SRC-SNYDER-STC
   cliche_risk: low
 - id: GDC-content_kind.magnates_business.D02
   dept: story-writer

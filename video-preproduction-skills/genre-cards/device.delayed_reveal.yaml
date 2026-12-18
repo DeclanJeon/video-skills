@@ -18,6 +18,8 @@ directives:
   confidence: I
   evidence:
   - genre-master-catalog.xlsx 03_공통_연출모듈 (지연 제목·정체 공개 (DM-03))
+  - POS-delayed-title
+  - SRC-MCKEE-STORY
   cliche_risk: low
 - id: GDC-device.delayed_reveal.D02
   dept: caption-direction

@@ -38,4 +38,5 @@ directives:
   confidence: O
   evidence:
   - 기존 규칙 팩 D_k_drama 승계
+  - SRC-MCKEE-STORY
   cliche_risk: high

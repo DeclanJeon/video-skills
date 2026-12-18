@@ -18,6 +18,7 @@ directives:
   confidence: I
   evidence:
   - "관행 기반(공개 연출 상식). 참고 관측(일반화 불가): 쇼츠 사연극 2건(동일 채널, 64초)의 정점 시작 64%·75%, 가해 반복 구간 약 27%. 출처 시험 프로젝트 BMK-01·02(수요 limited)"
+  - POS-revenge-peak
   cliche_risk: high
   value: peak_60_70pct
 - id: GDC-subgenre.revenge_betrayal.D02
@@ -29,6 +30,7 @@ directives:
   confidence: I
   evidence:
   - 관행 기반(공개 연출 상식)
+  - SRC-MCKEE-STORY
   cliche_risk: medium
 - id: GDC-subgenre.revenge_betrayal.D03
   dept: performance-director

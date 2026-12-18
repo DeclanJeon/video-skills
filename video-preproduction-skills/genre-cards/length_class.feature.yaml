@@ -18,6 +18,8 @@ directives:
   confidence: I
   evidence:
   - 관행 기반(공개 연출 상식)
+  - SRC-YORK-WOODS
+  - SRC-FIELD-SCREENPLAY
   cliche_risk: medium
   value: 3act
 - id: GDC-length_class.feature.D02
@@ -29,6 +31,7 @@ directives:
   confidence: I
   evidence:
   - 관행 기반(공개 연출 상식)
+  - SRC-DES17
   cliche_risk: medium
 - id: GDC-length_class.feature.D03
   dept: film-editor

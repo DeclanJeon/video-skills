@@ -18,6 +18,8 @@ directives:
   confidence: I
   evidence:
   - genre-master-catalog.xlsx 03_공통_연출모듈 (마지막 반전 (DM-02))
+  - POS-twist-end
+  - SRC-MCKEE-STORY
   cliche_risk: low
 - id: GDC-device.twist_end.D02
   dept: film-editor

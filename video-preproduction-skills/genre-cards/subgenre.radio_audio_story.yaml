@@ -19,6 +19,7 @@ directives:
   confidence: I
   evidence:
   - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (사연라디오 · 공포라디오 오디오 드라마)
+  - SRC-MCKEE-STORY
   cliche_risk: low
 - id: GDC-subgenre.radio_audio_story.D02
   dept: sound-designer

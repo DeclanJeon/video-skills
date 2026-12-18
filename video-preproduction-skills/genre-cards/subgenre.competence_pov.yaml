@@ -21,6 +21,7 @@ directives:
   confidence: O
   evidence:
   - BMK-POV-01 코퍼스 (0:00-0:07 무서론 진입, 795만 뷰)
+  - SRC-DES17
   cliche_risk: low
 - id: GDC-subgenre.competence_pov.D02
   dept: cinematographer

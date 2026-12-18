@@ -22,6 +22,7 @@ directives:
   confidence: O
   evidence:
   - BMK-HIST-01 코퍼스 (DgcZdthiKGN 53s 지연 제목 공개, 4연도 닻)
+  - POS-delayed-title
   cliche_risk: low
 - id: GDC-subgenre.historical_biography.D02
   dept: story-writer

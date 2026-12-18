@@ -20,6 +20,7 @@ directives:
   confidence: I
   evidence:
   - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (1950년대 파나비전 · 테크니컬러 페이크 예고편)
+  - SRC-DES17
   cliche_risk: low
 - id: GDC-subgenre.retro_50s_panavision.D02
   dept: sound-designer

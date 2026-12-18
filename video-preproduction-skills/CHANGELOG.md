@@ -9,6 +9,7 @@
 - DES-74: 신규 `video-preproduction-skills/scripts/brief_risk_check.py`(BRF `## risk` 원장, `RK01`–`RK05`, S0b 사전 채움 최대 질문 2개)와 루트 `scripts/flash_safety_check.py`(영상 점멸 측정 `FS01`–`FS03`·`FS05`, 설계 단계 신호 `FS04`). 점멸 기준값(`references/flash-safety-thresholds.yaml`)은 원문 확인 전이라 전부 `unverified`이며 그 동안은 `--strict`에서도 차단하지 않는다. P0·QA1·QA2·P4·QA4·QAF에 배선. 한계: 후보를 찾을 뿐 의학적 안전을 보장하지 않고, 적색·줄무늬 기준은 근사다.
 - DES-73: 신규 전환 카탈로그 `film-editor/references/transition-catalog.yaml`(16종+광고 전용 7종, 레거시·광고 별칭)과 `scripts/transition_grammar_check.py`(`TR01`–`TR06`), DNT `## visual_progression` 시각 진행 지도와 `scripts/visual_progression_check.py`(`VP01`–`VP07`, `visual_contract: 1`일 때만), WLD `## look`, 루트 `scripts/look_frames.py`(스타일 프레임 선택 기록·`decide`)와 `scripts/directing_summary.py`(연출 미리보기, `approval_basis` 불변). 연출 컴파일러가 지도의 `key_beats` 목표를 `beats[].visual_targets`로 전달하고, 브리지가 DNT·P3·P4 검사, P2 `look_pick`, QA-A·QA4 `directing_preview`를 낸다. 한계: 모두 경고 모드이며 `VP01`·`TR01` 차단 승격은 아직 없고, VP07·측정 추세는 미적 판정이 아니다.
 - 작법서 17권을 `knowledge-source-registry.csv`에 개념 수준 근거(`I`)로 등록. 한계: 새 검사는 구조·필드 존재를 볼 뿐 이야기의 질을 판정하지 않으며, 규칙·타임라인·상태 이월은 QA-LOGIC, 의미 판단은 QA1 레인 D 몫이다. 베이스라인 실패(타입 검사·longform E2E·lint 레지스트리 RP10/SD16·후반 패키지)는 이 변경과 무관하게 남아 있다.
+- DES-72 §2.7: `story_card_evidence_review.py --apply`로 승인된 35건(실제 변경 31지시, 37근거 추가)에 작법서·위치 `evidence`를 추가하고 GDK를 재빌드(`kb_version`: `gdk-8279a4b`, 145 cards, 585 directives, 0 errors). DES-71 `--plan` 보충·`--resume` 한 줄 요약, DES-69 시즌 경계 `stage_gate.py` LG03/LG05 차단도 반영.
 
 ## 2026-12-16 — 패키지 버전 0.4.0 — DES-64 애니매틱(가편집본) 검수 게이트 ANIM / QA-A
 

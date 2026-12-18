@@ -33,6 +33,7 @@ directives:
   confidence: O
   evidence:
   - '나무위키 「숏폼 드라마」: 짧은 분량 안에 다음 회차 연속 재생을 유도하기 위해 매회 클리프행어로 끝난다(2026-12-01 열람)'
+  - SRC-DES17
   cliche_risk: high
   variation_hint: 질문형·폭로형·시각형 클리프행어를 회차마다 번갈아 쓴다
 - id: GDC-length_class.micro_ep.D03

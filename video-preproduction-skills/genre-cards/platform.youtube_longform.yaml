@@ -18,6 +18,7 @@ directives:
   confidence: I
   evidence:
   - 관행 기반(공개 연출 상식)
+  - SRC-DES17
   cliche_risk: medium
   value: promise
 - id: GDC-platform.youtube_longform.D02
@@ -29,6 +30,7 @@ directives:
   confidence: I
   evidence:
   - 관행 기반(공개 연출 상식)
+  - SRC-DES17
   cliche_risk: medium
 - id: GDC-platform.youtube_longform.D03
   dept: cinematographer

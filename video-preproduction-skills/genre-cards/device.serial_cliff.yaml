@@ -18,6 +18,7 @@ directives:
   confidence: I
   evidence:
   - genre-master-catalog.xlsx 03_공통_연출모듈 (회차형 클리프행어 (DM-15))
+  - SRC-DES17
   cliche_risk: low
 - id: GDC-device.serial_cliff.D02
   dept: film-editor

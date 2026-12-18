@@ -18,6 +18,7 @@ directives:
   confidence: I
   evidence:
   - 관행 기반(공개 연출 상식)
+  - SRC-MCKEE-STORY
   cliche_risk: medium
 - id: GDC-genre.thriller.D02
   dept: lighting-director

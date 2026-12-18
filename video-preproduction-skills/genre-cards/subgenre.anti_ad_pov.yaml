@@ -57,4 +57,5 @@ directives:
   confidence: O
   evidence:
   - BMK-POV-01 코퍼스 (14:40 열린 결말, 4단계 구매 담론 19.4% 역전)
+  - SRC-DES17
   cliche_risk: low

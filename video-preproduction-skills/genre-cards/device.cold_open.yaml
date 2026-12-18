@@ -18,6 +18,7 @@ directives:
   confidence: I
   evidence:
   - genre-master-catalog.xlsx 03_공통_연출모듈 (결말 먼저 콜드오픈 (DM-01))
+  - SRC-DES17
   cliche_risk: low
 - id: GDC-device.cold_open.D02
   dept: film-editor

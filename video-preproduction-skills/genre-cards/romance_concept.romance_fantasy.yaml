@@ -174,4 +174,6 @@ directives:
   - DES-31
   - GDC-romance_concept.romance_fantasy.D04
   - GDC-reference_pattern.ai_awarded_short_common.D02
+  - POS-rofan-reveal
+  - SRC-MCKEE-STORY
   cliche_risk: medium

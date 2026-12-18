@@ -20,6 +20,7 @@ directives:
   confidence: I
   evidence:
   - genre-master-catalog.xlsx 01_장르_마스터 신규 아키타입 (지정학 · 역사 지도·콜라주 다큐 (Vox · Johnny Harris형))
+  - SRC-DES17
   cliche_risk: low
 - id: GDC-content_kind.vox_cartography.D02
   dept: storyboard-artist

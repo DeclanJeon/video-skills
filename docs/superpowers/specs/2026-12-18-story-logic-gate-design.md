@@ -244,7 +244,7 @@
 |---|---|---|
 | 렌즈 분리 | QA-LOGIC = 일관성(규칙·타임라인·스레드·상태·대가). DES-70 = 극적 구조(가치 변화·갈등·인과·선택·주제). 같은 결함을 두 도구가 보고하지 않는다 | DES-70 §3.10 |
 | §12 미결 (b) | **별도 게이트 유지.** QA1에는 극적 구조용 레인 D만 추가한다. 순서: `P1(story_lint) → QA-LOGIC(serial·world_rules만) → QA1(A–D) → SCR 잠금` | DES-70 §3.8 |
-| 검사 코드 | `LG01–LG10`은 기존 `L` 접두사(`prompt_lint` `L31~L33` 등 31개)와 충돌한다 → **`LG01–LG10`**으로 바꾸고 구현 전 `lint_code_registry.py add`로 등록 | `references/lint-code-registry.csv` |
+| 검사 코드 | `L01–L10`은 기존 `L` 접두사(`prompt_lint` `L31~L33` 등 31개)와 충돌한다 → **`LG01–LG10`**으로 바꾸고 구현 전 `lint_code_registry.py add`로 등록 | `references/lint-code-registry.csv` |
 | `THR` ↔ 복선 | 연재·규칙 장르에서는 `THR`이 정본이다. DES-70 PLT `## setups`의 `SP-nn`은 `thr: Tnn`으로 연결만 하고, `THR`이 있으면 DES-70 SL06은 실행하지 않는다 | DES-70 §3.2·§3.6 |
 | `MOT` ↔ `story_core` | 주인공 `want`·`STK`의 원천은 SYN `story_core`이고, `MOT`는 그 값을 복사해 `lose_if_fail`·`cost_of_choice`·`who_pays`·화면 씬 ID를 덧붙인다. RC7(존재 검사)은 `stakes.visible_as` 추상어 경고로도 막는다 | DES-70 §3.1 |
 | `STA.status` 이름 | DES-70 PLT `status_shift`는 인물 간 **권력 관계**(기존 `relationship_dynamics_check`)이고 `STA.status`는 **신분·법적·고용 상태**다. 두 축을 섞지 않는다 | DES-70 §3.2 |
@@ -254,3 +254,5 @@
 | 피치 카드 | 세계 규칙 장르는 S0b 피치 카드에 "규칙 한 줄과 대가"를 넣어 `WRL` 첫 규칙을 대본 전에 고정한다(RC1 완화) | DES-71 §2.1 |
 | 보고 규칙 | "점검한 렌즈/점검하지 않은 렌즈"·`verified: structural|semantic` 구분을 QAR-1 레인 D와 `story_lint` JSON에도 적용한다 | DES-70 §3.6·§3.7 |
 | 구현 순서 | DES-69–72 공통 순서표는 DES-70 §9. 이 문서의 단계 0–3은 그 표의 4번 안에서 진행한다 | DES-70 §9 |
+
+2026-12-18: 위 통합 메모를 포함한 설계 묶음(DES-69 정합분 + DES-70–75)을 사용자가 승인했다("응 승인할게 진행해"). DES-69 계약 문서화·구현은 DES-70 §9 순서표 4번에서 진행한다.

@@ -77,10 +77,13 @@ QA1과 DES-17 연재 게이트는 훅·반응·구조·**선언된** 복선과 �
 | 0. 절차·템플릿·계약 문서 | **이 변경에 포함** |
 | 1. `story_logic.py`(`init`/`check`/`retrofit`/`report`), 회귀 fixture·테스트 | **이 변경에 포함** (기본 경고 모드, `--stage full`에서 error) |
 | 2. 최종화·시즌 경계에서 LG03·LG05를 파이프라인 게이트로 강제(`stage_gate.py`) | 미구현 |
-| 3. 연동: `series_bible.py`/`serial_lint.py`가 `THR`를 읽기, 루트 `SKILL.md`·story-writer `SKILL.md`·QA1 경계 문구, `STATUS.md`·`CHANGELOG.md` 등재 | 미구현 — 같은 영역(DES-70/71/72)이 병행 작업 중이라 충돌 방지를 위해 병합 후 별도 통합 변경으로 처리 |
+| 3. 연동: `series_bible.py`/`serial_lint.py`가 `THR`를 읽기, 루트 `SKILL.md`·story-writer `SKILL.md`·QA1 경계 문구, `CHANGELOG.md` 등재 | 미구현 — 같은 영역(DES-70/71/72)이 병행 작업 중이라 충돌 방지를 위해 병합 후 별도 통합 변경으로 처리 |
+| 4. DES-70 §3.10 대응표 연동(`SP-nn`↔`THR` 연결, `story_lint` 이중 보고 방지) | 미구현 — DES-70 §9 순서표 4번은 선행 1번(비트 기능 레지스트리·템플릿)을 요구하나 이 구현은 그 레지스트리를 쓰지 않는 독립 원장이라 먼저 병합했다. 1번 완료 후 연동한다 |
+
+**경로 주의:** DES-70 §8 항목 8은 회귀 fixture를 `qa/fixtures/story_logic/gwiui_case/`로 가정하지만 구현의 fixture는 `video-preproduction-skills/tests/fixtures/story_logic/{defect,fixed}/`에 있다. 통합 시 한쪽으로 정정한다. 또한 DES-70·71·72 본문이 인용하는 `L01~L10`은 이 계약에서 `LG01~LG10`으로 확정됐다(그 문서들의 갱신은 그 문서 소유자 몫).
 
 ## 승인 기록
 
 | 날짜 | 전이 | 승인자 | 근거 | 비고 |
 |---|---|---|---|---|
-| 2026-12-18 | (신규) → `draft` | agent | 사용자 요청(스토리 구멍 원인 분석과 video-skills 업데이트 설계, 브랜치 분리 구현) | 설계안 `docs/superpowers/specs/2026-12-18-story-logic-gate-design.md`, 구현 1단계 포함 |
+| 2026-12-18 | (신규) → `draft` | agent | 사용자 요청(스토리 구멍 원인 분석과 video-skills 업데이트 설계, 브랜치 분리 구현) | 설계안은 같은 날 사용자가 DES-70–75 묶음과 함께 승인했다(설계안 §13 통합 메모). 이 계약 문서는 구현과 함께 처음 작성된 초안이며 계약 문안 자체의 승인은 받지 않았다 |

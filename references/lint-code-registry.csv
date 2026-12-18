@@ -343,3 +343,19 @@ FS02,FS,DES-74,scripts/flash_safety_check.py,warning,lint,active,false,적색 �
 FS03,FS,DES-74,scripts/flash_safety_check.py,info,lint,active,false,규칙 줄무늬 후보(info)
 FS04,FS,DES-74,scripts/flash_safety_check.py,warning,lint,active,false,점멸 연출 계획 컷에 flash_plan 없음(설계 단계)
 FS05,FS,DES-74,scripts/flash_safety_check.py,warning,lint,active,false,측정 불가(디코드 실패·fps 미상)
+TR01,TR,DES-73,video-preproduction-skills/scripts/transition_grammar_check.py,warning,lint,active,false,전환 값이 카탈로그에 없음
+TR02,TR,DES-73,video-preproduction-skills/scripts/transition_grammar_check.py,warning,lint,active,false,join_relation과 전환 조합 경고
+TR03,TR,DES-73,video-preproduction-skills/scripts/transition_grammar_check.py,warning,lint,active,false,효과성 전환 밀도 초과(드라마)
+TR04,TR,DES-73,video-preproduction-skills/scripts/transition_grammar_check.py,warning,lint,active,false,match_cut·eye_trace_cut인데 match_on 없음
+TR05,TR,DES-73,video-preproduction-skills/scripts/transition_grammar_check.py,warning,lint,active,false,핵심 비트 컷·비-cut 전환에 cut_motive 없음/값 오류
+TR06,TR,DES-73,video-preproduction-skills/scripts/transition_grammar_check.py,warning,lint,active,false,ad_only 전환을 비광고 경로에서 사용
+VP01,VP,DES-73,video-preproduction-skills/scripts/visual_progression_check.py,warning,lint,active,false,visual_contract 1인데 지도 없음·축 수 위반
+VP02,VP,DES-73,video-preproduction-skills/scripts/visual_progression_check.py,warning,lint,active,false,"축·값·곡선 어휘 오류, break_at 누락"
+VP03,VP,DES-73,video-preproduction-skills/scripts/visual_progression_check.py,warning,lint,active,false,follows가 PLT에 없는 값·비트를 가리킴
+VP04,VP,DES-73,video-preproduction-skills/scripts/visual_progression_check.py,warning,lint,active,false,보드 추세가 선언과 반대
+VP05,VP,DES-73,video-preproduction-skills/scripts/visual_progression_check.py,warning,lint,active,false,key_beats 목표 미충족
+VP06,VP,DES-73,video-preproduction-skills/scripts/visual_progression_check.py,warning,lint,active,false,color_script에 LOOK 없음·팔레트 락과 모순
+VP07,VP,DES-73,video-preproduction-skills/scripts/visual_progression_check.py,info,lint,active,false,측정 추세가 선언과 반대(info)
+LF01,LF,DES-73,scripts/look_frames.py,warning,lint,active,false,look-frames 스키마 오류
+LF02,LF,DES-73,scripts/look_frames.py,warning,lint,active,false,옵션 수·파일·sha 오류
+LF03,LF,DES-73,scripts/look_frames.py,warning,lint,active,false,selection 오류

@@ -1,0 +1,265 @@
+# DES-73 §3.3 — controlled vocabulary for how one cut leaves for the next (`transition_in` / `transition_out`).
+# `join_relation` (DES-48) says WHAT is joined; this says HOW. Craft conventions only (confidence I): none of it is measured.
+# Sources: SRC-MURCH-BLINK (cut points), SRC-PEARLMAN-RHYTHM, SRC-REISZ-EDITING (transition principles), SRC-KATZ-SHOTBYSHOT.
+schema: transition-catalog-v1
+confidence: I
+density_guard: {max_effect_share: 0.30, min_cuts: 5, confidence: I, note: "share of cuts whose transition is an `effect: true` entry; drama only"}
+cut_motives: [emotion, story, rhythm, eye_trace, action, graphic, sound]     # Murch priority order: emotion > story > rhythm > eye trace > plane > space
+join_warn:
+  continuous_action: [dissolve, fade_black, smash_cut, jump_cut]
+  angle_change: [dissolve, fade_black]
+  reaction: [fade_black]
+  spatial_move: [fade_black]
+  time_elision: [cut_on_action]
+  cross_cut: [fade_black]
+  flashback: []
+  intentional_discontinuity: []
+transitions:
+  - id: cut
+    definition: 기본 직접 컷
+    purpose: 가장 투명한 연결. 다른 전환을 쓰지 않는 이유가 없으면 이것
+    story_hooks: {function: [hook, setup, inciting, escalation, contact, crisis, climax], link: [therefore, and_then, but]}
+    avoid: 효과 전환을 쓰고 싶어서 컷 후보를 모두 바꾸는 것
+    rhythm_effect: 리듬 중립
+    sound_pairing: 대사·룸톤 연속
+    generation_note: 없음
+    aliases: {ad: [], legacy: [cut, hardcut, hard cut, hard-cut, 하드컷, 컷, 직접 컷, straight cut]}
+    effect: false
+    flash_risk: false
+    ad_only: false
+    needs_match_on: false
+    confidence: I
+    evidence: [SRC-MURCH-BLINK]
+  - id: cut_on_action
+    definition: 동작 중간에서 자르는 컷
+    purpose: 한 동작이 컷을 건너 이어져 연결이 보이지 않게 한다
+    story_hooks: {function: [escalation, contact, climax], link: [therefore]}
+    avoid: 두 컷의 동작 단계가 맞지 않을 때(점프로 읽힘)
+    rhythm_effect: 흐름 유지, 속도감
+    sound_pairing: 동작음 연속
+    generation_note: 두 컷의 end_state(자세·손·소품)를 맞춰야 한다
+    aliases: {ad: [], legacy: [cut on action, 액션 컷, 동작 컷, match on action]}
+    effect: false
+    flash_risk: false
+    ad_only: false
+    needs_match_on: false
+    confidence: I
+    evidence: [SRC-MURCH-BLINK, SRC-REISZ-EDITING]
+  - id: match_cut_graphic
+    definition: 모양·위치가 같은 두 이미지를 이어 붙이는 컷
+    purpose: 시간·장소 도약이나 주제 연결을 시각 일치로 만든다
+    story_hooks: {function: [turn, reveal, button], link: [therefore, and_then]}
+    avoid: 일치 요소를 정하지 않고 우연에 맡길 때
+    rhythm_effect: 한 박자 멈추는 효과
+    sound_pairing: 소리 연속 또는 의도적 단절
+    generation_note: 두 생성의 구도를 맞추도록 보드 `match_on`에 일치 요소를 적는다
+    aliases: {ad: [], legacy: [match cut, 매치 컷, 매치컷, graphic match, 그래픽 매치]}
+    effect: false
+    flash_risk: false
+    ad_only: false
+    needs_match_on: true
+    confidence: I
+    evidence: [SRC-REISZ-EDITING, SRC-MURCH-BLINK]
+  - id: match_cut_action
+    definition: 같은 동작이 다른 장소·시간으로 이어지는 컷
+    purpose: 몽타주·시간 경과를 동작 하나로 잇는다
+    story_hooks: {function: [escalation, turn], link: [and_then, therefore]}
+    avoid: 동작 방향이 반대일 때
+    rhythm_effect: 매끄러운 도약
+    sound_pairing: 동작음 연속
+    generation_note: 두 컷의 시작·끝 동작 단계를 `match_on`에 적는다
+    aliases: {ad: [], legacy: [action match, 동작 매치]}
+    effect: false
+    flash_risk: false
+    ad_only: false
+    needs_match_on: true
+    confidence: I
+    evidence: [SRC-REISZ-EDITING]
+  - id: eye_trace_cut
+    definition: 시선이 머문 화면 위치에 다음 컷의 주목점을 놓는 컷
+    purpose: 시선이 끊기지 않고 감정이 이어진다
+    story_hooks: {function: [contact, reveal, escalation], link: [therefore]}
+    avoid: 두 컷의 주목점 위치가 크게 다를 때
+    rhythm_effect: 부드럽다
+    sound_pairing: 숨·미세 소리 연속
+    generation_note: 패널에 주목점 위치를 표시하고 `match_on`에 적는다
+    aliases: {ad: [], legacy: [eye trace, 시선 유도, 시선 컷]}
+    effect: false
+    flash_risk: false
+    ad_only: false
+    needs_match_on: true
+    confidence: I
+    evidence: [SRC-MURCH-BLINK, SRC-MERCADO-EYE]
+  - id: smash_cut
+    definition: 예고 없이 대비가 큰 장면으로 급전환
+    purpose: 기대를 깨뜨리는 충격·웃음
+    story_hooks: {function: [turn, reveal], link: [but]}
+    avoid: 직전 컷을 줄여 기대를 쌓지 않을 때(깨질 것이 없다)
+    rhythm_effect: 급정지 후 재시작
+    sound_pairing: 소리 단절·대비
+    generation_note: 직전 컷 길이를 줄이지 않는다
+    aliases: {ad: [], legacy: [smash cut, 스매시 컷, 스매시컷]}
+    effect: true
+    flash_risk: false
+    ad_only: false
+    needs_match_on: false
+    confidence: I
+    evidence: [SRC-PEARLMAN-RHYTHM]
+  - id: jump_cut
+    definition: 같은 구도에서 시간을 생략하는 컷
+    purpose: 초조함·압축
+    story_hooks: {function: [escalation, crisis], link: [and_then]}
+    avoid: 의도 없이 생긴 점프(DES-48 결함)
+    rhythm_effect: 끊김, 가속
+    sound_pairing: 소리는 이어 붙임
+    generation_note: "`join_relation: time_elision`과 함께 쓴다"
+    aliases: {ad: [], legacy: [jump cut, 점프 컷, 점프컷]}
+    effect: true
+    flash_risk: false
+    ad_only: false
+    needs_match_on: false
+    confidence: I
+    evidence: [SRC-REISZ-EDITING]
+  - id: j_cut
+    definition: 다음 컷의 소리가 먼저 들어오는 컷
+    purpose: 기대·연결
+    story_hooks: {function: [setup, escalation, turn], link: [therefore]}
+    avoid: 선행 소리가 의미를 미리 알려 줄 때
+    rhythm_effect: 앞당겨 끌어당김
+    sound_pairing: 다음 장면의 소리가 앞 컷으로 넘어옴
+    generation_note: 분리 오디오 경로에서 구현(DES-68 jl_role)
+    aliases: {ad: [], legacy: [j-cut, j cut, J컷, jcut]}
+    effect: false
+    flash_risk: false
+    ad_only: false
+    needs_match_on: false
+    confidence: I
+    evidence: [SRC-MURCH-BLINK]
+  - id: l_cut
+    definition: 앞 컷의 소리가 다음 컷 위로 넘어가는 컷
+    purpose: 여운·반응
+    story_hooks: {function: [contact, reveal, climax], link: [therefore]}
+    avoid: 대사 꼬리가 다음 샷의 새 정보와 충돌할 때
+    rhythm_effect: 부드러운 이월
+    sound_pairing: 앞 컷 소리가 이어짐
+    generation_note: "`cut_timing_check.py`의 lead와 함께 본다"
+    aliases: {ad: [], legacy: [l-cut, l cut, L컷, lcut]}
+    effect: false
+    flash_risk: false
+    ad_only: false
+    needs_match_on: false
+    confidence: I
+    evidence: [SRC-MURCH-BLINK]
+  - id: sound_bridge
+    definition: 소리 하나가 두 장면을 잇는다
+    purpose: 장소·시간 이동을 소리로 연결
+    story_hooks: {function: [setup, turn], link: [and_then]}
+    avoid: 두 장면의 소리가 서로 무관할 때
+    rhythm_effect: 매끄러움
+    sound_pairing: 공통 소리(전화벨·음악·환경음)
+    generation_note: 포스트 믹싱에서 구현
+    aliases: {ad: [], legacy: [sound bridge, 사운드 브리지]}
+    effect: false
+    flash_risk: false
+    ad_only: false
+    needs_match_on: false
+    confidence: I
+    evidence: [SRC-MURCH-BLINK, SRC-CHION-AUDIOVISION]
+  - id: whip_pan
+    definition: 빠른 패닝으로 이음
+    purpose: 에너지·장소 이동
+    story_hooks: {function: [escalation, climax], link: [therefore, and_then]}
+    avoid: 점멸에 가까운 고속 반복(광과민 주의)
+    rhythm_effect: 급가속
+    sound_pairing: 휙 소리
+    generation_note: 모션 블러 생성이 불안정하면 `cut`으로 폴백
+    aliases: {ad: [T15], legacy: [whip pan, 휩 팬, 휩팬, swish pan]}
+    effect: true
+    flash_risk: true
+    ad_only: false
+    needs_match_on: false
+    confidence: I
+    evidence: [SRC-KATZ-SHOTBYSHOT]
+  - id: dissolve
+    definition: 앞 컷이 사라지며 다음 컷이 겹쳐 나타남
+    purpose: 시간 경과·기억·부드러운 이행
+    story_hooks: {function: [setup, button], link: [and_then]}
+    avoid: 연속 동작 사이(`continuous_action`)
+    rhythm_effect: 느리고 부드러움
+    sound_pairing: 소리도 겹침
+    generation_note: 포스트 처리
+    aliases: {ad: [], legacy: [dissolve, cross dissolve, crossfade, 디졸브, 크로스페이드, 오버랩]}
+    effect: true
+    flash_risk: false
+    ad_only: false
+    needs_match_on: false
+    confidence: I
+    evidence: [SRC-REISZ-EDITING]
+  - id: fade_black
+    definition: 검정으로 사라짐(또는 검정에서 나타남)
+    purpose: 막·회차 끝, 단절
+    story_hooks: {function: [button], link: [and_then]}
+    avoid: 장면 중간의 흐름을 끊을 때
+    rhythm_effect: 완전한 정지
+    sound_pairing: 소리도 줄어듦
+    generation_note: 포스트 처리
+    aliases: {ad: [], legacy: [fade, fade out, fade in, fade to black, 페이드, 페이드아웃, 암전, dip to black]}
+    effect: true
+    flash_risk: false
+    ad_only: false
+    needs_match_on: false
+    confidence: I
+    evidence: [SRC-REISZ-EDITING]
+  - id: hold_then_cut
+    definition: 정점 뒤 의도적 정지 후 컷
+    purpose: 충격이 가라앉을 시간을 준다
+    story_hooks: {function: [reveal, turn, button], link: [but, therefore]}
+    avoid: 정지가 이유 없이 길어질 때
+    rhythm_effect: 호흡
+    sound_pairing: 침묵 또는 룸톤
+    generation_note: 컷 길이를 보드에 초 단위로 적는다
+    aliases: {ad: [], legacy: [hold, hold cut, 정지 후 컷, 홀드]}
+    effect: false
+    flash_risk: false
+    ad_only: false
+    needs_match_on: false
+    confidence: I
+    evidence: [SRC-PEARLMAN-RHYTHM]
+  - id: in_camera_seam
+    definition: 카메라 이동·전경 가림으로 장면이 이어짐
+    purpose: 컷 없는 이행
+    story_hooks: {function: [setup, turn], link: [therefore]}
+    avoid: 생성 모델이 이음새를 유지하지 못할 때
+    rhythm_effect: 연속 흐름
+    sound_pairing: 환경음 연속
+    generation_note: 단일 생성 또는 V2V 카메라 락(DES-35, DES-33)
+    aliases: {ad: [T16], legacy: [in-camera, 인카메라 전환, portal transition, 프레임 속 프레임 풀백]}
+    effect: true
+    flash_risk: false
+    ad_only: false
+    needs_match_on: false
+    confidence: I
+    evidence: [SRC-KATZ-SHOTBYSHOT]
+  - id: morph
+    definition: 형태가 변형되며 이어짐
+    purpose: 환상·광고의 연속 변형
+    story_hooks: {function: [turn], link: [and_then]}
+    avoid: 사실적 드라마
+    rhythm_effect: 유동적
+    sound_pairing: 변형음
+    generation_note: 제한적(모델 의존)
+    aliases: {ad: [T17], legacy: [morph, 모핑, 모핑 연속]}
+    effect: true
+    flash_risk: false
+    ad_only: false
+    needs_match_on: false
+    confidence: I
+    evidence: [SRC-KATZ-SHOTBYSHOT]
+  # ---- advertising-only transitions (ad-kb TECHNIQUE_CATALOG T10-T19); they stay out of drama routes
+  - {id: eye_match_ad, definition: 눈동자 푸시인으로 다음 장면 진입, purpose: 광고 장면 이행, story_hooks: {function: [], link: []}, avoid: 드라마, rhythm_effect: 강한 연결, sound_pairing: 효과음, generation_note: 광고 전용, aliases: {ad: [T10], legacy: []}, effect: true, flash_risk: false, ad_only: true, needs_match_on: false, confidence: I, evidence: [SRC-FRAMEATLAS]}
+  - {id: object_relay, definition: 던진 물체로 장소 이동, purpose: 광고 장면 이행, story_hooks: {function: [], link: []}, avoid: 드라마, rhythm_effect: 경쾌, sound_pairing: 효과음, generation_note: 광고 전용, aliases: {ad: [T11], legacy: []}, effect: true, flash_risk: false, ad_only: true, needs_match_on: false, confidence: I, evidence: [SRC-FRAMEATLAS]}
+  - {id: space_transform, definition: 공간이 다른 공간으로 변형, purpose: 광고 장면 이행, story_hooks: {function: [], link: []}, avoid: 드라마, rhythm_effect: 환상적, sound_pairing: 변형음, generation_note: 광고 전용, aliases: {ad: [T12], legacy: []}, effect: true, flash_risk: false, ad_only: true, needs_match_on: false, confidence: I, evidence: [SRC-FRAMEATLAS]}
+  - {id: color_wipe, definition: 색 또는 구멍 모양 와이프, purpose: 챕터 전환, story_hooks: {function: [], link: []}, avoid: 드라마, rhythm_effect: 구획, sound_pairing: 효과음, generation_note: 광고 전용, aliases: {ad: [T13], legacy: []}, effect: true, flash_risk: false, ad_only: true, needs_match_on: false, confidence: I, evidence: [SRC-FRAMEATLAS]}
+  - {id: glitch_bars, definition: 글리치·컬러바 전환, purpose: 디지털 질감, story_hooks: {function: [], link: []}, avoid: 드라마·점멸 주의, rhythm_effect: 급변, sound_pairing: 노이즈, generation_note: 광고 전용(광과민 주의), aliases: {ad: [T14], legacy: [glitch, 글리치]}, effect: true, flash_risk: true, ad_only: true, needs_match_on: false, confidence: I, evidence: [SRC-FRAMEATLAS]}
+  - {id: scale_reversal_crane, definition: 클로즈에서 탑다운 상승으로 스케일 반전, purpose: 광고 클라이맥스 이행, story_hooks: {function: [], link: []}, avoid: 드라마, rhythm_effect: 확장, sound_pairing: 상승음, generation_note: 광고 전용, aliases: {ad: [T18], legacy: []}, effect: true, flash_risk: false, ad_only: true, needs_match_on: false, confidence: I, evidence: [SRC-FRAMEATLAS]}
+  - {id: particle_mask, definition: 파티클·연기·모래로 컷을 가림, purpose: 광고 장면 이행, story_hooks: {function: [], link: []}, avoid: 드라마, rhythm_effect: 부드러운 가림, sound_pairing: 효과음, generation_note: 광고 전용, aliases: {ad: [T19], legacy: []}, effect: true, flash_risk: false, ad_only: true, needs_match_on: false, confidence: I, evidence: [SRC-FRAMEATLAS]}

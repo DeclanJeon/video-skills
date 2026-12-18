@@ -255,7 +255,7 @@ overlays:                # 경로 전용 비트 → 공용 id 매핑(경로 계�
 
 1. **입력:** `plan`에 `--plt <PLT.md>`를 추가한다. `--project <ROOT>`가 있으면 `01_story/PLT*.md`(없으면 `01_script/`)를 자동 탐색한다.
 2. **기능 결정 우선순위:** PLT `function`(confidence 1.0, `source: plt`) > SCR 헤딩 명시(0.9) > 위치(0.7) > 키워드(기존). PLT가 있으면 SCR 키워드 분류는 실행하지 않는다.
-3. **`beat_ref`:** 실제 PLT 비트 ID와 원장 핀 버전(`ledger.json`의 `PLT@vN`, 없으면 파일 헤더)을 쓴다. 해소 불가 시 `PLT@unpinned.Bnn`과 신규 경고 `DC-10 beat_ref_unresolved`. 하드코딩 `PLT@v1` 제거.
+3. **`beat_ref`:** 실제 PLT 비트 ID와 원장 핀 버전(`ledger.json`의 `PLT@vN`, 없으면 파일 헤더)을 쓴다. 해소 불가 시 `PLT@unpinned.Bnn`과 신규 경고 `DC-11 beat_ref_unresolved`. 하드코딩 `PLT@v1` 제거.
 4. **감정:** PLT `emotion`이 `EMO-nn`이면 `direction_matrix.py` 텍스트 매칭보다 우선(`emotion_source: plt`).
 5. **비트 스토리 필드 전달(힌트, 강제 아님):** DPLAN `beats[]` 항목에 선택 객체 `story`를 추가한다: `{value, conflict, turn, link, choice, knowledge, status_shift, setup_payoff, scene_head:{goal, obstacle}, intent_refs:[Dnnn]}`(PLT·SCR 값 그대로, 없는 키는 생략). `dept_packets` 항목 형식(`{rule, ref, beats}`)과 DC-06 요건은 **바꾸지 않는다** — 부서는 패킷의 `beats` 참조를 따라 `beats[].story`를 읽는다. `story`는 `plan_sha256` 계산에 포함되므로 PLT가 바뀌면 DPLAN도 새 해시가 된다(`plan_check.py`의 최신성 대조가 그대로 작동). 각 부서가 정본 판단을 하고, 다르게 고르면 `override_reason`. 부서별로 읽는 필드:
 
@@ -268,7 +268,7 @@ overlays:                # 경로 전용 비트 → 공용 id 매핑(경로 계�
 | storyboard-artist | `bookends`, `setup_payoff` | 첫·끝 패널 대비, 복선 노출 컷 |
 | production-director | 위 전부 | DNT `장면 목표`·`서브텍스트` 초안 자동 채움(감독이 확정) |
 
-6. `check`는 기존 DC-01..09를 유지하고 DC-10만 추가한다. PLT 없는 기존 프로젝트는 지금과 동일하게 동작한다.
+6. `check`는 기존 DC-01..09를 유지하고 DC-11만 추가한다(구현 시 확인: `DC-10`은 `plan_check.py`가 이미 원장 핀 불일치에 쓰므로 번호를 DC-11로 정정). PLT 없는 기존 프로젝트는 지금과 동일하게 동작한다.
 
 ### 3.6 대본 구조 검사기 `scripts/story_lint.py` (신설, 경고 모드)
 
@@ -388,7 +388,7 @@ SKILL.md는 짧게 유지하고 상세는 참조 문서로 보낸다. 바뀌는 
 1. `references/story-beat-functions.yaml` + 스키마 테스트(모든 `id` 유일, `window`·`dplan_function` 값이 기존 어휘에 존재, DES-17·DES-32 overlay 전부 해소).
 2. SYN/PLT/SCR 템플릿 갱신, 템플릿 자체가 `story_lint` 0 warning(예시 값 제외 표기 유지).
 3. `story_lint.py` + 테스트: SL01–SL12 각 양성·음성 픽스처, 계약 없는 legacy 픽스처는 info만.
-4. `directing_compiler.py --plt`: PLT 기능 우선·`beat_ref` 실제 버전·DC-10 테스트, PLT 없는 기존 픽스처의 출력 해시 불변(회귀).
+4. `directing_compiler.py --plt`: PLT 기능 우선·`beat_ref` 실제 버전·DC-11 테스트, PLT 없는 기존 픽스처의 출력 해시 불변(회귀).
 5. `stage_bridge.py` P1·QA1 배선 테스트, `gate_strict=false`에서 신규 명령이 단계 완료를 막지 않음.
 6. DES-04 레인 D·R10–R13·§5 행 3c, QAR-1 양식.
 7. `lint_code_registry.py check`, `design_doc_status_check.py check`, `check_md_links` 통과, `qa/run_gates.py --full`.
@@ -417,7 +417,7 @@ SKILL.md는 짧게 유지하고 상세는 참조 문서로 보낸다. 바뀌는 
 | 3 | `story_lint.py`(SL01–SL12) + 코드 등록 | DES-70 §3.6 | 1, 2 |
 | 4 | QA-LOGIC 원장·`story_logic.py`(코드 `LG`) | DES-69 | 1(대응표 §3.10) |
 | 5 | QA1 레인 D·QAR-1 양식·DES-04 갱신 | DES-70 §3.7 | 3 |
-| 6 | 컴파일러 `--plt`·`beats[].story`·DC-10 | DES-70 §3.5 | 1 |
+| 6 | 컴파일러 `--plt`·`beats[].story`·DC-11 | DES-70 §3.5 | 1 |
 | 7 | 피치·진단·요약 카드 `story_pitch.py`, `story_mode`, "각본만" 종료점, stage_bridge 배선 | DES-71 | 3, 4 |
 | 8 | 참조 문서 4종, 시리즈 엔진, 카드 근거 재부착(검토 목록 승인 후) | DES-72 §2.3–2.5·2.7 | 2 |
 | 9 | `story-writer`·`audience-reaction-qa`·루트 `SKILL.md` 문구, 전체 게이트 | 전부 | 1–8 |

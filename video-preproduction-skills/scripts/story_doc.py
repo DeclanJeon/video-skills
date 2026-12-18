@@ -206,7 +206,15 @@ def parse_scr(text: str) -> tuple[dict[str, SceneHead], dict[str, str]]:
     return scenes, intents
 
 
-def _find(project: Path, pattern: str) -> Path | None:
+def scene_dialogue(text: str) -> dict[str, list[tuple[str, str]]]:
+    """``{scene id: [(Dnnn, original line text)]}`` in document order."""
+    out: dict[str, list[tuple[str, str]]] = {}
+    for sid, body in _section_bodies(text or "", _SCENE_HEAD):
+        out[sid] = [(m.group(1), m.group(2).strip()) for m in re.finditer(r"^\s*-\s*(D\d{3})\s*:\s*(\S.*)$", body, re.M)]
+    return out
+
+
+def find_story_file(project: Path, pattern: str) -> Path | None:
     for d in STORY_DIRS:
         base = project / d
         if base.is_dir():
@@ -226,7 +234,7 @@ def _read(path: Path | None) -> str:
 
 
 def load_story(project: Path) -> StoryDocs:
-    docs = StoryDocs(syn_path=_find(project, "SYN*.md"), plt_path=_find(project, "PLT*.md"), scr_path=_find(project, "SCR*.md"))
+    docs = StoryDocs(syn_path=find_story_file(project, "SYN*.md"), plt_path=find_story_file(project, "PLT*.md"), scr_path=find_story_file(project, "SCR*.md"))
     docs.story_core, docs.story_core_error = parse_story_core(_read(docs.syn_path))
     plt_text = _read(docs.plt_path)
     docs.beats, docs.duplicate_beats = parse_plt(plt_text)

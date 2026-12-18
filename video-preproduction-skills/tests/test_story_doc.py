@@ -120,3 +120,8 @@ def test_templates_parse_as_contract_2(tmp_path):
 def test_load_story_without_files(tmp_path):
     docs = sd.load_story(tmp_path)
     assert docs.syn_path is None and docs.beats == [] and docs.story_core is None
+
+
+def test_scene_dialogue_lists_lines_per_scene():
+    got = sd.scene_dialogue("## S01\n- D001: 안녕\n지문\n## S02\n- D002: 잘 가\n- D003: 응\n")
+    assert got == {"S01": [("D001", "안녕")], "S02": [("D002", "잘 가"), ("D003", "응")]}

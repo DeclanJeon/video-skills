@@ -3,7 +3,7 @@
 
 Subcommands:
   plan      compile a script markdown or script-beats-v1 JSON into directing-plan-v1
-  check     validate a plan (DC-01..DC-09)
+  check     validate a plan (DC-01..DC-09; DC-11 with --plt)
   profiles  list genre directing profiles (GDP) and match axes
 """
 from __future__ import annotations
@@ -29,6 +29,8 @@ PRE_ROOT = SCRIPT_DIR.parent
 REPO_ROOT = PRE_ROOT.parent
 PROFILES_DIR = REPO_ROOT / "genre-kb" / "profiles"
 sys.path.insert(0, str(SCRIPT_DIR))
+
+import story_doc  # noqa: E402
 
 try:
     import genre_profile as gp  # type: ignore
@@ -380,6 +382,99 @@ def parse_beats_json(path: Path) -> list[dict[str, Any]]:
     return out
 
 
+# ───────────────────────── PLT input (DES-70 §3.5) ─────────────────────────
+EMO_ID = re.compile(r"^EMO-\d+$")
+PLT_STORY_KEYS = ("conflict", "turn", "link", "choice", "knowledge", "status_shift", "setup_payoff")
+
+
+def resolve_plt_version(project: Path | None, plt_path: Path) -> str:
+    """Pinned PLT version: ledger.json current entry, else a `version: vN` header line, else `unpinned`."""
+    root = project or plt_path.resolve().parent.parent
+    ledger = root / "ledger.json"
+    if ledger.is_file():
+        try:
+            data = json.loads(ledger.read_text(encoding="utf-8"))
+            entries = (data.get("artifacts") or {}).get("PLT") if isinstance(data, dict) and isinstance(data.get("artifacts"), dict) else None
+            current = [e for e in (entries or []) if isinstance(e, dict) and e.get("status") == "current"]
+            if current:
+                return f"v{int(current[-1]['version'])}"
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+    try:
+        for line in plt_path.read_text(encoding="utf-8").splitlines()[:15]:
+            m = re.match(r"^\s*version\s*[:：]\s*v?(\d+)\s*$", line)
+            if m:
+                return f"v{m.group(1)}"
+    except OSError:
+        pass
+    return "unpinned"
+
+
+def parse_plt_beats(plt_text: str, scr_text: str | None, plt_version: str) -> list[dict[str, Any]]:
+    """Macro beats from a PLT (and optionally its SCR) in the shape `compile_plan` consumes."""
+    beats, _dups = story_doc.parse_plt(plt_text)
+    registry = story_doc.load_beat_registry()
+    scenes, intents = story_doc.parse_scr(scr_text or "")
+    dialogue = story_doc.scene_dialogue(scr_text or "")
+    out: list[dict[str, Any]] = []
+    for idx, b in enumerate(beats):
+        lines = dialogue.get(b.scene or "", [])
+        spoken = " ".join(text for _, text in lines)
+        summary = str(b.fields.get("summary") or "").strip()
+        emotion = str(b.fields.get("emotion") or "").strip()
+        text = " ".join(x for x in (b.function or "", summary, emotion, spoken) if x)
+        fallback = False
+        if b.function in registry:
+            dp = registry[b.function]["dplan_function"]
+            func = dp if isinstance(dp, str) else str(dp["value"])
+            fallback = isinstance(dp, dict) and bool(dp.get("fallback"))
+            fsrc = "plt"
+        else:  # missing or unknown function: story_lint reports SL09, the compiler falls back to position/keywords
+            func, _, fsrc = classify_function(text, idx, len(beats))
+        story: dict[str, Any] = {}
+        if b.value:
+            story["value"] = {"axis": b.value.axis, "from": b.value.start, "to": b.value.end}
+        for key in PLT_STORY_KEYS:
+            if b.fields.get(key):
+                story[key] = b.fields[key]
+        head = scenes.get(b.scene or "")
+        if head and (head.goal or head.obstacle):
+            story["scene_head"] = {k: v for k, v in (("goal", head.goal), ("obstacle", head.obstacle)) if v}
+        refs = [d for d, _ in lines if d in intents]
+        if refs:
+            story["intent_refs"] = refs
+        out.append({
+            "id": b.id, "plt_id": b.id, "plt_ref": f"PLT@{plt_version}.{b.id}",
+            "function": func, "function_source": fsrc,
+            "function_registry": "fallback" if fallback else "", "plt_function": b.function or "",
+            "summary": summary or (b.function or func), "dialogue": spoken[:400], "has_dialogue": bool(lines),
+            "text": text, "duration_s": (b.t[1] - b.t[0]) if b.t else None, "t_start": b.t[0] if b.t else None,
+            "emotion_hint": emotion, "story": story or None,
+        })
+    return out
+
+
+def emotion_from_plt(hint: str) -> dict[str, Any] | None:
+    """A PLT `emotion: EMO-nn` is authoritative; audience labels and unknown ids return None (text matching decides)."""
+    if dm is None or not EMO_ID.match(hint or ""):
+        return None
+    try:
+        res = dm.match_emotion(hint)
+    except Exception:
+        return None
+    if not res.get("ok"):
+        return None
+    row = res["emotion"]
+    return {
+        "emotion_id": hint,
+        "sg_rule": row.get("sg_rule") or "SG-00",
+        "emotion_source": "plt",
+        "emotion_confidence": "P",
+        "emotion_evidence": [f"DES-58:{hint}", f"plt:{hint}"],
+        "rules": {f: row.get(f, "") for f in dm.RULE_FIELD_TO_SECTION if row.get(f)},
+    }
+
+
 # ───────────────────────── compiler ─────────────────────────
 def beat_template(profile: dict[str, Any], function: str) -> tuple[dict[str, Any] | None, str, bool]:
     beats = [b for b in profile.get("beats", []) if isinstance(b, dict)]
@@ -714,7 +809,8 @@ def compile_plan(macro_beats: list[dict[str, Any]], profile: dict[str, Any], psh
         # emotion
         cache_key = mb.get("id", fn)
         if cache_key not in emo_cache:
-            emo_cache[cache_key] = emotion_for(f"{fn} {mb.get('summary','')} {mb.get('dialogue','')}", fn)
+            emo_cache[cache_key] = (emotion_from_plt(mb.get("emotion_hint", ""))
+                                    or emotion_for(f"{fn} {mb.get('summary','')} {mb.get('dialogue','')}", fn))
         emo = emo_cache[cache_key]
         light, light_src, _ = field_from_template(profile, fn, "light", templ)
         if not light:
@@ -763,7 +859,7 @@ def compile_plan(macro_beats: list[dict[str, Any]], profile: dict[str, Any], psh
         }
         beat = {
             "beat_id": f"B{i + 1:02d}",
-            "beat_ref": f"PLT@v1.B{i + 1:02d}",
+            "beat_ref": mb.get("plt_ref") or f"PLT@v1.B{i + 1:02d}",
             "macro_beat_id": mb.get("id", ""),
             "t_start": t_start,
             "t_end": t_end,
@@ -792,6 +888,12 @@ def compile_plan(macro_beats: list[dict[str, Any]], profile: dict[str, Any], psh
                 "confidence": 0.75 if templ.get("_matched") else 0.6,
             },
         }
+        if mb.get("story"):
+            beat["story"] = json.loads(json.dumps(mb["story"]))
+        if mb.get("plt_function") and mb["plt_function"] != fn:
+            beat["classification"]["plt_function"] = mb["plt_function"]
+        if mb.get("function_registry") == "fallback":
+            beat["field_sources"]["function"] = "registry_fallback"
         if light_rule:
             beat["light_color_rule"] = light_rule
         if sound_rule:
@@ -829,6 +931,9 @@ def compile_plan(macro_beats: list[dict[str, Any]], profile: dict[str, Any], psh
         "open_questions": list(open_questions),
         "warnings": list(warnings),
     }
+    plt_ref = next((str(mb["plt_ref"]).split(".")[0] for mb in macro_beats if mb.get("plt_ref")), None)
+    if plt_ref:
+        plan["plt_ref"] = plt_ref   # e.g. "PLT@v3": which PLT version the beats were compiled from
     plan["plan_sha256"] = canonical_plan_hash(plan)
     return plan
 
@@ -842,7 +947,7 @@ def add_code(codes: list[dict[str, Any]], code: str, severity: str, message: str
 
 
 def check_plan(plan: dict[str, Any], profiles_dir: Path | None = None,
-               script_text: str | None = None) -> dict[str, Any]:
+               script_text: str | None = None, plt_text: str | None = None) -> dict[str, Any]:
     codes: list[dict[str, Any]] = []
     if not isinstance(plan, dict):
         add_code(codes, "DC-01", "error", "plan must be a JSON object")
@@ -1026,6 +1131,17 @@ def check_plan(plan: dict[str, Any], profiles_dir: Path | None = None,
                              f"never rule {nr.get('id','')} forbids {field}={b.get(field)}",
                              str(b.get("beat_id") or ""))
 
+    # DC-11 (warning): every beat_ref must name a beat of the PLT it was compiled from (DES-70 §3.5)
+    if plt_text is not None:
+        plt_ids = {b.id for b in story_doc.parse_plt(plt_text)[0]}
+        for idx, b in enumerate(beats, 1):
+            if not isinstance(b, dict):
+                continue
+            m = re.match(r"^PLT@(v\d+|unpinned)\.(B\d{2})$", str(b.get("beat_ref") or ""))
+            if not m or m.group(2) not in plt_ids:
+                add_code(codes, "DC-11", "warning", f"beat_ref {b.get('beat_ref')!r} does not resolve to a beat of the given PLT",
+                         str(b.get("beat_id") or f"B{idx:02d}"))
+
     # DC-09 ready false without questions
     if plan.get("ready") is False and not (plan.get("open_questions") or []):
         add_code(codes, "DC-09", "error", "ready=false but open_questions is empty")
@@ -1139,7 +1255,22 @@ def cmd_plan(args: argparse.Namespace) -> int:
         msg = "; ".join(str(e.get("message")) for e in errs) or "profile_missing"
         return hard_fail("DC-01", msg, open_q)
 
-    if args.script:
+    plt_path: Path | None = None
+    plt_project: Path | None = Path(args.project) if getattr(args, "project", None) else None
+    if getattr(args, "plt", None):
+        plt_path = Path(args.plt)
+    elif plt_project is not None:
+        plt_path = story_doc.find_story_file(plt_project, "PLT*.md")
+    if plt_path is not None:
+        try:
+            plt_text = plt_path.read_text(encoding="utf-8")
+        except OSError as exc:
+            return hard_fail("DC-02", f"cannot read PLT: {exc}")
+        scr_file = (story_doc.find_story_file(plt_project, "SCR*.md") if plt_project is not None
+                    else next(iter(sorted(plt_path.parent.glob("SCR*.md"))), None))
+        scr_text = scr_file.read_text(encoding="utf-8", errors="replace") if scr_file else None
+        macro_beats = parse_plt_beats(plt_text, scr_text, resolve_plt_version(plt_project, plt_path))
+    elif args.script:
         try:
             script_text = Path(args.script).read_text(encoding="utf-8")
             macro_beats = parse_markdown_beats(script_text)
@@ -1152,7 +1283,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
             print(json.dumps({"ok": False, "codes": [{"code": "DC-02", "severity": "error", "message": str(exc)}], "open_questions": []}, ensure_ascii=False))
             return 2
     else:
-        print(json.dumps({"ok": False, "codes": [{"code": "DC-02", "severity": "error", "message": "provide --script or --beats"}], "open_questions": []}, ensure_ascii=False))
+        print(json.dumps({"ok": False, "codes": [{"code": "DC-02", "severity": "error", "message": "provide --script, --beats, --plt or --project"}], "open_questions": []}, ensure_ascii=False))
         return 2
     if len(macro_beats) < 3:
         return hard_fail("DC-02", f"script produced {len(macro_beats)} beats (<3); provide at least 5 beats", ["대본에 최소 5개 비트를 작성해 주세요."])
@@ -1192,7 +1323,15 @@ def cmd_check(args: argparse.Namespace) -> int:
             result = {"ok": False, "codes": [{"code": "DC-02", "severity": "error", "message": f"cannot read script: {exc}"}], "plan_sha256": None}
             print(json.dumps(result, ensure_ascii=False))
             return 2
-    result = check_plan(plan, getattr(args, "profiles_dir", None), script_text)
+    plt_text = None
+    if getattr(args, "plt", None):
+        try:
+            plt_text = Path(args.plt).read_text(encoding="utf-8")
+        except OSError as exc:
+            result = {"ok": False, "codes": [{"code": "DC-02", "severity": "error", "message": f"cannot read PLT: {exc}"}], "plan_sha256": None}
+            print(json.dumps(result, ensure_ascii=False))
+            return 2
+    result = check_plan(plan, getattr(args, "profiles_dir", None), script_text, plt_text)
     print(json.dumps(result, ensure_ascii=False))
     return 0 if result["ok"] else 2
 
@@ -1204,6 +1343,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_plan = sub.add_parser("plan", help="compile script/beats into directing-plan-v1")
     p_plan.add_argument("--script")
     p_plan.add_argument("--beats")
+    p_plan.add_argument("--plt", help="PLT.md with `function:` per beat (DES-70); SCR is read from the same folder")
+    p_plan.add_argument("--project", help="project root: auto-finds 01_story/PLT*.md and SCR*.md (then 01_script/)")
     p_plan.add_argument("--genre")
     p_plan.add_argument("--profile")
     p_plan.add_argument("--request")
@@ -1216,9 +1357,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_plan.add_argument("--profiles-dir", type=Path, help=argparse.SUPPRESS)
     p_plan.set_defaults(func=cmd_plan)
 
-    p_check = sub.add_parser("check", help="validate directing plan (DC-01..DC-09)")
+    p_check = sub.add_parser("check", help="validate directing plan (DC-01..DC-09, DC-11 with --plt)")
     p_check.add_argument("--plan", required=True)
     p_check.add_argument("--script")
+    p_check.add_argument("--plt", help="PLT.md: enables DC-11 (beat_ref must resolve to a PLT beat)")
     p_check.add_argument("--json", action="store_true")
     p_check.add_argument("--profiles-dir", type=Path, help=argparse.SUPPRESS)
     p_check.set_defaults(func=cmd_check)

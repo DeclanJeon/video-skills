@@ -273,9 +273,9 @@ def test_json_reports_lenses(tmp_path):
   - `parse_plt_beats(plt_text: str, scr_text: str | None, plt_version: str) -> list[dict]` returns macro beats with the existing keys (`id, function, function_source="plt", summary, dialogue, has_dialogue, text, duration_s, t_start`) plus `plt_id`, `plt_ref` (`"PLT@<ver>.<Bnn>"`), `emotion_hint`, `story`.
   - `story` = `{value, conflict, turn, link, choice, knowledge, status_shift, setup_payoff, scene_head:{goal, obstacle}, intent_refs:[Dnnn]}`, with absent keys omitted. `value` is serialized as `{"axis": ValueShift.axis, "from": ValueShift.start, "to": ValueShift.end}`; other fields are the raw PLT strings.
   - `resolve_plt_version(project: Path | None, plt_path: Path) -> str` reads `ledger.json` → `"PLT@vN"`, else a file header `version: vN`, else `"unpinned"`.
-  - CLI: `plan --plt PATH` and `plan --project ROOT` (auto-finds `01_story/PLT*.md`, then `01_script/`, and the SCR beside it). `check --plt PATH` turns on DC-10.
+  - CLI: `plan --plt PATH` and `plan --project ROOT` (auto-finds `01_story/PLT*.md`, then `01_script/`, and the SCR beside it). `check --plt PATH` turns on DC-11.
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
 
 ```python
 def test_plt_function_overrides_keywords(tmp_path):   # PLT says B02 function: escalation while summary contains "정체" (keyword→reveal)
@@ -288,19 +288,19 @@ def test_plt_emotion_id_wins(tmp_path):               # PLT emotion: EMO-01 → 
 def test_plt_emotion_label_falls_back(tmp_path):      # PLT emotion: 카타르시스 → emotion_source startswith "matrix:" or "fallback"
 def test_story_object_carried_per_beat(tmp_path):     # beats[] of macro B02 have story.link == "but", story.value == {"axis":"신뢰","from":"+","to":"-"}
 def test_legacy_script_hash_unchanged():              # existing fixture directing_romance_90s.md: plan_sha256 equals the value recorded before this task (capture in Step 2)
-def test_check_dc10_when_beat_ref_unresolved(tmp_path):  # mutate a beat_ref to PLT@v3.B99; check --plt → code DC-10 severity warning
+def test_check_dc11_when_beat_ref_unresolved(tmp_path):  # mutate a beat_ref to PLT@v3.B99; check --plt → code DC-11 severity warning
 def test_dept_packets_shape_unchanged(tmp_path):     # DC-06 still passes; packet items keep keys {rule, ref, beats}
 ```
 
-- [ ] **Step 2: Capture the legacy hash.** Run the current `plan` on `tests/fixtures/directing_romance_90s.md` with the args in `make_plan` (tests/test_directing_compiler.py) and put its `plan_sha256` in `test_legacy_script_hash_unchanged` as a literal. Then run the new tests → FAIL.
-- [ ] **Step 3: Implement.**
-  - In the PLT path, `beat_ref = macro["plt_ref"]`. The legacy path keeps the existing `f"PLT@v1.B{i+1:02d}"` byte-for-byte (spec §3.5.3 tension, settled here: hash invariance wins and DC-10 flags it when checked against a real PLT).
+- [x] **Step 2: Capture the legacy hash.** Run the current `plan` on `tests/fixtures/directing_romance_90s.md` with the args in `make_plan` (tests/test_directing_compiler.py) and put its `plan_sha256` in `test_legacy_script_hash_unchanged` as a literal. Then run the new tests → FAIL.
+- [x] **Step 3: Implement.**
+  - In the PLT path, `beat_ref = macro["plt_ref"]`. The legacy path keeps the existing `f"PLT@v1.B{i+1:02d}"` byte-for-byte (spec §3.5.3 tension, settled here: hash invariance wins and DC-11 flags it when checked against a real PLT).
   - Emotion: if `emotion_hint` matches `^EMO-\d+$` and `match_emotion(...)["ok"]`, build the same dict shape as `emotion_for` with `emotion_source: "plt"`, `emotion_confidence: "P"`, `rules` from the linked rows. Otherwise call `emotion_for` unchanged.
   - `beat["story"] = macro["story"]` only when present (legacy dict unchanged).
   - A PLT function with a registry `dplan_function` object maps to its `value` and sets `field_sources["function"] = "registry_fallback"`.
-  - DC-10 is a `warning`: a `beat_ref` whose `Bnn` is not in the given PLT.
-- [ ] **Step 4: Run** `python3 -m pytest tests/test_directing_compiler.py tests/test_directing_compiler_plt.py tests/test_plan_check.py -q` → PASS.
-- [ ] **Step 5: Commit** — `feat(story): directing compiler reads PLT functions, story fields and pinned beat refs (DES-70 §3.5)`.
+  - DC-11 is a `warning`: a `beat_ref` whose `Bnn` is not in the given PLT.
+- [x] **Step 4: Run** `python3 -m pytest tests/test_directing_compiler.py tests/test_directing_compiler_plt.py tests/test_plan_check.py -q` → PASS.
+- [x] **Step 5: Commit** — `feat(story): directing compiler reads PLT functions, story fields and pinned beat refs (DES-70 §3.5)`.
 
 ### Task 6: QA1 레인 D와 부서 지침
 

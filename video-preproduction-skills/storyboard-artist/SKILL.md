@@ -40,6 +40,8 @@ disable-model-invocation: true
 검토용 A4 PDF·HTML 변환이나 시트 분할이 필요하면 공식 도구([문서화·분할 도구 규약](references/storyboard-document-tools.md))를 쓴다. 텍스트 계획(`STB.md`) 또는 `storyboard_sheet.*` 메타데이터가 있는 시트(`SHT-nn.png`)는 `python3 scripts/render_storyboard_document.py`로 검색 가능한 PDF·HTML을 생성하고, 래스터 공유본은 `storyboard_pdf.py`, 시트에서 개별 패널과 씬 오버뷰를 분할할 때는 `python3 scripts/split_storyboard.py`를 사용한다.
 
 
+**패널 표기(조건부 로드):** 패널 확정 전이나 `match_on`·움직임 화살표·시작/정점/끝 패널을 정할 때 [panel-readability.md](references/panel-readability.md)를 읽는다. 패널 이미지 검수는 QA3의 명암 덩어리·주목점 확인과 함께 본다.
+
 **연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.storyboard-artist`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
 
 ### 연출 판단 체크리스트 (DES-67 §2.4)

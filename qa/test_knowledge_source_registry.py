@@ -42,3 +42,23 @@ def test_craft_books_never_claim_measured_trust():
     for r in rows():
         if r["source_id"] in STORY_IDS:
             assert "measured" not in r["evidence_use"].lower()
+
+
+VISUAL_IDS = [
+    "SRC-KENWORTHY-MASTERSHOTS", "SRC-MATEU-FRAMEDINK", "SRC-PEARLMAN-RHYTHM", "SRC-REISZ-EDITING", "SRC-ALTON-PAINTING",
+    "SRC-MALKIEWICZ-LIGHTING", "SRC-LUMET-MAKING", "SRC-WILLIAMS-SURVIVAL", "SRC-STANCHFIELD-DRAWN",
+    "SRC-CRISTIANO-STORYBOARD", "SRC-HU-STORYBOARD", "SRC-PAEZ-STORYBOARD", "SRC-MURCH-CONVERSATIONS",
+]
+
+
+def test_registry_has_visual_craft_rows():
+    by_id = {r["source_id"]: r for r in rows()}
+    assert set(VISUAL_IDS) <= set(by_id)
+    for sid in VISUAL_IDS:
+        r = by_id[sid]
+        assert r["type"] == "book" and r["license_boundary"] == BOUNDARY and r["last_checked"] == "2026-12-19", sid
+        assert r["notes"].startswith(("archive copy:", "사본 불완전", "사본 미확인")), sid
+    # the two copies whose text extraction is empty must be flagged, not trusted
+    assert by_id["SRC-MATEU-FRAMEDINK"]["notes"].startswith("사본 불완전")
+    assert by_id["SRC-MALKIEWICZ-LIGHTING"]["notes"].startswith("사본 불완전")
+    assert by_id["SRC-KENWORTHY-MASTERSHOTS"]["notes"].startswith("archive copy:")

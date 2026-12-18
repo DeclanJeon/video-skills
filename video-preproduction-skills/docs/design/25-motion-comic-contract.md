@@ -55,3 +55,5 @@ DES-40 광고의 성공 순서(코퍼스 측정 → 임계값 → 린트)를 따
 | MC-6 | QA3 시트 검사 자동화(말풍선 영역-얼굴 겹침)는 시각 검출이라 수동 유지 여부를 첫 실사용 후 결정 | 계약 §3 | 실사용 1건 |
 
 입력 형식: 표준 보드 CSV(`cut,t_start,t_end,...,dialogue`)에 `transition` 열을 추가한 것. 말풍선 줄수는 script cue 텍스트 기준(1 cue = 1 풍선).
+
+- **참조 문서(DES-75 §2.2, 2026-12-19):** 열린 항목의 연기·타이밍 관행은 [animation-acting.md](../../performance-director/references/animation-acting.md)와 [animation-timing.md](../../film-editor/references/animation-timing.md)에 개념 요약으로 정리했다. 수치는 여전히 관행 추정이며 이 문서의 상태(`draft`)와 "도구 없음" 표기는 바뀌지 않았다.

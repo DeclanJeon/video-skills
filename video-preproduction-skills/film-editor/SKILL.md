@@ -36,6 +36,8 @@ CNT·사운드·예상 길이, P7 실제 테이크(선택: 승인된 스틸·보
 광고(`O-AD`)는 DES-31 대신 [광고 리듬](references/ad-rhythm.md)과 `scripts/ad_lint.py`로 본다: 아키타입 ASL 범위, 클로징 정지, 생성 클립 트림([DES-40](../docs/design/40-ad-blueprint-contract.md)).
 
 
+**애니메이션 타이밍(조건부 로드):** 2D·3D 애니메이션·모션코믹 경로에서 홀드·임팩트 프레임·입 모양 단순화를 정할 때 [animation-timing.md](references/animation-timing.md)를 읽는다(수치는 관행 추정 출발값).
+
 **연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.film-editor`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
 
 ### 연출 판단 체크리스트 (DES-67 §2.4)

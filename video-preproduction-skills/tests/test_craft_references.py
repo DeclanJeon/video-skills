@@ -19,7 +19,7 @@ VISUAL_DOCS = [
     PRE / "performance-director/references/animation-acting.md",
     PRE / "film-editor/references/animation-timing.md",
 ]
-ALL_DOCS = STORY_DOCS            # Task 3 extends this with VISUAL_DOCS once those documents exist
+ALL_DOCS = STORY_DOCS + VISUAL_DOCS
 BULLETS = ("- 무엇:", "- 언제:", "- 쓰지 않을 때:", "- 연결:")
 
 
@@ -37,6 +37,11 @@ def items(text: str) -> list[tuple[str, list[str]]]:
 
 def unverified_ids() -> set[str]:
     return {sid for sid, r in registry().items() if r["notes"].startswith(("사본 불완전", "사본 미확인"))}
+
+
+@pytest.mark.parametrize("path", VISUAL_DOCS, ids=lambda p: p.name)
+def test_visual_reference_docs_follow_the_format(path):
+    check_format(path)
 
 
 @pytest.mark.parametrize("path", STORY_DOCS, ids=lambda p: p.name)
@@ -110,3 +115,31 @@ def test_no_long_verbatim_overlap_with_archive_texts():
         for i in range(0, max(len(body) - 30, 0), 15):
             chunk = body[i:i + 30]
             assert not any(chunk in blob for blob in blobs), f"{path.name}: 30+ chars match an archived book: {chunk}"
+
+
+def test_qa3_sheet_has_value_grouping_and_eye_trace_checks():
+    t = (PRE / "production-qa/references/qa3-sheet.md").read_text(encoding="utf-8")
+    assert "명암 덩어리" in t and "주목점" in t and "eye_trace_cut" in t
+
+
+def test_medium_contracts_link_animation_references():
+    for n in ("25-motion-comic-contract.md", "26-anim-2d-contract.md", "27-anim-3d-contract.md"):
+        t = (PRE / "docs/design" / n).read_text(encoding="utf-8")
+        assert "animation-acting.md" in t and "animation-timing.md" in t, n
+
+
+@pytest.mark.parametrize("dept,ref,marker", [
+    ("cinematographer", "composition-craft.md", "9:16"),
+    ("storyboard-artist", "panel-readability.md", "패널"),
+    ("performance-director", "animation-acting.md", "2D"),
+    ("film-editor", "animation-timing.md", "2D"),
+])
+def test_departments_load_their_reference_conditionally(dept, ref, marker):
+    t = (PRE / dept / "SKILL.md").read_text(encoding="utf-8")
+    line = next((ln for ln in t.splitlines() if f"references/{ref}" in ln), "")
+    assert line and marker in line and "조건부" in line, f"{dept} must load {ref} conditionally ({marker})"
+
+
+def test_animation_docs_state_what_the_model_decides():
+    t = (PRE / "performance-director/references/animation-acting.md").read_text(encoding="utf-8")
+    assert "지시 대상 아님" in t

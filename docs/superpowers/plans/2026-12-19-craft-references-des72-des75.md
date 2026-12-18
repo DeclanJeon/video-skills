@@ -67,8 +67,8 @@ Conditional loads in `story-writer/SKILL.md`: core always (short), dialogue when
 
 **Interfaces:** same four-line item format and registry rules as Task 2. Registry rows: `type=book`, `access=print_or_library`, `license_boundary="원문 복사 금지. 개념과 위치 메모만. 로컬 사본 재배포 금지"`, `last_checked=2026-12-19`, `notes` = archive path if the file exists and is ≥ 2000 bytes, else `사본 불완전(내용 없음): <path>` or `사본 미확인`. Documents cite only ids whose `notes` do not start with `사본 불완전`/`사본 미확인`.
 
-- [ ] **Step 1: Failing tests** — `test_visual_reference_docs_follow_the_format`; `test_empty_copies_are_not_cited` (parse registry notes; no document in the four new references nor the Task 2 ones cites an unverified id); `test_registry_has_visual_craft_rows`; `test_qa3_sheet_has_value_grouping_and_eye_trace_checks`; `test_medium_contracts_link_animation_references`; `test_departments_load_their_reference_conditionally`.
-- [ ] **Step 2–4:** FAIL → write documents/rows/edits → PASS. **Step 5: Commit** — `docs(craft): composition and animation references, visual sources, QA3 checks (DES-75 §2.1-2.3)`.
+- [x] **Step 1: Failing tests** — `test_visual_reference_docs_follow_the_format`; `test_empty_copies_are_not_cited` (parse registry notes; no document in the four new references nor the Task 2 ones cites an unverified id); `test_registry_has_visual_craft_rows`; `test_qa3_sheet_has_value_grouping_and_eye_trace_checks`; `test_medium_contracts_link_animation_references`; `test_departments_load_their_reference_conditionally`.
+- [x] **Step 2–4:** FAIL → write documents/rows/edits → PASS. **Step 5: Commit** — `docs(craft): composition and animation references, visual sources, QA3 checks (DES-75 §2.1-2.3)`.
 
 ### Task 4: 설계 문서 관리 (DES-75 §2.4)
 

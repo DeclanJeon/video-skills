@@ -37,3 +37,5 @@
 ## 6. 열린 항목 [U]
 - 렌더 스타일 줄(툰 셰이딩 / 스타일라이즈 PBR)의 표준 문구는 아직 없다.
 - 프리비즈 프레임을 영상 생성의 참조 이미지로 쓸 때 모델별 반영도는 검증하지 않았다.
+
+- **참조 문서(DES-75 §2.2, 2026-12-19):** 열린 항목의 연기·타이밍 관행은 [animation-acting.md](../../performance-director/references/animation-acting.md)와 [animation-timing.md](../../film-editor/references/animation-timing.md)에 개념 요약으로 정리했다. 수치는 여전히 관행 추정이며 이 문서의 상태(`draft`)와 "도구 없음" 표기는 바뀌지 않았다.

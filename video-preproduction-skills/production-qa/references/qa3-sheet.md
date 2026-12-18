@@ -8,3 +8,8 @@
 2. 스크립트를 실행해 `snapshot`을 얻는다. 여기까지는 디코딩·순서·해시 검사뿐이다. 시트가 실제 의도대로 조립됐는지와 패널 정체성을 자체 판정하지 않는다.
 3. 검사자가 같은 시트와 패널을 열어 `identity`, `continuity`, `framing`, `legibility`, `unwanted_text` 각각의 관찰 근거를 기록한다. spec의 `review`는 `snapshot`, `reviewer`, `mode`(`inline`/`independent`), `checks`(각 `verdict`와 `note`)를 담는다. 이름이나 판정은 작성자가 제공하는 기록이지 인증 정보가 아니다.
 4. 다시 실행한다. 종료 0은 현재 바이트와 연결된 합격 기록, 1은 파일 또는 검수 차단, 3은 미검증이다. 원본·인덱스·셀 매핑이 바뀌면 다시 검수한다. 증거 종류도 스냅샷에 포함된다. `previs` 및 미지정 입력은 기록상 합격 판정이 있어도 최종 QA3에 사용할 수 없다. 정식 QA3는 현재 버전 원장과 인덱스 검사 및 실제 리뷰도 필요하다. 종료 0은 QA4나 실행 승인이 아니다.
+
+## 사람 확인 항목 추가(DES-75 §2.1, 기계 지표 아님)
+
+- **명암 덩어리:** 패널을 밝음·중간·어둠 두세 덩어리로 줄여 봤을 때 주제(인물·소품)가 읽히는지 `legibility` 근거에 적는다. 읽히지 않으면 배경 대비를 낮추거나 구도를 고쳐 P5로 돌려보낸다([composition-craft.md](../../cinematographer/references/composition-craft.md)).
+- **주목점 연결:** DES-73 `eye_trace_cut`·`match_cut_*`를 쓴 컷 쌍에서 두 패널의 주목점(또는 `match_on` 요소) 위치가 의도대로 이어지는지 `continuity` 근거에 적는다. 이 두 항목은 해당 컷이 있을 때만 쓴다.

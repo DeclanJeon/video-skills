@@ -37,3 +37,5 @@
 ## 6. 열린 항목 [U]
 - 홀드 단위와 임팩트 프레임 사용 빈도는 관행 추정이다.
 - `anim_style`별 스타일 줄 문구 목록은 아직 없다(지브리·픽사 같은 *고유명사는 별칭으로만 받고 묘사형으로 변환*한다는 원칙만 있다).
+
+- **참조 문서(DES-75 §2.2, 2026-12-19):** 열린 항목의 연기·타이밍 관행은 [animation-acting.md](../../performance-director/references/animation-acting.md)와 [animation-timing.md](../../film-editor/references/animation-timing.md)에 개념 요약으로 정리했다. 수치는 여전히 관행 추정이며 이 문서의 상태(`draft`)와 "도구 없음" 표기는 바뀌지 않았다.

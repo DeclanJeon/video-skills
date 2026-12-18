@@ -95,6 +95,6 @@ Conditional loads in `story-writer/SKILL.md`: core always (short), dialogue when
 
 ### Task 6: 검증
 
-- [ ] **Step 1:** `cd video-preproduction-skills && python3 -m pytest -q -p no:cacheprovider` → all pass.
-- [ ] **Step 2:** `python3 -m pytest -q --no-header -p no:cacheprovider qa tests` → only the 5 baseline failures.
-- [ ] **Step 3:** `check_skills.py` findings `[]`; `design_doc_status_check.py check` 0 error; `check_md_links` 0 broken; `lint_code_registry.py check` only RP10·SD16; `prompt-guides/verify.py -q` 0.
+- [x] **Step 1:** `cd video-preproduction-skills && python3 -m pytest -q -p no:cacheprovider` → all pass.
+- [x] **Step 2:** `python3 -m pytest -q --no-header -p no:cacheprovider qa tests` → only the 5 baseline failures.
+- [x] **Step 3:** `check_skills.py` findings `[]`; `design_doc_status_check.py check` 0 error; `check_md_links` 0 broken; `lint_code_registry.py check` only RP10·SD16; `prompt-guides/verify.py -q` 0.

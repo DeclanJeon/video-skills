@@ -40,6 +40,8 @@ SERIAL_GPR = {"axes": {"episode_structure": {"values": ["serial_episode"]}}, "ov
 def good_bible():
     return {
         "series": "버림받은 약혼녀", "final_episode": "EP02",
+        "engine": {"recurring_conflict": "매 회 집안의 숨은 장부 한 장이 새 갈등을 연다", "why_it_renews": "장부는 매 회 다른 인물의 것이다",
+                   "pilot_type": "premise", "pilot_promise": "매 회 장부 한 장이 한 사람의 거짓을 드러낸다"},
         "entities": [{"id": "CHR-01", "name": "서윤"}, {"id": "CHR-02", "name": "집사"},
                      "PRP-01", "LOC-01"],
         "fixed_terms": {"회계장부": ["장부책"]},

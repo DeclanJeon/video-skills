@@ -35,7 +35,7 @@
 2. `intake PROJECT.json --request REQUEST.json` → `validate PROJECT.json`: 현재 입력·승인·범위·전체 요구를 실제 검증한다. 재수령은 실제 IntakeRevision으로 과거 상태를 보존한다.
 3. `plan`: 명시한 EditProposal을 검사하고 승인 범위에서만 commit한다. 분야 지침은 포스트 entry가 연결한 파일을 읽고 변경안·관측을 후반 총괄에게 반환한다.
 4. `prepare` → `run` → `observe`: 명시 WorkOrder, 실제 지원 Craft, 실제 job/native readback/full decode/출력 핀을 대조한다. 예약·성공 메모·렌더 파일 존재와 현재 materialization/QA/채택을 구분한다.
-5. `review`: 정확한 최종 파일에 대한 PG-E/PG0–PG6, 전구간 시청·청취, coverage·조건부 결함·권리·`CueSheet`(BGM/OST 라이선스·Content ID·크레딧·`timeline_digest`)·믹싱·어트리뷰션·현재 계보를 검증한다.
+5. `review`: (최종 QA 점검 항목에 포함) `python3 scripts/flash_safety_check.py --video <최종 MP4> --json`으로 광과민 점멸 후보를 측정해 구간·초당 횟수·면적을 보고한다. 기준값이 `unverified`인 동안은 경고이며 통과·불통과 판정이 아니다([DES-74](../video-preproduction-skills/docs/design/74-flash-safety-and-early-risk-register.md)). 정확한 최종 파일에 대한 PG-E/PG0–PG6, 전구간 시청·청취, coverage·조건부 결함·권리·`CueSheet`(BGM/OST 라이선스·Content ID·크레딧·`timeline_digest`)·믹싱·어트리뷰션·현재 계보를 검증한다.
 6. `deliver`: current QA·receiver·권리·`CueSheet`·어트리뷰션·필수 main/variant/mix/stem/native/font와 bundle hashes를 다시 확인하고 로컬 no-clobber 납품을 수행한다. 외부 업로드·게시를 포함하지 않는다.
 
 기존 유효한 승인은 재사용하고 통상 단계 전환을 다시 묻지 않는다. 실제 도구 부재/미지원·누락 입력·필수 승인·현재 QA 실패에서만 해당 조치를 요청한다. unknown/live/이미 완료한 job은 process/files/journal 대조 없이 재실행하지 않는다.

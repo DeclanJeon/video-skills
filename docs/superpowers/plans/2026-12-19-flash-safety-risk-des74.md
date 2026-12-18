@@ -83,8 +83,8 @@
 
 **Interfaces:** `risk_prefill` payload key (S0·P0 with a project) = `brief_risk_check.prefill(project)`; commands: P0 `python3 {pre}/scripts/brief_risk_check.py --project {p} --json`, QA1 `… --stage qa1 --json`, QA2 `… --stage qa2 --json`, P4 and QA4 `python3 scripts/flash_safety_check.py --design --project {p} --json`, QAF `python3 scripts/flash_safety_check.py --video <MASTER_MP4> --json`.
 
-- [ ] **Step 1: Failing tests** — `test_p0_and_qa1_run_brief_risk_check`; `test_p4_and_qa4_run_flash_design_check`; `test_qaf_runs_flash_video_check`; `test_risk_prefill_key_on_s0_and_p0_only`; `test_all_stage_mandatory_command_flags_exist_in_help` still passes (the existing test); `test_root_skill_mentions_risk_register_and_flash_check` (root `SKILL.md` contains `brief_risk_check.py` and `flash_safety_check.py`, which also satisfies the orphan-script gate).
-- [ ] **Step 2–4:** FAIL → implement → PASS. **Step 5: Commit** — `feat(safety): wire risk register and flash checks into the bridge (DES-74 §4)`.
+- [x] **Step 1: Failing tests** — `test_p0_and_qa1_run_brief_risk_check`; `test_p4_and_qa4_run_flash_design_check`; `test_qaf_runs_flash_video_check`; `test_risk_prefill_key_on_s0_and_p0_only`; `test_all_stage_mandatory_command_flags_exist_in_help` still passes (the existing test); `test_root_skill_mentions_risk_register_and_flash_check` (root `SKILL.md` contains `brief_risk_check.py` and `flash_safety_check.py`, which also satisfies the orphan-script gate).
+- [x] **Step 2–4:** FAIL → implement → PASS. **Step 5: Commit** — `feat(safety): wire risk register and flash checks into the bridge (DES-74 §4)`.
 
 ### Task 5: 검증
 

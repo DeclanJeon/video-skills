@@ -693,10 +693,12 @@ def _stage_spec(
                 f"{pre}/production-director/SKILL.md",
                 f"{pre}/concept-benchmark/SKILL.md",
                 f"{pre}/docs/design/01-pipeline-and-gates.md",
+                f"{pre}/docs/design/74-flash-safety-and-early-risk-register.md",
             ],
             "mandatory_commands": [
                 f"python3 {pre}/scripts/genre_dir.py build --gpr <GPR.json> --out {project_str}/00_brief",
                 f"python3 {pre}/scripts/concept_check.py <BRF_SELECTION_JSON> --v2",
+                f"python3 {pre}/scripts/brief_risk_check.py --project {project_str} --json",
             ],
             "conditional_commands": [
                 "python3 scripts/video_contact_sheet.py <REF_VIDEO> --out <NEW_EMPTY_DIR> --json",
@@ -744,7 +746,7 @@ def _stage_spec(
                 *hist_skills,
                 *logic_skills,
             ],
-            "mandatory_commands": [story_lint_cmd, *logic_cmd],
+            "mandatory_commands": [story_lint_cmd, *logic_cmd, f"python3 {pre}/scripts/brief_risk_check.py --project {project_str} --stage qa1 --json"],
             "exit_gates": ["QAR-1 PASS recorded; SCR locked"]
             + (["QA-LOGIC lite has no error findings (DES-69); the full stage runs under gate_strict"] if is_logic else []),
             "forbidden_shortcuts": ["Using inline self-check as independent QA1"],
@@ -837,6 +839,7 @@ def _stage_spec(
             "mandatory_commands": [
                 f"python3 {pre}/scripts/index_lint.py --project {project_str} --stage board",
                 f"python3 {pre}/scripts/timeline_check.py --index {project_str}/04_board/index.csv --runtime <RUNTIME_S> --json",
+                f"python3 scripts/flash_safety_check.py --design --project {project_str} --json",
                 f"python3 scripts/model_facts.py quanta --project {project_str}",
                 *drama_lint_cmd,
             ],
@@ -855,6 +858,7 @@ def _stage_spec(
             ],
             "mandatory_commands": [
                 f"python3 {pre}/scripts/index_lint.py --project {project_str} --stage board",
+                f"python3 {pre}/scripts/brief_risk_check.py --project {project_str} --stage qa2 --json",
                 f"python3 {pre}/scripts/genre_dir.py lint --index {project_str}/00_brief/index.json --dept <DEPT> --dlv <DLV_YAML>",
                 f"python3 {pre}/scripts/action_lint.py --shots <ACTION_SHOTS_CSV> --json",
                 *drama_lint_cmd,
@@ -1000,6 +1004,7 @@ def _stage_spec(
                 "references/phase-contract.md",
             ],
             "mandatory_commands": [
+                f"python3 scripts/flash_safety_check.py --design --project {project_str} --json",
                 f"python3 scripts/project_pre_to_pro.py --project {project_str} --json",
                 f"python3 scripts/model_prompt_adapter.py compile --project {project_str} --model <MODEL_ID> --json",
                 f"python3 scripts/generation_manifest.py freeze --project {project_str} --manifest <BATCH_MANIFEST_JSON>",
@@ -1132,6 +1137,7 @@ def _stage_spec(
             ],
             "mandatory_commands": [
                 f"python3 {pro}/scripts/check_voice_consistency.py --media <MASTER_MP4> --board {project_str}/04_board/index.csv --ost <MUS_STEM_WAV> --json",
+                "python3 scripts/flash_safety_check.py --video <MASTER_MP4> --json",
             ],
             "exit_gates": [
                 "PG5/PG6 + full-timeline watch/listen verified; master_delivered confirmed",
@@ -1209,6 +1215,15 @@ def _story_choice(project: Path | None) -> dict[str, Any] | None:
                    f"python3 {pre}/scripts/story_lint.py --project {project_str} --json")
     return out("pitch", True, "story unsettled: show 2-3 pitch cards before locking the direction",
                f"python3 scripts/story_pitch.py validate --project {project_str}")
+
+
+def _risk_prefill(project: Path | None) -> dict[str, Any] | None:
+    """DES-74 §3.2: categories the request/genre suggest looking at (always `unknown`, at most two user questions)."""
+    if project is None:
+        return None
+    import brief_risk_check as _brc  # noqa: PLC0415  (PRE_SCRIPTS is on sys.path)
+
+    return _brc.prefill(project)
 
 
 def _story_summary(project: Path | None) -> dict[str, Any] | None:
@@ -1815,6 +1830,7 @@ def build_bridge_payload(
         "bridge_warnings": bridge_warnings,
         "stage_gap": stage_gap,
         **({"story_choice": story_choice} if story_choice is not None else {}),
+        **({"risk_prefill": _risk_prefill(project)} if resolved_stage in ("S0", "P0") and project is not None else {}),
         **({"story_summary": _story_summary(project)} if resolved_stage == "QA1" and project is not None else {}),
         **spec,
     }

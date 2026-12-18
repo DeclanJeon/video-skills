@@ -1254,3 +1254,54 @@ def test_script_endpoint_never_allows_production_entry_and_marks_qa1_done(tmp_pa
     assert payload["next_stage"] == "DONE" and payload["endpoint_reached"] == "script"
     gate = stage_bridge.stage_gate.evaluate(tmp_path, goal="final", endpoint="script")
     assert gate["pre_complete"] is False and any("script endpoint" in b for b in gate["entry_blockers"])
+
+
+# ---- DES-74: early risk register and flash checks
+def _cmds(payload: dict, needle: str) -> list[str]:
+    return [c for c in payload["mandatory_commands"] if needle in c]
+
+
+def test_p0_and_qa1_run_brief_risk_check(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P0")
+    p0 = stage_bridge.build_bridge_payload(project=tmp_path, stage="P0", goal="final", genre=None)
+    assert any(c.endswith("--json") and "--stage" not in c for c in _cmds(p0, "brief_risk_check.py --project"))
+    qa1 = stage_bridge.build_bridge_payload(project=tmp_path, stage="QA1", goal="final", genre=None)
+    assert any("--stage qa1" in c for c in _cmds(qa1, "brief_risk_check.py"))
+    qa2 = stage_bridge.build_bridge_payload(project=tmp_path, stage="QA2", goal="final", genre=None)
+    assert any("--stage qa2" in c for c in _cmds(qa2, "brief_risk_check.py"))
+    assert any("74-flash-safety-and-early-risk-register.md" in p for p in p0["mandatory_read_skills"])
+
+
+def test_p4_and_qa4_run_flash_design_check(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P0")
+    for stage in ("P4", "QA4"):
+        payload = stage_bridge.build_bridge_payload(project=tmp_path, stage=stage, goal="final", genre=None)
+        assert any("flash_safety_check.py --design --project" in c and c.endswith("--json") for c in payload["mandatory_commands"]), stage
+
+
+def test_qaf_runs_flash_video_check(tmp_path: Path) -> None:
+    payload = stage_bridge.build_bridge_payload(project=tmp_path, stage="QAF", goal="final", genre=None)
+    assert any("flash_safety_check.py --video <MASTER_MP4> --json" in c for c in payload["mandatory_commands"])
+
+
+def test_risk_prefill_key_on_s0_and_p0_only(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P0")
+    (tmp_path / "00_brief/GPR.json").write_text(json.dumps({"request": "성경 이야기에 아이가 나오는 쇼츠"}, ensure_ascii=False), encoding="utf-8")
+    for stage in ("S0", "P0"):
+        pf = stage_bridge.build_bridge_payload(project=tmp_path, stage=stage, goal="final", genre=None)["risk_prefill"]
+        assert pf["max_questions"] == 2 and [c["category"] for c in pf["categories"] if c.get("question_ko")] == ["minor", "religion"]
+    for stage in ("P1", "P3", "QA1"):
+        assert "risk_prefill" not in stage_bridge.build_bridge_payload(project=tmp_path, stage=stage, goal="final", genre=None)
+    assert "risk_prefill" not in stage_bridge.build_bridge_payload(project=None, stage="P0", goal="final", genre="drama")
+
+
+def test_flash_and_risk_commands_never_block_when_clean(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P0")
+    payload = stage_bridge.build_bridge_payload(project=tmp_path, stage="P4", goal="final", genre=None)
+    cmd = next(c for c in payload["mandatory_commands"] if "flash_safety_check.py --design" in c)
+    assert stage_bridge.run_gate_command(cmd, tmp_path)["status"] == "passed"
+
+
+def test_root_skill_mentions_risk_register_and_flash_check() -> None:
+    text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+    assert "brief_risk_check.py" in text and "flash_safety_check.py" in text and "DES-74" in text

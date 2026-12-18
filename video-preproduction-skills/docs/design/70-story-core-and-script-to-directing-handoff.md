@@ -1,7 +1,7 @@
 # DES-70 — 스토리 코어 강화와 대본→연출 인계 계약 (Story Core & Script-to-Directing Handoff)
 
 - **문서 ID:** `DES-70` · **버전:** `draft-r2`(r1의 DES-69 번호를 QA-LOGIC에 양보하고 재번호, QA-LOGIC 통합) · **작성일:** 2026-12-18
-- 상태: `approved`
+- 상태: `active`
 - **상위/연계 계약:** [DES-01](01-pipeline-and-gates.md)(P1·QA1) · [DES-03](03-artifact-index.md)(SYN/PLT/SCR·보드 `beats` 열) · [DES-04](04-qa1-audience-reaction.md)(QA1 루브릭) · [DES-14](14-nonverbal-visual-storytelling-contract.md)(무대사) · [DES-17](17-episodic-serial-contract.md)(연재 STK·EPQ·NIF) · [DES-21](21-genre-reference-corpus-pipeline.md)(`narrative_function`) · [DES-36](36-preproduction-completeness-contract.md)(프리 완결) · [DES-57](57-emotion-direction-thread-and-previs-grammar-check.md)·[DES-58](58-direction-matching-layer.md)(감정→부서 규칙) · [DES-62](62-shortform-planning-structure-and-delivery-gaps.md)(target_emotion·window·관계 역학) · [DES-66](66-script-to-directing-compiler.md)(DPLAN 컴파일러) · [DES-67](67-directing-quality-benchmark-and-gap-gate.md)(판단 체크리스트) · [DES-68](68-sonic-dramaturgy-and-listening-qa-contract.md)(voice_moments)
 - **병행 계약:** DES-69 스토리 논리 게이트 `QA-LOGIC`(설계안: `docs/superpowers/specs/2026-12-18-story-logic-gate-design.md`, 구현 시 `69-story-logic-gate-contract.md`) — "작품이 스스로 만든 약속·규칙·상태를 지켰는가"(일관성 렌즈). 이 문서는 "장면이 바뀌고 인과·선택이 있는가"(극적 구조 렌즈)를 맡는다. 경계는 §3.10.
 - **짝 문서:** [DES-71](71-story-choices-and-orchestrator-bridge.md)(사용자 선택지·브릿지) · [DES-72](72-story-structure-profiles-and-craft-references.md)(길이별 구조·작법 참조·근거)
@@ -433,3 +433,4 @@ SKILL.md는 짧게 유지하고 상세는 참조 문서로 보낸다. 바뀌는 
 | 2026-12-18 | (신규) → `draft` | agent(pi) | 사용자 요청: 대본·시놉·플롯의 빠진 부분을 채워 스토리 능력을 강화하고 연출(감정·샷·구도·전환)로 이어지게 하는 설계 문서 작성 | 2026-12-18 공백 분석(아카이브 작법서 대조) 기반 초안 |
 | 2026-12-18 | `draft` → `review` | agent(pi) | 자체 QA: `design_doc_status_check` 0 error, 상대 링크 0 broken, DES-69 QA-LOGIC 설계안과 정합(§13 통합 메모), 구현자 관점 재독(빌더 체크) 반영 | |
 | 2026-12-18 | `review` → `approved` | user | 사용자 지시 "응 승인할게 진행해"(DES-70–75 일괄 승인) | 구현은 DES-70 §9 순서로 작업계획서 작성 후 진행 |
+| 2026-12-19 | `approved` → `active` | user | 사용자 지시 "좋아 남은 작업을 진행하면서 다음 계획까지 진행해"(2026-12-19)에 따라 1차 구현 완료 전환. 구현 커밋 c3a0664·bcf9923·b692a1d·266664f·c687a3b·bd3734f·bed5ba4·a8cde6c·1c9ff70(story_doc·story_lint·컴파일러 PLT 연동·QA1 레인 D·브릿지 배선·근거 등록), 검증 기록 `.ultragoal/goals/active/story-core-des70-plan1/goal.md` | 독립 검증은 위임 미승인으로 미실시(자체 검증, 독립 검증 아님). 후속 구현은 계획 3–6 |

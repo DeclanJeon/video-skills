@@ -26,3 +26,12 @@
 ## 3. 로컬 스틸 모션 렌더 (`scripts/build_hybrid_clips.py`)
 - `python3 video-preproduction-skills/scripts/build_hybrid_clips.py <project_dir>`로 `render_mode == "still_motion"` 컷만 `STILL-<cut>.mp4`로 렌더하고 `<out_dir>/hybrid-still-manifest.json`(원본 패널 `source_panel_sha256` + 출력 `output_sha256` 포함)을 생성한다.
 - 생성된 스틸 모션 클립은 `i2v` 테이크와 함께 프로덕션/포스트프로덕션으로 인계된다.
+
+## 승인 기록
+
+| 날짜 | 전이 | 승인자 | 근거 | 비고 |
+|---|---|---|---|---|
+| 2026-11-30 | (신규) → `draft` | legacy(소급) | 최초 작성 커밋 59dbdfe | DES-75 §2.4 소급 기록 |
+| 2026-11-30 | `draft` → `review` | legacy(소급) | 설계·구현 정합 확인 | DES-75 §2.4 소급 기록 |
+| 2026-12-19 | `review` → `approved` | user | 사용자 지시 "남은 작업들을 전부 진행하자"(2026-12-19, 기존 구현 문서 상태·승인 기록 소급 정비) | DES-75 §2.4 소급 |
+| 2026-11-30 | `approved` → `active` | legacy(근거 커밋) | 구현 커밋 59dbdfe 및 회귀 테스트 확인 | DES-75 §2.4 소급 기록 |

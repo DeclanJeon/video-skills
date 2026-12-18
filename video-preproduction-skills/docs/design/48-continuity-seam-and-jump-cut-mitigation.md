@@ -1,5 +1,7 @@
 # DES-48: 씬·컷·테이크·클립 연결 및 점프컷 완화 계약
 
+- 상태: `active`
+
 ## 1. 목적
 AI 영상 파이프라인에서 컷과 컷을 이을 때 발생하는 **점프컷(시공간/시선/포즈 튐), 노출·색감 플리커, 오디오 컷 경계 클릭/팝, 앞뒤 0.5초 AI 생성 워블·모핑**을 Preproduction → Production → Postproduction 3단계에서 체계적으로 예방·보정·차단한다.
 
@@ -20,3 +22,12 @@ AI 영상 파이프라인에서 컷과 컷을 이을 때 발생하는 **점프�
 1. **핸들 기반 J-cut 립싱크 보존 (`finish_ops.py`):** `b_handle_in_frames >= audio_lead_frames`일 때 B 클립 영상을 핸들만큼 트리밍하고 오디오를 선행시켜 립싱크 밀림 없는 J-cut을 구현한다.
 2. **멀티클립 전환 조립 & 디플리커 (`assemble_sequence`, `deflicker_clip`, `suggest_trims`):** `hard_cut`, `dissolve`, `dip_black`, `dip_white`, `flash`, `whip_left`, `whip_right`, `scale_punch_in`, `insert_cutaway` 전환 및 `acrossfade` 오디오 믹스, FFmpeg `deflicker`, 앞뒤 0.5초 AI 불안정 구간(`ai_edge_instability`) 자동 트림 제안을 제공한다.
 3. **시각·오디오 심 QC (`visual_seam_check.py`, `audio_seam_check.py`, `finish_evidence.py`):** 컷 경계 3프레임의 CIE76 Lab ΔE·히스토그램·SSIM·플리커를 `join_relation`별로 검사하고, 오디오 `[t-20ms, t+20ms]` 클릭/팝 트랜지언트를 탐지하여 `PG3`/`PG5` `finish_evidence`에 연결한다.
+
+## 승인 기록
+
+| 날짜 | 전이 | 승인자 | 근거 | 비고 |
+|---|---|---|---|---|
+| 2026-12-10 | (신규) → `draft` | legacy(소급) | 최초 작성 커밋 c4a0426 | DES-75 §2.4 소급 기록 |
+| 2026-12-10 | `draft` → `review` | legacy(소급) | 설계·구현 정합 확인 | DES-75 §2.4 소급 기록 |
+| 2026-12-19 | `review` → `approved` | user | 사용자 지시 "남은 작업들을 전부 진행하자"(2026-12-19, 기존 구현 문서 상태·승인 기록 소급 정비) | DES-75 §2.4 소급 |
+| 2026-12-10 | `approved` → `active` | legacy(근거 커밋) | 구현 커밋 c4a0426 및 회귀 테스트 확인 | DES-75 §2.4 소급 기록 |

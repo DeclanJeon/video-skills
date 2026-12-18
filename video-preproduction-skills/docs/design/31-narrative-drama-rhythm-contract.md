@@ -61,3 +61,12 @@
 1. **J/L-컷 전환 예산**: 대화 컷 전환의 **`>= 25%`** 는 대사·호흡이 컷 경계를 `0.2–0.8s` 넘나드는 J/L-컷으로 설계하고 P7에서 `finish_ops.crossfade_join(audio_lead_frames)`로 구현한다.
 2. **체이닝 우회 남용 금지 (`DR07`)**: 동일 씬 체이닝 관계(`continuous_action`, `angle_change`, `reaction`, `spatial_move`)에서 `start_source="panel"` + `join_exception` 우회가 전체 체이닝 컷의 **`40%`를 초과하면 FAIL** 처리한다. 기본값은 `prev_tail` / `prev_ref`다.
 3. **소품 불변성 (`prop_invariance`)**: 핵심 서사 소품(`PRP-*`)은 첫 등장 컷부터 마지막 컷까지 형태·색·존재 여부가 일관되어야 하며, 안전 필터 폴백 시 `REF-LOC`만으로 대체해 소품·인물을 증발시키는 행위를 금지한다.
+
+## 승인 기록
+
+| 날짜 | 전이 | 승인자 | 근거 | 비고 |
+|---|---|---|---|---|
+| 2026-12-02 | (신규) → `draft` | legacy(소급) | 최초 작성 커밋 52ef9de | DES-75 §2.4 소급 기록 |
+| 2026-12-11 | `draft` → `review` | legacy(소급) | 설계·구현 정합 확인 | DES-75 §2.4 소급 기록 |
+| 2026-12-19 | `review` → `approved` | user | 사용자 지시 "남은 작업들을 전부 진행하자"(2026-12-19, 기존 구현 문서 상태·승인 기록 소급 정비) | DES-75 §2.4 소급 |
+| 2026-12-11 | `approved` → `active` | legacy(근거 커밋) | 구현 커밋 db22cf8 및 회귀 테스트 확인 | DES-75 §2.4 소급 기록 |

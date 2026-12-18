@@ -232,3 +232,12 @@
 ## 2026-12-11 추가 — shot `intent` 블록 (DES-57)
 
 CAM 명세의 shot은 선택적으로 `intent`(`emotion_tag`·`sg_rule`·`target_size`·`target_angle`·`rationale`)를 가질 수 있다(하위호환, 해시 포함). 있으면 ①번들 컴파일 프롬프트가 매트릭스 `ai_prompt_prefix`를 최전방에 자동 배치하고 ②플레이트 단계가 기하 측정으로 감정 문법 일치를 평가해 `plate_meta.json`의 `emotion_grammar`에 기록하며 ③`camera_qa.json`과 매니페스트를 타고 프로덕션 QA까지 의도가 전달된다. 자세한 것은 [DES-57](57-emotion-direction-thread-and-previs-grammar-check.md).
+
+## 승인 기록
+
+| 날짜 | 전이 | 승인자 | 근거 | 비고 |
+|---|---|---|---|---|
+| 2026-12-04 | (신규) → `draft` | legacy(소급) | 최초 작성 커밋 cbd01e6 | DES-75 §2.4 소급 기록 |
+| 2026-12-14 | `draft` → `review` | legacy(소급) | 설계·구현 정합 확인 | DES-75 §2.4 소급 기록 |
+| 2026-12-19 | `review` → `approved` | user | 사용자 지시 "남은 작업들을 전부 진행하자"(2026-12-19, 기존 구현 문서 상태·승인 기록 소급 정비) | DES-75 §2.4 소급 |
+| 2026-12-14 | `approved` → `active` | legacy(근거 커밋) | 구현 커밋 8e61f35 및 회귀 테스트 확인 | DES-75 §2.4 소급 기록 |

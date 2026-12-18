@@ -44,3 +44,12 @@
    - 결과 `restructure`(level, steps, cast_dropped, unvoiced_lines, voice_bound)를 반환한다.
    - **모델 미선택 시**: `--model` → `04_board/index-header.json`의 `target_model` → 없으면 `generic` 프로필(`references/prompt-profiles/generic.yaml`: 앞쪽에 레퍼런스·캐스트·음향·제외 규칙, 예산 2000자, 매체별 슬롯 토큰, 인라인 네거티브). `model_prompt_adapter.py compile`과 `generation_manifest.py freeze` 모두 같은 규칙으로 해석하며, 원본 IR을 그대로 동결하는 경로는 더 이상 없다(어댑터 매니페스트가 있으면 그것을 우선).
    - 사용자가 영상 모델을 고르면 `index-header.json`에 `target_model`을 기록해 P6·QA4·freeze가 같은 모델로 재구성되게 한다.
+
+## 승인 기록
+
+| 날짜 | 전이 | 승인자 | 근거 | 비고 |
+|---|---|---|---|---|
+| 2026-12-09 | (신규) → `draft` | legacy(소급) | 최초 작성 커밋 31cbcc0 | DES-75 §2.4 소급 기록 |
+| 2026-12-13 | `draft` → `review` | legacy(소급) | 설계·구현 정합 확인 | DES-75 §2.4 소급 기록 |
+| 2026-12-19 | `review` → `approved` | user | 사용자 지시 "남은 작업들을 전부 진행하자"(2026-12-19, 기존 구현 문서 상태·승인 기록 소급 정비) | DES-75 §2.4 소급 |
+| 2026-12-13 | `approved` → `active` | legacy(근거 커밋) | 구현 커밋 e40fae3 및 회귀 테스트 확인 | DES-75 §2.4 소급 기록 |

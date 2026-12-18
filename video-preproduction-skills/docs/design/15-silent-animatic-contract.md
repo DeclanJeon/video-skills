@@ -57,3 +57,12 @@
 ## 5. 무음 검수 게이트 연동
 
 애니매틱 가편집본은 반드시 소리를 끈 상태에서 `DES-14 §4`의 3문항(① 공간·상황 ② 욕구·행동 ③ 지위·변화)을 1회 확인(`silent_narrative_watched`)한 뒤, 소리를 켜고 `AMB`/`SFX`가 타이밍과 타격감을 강화했는지(과잉 음향으로 리듬을 망치지 않았는지) 검증한다. `R-ANIMATIC`을 포함한 모든 프리 경로의 가편집본 검수는 `ANIM`/`QA-A` 단계([DES-64](64-animatic-review-gate-contract.md), `scripts/animatic_review.py`)가 담당하며 무성/`R-ANIMATIC` 프로젝트는 검수 기록에 `silent_narrative_watched: true`가 필수다.
+
+## 승인 기록
+
+| 날짜 | 전이 | 승인자 | 근거 | 비고 |
+|---|---|---|---|---|
+| 2026-11-29 | (신규) → `draft` | legacy(소급) | 최초 작성 커밋 895e81e | DES-75 §2.4 소급 기록 |
+| 2026-12-16 | `draft` → `review` | legacy(소급) | 설계·구현 정합 확인 | DES-75 §2.4 소급 기록 |
+| 2026-12-19 | `review` → `approved` | user | 사용자 지시 "남은 작업들을 전부 진행하자"(2026-12-19, 기존 구현 문서 상태·승인 기록 소급 정비) | DES-75 §2.4 소급 |
+| 2026-12-16 | `approved` → `active` | legacy(근거 커밋) | 구현 커밋 1910a6e 및 회귀 테스트 확인 | DES-75 §2.4 소급 기록 |

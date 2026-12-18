@@ -147,3 +147,12 @@ v1에서는 score audit의 error가 `stage_bridge --strict`를 직접 실패시�
 4. `stage_bridge`가 `score_audit`을 machine-readable JSON으로 노출한다.
 5. `sound-designer`, `storyboard-artist`, `video-prompt-engineer`, `sound-editor-mixer` 문서가 자신의 소비/경계를 명시한다.
 6. 기존 `MUS`/`MPR`/L21/DES-38 회귀가 깨지지 않는다.
+
+## 승인 기록
+
+| 날짜 | 전이 | 승인자 | 근거 | 비고 |
+|---|---|---|---|---|
+| 2026-12-13 | (신규) → `draft` | legacy(소급) | 최초 작성 커밋 008c326 | DES-75 §2.4 소급 기록 |
+| 2026-12-13 | `draft` → `review` | legacy(소급) | 설계·구현 정합 확인 | DES-75 §2.4 소급 기록 |
+| 2026-12-19 | `review` → `approved` | user | 사용자 지시 "남은 작업들을 전부 진행하자"(2026-12-19, 기존 구현 문서 상태·승인 기록 소급 정비) | DES-75 §2.4 소급 |
+| 2026-12-13 | `approved` → `active` | legacy(근거 커밋) | 구현 커밋 008c326 및 회귀 테스트 확인 | DES-75 §2.4 소급 기록 |

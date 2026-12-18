@@ -27,6 +27,20 @@
 
 위 7건은 구현 커밋·테스트·인수 보고서를 문서별로 대조해 소유자가 승인하기 전에는 `active`로 올리지 않는다.
 
+## 2026-12-19 후속 정비 (DES-75 §2.4 완료)
+
+사용자 지시("남은 작업들을 전부 진행하자", 2026-12-19)에 따라 위 `left` 7건의 실제 구현 커밋·테스트를 대조해 `active`와 `## 승인 기록`을 부여했고, 기존 `legacy_unrecorded` 23건에도 최초 작성·구현 커밋 해시 기반 소급 `## 승인 기록`을 추가했다(`design_doc_status_check.py check`: `0 error(s)`, DD01 0건, `legacy_unrecorded=0`).
+
+| 문서 | 결정 상태 | 근거 커밋·테스트 |
+|---|---|---|
+| 13-execution-safety-contract.md | active | 커밋 `0c47a1e`·`45b2251`, `tests/test_execution_safety_contract.py` |
+| 14a-nonverbal-case-study-atlas.md | active | 커밋 `10d6509`·`895e81e` (DES-14 비언어 계약 부속 사례집) |
+| 34-caption-only-entry.md | active | 커밋 `7776e49`·`1333f57`, `tests/test_caption_only_route.py`·`qa/test_caption_and_silence.py` |
+| 42-longform-to-shorts-route.md | active | 커밋 `5b06d50`, `tests/test_longform_to_shorts_route.py` |
+| 43-dub-localize-route.md | active | 커밋 `7e0ac1a`, `tests/test_dub_localize_route.py` |
+| 48-continuity-seam-and-jump-cut-mitigation.md | active | 커밋 `c4a0426`, `state_lint.py`·`tail_extract.py` 테스트 |
+| 49-reference-planner.md | active | 커밋 `1960560`·`8ab8cc7`, `tests/test_refplan_check.py` |
+
 ## 번호 규칙
 
 같은 번호의 변종 문서는 `DES-nn-SUFFIX` id를 쓴다. `DD08`(warning)이 같은 `DES-nn[-SUFFIX]`을 둘 이상의 문서가 쓸 때 알린다. 현재 저장소에는 해당 사례가 없다(DES-42 / DES-42-HOME, DES-43 / DES-43-MULTISHOT는 id가 다르다). 루트 `SKILL.md`의 DES-47 링크 표기("DES-50")를 바로잡았다.

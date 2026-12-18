@@ -110,3 +110,12 @@ plan-hash ─▶ approve(AP-MUS) ─▶ prepare ──▶ [에이전트: mcp__ge
 | 라우팅 | 루트 `scripts/music_route.py`, 테스트 `qa/test_music_route.py` |
 | 절차서 | [references/music-gemflow.md](../../../references/music-gemflow.md) |
 | 아이디 | `cp2/ids.py`의 `MPR` |
+
+## 승인 기록
+
+| 날짜 | 전이 | 승인자 | 근거 | 비고 |
+|---|---|---|---|---|
+| 2026-12-05 | (신규) → `draft` | legacy(소급) | 최초 작성 커밋 c15cc01 | DES-75 §2.4 소급 기록 |
+| 2026-12-11 | `draft` → `review` | legacy(소급) | 설계·구현 정합 확인 | DES-75 §2.4 소급 기록 |
+| 2026-12-19 | `review` → `approved` | user | 사용자 지시 "남은 작업들을 전부 진행하자"(2026-12-19, 기존 구현 문서 상태·승인 기록 소급 정비) | DES-75 §2.4 소급 |
+| 2026-12-11 | `approved` → `active` | legacy(근거 커밋) | 구현 커밋 472996f 및 회귀 테스트 확인 | DES-75 §2.4 소급 기록 |

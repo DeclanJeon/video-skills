@@ -194,3 +194,25 @@ def test_story_card_evidence_apply_only_adds_approved_and_is_idempotent(tmp_path
     # Idempotent second run
     s2 = scr.apply_review(review, cards_dir)
     assert s2["directives_updated"] == 0 and s2["ids_added"] == 0
+
+
+def test_visual_matrix_evidence_review_excludes_incomplete_sources(tmp_path):
+    import csv
+    import sys
+    sys.path.insert(0, str(PRE / "scripts"))
+    import visual_matrix_evidence_review as vmr  # noqa: E402
+
+    rows = vmr.build_review()
+    assert len(rows) >= 50
+    with (ROOT / "references/knowledge-source-registry.csv").open(encoding="utf-8") as fh:
+        reg = {r["source_id"]: r for r in csv.DictReader(fh)}
+    blocked = vmr.incomplete_sources()
+    assert {"SRC-MATEU-FRAMEDINK", "SRC-MALKIEWICZ-LIGHTING"} <= blocked
+    for r in rows:
+        if r["suggested"] != "-":
+            for sid in (s.strip() for s in r["suggested"].split(",")):
+                assert sid in reg, sid
+                assert sid not in blocked, sid
+    out = tmp_path / "visual-review.md"
+    out.write_text(vmr.render_markdown(rows), encoding="utf-8")
+    assert "| 승인 |" in out.read_text(encoding="utf-8")

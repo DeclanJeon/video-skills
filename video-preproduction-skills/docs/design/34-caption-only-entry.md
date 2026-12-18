@@ -1,5 +1,7 @@
 # DES-34. 자막 단독 경로 (`R-CAPTION-ONLY`) 계약
 
+- 상태: `active`
+
 완성된 영상 하나에 자막만 입히는 요청의 정본이다. 이 경로는 **제작이 아니다.** 프로덕션 문맥을 만들지 않고, 없는 문맥을 창작하지 않는다.
 
 - 엔진: `postproduction/caption_only.py` (Sprint 2-1, 테스트 `tests/test_caption_only.py`)
@@ -102,3 +104,12 @@ R-CAPTION-ONLY  ⇐  caption_intent ∈ {file, strong, bare}   (2026-12-06 개�
 - 외부 mp4 1건이 `plan → render → check`로 통과하고 `PostState`를 만들지 않는다.
 - `check_package` 통과(새 스키마 drift 0, 역할 5개 유지).
 - 62종 전부 명시 선택 가능.
+
+## 승인 기록
+
+| 날짜 | 전이 | 승인자 | 근거 | 비고 |
+|---|---|---|---|---|
+| 2026-12-03 | (신규) → `draft` | legacy(소급) | 최초 작성 커밋 7776e49 | DES-75 §2.4 소급 기록 |
+| 2026-12-06 | `draft` → `review` | legacy(소급) | 설계·구현 정합 확인 | DES-75 §2.4 소급 기록 |
+| 2026-12-19 | `review` → `approved` | user | 사용자 지시 "남은 작업들을 전부 진행하자"(2026-12-19, 기존 구현 문서 상태·승인 기록 소급 정비) | DES-75 §2.4 소급 |
+| 2026-12-06 | `approved` → `active` | legacy(근거 커밋) | 구현 커밋 1333f57 및 회귀 테스트 확인 | DES-75 §2.4 소급 기록 |

@@ -32,3 +32,12 @@
    - **기계화 반영 (`model-facts` + `L10`)**: `model-facts/_schema.md`에 `external_face_ref_allowed`와 `combat_weapon_policy` 필드를 추가하고 `prompt_lint.py` `L10`에서 검증된 사실 기반 사전 경고를 자동 발행한다.
 3. **2-GEN `LOC + prev_tail` 체이닝 & 와이드 엔딩 잔존 재명시**: `video-production-skills/docs/design/02-reference-continuity.md`에 2슬롯 체이닝 레시피(`@image1 LOC` + `@image2 prev_tail`)를 표준화하고, `DES-07`/`DES-12`에 마지막 와이드/풀백 컷에서 잔존 인물·소품 위치를 1줄 재명시하는 규칙을 추가했다.
 4. **포스트 VFR 오디오 테일 정규화 & 미세 크로스페이드**: `video-postproduction-skills/postproduction/audio.py`의 `picture_sample_count()`가 Dreamina/CapCut VFR 컨테이너(`r_frame_rate != avg_frame_rate`)에서 `nb_frames / r_frame_rate`로 오디오를 과도 절단하던 버그를 `video.duration` 폴백으로 수정하고, 다중 GEN 네이티브 오디오 접합용 `native_seam_crossfade_filter()`를 추가했다.
+
+## 승인 기록
+
+| 날짜 | 전이 | 승인자 | 근거 | 비고 |
+|---|---|---|---|---|
+| 2026-12-07 | (신규) → `draft` | legacy(소급) | 최초 작성 커밋 60a6359 | DES-75 §2.4 소급 기록 |
+| 2026-12-07 | `draft` → `review` | legacy(소급) | 설계·구현 정합 확인 | DES-75 §2.4 소급 기록 |
+| 2026-12-19 | `review` → `approved` | user | 사용자 지시 "남은 작업들을 전부 진행하자"(2026-12-19, 기존 구현 문서 상태·승인 기록 소급 정비) | DES-75 §2.4 소급 |
+| 2026-12-07 | `approved` → `active` | legacy(근거 커밋) | 구현 커밋 60a6359 및 회귀 테스트 확인 | DES-75 §2.4 소급 기록 |

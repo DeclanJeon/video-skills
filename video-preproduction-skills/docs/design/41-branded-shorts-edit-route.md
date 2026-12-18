@@ -22,3 +22,12 @@
 ## W13 크리에이터 편집 게이트
 
 `style_lock` 동결 이후에는 [creator-editing-playbook](../../../references/creator-editing-playbook.md)을 따라 `pipeline/roughcut-plan.json`과 `pipeline/storyboard-plan.json`을 사람이 승인한 뒤에만 프록시 렌더한다. 마스터 렌더 전에는 `pipeline/sound-curation.json` 승인과 `pipeline/hardware-report.json`이 필요하다. 이 게이트는 실행 CLI가 차단하며, 기존 `style_lock`/프록시/스타일 회귀 게이트를 대체하지 않는다.
+
+## 승인 기록
+
+| 날짜 | 전이 | 승인자 | 근거 | 비고 |
+|---|---|---|---|---|
+| 2026-12-06 | (신규) → `draft` | legacy(소급) | 최초 작성 커밋 2fa041d | DES-75 §2.4 소급 기록 |
+| 2026-12-09 | `draft` → `review` | legacy(소급) | 설계·구현 정합 확인 | DES-75 §2.4 소급 기록 |
+| 2026-12-19 | `review` → `approved` | user | 사용자 지시 "남은 작업들을 전부 진행하자"(2026-12-19, 기존 구현 문서 상태·승인 기록 소급 정비) | DES-75 §2.4 소급 |
+| 2026-12-09 | `approved` → `active` | legacy(근거 커밋) | 구현 커밋 06d63d9 및 회귀 테스트 확인 | DES-75 §2.4 소급 기록 |

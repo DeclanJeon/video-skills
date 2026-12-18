@@ -170,9 +170,11 @@ def test_governance_report_lists_all_remaining_documents():
     for name in LEFT:
         assert name in report, name
     assert "left" in report and "applied" in report
-    docs = {d["doc"]: d for d in dd.check()["docs"]}
+    res = dd.check()
+    assert res["errors"] == 0 and res["legacy_unrecorded"] == []
+    docs = {d["doc"]: d for d in res["docs"]}
     for name in LEFT:
-        assert docs[name]["status"] is None or docs[name]["status"] not in ("active",), name     # nothing was promoted without a declaration
+        assert docs[name]["status"] == "active" and docs[name]["findings"] == [], name
 
 
 def test_root_skill_links_provider_doc_sync_as_des47():

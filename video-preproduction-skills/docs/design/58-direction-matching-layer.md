@@ -83,3 +83,12 @@ transition_rule,hook_rule,evidence_refs
 5. `index-template.csv`에 DES-57의 `emotion_tag`·`sg_rule`과 새 규칙 참조 컬럼이 있다.
 6. 부서 SKILL이 자기 매트릭스 CSV를 입력/절차에서 명시한다.
 7. 회귀 테스트와 새 테스트가 통과한다.
+
+## 승인 기록
+
+| 날짜 | 전이 | 승인자 | 근거 | 비고 |
+|---|---|---|---|---|
+| 2026-12-13 | (신규) → `draft` | legacy(소급) | 최초 작성 커밋 6bf800b | DES-75 §2.4 소급 기록 |
+| 2026-12-13 | `draft` → `review` | legacy(소급) | 설계·구현 정합 확인 | DES-75 §2.4 소급 기록 |
+| 2026-12-19 | `review` → `approved` | user | 사용자 지시 "남은 작업들을 전부 진행하자"(2026-12-19, 기존 구현 문서 상태·승인 기록 소급 정비) | DES-75 §2.4 소급 |
+| 2026-12-13 | `approved` → `active` | legacy(근거 커밋) | 구현 커밋 6bf800b 및 회귀 테스트 확인 | DES-75 §2.4 소급 기록 |

@@ -1,7 +1,7 @@
 # DES-75 — 구도·애니메이션 연기 참조, 시각 근거 등록, 설계 문서 관리 정비 (Composition & Animation References, Visual Sources & Design Governance)
 
 - **문서 ID:** `DES-75` · **버전:** `draft-r1` · **작성일:** 2026-12-18
-- 상태: `approved`
+- 상태: `active`
 - **상위/연계 계약:** [DES-14](14-nonverbal-visual-storytelling-contract.md) · [DES-21](21-genre-reference-corpus-pipeline.md)(근거 등급) · [DES-25](25-motion-comic-contract.md)·[DES-26](26-anim-2d-contract.md)·[DES-27](27-anim-3d-contract.md)(매체 계약, `draft`·도구 없음) · [DES-62](62-shortform-planning-structure-and-delivery-gaps.md) §4.17·4.18(린트 코드·설계 문서 상태) · [DES-72](72-story-structure-profiles-and-craft-references.md) §2.6(작법서 등록 형식) · [DES-73](73-visual-progression-transition-grammar-and-directing-preview.md)(시각 진행·전환 근거)
 - **적용 부서:** `cinematographer`, `storyboard-artist`, `performance-director`, `film-editor`, `character-designer`, `lighting-director`, `production-qa`(QA3), 유지보수자
 
@@ -90,8 +90,7 @@ DES-62 §4.18의 상태 생애주기(`draft → review → approved → active`)
 
 ### 2.5 구현 상태 (2026-12-19)
 
-구현됨: §2.1 구도 참조(`composition-craft.md`)·`panel-readability.md`와 QA3 사람 확인 2항목, §2.2 애니메이션 참조 2종과 DES-25/26/27 링크, §2.3 레지스트리 13행(사본이 빈 2권은 `사본 불완전`으로 표기하고 참조 문서에서 근거로 쓰지 않음), §2.4 `DD08`·번호 규칙·DES-47 링크 정정·문서 자체 선언에 근거한 상태 정규화 6건(보고서 `docs/qa/2026-12-19-design-doc-governance.md`).
-남음: 선언이 없는 설계 문서 7건의 상태 결정(소유자), 기존 매트릭스 `evidence_refs`에 새 출처를 붙이는 검토 목록(DES-72 §2.7과 같은 절차, 아직 만들지 않았다), 승인 기록이 없는 `legacy_unrecorded` 문서의 기록 보강. 그래서 문서 상태는 `approved`로 둔다.
+구현됨: §2.1 구도 참조(`composition-craft.md`)·`panel-readability.md`와 QA3 사람 확인 2항목, §2.2 애니메이션 참조 2종과 DES-25/26/27 링크, §2.3 레지스트리 13행(사본이 빈 2권은 `사본 불완전`으로 표기하고 참조 문서에서 근거로 쓰지 않음) 및 시각 매트릭스 근거 검토 목록(`visual_matrix_evidence_review.py` → `docs/research/2026-12-19-visual-matrix-evidence-review.md`, 56행), §2.4 `DD08`·번호 규칙·DES-47 링크 정정·상태 정규화 6건·미선언 7건 상태/승인 기록 확정·기존 `legacy_unrecorded` 23건 소급 승인 기록 보강(보고서 `docs/qa/2026-12-19-design-doc-governance.md`, `design_doc_status_check.py check`: `0 error(s)`, DD01 0건, `legacy_unrecorded=0`).
 
 ## 3. 비목표·반목표
 
@@ -119,3 +118,4 @@ DES-62 §4.18의 상태 생애주기(`draft → review → approved → active`)
 | 2026-12-18 | (신규) → `draft` | agent(pi) | 사용자 요청: 프리프로덕션 보완 추천 3순위(구도·애니메이션 참조, 시각 근거, 문서 관리) 설계 | |
 | 2026-12-18 | `draft` → `review` | agent(pi) | 자체 QA: `design_doc_status_check` 0 error, 상대 링크 0 broken, DES-69 QA-LOGIC 설계안과 정합(§13 통합 메모), 구현자 관점 재독(빌더 체크) 반영 | |
 | 2026-12-18 | `review` → `approved` | user | 사용자 지시 "응 승인할게 진행해"(DES-70–75 일괄 승인) | 구현은 DES-70 §9 순서로 작업계획서 작성 후 진행 |
+| 2026-12-19 | `approved` → `active` | user | 사용자 지시 "남은 작업들을 전부 진행하자"(2026-12-19). 구현 커밋 0263bab·eed3c13 및 `visual_matrix_evidence_review.py`·7건 DD01·23건 `legacy_unrecorded` 소급 정비 완료, `design_doc_status_check.py check` 0 error·DD01 0·`legacy_unrecorded=0`, `qa/test_design_doc_status_check.py`·`tests/test_craft_references.py` 통과 | |

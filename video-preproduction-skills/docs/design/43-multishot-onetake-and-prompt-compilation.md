@@ -38,3 +38,12 @@
 - `video-skills/qa/`: **288 passed** + `qa/test_check_md_links.py` `git add` 후 **3 passed**
 - `gemflow` (`uv run pytest -q`): **243 passed** (0 failed)
 - 오프라인 드라이런: `genre_profile.py` 만화 각색(`R-ANIM-3D`) 및 모호성 질문 분기, `gemflow video --help` `--ref` (`r2v`) 노출 확인
+
+## 승인 기록
+
+| 날짜 | 전이 | 승인자 | 근거 | 비고 |
+|---|---|---|---|---|
+| 2026-12-07 | (신규) → `draft` | legacy(소급) | 최초 작성 커밋 60a6359 | DES-75 §2.4 소급 기록 |
+| 2026-12-09 | `draft` → `review` | legacy(소급) | 설계·구현 정합 확인 | DES-75 §2.4 소급 기록 |
+| 2026-12-19 | `review` → `approved` | user | 사용자 지시 "남은 작업들을 전부 진행하자"(2026-12-19, 기존 구현 문서 상태·승인 기록 소급 정비) | DES-75 §2.4 소급 |
+| 2026-12-09 | `approved` → `active` | legacy(근거 커밋) | 구현 커밋 cca6ec9 및 회귀 테스트 확인 | DES-75 §2.4 소급 기록 |

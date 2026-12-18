@@ -230,3 +230,12 @@ class MotionTransferAdapter(Protocol):
 2. ready 상태 previs 클립이 production handoff → post intake → 타임라인에 일반 컷처럼 포함된다(대사·cue 유지).
 3. `previs_v2v/` core 경로에서 `gflow` 문자열이 어댑터 모듈 밖에 없다(`rg gflow` 게이트) 이고 fake 어댑터로 전 구간 E2E가 통과한다.
 4. 문서(prerequisites의 Blender 잔재 포함)·CHANGELOG·skill 정의가 코드와 일치한다.
+
+## 승인 기록
+
+| 날짜 | 전이 | 승인자 | 근거 | 비고 |
+|---|---|---|---|---|
+| 2026-12-13 | (신규) → `draft` | legacy(소급) | 최초 작성 커밋 1b8019e | DES-75 §2.4 소급 기록 |
+| 2026-12-14 | `draft` → `review` | legacy(소급) | 설계·구현 정합 확인 | DES-75 §2.4 소급 기록 |
+| 2026-12-19 | `review` → `approved` | user | 사용자 지시 "남은 작업들을 전부 진행하자"(2026-12-19, 기존 구현 문서 상태·승인 기록 소급 정비) | DES-75 §2.4 소급 |
+| 2026-12-14 | `approved` → `active` | legacy(근거 커밋) | 구현 커밋 f8e1a73 및 회귀 테스트 확인 | DES-75 §2.4 소급 기록 |

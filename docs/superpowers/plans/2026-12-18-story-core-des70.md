@@ -45,7 +45,7 @@
 **Interfaces:**
 - Produces: `load_beat_registry(path: Path | None = None) -> dict[str, dict]` (id → 항목), `load_structure_profiles(path: Path | None = None) -> dict`, `length_tier(duration_s: float | None, serial: bool = False) -> str | None` (`None`이면 모름).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_beat_registry_ids_and_mappings():
@@ -86,12 +86,12 @@ def test_structure_profile_positions_have_source_and_confidence():
     assert prof["precedence"] == ["route_contract","subgenre_device_card","genre_card","gdp","length_tier"]
 ```
 
-- [ ] **Step 2: Run to verify failure**
+- [x] **Step 2: Run to verify failure**
 
 Run: `cd video-preproduction-skills && python3 -m pytest tests/test_story_registries.py -q`
 Expected: FAIL (`ModuleNotFoundError: story_doc`)
 
-- [ ] **Step 3: Write the two YAML files and the loaders**
+- [x] **Step 3: Write the two YAML files and the loaders**
 
 `story-beat-functions.yaml`: `schema: story-beat-functions-v1`, `functions:` 목록(DES-70 §3.4 골격 + 정의 한 줄씩 + `aliases.argument`(DES-72 §2.5d) + `aliases.bs2`), `overlays:`(DES-17, DES-32). `dplan_function`은 `hook→hook, setup→{escalation,fallback}, inciting→{escalation,fallback}, escalation→escalation, contact→contact, reveal→reveal, turn→turn, crisis→{turn,fallback}, climax→{reveal,fallback}, button→button`.
 
@@ -99,12 +99,12 @@ Expected: FAIL (`ModuleNotFoundError: story_doc`)
 
 Loaders: `yaml.safe_load`, 기본 경로는 `Path(__file__).resolve().parents[2] / "references" / ...`.
 
-- [ ] **Step 4: Run to verify pass**
+- [x] **Step 4: Run to verify pass**
 
 Run: `cd video-preproduction-skills && python3 -m pytest tests/test_story_registries.py -q`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add references/story-beat-functions.yaml references/story-structure-profiles.yaml video-preproduction-skills/scripts/story_doc.py video-preproduction-skills/tests/test_story_registries.py

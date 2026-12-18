@@ -1,0 +1,74 @@
+# DES-70 §3.4 — single vocabulary for story beat functions.
+# Every document and script maps its own beat names onto these ids; route contracts (DES-17, DES-32) stay the
+# source of truth for their own names and appear only as `overlays`. All entries are confidence I (craft convention, not measured).
+schema: story-beat-functions-v1
+confidence: I
+sources: [SRC-SNYDER-STC, SRC-MCKEE-STORY, SRC-TRUBY-ANATOMY, DES-17, DES-62]
+functions:
+  - id: hook
+    definition: 설명 없이 갈등·이상·위협을 먼저 보여 주는 진입
+    window: hook
+    dplan_function: hook
+    des21: [hook]
+    des17: [C1]
+    aliases: {ko: [훅, 오프닝], bs2: [opening_image], argument: [question]}
+  - id: setup
+    definition: 인물·세계·판돈을 행동으로 확정
+    window: setup
+    dplan_function: {value: escalation, fallback: true}
+    des21: [setup]
+    aliases: {ko: [설정], bs2: [theme_stated, set_up], argument: []}
+  - id: inciting
+    definition: 일상을 깨고 주인공에게 목표를 강요하는 사건
+    window: setup
+    dplan_function: {value: escalation, fallback: true}
+    des21: [inciting]
+    aliases: {ko: [사건 발단], bs2: [catalyst], argument: []}
+  - id: escalation
+    definition: 시도와 장애로 판돈이 올라가는 구간
+    window: escalate
+    dplan_function: escalation
+    des21: [escalation]
+    des17: [C2]
+    aliases: {ko: [고조], bs2: [fun_and_games, bad_guys_close_in], argument: [evidence]}
+  - id: contact
+    definition: 인물 사이 신체·시선·사물 접촉으로 관계가 움직이는 순간
+    window: escalate
+    dplan_function: contact
+    des21: []
+    aliases: {ko: [접촉], bs2: [], argument: []}
+  - id: reveal
+    definition: 숨겨진 정보가 드러나 인물 또는 관객의 앎이 바뀌는 순간
+    window: turn
+    dplan_function: reveal
+    des21: [reveal]
+    aliases: {ko: [공개, 폭로], bs2: [], argument: []}
+  - id: turn
+    definition: 예상과 결과가 어긋나 방향이 바뀌는 지점(중간 전환 포함)
+    window: turn
+    dplan_function: turn
+    des21: [reversal]
+    des17: [C3]
+    aliases: {ko: [반전, 전환], bs2: [midpoint], argument: [reframe]}
+  - id: crisis
+    definition: 주인공이 대가를 알고 양자택일하는 순간
+    window: turn
+    dplan_function: {value: turn, fallback: true}
+    des21: []
+    aliases: {ko: [위기], bs2: [all_is_lost, dark_night_of_the_soul], argument: []}
+  - id: climax
+    definition: 선택의 결과가 충돌하며 갈등이 결판나는 구간
+    window: ending
+    dplan_function: {value: reveal, fallback: true}
+    des21: [climax, payoff]
+    aliases: {ko: [절정], bs2: [finale], argument: []}
+  - id: button
+    definition: 마지막 반응·질문·이미지
+    window: ending
+    dplan_function: button
+    des21: [cliffhanger]
+    des17: [C4]
+    aliases: {ko: [엔딩, 버튼], bs2: [final_image], argument: [takeaway]}
+overlays:
+  DES-17: {C1: hook, C2: escalation, C3: turn, C4: button}
+  DES-32: {task_entry: hook, escalation_cycle: escalation, mce: reveal, human_pause: turn, insider_truth: button}

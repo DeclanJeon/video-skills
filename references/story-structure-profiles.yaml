@@ -1,0 +1,72 @@
+# DES-72 §2.1-2.2 — story-planning length tiers and the single registry of reveal/turn positions.
+# This is planning-side (PLT) guidance used by story_lint SL12 as info only. Every number is confidence I:
+# craft convention or a seed hypothesis, not a corpus measurement. The measured short-form windows stay in short-structure-profiles.yaml.
+schema: story-structure-profiles-v1
+confidence: I
+tiers:
+  micro:  {max_s: 60,   scene_count: [1, 4],   requirement: one value shift; one scene is the whole small story}
+  short:  {max_s: 180,  scene_count: [3, 8],   requirement: setup-turn-payoff in three movements, one reversal}
+  mid:    {max_s: 480,  scene_count: [6, 15],  requirement: four movements, a midpoint turn, a crisis choice}
+  long:   {max_s: 1200, scene_count: [12, 30], requirement: five-act or fifteen-beat proportions, at most one subplot}
+  serial: {max_s: null, scene_count: [4, 8],   requirement: per episode DES-17 C1-C4; season engine in series-bible}
+# [start_pct, end_pct] of runtime in which a beat with this function is expected to sit (info only).
+function_windows:
+  micro: &fw_micro
+    hook: [0, 8]
+    setup: [0, 25]
+    inciting: [0, 25]
+    escalation: [8, 55]
+    contact: [8, 55]
+    reveal: [25, 80]
+    turn: [25, 80]
+    crisis: [25, 80]
+    climax: [55, 100]
+    button: [55, 100]
+  short: *fw_micro
+  mid: &fw_long
+    hook: [0, 8]
+    setup: [0, 25]
+    inciting: [5, 15]
+    escalation: [8, 55]
+    contact: [8, 55]
+    reveal: [25, 80]
+    turn: [40, 60]
+    crisis: [65, 80]
+    climax: [80, 95]
+    button: [90, 100]
+  long: *fw_long
+positions:
+  POS-delayed-title:
+    pct: [80, 90]
+    source: [DES-33, device.delayed_reveal, subgenre.historical_biography, subgenre.folklore_storybook]
+    confidence: I
+  POS-rofan-reveal:
+    pct: [70, 85]
+    source: [DES-66 GDP seed:structure-turn-70-85, romance_concept.romance_fantasy]
+    confidence: I
+    note: creative hypothesis, not measured in the awarded corpus
+  POS-revenge-peak:
+    pct: [60, 70]
+    source: [subgenre.revenge_betrayal.D01]
+    confidence: I
+    note: two same-channel examples
+  POS-twist-end:
+    pct: [85, 100]
+    source: [device.twist_end]
+    confidence: I
+  POS-short-turn:
+    pct: [0, 80]
+    source: [DES-62 short-structure-profiles.yaml]
+    confidence: I
+  POS-long-midpoint:
+    midpoint_pct: 50
+    crisis_pct: [70, 75]
+    source: [SRC-SNYDER-STC]
+    confidence: I
+  POS-serial-arc:
+    mid_turn_ep: [3, 4]
+    max_crisis_ep: 5
+    source: [DES-17 §4]
+    confidence: I
+# Earlier entry wins when two sources give different positions for the same story.
+precedence: [route_contract, subgenre_device_card, genre_card, gdp, length_tier]

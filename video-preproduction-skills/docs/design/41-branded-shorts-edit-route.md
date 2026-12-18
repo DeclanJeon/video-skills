@@ -1,6 +1,6 @@
 # DES-41 — 브랜디드 쇼츠 재편집 route 계약
 
-- 상태: implemented(라우팅 계약)
+- 상태: `active` (원 표기: implemented(라우팅 계약))
 - 날짜: 2026-12-06
 - 설계 정본: `../../../../docs/superpowers/specs/2026-12-06-branded-shorts-edit-design.md`
 - 실행 정본: `../../../video-postproduction-skills/references/branded-shorts-edit.md`

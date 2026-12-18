@@ -1,6 +1,6 @@
 # 11 — 프리프로덕션 사운드 소스 통합 계약
 
-- 문서 ID: DES-11 · 상태: 통합 구현 반영, 검증 범위는 §6
+- 문서 ID: DES-11 · 상태: `active` (원 표기: 통합 구현 반영, 검증 범위는 §6)
 - 범위: 감독·단계표·QA·등록·콘티·역할 간 연결. 사이트 탐색/다운로드/청취 절차의 단일 정본은 [스톡 사운드 계약](../../sound-designer/references/stock-audio-sourcing.md)이다. 이 문서는 이를 다시 구현하지 않는다.
 - 사용자 승인 목표: video-skills/.ultragoal/goals/active/preproduction-sound-integration/goal.md. 100%는 스킬 통합과 검증이며 실제 작품의 음원 확보를 뜻하지 않는다.
 

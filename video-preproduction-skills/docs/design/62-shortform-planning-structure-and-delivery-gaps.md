@@ -253,6 +253,7 @@ YouTube(해시태그 쇼츠 탭·채널 탭·메타데이터·자막·댓글·�
 - **코드 접두사 현황(예약)**: `TE ST CZ SB CB DA HB LT PS FF MX DE DG`(기존과 충돌 없음 확인) + 신규 `CT`(컷 타이밍) `RD`(관계 역학) `LR`(레지스트리) `DD`(문서 상태) + 개명 `PA`(팔레트) `TN`(톤 레퍼런스).
 
 ### 4.18 E-R 설계 문서 상태 전이와 승인 기록
+- **번호 규칙(DES-75 §2.4)**: 같은 번호의 변종 문서는 `DES-nn-SUFFIX` id를 쓴다(현행 DES-42-HOME·DES-43-MULTISHOT). `design_doc_status_check.py`가 같은 `DES-nn[-SUFFIX]`을 둘 이상의 문서가 쓰면 `DD08`(warning)을 낸다. 구현 중인 설계안이 번호를 미리 잡을 때는 그 번호를 STATUS.md 생성 표에서 확인하고 `docs/superpowers/specs/`의 설계안 머리에 번호를 적어 충돌을 막는다.
 - **현황**: 설계 문서 헤더의 `상태`는 `draft`(11), `draft-r1`(12), `draft-r2`(2), `draft-r3`(5), `active`(14)처럼 임의이고, 승인·검증 근거를 남기는 칸이 없다(검증 도구도 없음).
 - **상태 어휘와 전이**:
   | 상태 | 의미 | 진입 조건(기록 필수) |

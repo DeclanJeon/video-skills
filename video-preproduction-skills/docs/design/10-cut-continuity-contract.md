@@ -1,6 +1,6 @@
 # 10 — 컷 간 연결 계약 보완 설계
 
-상태: 승인된 설계 — 2026-11-27 구현 반영. 검증 증거는 `docs/qa/cut-continuity-contract-qa.md`, 최종 완료 상태는 `.ultragoal/goals/active/cut-continuity-contract/goal.md`에서 관리한다.
+상태: `active` (원 표기: 승인된 설계 — 2026-11-27 구현 반영. 검증 증거는 `docs/qa/cut-continuity-contract-qa.md`, 최종 완료 상태는 `.ultragoal/goals/active/cut-continuity-contract/goal.md`에서 관리한다.
 
 ## 목적과 합의
 

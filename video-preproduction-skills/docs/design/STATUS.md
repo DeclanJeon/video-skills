@@ -14,8 +14,8 @@
 | 07-video-prompt-spec.md | draft | `draft-r3` | 있음 |
 | 08-v1-migration.md | draft | `draft-r1` | 있음 |
 | 09-reference-prompt-learning.md | draft | `draft-r1` | 있음 |
-| 10-cut-continuity-contract.md | ? | `-` | 점검 필요 |
-| 11-sound-sourcing-integration.md | ? | `-` | 점검 필요 |
+| 10-cut-continuity-contract.md | active | `active` | legacy(기록 없음) |
+| 11-sound-sourcing-integration.md | active | `active` | legacy(기록 없음) |
 | 12-action-direction-contract.md | draft | `draft-r1` | 있음 |
 | 13-execution-safety-contract.md | ? | `-` | 점검 필요 |
 | 14-nonverbal-visual-storytelling-contract.md | active | `active` | legacy(기록 없음) |
@@ -27,7 +27,7 @@
 | 19-genre-taxonomy.md | draft | `draft-r1` | 있음 |
 | 20-genre-direction-rag.md | draft | `draft-r1` | 있음 |
 | 21-genre-reference-corpus-pipeline.md | draft | `draft-r1` | 있음 |
-| 22-voice-music-vfx-design-contract.md | ? | `-` | 점검 필요 |
+| 22-voice-music-vfx-design-contract.md | review | `review` | 있음 |
 | 25-motion-comic-contract.md | draft | `draft` | 있음 |
 | 26-anim-2d-contract.md | draft | `draft` | 있음 |
 | 27-anim-3d-contract.md | draft | `draft` | 있음 |
@@ -44,14 +44,14 @@
 | 38-music-prompt-and-gemflow-routing.md | active | `active-r4` | legacy(기록 없음) |
 | 39-previs-guided-motion-bundle.md | active | `active-r1` | legacy(기록 없음) |
 | 40-ad-blueprint-contract.md | draft | `draft-r1` | 있음 |
-| 41-branded-shorts-edit-route.md | ? | `-` | 점검 필요 |
+| 41-branded-shorts-edit-route.md | active | `active` | legacy(기록 없음) |
 | 42-longform-to-shorts-route.md | ? | `-` | 점검 필요 |
 | 42-project-home-and-genre-buckets.md | draft | `draft-r1` | 있음 |
 | 43-dub-localize-route.md | ? | `-` | 점검 필요 |
 | 43-multishot-onetake-and-prompt-compilation.md | active | `active` | legacy(기록 없음) |
 | 44-production-journal-and-makingof-contract.md | draft | `draft-r1` | 있음 |
 | 45-action-prompt-compilation-and-slot-dialects.md | active | `active` | legacy(기록 없음) |
-| 46-bonedry-plate-and-complex-motion-contract.md | validated | `validated` | 점검 필요 |
+| 46-bonedry-plate-and-complex-motion-contract.md | active | `active` | legacy(기록 없음) |
 | 47-provider-doc-sync-and-model-prompt-compiler.md | active | `active` | legacy(기록 없음) |
 | 48-continuity-seam-and-jump-cut-mitigation.md | ? | `-` | 점검 필요 |
 | 49-reference-planner.md | ? | `-` | 점검 필요 |
@@ -68,7 +68,7 @@
 | 60-previs-first-class-clip-and-provider-neutral-motion-transfer.md | active | `active` | legacy(기록 없음) |
 | 61-direction-realization-loop.md | active | `active` | 있음 |
 | 62-shortform-planning-structure-and-delivery-gaps.md | active | `active` | 있음 |
-| 63-previs-pill-character-drift-and-reverse-analysis.md | ? | `-` | 점검 필요 |
+| 63-previs-pill-character-drift-and-reverse-analysis.md | active | `active` | legacy(기록 없음) |
 | 64-animatic-review-gate-contract.md | active | `active` | 있음 |
 | 65-awarded-corpus-frame-reverse-analysis.md | draft | `draft` | 있음 |
 | 66-script-to-directing-compiler.md | draft | `draft` | 있음 |

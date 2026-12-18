@@ -332,3 +332,4 @@ PC02,PC,DES-71,scripts/story_pitch.py,error,lint,active,false,피치 카드 수�
 PC03,PC,DES-71,scripts/story_pitch.py,error,lint,active,false,central_conflict 중복
 PC04,PC,DES-71,scripts/story_pitch.py,error,lint,active,false,카드 필수 필드 누락·형식 오류
 PC05,PC,DES-71,scripts/story_pitch.py,error,lint,active,false,selection 검증 실패(없는 카드·섞기 문법·source)
+DD08,DD,DES-62,scripts/design_doc_status_check.py,warning,lint,active,false,같은 DES-nn[-SUFFIX] id를 둘 이상의 설계 문서가 사용(DES-75 §2.4)

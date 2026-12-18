@@ -2,7 +2,7 @@
 
 > **2026-12-11 갱신**: Blender 경로(`workbench`/`adapter`)는 삭제되었고 폴백은 Three.js([DES-50](50-threejs-plate-fallback-and-viewer.md))다. 아래 본문의 Blender 폴백·`BLENDER_*` 서술은 도입 당시 기록이다.
 
-- 문서 ID: `DES-46` · 상태: `validated` (2026-12-08 B1~B4 완료 — 복합모션 V2V 전이 확인)
+- 문서 ID: `DES-46` · 상태: `active` (원 표기: `validated` — 2026-12-08 B1~B4 완료 — 복합모션 V2V 전이 확인)
 - 상위/연계: [DES-35 previs_v2v 카메라 락](35-previs-v2v-camera-lock-contract.md) · [DES-39 모션 번들](39-previs-guided-motion-bundle.md) · [DES-10 컷 연결](10-cut-continuity-contract.md) · [DES-13 실행 안전](13-execution-safety-contract.md)
 - 사용자 요청 (2026-12-08): (1) 복잡한 모션도 재현 가능하게 프리비즈 보강, (2) 무거운 Blender 대신 Rust 초경량 대체재(wrong.systems 스택) 사용 검토.
 - 근거 표기: **[실행]** 실제 도구 실행으로 확인 · **[코드]** 소스 확인 · **[미검증]** 아직 실험하지 않음.

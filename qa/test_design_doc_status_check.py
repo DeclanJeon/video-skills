@@ -93,3 +93,94 @@ def test_real_design_docs_have_no_errors_and_index_lists_them(tmp_path):
     text = dd.index_text(res)
     assert "61-direction-realization-loop.md" in text and "62-shortform-planning-structure-and-delivery-gaps.md" in text
     assert any(line.startswith("| 61-direction-realization-loop.md | active") for line in text.splitlines())
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+# ---- DES-75 §2.4: duplicate document numbers (DD08) and status normalisation from each document's own declaration
+def make_doc(root: Path, name: str, doc_id: str, status: str = "draft") -> None:
+    d = root / "video-preproduction-skills/docs/design"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / name).write_text(f"# t\n\n- 문서 ID: `{doc_id}` · 상태: `{status}`\n", encoding="utf-8")
+
+
+def dd08(result: dict) -> list[str]:
+    return [d["doc"] for d in result["docs"] for f in d["findings"] if f["code"] == "DD08"]
+
+
+def test_duplicate_number_without_suffix_warns_dd08(tmp_path):
+    make_doc(tmp_path, "50-a.md", "DES-50")
+    make_doc(tmp_path, "50-b.md", "DES-50")
+    assert sorted(dd08(dd.check(tmp_path))) == ["50-a.md", "50-b.md"]
+    sev = {f["severity"] for d in dd.check(tmp_path)["docs"] for f in d["findings"] if f["code"] == "DD08"}
+    assert sev == {"warning"}
+
+
+def test_suffixed_variants_do_not_warn(tmp_path):
+    make_doc(tmp_path, "42-a.md", "DES-42")
+    make_doc(tmp_path, "42-b.md", "DES-42-HOME")
+    make_doc(tmp_path, "43-a.md", "DES-43")
+    make_doc(tmp_path, "43-b.md", "DES-43-MULTISHOT")
+    assert dd08(dd.check(tmp_path)) == []
+
+
+def test_same_suffix_twice_warns(tmp_path):
+    make_doc(tmp_path, "44-a.md", "DES-44-X")
+    make_doc(tmp_path, "44-b.md", "DES-44-X")
+    assert len(dd08(dd.check(tmp_path))) == 2
+
+
+def test_documents_without_a_parsable_id_are_skipped(tmp_path):
+    d = tmp_path / "video-preproduction-skills/docs/design"
+    d.mkdir(parents=True)
+    (d / "60-a.md").write_text("# no id here\n", encoding="utf-8")
+    (d / "60-b.md").write_text("# no id here\n", encoding="utf-8")
+    assert dd08(dd.check(tmp_path)) == []
+
+
+def test_real_repository_has_no_dd08():
+    assert dd08(dd.check()) == []
+
+
+GOVERNANCE_REPORT = ROOT / "docs/qa/2026-12-19-design-doc-governance.md"
+NORMALISED = {   # file -> (standard status now, snippet of the document's own original declaration that justifies it)
+    "10-cut-continuity-contract.md": ("active", "2026-11-27 구현 반영"),
+    "11-sound-sourcing-integration.md": ("active", "통합 구현 반영"),
+    "22-voice-music-vfx-design-contract.md": ("review", "실제 작품 적용 검증 없음(UNVERIFIED)"),
+    "41-branded-shorts-edit-route.md": ("active", "implemented(라우팅 계약)"),
+    "46-bonedry-plate-and-complex-motion-contract.md": ("active", "2026-12-08 B1~B4 완료"),
+}
+LEFT = ["13-execution-safety-contract.md", "14a-nonverbal-case-study-atlas.md", "34-caption-only-entry.md", "42-longform-to-shorts-route.md",
+        "43-dub-localize-route.md", "48-continuity-seam-and-jump-cut-mitigation.md", "49-reference-planner.md"]
+
+
+def test_status_changes_are_backed_by_own_declaration():
+    report = GOVERNANCE_REPORT.read_text(encoding="utf-8")
+    docs = {d["doc"]: d for d in dd.check()["docs"]}
+    for name, (status, quote) in NORMALISED.items():
+        text = (ROOT / dd.DESIGN_DIR / name).read_text(encoding="utf-8")
+        assert docs[name]["status"] == status, name
+        assert f"원 표기:" in text and quote in text, name           # the original declaration survives next to the standard status
+        assert name in report and quote in report, name              # and the report quotes it as the evidence
+
+
+def test_governance_report_lists_all_remaining_documents():
+    report = GOVERNANCE_REPORT.read_text(encoding="utf-8")
+    for name in LEFT:
+        assert name in report, name
+    assert "left" in report and "applied" in report
+    docs = {d["doc"]: d for d in dd.check()["docs"]}
+    for name in LEFT:
+        assert docs[name]["status"] is None or docs[name]["status"] not in ("active",), name     # nothing was promoted without a declaration
+
+
+def test_root_skill_links_provider_doc_sync_as_des47():
+    text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+    assert "[DES-47](video-preproduction-skills/docs/design/47-provider-doc-sync-and-model-prompt-compiler.md)" in text
+    assert "[DES-50](video-preproduction-skills/docs/design/47-" not in text
+
+
+def test_des62_states_the_suffix_rule():
+    t = (ROOT / dd.DESIGN_DIR / "62-shortform-planning-structure-and-delivery-gaps.md").read_text(encoding="utf-8")
+    assert "DES-nn-SUFFIX" in t and "DD08" in t

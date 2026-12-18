@@ -94,8 +94,31 @@ def check_doc(path: Path) -> dict:
     return rec
 
 
+DOC_ID = re.compile(r"문서 ID[:*` ]*\s*`?DES-(\d+[a-z]?)(?:-([A-Z0-9]+(?:-[A-Z0-9]+)*))?")
+
+
+def doc_id(path: Path) -> tuple[str, str] | None:
+    """`(number, suffix)` from the header line `문서 ID: DES-nn[-SUFFIX]`; None when the header has no parsable id."""
+    head = "\n".join(path.read_text(encoding="utf-8").splitlines()[:14])
+    m = DOC_ID.search(head)
+    return (m.group(1), m.group(2) or "") if m else None
+
+
 def check(root: Path = ROOT) -> dict:
-    docs = [check_doc(p) for p in sorted((root / DESIGN_DIR).glob("[0-9]*.md"))]
+    paths = sorted((root / DESIGN_DIR).glob("[0-9]*.md"))
+    docs = [check_doc(p) for p in paths]
+    # DD08 (DES-75 §2.4): two documents may share a number only through distinct `-SUFFIX` ids (DES-42 / DES-42-HOME)
+    groups: dict[tuple[str, str], list[dict]] = {}
+    for path, rec in zip(paths, docs):
+        key = doc_id(path)
+        if key is not None:
+            groups.setdefault(key, []).append(rec)
+    for (number, suffix), recs in groups.items():
+        if len(recs) > 1:
+            label = f"DES-{number}" + (f"-{suffix}" if suffix else "")
+            for rec in recs:
+                rec["findings"].append({"code": "DD08", "severity": "warning",
+                                        "message": f"{label} is used by {len(recs)} documents; give variants a `-SUFFIX` id"})
     return {"docs": docs, "errors": sum(1 for d in docs for f in d["findings"] if f["severity"] == "error"),
             "legacy_unrecorded": [d["doc"] for d in docs if d["legacy_unrecorded"]]}
 

@@ -1,7 +1,7 @@
 # DES-63 — 프리프로덕션 전 집중 기획 질문(방향·레퍼런스 확립), 범용 카메라 프리비즈(Pill/Pin · 137 어휘), 가챠 방지(防抽卡) · 캐릭터 드리프트 진단·통합 수리, 근거 기반 역분석 및 오케스트레이터 자동 연동 계약
 
 - **문서 ID:** `DES-63` · **버전:** `v5` (2026-12-15 QA 통과 최종 정본 — 코드·테스트 대조 QA 결함 `QA-1`, `QA-6`, `QA-7` 전부 반영: 플레이트 무동작 검출 코드를 기존 `BN09`/`BN10`과 충돌 없는 **`BN11`**로 정정 및 `ffmpeg`+`Pillow` 의존성 고정, `stage_bridge.py` `S0` `exit_gates`에 `Direction Brief Lock` 명시 연동, `threejs/scene.js` `pin`/`pill` Z-up 정밀 기하 좌표 스펙 명문화)
-- **상태:** `active` (2026-12-15 구현 및 전체 게이트 검증 완료) · **작성일:** 2026-12-15
+- 상태: `active` (2026-12-15 구현 및 전체 게이트 검증 완료) · **작성일:** 2026-12-15
 - **대상 저장소:** `/home/declan/Documents/Projects/Products/04_Skills/Skills-and-Automation/video-skills`
 - **상위/연계 계약:**
   - 프리비즈·모션 전이: [DES-35](35-previs-v2v-camera-lock-contract.md), [DES-39](39-previs-guided-motion-bundle.md), [DES-46](46-bonedry-plate-and-complex-motion-contract.md), [DES-50](50-threejs-plate-fallback-and-viewer.md), [DES-60](60-previs-first-class-clip-and-provider-neutral-motion-transfer.md)

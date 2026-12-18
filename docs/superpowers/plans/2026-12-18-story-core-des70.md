@@ -127,7 +127,7 @@ git commit -m "feat(story): beat-function and length-tier registries (DES-70 §3
   - `StoryDocs(syn_path, plt_path, scr_path, story_core: dict | None, story_core_error: str | None, beats: list[Beat], duplicate_beats: list[str], setups: list[dict], scenes: dict[str, SceneHead], dialogue_intents: dict[str, str])`.
   - `parse_story_core(text: str) -> tuple[dict | None, str | None]`; `parse_plt(text: str) -> tuple[list[Beat], list[str]]`; `parse_setups(text: str) -> list[dict]` (keys `id, kind, plant, payoff, method, thr`); `parse_scr(text: str) -> tuple[dict[str, SceneHead], dict[str, str]]`; `load_story(project: Path) -> StoryDocs`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 PLT = """# PLT
@@ -184,17 +184,17 @@ def test_templates_parse_as_contract_2(tmp_path):
     assert docs.beats and docs.beats[0].function in sd.load_beat_registry()
 ```
 
-- [ ] **Step 2: Run to verify failure** — `cd video-preproduction-skills && python3 -m pytest tests/test_story_doc.py -q` → FAIL.
+- [x] **Step 2: Run to verify failure** — `cd video-preproduction-skills && python3 -m pytest tests/test_story_doc.py -q` → FAIL.
 
-- [ ] **Step 3: Implement the parser; update the three templates**
+- [x] **Step 3: Implement the parser; update the three templates**
   - Keys match `^\s*([a-z_]+)\s*[:：]\s*(.*)$` inside each `## Bnn` section (reuse `stage_gate.BEAT_HEAD`/`_sections`). Unknown keys stay in `fields`. A duplicate `## Bnn` keeps the first and adds the id to `duplicate_beats`.
   - `story_core`: the first ```` ```json ```` fence after the `## story_core` heading. `json.JSONDecodeError` → `(None, "story_core JSON: <msg>")`.
   - SCR: sections by `stage_gate.SCENE_HEAD`. `전환:` takes the first `B\d{2}`. An `의도:` line binds to the closest preceding `- Dnnn:` line.
   - Templates: SYN gets a `## story_core` block with DES-70 §3.1 keys (`story_contract: 2`, example values marked `<…>`) and keeps the existing sections. PLT shows one `## B01` with every §3.2 field, `## setups` with the header row only, and `## 씬 리스트 (mid·long만)`. SCR adds the 3-line scene head and an `의도:` example. Keep the literal ```` ```speech-timing\n[]\n``` ```` block (asserted by `test_artifact_templates.py`). Template placeholders must still parse; values like `<가치 축> + → -` are acceptable.
 
-- [ ] **Step 4: Run** `python3 -m pytest tests/test_story_doc.py tests/test_artifact_templates.py -q` → PASS.
+- [x] **Step 4: Run** `python3 -m pytest tests/test_story_doc.py tests/test_artifact_templates.py -q` → PASS.
 
-- [ ] **Step 5: Commit** — `feat(story): story_doc parser and contract-2 SYN/PLT/SCR templates (DES-70 §3.1-3.3)`.
+- [x] **Step 5: Commit** — `feat(story): story_doc parser and contract-2 SYN/PLT/SCR templates (DES-70 §3.1-3.3)`.
 
 ### Task 3: `story_lint.py` (SL00–SL12)
 

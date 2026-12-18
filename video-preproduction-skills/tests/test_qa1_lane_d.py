@@ -81,5 +81,5 @@ def test_des69_contract_marks_steps_3_and_4_done_or_deferred():
     t = read("docs/design/69-story-logic-gate-contract.md")
     rows = {m.group(1): m.group(2) for m in re.finditer(r"^\|\s*(\d)\. [^|]*\|([^|]*)\|", t, re.M)}
     assert set("01234") <= set(rows)
-    assert "미구현" in rows["2"]                       # stage_gate enforcement stays open and says so
+    assert "완료" in rows["2"]                       # stage_gate enforcement implemented in DES-69 §7-2
     assert "미구현" not in rows["3"] and "미구현" not in rows["4"]

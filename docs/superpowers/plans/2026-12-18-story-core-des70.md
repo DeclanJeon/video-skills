@@ -353,5 +353,5 @@ QA1 gains `story_lint.py --json`. P1 `strict_gate_commands` gains `story_lint.py
 
 - [x] **Step 1:** `python3 qa/run_gates.py --full` → all gates pass, except the pre-existing `lint_code_registry check` SD16 errors. If those still fail, record them as baseline in the commit message. Do not fix them in this plan.
 - [x] **Step 2:** `python3 scripts/design_doc_status_check.py check` → 0 error.
-- [ ] ⚠ **Step 3 (사용자 승인 필요):** In DES-70, change `상태:` from `approved` to `active` and append the approval-record row `| <date> | \`approved\` → \`active\` | user | 구현 커밋 <hashes>: story_doc·story_lint·컴파일러 PLT·QA1 레인 D·브릿지 | |`. Do this only after the user confirms the implementation report (the record needs user approval). Then run `python3 scripts/design_doc_status_check.py index`.
-- [ ] ⚠ **Step 4 (Step 3 승인 후): Commit** — `docs(story): DES-70 active`.
+- [x] ⚠ **Step 3 (사용자 승인 필요):** In DES-70, change `상태:` from `approved` to `active` and append the approval-record row `| <date> | \`approved\` → \`active\` | user | 구현 커밋 <hashes>: story_doc·story_lint·컴파일러 PLT·QA1 레인 D·브릿지 | |`. Do this only after the user confirms the implementation report (the record needs user approval). Then run `python3 scripts/design_doc_status_check.py index`.
+- [x] ⚠ **Step 4 (Step 3 승인 후): Commit** — `docs(story): DES-70 active`.

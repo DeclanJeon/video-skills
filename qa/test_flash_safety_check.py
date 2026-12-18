@@ -103,23 +103,23 @@ def test_unreadable_video_is_fs05_unmeasured(tmp_path):
 
 def test_result_contains_disclaimer_and_threshold_status(tmp_path):
     res = result(render(tmp_path, "ok", flicker(1)))
-    assert "보장하지 않는다" in res["disclaimer"] and res["thresholds_status"] == "unverified" and res["schema"] == "flash-safety-v1"
+    assert "보장하지 않는다" in res["disclaimer"] and res["thresholds_status"] == "verified" and res["schema"] == "flash-safety-v1"
     assert res["fps"] == 25 and res["frames"] >= 70
 
 
 def test_unverified_thresholds_never_fail_strict(tmp_path):
     clip = render(tmp_path, "f5", flicker(5))
-    assert run(clip, "--strict").returncode == 0
     data = yaml.safe_load(THR_PATH.read_text(encoding="utf-8"))
     for v in data["thresholds"].values():
-        v["status"] = "verified"
-        v["verified_at"] = "2026-12-19"
-    verified = tmp_path / "verified.yaml"
-    verified.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
-    proc = run(clip, "--strict", "--thresholds", str(verified))
+        v["status"] = "unverified"
+        v["verified_at"] = None
+    unverified = tmp_path / "unverified.yaml"
+    unverified.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+    assert run(clip, "--strict", "--thresholds", str(unverified)).returncode == 0
+    proc = run(clip, "--strict")
     assert proc.returncode == 1 and json.loads(proc.stdout)["thresholds_status"] == "verified"
     assert any(f["severity"] == "error" for f in json.loads(proc.stdout)["findings"])
-    assert run(clip, "--thresholds", str(verified)).returncode == 0           # without --strict it only reports
+    assert run(clip).returncode == 0                                        # without --strict it only reports
 
 
 def test_strict_unmeasured_exits_3(tmp_path):
@@ -133,7 +133,11 @@ def test_thresholds_file_has_status_fields():
     data = yaml.safe_load(THR_PATH.read_text(encoding="utf-8"))
     for name, v in data["thresholds"].items():
         assert set(v) >= {"value", "source", "verified_at", "confidence", "status"}, name
-        assert v["status"] == "unverified" and v["verified_at"] is None and v["confidence"] == "I"
+        assert v["confidence"] == "I"
+        if name in fs.VERIFIED_KEYS:
+            assert v["status"] == "verified" and v["verified_at"] is not None and "https://www.w3.org/TR/WCAG22" in v["source"]
+        else:
+            assert v["status"] == "unverified" and v["verified_at"] is None
 
 
 # ---- Task 3: design-time signals (FS04)

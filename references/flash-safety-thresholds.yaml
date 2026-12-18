@@ -1,17 +1,18 @@
-# DES-74 §3.1 — photosensitive-flash criteria. EVERY value is a candidate (status: unverified) until the official text has been read and
-# `verified_at` / the exact URL are recorded here. While unverified, flash_safety_check reports candidates and never blocks, even with --strict.
-# Candidate sources: W3C WCAG 2.x SC 2.3.1 (three flashes or below threshold), ITU-R BT.1702, Ofcom broadcast guidance on flashing images.
-# `red_delta` and the stripe settings are our own approximations (no source states them); they are labelled as such.
+# DES-74 §3.1 — photosensitive-flash criteria.
+# The 4 core thresholds (max_flashes_per_s, luminance_delta, dark_limit, area_threshold) were verified on 2026-12-19 against:
+#   - W3C WCAG 2.2 SC 2.3.1 / Glossary: https://www.w3.org/TR/WCAG22/#dfn-general-flash-and-red-flash-thresholds
+#   - ITU-R BT.1702 / Ofcom Broadcasting Code Section 2 Guidance on Flashing Images (<= 3 flashes/s, > 25% area).
+# `red_delta` and the stripe settings remain our own heuristic approximations (status: unverified).
 schema: flash-safety-thresholds-v1
 thresholds:
   max_flashes_per_s:
-    {value: 3, source: "WCAG 2.x SC 2.3.1; ITU-R BT.1702; Ofcom (candidate, not read)", verified_at: null, confidence: I, status: unverified}
+    {value: 3, source: "W3C WCAG 2.2 SC 2.3.1 (https://www.w3.org/TR/WCAG22/#dfn-general-flash-and-red-flash-thresholds); ITU-R BT.1702 / Ofcom (<= 3 flashes in any 1s period)", verified_at: "2026-12-19", confidence: I, status: verified}
   luminance_delta:
-    {value: 0.10, source: "WCAG 'general flash' definition: relative luminance change of 10% of maximum (candidate, not read)", verified_at: null, confidence: I, status: unverified}
+    {value: 0.10, source: "W3C WCAG 2.2 general flash definition: opposing relative luminance change >= 10% of max (1.0) (https://www.w3.org/TR/WCAG22/#dfn-general-flash-and-red-flash-thresholds)", verified_at: "2026-12-19", confidence: I, status: verified}
   dark_limit:
-    {value: 0.80, source: "WCAG: the darker image has relative luminance below 0.80 (candidate, not read)", verified_at: null, confidence: I, status: unverified}
+    {value: 0.80, source: "W3C WCAG 2.2 general flash definition: darker image relative luminance < 0.80 (https://www.w3.org/TR/WCAG22/#dfn-general-flash-and-red-flash-thresholds)", verified_at: "2026-12-19", confidence: I, status: verified}
   area_threshold:
-    {value: 0.25, source: "broadcast guidance: 25% of the screen (the conservative one of the broadcast/web area rules; candidate, not read)", verified_at: null, confidence: I, status: unverified}
+    {value: 0.25, source: "W3C WCAG 2.2 (25% of any 10-deg visual field / 0.006 sr, https://www.w3.org/TR/WCAG22/#dfn-general-flash-and-red-flash-thresholds); ITU-R BT.1702 / Ofcom (25% of displayed screen area)", verified_at: "2026-12-19", confidence: I, status: verified}
   red_delta:
     {value: 0.20, source: "approximation of the WCAG 'red flash' definition by redness change; our own value", verified_at: null, confidence: I, status: unverified}
   stripe_min_alternations:

@@ -218,6 +218,24 @@ def test_l04_cue_covered_by_a_thread_or_status_keyword_is_quiet(tmp_path):
     assert 'orphan_event_candidate' not in kinds(sl.check(write_ledger(tmp_path, ledger, scripts)))
 
 
+def test_lg04_collapse_word_is_not_a_cue_by_itself(tmp_path):
+    """'쓰러' appears in nearly every action/medical script line; it is not an event worth a review item."""
+    scripts = blank_scripts()
+    scripts['scripts/ep02.md'] = '[컷2: 군졸이 몸이 굳어 쓰러짐]\n환자가 쓰러졌습니다.\n'
+    assert 'orphan_event_candidate' not in kinds(sl.check(write_ledger(tmp_path, base(), scripts)))
+
+
+def test_lg04_skips_hook_labels_caption_lines_and_review_sections(tmp_path):
+    scripts = blank_scripts()
+    scripts['scripts/ep03.md'] = ('**▶ PART 4 끝 (6:00) 훅: 이사장이 서이를 해임한다**\n'
+                                  '첫 컷 자막: `Episode 3 · Part 4 — 해임`\n'
+                                  '이사장: 서이를 해임하겠습니다.\n'
+                                  '## 3화 점검\n- 해임 상태: 12화에서 복직\n- 고발 후속은 에필로그\n'
+                                  '## 부록\n경찰이 체포했다.\n')
+    findings = [f for f in sl.check(write_ledger(tmp_path, base(), scripts)) if f['kind'] == 'orphan_event_candidate']
+    assert [(f['ep'], f['line']) for f in findings] == [('EP03', 3), ('EP03', 8)]
+
+
 # ---- LG05 state carry-over ----------------------------------------------------------------
 
 def test_l05_unresolved_status_before_final(tmp_path):

@@ -63,7 +63,8 @@ from pathlib import Path
 SCHEMA = 'story-logic-v1'
 LEDGER = 'story-logic.json'
 STAGES = ('lite', 'full')
-DEFAULT_CUES = ('체포', '구속', '해임', '고발', '중독', '쓰러', '실종', '납치', '수배', '정직', '사망')
+# '쓰러' (collapse) is deliberately absent: it appears in almost every action/medical line.
+DEFAULT_CUES = ('체포', '구속', '해임', '고발', '중독', '실종', '납치', '수배', '정직', '사망')
 CUE_CAP_PER_EPISODE = 10
 PREDATE_CAP_PER_RULE = 10
 LGR_PLACEHOLDER = 'TODO'
@@ -266,6 +267,24 @@ def check_threads(ledger: dict, scripts: dict[str, list[str]], stage: str) -> li
     return findings
 
 
+META_LINE = re.compile(r'^\s*(\*\*▶|첫 컷 자막)')
+HEADING = re.compile(r'^\s*#{1,6}\s+(.*)$')
+
+
+def story_lines(lines: list[str]):
+    """(line number, text) for narrative lines only: skips hook/caption labels and sections whose
+    heading says it is a review/checklist ("점검"), which describe the story instead of telling it."""
+    in_review = False
+    for number, text in enumerate(lines, 1):
+        heading = HEADING.match(text)
+        if heading:
+            in_review = '점검' in heading.group(1)
+            continue
+        if in_review or META_LINE.match(text):
+            continue
+        yield number, text
+
+
 def check_event_cues(ledger: dict, scripts: dict[str, list[str]]) -> list[dict]:
     cues = list(DEFAULT_CUES) + [str(c) for c in ledger.get('event_cues') or []]
     covered = [str(k) for t in ledger.get('threads') or [] for k in t.get('keywords') or []]
@@ -273,7 +292,7 @@ def check_event_cues(ledger: dict, scripts: dict[str, list[str]]) -> list[dict]:
     findings = []
     for ep in sorted_eps(scripts):
         count = 0
-        for number, text in enumerate(scripts[ep], 1):
+        for number, text in story_lines(scripts[ep]):
             if count >= CUE_CAP_PER_EPISODE:
                 break
             if any(c in text for c in cues) and not any(k and k in text for k in covered):

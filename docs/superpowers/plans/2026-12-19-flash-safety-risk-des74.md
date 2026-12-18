@@ -72,8 +72,8 @@
 - `check_design(project: Path) -> list[dict]`: reads `04_board/index.csv` (and `06_prompt/VPR*.md|json` text when present); a row with a lexicon hit in a listed column and `flash_plan` ∉ {none, reduced, accepted} (or the column absent) → FS04 warning with `fix_hint` listing the mitigations (빈도 낮추기, 명암 차 줄이기, 면적 줄이기, 적색 피하기, 지속 단축). If `film-editor/references/transition-catalog.yaml` exists, entries with `flash_risk: true` (id or alias in the transition columns) also hit; absent file is fine.
 - CLI: `--design --project ROOT [--json]`; exit 0.
 
-- [ ] **Step 1: Failing tests** — `test_strobe_in_vfx_without_flash_plan_is_fs04`; `test_flash_plan_none_reduced_accepted_silences_fs04`; `test_flashback_is_not_a_flash_risk`; `test_korean_and_english_terms_hit` (번개, 경광등, lightning, muzzle flash); `test_prompt_files_are_scanned`; `test_missing_board_is_clean_with_note`; `test_transition_catalog_flash_risk_is_optional`.
-- [ ] **Step 2–4:** FAIL → implement → PASS. **Step 5: Commit** — `feat(safety): design-time flash signals FS04 (DES-74 §3.1)`.
+- [x] **Step 1: Failing tests** — `test_strobe_in_vfx_without_flash_plan_is_fs04`; `test_flash_plan_none_reduced_accepted_silences_fs04`; `test_flashback_is_not_a_flash_risk`; `test_korean_and_english_terms_hit` (번개, 경광등, lightning, muzzle flash); `test_prompt_files_are_scanned`; `test_missing_board_is_clean_with_note`; `test_transition_catalog_flash_risk_is_optional`.
+- [x] **Step 2–4:** FAIL → implement → PASS. **Step 5: Commit** — `feat(safety): design-time flash signals FS04 (DES-74 §3.1)`.
 
 ### Task 4: 브리지·문서 연결
 

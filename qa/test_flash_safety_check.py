@@ -134,3 +134,78 @@ def test_thresholds_file_has_status_fields():
     for name, v in data["thresholds"].items():
         assert set(v) >= {"value", "source", "verified_at", "confidence", "status"}, name
         assert v["status"] == "unverified" and v["verified_at"] is None and v["confidence"] == "I"
+
+
+# ---- Task 3: design-time signals (FS04)
+HEADER = "cut,t_start,t_end,vfx,lighting,look,scene_note,transition_in,transition_out"
+
+
+def board(tmp: Path, rows: list[str], header: str = HEADER) -> Path:
+    (tmp / "04_board").mkdir(parents=True, exist_ok=True)
+    (tmp / "04_board/index.csv").write_text(header + "\n" + "\n".join(rows) + "\n", encoding="utf-8")
+    return tmp
+
+
+def design(tmp: Path) -> list[dict]:
+    return fs.check_design(tmp)
+
+
+def test_strobe_in_vfx_without_flash_plan_is_fs04(tmp_path):
+    root = board(tmp_path, ["S01-C01,0,2,strobe light burst,,,,hardcut,hardcut", "S01-C02,2,4,none,,,,hardcut,hardcut"])
+    got = design(root)
+    assert [(f["code"], f["target"]) for f in got] == [("FS04", "S01-C01")]
+    assert "초당 3회 미만" in got[0]["message"] and "vfx=strobe" in got[0]["message"]
+
+
+def test_flash_plan_none_reduced_accepted_silences_fs04(tmp_path):
+    h = HEADER + ",flash_plan"
+    rows = [f"S01-C0{i},0,2,strobe,,,,,,{plan}" for i, plan in enumerate(("none", "reduced", "accepted"), 1)]
+    assert design(board(tmp_path, rows, header=h)) == []
+    assert [f["target"] for f in design(board(tmp_path / "b", ["S01-C01,0,2,strobe,,,,,,pending"], header=h))] == ["S01-C01"]
+
+
+def test_flashback_is_not_a_flash_risk(tmp_path):
+    assert design(board(tmp_path, ["S01-C01,0,2,none,플래시백 장면,,flashback to childhood,,"])) == []
+
+
+@pytest.mark.parametrize("cell", ["번개 치는 밤", "경광등이 번쩍", "lightning behind the window", "muzzle flash at the door", "Police Lights sweep", "glitch transition"])
+def test_korean_and_english_terms_hit(tmp_path, cell):
+    got = design(board(tmp_path, [f'S01-C01,0,2,"{cell}",,,,,']))
+    assert [f["code"] for f in got] == ["FS04"]
+
+
+def test_english_terms_need_whole_tokens(tmp_path):
+    assert design(board(tmp_path / "a", ["S01-C01,0,2,flashlight beam,,,,,"])) == []        # `flash` inside a longer word does not count
+    assert [f["code"] for f in design(board(tmp_path / "b", ["S01-C01,0,2,a bright flash,,,,,"]))] == ["FS04"]
+
+
+def test_prompt_files_are_scanned(tmp_path):
+    root = board(tmp_path, ["S01-C01,0,2,none,,,,,"])
+    (root / "06_prompt").mkdir()
+    (root / "06_prompt/VPR-01.md").write_text("A police car with flashing police lights arrives.", encoding="utf-8")
+    got = design(root)
+    assert [(f["code"], f["target"]) for f in got] == [("FS04", "VPR-01.md")]
+
+
+def test_missing_board_is_clean(tmp_path):
+    assert design(tmp_path) == []
+
+
+def test_transition_catalog_flash_risk_is_optional(tmp_path):
+    root = board(tmp_path, ["S01-C01,0,2,none,,,,whip_pan,hardcut"])
+    assert design(root) == []                                         # no catalog: nothing to match, no crash
+    cat = root / "video-preproduction-skills/film-editor/references"
+    cat.mkdir(parents=True)
+    (cat / "transition-catalog.yaml").write_text(yaml.safe_dump({"transitions": [{"id": "whip_pan", "flash_risk": True, "aliases": {"ad": ["T15"]}}]}), encoding="utf-8")
+    assert [f["code"] for f in design(root)] == ["FS04"]
+    root2 = board(tmp_path / "b", ["S01-C01,0,2,none,,,,T15,hardcut"])
+    shutil.copytree(root / "video-preproduction-skills", root2 / "video-preproduction-skills")
+    assert [f["code"] for f in design(root2)] == ["FS04"]
+
+
+def test_design_cli_is_warning_mode(tmp_path):
+    root = board(tmp_path, ["S01-C01,0,2,strobe,,,,,"])
+    proc = subprocess.run([sys.executable, str(ROOT / "scripts/flash_safety_check.py"), "--design", "--project", str(root), "--json"], capture_output=True, text=True)
+    assert proc.returncode == 0 and json.loads(proc.stdout)["findings"][0]["code"] == "FS04"
+    bad = subprocess.run([sys.executable, str(ROOT / "scripts/flash_safety_check.py"), "--design", "--project", str(tmp_path / "nope")], capture_output=True, text=True)
+    assert bad.returncode == 2

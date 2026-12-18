@@ -611,6 +611,7 @@ def _stage_spec(
     is_hist_storybook: bool = False,
     is_ad: bool = False,
     rhythm_profile: str | None = None,
+    is_serial: bool = False,
 ) -> dict[str, Any]:
     pre = "video-preproduction-skills"
     pro = "video-production-skills"
@@ -642,6 +643,14 @@ def _stage_spec(
         drama_lint_cmd = []
     ad_skills = [f"{pre}/docs/design/40-ad-blueprint-contract.md", f"{pre}/story-writer/references/ad-blueprint-procedure.md"] if is_ad else []
     ad_p1_cmd = [f"python3 {pre}/scripts/ad_blueprint_check.py --blueprint {project_str}/01_story/ad_blueprint.json --json"] if is_ad else []
+    # DES-70 §3.8: story structure checks (warning mode) for P1 and QA1
+    story_lint_cmd = f"python3 {pre}/scripts/story_lint.py --project {project_str} --json"
+    story_p1_cmds = [
+        story_lint_cmd,
+        f"python3 {pre}/scripts/target_emotion_check.py --project {project_str}",
+        *([f"python3 scripts/series_bible.py check {project_str}"] if is_serial else []),
+    ]
+    story_skills = [f"{pre}/docs/design/70-story-core-and-script-to-directing-handoff.md", "references/story-beat-functions.yaml"]
 
     specs: dict[str, dict[str, Any]] = {
         "S0": {
@@ -702,17 +711,20 @@ def _stage_spec(
                 *pov_skills,
                 *hist_skills,
                 *ad_skills,
+                *story_skills,
             ],
             "mandatory_commands": [
                 f"python3 {pre}/scripts/index_lint.py --project {project_str} --stage script",
                 *ad_p1_cmd,
+                *story_p1_cmds,
             ],
             "strict_gate_commands": [
                 f"python3 {pre}/scripts/directing_compiler.py check --plan <DIRECTING_PLAN_JSON> --json",
+                f"python3 {pre}/scripts/story_lint.py --project {project_str} --strict",
             ],
             "exit_gates": ["SYN (logline), PLT (every Bnn assigned to an Snn scene), SCR (Dnnn dialogue IDs) pass index_lint --stage script"]
             + (["ad_blueprint.json passes ad_blueprint_check (DES-40, 0 errors)"] if is_ad else []),
-            "forbidden_shortcuts": ["Skipping QA1 audience reaction review"],
+            "forbidden_shortcuts": ["Skipping QA1 audience reaction review", "Writing SCR before SYN story_core (contract 2, DES-70)"],
         },
         "QA1": {
             "phase_owner": "production-director",
@@ -723,7 +735,7 @@ def _stage_spec(
                 *pov_skills,
                 *hist_skills,
             ],
-            "mandatory_commands": [],
+            "mandatory_commands": [story_lint_cmd],
             "exit_gates": ["QAR-1 PASS recorded; SCR locked"],
             "forbidden_shortcuts": ["Using inline self-check as independent QA1"],
         },
@@ -1519,6 +1531,7 @@ def build_bridge_payload(
         is_hist_storybook=is_hist_storybook,
         is_ad=is_ad,
         rhythm_profile=rhythm_profile,
+        is_serial=_is_serial(project),
     )), route)
 
     if direct_route:
@@ -1761,7 +1774,7 @@ def build_plan(*, project: Path, goal: str, endpoint: str, genre: str | None) ->
             e = gate["stages"][st]
             if not e["required"]:
                 continue
-            spec = _with_medium_contract(dict(_stage_spec(st, project_str, is_drama, is_pov_mastery=pov, is_hist_storybook=hist, is_ad=is_ad, rhythm_profile=rhythm_profile)), gate["route"])
+            spec = _with_medium_contract(dict(_stage_spec(st, project_str, is_drama, is_pov_mastery=pov, is_hist_storybook=hist, is_ad=is_ad, rhythm_profile=rhythm_profile, is_serial=_is_serial(project))), gate["route"])
             unregistered = [Path(f).stem for f in e["found"] if f"unregistered: {Path(f).stem}" in e["problems"]]
             step = {
                 "stage": st,

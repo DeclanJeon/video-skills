@@ -813,7 +813,8 @@ def test_strict_command_profile_resolution_and_numeric_animatic_version(tmp_path
 def test_strict_missing_artifacts_fail_closed_for_p3_anim_qa4_but_p1_skips(tmp_path: Path) -> None:
     # P1: DPLAN is owned by P2 -> skipped even under gate_strict
     p1_cmds = stage_bridge._stage_spec("P1", shlex.quote(str(tmp_path)), True)["strict_gate_commands"]
-    p1 = stage_bridge._evaluate_strict_commands("P1", tmp_path, p1_cmds, True)
+    p1_all = stage_bridge._evaluate_strict_commands("P1", tmp_path, p1_cmds, True)
+    p1 = [r for r in p1_all if "directing_compiler.py" in r["command"]]   # story_lint --strict (DES-70) is not P2-owned and really runs
     assert p1 and all(r["status"] == "skipped" and "owned by P2" in r["reason"] for r in p1)
 
     # P3: DPLAN absent under gate_strict -> failed (fail-closed)
@@ -1039,3 +1040,50 @@ def test_resume_cli_json_and_flag_guards(tmp_path: Path, capsys) -> None:
     assert stage_bridge.main(["--project", str(tmp_path), "--resume", "--plan"]) == 2
     assert stage_bridge.main(["--project", str(tmp_path), "--recent"]) == 2
     assert stage_bridge.main(["--resume"]) == 2
+
+
+# ---- DES-70 §3.8: story_lint / target_emotion / series_bible wired into P1 and QA1
+def _p1_payload(tmp_path: Path, stage: str = "P1") -> dict:
+    fx.build(tmp_path, "P0")
+    return stage_bridge.build_bridge_payload(project=tmp_path, stage=stage, goal="final", genre=None)
+
+
+def test_p1_runs_story_lint_and_target_emotion(tmp_path: Path) -> None:
+    payload = _p1_payload(tmp_path)
+    cmds = payload["mandatory_commands"]
+    assert any("story_lint.py --project" in c and c.endswith("--json") for c in cmds)
+    assert any("target_emotion_check.py --project" in c for c in cmds)
+    assert not any("series_bible.py" in c for c in cmds)
+    reads = " ".join(payload["mandatory_read_skills"])
+    assert "references/story-beat-functions.yaml" in reads and "70-story-core-and-script-to-directing-handoff.md" in reads
+    assert any("story_core" in s for s in payload["forbidden_shortcuts"])
+
+
+def test_qa1_runs_story_lint(tmp_path: Path) -> None:
+    payload = _p1_payload(tmp_path, "QA1")
+    assert any("story_lint.py --project" in c and c.endswith("--json") for c in payload["mandatory_commands"])
+
+
+def test_serial_project_adds_series_bible_check(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P0")
+    (tmp_path / "00_brief").mkdir(exist_ok=True)
+    (tmp_path / "00_brief/index.json").write_text(json.dumps({"serial": True, "serial_basis": {"source": "test"}}), encoding="utf-8")
+    payload = stage_bridge.build_bridge_payload(project=tmp_path, stage="P1", goal="final", genre=None)
+    assert any("scripts/series_bible.py check" in c for c in payload["mandatory_commands"])
+
+
+def test_story_lint_strict_only_when_gate_strict(tmp_path: Path) -> None:
+    payload = _p1_payload(tmp_path)
+    strict = payload["strict_gate_commands"]
+    assert any("story_lint.py" in c and "--strict" in c for c in strict)
+    off = stage_bridge._evaluate_strict_commands("P1", tmp_path, strict, False)
+    assert all(r["status"] == "skipped" and r["reason"] == "gate_strict=false" for r in off)
+    on = stage_bridge._evaluate_strict_commands("P1", tmp_path, strict, True)
+    lint = [r for r in on if "story_lint.py" in r["command"]]
+    assert lint and lint[0]["status"] == "passed"          # legacy project: SL00 info only, exit 0
+
+
+def test_gate_strict_false_never_blocks_p1_completion_on_story_lint(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P0")
+    result = stage_bridge.advance(project=tmp_path, goal="final", endpoint="full", genre=None)
+    assert all(r["status"] != "failed" or "story_lint" not in r.get("command", "") for r in result.get("results", []))

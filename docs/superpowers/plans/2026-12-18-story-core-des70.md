@@ -332,11 +332,11 @@ def test_dept_packets_shape_unchanged(tmp_path):     # DC-06 still passes; packe
 
 QA1 gains `story_lint.py --json`. P1 `strict_gate_commands` gains `story_lint.py --project {project_str} --strict`. P1 `mandatory_read_skills` gains `references/story-beat-functions.yaml` and the DES-70 doc. `forbidden_shortcuts` gains `"Writing SCR before SYN story_core (contract 2)"`.
 
-- [ ] **Step 1: Failing tests:** `test_p1_runs_story_lint_and_target_emotion` and `test_qa1_runs_story_lint` use `fx.build(tmp_path, "P0")` + `build_bridge_payload(stage="P1"/"QA1")`. `test_serial_project_adds_series_bible_check` covers the serial case. `test_story_lint_strict_only_when_gate_strict` checks that the default bridge result lists the strict command as `skipped(gate_strict=false)`.
-- [ ] **Step 2: Run** `python3 -m pytest qa/test_stage_bridge.py -q` → FAIL.
-- [ ] **Step 3: Implement.** Read the serial flag via `serial_continuity.derive_serial_project(project)` (the same call `stage_gate.check_script` uses).
-- [ ] **Step 4: Run** `python3 -m pytest qa/test_stage_bridge.py -q` → PASS, including `test_all_stage_mandatory_skill_paths_exist`.
-- [ ] **Step 5: Commit** — `feat(story): wire story_lint and target_emotion into P1/QA1 bridge (DES-70 §3.8)`.
+- [x] **Step 1: Failing tests:** `test_p1_runs_story_lint_and_target_emotion` and `test_qa1_runs_story_lint` use `fx.build(tmp_path, "P0")` + `build_bridge_payload(stage="P1"/"QA1")`. `test_serial_project_adds_series_bible_check` covers the serial case. `test_story_lint_strict_only_when_gate_strict` checks that the default bridge result lists the strict command as `skipped(gate_strict=false)`.
+- [x] **Step 2: Run** `python3 -m pytest qa/test_stage_bridge.py -q` → FAIL.
+- [x] **Step 3: Implement.** Read the serial flag via `serial_continuity.derive_serial_project(project)` (the same call `stage_gate.check_script` uses).
+- [x] **Step 4: Run** `python3 -m pytest qa/test_stage_bridge.py -q` → PASS, including `test_all_stage_mandatory_skill_paths_exist`.
+- [x] **Step 5: Commit** — `feat(story): wire story_lint and target_emotion into P1/QA1 bridge (DES-70 §3.8)`.
 
 ### Task 8: 작법서 근거 등록
 

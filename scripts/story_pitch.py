@@ -14,11 +14,16 @@ quality or calls a network. A choice is `choice` (picked from the cards), `expli
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import direction_brief as db  # noqa: E402
 
 SCHEMA = "story-pitches-v1"
 ENDING_TYPES = ("up", "down", "ironic", "open")
@@ -123,6 +128,87 @@ def render(data: dict, mode: str = "guided") -> str:
     return text
 
 
+# ---------------------------------------------------------------- selection
+
+def _label(card_id: str) -> str:
+    cid = str(card_id or "").strip()
+    return cid if cid.startswith("PITCH-") else f"PITCH-{cid}"
+
+
+def _card(data: dict, card_id: str) -> dict | None:
+    return next((c for c in data.get("cards", []) if isinstance(c, dict) and c.get("id") == card_id), None)
+
+
+def _parse_mix(mix: str | None, ids: set[str]) -> dict[str, str] | None:
+    if mix is None or not str(mix).strip():
+        return None
+    out: dict[str, str] = {}
+    for part in str(mix).split(","):
+        card, sep, field = part.strip().partition(":")
+        card = _label(card)
+        if not sep or field not in MIX_FIELDS or card not in ids:
+            raise ValueError(f"PC05: mix entry {part!r} must be CARD:field with a known card and field in {list(MIX_FIELDS)}")
+        out[field] = card
+    return out
+
+
+def select(data: dict, card: str, *, mix: str | None, source: str, raw: str, rule: str | None = None) -> dict:
+    """Return a copy of ``data`` with the user's choice recorded. Raises ValueError("PC05: ...") and changes nothing on a bad choice."""
+    out = copy.deepcopy(data)
+    ids = {str(c.get("id")) for c in out.get("cards", []) if isinstance(c, dict)}
+    card = _label(card)
+    mixed = _parse_mix(mix, ids)
+    sel = {"card": card, "mix": mixed, "source": source, "raw_user_text": raw,
+           "selected_at": db.now_iso()}
+    if rule is not None:
+        sel["rule"] = str(rule)
+    problems = _validate_selection(out, sel)
+    if problems:
+        raise ValueError("PC05: " + problems[0]["message"])
+    out["selection"] = sel
+    return out
+
+
+def card_summary(data: dict) -> str:
+    """One line for direction-brief axis 4: the chosen card (fields taken from other cards when mixed)."""
+    sel = data.get("selection") or {}
+    base = _card(data, sel.get("card", "")) or {}
+    mix = sel.get("mix") or {}
+
+    def field(name: str, key: str | None = None):
+        src = _card(data, mix.get(name, "")) if mix.get(name) else base
+        return (src or base).get(key or name)
+
+    ending = field("ending") or {}
+    return (f"{base.get('title', '')}: {field('logline')} · 첫 3초 {field('first_3s')} · "
+            f"결말 {ending.get('type', '')}(대가: {ending.get('cost', '')})").strip()
+
+
+def apply_to_brief(project: Path, data: dict) -> dict[str, str]:
+    """Write the selection into direction-brief axis 4 (subject_message); `absent` when the project has no brief yet."""
+    sel = data.get("selection")
+    path = db.brief_path(Path(project))
+    if not sel or not path.is_file():
+        return {"brief": "absent" if not path.is_file() else "no-selection"}
+    brief = json.loads(path.read_text(encoding="utf-8"))
+    axes = brief.setdefault("axes", {})
+    old = axes.get("subject_message") or db.empty_axis()
+    value = card_summary(data)
+    axes["subject_message"] = {
+        "value": value, "source": sel["source"], "confidence": 1.0 if sel["source"] != "delegated" else 0.6,
+        "evidence": [sel.get("raw_user_text", "")],
+        "structured": {"pitch_ref": f"00_brief/story-pitches.json#{sel['card']}", **({"rule": sel["rule"]} if sel.get("rule") else {})},
+    }
+    brief.setdefault("history", []).append({
+        "at": db.now_iso(), "axis": "subject_message", "from": old.get("value", ""), "to": value,
+        "source": sel["source"], "note": "story_pitch select",
+    })
+    brief["updated_at"] = db.now_iso()
+    brief["open_axes"] = db.open_axes_of(brief)
+    path.write_text(json.dumps(brief, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return {"brief": "updated"}
+
+
 def _resolve_path(args: argparse.Namespace) -> Path:
     if getattr(args, "file", None):
         return Path(args.file)
@@ -151,7 +237,22 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--json", action="store_true")
         else:
             p.add_argument("--mode", choices=("beginner", "guided"), default="guided")
+    p = sub.add_parser("select")
+    g = p.add_mutually_exclusive_group(required=True)
+    g.add_argument("--project")
+    g.add_argument("--file")
+    p.add_argument("--card", required=True)
+    p.add_argument("--mix")
+    p.add_argument("--source", required=True)
+    p.add_argument("--raw", required=True)
+    p.add_argument("--rule")
+    p = sub.add_parser("persist")
+    p.add_argument("--file", required=True)
+    p.add_argument("--project", required=True)
+    p.add_argument("--force", action="store_true")
     args = ap.parse_args(argv)
+    if args.cmd == "persist":
+        return _persist(Path(args.file), Path(args.project), args.force)
     try:
         data = load_pitches(_resolve_path(args))
     except ValueError as exc:
@@ -161,7 +262,34 @@ def main(argv: list[str] | None = None) -> int:
         findings = validate(data)
         _print_findings(findings, args.json)
         return 1 if findings else 0
+    if args.cmd == "select":
+        try:
+            updated = select(data, args.card, mix=args.mix, source=args.source, raw=args.raw, rule=args.rule)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        path = _resolve_path(args)
+        path.write_text(json.dumps(updated, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        brief = apply_to_brief(Path(args.project), updated) if args.project else {"brief": "deferred (no project yet; persist later)"}
+        print(json.dumps({"ok": True, "selection": updated["selection"], **brief}, ensure_ascii=False))
+        return 0
     print(render(data, args.mode))
+    return 0
+
+
+def _persist(src: Path, project: Path, force: bool) -> int:
+    try:
+        data = load_pitches(src)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    dest = pitches_path(project)
+    if dest.is_file() and dest.read_bytes() != src.read_bytes() and not force:
+        print(f"error: {dest} already exists and differs; use --force to replace it", file=sys.stderr)
+        return 1
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(src.read_bytes())
+    print(json.dumps({"ok": True, "path": str(dest), **apply_to_brief(project, data)}, ensure_ascii=False))
     return 0
 
 

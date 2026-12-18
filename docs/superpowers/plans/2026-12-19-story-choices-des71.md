@@ -75,9 +75,9 @@
 - CLI: `select (--project ROOT | --file F) --card ID [--mix "A:first_3s,C:ending"] --source choice|delegated|explicit --raw TEXT [--rule N]`; `persist --file F --project ROOT [--force]` copies to `00_brief/story-pitches.json` (refuses to overwrite an existing different file without `--force`) and applies the selection to the brief when one exists.
 - `mix` grammar: comma-separated `CARD:field` with field ∈ {first_3s, emotion_flow, ending, key_scene, message, central_conflict, logline}; the base card is `--card`; summary uses the mixed fields.
 
-- [ ] **Step 1: Failing tests** — `test_select_records_selection_fields`; `test_select_unknown_card_leaves_file_untouched`; `test_mix_overrides_named_fields_only`; `test_bad_mix_grammar_is_pc05`; `test_delegated_requires_rule` (source `delegated` without `--rule` → PC05); `test_assumed_source_is_rejected`; `test_select_before_project_exists_then_persist` (file in tmp → select → init project dir with `direction_brief.py init` → persist → axis ④ has `source`, `pitch_ref`, history entry, `open_axes` no longer contains `subject_message`); `test_persist_refuses_overwrite_without_force`; `test_select_with_project_but_no_brief_reports_absent`.
-- [ ] **Step 2: Run** → FAIL. **Step 3: Implement** reusing `direction_brief` helpers (`brief_path`, `open_axes_of`, `now_iso`) by importing it from `scripts/`. **Step 4: Run** → PASS. 
-- [ ] **Step 5: Commit** — `feat(story): story_pitch select/persist and brief axis 4 (DES-71 §2.1, §2.3)`.
+- [x] **Step 1: Failing tests** — `test_select_records_selection_fields`; `test_select_unknown_card_leaves_file_untouched`; `test_mix_overrides_named_fields_only`; `test_bad_mix_grammar_is_pc05`; `test_delegated_requires_rule` (source `delegated` without `--rule` → PC05); `test_assumed_source_is_rejected`; `test_select_before_project_exists_then_persist` (file in tmp → select → init project dir with `direction_brief.py init` → persist → axis ④ has `source`, `pitch_ref`, history entry, `open_axes` no longer contains `subject_message`); `test_persist_refuses_overwrite_without_force`; `test_select_with_project_but_no_brief_reports_absent`.
+- [x] **Step 2: Run** → FAIL. **Step 3: Implement** reusing `direction_brief` helpers (`brief_path`, `open_axes_of`, `now_iso`) by importing it from `scripts/`. **Step 4: Run** → PASS. 
+- [x] **Step 5: Commit** — `feat(story): story_pitch select/persist and brief axis 4 (DES-71 §2.1, §2.3)`.
 
 ### Task 4: `summary` card
 

@@ -17,7 +17,7 @@ import story_pitch as sp  # noqa: E402
 
 def card(cid: str, conflict: str, **kw) -> dict:
     base = {
-        "id": cid, "title": f"카드 {cid}", "logline": f"{cid}: 막내가 판을 뒤집는다", "first_3s": "보고서를 넘기는 손 클로즈업",
+        "id": cid, "title": "카드 " + cid.replace("PITCH-", ""), "logline": f"{cid}: 막내가 판을 뒤집는다", "first_3s": "보고서를 넘기는 손 클로즈업",
         "emotion_flow": ["억울함", "참음", "통쾌함"], "ending": {"type": "up", "cost": "팀에서 외톨이가 된다"},
         "key_scene": "회의실에서 회의록을 내미는 순간", "message": "증거는 목소리보다 크다", "central_conflict": conflict,
         "evidence_refs": [],
@@ -110,3 +110,86 @@ def test_cli_validate_and_render_exit_codes(tmp_path):
     (proj / "00_brief").mkdir(parents=True)
     (proj / "00_brief/story-pitches.json").write_text(json.dumps(pitches(2), ensure_ascii=False), encoding="utf-8")
     assert run_cli("validate", "--project", str(proj)).returncode == 0
+
+
+# ---- Task 3: select / persist / direction-brief axis 4
+import direction_brief as db  # noqa: E402
+
+
+def write(path: Path, data: dict) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    return path
+
+
+def test_select_records_selection_fields():
+    data = sp.select(pitches(3), "PITCH-B", mix=None, source="choice", raw="B로 해줘")
+    sel = data["selection"]
+    assert sel["card"] == "PITCH-B" and sel["source"] == "choice" and sel["raw_user_text"] == "B로 해줘" and sel["mix"] is None
+    assert sel["selected_at"] and sp.validate(data) == []
+
+
+def test_select_unknown_card_leaves_file_untouched(tmp_path):
+    path = write(tmp_path / "p.json", pitches(2))
+    before = path.read_bytes()
+    proc = run_cli("select", "--file", str(path), "--card", "PITCH-Z", "--source", "choice", "--raw", "Z")
+    assert proc.returncode == 1 and "PC05" in proc.stdout + proc.stderr
+    assert path.read_bytes() == before
+
+
+def test_mix_overrides_named_fields_only():
+    data = sp.select(pitches(3), "PITCH-A", mix="PITCH-C:ending,PITCH-B:first_3s", source="choice", raw="섞기")
+    assert data["selection"]["mix"] == {"ending": "PITCH-C", "first_3s": "PITCH-B"}
+    summary = sp.card_summary(data)
+    assert "카드 A" in summary                               # the base card still names the story
+
+
+@pytest.mark.parametrize("mix", ["PITCH-C", "PITCH-C:nothing", "PITCH-Z:ending", "PITCH-C:ending,"])
+def test_bad_mix_grammar_is_pc05(mix):
+    with pytest.raises(ValueError) as err:
+        sp.select(pitches(3), "PITCH-A", mix=mix, source="choice", raw="x")
+    assert "PC05" in str(err.value)
+
+
+def test_delegated_requires_rule_and_assumed_is_rejected():
+    with pytest.raises(ValueError):
+        sp.select(pitches(2), "PITCH-A", mix=None, source="delegated", raw="알아서")
+    assert sp.select(pitches(2), "PITCH-A", mix=None, source="delegated", raw="알아서", rule="4")["selection"]["rule"] == "4"
+    with pytest.raises(ValueError):
+        sp.select(pitches(2), "PITCH-A", mix=None, source="assumed", raw="x")
+
+
+def test_select_before_project_exists_then_persist(tmp_path):
+    tmp_file = write(tmp_path / "tmp" / "p.json", pitches(3))
+    assert run_cli("select", "--file", str(tmp_file), "--card", "PITCH-A", "--source", "choice", "--raw", "A로 해줘").returncode == 0
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    subprocess.run([sys.executable, str(ROOT / "scripts/direction_brief.py"), "init", "--project", str(proj), "--request", "회사 이야기 쇼츠"],
+                   check=True, capture_output=True)
+    assert "subject_message" in json.loads(db.brief_path(proj).read_text(encoding="utf-8"))["open_axes"]
+    proc = run_cli("persist", "--file", str(tmp_file), "--project", str(proj))
+    assert proc.returncode == 0, proc.stderr
+    brief = json.loads(db.brief_path(proj).read_text(encoding="utf-8"))
+    axis = brief["axes"]["subject_message"]
+    assert axis["source"] == "choice" and axis["structured"]["pitch_ref"] == "00_brief/story-pitches.json#PITCH-A"
+    assert axis["value"].startswith("카드 A") and axis["evidence"] == ["A로 해줘"]
+    assert "subject_message" not in brief["open_axes"]
+    assert brief["history"][-1]["axis"] == "subject_message" and brief["history"][-1]["source"] == "choice"
+    assert sp.pitches_path(proj).is_file()
+
+
+def test_persist_refuses_overwrite_without_force(tmp_path):
+    proj = tmp_path / "proj"
+    write(sp.pitches_path(proj), pitches(2))
+    other = write(tmp_path / "o.json", pitches(3))
+    assert run_cli("persist", "--file", str(other), "--project", str(proj)).returncode == 1
+    assert run_cli("persist", "--file", str(other), "--project", str(proj), "--force").returncode == 0
+    assert len(json.loads(sp.pitches_path(proj).read_text(encoding="utf-8"))["cards"]) == 3
+
+
+def test_select_with_project_but_no_brief_reports_absent(tmp_path):
+    proj = tmp_path / "proj"
+    write(sp.pitches_path(proj), pitches(2))
+    proc = run_cli("select", "--project", str(proj), "--card", "PITCH-B", "--source", "explicit", "--raw", "내가 쓴 이야기")
+    assert proc.returncode == 0 and "absent" in proc.stdout
+    assert json.loads(sp.pitches_path(proj).read_text(encoding="utf-8"))["selection"]["source"] == "explicit"

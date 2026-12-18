@@ -88,6 +88,6 @@
 
 ### Task 4: 전체 검증
 
-- [ ] **Step 1:** `cd video-preproduction-skills && python3 -m pytest -q` → 모두 통과.
-- [ ] **Step 2:** `python3 -m pytest -q --no-header -p no:cacheprovider qa tests` → 실패가 베이스라인 5건과 동일(신규 0).
-- [ ] **Step 3:** `python3 scripts/lint_code_registry.py check` 오류가 RP10·SD16 베이스라인뿐, `python3 video-preproduction-skills/scripts/check_skills.py` findings `[]`.
+- [x] **Step 1:** `cd video-preproduction-skills && python3 -m pytest -q` → 모두 통과.
+- [x] **Step 2:** `python3 -m pytest -q --no-header -p no:cacheprovider qa tests` → 실패가 베이스라인 5건과 동일(신규 0).
+- [x] **Step 3:** `python3 scripts/lint_code_registry.py check` 오류가 RP10·SD16 베이스라인뿐, `python3 video-preproduction-skills/scripts/check_skills.py` findings `[]`.

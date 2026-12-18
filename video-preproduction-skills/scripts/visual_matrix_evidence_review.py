@@ -5,6 +5,7 @@ It proposes verified visual-craft sources (`SRC-*` from references/knowledge-sou
 excluding incomplete copies) for each matrix row; a person approves before any matrix is edited.
 
 Usage: visual_matrix_evidence_review.py --write OUT.md
+       visual_matrix_evidence_review.py --apply REVIEW.md
 """
 from __future__ import annotations
 
@@ -17,6 +18,7 @@ from pathlib import Path
 PRE = Path(__file__).resolve().parents[1]
 ROOT = PRE.parent
 REGISTRY = ROOT / "references" / "knowledge-source-registry.csv"
+SHOT_YAML = PRE / "cinematographer" / "references" / "shot-grammar-matrix.yaml"
 SHOT_MATRIX = PRE / "cinematographer" / "references" / "shot-grammar-matrix.csv"
 EMO_MATRIX = PRE / "performance-director" / "references" / "emotion-direction-matrix.csv"
 
@@ -96,14 +98,117 @@ def render_markdown(rows: list[dict[str, str]]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def parse_approved_review(review_path: Path) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
+    """Return ({sg_id: [ids]}, {emo_id: [ids]}) for rows where `승인` == 'Y'."""
+    sg: dict[str, list[str]] = {}
+    emo: dict[str, list[str]] = {}
+    blocked = incomplete_sources()
+    for line in Path(review_path).read_text(encoding="utf-8").splitlines():
+        if not (line.startswith("| shot-grammar |") or line.startswith("| emotion-direction |")):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 7:
+            continue
+        matrix, row_id, suggested_raw, approved = cells[0], cells[1], cells[4], cells[6]
+        if approved.upper() != "Y" or not suggested_raw or suggested_raw == "-":
+            continue
+        ids = [s.strip() for s in suggested_raw.split(",") if s.strip() and s.strip() != "-" and s.strip() not in blocked]
+        if not ids:
+            continue
+        if matrix == "shot-grammar":
+            sg[row_id] = ids
+        elif matrix == "emotion-direction":
+            emo[row_id] = ids
+    return sg, emo
+
+
+def _apply_shot_yaml(yaml_path: Path, approved_sg: dict[str, list[str]]) -> int:
+    """Append missing quoted SRC-* IDs into each approved rule's inline `sources: [...]` line."""
+    import json
+    lines = yaml_path.read_text(encoding="utf-8").splitlines(keepends=True)
+    cur_rule: str | None = None
+    added = 0
+    for i, ln in enumerate(lines):
+        m_rule = re.match(r"^\s*-\s+rule_id:\s*(\S+)\s*$", ln)
+        if m_rule:
+            cur_rule = m_rule.group(1)
+            continue
+        if cur_rule and cur_rule in approved_sg:
+            m_src = re.match(r"^(\s*sources:\s*)(\[.*\])(\s*)$", ln.rstrip("\r\n"))
+            if m_src:
+                nl = "\r\n" if ln.endswith("\r\n") else "\n"
+                cur_list = json.loads(m_src.group(2))
+                new_items = [s for s in approved_sg[cur_rule] if s not in cur_list]
+                if new_items:
+                    cur_list.extend(new_items)
+                    lines[i] = f"{m_src.group(1)}{json.dumps(cur_list, ensure_ascii=False)}{nl}"
+                    added += len(new_items)
+                cur_rule = None
+    if added:
+        yaml_path.write_text("".join(lines), encoding="utf-8")
+    return added
+
+
+FROZEN_EMO_IDS = {f"EMO-{i:02d}" for i in range(1, 23)}  # DES-61 D1: first 22 rows are byte-frozen
+
+
+def _apply_emotion_csv(csv_path: Path, approved_emo: dict[str, list[str]]) -> int:
+    """Append missing SRC-* IDs into `evidence_refs` of non-frozen rows (EMO-23+) preserving prior bytes."""
+    raw_lines = csv_path.read_text(encoding="utf-8").splitlines(keepends=True)
+    if not raw_lines:
+        return 0
+    header = next(csv.reader([raw_lines[0]]))
+    ev_idx = header.index("evidence_refs")
+    added = 0
+    for i in range(1, len(raw_lines)):
+        nl = "\r\n" if raw_lines[i].endswith("\r\n") else ("\n" if raw_lines[i].endswith("\n") else "")
+        row = next(csv.reader([raw_lines[i].rstrip("\r\n")]))
+        if not row:
+            continue
+        eid = row[0]
+        if eid in FROZEN_EMO_IDS or eid not in approved_emo:
+            continue
+        existing = [x.strip() for x in row[ev_idx].split("|") if x.strip()]
+        new_items = [s for s in approved_emo[eid] if s not in existing]
+        if new_items:
+            row[ev_idx] = "|".join(existing + new_items)
+            import io
+            buf = io.StringIO()
+            csv.writer(buf, lineterminator=nl or "\n").writerow(row)
+            raw_lines[i] = buf.getvalue()
+            added += len(new_items)
+    if added:
+        csv_path.write_text("".join(raw_lines), encoding="utf-8")
+    return added
+
+
+def apply_review(review_path: Path, shot_yaml: Path = SHOT_YAML, shot_csv: Path = SHOT_MATRIX,
+                 emo_csv: Path = EMO_MATRIX) -> dict[str, int]:
+    approved_sg, approved_emo = parse_approved_review(review_path)
+    sg_added = _apply_shot_yaml(shot_yaml, approved_sg) if approved_sg else 0
+    if sg_added:
+        import shot_grammar  # noqa: PLC0415
+        shot_grammar.export_csv(shot_yaml, shot_csv)
+    emo_added = _apply_emotion_csv(emo_csv, approved_emo) if approved_emo else 0
+    return {"approved_sg": len(approved_sg), "sg_added": sg_added,
+            "approved_emo": len(approved_emo), "emo_added": emo_added}
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    ap.add_argument("--write", type=Path, required=True)
+    ap.add_argument("--write", type=Path)
+    ap.add_argument("--apply", type=Path)
     a = ap.parse_args(argv)
-    rows = build_review()
-    a.write.parent.mkdir(parents=True, exist_ok=True)
-    a.write.write_text(render_markdown(rows), encoding="utf-8")
-    print(f"wrote {a.write} ({len(rows)} rows)")
+    if bool(a.write) == bool(a.apply):
+        ap.error("specify exactly one of --write or --apply")
+    if a.write:
+        rows = build_review()
+        a.write.parent.mkdir(parents=True, exist_ok=True)
+        a.write.write_text(render_markdown(rows), encoding="utf-8")
+        print(f"wrote {a.write} ({len(rows)} rows)")
+        return 0
+    stats = apply_review(a.apply)
+    print(f"applied {a.apply}: {stats}")
     return 0
 
 

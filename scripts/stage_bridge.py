@@ -795,6 +795,9 @@ def _stage_spec(
                 f"python3 {pre}/scripts/index_lint.py --project {project_str} --stage dnt",
                 f"python3 {pre}/scripts/visual_progression_check.py --project {project_str} --stage dnt --json",
             ],
+            "strict_gate_commands": [
+                f"python3 {pre}/scripts/visual_progression_check.py --project {project_str} --stage dnt --strict --json",
+            ],
             "exit_gates": ["DNT has all 5 items for every SCR scene (the director's only own creative artifact)"],
             "forbidden_shortcuts": ["Opening the first P3 call sheet without a complete DNT"],
         },
@@ -846,6 +849,9 @@ def _stage_spec(
                 f"python3 {pre}/scripts/transition_grammar_check.py --project {project_str} --json",
                 f"python3 scripts/model_facts.py quanta --project {project_str}",
                 *drama_lint_cmd,
+            ],
+            "strict_gate_commands": [
+                f"python3 {pre}/scripts/transition_grammar_check.py --project {project_str} --strict --json",
             ],
             "exit_gates": ["index_lint --stage board passes (IX08-IX14)", "timeline_check passes (0 gaps/overlaps)", "drama_rhythm_lint passes (if drama)", "model_facts quanta: cut durations expressible in the model's verified duration_quanta (skipped when unverified)"],
             "forbidden_shortcuts": ["Skipping board index_lint or drama_rhythm_lint"],

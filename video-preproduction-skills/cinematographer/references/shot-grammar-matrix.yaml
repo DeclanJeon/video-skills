@@ -121,7 +121,7 @@ rules:
     anti_patterns:
       - "WS/EWS 전신 풀샷에서 입 모양 안 보이게 호통치기"
       - "카메라 렌즈를 정면으로 보며 대사하기"
-    sources: ["StudioBinder Shot Sizes & Angles", "Mercado The Filmmaker's Eye", "carat.im/blog/camera-shot-types", "DES-31 §3.1"]
+    sources: ["StudioBinder Shot Sizes & Angles", "Mercado The Filmmaker's Eye", "carat.im/blog/camera-shot-types", "DES-31 §3.1", "SRC-KENWORTHY-MASTERSHOTS", "SRC-HOOKS-ACTING", "SRC-PEARLMAN-RHYTHM", "SRC-REISZ-EDITING", "SRC-MURCH-CONVERSATIONS", "SRC-CRISTIANO-STORYBOARD", "SRC-PAEZ-STORYBOARD"]
 
   - rule_id: SG-02
     category: dialogue_conflict
@@ -149,7 +149,7 @@ rules:
     anti_patterns:
       - "두 인물이 멀리 떨어진 풀샷에서 속삭이기"
       - "화자가 대사 도중 환하게 웃기"
-    sources: ["Katz Film Directing Shot by Shot", "carat.im/blog/camera-shot-types", "DES-31 §3.1"]
+    sources: ["Katz Film Directing Shot by Shot", "carat.im/blog/camera-shot-types", "DES-31 §3.1", "SRC-KENWORTHY-MASTERSHOTS", "SRC-HOOKS-ACTING", "SRC-CRISTIANO-STORYBOARD", "SRC-PAEZ-STORYBOARD"]
 
   - rule_id: SG-03
     category: dialogue_conflict
@@ -177,7 +177,7 @@ rules:
     anti_patterns:
       - "원경 정면 화보 미소 구도"
       - "피해자 리액션 없이 혼자만 길게 말하기"
-    sources: ["StudioBinder Angles", "carat.im/blog/camera-shot-types", "DES-31 §3.1"]
+    sources: ["StudioBinder Angles", "carat.im/blog/camera-shot-types", "DES-31 §3.1", "SRC-KENWORTHY-MASTERSHOTS", "SRC-HOOKS-ACTING", "SRC-CRISTIANO-STORYBOARD", "SRC-PAEZ-STORYBOARD"]
 
   - rule_id: SG-04
     category: dialogue_conflict
@@ -205,7 +205,7 @@ rules:
     anti_patterns:
       - "같은 샷 사이즈로 정지 컷 3회 연속 반복"
       - "울먹이거나 약한 표정으로 결의 표현"
-    sources: ["Mercado The Filmmaker's Eye", "Vertical 9:16 Drama Framing", "DES-31 §3.1"]
+    sources: ["Mercado The Filmmaker's Eye", "Vertical 9:16 Drama Framing", "DES-31 §3.1", "SRC-KENWORTHY-MASTERSHOTS", "SRC-HOOKS-ACTING", "SRC-PEARLMAN-RHYTHM", "SRC-REISZ-EDITING", "SRC-MURCH-CONVERSATIONS", "SRC-CRISTIANO-STORYBOARD", "SRC-PAEZ-STORYBOARD"]
 
   - rule_id: SG-05
     category: dialogue_conflict
@@ -231,7 +231,7 @@ rules:
     cut_transition_next: "해결자 MCU/행동 컷으로 급정지 대비"
     anti_patterns:
       - "배경 군중에 화자가 파묻히는 와이드 샷 단독 사용"
-    sources: ["StudioBinder Camera Movement", "Katz Shot by Shot", "DES-31 §3.1"]
+    sources: ["StudioBinder Camera Movement", "Katz Shot by Shot", "DES-31 §3.1", "SRC-PEARLMAN-RHYTHM", "SRC-REISZ-EDITING", "SRC-MURCH-CONVERSATIONS", "SRC-CRISTIANO-STORYBOARD", "SRC-PAEZ-STORYBOARD"]
 
   - rule_id: SG-06
     category: dialogue_conflict
@@ -285,7 +285,7 @@ rules:
     cut_transition_next: "눈/손 CU 또는 바닥에서 올려다보는 로우앵글로 역전 씨앗 심기"
     anti_patterns:
       - "수평 눈높이에서 평등하게 찍어 위계 박탈감 소멸"
-    sources: ["StudioBinder High Angle", "carat.im/blog/camera-shot-types", "Vertical 9:16 Dominance Stack"]
+    sources: ["StudioBinder High Angle", "carat.im/blog/camera-shot-types", "Vertical 9:16 Dominance Stack", "SRC-KENWORTHY-MASTERSHOTS", "SRC-HOOKS-ACTING"]
 
   - rule_id: SG-08
     category: dialogue_conflict
@@ -311,7 +311,7 @@ rules:
     cut_transition_next: "상대방 놀람/수긍 리액션 컷"
     anti_patterns:
       - "계속 하이앵글에만 머물러 주도권 변화가 안 보임"
-    sources: ["DES-14 Nonverbal Visual Storytelling", "Katz Shot by Shot"]
+    sources: ["DES-14 Nonverbal Visual Storytelling", "Katz Shot by Shot", "SRC-KENWORTHY-MASTERSHOTS", "SRC-HOOKS-ACTING", "SRC-PEARLMAN-RHYTHM", "SRC-REISZ-EDITING", "SRC-MURCH-CONVERSATIONS"]
 
   - rule_id: SG-09
     category: dialogue_conflict
@@ -389,7 +389,7 @@ rules:
     cut_transition_next: "원인 대상 POV/인서트 또는 다음 비트 전환"
     anti_patterns:
       - "사건 직후 리액션 없이 바로 다음 장면으로 넘기기"
-    sources: ["Vertical 9:16 Cut on Reaction", "camera-motion-lexicon.yaml"]
+    sources: ["Vertical 9:16 Cut on Reaction", "camera-motion-lexicon.yaml", "SRC-ALTON-PAINTING", "SRC-LUMET-MAKING", "SRC-PEARLMAN-RHYTHM", "SRC-REISZ-EDITING", "SRC-MURCH-CONVERSATIONS", "SRC-CRISTIANO-STORYBOARD", "SRC-PAEZ-STORYBOARD"]
 
   - rule_id: SG-12
     category: internal_psychology
@@ -415,7 +415,7 @@ rules:
     cut_transition_next: "ECU(눈/손)로 압박 정점 후 컷아웃"
     anti_patterns:
       - "편안한 대칭 아이레벨로 불안감 희석"
-    sources: ["StudioBinder Dutch Angle", "Pixflow Psychology", "Vertical 9:16 Claustrophobia"]
+    sources: ["StudioBinder Dutch Angle", "Pixflow Psychology", "Vertical 9:16 Claustrophobia", "SRC-ALTON-PAINTING", "SRC-LUMET-MAKING", "SRC-PEARLMAN-RHYTHM", "SRC-REISZ-EDITING", "SRC-MURCH-CONVERSATIONS", "SRC-CRISTIANO-STORYBOARD", "SRC-PAEZ-STORYBOARD"]
 
   - rule_id: SG-13
     category: internal_psychology
@@ -441,7 +441,7 @@ rules:
     cut_transition_next: "점프 없이 MCU/CU로 확 당겨 내면 진입"
     anti_patterns:
       - "고립 비트인데 배경이 안 보이는 CU만 쓰기"
-    sources: ["StudioBinder Wide Shot", "carat.im/blog/camera-shot-types", "Vertical 9:16 Isolation"]
+    sources: ["StudioBinder Wide Shot", "carat.im/blog/camera-shot-types", "Vertical 9:16 Isolation", "SRC-ALTON-PAINTING", "SRC-LUMET-MAKING"]
 
   - rule_id: SG-14
     category: internal_psychology
@@ -467,7 +467,7 @@ rules:
     cut_transition_next: "관찰자 눈 ECU 또는 시선 매치 역쇼트"
     anti_patterns:
       - "관찰자와 대상을 평면적으로 나란히 세우기"
-    sources: ["DES-14 Nonverbal Visual Storytelling", "Vertical 9:16 Depth Stacking"]
+    sources: ["DES-14 Nonverbal Visual Storytelling", "Vertical 9:16 Depth Stacking", "SRC-ALTON-PAINTING", "SRC-LUMET-MAKING", "SRC-CRISTIANO-STORYBOARD", "SRC-PAEZ-STORYBOARD"]
 
   - rule_id: SG-15
     category: scene_environment
@@ -493,7 +493,7 @@ rules:
     cut_transition_next: "스케일 컷인(MS/MCU/CU)으로 주인공 행동에 진입"
     anti_patterns:
       - "연재 드라마 첫 컷을 인물 없는 빈 배경 단독으로만 채우기(DES-17)"
-    sources: ["Katz Shot by Shot", "carat.im/blog/camera-shot-types", "DES-17 Episodic Serial Contract"]
+    sources: ["Katz Shot by Shot", "carat.im/blog/camera-shot-types", "DES-17 Episodic Serial Contract", "SRC-WILLIAMS-SURVIVAL", "SRC-STANCHFIELD-DRAWN", "SRC-KENWORTHY-MASTERSHOTS", "SRC-ALTON-PAINTING", "SRC-PEARLMAN-RHYTHM", "SRC-REISZ-EDITING", "SRC-MURCH-CONVERSATIONS"]
 
   - rule_id: SG-16
     category: scene_environment
@@ -519,7 +519,7 @@ rules:
     cut_transition_next: "권위자 질문 MCU → 기존 인물들 리액션"
     anti_patterns:
       - "권위자 등장인데 하이앵글로 찍어 작아 보이게 함"
-    sources: ["StudioBinder Low Angle", "Mercado The Filmmaker's Eye", "carat.im/blog/camera-shot-types"]
+    sources: ["StudioBinder Low Angle", "Mercado The Filmmaker's Eye", "carat.im/blog/camera-shot-types", "SRC-KENWORTHY-MASTERSHOTS", "SRC-ALTON-PAINTING", "SRC-CRISTIANO-STORYBOARD", "SRC-PAEZ-STORYBOARD"]
 
   - rule_id: SG-17
     category: scene_environment
@@ -545,7 +545,7 @@ rules:
     cut_transition_next: "사운드 브리지(L컷) 또는 인물 얼굴로 점프 없는 컷아웃"
     anti_patterns:
       - "소품 크기가 너무 작아 320px/모바일 화면에서 식별 불가"
-    sources: ["DES-14", "DES-31 §3.1", "carat.im/blog/camera-shot-types"]
+    sources: ["DES-14", "DES-31 §3.1", "carat.im/blog/camera-shot-types", "SRC-WILLIAMS-SURVIVAL", "SRC-STANCHFIELD-DRAWN", "SRC-KENWORTHY-MASTERSHOTS", "SRC-ALTON-PAINTING", "SRC-PEARLMAN-RHYTHM", "SRC-REISZ-EDITING", "SRC-MURCH-CONVERSATIONS"]
 
   - rule_id: SG-18
     category: scene_environment
@@ -571,7 +571,7 @@ rules:
     cut_transition_next: "행동 완료 또는 멈춘 표정 컷으로 완급 조절"
     anti_patterns:
       - "정면 일렬 구도에서 고정 카메라로만 달리기 찍기"
-    sources: ["DES-12 Action Direction Contract", "Katz Shot by Shot", "carat.im/blog/camera-shot-types"]
+    sources: ["DES-12 Action Direction Contract", "Katz Shot by Shot", "carat.im/blog/camera-shot-types", "SRC-WILLIAMS-SURVIVAL", "SRC-STANCHFIELD-DRAWN", "SRC-PEARLMAN-RHYTHM", "SRC-REISZ-EDITING", "SRC-MURCH-CONVERSATIONS"]
 
   - rule_id: SG-19
     category: scene_environment
@@ -597,7 +597,7 @@ rules:
     cut_transition_next: "다음 서사 훅이나 차분한 엔딩으로 연결"
     anti_patterns:
       - "안도 씬인데 계속 불쾌한 더치 앵글/극근접 유지"
-    sources: ["Vertical 9:16 Tension & Relief", "camera-motion-lexicon.yaml"]
+    sources: ["Vertical 9:16 Tension & Relief", "camera-motion-lexicon.yaml", "SRC-KENWORTHY-MASTERSHOTS", "SRC-ALTON-PAINTING", "SRC-CRISTIANO-STORYBOARD", "SRC-PAEZ-STORYBOARD"]
 
   - rule_id: SG-20
     category: scene_environment
@@ -623,7 +623,7 @@ rules:
     cut_transition_next: "0.5s 암전 + 타이틀 카드 + 다음 화 훅"
     anti_patterns:
       - "엔딩 눈 ECU에서 조명/머리 스타일이 직전 컷과 급변함"
-    sources: ["DES-17 Episodic Serial Contract", "RUL-04 Ending Spec"]
+    sources: ["DES-17 Episodic Serial Contract", "RUL-04 Ending Spec", "SRC-KENWORTHY-MASTERSHOTS", "SRC-ALTON-PAINTING", "SRC-PEARLMAN-RHYTHM", "SRC-REISZ-EDITING", "SRC-MURCH-CONVERSATIONS"]
 
   - rule_id: SG-21
     category: dialogue_conflict
@@ -675,4 +675,4 @@ rules:
     cut_transition_next: "동작 정점 직후 MCU/CU로 감정 반응 수확"
     anti_patterns:
       - "전신 의상·동작을 보여줘야 할 컷에서 발목/무릎을 어중간하게 자르기"
-    sources: ["carat.im/blog/camera-shot-types", "Vertical 9:16 Drama Framing"]
+    sources: ["carat.im/blog/camera-shot-types", "Vertical 9:16 Drama Framing", "SRC-WILLIAMS-SURVIVAL", "SRC-STANCHFIELD-DRAWN"]

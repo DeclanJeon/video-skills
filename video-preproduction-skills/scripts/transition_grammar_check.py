@@ -142,18 +142,24 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     ap.add_argument("--project", required=True, type=Path)
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--strict", action="store_true", help="promote TR01 to error and exit 1 if any error")
     a = ap.parse_args(argv)
     if not a.project.is_dir():
         print(f"error: project directory not found: {a.project}", file=sys.stderr)
         return 2
     findings = check_board(a.project)
+    if a.strict:
+        for f in findings:
+            if f["code"] == "TR01" and f["severity"] == "warning":
+                f["severity"] = "error"
+    has_err = any(f["severity"] == "error" for f in findings)
     if a.json:
-        print(json.dumps({"ok": True, "findings": findings}, ensure_ascii=False, indent=1))
+        print(json.dumps({"ok": not has_err, "findings": findings}, ensure_ascii=False, indent=1))
     else:
         for f in findings:
             print(f"{f['severity']:7} {f['code']} {f['target']}: {f['message']}")
         print(f"transition grammar: {len(findings)} finding(s)")
-    return 0
+    return 1 if has_err else 0
 
 
 if __name__ == "__main__":

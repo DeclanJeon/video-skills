@@ -216,3 +216,47 @@ def test_visual_matrix_evidence_review_excludes_incomplete_sources(tmp_path):
     out = tmp_path / "visual-review.md"
     out.write_text(vmr.render_markdown(rows), encoding="utf-8")
     assert "| 승인 |" in out.read_text(encoding="utf-8")
+
+
+def test_visual_matrix_evidence_apply_is_idempotent(tmp_path):
+    import sys
+    sys.path.insert(0, str(PRE / "scripts"))
+    import visual_matrix_evidence_review as vmr  # noqa: E402
+
+    sy = tmp_path / "sg.yaml"
+    sc = tmp_path / "sg.csv"
+    ec = tmp_path / "emo.csv"
+    sy.write_text(
+        "version: 1\nshot_types: []\nrules:\n"
+        "  - rule_id: SG-99\n    category: dialogue_conflict\n    slug: test\n"
+        "    beat_name_ko: 테스트\n    beat_name_en: test\n    primary_shot_size: MCU\n"
+        "    allowed_shot_sizes: [MCU]\n    forbidden_shot_sizes: [WS]\n    body_crop: chest\n"
+        "    camera_angle: eye\n    lens_focal_mm: 50mm\n    depth_of_field: shallow\n"
+        "    camera_motion: static\n    ai_prompt_prefix: x\n    subject_expression_cues: x\n"
+        "    blocking_and_eyeline: x\n    environment_background_role: x\n    lighting_contrast_cue: x\n"
+        "    vertical_916_rule: x\n    cut_transition_next: x\n    anti_patterns: x\n    keywords: [test]\n"
+        '    sources: ["StudioBinder"]\n',
+        encoding="utf-8",
+    )
+    ec.write_text(
+        "emotion_id,emotion_ko,evidence_refs\n"
+        "EMO-01,분노,SRC-DES57\n"
+        "EMO-23,유머,SRC-DES61\n",
+        encoding="utf-8",
+    )
+    rev = tmp_path / "rev.md"
+    rev.write_text(
+        "| 매트릭스 | 행 ID | 항목 | 현재 근거 | 제안 근거 | 판단 기준 | 승인 |\n"
+        "|---|---|---|---|---|---|---|\n"
+        "| shot-grammar | SG-99 | 테스트 | StudioBinder | SRC-KENWORTHY-MASTERSHOTS | 스테이징 | Y |\n"
+        "| emotion-direction | EMO-01 | 분노 | SRC-DES57 | SRC-HOOKS-ACTING | 협상(동결) | Y |\n"
+        "| emotion-direction | EMO-23 | 유머 | SRC-DES61 | SRC-HOOKS-ACTING, SRC-MATEU-FRAMEDINK | 협상 | Y |\n",
+        encoding="utf-8",
+    )
+    s1 = vmr.apply_review(rev, sy, sc, ec)
+    assert s1 == {"approved_sg": 1, "sg_added": 1, "approved_emo": 2, "emo_added": 1}
+    assert "SRC-KENWORTHY-MASTERSHOTS" in sc.read_text(encoding="utf-8")
+    ec_text = ec.read_text(encoding="utf-8")
+    assert "EMO-01,분노,SRC-DES57" in ec_text
+    assert "SRC-HOOKS-ACTING" in ec_text and "SRC-MATEU-FRAMEDINK" not in ec_text
+    assert vmr.apply_review(rev, sy, sc, ec) == {"approved_sg": 1, "sg_added": 0, "approved_emo": 2, "emo_added": 0}

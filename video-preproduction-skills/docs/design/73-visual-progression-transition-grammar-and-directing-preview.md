@@ -212,8 +212,7 @@ VP04·VP07은 "의도와 결과가 어긋났다"는 신호일 뿐 미적 판정�
 
 ## 5b. 구현 상태 (2026-12-19)
 
-구현됨: `video-preproduction-skills/film-editor/references/transition-catalog.yaml`(16종 + 광고 전용 T10–T19), `transition_grammar_check.py`(TR01–TR06), `visual_progression_check.py`(VP01–VP07), DNT `## visual_progression`·WLD `## look` 양식, `scripts/look_frames.py`(LF01–LF03, `decide`/`select`/`persist`), `scripts/directing_summary.py`, `directing_compiler.py`(`visual_progression`·`beats[].visual_targets`), `scripts/stage_bridge.py` 배선(P2 `look_pick`·DNT/P3/P4·QA-A/QA4 `directing_preview`), 루트/부서 `SKILL.md`·`CHANGELOG.md`.
-보류·이연: `--resume` 한 줄 요약("룩: …")은 별도 배치에서 반영, VP01/TR01의 `gate_strict` error 승격은 §4 대로 이연.
+구현됨: `video-preproduction-skills/film-editor/references/transition-catalog.yaml`(16종 + 광고 전용 T10–T19), `transition_grammar_check.py`(TR01–TR06, `--strict` 시 TR01 error 승격), `visual_progression_check.py`(VP01–VP07, `--strict` 시 VP01 error 승격), DNT `## visual_progression`·WLD `## look` 양식, `scripts/look_frames.py`(LF01–LF03, `decide`/`select`/`persist`), `scripts/directing_summary.py`, `directing_compiler.py`(`visual_progression`·`beats[].visual_targets`), `scripts/stage_bridge.py` 배선(P2 `look_pick`·DNT/P3/P4·QA-A/QA4 `directing_preview`·`--resume` 시각 요약 한 줄·`gate_strict` 시 DNT/P4 `--strict` 게이트), DES-01 §8 "룩 선택" 대기 사유, 루트/부서 `SKILL.md`·`CHANGELOG.md`.
 
 ## 6. 비목표·반목표
 

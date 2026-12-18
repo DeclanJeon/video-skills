@@ -304,18 +304,24 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--stage", choices=("dnt", "p3", "board", "anim", "all"), default="all")
     ap.add_argument("--analysis", type=Path)
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--strict", action="store_true", help="promote VP01 to error and exit 1 if any error")
     a = ap.parse_args(argv)
     if not a.project.is_dir():
         print(f"error: project directory not found: {a.project}", file=sys.stderr)
         return 2
     findings = check(a.project, a.stage, a.analysis)
+    if a.strict:
+        for f in findings:
+            if f["code"] == "VP01" and f["severity"] == "warning":
+                f["severity"] = "error"
+    has_err = any(f["severity"] == "error" for f in findings)
     if a.json:
-        print(json.dumps({"ok": True, "stage": a.stage, "findings": findings}, ensure_ascii=False, indent=1))
+        print(json.dumps({"ok": not has_err, "stage": a.stage, "findings": findings}, ensure_ascii=False, indent=1))
     else:
         for f in findings:
             print(f"{f['severity']:7} {f['code']} {f['target']}: {f['message']}")
         print(f"visual progression: {len(findings)} finding(s)")
-    return 0
+    return 1 if has_err else 0
 
 
 if __name__ == "__main__":

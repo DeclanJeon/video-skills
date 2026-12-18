@@ -208,5 +208,7 @@ def test_cli_exit_codes(tmp_path):
     root = project(tmp_path, block=edit(axes=[]))
     proc = subprocess.run([sys.executable, str(PRE / "scripts/visual_progression_check.py"), "--project", str(root), "--json"], capture_output=True, text=True)
     assert proc.returncode == 0 and json.loads(proc.stdout)["findings"][0]["code"] == "VP01"
+    strict = subprocess.run([sys.executable, str(PRE / "scripts/visual_progression_check.py"), "--project", str(root), "--strict", "--json"], capture_output=True, text=True)
+    assert strict.returncode == 1 and json.loads(strict.stdout)["findings"][0]["severity"] == "error"
     bad = subprocess.run([sys.executable, str(PRE / "scripts/visual_progression_check.py"), "--project", str(tmp_path / "x")], capture_output=True, text=True)
     assert bad.returncode == 2

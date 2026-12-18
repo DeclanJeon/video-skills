@@ -612,6 +612,7 @@ def _stage_spec(
     is_ad: bool = False,
     rhythm_profile: str | None = None,
     is_serial: bool = False,
+    is_logic: bool = False,
 ) -> dict[str, Any]:
     pre = "video-preproduction-skills"
     pro = "video-production-skills"
@@ -651,6 +652,9 @@ def _stage_spec(
         *([f"python3 scripts/series_bible.py check {project_str}"] if is_serial else []),
     ]
     story_skills = [f"{pre}/docs/design/70-story-core-and-script-to-directing-handoff.md", "references/story-beat-functions.yaml"]
+    # DES-69 QA-LOGIC: serial works and projects that keep a story-logic.json ledger
+    logic_cmd = [f"python3 {pre}/scripts/story_logic.py check {project_str} --stage lite --json"] if is_logic else []
+    logic_skills = [f"{pre}/docs/design/69-story-logic-gate-contract.md", f"{pre}/story-writer/references/story-logic-procedure.md"] if is_logic else []
 
     specs: dict[str, dict[str, Any]] = {
         "S0": {
@@ -712,11 +716,13 @@ def _stage_spec(
                 *hist_skills,
                 *ad_skills,
                 *story_skills,
+                *logic_skills,
             ],
             "mandatory_commands": [
                 f"python3 {pre}/scripts/index_lint.py --project {project_str} --stage script",
                 *ad_p1_cmd,
                 *story_p1_cmds,
+                *logic_cmd,
             ],
             "strict_gate_commands": [
                 f"python3 {pre}/scripts/directing_compiler.py check --plan <DIRECTING_PLAN_JSON> --json",
@@ -734,9 +740,11 @@ def _stage_spec(
                 f"{pre}/docs/design/01-pipeline-and-gates.md",
                 *pov_skills,
                 *hist_skills,
+                *logic_skills,
             ],
-            "mandatory_commands": [story_lint_cmd],
-            "exit_gates": ["QAR-1 PASS recorded; SCR locked"],
+            "mandatory_commands": [story_lint_cmd, *logic_cmd],
+            "exit_gates": ["QAR-1 PASS recorded; SCR locked"]
+            + (["QA-LOGIC lite has no error findings (DES-69); the full stage runs under gate_strict"] if is_logic else []),
             "forbidden_shortcuts": ["Using inline self-check as independent QA1"],
         },
         "P2": {
@@ -1131,7 +1139,15 @@ def _stage_spec(
             ],
         },
     }
-    return specs[stage]
+    spec = specs[stage]
+    if stage == "QA1" and is_logic:
+        spec["strict_gate_commands"] = [f"python3 {pre}/scripts/story_logic.py check {project_str} --stage full --json"]
+    return spec
+
+
+def _uses_story_logic(project: Path | None) -> bool:
+    """DES-69: QA-LOGIC applies to serial works and to any project that keeps a story-logic.json ledger."""
+    return project is not None and (_is_serial(project) or (project / "story-logic.json").is_file())
 
 
 def _is_serial(project: Path | None) -> bool:
@@ -1532,6 +1548,7 @@ def build_bridge_payload(
         is_ad=is_ad,
         rhythm_profile=rhythm_profile,
         is_serial=_is_serial(project),
+        is_logic=_uses_story_logic(project),
     )), route)
 
     if direct_route:
@@ -1774,7 +1791,7 @@ def build_plan(*, project: Path, goal: str, endpoint: str, genre: str | None) ->
             e = gate["stages"][st]
             if not e["required"]:
                 continue
-            spec = _with_medium_contract(dict(_stage_spec(st, project_str, is_drama, is_pov_mastery=pov, is_hist_storybook=hist, is_ad=is_ad, rhythm_profile=rhythm_profile, is_serial=_is_serial(project))), gate["route"])
+            spec = _with_medium_contract(dict(_stage_spec(st, project_str, is_drama, is_pov_mastery=pov, is_hist_storybook=hist, is_ad=is_ad, rhythm_profile=rhythm_profile, is_serial=_is_serial(project), is_logic=_uses_story_logic(project))), gate["route"])
             unregistered = [Path(f).stem for f in e["found"] if f"unregistered: {Path(f).stem}" in e["problems"]]
             step = {
                 "stage": st,

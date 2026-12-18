@@ -58,16 +58,16 @@
 - Consumes: `_is_serial(project)`. Produces: `_stage_spec(..., is_logic: bool = False)`; helper `_uses_story_logic(project: Path | None) -> bool` = `_is_serial(project)` or `(project / "story-logic.json").is_file()`.
 - Commands: P1·QA1 `mandatory_commands` += `python3 {pre}/scripts/story_logic.py check {project_str} --stage lite --json`; QA1 `strict_gate_commands` = `[python3 {pre}/scripts/story_logic.py check {project_str} --stage full --json]`; `mandatory_read_skills` += `{pre}/docs/design/69-story-logic-gate-contract.md`, `{pre}/story-writer/references/story-logic-procedure.md`; QA1 `exit_gates` += `"QA-LOGIC lite has no error findings (DES-69); full runs under gate_strict"`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `test_serial_without_ledger_runs_story_logic_and_only_warns` — serial 프로젝트(`00_brief/index.json` `{"serial": true, "serial_basis": {...}}`), 원장 없음: P1·QA1 명령에 `story_logic.py check`가 있고, 실제 실행(`run_gate_command`)의 종료 코드 0, 출력에 `LG00`.
   - `test_ledger_file_enables_story_logic_without_serial` — `story-logic.json`만 있는 비연재 프로젝트에서도 명령이 있다.
   - `test_plain_project_has_no_story_logic_commands` — 연재도 원장도 없으면 `story_logic.py` 명령·읽기 문서 없음.
   - `test_story_logic_full_is_strict_only` — QA1 `strict_gate_commands`에 `--stage full`이 있고 `gate_strict=false`면 `skipped(gate_strict=false)`.
   - `test_story_logic_read_docs_exist` — 추가된 `mandatory_read_skills` 경로가 실제 파일이다(기존 `test_all_stage_mandatory_skill_paths_exist`가 포괄하므로 연재 프로젝트 케이스를 추가).
-- [ ] **Step 2: Run** `python3 -m pytest qa/test_stage_bridge.py -q -k "story_logic"` → FAIL.
-- [ ] **Step 3: Implement** per Interfaces. `is_logic`은 `_uses_story_logic(project)`로 두 호출 지점(`build_bridge_payload`, 계획 루프)에서 계산한다.
-- [ ] **Step 4: Run** `python3 -m pytest qa/test_stage_bridge.py -q` → PASS.
-- [ ] **Step 5: Commit** — `feat(story): wire QA-LOGIC (story_logic.py) into P1/QA1 bridge for serial or ledger projects (DES-69 §7 step 3)`.
+- [x] **Step 2: Run** `python3 -m pytest qa/test_stage_bridge.py -q -k "story_logic"` → FAIL.
+- [x] **Step 3: Implement** per Interfaces. `is_logic`은 `_uses_story_logic(project)`로 두 호출 지점(`build_bridge_payload`, 계획 루프)에서 계산한다.
+- [x] **Step 4: Run** `python3 -m pytest qa/test_stage_bridge.py -q` → PASS.
+- [x] **Step 5: Commit** — `feat(story): wire QA-LOGIC (story_logic.py) into P1/QA1 bridge for serial or ledger projects (DES-69 §7 step 3)`.
 
 ### Task 3: 스킬·계약 문서 정합
 

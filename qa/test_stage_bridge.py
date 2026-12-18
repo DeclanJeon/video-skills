@@ -1087,3 +1087,60 @@ def test_gate_strict_false_never_blocks_p1_completion_on_story_lint(tmp_path: Pa
     fx.build(tmp_path, "P0")
     result = stage_bridge.advance(project=tmp_path, goal="final", endpoint="full", genre=None)
     assert all(r["status"] != "failed" or "story_lint" not in r.get("command", "") for r in result.get("results", []))
+
+
+# ---- DES-69: QA-LOGIC (story_logic.py) wired for serial or ledger projects
+def _serial_project(tmp_path: Path) -> Path:
+    fx.build(tmp_path, "P0")
+    (tmp_path / "00_brief").mkdir(exist_ok=True)
+    (tmp_path / "00_brief/index.json").write_text(json.dumps({"serial": True, "serial_basis": {"source": "test"}}), encoding="utf-8")
+    return tmp_path
+
+
+def _logic_cmds(payload: dict) -> list[str]:
+    return [c for c in payload["mandatory_commands"] if "story_logic.py check" in c]
+
+
+def test_serial_without_ledger_runs_story_logic_and_only_warns(tmp_path: Path) -> None:
+    project = _serial_project(tmp_path)
+    for stage in ("P1", "QA1"):
+        payload = stage_bridge.build_bridge_payload(project=project, stage=stage, goal="final", genre=None)
+        cmds = _logic_cmds(payload)
+        assert len(cmds) == 1 and "--stage lite" in cmds[0] and cmds[0].endswith("--json")
+        reads = " ".join(payload["mandatory_read_skills"])
+        assert "69-story-logic-gate-contract.md" in reads and "story-logic-procedure.md" in reads
+    result = stage_bridge.run_gate_command(cmds[0], project)
+    assert result["status"] == "passed" and any("LG00" in line for line in result["output_tail"])
+
+
+def test_ledger_file_enables_story_logic_without_serial(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P0")
+    (tmp_path / "story-logic.json").write_text(json.dumps({"schema": "story-logic-v1", "episodes": []}), encoding="utf-8")
+    payload = stage_bridge.build_bridge_payload(project=tmp_path, stage="P1", goal="final", genre=None)
+    assert len(_logic_cmds(payload)) == 1
+
+
+def test_plain_project_has_no_story_logic_commands(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P0")
+    for stage in ("P1", "QA1"):
+        payload = stage_bridge.build_bridge_payload(project=tmp_path, stage=stage, goal="final", genre=None)
+        assert _logic_cmds(payload) == []
+        assert not any("story-logic" in p for p in payload["mandatory_read_skills"])
+        assert not any("story_logic.py" in c for c in payload.get("strict_gate_commands", []))
+
+
+def test_story_logic_full_is_strict_only(tmp_path: Path) -> None:
+    project = _serial_project(tmp_path)
+    payload = stage_bridge.build_bridge_payload(project=project, stage="QA1", goal="final", genre=None)
+    strict = payload["strict_gate_commands"]
+    assert len(strict) == 1 and "story_logic.py check" in strict[0] and "--stage full" in strict[0]
+    off = stage_bridge._evaluate_strict_commands("QA1", project, strict, False)
+    assert all(r["status"] == "skipped" and r["reason"] == "gate_strict=false" for r in off)
+    assert any("QA-LOGIC" in g for g in payload["exit_gates"])
+
+
+def test_plan_lists_story_logic_for_serial_projects(tmp_path: Path) -> None:
+    project = _serial_project(tmp_path)
+    plan = stage_bridge.build_plan(project=project, goal="final", endpoint="full", genre=None)
+    p1 = next(step for step in plan["plan"] if step["stage"] == "P1")
+    assert any("story_logic.py check" in c for c in p1["commands"])

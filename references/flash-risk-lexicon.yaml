@@ -1,0 +1,10 @@
+# DES-74 §3.1 — words in the board/prompt text that suggest a flashing effect was planned (design-time FS04 candidates).
+# A hit is a candidate to look at, never a verdict. Matching is by whole token for English and by substring for Korean after the exclusions.
+schema: flash-risk-lexicon-v1
+confidence: I
+terms:
+  ko: [번개, 섬광, 점멸, 경광등, 플래시, 스트로브, 깜빡, 글리치, 총구 화염, 카메라 플래시, 폭발 섬광, 네온 점멸]
+  en: [strobe, flicker, flickering, lightning, muzzle flash, camera flash, flashing, police lights, glitch, flashbang, flash]
+exclude: [플래시백, flashback, flash-back, 플래시 드라이브, flash drive, 플래시라이트 없이, 번개처럼]
+columns: [vfx, lighting, look, scene_note, transition_in, transition_out]
+mitigations_ko: [초당 3회 미만으로 낮추기, 명암 차 줄이기, 점멸 면적을 광원 주변으로 줄이기, 적색 점멸 피하기, 점멸 지속 시간 줄이기]

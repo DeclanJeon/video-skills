@@ -1,0 +1,22 @@
+# DES-74 §3.1 — photosensitive-flash criteria. EVERY value is a candidate (status: unverified) until the official text has been read and
+# `verified_at` / the exact URL are recorded here. While unverified, flash_safety_check reports candidates and never blocks, even with --strict.
+# Candidate sources: W3C WCAG 2.x SC 2.3.1 (three flashes or below threshold), ITU-R BT.1702, Ofcom broadcast guidance on flashing images.
+# `red_delta` and the stripe settings are our own approximations (no source states them); they are labelled as such.
+schema: flash-safety-thresholds-v1
+thresholds:
+  max_flashes_per_s:
+    {value: 3, source: "WCAG 2.x SC 2.3.1; ITU-R BT.1702; Ofcom (candidate, not read)", verified_at: null, confidence: I, status: unverified}
+  luminance_delta:
+    {value: 0.10, source: "WCAG 'general flash' definition: relative luminance change of 10% of maximum (candidate, not read)", verified_at: null, confidence: I, status: unverified}
+  dark_limit:
+    {value: 0.80, source: "WCAG: the darker image has relative luminance below 0.80 (candidate, not read)", verified_at: null, confidence: I, status: unverified}
+  area_threshold:
+    {value: 0.25, source: "broadcast guidance: 25% of the screen (the conservative one of the broadcast/web area rules; candidate, not read)", verified_at: null, confidence: I, status: unverified}
+  red_delta:
+    {value: 0.20, source: "approximation of the WCAG 'red flash' definition by redness change; our own value", verified_at: null, confidence: I, status: unverified}
+  stripe_min_alternations:
+    {value: 8, source: "our own approximation of the 'regular pattern' rule", verified_at: null, confidence: I, status: unverified}
+  stripe_min_row_share:
+    {value: 0.4, source: "our own approximation", verified_at: null, confidence: I, status: unverified}
+  stripe_min_duration_s:
+    {value: 0.5, source: "our own approximation", verified_at: null, confidence: I, status: unverified}

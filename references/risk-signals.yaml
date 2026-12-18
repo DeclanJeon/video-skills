@@ -1,0 +1,38 @@
+# DES-74 §3.2 — early risk register: the 13 categories, the order in which the user is asked, and the signals that pre-fill them.
+# A signal only ever pre-fills `present: unknown` (a prompt to look), never `yes`: only the user or the brief can say a risk is present.
+# confidence I: a convention for where to look, not a legal or platform-policy statement.
+schema: risk-signals-v1
+confidence: I
+priority: [real_person, minor, religion, medical_health, legal_real_case, music_audio, violence_self_harm, political, brand_trademark,
+           culture_history, ai_disclosure, privacy_location, flash_safety]
+categories:
+  real_person: {ko: 실존 인물, check_at: [QA1, QA2], ask_ko: "실제 인물(이름·얼굴·목소리)이 나오나요? 나온다면 본인 동의가 있나요?"}
+  minor: {ko: 아동, check_at: [QA1], ask_ko: "아동이 나오거나 아동이 대상인가요? 실제 아동의 얼굴·목소리는 쓰지 않는 것으로 진행할까요?"}
+  religion: {ko: 종교 인용, check_at: [QA1, QA2], ask_ko: "경전을 인용하나요? 어떤 번역본으로 장절을 확인할까요?"}
+  medical_health: {ko: 의료·건강, check_at: [QA1], ask_ko: "의학·치료 정보가 나오나요? 근거 자료가 있나요?"}
+  legal_real_case: {ko: 실제 사건·재판, check_at: [QA1], ask_ko: "실제 사건이나 재판 중인 사건을 다루나요?"}
+  music_audio: {ko: 음악·목소리 권리, check_at: [QA2], ask_ko: "기존 음원이나 특정 성우·가수의 목소리를 쓰나요?"}
+  violence_self_harm: {ko: 폭력·자해, check_at: [QA1], ask_ko: "자해·학대·잔혹한 묘사가 있나요?"}
+  political: {ko: 정치, check_at: [QA1], ask_ko: "정치인·선거·정책 주장이 나오나요?"}
+  brand_trademark: {ko: 브랜드·상표, check_at: [QA2], ask_ko: "실제 브랜드나 로고가 화면에 나오나요?"}
+  culture_history: {ko: 고증·문화, check_at: [QA1], ask_ko: "역사·문화 고증이 필요한가요? 출처를 확인할 수 있나요?"}
+  ai_disclosure: {ko: AI 표시·사칭, check_at: [QA1, QA2], ask_ko: "AI 생성 표시가 필요하거나 실존을 닮은 사칭 위험이 있나요?"}
+  privacy_location: {ko: 일반인·실존 장소, check_at: [QA1], ask_ko: "실제 매장·주소·일반인이 식별되나요?"}
+  flash_safety: {ko: 점멸·광과민, check_at: [QA4, QAF], ask_ko: "번개·플래시·경광등처럼 번쩍이는 연출이 있나요?"}
+signals:
+  - {axis: subgenre, value: faith_bible_shorts, categories: [religion]}
+  - {axis: subgenre, value: historical_biography, categories: [culture_history, real_person]}
+  - {axis: genre, value: historical, categories: [culture_history]}
+  - {axis: content_kind, value: medical_legal_case, categories: [medical_health, legal_real_case]}
+  - {axis: subgenre, value: anti_ad_pov, categories: [ai_disclosure, privacy_location]}
+  - {axis: subgenre, value: analog_horror, categories: [flash_safety]}
+  - {axis: device, value: found_cctv, categories: [flash_safety]}
+  - {axis: genre, value: horror, categories: [flash_safety]}
+  - {keyword: "성경|예수|기독교|교회|하나님|불교|이슬람", categories: [religion]}
+  - {keyword: "의학|병원|의사|증상|치료|약물", categories: [medical_health]}
+  - {keyword: "실화|재판|피해자|사건 당시|실제 사건", categories: [legal_real_case]}
+  - {keyword: "아이|어린이|유아|초등학생|청소년", categories: [minor]}
+  - {keyword: "대통령|정치인|선거|국회", categories: [political]}
+  - {keyword: "자해|자살|학대", categories: [violence_self_harm]}
+  - {keyword: "브랜드|상표|로고", categories: [brand_trademark]}
+  - {keyword: "번개|플래시|점멸|경광등|스트로브|글리치", categories: [flash_safety]}

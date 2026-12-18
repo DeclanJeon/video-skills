@@ -333,3 +333,13 @@ PC03,PC,DES-71,scripts/story_pitch.py,error,lint,active,false,central_conflict �
 PC04,PC,DES-71,scripts/story_pitch.py,error,lint,active,false,카드 필수 필드 누락·형식 오류
 PC05,PC,DES-71,scripts/story_pitch.py,error,lint,active,false,selection 검증 실패(없는 카드·섞기 문법·source)
 DD08,DD,DES-62,scripts/design_doc_status_check.py,warning,lint,active,false,같은 DES-nn[-SUFFIX] id를 둘 이상의 설계 문서가 사용(DES-75 §2.4)
+RK01,RK,DES-74,video-preproduction-skills/scripts/brief_risk_check.py,warning,lint,active,false,BRF risk_contract 1인데 ## risk 없음·파싱 불가·범주 누락
+RK02,RK,DES-74,video-preproduction-skills/scripts/brief_risk_check.py,warning,lint,active,false,알 수 없는 risk 범주 또는 present 값
+RK03,RK,DES-74,video-preproduction-skills/scripts/brief_risk_check.py,warning,lint,active,false,present yes인데 mitigation 없음
+RK04,RK,DES-74,video-preproduction-skills/scripts/brief_risk_check.py,warning,lint,active,false,장르·키워드 신호가 시사하는 범주를 present no로 적음
+RK05,RK,DES-74,video-preproduction-skills/scripts/brief_risk_check.py,warning,lint,active,false,QA2에서 real_person·music_audio yes인데 REF-*-rights 핀 없음
+FS01,FS,DES-74,scripts/flash_safety_check.py,warning,lint,active,false,일반 점멸이 기준 초과 + 면적 이상
+FS02,FS,DES-74,scripts/flash_safety_check.py,warning,lint,active,false,적색 점멸이 기준 초과 + 면적 이상
+FS03,FS,DES-74,scripts/flash_safety_check.py,info,lint,active,false,규칙 줄무늬 후보(info)
+FS04,FS,DES-74,scripts/flash_safety_check.py,warning,lint,active,false,점멸 연출 계획 컷에 flash_plan 없음(설계 단계)
+FS05,FS,DES-74,scripts/flash_safety_check.py,warning,lint,active,false,측정 불가(디코드 실패·fps 미상)

@@ -28,3 +28,18 @@ unknown 항목 및 확인 조건
 {"tone_refs": [{"ref": "BMK-03", "role": "tone", "axes_taken": ["pacing", "color"], "axes_rejected": ["dialogue_density"],
                 "borrow_limit": "원칙만, 장면·대사·구도 복제 금지"}]}
 ```
+
+## risk
+
+기획 단계 리스크 원장([DES-74](../../docs/design/74-flash-safety-and-early-risk-register.md) §3.2). 범주마다 `present`를 `yes`/`no`/`unknown`으로 적고, `yes`면 `mitigation`을 쓴다. 장르·키워드 신호로 미리 채운 값은 `unknown`("확인할 것")이며 `yes`가 아니다. 아래 값은 예시다(채워야 하는 자리).
+
+```json
+{"risk_contract": 1,
+ "items": [
+  {"category": "real_person", "present": "unknown"}, {"category": "minor", "present": "unknown"}, {"category": "religion", "present": "unknown"},
+  {"category": "medical_health", "present": "unknown"}, {"category": "legal_real_case", "present": "unknown"}, {"category": "music_audio", "present": "unknown"},
+  {"category": "violence_self_harm", "present": "unknown"}, {"category": "political", "present": "unknown"}, {"category": "brand_trademark", "present": "unknown"},
+  {"category": "culture_history", "present": "unknown"}, {"category": "ai_disclosure", "present": "unknown"}, {"category": "privacy_location", "present": "unknown"},
+  {"category": "flash_safety", "present": "unknown"}
+ ]}
+```

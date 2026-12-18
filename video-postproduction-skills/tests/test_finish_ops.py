@@ -33,9 +33,14 @@ def test_profiles_match_design_table():
 def test_unverified_fields_stay_none():
     profiles = require("finish_ops", "PROFILES")
     for pid in ("reels_vertical", "tiktok_vertical"):
-        assert profiles[pid].keyframe_seconds is None and profiles[pid].max_bitrate_kbps is None
-    # YouTube states "No bitrate limit is required": a recommendation is not a cap.
-    assert profiles["youtube_1080p"].max_bitrate_kbps is None
+        assert profiles[pid].keyframe_seconds is None
+    # Capped CRF (round 26): caps are our engineering choice for a size upper
+    # bound, not platform specs; preset default is medium.
+    assert profiles["youtube_1080p"].max_bitrate_kbps == 16000
+    assert profiles["shorts_vertical"].max_bitrate_kbps == 12000
+    assert profiles["youtube_1080p"].preset == "medium"
+    assert profiles["master_prores"].max_bitrate_kbps is None
+    assert profiles["master_prores"].channels is None
     assert profiles["shorts_vertical"].width == 1080 and profiles["shorts_vertical"].height == 1920
 
 
@@ -123,7 +128,7 @@ def test_encode_delivery_vertical_profile(tmp_path):
     encode = require("finish_ops", "encode_delivery")
     profiles = require("finish_ops", "PROFILES")
     out = tmp_path / "o.mp4"
-    result = encode(clip(tmp_path / "in.mp4", "640x360"), out, profiles["shorts_vertical"])
+    result = encode(clip(tmp_path / "in.mp4", "640x360"), out, profiles["shorts_vertical"], allow_upscale=True)
     assert probe(out, "width,height") == "1080,1920"
     assert probe(out, "codec_name,sample_rate", "a:0") == "aac,48000"
     assert result.measurements["width"] == 1080 and result.measurements["height"] == 1920
@@ -144,7 +149,7 @@ def test_has_faststart_distinguishes_encoded_from_plain(tmp_path):
     encode, has = require("finish_ops", "encode_delivery"), require("finish_ops", "has_faststart")
     profiles = require("finish_ops", "PROFILES")
     out = tmp_path / "o.mp4"
-    _ = encode(clip(tmp_path / "in.mp4"), out, profiles["youtube_1080p"])
+    _ = encode(clip(tmp_path / "in.mp4"), out, profiles["youtube_1080p"], allow_upscale=True)
     assert has(out) is True
 
 
@@ -279,7 +284,7 @@ def test_encode_delivery_measures_keyframe_interval_and_verify_enforces_it(tmp_p
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=320x240:r=30:d=6",
                     "-f", "lavfi", "-i", "sine=f=440:d=6:r=48000", "-c:v", "libx264", "-g", "300",
                     "-c:a", "aac", "-shortest", str(src)], check=True)
-    result = encode(src, tmp_path / "o.mp4", profiles["youtube_1080p"])
+    result = encode(src, tmp_path / "o.mp4", profiles["youtube_1080p"], allow_upscale=True)
     assert 0 < result.measurements["max_keyframe_interval"] <= 0.5 + 1 / 30 + 1e-6
     verify(result, 0.5)
     plain = tmp_path / "plain.mp4"
@@ -295,7 +300,7 @@ def test_encode_delivery_measures_keyframe_interval_and_verify_enforces_it(tmp_p
 def test_encode_delivery_records_video_bitrate_without_gating(tmp_path):
     encode = require("finish_ops", "encode_delivery")
     profiles = require("finish_ops", "PROFILES")
-    result = encode(clip(tmp_path / "in.mp4"), tmp_path / "o.mp4", profiles["reels_vertical"])
+    result = encode(clip(tmp_path / "in.mp4"), tmp_path / "o.mp4", profiles["reels_vertical"], allow_upscale=True)
     assert result.measurements["video_kbps"] > 0
     assert "max_keyframe_interval" not in result.measurements
 
@@ -355,3 +360,68 @@ def test_upscale_video_defaults_to_1080p_and_records_evidence(tmp_path):
     assert probe(out_port, "width,height") == "1080,1920"
     assert res_port.measurements["upscaled_to_1080p"] == 1.0
 
+
+
+@needs_ffmpeg
+def test_encode_delivery_blocks_silent_upscale_and_container_mismatch(tmp_path):
+    encode = require("finish_ops", "encode_delivery")
+    profiles = require("finish_ops", "PROFILES")
+    error = require("errors", "ContractError")
+    src = clip(tmp_path / "in.mp4", "854x480")
+    with pytest.raises(error):  # 480p -> 1080p canvas without declaration
+        encode(src, tmp_path / "o.mp4", profiles["youtube_1080p"])
+    assert not (tmp_path / "o.mp4").exists() and not list(tmp_path.glob("*.part.*"))
+    with pytest.raises(error):  # youtube profile into .mov
+        encode(src, tmp_path / "o.mov", profiles["youtube_1080p"], allow_upscale=True)
+    with pytest.raises(error):  # prores master into .mp4
+        encode(src, tmp_path / "m.mp4", profiles["master_prores"])
+
+
+@needs_ffmpeg
+def test_encode_delivery_blocks_multi_track_and_silent_audio(tmp_path):
+    encode = require("finish_ops", "encode_delivery")
+    profiles = require("finish_ops", "PROFILES")
+    error = require("errors", "ContractError")
+    multi = tmp_path / "multi.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=320x240:r=24:d=2",
+                    "-f", "lavfi", "-i", "sine=f=440:d=2:r=48000",
+                    "-f", "lavfi", "-i", "sine=f=880:d=2:r=48000",
+                    "-map", "0:v", "-map", "1:a", "-map", "2:a", "-c:v", "libx264", "-c:a", "aac",
+                    "-shortest", str(multi)], check=True)
+    with pytest.raises(error):
+        encode(multi, tmp_path / "o.mp4", profiles["master_prores"])
+    picked = encode(multi, tmp_path / "o.mov", profiles["master_prores"], audio_track=1)
+    assert picked.measurements["audio_streams_in"] == 2
+    assert picked.measurements["audio_streams_out"] == 1
+    silent = tmp_path / "silent.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=320x240:r=24:d=2",
+                    "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
+                    "-c:v", "libx264", "-c:a", "aac", "-shortest", str(silent)], check=True)
+    with pytest.raises(error):
+        encode(silent, tmp_path / "s.mov", profiles["master_prores"])
+    ok = encode(silent, tmp_path / "s.mov", profiles["master_prores"], audio_policy="none")
+    assert ok.details["profile_id"] == "master_prores"
+
+
+@needs_ffmpeg
+def test_encode_delivery_evidence_contract_and_mono_upmix(tmp_path):
+    encode = require("finish_ops", "encode_delivery")
+    profiles = require("finish_ops", "PROFILES")
+    status = require("finish_evidence", "evidence_status")
+    verdict = require("quality_models", "QualityVerdict")
+    mono = tmp_path / "mono.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=1920x1080:r=24:d=1",
+                    "-f", "lavfi", "-i", "sine=f=440:d=1:r=48000", "-ac", "1",
+                    "-c:v", "libx264", "-c:a", "aac", "-shortest", str(mono)], check=True)
+    result = encode(mono, tmp_path / "o.mp4", profiles["youtube_1080p"], crf=20)
+    assert result.details["profile_id"] == "youtube_1080p"
+    assert result.details["container"] == "mp4" and result.details["video_codec"] == "h264"
+    assert result.measurements["channels_out"] == 2
+    assert result.measurements["loudness_reverify_required"] == 1.0
+    assert result.measurements["maxrate_kbps"] == 16000
+    assert '"crf": 20' in result.details["overrides"]
+    assert status((result,), frozenset({result.input_sha256})) == verdict.PASS
+    fake = result.model_copy(update={"measurements": {**result.measurements, "width": 320.0}})
+    assert status((fake,), frozenset({result.input_sha256})) == verdict.FAIL
+    legacy = result.model_copy(update={"details": {}})
+    assert status((legacy,), frozenset({result.input_sha256})) == verdict.UNVERIFIED

@@ -24,6 +24,7 @@ sys.path.insert(0, str(ROOT / "video-postproduction-skills"))
 
 from backends import analysis  # noqa: E402
 from postproduction import longform_shorts as lfs  # noqa: E402
+from postproduction.finish_ops import PROFILES, encode_delivery  # noqa: E402
 
 Record = dict[str, object]
 
@@ -126,7 +127,8 @@ def _silence_ratio_ranking(scenes: list[Record], silences: list[Record], *,
 
 # ---------- render (approval-gated) ----------
 
-def render(plan_path: Path, out_dir: Path) -> Record:
+def render(plan_path: Path, out_dir: Path, *, allow_upscale: bool = False,
+           audio_policy: str | None = None) -> Record:
     plan = _read_json(plan_path)
     errors = lfs.validate_clip_plan(plan)
     if errors:
@@ -143,14 +145,25 @@ def render(plan_path: Path, out_dir: Path) -> Record:
         cid = str(clip["clip_id"])
         start, end = float(clip["start"]), float(clip["end"])
         target = out_dir / f"{cid}.mp4"
+        # Cut to a ProRes intermediate, then deliver through the shorts profile
+        # (round 26: no CRF23-default bypass, evidence recorded in receipt).
+        intermediate = out_dir / f"{cid}.cut.mov"
         done = subprocess.run(["ffmpeg", "-y", "-i", str(source), "-ss", str(start), "-to", str(end),
-                               "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart",
-                               str(target)], capture_output=True, text=True, timeout=1200)
-        if done.returncode != 0 or not target.is_file():
+                               "-c:v", "prores_ks", "-profile:v", "3", "-pix_fmt", "yuv422p10le",
+                               "-c:a", "pcm_s24le", str(intermediate)],
+                              capture_output=True, text=True, timeout=1200)
+        if done.returncode != 0 or not intermediate.is_file():
             raise SystemExit(f"ffmpeg cut failed for {cid}: {done.stderr[-300:]}")
+        try:
+            evidence = encode_delivery(intermediate, target, PROFILES["shorts_vertical"],
+                                       allow_upscale=allow_upscale, audio_policy=audio_policy)
+        finally:
+            intermediate.unlink(missing_ok=True)
         rendered.append({"clip_id": cid, "path": target.name, "start": start, "end": end,
                          "duration_s": round(end - start, 3), "sha256": _sha(target),
-                         "bytes": target.stat().st_size})
+                         "bytes": target.stat().st_size,
+                         "encode_evidence": {"measurements": evidence.measurements,
+                                             "details": evidence.details}})
     receipt = {"version": 1, "rendered_at": _now(), "source": str(source),
                "plan": str(plan_path), "approved_by": plan.get("approved_by"),
                "clips": rendered}
@@ -194,6 +207,9 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("render")
     r.add_argument("clip_plan", type=Path)
     r.add_argument("--out", type=Path, required=True)
+    r.add_argument("--allow-upscale", action="store_true",
+                   help="declare canvas upscale (quality review required)")
+    r.add_argument("--audio-policy", choices=["insert_silence", "none"], default=None)
 
     p = sub.add_parser("package")
     p.add_argument("--out", type=Path, required=True)
@@ -204,7 +220,8 @@ def main(argv: list[str] | None = None) -> int:
                          target_duration_s=args.target_duration_s, max_candidates=args.max_candidates,
                          rights_confirmed=args.rights_confirmed, transcript_ass=args.transcript_ass)
     elif args.command == "render":
-        result = render(args.clip_plan, args.out)
+        result = render(args.clip_plan, args.out, allow_upscale=args.allow_upscale,
+                        audio_policy=args.audio_policy)
     else:
         result = package(args.out)
     print(json.dumps(result, ensure_ascii=False, indent=2))

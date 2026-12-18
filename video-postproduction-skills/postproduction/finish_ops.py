@@ -4,6 +4,7 @@ Evidence here is execution/technical fact for PG3/PG5; it never substitutes for 
 """
 from dataclasses import dataclass
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -29,6 +30,9 @@ class OpResult(Frozen):
     output_sha256: Digest
     command: tuple[str, ...]
     measurements: dict[str, float]
+    # String-valued evidence (profile id, codecs, container, overrides pin).
+    # Default keeps pre-round-26 evidence readable; absence is legacy, not PASS.
+    details: dict[str, str] = {}
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,22 +54,25 @@ class DeliveryProfile:
     faststart: bool
     keyframe_seconds: float | None = None
     max_bitrate_kbps: int | None = None
+    # Delivery profiles declare stereo; master keeps source channels (None).
+    channels: int | None = 2
 
 
 def _vertical(pid: str, keyframe_seconds: float | None = None) -> DeliveryProfile:
-    return DeliveryProfile(pid, 1080, 1920, "libx264", 18, "slow", "yuv420p", "aac", "192k",
-                           48000, -14.0, -1.0, True, keyframe_seconds)
+    # maxrate cap is our engineering choice (size upper bound), not a platform spec.
+    return DeliveryProfile(pid, 1080, 1920, "libx264", 18, "medium", "yuv420p", "aac", "192k",
+                           48000, -14.0, -1.0, True, keyframe_seconds, 12000)
 
 
 PROFILES: dict[str, DeliveryProfile] = {
-    "youtube_1080p": DeliveryProfile("youtube_1080p", 1920, 1080, "libx264", 18, "slow", "yuv420p",
-                                     "aac", "192k", 48000, -14.0, -1.0, True, 0.5),
+    "youtube_1080p": DeliveryProfile("youtube_1080p", 1920, 1080, "libx264", 18, "medium", "yuv420p",
+                                     "aac", "192k", 48000, -14.0, -1.0, True, 0.5, 16000),
     # YouTube upload guidance: closed GOP, GOP of half the frame rate (= 0.5 s), 2 B-frames, no required bitrate cap.
     "shorts_vertical": _vertical("shorts_vertical", 0.5),
     "reels_vertical": _vertical("reels_vertical"),
     "tiktok_vertical": _vertical("tiktok_vertical"),
     "master_prores": DeliveryProfile("master_prores", None, None, "prores_ks", None, None, "yuv422p10le",
-                                     "pcm_s24le", None, 48000, None, None, False),
+                                     "pcm_s24le", None, 48000, None, None, False, None, None, None),
 }
 
 
@@ -346,48 +353,207 @@ def upscale_video(
     })
 
 
-def encode_delivery(src: Path, dst: Path, profile: DeliveryProfile, *, ffmpeg: str = "ffmpeg") -> OpResult:
-    """Encode per profile. Letterbox (never crop) to the profile frame; unverified (None) fields are not set."""
+_CONTAINER_EXT = {"libx264": ".mp4", "prores_ks": ".mov"}
+_CODEC_NAME = {"libx264": "h264", "prores_ks": "prores", "aac": "aac", "pcm_s24le": "pcm_s24le"}
+
+
+def _probe_streams(path: Path, ffprobe: str = "ffprobe") -> dict:
+    out = _run([ffprobe, "-v", "error", "-show_streams", "-show_format", "-of", "json", str(path)]).stdout
+    return json.loads(out)
+
+
+def _rate(value: str | None) -> float:
+    try:
+        num, den = (value or "0/1").split("/")
+        return float(num) / float(den) if float(den) else 0.0
+    except (ValueError, ZeroDivisionError):
+        return 0.0
+
+
+def _audio_is_silent(src: Path, track: int, ffmpeg: str) -> bool:
+    """True when the selected audio track has no audible peak (max_volume -inf / <= -60 dB)."""
+    done = subprocess.run([ffmpeg, "-hide_banner", "-nostats", "-i", str(src), "-map", f"0:a:{track}",
+                           "-af", "volumedetect", "-f", "null", "-"],
+                          capture_output=True, text=True, check=False, timeout=600)
+    match = re.search(r"max_volume:\s*(-inf|-?[\d.]+) dB", done.stderr)
+    if match is None:
+        raise ContractError("measure", "could not measure audio peak; silence unverified, not a pass")
+    return match.group(1) == "-inf" or float(match.group(1)) <= -60.0
+
+
+def encode_delivery(src: Path, dst: Path, profile: DeliveryProfile, *, ffmpeg: str = "ffmpeg",
+                    audio_policy: str | None = None, allow_upscale: bool = False,
+                    audio_track: int | None = None, mix_audio: bool = False,
+                    crf: int | None = None, preset: str | None = None,
+                    maxrate_kbps: int | None = None,
+                    expect_fps: float | None = None, expect_width: int | None = None,
+                    expect_height: int | None = None) -> OpResult:
+    """Encode per profile with preflight destruction blocks and contract evidence.
+
+    Letterbox (never crop) to the profile frame. Blocks by default: container
+    mismatch, multiple audio tracks without selection/mix, missing/silent audio
+    without an audio_policy declaration ("insert_silence" | "none"), and canvas
+    upscale without allow_upscale. Overrides are pinned in evidence details.
+    Writes to a .part sibling and renames only after output measurement.
+    """
     _require_file(src)
+    if audio_policy not in (None, "insert_silence", "none"):
+        raise ContractError("spec", f"unknown audio_policy: {audio_policy} (choose insert_silence or none)")
+    ext = _CONTAINER_EXT.get(profile.video_codec)
+    if ext is not None and dst.suffix.lower() != ext:
+        raise ContractError("format", f"profile {profile.id} writes {ext} but output is {dst.name}; "
+                                      f"rename the output to {dst.stem}{ext}")
+    probe = _probe_streams(src)
+    streams = probe.get("streams", [])
+    videos = [s for s in streams if s.get("codec_type") == "video"]
+    audios = [s for s in streams if s.get("codec_type") == "audio"]
+    if len(videos) != 1:
+        raise ContractError("input", f"expected exactly 1 video stream, found {len(videos)}")
+    video = videos[0]
+    src_w, src_h = int(video["width"]), int(video["height"])
+    fps = _rate(video.get("avg_frame_rate")) or _rate(video.get("r_frame_rate"))
+    is_vfr = abs(_rate(video.get("r_frame_rate")) - _rate(video.get("avg_frame_rate"))) > 0.01
+    rotation = 0.0
+    for side in video.get("side_data_list", []) or []:
+        if "rotation" in side:
+            rotation = float(side["rotation"])
+    sar = video.get("sample_aspect_ratio") or "1:1"
+    # FinishSpec mismatch check: consistent values pass, conflicts fail explicitly.
+    if expect_width is not None and profile.width is not None and expect_width != profile.width:
+        raise ContractError("spec", f"width {expect_width} conflicts with profile {profile.id} width {profile.width}")
+    if expect_height is not None and profile.height is not None and expect_height != profile.height:
+        raise ContractError("spec", f"height {expect_height} conflicts with profile {profile.id} height {profile.height}")
+    if expect_fps is not None and fps and abs(expect_fps - fps) > 0.01:
+        raise ContractError("spec", f"fps {expect_fps} conflicts with source fps {fps:g}; "
+                                    "convert fps explicitly (interpolate_fps) before delivery encode")
+    # Upscale block: fitted picture larger than source.
+    upscale_applied = False
+    pad_x = pad_y = 0.0
+    if profile.width and profile.height:
+        fit_w, fit_h = fit_inside_canvas(src_w, src_h, profile.width, profile.height)
+        upscale_applied = fit_w > src_w or fit_h > src_h
+        pad_x, pad_y = float(profile.width - fit_w), float(profile.height - fit_h)
+        if upscale_applied and not allow_upscale:
+            raise ContractError("upscale", f"source {src_w}x{src_h} would be upscaled into "
+                                           f"{profile.width}x{profile.height} canvas; run the upscale step "
+                                           "with quality review, or declare allow_upscale")
+    # Audio preflight.
+    if len(audios) > 1 and audio_track is None and not mix_audio:
+        raise ContractError("audio", f"source has {len(audios)} audio tracks; declare audio_track "
+                                     "selection or mix_audio instead of silently dropping tracks")
+    if audio_track is not None and not 0 <= audio_track < len(audios):
+        raise ContractError("audio", f"audio_track {audio_track} out of range ({len(audios)} tracks)")
+    track = audio_track or 0
+    insert_silence = False
+    if not audios:
+        if audio_policy is None:
+            raise ContractError("audio", "source has no audio track; declare audio_policy="
+                                         "insert_silence (recommended) or none")
+        insert_silence = audio_policy == "insert_silence"
+    elif not mix_audio and _audio_is_silent(src, track, ffmpeg) and audio_policy is None:
+        raise ContractError("audio", "selected audio track is silent; declare audio_policy="
+                                     "insert_silence (keep silence explicitly) or none")
+    channels_in = int(audios[track].get("channels", 0)) if audios else 0
+    upmix = bool(audios) and profile.channels == 2 and channels_in == 1 and not mix_audio
+    eff_crf = crf if crf is not None else profile.crf
+    eff_preset = preset if preset is not None else profile.preset
+    eff_maxrate = maxrate_kbps if maxrate_kbps is not None else profile.max_bitrate_kbps
+    if eff_maxrate is not None and fps > 30:
+        eff_maxrate = int(round(eff_maxrate * 1.5))
+    overrides = {k: v for k, v in (("crf", crf), ("preset", preset), ("maxrate_kbps", maxrate_kbps),
+                                   ("audio_policy", audio_policy), ("allow_upscale", allow_upscale or None),
+                                   ("audio_track", audio_track), ("mix_audio", mix_audio or None))
+                 if v is not None}
     vf: list[str] = []
     if profile.width and profile.height:
         w, h = profile.width, profile.height
         vf = ["-vf", f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:-1:-1,setsar=1,{_BT709}"]
     else:
         vf = ["-vf", _BT709]
-    video = ["-c:v", profile.video_codec, "-pix_fmt", profile.pix_fmt,
-             "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"]
+    video_args = ["-c:v", profile.video_codec, "-pix_fmt", profile.pix_fmt,
+                  "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"]
     if profile.video_codec == "prores_ks":
-        video += ["-profile:v", "3"]
+        video_args += ["-profile:v", "3"]
     elif profile.video_codec == "libx264":
-        video += ["-profile:v", "high"]
+        video_args += ["-profile:v", "high"]
         if profile.keyframe_seconds is not None:
-            video += ["-bf", "2", "-flags", "+cgop"]
-    if profile.crf is not None:
-        video += ["-crf", str(profile.crf)]
-    if profile.preset:
-        video += ["-preset", profile.preset]
+            video_args += ["-bf", "2", "-flags", "+cgop"]
+    if eff_crf is not None:
+        video_args += ["-crf", str(eff_crf)]
+    if eff_preset:
+        video_args += ["-preset", eff_preset]
     if profile.keyframe_seconds is not None:
-        video += ["-force_key_frames", f"expr:gte(t,n_forced*{profile.keyframe_seconds})"]
-    if profile.max_bitrate_kbps is not None:
-        video += ["-maxrate", f"{profile.max_bitrate_kbps}k", "-bufsize", f"{2 * profile.max_bitrate_kbps}k"]
-    audio = ["-c:a", profile.audio_codec, "-ar", str(profile.sample_rate)]
-    if profile.audio_bitrate:
-        audio += ["-b:a", profile.audio_bitrate]
+        video_args += ["-force_key_frames", f"expr:gte(t,n_forced*{profile.keyframe_seconds})"]
+    if eff_maxrate is not None:
+        video_args += ["-maxrate", f"{eff_maxrate}k", "-bufsize", f"{2 * eff_maxrate}k"]
+    part = dst.with_name(f"{dst.stem}.part{dst.suffix}")
+    inputs = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src)]
+    maps = ["-map", "0:v:0"]
+    audio_args: list[str] = []
+    if insert_silence:
+        inputs += ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000"]
+        maps += ["-map", "1:a:0", "-shortest"]
+    elif audios and audio_policy != "none":
+        if mix_audio:
+            maps += ["-filter_complex", f"[0:a]amix=inputs={len(audios)}:normalize=0[aout]", "-map", "[aout]"]
+        else:
+            maps += ["-map", f"0:a:{track}"]
+            if upmix:
+                # Energy-preserving mono->stereo (0.707 per side), never 0 dB duplication.
+                audio_args += ["-af", "pan=stereo|c0=0.707*c0|c1=0.707*c0"]
+    if audios and audio_policy != "none" or insert_silence:
+        audio_args = ["-c:a", profile.audio_codec, "-ar", str(profile.sample_rate), *audio_args]
+        if profile.channels is not None and not upmix:
+            audio_args += ["-ac", str(profile.channels)]
+        if profile.audio_bitrate:
+            audio_args += ["-b:a", profile.audio_bitrate]
+    else:
+        audio_args = ["-an"]
     tail = ["-movflags", "+faststart"] if profile.faststart else []
-    cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), *vf, *video, *audio, *tail, str(dst)]
-    _ = _run(cmd)
-    width, height = _probe_size(dst)
-    measured = {"faststart": 1.0 if has_faststart(dst) else 0.0, "width": width, "height": height,
-                "video_kbps": measure_video_kbps(dst)}
-    if profile.keyframe_seconds is not None:
-        measured["keyframe_seconds"] = profile.keyframe_seconds
-        measured["max_keyframe_interval"] = measure_keyframes(dst)
-    result = _result("encode_delivery", src, dst, cmd, measured)
-    if profile.keyframe_seconds is not None:
-        verify_keyframes(result, profile.keyframe_seconds)
-    return result
-
+    cmd = [*inputs, *maps, *vf, *video_args, *audio_args, *tail, str(part)]
+    try:
+        _ = _run(cmd)
+        out_probe = _probe_streams(part)
+        out_streams = out_probe.get("streams", [])
+        out_video = [s for s in out_streams if s.get("codec_type") == "video"]
+        out_audio = [s for s in out_streams if s.get("codec_type") == "audio"]
+        width, height = _probe_size(part)
+        kbps = measure_video_kbps(part)
+        duration = _duration(part)
+        measured = {"faststart": 1.0 if has_faststart(part) else 0.0, "width": width, "height": height,
+                    "video_kbps": kbps, "src_width": float(src_w), "src_height": float(src_h),
+                    "pad_x": pad_x, "pad_y": pad_y, "upscale_applied": 1.0 if upscale_applied else 0.0,
+                    "quality_review_required": 1.0 if upscale_applied else 0.0,
+                    "audio_streams_in": float(len(audios)), "audio_streams_out": float(len(out_audio)),
+                    "channels_in": float(channels_in),
+                    "channels_out": float(out_audio[0].get("channels", 0)) if out_audio else 0.0,
+                    "fps": fps, "is_vfr": 1.0 if is_vfr else 0.0, "rotation": rotation,
+                    "loudness_reverify_required": 1.0 if upmix else 0.0,
+                    "clamped": 1.0 if eff_maxrate and kbps >= 0.9 * eff_maxrate else 0.0}
+        if eff_maxrate is not None:
+            measured["maxrate_kbps"] = float(eff_maxrate)
+            measured["size_upper_bound_mb"] = round((eff_maxrate + 192) * duration / 8 / 1000, 2)
+        if eff_crf is not None:
+            measured["crf"] = float(eff_crf)
+        if profile.keyframe_seconds is not None:
+            measured["keyframe_seconds"] = profile.keyframe_seconds
+            measured["max_keyframe_interval"] = measure_keyframes(part)
+        details = {"profile_id": profile.id, "container": dst.suffix.lower().lstrip("."),
+                   "video_codec": out_video[0].get("codec_name", "") if out_video else "",
+                   "audio_codec": out_audio[0].get("codec_name", "") if out_audio else "none",
+                   "preset": eff_preset or "", "sar": sar,
+                   "audio_policy": audio_policy or "",
+                   "overrides": json.dumps(overrides, sort_keys=True)}
+        result = OpResult(op="encode_delivery", input_sha256=sha256_file(src),
+                          output_sha256=sha256_file(part), command=tuple(cmd),
+                          measurements=measured, details=details)
+        if profile.keyframe_seconds is not None:
+            verify_keyframes(result, profile.keyframe_seconds)
+        _ = part.replace(dst)
+        return result
+    except BaseException:
+        part.unlink(missing_ok=True)
+        raise
 
 def has_faststart(path: Path) -> bool:
     """True when the top-level ISO BMFF moov box precedes mdat (O(1) streaming header walk)."""

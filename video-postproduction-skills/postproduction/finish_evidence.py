@@ -1,5 +1,5 @@
 """Judge attached finish_evidence by lineage and its own recorded measurements (PG3/PG5 technical support only)."""
-from postproduction.finish_ops import OpResult
+from postproduction.finish_ops import PROFILES, OpResult
 from postproduction.quality_models import QualityVerdict
 
 LOUDNESS_TOLERANCE_LU = 1.0
@@ -15,6 +15,37 @@ def _op_verdict(item: OpResult) -> QualityVerdict:
                 return QualityVerdict.UNVERIFIED
             if (abs(m["output_i"] - m["target_i"]) > LOUDNESS_TOLERANCE_LU
                     or m["output_tp"] > m["target_tp"] + TRUE_PEAK_MARGIN_DB):
+                return QualityVerdict.FAIL
+            return QualityVerdict.PASS
+        case "encode_delivery":
+            # Profile-contract verdict (round 26). Pre-26 evidence has no
+            # profile_id: legacy -> UNVERIFIED, never retroactive FAIL/PASS.
+            profile = PROFILES.get(item.details.get("profile_id", ""))
+            if profile is None:
+                return QualityVerdict.UNVERIFIED
+            needed = ("width", "height", "faststart", "video_kbps", "src_width", "src_height",
+                      "audio_streams_out", "channels_out", "fps", "upscale_applied")
+            if any(k not in m for k in needed) or not item.details.get("video_codec"):
+                return QualityVerdict.UNVERIFIED
+            if profile.width is not None and (m["width"], m["height"]) != (profile.width, profile.height):
+                return QualityVerdict.FAIL
+            if profile.faststart and m["faststart"] != 1.0:
+                return QualityVerdict.FAIL
+            if profile.keyframe_seconds is not None:
+                gap = m.get("max_keyframe_interval")
+                if gap is None:
+                    return QualityVerdict.UNVERIFIED
+                if gap > profile.keyframe_seconds + 1 / 24:
+                    return QualityVerdict.FAIL
+            expected_ext = {"libx264": "mp4", "prores_ks": "mov"}.get(profile.video_codec)
+            if expected_ext and item.details.get("container") != expected_ext:
+                return QualityVerdict.FAIL
+            expected_codec = {"libx264": "h264", "prores_ks": "prores"}.get(profile.video_codec)
+            if expected_codec and item.details.get("video_codec") != expected_codec:
+                return QualityVerdict.FAIL
+            if m["audio_streams_out"] > 1:
+                return QualityVerdict.FAIL
+            if profile.channels is not None and m["audio_streams_out"] == 1 and m["channels_out"] != profile.channels:
                 return QualityVerdict.FAIL
             return QualityVerdict.PASS
         case "export_otio":

@@ -63,7 +63,7 @@ def test_encode_delivery_tags_bt709(tmp_path):
     encode = require("finish_ops", "encode_delivery")
     profiles = require("finish_ops", "PROFILES")
     out = tmp_path / "o.mp4"
-    encode(scene(tmp_path, "a"), out, profiles["youtube_1080p"])
+    encode(scene(tmp_path, "a"), out, profiles["youtube_1080p"], allow_upscale=True, audio_policy="insert_silence")
     tags = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
                            "stream=color_primaries,color_transfer,color_space", "-of", "csv=p=0", str(out)],
                           capture_output=True, text=True, check=True).stdout.strip()

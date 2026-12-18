@@ -64,6 +64,13 @@ class FinishSpec(Frozen):
     cues: Nonempty | None = None
     sidecar: Literal["srt", "vtt"] = "srt"
     burn: bool = False
+    crf: int | None = None
+    preset: Nonempty | None = None
+    maxrate_kbps: int | None = None
+    audio_policy: Literal["insert_silence", "none"] | None = None
+    allow_upscale: bool = False
+    audio_track: int | None = None
+    mix_audio: bool = False
 
 
 def _run_op(root: Path, value: FinishSpec) -> OpResult:
@@ -150,7 +157,11 @@ def _run_op(root: Path, value: FinishSpec) -> OpResult:
             profile = PROFILES.get(value.profile or "")
             if profile is None:
                 raise ContractError("spec", f"unknown profile; choose one of {sorted(PROFILES)}")
-            return encode_delivery(src, dst, profile)
+            return encode_delivery(src, dst, profile, audio_policy=value.audio_policy,
+                                   allow_upscale=value.allow_upscale, audio_track=value.audio_track,
+                                   mix_audio=value.mix_audio, crf=value.crf, preset=value.preset,
+                                   maxrate_kbps=value.maxrate_kbps, expect_fps=value.fps,
+                                   expect_width=value.width, expect_height=value.height)
 
 
 def _attach(root: Path, submission: Path, result: OpResult) -> None:

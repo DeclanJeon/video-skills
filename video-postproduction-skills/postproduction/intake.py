@@ -70,7 +70,7 @@ def adopt_request(root: Path, request: IntakeRequest, ledger: Path | None = None
             raise ContractError(
                 "authority",
                 "draft_unapproved edit-authority is not approval evidence; "
-                "a real approver must replace the scaffold draft before intake",
+                + "a real approver must replace the scaffold draft before intake",
             )
         if set(intake.authority.handoff_digest) == {"0"}:
             raise ContractError("authority", "edit-authority handoff_digest is all zeros (scaffold placeholder, not a handoff)")

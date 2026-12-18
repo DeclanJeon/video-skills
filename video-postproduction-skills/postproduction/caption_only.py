@@ -460,7 +460,7 @@ def asr_to_cues(transcript: object, *, fps: int, profile: CaptionStyleProfile,
         if raw_end > start + MAX_PAGE_DUR_S + 1e-9:
             warnings.append(
                 f"truncated:max_duration:{start:.3f}-{raw_end:.3f}s exceeds "
-                f"{MAX_PAGE_DUR_S:.1f}s cap; end cut to {end:.3f}s")
+                + f"{MAX_PAGE_DUR_S:.1f}s cap; end cut to {end:.3f}s")
         page: CaptionPage = {"lines": list(source["lines"]), "start": start, "end": end}
         if source["speaker"] is not None:
             page["speaker"] = source["speaker"]
@@ -569,8 +569,8 @@ def _pack(words: list[CaptionWord], profile: CaptionStyleProfile, cps_hi: float,
                 if too_long and not boundary and warnings is not None:
                     warnings.append(
                         f"split:max_duration:page at {current[0]['start']:.3f}s split at "
-                        f"word boundary {word['start']:.3f}s to stay within "
-                        f"{MAX_PAGE_DUR_S:.1f}s cap")
+                        + f"word boundary {word['start']:.3f}s to stay within "
+                        + f"{MAX_PAGE_DUR_S:.1f}s cap")
                 pages.append(_page(current, profile))
                 current = [word]
                 continue
@@ -670,18 +670,23 @@ class CaptionOnlyQa(Frozen):
 
 def _speech_intervals(speech: object) -> list[tuple[float, float]] | None:
     """speech 구간 입력을 (start, end) 목록으로 정규화한다. None이면 미측정."""
+    from collections.abc import Iterable
+    from typing import cast
     if speech is None:
         return None
+    if not isinstance(speech, Iterable) or isinstance(speech, (str, bytes, dict)):
+        raise ContractError("caption_only", "speech must be an iterable of (start, end) intervals")
     intervals: list[tuple[float, float]] = []
-    try:
-        items = list(speech)  # type: ignore[arg-type]
-    except TypeError as error:
-        raise ContractError("caption_only", "speech must be an iterable of (start, end) intervals") from error
+    items: list[object] = list(speech)
     for item in items:
         if isinstance(item, dict):
-            start, end = item.get("start"), item.get("end")
-        elif isinstance(item, (tuple, list)) and len(item) == 2:
-            start, end = item
+            item_d = cast(dict[str, object], item)
+            start, end = item_d.get("start"), item_d.get("end")
+        elif isinstance(item, (tuple, list)):
+            seq = cast(list[object] | tuple[object, ...], item)
+            if len(seq) != 2:
+                raise ContractError("caption_only", f"invalid speech interval: {item!r}")
+            start, end = seq[0], seq[1]
         else:
             raise ContractError("caption_only", f"invalid speech interval: {item!r}")
         if not isinstance(start, (int, float)) or not isinstance(end, (int, float)) or end <= start:

@@ -357,9 +357,10 @@ _CONTAINER_EXT = {"libx264": ".mp4", "prores_ks": ".mov"}
 _CODEC_NAME = {"libx264": "h264", "prores_ks": "prores", "aac": "aac", "pcm_s24le": "pcm_s24le"}
 
 
-def _probe_streams(path: Path, ffprobe: str = "ffprobe") -> dict:
+def _probe_streams(path: Path, ffprobe: str = "ffprobe") -> dict[str, object]:
+    from typing import cast
     out = _run([ffprobe, "-v", "error", "-show_streams", "-show_format", "-of", "json", str(path)]).stdout
-    return json.loads(out)
+    return cast(dict[str, object], json.loads(out))
 
 
 def _rate(value: str | None) -> float:
@@ -402,22 +403,23 @@ def encode_delivery(src: Path, dst: Path, profile: DeliveryProfile, *, ffmpeg: s
     ext = _CONTAINER_EXT.get(profile.video_codec)
     if ext is not None and dst.suffix.lower() != ext:
         raise ContractError("format", f"profile {profile.id} writes {ext} but output is {dst.name}; "
-                                      f"rename the output to {dst.stem}{ext}")
+                                      + f"rename the output to {dst.stem}{ext}")
+    from typing import cast
     probe = _probe_streams(src)
-    streams = probe.get("streams", [])
+    streams = cast(list[dict[str, object]], probe.get("streams", []))
     videos = [s for s in streams if s.get("codec_type") == "video"]
     audios = [s for s in streams if s.get("codec_type") == "audio"]
     if len(videos) != 1:
         raise ContractError("input", f"expected exactly 1 video stream, found {len(videos)}")
     video = videos[0]
-    src_w, src_h = int(video["width"]), int(video["height"])
-    fps = _rate(video.get("avg_frame_rate")) or _rate(video.get("r_frame_rate"))
-    is_vfr = abs(_rate(video.get("r_frame_rate")) - _rate(video.get("avg_frame_rate"))) > 0.01
+    src_w, src_h = int(cast(int, video["width"])), int(cast(int, video["height"]))
+    fps = _rate(cast(str | None, video.get("avg_frame_rate"))) or _rate(cast(str | None, video.get("r_frame_rate")))
+    is_vfr = abs(_rate(cast(str | None, video.get("r_frame_rate"))) - _rate(cast(str | None, video.get("avg_frame_rate")))) > 0.01
     rotation = 0.0
-    for side in video.get("side_data_list", []) or []:
+    for side in cast(list[dict[str, object]], video.get("side_data_list", []) or []):
         if "rotation" in side:
-            rotation = float(side["rotation"])
-    sar = video.get("sample_aspect_ratio") or "1:1"
+            rotation = float(cast(float | int | str, side["rotation"]))
+    sar = str(video.get("sample_aspect_ratio") or "1:1")
     # FinishSpec mismatch check: consistent values pass, conflicts fail explicitly.
     if expect_width is not None and profile.width is not None and expect_width != profile.width:
         raise ContractError("spec", f"width {expect_width} conflicts with profile {profile.id} width {profile.width}")
@@ -425,7 +427,7 @@ def encode_delivery(src: Path, dst: Path, profile: DeliveryProfile, *, ffmpeg: s
         raise ContractError("spec", f"height {expect_height} conflicts with profile {profile.id} height {profile.height}")
     if expect_fps is not None and fps and abs(expect_fps - fps) > 0.01:
         raise ContractError("spec", f"fps {expect_fps} conflicts with source fps {fps:g}; "
-                                    "convert fps explicitly (interpolate_fps) before delivery encode")
+                                    + "convert fps explicitly (interpolate_fps) before delivery encode")
     # Upscale block: fitted picture larger than source.
     upscale_applied = False
     pad_x = pad_y = 0.0
@@ -435,12 +437,12 @@ def encode_delivery(src: Path, dst: Path, profile: DeliveryProfile, *, ffmpeg: s
         pad_x, pad_y = float(profile.width - fit_w), float(profile.height - fit_h)
         if upscale_applied and not allow_upscale:
             raise ContractError("upscale", f"source {src_w}x{src_h} would be upscaled into "
-                                           f"{profile.width}x{profile.height} canvas; run the upscale step "
-                                           "with quality review, or declare allow_upscale")
+                                           + f"{profile.width}x{profile.height} canvas; run the upscale step "
+                                           + "with quality review, or declare allow_upscale")
     # Audio preflight.
     if len(audios) > 1 and audio_track is None and not mix_audio:
         raise ContractError("audio", f"source has {len(audios)} audio tracks; declare audio_track "
-                                     "selection or mix_audio instead of silently dropping tracks")
+                                     + "selection or mix_audio instead of silently dropping tracks")
     if audio_track is not None and not 0 <= audio_track < len(audios):
         raise ContractError("audio", f"audio_track {audio_track} out of range ({len(audios)} tracks)")
     track = audio_track or 0
@@ -448,12 +450,12 @@ def encode_delivery(src: Path, dst: Path, profile: DeliveryProfile, *, ffmpeg: s
     if not audios:
         if audio_policy is None:
             raise ContractError("audio", "source has no audio track; declare audio_policy="
-                                         "insert_silence (recommended) or none")
+                                         + "insert_silence (recommended) or none")
         insert_silence = audio_policy == "insert_silence"
     elif not mix_audio and _audio_is_silent(src, track, ffmpeg) and audio_policy is None:
         raise ContractError("audio", "selected audio track is silent; declare audio_policy="
-                                     "insert_silence (keep silence explicitly) or none")
-    channels_in = int(audios[track].get("channels", 0)) if audios else 0
+                                     + "insert_silence (keep silence explicitly) or none")
+    channels_in = int(cast(int, audios[track].get("channels", 0))) if audios else 0
     upmix = bool(audios) and profile.channels == 2 and channels_in == 1 and not mix_audio
     eff_crf = crf if crf is not None else profile.crf
     eff_preset = preset if preset is not None else profile.preset
@@ -514,7 +516,7 @@ def encode_delivery(src: Path, dst: Path, profile: DeliveryProfile, *, ffmpeg: s
     try:
         _ = _run(cmd)
         out_probe = _probe_streams(part)
-        out_streams = out_probe.get("streams", [])
+        out_streams = cast(list[dict[str, object]], out_probe.get("streams", []))
         out_video = [s for s in out_streams if s.get("codec_type") == "video"]
         out_audio = [s for s in out_streams if s.get("codec_type") == "audio"]
         width, height = _probe_size(part)
@@ -526,7 +528,7 @@ def encode_delivery(src: Path, dst: Path, profile: DeliveryProfile, *, ffmpeg: s
                     "quality_review_required": 1.0 if upscale_applied else 0.0,
                     "audio_streams_in": float(len(audios)), "audio_streams_out": float(len(out_audio)),
                     "channels_in": float(channels_in),
-                    "channels_out": float(out_audio[0].get("channels", 0)) if out_audio else 0.0,
+                    "channels_out": float(cast(int, out_audio[0].get("channels", 0))) if out_audio else 0.0,
                     "fps": fps, "is_vfr": 1.0 if is_vfr else 0.0, "rotation": rotation,
                     "loudness_reverify_required": 1.0 if upmix else 0.0,
                     "clamped": 1.0 if eff_maxrate and kbps >= 0.9 * eff_maxrate else 0.0}
@@ -538,9 +540,9 @@ def encode_delivery(src: Path, dst: Path, profile: DeliveryProfile, *, ffmpeg: s
         if profile.keyframe_seconds is not None:
             measured["keyframe_seconds"] = profile.keyframe_seconds
             measured["max_keyframe_interval"] = measure_keyframes(part)
-        details = {"profile_id": profile.id, "container": dst.suffix.lower().lstrip("."),
-                   "video_codec": out_video[0].get("codec_name", "") if out_video else "",
-                   "audio_codec": out_audio[0].get("codec_name", "") if out_audio else "none",
+        details: dict[str, str] = {"profile_id": profile.id, "container": dst.suffix.lower().lstrip("."),
+                   "video_codec": str(out_video[0].get("codec_name", "")) if out_video else "",
+                   "audio_codec": str(out_audio[0].get("codec_name", "")) if out_audio else "none",
                    "preset": eff_preset or "", "sar": sar,
                    "audio_policy": audio_policy or "",
                    "overrides": json.dumps(overrides, sort_keys=True)}

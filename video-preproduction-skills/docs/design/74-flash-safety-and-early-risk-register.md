@@ -131,7 +131,7 @@ RK05는 기존 QA2 권리 확인과 같은 대상을 보므로 새 차단을 만
 
 구현됨: `references/{risk-signals,flash-safety-thresholds,flash-risk-lexicon}.yaml`, `brief_risk_check.py`(RK01–RK05, `--prefill`), BRF `## risk` 양식, DES-04 R8 대조 문구, `flash_safety_check.py`(영상 측정 FS01–FS03·FS05, 설계 신호 FS04, `--thresholds`·`--strict`), 브리지 배선(P0·QA1·QA2·P4·QA4·QAF, S0·P0 `risk_prefill`), `references/postproduction-slot.md` 안내.
 기준값 확인(2026-12-19): 핵심 4개 기준(`max_flashes_per_s`, `luminance_delta`, `dark_limit`, `area_threshold`)을 W3C WCAG 2.2 SC 2.3.1 원문(`https://www.w3.org/TR/WCAG22/#dfn-general-flash-and-red-flash-thresholds`)과 ITU-R BT.1702 / Ofcom 가이드와 대조해 `status: verified`(`verified_at: 2026-12-19`)로 전환했다. 따라서 `--strict`에서 FS01·FS02 차단이 활성화된다.
-여전히 근사(`unverified`)인 것: `red_delta`와 줄무늬(`stripe_*`) 판정은 출처 없는 휴리스틱 근사값이므로 `status: unverified`를 유지한다. 후반 저장소의 QA-F 체크리스트 문서는 수정하지 않았고 루트 브리지 QAF 명령과 `postproduction-slot.md`로 연결했다.
+여전히 근사(`unverified`)인 것: `red_delta`와 줄무늬(`stripe_*`) 판정은 출처 없는 휴리스틱 근사값이므로 `status: unverified`를 유지한다. 후반 저장소의 `docs/operations.md` QA·납품 절에도 `scripts/flash_safety_check.py --video <master>` 참조를 추가했다.
 
 ## 6. 호환
 

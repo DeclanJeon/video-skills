@@ -91,7 +91,7 @@ def validate_cue_sheet(
             _ = verified_file(root, cue.license_evidence)
 
 
-def cue_sheet_rights_findings(cue_sheet: CueSheet, *, today=None) -> tuple[dict, ...]:
+def cue_sheet_rights_findings(cue_sheet: CueSheet, *, today: object = None) -> tuple[dict[str, str], ...]:
     """Warning-mode rights findings for a cue sheet (round 15).
 
     severity "delivery_block" = surface right before delivery/publish
@@ -100,15 +100,15 @@ def cue_sheet_rights_findings(cue_sheet: CueSheet, *, today=None) -> tuple[dict,
     """
     import datetime
 
-    today = today or datetime.date.today()
-    out: list[dict] = []
+    resolved_today = today if isinstance(today, datetime.date) else datetime.date.today()
+    out: list[dict[str, str]] = []
     for cue in cue_sheet.cues:
-        def add(severity: str, message: str) -> None:
+        def add(severity: Literal["warning", "delivery_block"], message: str) -> None:
             out.append({"severity": severity, "cue_id": cue.cue_id, "message": message})
 
         if cue.license_type not in LICENSE_TYPES:
             add("warning", f"license_type {cue.license_type!r} outside vocabulary {LICENSE_TYPES}; "
-                           "record the vocabulary value and pin raw terms in license_evidence")
+                           + "record the vocabulary value and pin raw terms in license_evidence")
         if cue.license_type in NC_LICENSE_TYPES and cue.intended_use in COMMERCIAL_INTENDED_USES:
             add("delivery_block", f"{cue.license_type} (non-commercial) with intended_use={cue.intended_use}")
         if cue.license_type == "unknown":
@@ -123,6 +123,6 @@ def cue_sheet_rights_findings(cue_sheet: CueSheet, *, today=None) -> tuple[dict,
             except ValueError:
                 add("warning", f"license_expiry {cue.license_expiry!r} is not an ISO date")
             else:
-                if expiry < today:
+                if expiry < resolved_today:
                     add("delivery_block", f"license expired {cue.license_expiry}")
     return tuple(out)

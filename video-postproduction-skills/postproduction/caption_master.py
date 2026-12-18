@@ -156,7 +156,7 @@ def caption_master(src: Path, cues: tuple[SubCue, ...], dst: Path, *, fps: int, 
             raise ContractError(
                 "burn",
                 f"frames outside cues changed {changed:.3f}% > {gap_changed_max_pct}% limit "
-                "(gap_changed_pct); burned captions must leave gap frames untouched")
+                + "(gap_changed_pct); burned captions must leave gap frames untouched")
         if platform_zones is not None:
             bad = violating_boxes(boxes, sw, sh, platform_zones)
             if bad:

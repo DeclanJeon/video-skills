@@ -140,7 +140,7 @@ def _body(c: SubCue, language: str = "ko") -> str:
 def render_srt(cues: tuple[SubCue, ...], *, fps: int, language: str = "ko",
                include_speaker: bool = True) -> str:
     """speaker는 `[화자] 본문`으로 보존한다(parse_sidecar가 되읽는다)."""
-    blocks = []
+    blocks: list[str] = []
     for i, c in enumerate(cues, 1):
         body = _body(c, language)
         if include_speaker and c.speaker:
@@ -152,7 +152,7 @@ def render_srt(cues: tuple[SubCue, ...], *, fps: int, language: str = "ko",
 def render_vtt(cues: tuple[SubCue, ...], *, fps: int, language: str = "ko",
                include_speaker: bool = True) -> str:
     """speaker는 표준 `<v 화자>본문</v>` 음성 태그로 보존한다."""
-    blocks = []
+    blocks: list[str] = []
     for c in cues:
         body = _body(c, language)
         if include_speaker and c.speaker:

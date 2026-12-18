@@ -1,6 +1,6 @@
 """Receiver-facing supplied credits from actual main/variant consumption; no legal-issuer or on-screen compliance fiction."""
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 
 from postproduction.artifact_graph import artifact_union
 from postproduction.backends.effect_models import EffectPlan
@@ -53,7 +53,12 @@ def _scan(state: PostState, artifact_ids: tuple[str, ...], root: Path) -> tuple[
     findings: list[AttributionFinding] = []
     seen_findings: set[tuple[str, str, str]] = set()
 
-    def finding(severity: str, kind: str, subject: str, message: str) -> None:
+    def finding(
+        severity: Literal["warning", "delivery_block"],
+        kind: Literal["missing_stem_rights", "unverified_grant", "unverified_cue", "missing_credit_text"],
+        subject: str,
+        message: str,
+    ) -> None:
         if (kind, subject, message) not in seen_findings:
             seen_findings.add((kind, subject, message))
             findings.append(AttributionFinding(severity=severity, kind=kind, subject=subject, message=message))
@@ -67,7 +72,8 @@ def _scan(state: PostState, artifact_ids: tuple[str, ...], root: Path) -> tuple[
         cue_sheet = read_model(root, state.intake.brief.cue_sheet, CueSheet)
         validate_cue_sheet(cue_sheet, timeline=primary_timeline, root=root)
         for f in cue_sheet_rights_findings(cue_sheet):
-            finding(f["severity"], "unverified_cue", f["cue_id"], f["message"])
+            sev = cast(Literal["warning", "delivery_block"], f["severity"])
+            finding(sev, "unverified_cue", f["cue_id"], f["message"])
 
     grants_by_stem: dict[str, AudioRightsGrant] = {
         grant.stem_id: grant for grant in (*state.intake.authority.audio_grants, *state.audio_grants)
@@ -124,8 +130,8 @@ def _scan(state: PostState, artifact_ids: tuple[str, ...], root: Path) -> tuple[
                                     license_evidence=(cue.license_evidence,),
                                 )
                             )
-            cue_stem_ids = {c.stem_id for c in cue_sheet.cues if c.stem_id} if cue_sheet else set()
-            cue_hashes = {c.source.sha256 for c in cue_sheet.cues} if cue_sheet else set()
+            cue_stem_ids: set[str] = {c.stem_id for c in cue_sheet.cues if c.stem_id} if cue_sheet else set()
+            cue_hashes: set[str] = {c.source.sha256 for c in cue_sheet.cues} if cue_sheet else set()
             for stem_asset in sound_plan.stems:
                 grant = grants_by_stem.get(stem_asset.id)
                 if grant is None:
@@ -135,7 +141,7 @@ def _scan(state: PostState, artifact_ids: tuple[str, ...], root: Path) -> tuple[
                             and stem_asset.asset.sha256 not in cue_hashes:
                         finding("delivery_block", "missing_stem_rights", stem_asset.id,
                                 f"{stem_asset.role} stem {stem_asset.id!r} has no audio grant and no cue-sheet entry: "
-                                "rights unrecorded, confirm before delivery/publish")
+                                + "rights unrecorded, confirm before delivery/publish")
                     continue
                 if grant.content_id_status not in ALLOWED_CONTENT_ID_STATUSES and grant.rights_status != "unverified":
                     raise ContractError("attribution", f"audio_grant {grant.id!r} has non-cleared content_id_status")

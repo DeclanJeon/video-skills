@@ -101,6 +101,14 @@
           },
           "title": "Measurements",
           "type": "object"
+        },
+        "details": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Details",
+          "type": "object"
         }
       },
       "required": [

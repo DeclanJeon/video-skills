@@ -90,8 +90,8 @@ Conditional loads in `story-writer/SKILL.md`: core always (short), dialogue when
 
 **Interfaces:** `build_review(cards_dir: Path) -> list[dict]` returns one row per `dept: story-writer` directive: `{id, card, key, rule, confidence, current_evidence, suggested: [ids], basis}` where `suggested` comes from a fixed key→sources table (`story.reveal_timing` → `POS-*` by card name + `SRC-SNYDER-STC`/`SRC-MCKEE-STORY` only when the rule text mentions 반전/전환/공개; `structure.act_structure` → `SRC-YORK-WOODS`, `SRC-SNYDER-STC`; `story.trope_beat` → none unless keywords match; `hook.first_second` → `SRC-DES17`; etc., table in the module) and `basis` names the matched keyword. CLI: `--write <md>` writes the review table; it never modifies a card.
 
-- [ ] **Step 1: Failing tests** — `test_one_row_per_story_writer_directive` (count equals a direct YAML scan); `test_review_never_touches_cards` (card file hashes unchanged after `--write`); `test_suggestions_are_registered_ids` (each suggested id exists in the registry or `POS-*` in the structure profiles); `test_rows_without_a_match_are_listed_with_none`; `test_markdown_has_approval_columns` (`승인` column present, empty).
-- [ ] **Step 2–4:** FAIL → implement → PASS → generate the review file. **Step 5: Commit** — `docs(story): story-card evidence review list for approval (DES-72 §2.7)`.
+- [x] **Step 1: Failing tests** — `test_one_row_per_story_writer_directive` (count equals a direct YAML scan); `test_review_never_touches_cards` (card file hashes unchanged after `--write`); `test_suggestions_are_registered_ids` (each suggested id exists in the registry or `POS-*` in the structure profiles); `test_rows_without_a_match_are_listed_with_none`; `test_markdown_has_approval_columns` (`승인` column present, empty).
+- [x] **Step 2–4:** FAIL → implement → PASS → generate the review file. **Step 5: Commit** — `docs(story): story-card evidence review list for approval (DES-72 §2.7)`.
 
 ### Task 6: 검증
 

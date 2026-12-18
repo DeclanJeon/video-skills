@@ -89,8 +89,8 @@
 - Produces: `build_summary(project: Path) -> dict` `{title, duration_s, scene_count, flow: [{label, start, end}], turning_point, ending, structure_line, lines: [str]}` and CLI `summary --project ROOT [--json]` printing `lines`. Data sources: `story_doc.load_story`, `story_lint.lint(project)["summary_line"]`, selected card title when `story-pitches.json` has a selection, GPR duration else last PLT beat `t` end. `flow` label = PLT `emotion` if present else the Korean alias of the function from the beat registry; `turning_point` = first beat with function in `turn|reveal|crisis` (text = its `turn` field or summary); `ending` = `story_core.ending.type` with `value_shift` and `bookends.final_image`.
 - Lines (in order, each omitted when its data is absent): title line, `흐름 :`, `전환점:`, `결말 :`, `구조 점검:`.
 
-- [ ] **Step 1: Failing tests** — `test_summary_contains_flow_turning_point_ending_and_lint_line` (use the Plan 1 contract-2 fixture builder from `video-preproduction-skills/tests/test_story_lint.py`); `test_summary_prefers_selected_card_title`; `test_summary_on_empty_or_legacy_project` (no files → only a title-less note line, exit 0; legacy project → structure line only); `test_summary_json_matches_lines`.
-- [ ] **Step 2–4:** Run FAIL → implement → PASS. **Step 5: Commit** — `feat(story): story_pitch summary card (DES-71 §2.4)`.
+- [x] **Step 1: Failing tests** — `test_summary_contains_flow_turning_point_ending_and_lint_line` (use the Plan 1 contract-2 fixture builder from `video-preproduction-skills/tests/test_story_lint.py`); `test_summary_prefers_selected_card_title`; `test_summary_on_empty_or_legacy_project` (no files → only a title-less note line, exit 0; legacy project → structure line only); `test_summary_json_matches_lines`.
+- [x] **Step 2–4:** Run FAIL → implement → PASS. **Step 5: Commit** — `feat(story): story_pitch summary card (DES-71 §2.4)`.
 
 ### Task 5: Bridge — `story_choice`, `story_summary`, endpoint `script`
 

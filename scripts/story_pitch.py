@@ -209,6 +209,82 @@ def apply_to_brief(project: Path, data: dict) -> dict[str, str]:
     return {"brief": "updated"}
 
 
+# ---------------------------------------------------------------- summary card (DES-71 §2.4)
+
+PRE_SCRIPTS = Path(__file__).resolve().parents[1] / "video-preproduction-skills" / "scripts"
+TURN_FUNCTIONS = ("turn", "reveal", "crisis")
+
+
+def _fmt_t(value: float | None) -> str:
+    return "" if value is None else f"{value:g}"
+
+
+def build_summary(project: Path) -> dict[str, Any]:
+    """Story card reported once the script is confirmed. Reads SYN/PLT/SCR through story_doc; never judges quality."""
+    sys.path.insert(0, str(PRE_SCRIPTS))
+    import story_doc as sd  # noqa: PLC0415
+    import story_lint as sl  # noqa: PLC0415
+
+    project = Path(project)
+    docs = sd.load_story(project)
+    out: dict[str, Any] = {"title": "", "duration_s": None, "scene_count": len(docs.scenes), "flow": [], "turning_point": None,
+                           "ending": None, "structure_line": "", "lines": []}
+    if docs.syn_path is None and docs.plt_path is None and docs.scr_path is None:
+        out["lines"] = [f"이야기 요약: 대본(SYN·PLT·SCR)을 찾지 못했다 ({project})"]
+        return out
+    lint = sl.lint(project)
+    out["structure_line"] = lint["summary_line"]
+    core = docs.story_core
+    if not core or core.get("story_contract") != 2:
+        out["lines"] = [out["structure_line"]]            # legacy project: no story_core to summarise
+        return out
+
+    registry = sd.load_beat_registry()
+    sel_title = ""
+    pitches = pitches_path(project)
+    if pitches.is_file():
+        try:
+            data = load_pitches(pitches)
+            card = _card(data, (data.get("selection") or {}).get("card", ""))
+            sel_title = str((card or {}).get("title") or "")
+        except ValueError:
+            pass
+    out["title"] = sel_title or str(core.get("logline") or "")[:40]
+    duration = sl._duration(project, core)
+    ends = [b.t[1] for b in docs.beats if b.t]
+    out["duration_s"] = duration if duration is not None else (max(ends) if ends else None)
+    for b in docs.beats:
+        alias = (registry.get(b.function or "", {}).get("aliases", {}).get("ko") or [b.function or ""])[0]
+        out["flow"].append({"beat": b.id, "label": b.fields.get("emotion") or alias,
+                            "start": b.t[0] if b.t else None, "end": b.t[1] if b.t else None})
+    turn = next((b for b in docs.beats if b.function in TURN_FUNCTIONS), None)
+    if turn:
+        out["turning_point"] = {"beat": turn.id, "t": turn.t[0] if turn.t else None,
+                                "text": turn.fields.get("turn") or turn.fields.get("summary") or turn.function}
+    ending = core.get("ending") if isinstance(core.get("ending"), dict) else {}
+    bookends = core.get("bookends") if isinstance(core.get("bookends"), dict) else {}
+    if ending or bookends:
+        out["ending"] = {"type": ending.get("type", ""), "value_shift": ending.get("value_shift", ""),
+                         "final_image": bookends.get("final_image", "")}
+
+    head = f"이야기 확정 — {out['title']}"
+    meta = [x for x in (f"{_fmt_t(out['duration_s'])}초" if out["duration_s"] is not None else "",
+                        f"{out['scene_count']}장면" if out["scene_count"] else "") if x]
+    lines = [head + (f" ({', '.join(meta)})" if meta else "")]
+    if out["flow"]:
+        parts = [f"{f['label']}({_fmt_t(f['start'])}–{_fmt_t(f['end'])}초)" if f["start"] is not None else str(f["label"]) for f in out["flow"]]
+        lines.append(" 흐름 : " + " → ".join(parts))
+    if out["turning_point"]:
+        tp = out["turning_point"]
+        lines.append(f" 전환점: {_fmt_t(tp['t'])}초 — {tp['text']}" if tp["t"] is not None else f" 전환점: {tp['text']}")
+    if out["ending"]:
+        e = out["ending"]
+        lines.append(" 결말 : " + " / ".join(x for x in (e["type"], e["value_shift"], f"마지막 이미지 = {e['final_image']}" if e["final_image"] else "") if x))
+    lines.append(" " + out["structure_line"])
+    out["lines"] = lines
+    return out
+
+
 def _resolve_path(args: argparse.Namespace) -> Path:
     if getattr(args, "file", None):
         return Path(args.file)
@@ -246,11 +322,18 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--source", required=True)
     p.add_argument("--raw", required=True)
     p.add_argument("--rule")
+    p = sub.add_parser("summary")
+    p.add_argument("--project", required=True)
+    p.add_argument("--json", action="store_true")
     p = sub.add_parser("persist")
     p.add_argument("--file", required=True)
     p.add_argument("--project", required=True)
     p.add_argument("--force", action="store_true")
     args = ap.parse_args(argv)
+    if args.cmd == "summary":
+        result = build_summary(Path(args.project))
+        print(json.dumps(result, ensure_ascii=False, indent=1) if args.json else "\n".join(result["lines"]))
+        return 0
     if args.cmd == "persist":
         return _persist(Path(args.file), Path(args.project), args.force)
     try:

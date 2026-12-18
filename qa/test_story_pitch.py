@@ -193,3 +193,64 @@ def test_select_with_project_but_no_brief_reports_absent(tmp_path):
     proc = run_cli("select", "--project", str(proj), "--card", "PITCH-B", "--source", "explicit", "--raw", "내가 쓴 이야기")
     assert proc.returncode == 0 and "absent" in proc.stdout
     assert json.loads(sp.pitches_path(proj).read_text(encoding="utf-8"))["selection"]["source"] == "explicit"
+
+
+# ---- Task 4: summary card
+import importlib.util  # noqa: E402
+
+
+def _lint_fixtures():
+    path = ROOT / "video-preproduction-skills/tests/test_story_lint.py"
+    spec = importlib.util.spec_from_file_location("_story_lint_fixtures", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault("_story_lint_fixtures", mod)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_summary_contains_flow_turning_point_ending_and_lint_line(tmp_path):
+    fx = _lint_fixtures()
+    root = fx.clean(tmp_path)
+    s = sp.build_summary(root)
+    assert s["duration_s"] == 58 and s["scene_count"] == 3
+    assert [x["label"] for x in s["flow"]][:3] == ["훅", "고조", "반전"] and s["flow"][1]["start"] == 12.0 and s["flow"][1]["end"] == 30.0
+    assert s["turning_point"]["beat"] == "B03" and "회의록" in s["turning_point"]["text"] and s["turning_point"]["t"] == 30.0
+    assert s["ending"]["type"] == "up" and "빈 회의실" in s["ending"]["final_image"]
+    assert s["structure_line"].startswith("구조 점검:")
+    text = "\n".join(s["lines"])
+    for needle in ("이야기 확정 —", "흐름 :", "전환점:", "결말 :", "구조 점검:", "58초", "3장면"):
+        assert needle in text, needle
+
+
+def test_summary_prefers_selected_card_title(tmp_path):
+    fx = _lint_fixtures()
+    root = fx.clean(tmp_path)
+    write(sp.pitches_path(root), sp.select(pitches(2), "PITCH-B", mix=None, source="choice", raw="B"))
+    assert sp.build_summary(root)["title"] == "카드 B"
+
+
+def test_summary_uses_plt_emotion_label_when_present(tmp_path):
+    fx = _lint_fixtures()
+    root = fx.clean(tmp_path, plt=fx.PLT.replace("function: escalation\n", "function: escalation\nemotion: 억울함\n"))
+    assert sp.build_summary(root)["flow"][1]["label"] == "억울함"
+
+
+def test_summary_on_empty_or_legacy_project(tmp_path):
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    s = sp.build_summary(empty)
+    assert len(s["lines"]) == 1 and "찾지 못했다" in s["lines"][0]
+    fx = _lint_fixtures()
+    legacy = fx.make_project(tmp_path / "legacy", raw_syn="## 로그라인\nx\n", plt="## B01\nscene: S01\n", scr="## S01\n- D001: a\n")
+    ls = sp.build_summary(legacy)
+    assert ls["lines"] == [ls["structure_line"]] and ls["structure_line"].startswith("구조 점검:")
+    assert run_cli("summary", "--project", str(empty)).returncode == 0
+
+
+def test_summary_json_matches_lines(tmp_path):
+    fx = _lint_fixtures()
+    root = fx.clean(tmp_path)
+    proc = run_cli("summary", "--project", str(root), "--json")
+    assert proc.returncode == 0
+    assert json.loads(proc.stdout)["lines"] == sp.build_summary(root)["lines"]
+    assert run_cli("summary", "--project", str(root)).stdout.strip().splitlines() == sp.build_summary(root)["lines"]

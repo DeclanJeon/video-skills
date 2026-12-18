@@ -120,7 +120,7 @@
 
 ### Task 7: Verification and status
 
-- [ ] **Step 1:** `cd video-preproduction-skills && python3 -m pytest -q -p no:cacheprovider` → all pass.
-- [ ] **Step 2:** `python3 -m pytest -q --no-header -p no:cacheprovider qa tests` → only the 5 baseline failures.
-- [ ] **Step 3:** `python3 scripts/lint_code_registry.py check` → only RP10, SD16; `python3 video-preproduction-skills/scripts/check_skills.py` findings `[]`; `python3 scripts/design_doc_status_check.py check` 0 error; `python3 qa/check_md_links.py` 0 broken.
-- [ ] **Step 4: End-to-end surface check** in a temp project: `story_pitch.py validate/render/select --file`, `direction_brief.py init`, `story_pitch.py persist`, fill SYN/PLT/SCR, `stage_bridge.py --project ROOT --plan --endpoint script --json` (no step after QA1), `story_pitch.py summary` prints flow/turn/ending lines.
+- [x] **Step 1:** `cd video-preproduction-skills && python3 -m pytest -q -p no:cacheprovider` → all pass.
+- [x] **Step 2:** `python3 -m pytest -q --no-header -p no:cacheprovider qa tests` → only the 5 baseline failures.
+- [x] **Step 3:** `python3 scripts/lint_code_registry.py check` → only RP10, SD16; `python3 video-preproduction-skills/scripts/check_skills.py` findings `[]`; `python3 scripts/design_doc_status_check.py check` 0 error; `python3 qa/check_md_links.py` 0 broken.
+- [x] **Step 4: End-to-end surface check** in a temp project: `story_pitch.py validate/render/select --file`, `direction_brief.py init`, `story_pitch.py persist`, fill SYN/PLT/SCR, `stage_bridge.py --project ROOT --plan --endpoint script --json` (no step after QA1), `story_pitch.py summary` prints flow/turn/ending lines.

@@ -1,7 +1,7 @@
 # DES-71 — 스토리 선택지와 오케스트레이터 브릿지 (Story Choices & Orchestrator Bridge)
 
 - **문서 ID:** `DES-71` · **버전:** `draft-r2`(재번호, DES-69 QA-LOGIC 통합, "각본만" 종료점, S0b/S0c 순서 보정) · **작성일:** 2026-12-18
-- 상태: `approved`
+- 상태: `active`
 - **상위/연계 계약:** DES-69(스토리 논리 게이트 QA-LOGIC, 설계안 `docs/superpowers/specs/2026-12-18-story-logic-gate-design.md`) · 루트 [SKILL.md](../../../SKILL.md)(S0·S0b·S0c·접수와 라우팅) · [DES-18](18-genre-profile-and-routing.md)(GPR·route) · [DES-36](36-preproduction-completeness-contract.md)(프리 완결·보충 계획) · [DES-40](40-ad-blueprint-contract.md)(광고) · [DES-53](53-narration-route-contract.md)(나레이션) · [DES-63](63-previs-pill-character-drift-and-reverse-analysis.md) §2.1(direction-brief 7축·skill_mode) · [DES-70](70-story-core-and-script-to-directing-handoff.md)(story_core·PLT 필드·story_lint) · [DES-72](72-story-structure-profiles-and-craft-references.md)(길이 계층·논증 구조)
 - **적용 범위:** 루트 오케스트레이터(`SKILL.md`, `scripts/stage_bridge.py`, `scripts/direction_brief.py`), `prompt-guides/`, `production-director`, `story-writer`
 
@@ -224,3 +224,4 @@ DES-69 RC0(제작 파이프라인에 들어가지 않는 가벼운 요청이라 
 | 2026-12-18 | (신규) → `draft` | agent(pi) | 사용자 요청: 오케스트레이터가 요구사항을 받아 필요한 스킬로 브릿지하고 선택지를 제공해 최종 콘텐츠까지 진행하도록 대본 단계 설계 보강 | DES-70·71과 짝 |
 | 2026-12-18 | `draft` → `review` | agent(pi) | 자체 QA: `design_doc_status_check` 0 error, 상대 링크 0 broken, DES-69 QA-LOGIC 설계안과 정합(§13 통합 메모), 구현자 관점 재독(빌더 체크) 반영 | |
 | 2026-12-18 | `review` → `approved` | user | 사용자 지시 "응 승인할게 진행해"(DES-70–75 일괄 승인) | 구현은 DES-70 §9 순서로 작업계획서 작성 후 진행 |
+| 2026-12-19 | `approved` → `active` | user | 사용자 지시 "좋아 남은 작업을 진행하면서 다음 계획까지 진행해"(2026-12-19)에 따라 구현 완료 전환. 구현 커밋 e0a9d2e·a59ea4c·705d28b·26a9395·4b48f15·0df9cc8(story_mode 핀·story_pitch·브리지 story_choice/story_summary·종료점 script·SKILL/프롬프트 카드), 검증: `video-preproduction-skills` pytest 1762 passed, `qa tests` 1112 passed(베이스라인 실패 5건 동일) | 독립 검증은 위임 미승인으로 미실시(자체 검증). `--plan`/`--resume`의 이야기 한 줄은 §2.9대로 보류 |

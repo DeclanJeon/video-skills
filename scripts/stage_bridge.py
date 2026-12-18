@@ -556,6 +556,8 @@ def inspect_project(project: Path, *, goal: str = "final", endpoint: str = "full
         detected = gate["current"]            # lowest unsatisfied gate; later artifacts are orphaned
     elif endpoint == "text":
         detected = "QA2"
+    elif endpoint == "script":
+        detected = "QA1"
     elif not gate["pre_complete"] and not gate["pipeline_exempt"]:
         detected = "QA4"                      # complete by files but unregistered/unusable for entry
     elif has_delivery and post_delivered:
@@ -1150,6 +1152,75 @@ def _uses_story_logic(project: Path | None) -> bool:
     return project is not None and (_is_serial(project) or (project / "story-logic.json").is_file())
 
 
+# ---------------------------------------------------------------- story choices (DES-71)
+_EXPERT_STOP = re.compile(r"QA1에서\s*보여줘|대본\s*확인")
+
+
+def _read_json_file(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _brief_of(project: Path | None) -> dict[str, Any] | None:
+    data = _read_json_file(project / "00_brief" / "direction-brief.json") if project is not None else None
+    return data if isinstance(data, dict) else None
+
+
+def _effective_endpoint(project: Path | None, requested: str) -> str:
+    """`full` becomes `script` when direction-brief axis 7 says the user wants the script only (DES-71 §2.6b)."""
+    if requested != "full" or project is None:
+        return requested
+    brief = _brief_of(project) or {}
+    value = str(((brief.get("axes") or {}).get("constraints_endpoint") or {}).get("value") or "").strip().lower()
+    return "script" if value == "script" else requested
+
+
+def _story_choice(project: Path | None) -> dict[str, Any] | None:
+    """What the user still has to see or decide about the story at S0b/P1: pitch cards, a script diagnosis, a delegated pick, or nothing."""
+    if project is None:
+        return None
+    import story_doc as _sd  # noqa: PLC0415  (PRE_SCRIPTS is on sys.path)
+
+    pre = "video-preproduction-skills"
+    index = _read_json_file(project / "00_brief" / "index.json")
+    mode = (index.get("story_mode") if isinstance(index, dict) else None) or "drama"
+    brief = _brief_of(project) or {}
+    docs = _sd.load_story(project)
+    pitches = _read_json_file(project / "00_brief" / "story-pitches.json")
+    project_str = shlex.quote(str(project))
+
+    def out(kind: str, needed: bool, reason: str, command: str | None) -> dict[str, Any]:
+        return {"needed": needed, "mode": kind, "reason": reason, "command": command}
+
+    if mode == "none":
+        return out("skip", False, "story_mode none: this route has no story to choose", None)
+    if isinstance(pitches, dict) and isinstance(pitches.get("selection"), dict) and pitches["selection"].get("card"):
+        return out("done", False, f"pitch {pitches['selection']['card']} selected", None)
+    if brief.get("skill_mode") == "expert" and docs.story_core:
+        return out("skip", False, "expert brief already carries a story_core", None)
+    axis = (brief.get("axes") or {}).get("subject_message") or {}
+    if axis.get("source") == "delegated":
+        return out("delegated", True, "axis 4 delegated: write 2-3 cards, pick by the DES-71 §2.3 rule and tell the user in one line",
+                   f"python3 scripts/story_pitch.py validate --project {project_str}")
+    if docs.beats:
+        return out("diagnose", True, "a script exists and no pitch was chosen: show the diagnosis card (max 3 items)",
+                   f"python3 {pre}/scripts/story_lint.py --project {project_str} --json")
+    return out("pitch", True, "story unsettled: show 2-3 pitch cards before locking the direction",
+               f"python3 scripts/story_pitch.py validate --project {project_str}")
+
+
+def _story_summary(project: Path | None) -> dict[str, Any] | None:
+    if project is None:
+        return None
+    brief = _brief_of(project) or {}
+    text = " ".join([str(brief.get("request_raw") or ""), str(brief.get("notes") or "")] +
+                    [str((a or {}).get("value") or "") for a in (brief.get("axes") or {}).values() if isinstance(a, dict)])
+    stop = brief.get("skill_mode") == "expert" or bool(_EXPERT_STOP.search(text))
+    return {"command": f"python3 scripts/story_pitch.py summary --project {shlex.quote(str(project))}", "stop": stop}
+
+
 def _is_serial(project: Path | None) -> bool:
     """DES-17 round 12: derived from episode_structure (serial_episode|
     compilation) in GPR/index, pinned serial, or reasoned manual override —
@@ -1565,6 +1636,9 @@ def build_bridge_payload(
 
     if goal == "pre" and resolved_stage == "QA4":
         spec["next_stage"] = "DONE"
+    if endpoint == "script" and resolved_stage == "QA1":
+        spec["next_stage"] = "DONE"
+        spec["endpoint_reached"] = "script"
 
     if resolved_stage == "P4" and _is_serial(project):
         pre = "video-preproduction-skills"
@@ -1667,6 +1741,9 @@ def build_bridge_payload(
             "the bridge cannot enforce route-specific gates for it"
         )
 
+    story_choice = _story_choice(project) if resolved_stage in ("S0", "P0", "P1") else None
+    if story_choice and story_choice["needed"] and resolved_stage == "P1":
+        bridge_warnings.append(f"story_choice: {story_choice['mode']} — {story_choice['reason']}")
     strict_findings = _strict_findings(gate, stage_gap, goal_warnings) if gate else []
     direction_gate_result = _direction_gate(project)
     if direction_gate_result:
@@ -1737,6 +1814,8 @@ def build_bridge_payload(
         "strict_findings": strict_findings,
         "bridge_warnings": bridge_warnings,
         "stage_gap": stage_gap,
+        **({"story_choice": story_choice} if story_choice is not None else {}),
+        **({"story_summary": _story_summary(project)} if resolved_stage == "QA1" and project is not None else {}),
         **spec,
     }
 
@@ -1826,7 +1905,7 @@ def build_plan(*, project: Path, goal: str, endpoint: str, genre: str | None) ->
             if qa and qa["status"] == "blocked":
                 stops.append({"stage": st, "reason": f"{stage_gate.GATE_STAGES[st]} blocked (rights/safety): user decision needed"})
     entry = None
-    if endpoint != "text" and not gate["pipeline_exempt"]:
+    if endpoint not in ("text", "script") and not gate["pipeline_exempt"]:
         entry = {
             "after": "pre_complete",
             "requires": "estimated credit notice and user approval (DES-36 §8.3), then production",
@@ -2537,8 +2616,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--project", type=Path, help="Project root directory")
     parser.add_argument("--stage", default="auto", choices=("auto",) + STAGES)
     parser.add_argument("--goal", default="final", choices=("final", "pre", "pro", "post"))
-    parser.add_argument("--endpoint", default="full", choices=("full", "text"),
-                        help="text = text-only preproduction (through QA2); never allows production entry")
+    parser.add_argument("--endpoint", default="full", choices=("full", "text", "script"),
+                        help="text = text-only preproduction (through QA2); script = locked script only (through QA1, DES-71); neither allows production entry")
     parser.add_argument(
         "--genre",
         choices=(
@@ -2582,6 +2661,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"error": "--plan/--advance/--resume require --project"}), file=sys.stderr)
         return 2
     project = args.project.resolve() if args.project else None
+    args.endpoint = _effective_endpoint(project, args.endpoint)
 
     if args.resume and args.recent:
         recent = build_resume_recent(root=project or Path.cwd(), goal=args.goal,

@@ -25,6 +25,8 @@ from cp2 import animatic_gate
 PRE_STAGES = ("P0", "P1", "QA1", "P2", "DNT", "P3", "P4", "QA2", "P5", "QA3", "P5B_VOICE", "ANIM", "QA-A", "P6", "QA4")
 GATE_STAGES = {"QA1": "QAR-1", "QA2": "QAR-2", "QA3": "QAR-3", "QA-A": "QAR-A", "QA4": "QAR-4"}
 TEXT_ONLY_LAST = "QA2"
+SCRIPT_LAST = "QA1"      # DES-71 §2.6b: endpoint `script` ends at the locked script (QA1)
+ENDPOINT_LAST = {"text": TEXT_ONLY_LAST, "script": SCRIPT_LAST}
 
 DIRS = {
     "brief": ("00_brief",),
@@ -632,7 +634,7 @@ def evaluate(project: Path | str, *, goal: str = "final", endpoint: str = "full"
     route = _route(project)
     waivers = collect_waivers(project, ledger)
     skips = set(ROUTE_SKIPS.get(route or "", ()))
-    last = TEXT_ONLY_LAST if endpoint == "text" else "QA4"
+    last = ENDPOINT_LAST.get(endpoint, "QA4")
     horizon = PRE_STAGES[: PRE_STAGES.index(last) + 1]
 
     stages: dict[str, dict] = {}
@@ -691,13 +693,15 @@ def evaluate(project: Path | str, *, goal: str = "final", endpoint: str = "full"
 
     required = [s for s in PRE_STAGES if stages[s]["required"]]
     current = next((s for s in required if not stages[s]["exit"]), None)
-    pre_complete = current is None and endpoint != "text" and ROUTE_SKIPS.get(route or "") != PRE_STAGES and ledger.exists
+    pre_complete = current is None and endpoint not in ENDPOINT_LAST and ROUTE_SKIPS.get(route or "") != PRE_STAGES and ledger.exists
     entry_blockers: list[str] = []
     if current is not None:
         entry_blockers.append(f"stage {current} not complete")
     if endpoint == "text":
         entry_blockers.append("text-only endpoint: production entry not in scope")
-    if current is None and not ledger.exists and endpoint != "text":
+    if endpoint == "script":
+        entry_blockers.append("script endpoint: production entry not in scope")
+    if current is None and not ledger.exists and endpoint not in ENDPOINT_LAST:
         entry_blockers.append("ledger.json missing: artifacts are unregistered")
     if ROUTE_SKIPS.get(route or "") == PRE_STAGES:
         entry_blockers.append(f"route {route} does not use the preproduction pipeline")

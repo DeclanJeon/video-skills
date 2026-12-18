@@ -1144,3 +1144,113 @@ def test_plan_lists_story_logic_for_serial_projects(tmp_path: Path) -> None:
     plan = stage_bridge.build_plan(project=project, goal="final", endpoint="full", genre=None)
     p1 = next(step for step in plan["plan"] if step["stage"] == "P1")
     assert any("story_logic.py check" in c for c in p1["commands"])
+
+
+# ---- DES-71: story_choice / story_summary / endpoint script
+def _write(path: Path, data) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False) if not isinstance(data, str) else data, encoding="utf-8")
+
+
+def _brief(tmp_path: Path, **axis4) -> None:
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import direction_brief as db  # noqa: PLC0415
+    b = db.skeleton(request="회사 이야기 쇼츠", skill_mode=axis4.pop("skill_mode", "guided"))
+    if "source" in axis4:
+        b["axes"]["subject_message"] = {"value": "x", "source": axis4["source"], "confidence": 1, "evidence": [], "structured": {}}
+    if "endpoint" in axis4:
+        b["axes"]["constraints_endpoint"] = {"value": axis4["endpoint"], "source": "explicit", "confidence": 1, "evidence": [], "structured": {}}
+    _write(tmp_path / "00_brief/direction-brief.json", b)
+
+
+def _selected_pitches(tmp_path: Path) -> None:
+    card = {"id": "PITCH-A", "title": "A", "logline": "l", "first_3s": "f", "emotion_flow": ["a", "b"], "ending": {"type": "up", "cost": "c"},
+            "key_scene": "k", "message": "m", "central_conflict": "c1"}
+    card2 = {**card, "id": "PITCH-B", "central_conflict": "c2"}
+    _write(tmp_path / "00_brief/story-pitches.json", {"schema": "story-pitches-v1", "cards": [card, card2],
+                                                      "selection": {"card": "PITCH-A", "source": "choice", "mix": None, "raw_user_text": "A", "selected_at": "t"}})
+
+
+def test_story_choice_modes(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P0")
+    assert stage_bridge._story_choice(None) is None
+    assert stage_bridge._story_choice(tmp_path)["mode"] == "pitch"
+    _brief(tmp_path, source="delegated")
+    got = stage_bridge._story_choice(tmp_path)
+    assert got["mode"] == "delegated" and got["needed"] is True and "story_pitch.py" in got["command"]
+    _selected_pitches(tmp_path)
+    got = stage_bridge._story_choice(tmp_path)
+    assert got["mode"] == "done" and got["needed"] is False and got["command"] is None
+
+
+def test_story_choice_diagnose_when_script_exists_without_selection(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P0")
+    _write(tmp_path / "01_story/PLT.md", "## B01\nfunction: hook\nscene: S01\n## B02\nfunction: button\nscene: S01\n")
+    got = stage_bridge._story_choice(tmp_path)
+    assert got["mode"] == "diagnose" and "story_lint.py" in got["command"]
+
+
+def test_story_choice_skip_for_non_story_routes_and_expert_with_core(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P0")
+    _write(tmp_path / "00_brief/index.json", {"story_mode": "none"})
+    assert stage_bridge._story_choice(tmp_path)["mode"] == "skip"
+    _write(tmp_path / "00_brief/index.json", {"story_mode": "drama"})
+    _brief(tmp_path, skill_mode="expert")
+    _write(tmp_path / "01_story/SYN.md", "## story_core\n```json\n{\"story_contract\": 2, \"logline\": \"x\"}\n```\n")
+    assert stage_bridge._story_choice(tmp_path)["mode"] == "skip"
+
+
+def test_p1_warns_when_story_choice_pending_but_never_stops(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P0")
+    payload = stage_bridge.build_bridge_payload(project=tmp_path, stage="P1", goal="final", genre=None)
+    assert payload["story_choice"]["needed"] is True
+    assert any(w.startswith("story_choice:") for w in payload["bridge_warnings"])
+    assert not payload["strict_findings"] or not any("story_choice" in f for f in payload["strict_findings"])
+    _selected_pitches(tmp_path)
+    done = stage_bridge.build_bridge_payload(project=tmp_path, stage="P1", goal="final", genre=None)
+    assert not any(w.startswith("story_choice:") for w in done["bridge_warnings"])
+
+
+def test_story_choice_key_only_on_early_stages_with_a_project(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P0")
+    assert "story_choice" in stage_bridge.build_bridge_payload(project=tmp_path, stage="S0", goal="final", genre=None)
+    assert "story_choice" in stage_bridge.build_bridge_payload(project=tmp_path, stage="P0", goal="final", genre=None)
+    assert "story_choice" not in stage_bridge.build_bridge_payload(project=tmp_path, stage="P3", goal="final", genre=None)
+    assert "story_choice" not in stage_bridge.build_bridge_payload(project=None, stage="P1", goal="final", genre="drama")
+
+
+def test_qa1_story_summary_stop_flag(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P0")
+    payload = stage_bridge.build_bridge_payload(project=tmp_path, stage="QA1", goal="final", genre=None)
+    assert payload["story_summary"]["stop"] is False and "story_pitch.py summary --project" in payload["story_summary"]["command"]
+    _brief(tmp_path, skill_mode="expert")
+    assert stage_bridge.build_bridge_payload(project=tmp_path, stage="QA1", goal="final", genre=None)["story_summary"]["stop"] is True
+    _brief(tmp_path)
+    brief = json.loads((tmp_path / "00_brief/direction-brief.json").read_text(encoding="utf-8"))
+    brief["request_raw"] = "대본 확인하고 갈게"
+    _write(tmp_path / "00_brief/direction-brief.json", brief)
+    assert stage_bridge.build_bridge_payload(project=tmp_path, stage="QA1", goal="final", genre=None)["story_summary"]["stop"] is True
+
+
+def test_script_value_in_brief_selects_script_endpoint(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P0")
+    assert stage_bridge._effective_endpoint(tmp_path, "full") == "full"
+    _brief(tmp_path, endpoint="Script")
+    assert stage_bridge._effective_endpoint(tmp_path, "full") == "script"
+    assert stage_bridge._effective_endpoint(tmp_path, "text") == "text"          # an explicit CLI endpoint is never overridden
+
+
+def test_script_endpoint_stops_plan_at_qa1(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P0")
+    plan = stage_bridge.build_plan(project=tmp_path, goal="final", endpoint="script", genre=None)
+    stages = [s["stage"] for s in plan["plan"]]
+    assert stages and stages[-1] == "QA1" and "P2" not in stages
+    assert plan["entry"] is None and plan["endpoint"] == "script"
+
+
+def test_script_endpoint_never_allows_production_entry_and_marks_qa1_done(tmp_path: Path) -> None:
+    fx.build(tmp_path, "QA1", register=True)
+    payload = stage_bridge.build_bridge_payload(project=tmp_path, stage="QA1", goal="final", genre=None, endpoint="script")
+    assert payload["next_stage"] == "DONE" and payload["endpoint_reached"] == "script"
+    gate = stage_bridge.stage_gate.evaluate(tmp_path, goal="final", endpoint="script")
+    assert gate["pre_complete"] is False and any("script endpoint" in b for b in gate["entry_blockers"])

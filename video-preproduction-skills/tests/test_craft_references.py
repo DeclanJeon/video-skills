@@ -1,0 +1,112 @@
+"""DES-72 §2.5 / DES-75 §2.1-2.3: craft reference documents are short, four-line items with registered sources."""
+from __future__ import annotations
+
+import csv
+import re
+from pathlib import Path
+
+import pytest
+
+PRE = Path(__file__).resolve().parents[1]
+ROOT = PRE.parent
+REGISTRY = ROOT / "references" / "knowledge-source-registry.csv"
+ARCHIVE = Path("/run/media/declan/Data/아카이브/45_책-강의/04_주제별-라이브러리")
+
+STORY_DOCS = [PRE / "story-writer/references" / n for n in ("story-craft-core.md", "dialogue-craft.md", "adaptation.md", "argument-structure.md")]
+VISUAL_DOCS = [
+    PRE / "cinematographer/references/composition-craft.md",
+    PRE / "storyboard-artist/references/panel-readability.md",
+    PRE / "performance-director/references/animation-acting.md",
+    PRE / "film-editor/references/animation-timing.md",
+]
+ALL_DOCS = STORY_DOCS            # Task 3 extends this with VISUAL_DOCS once those documents exist
+BULLETS = ("- 무엇:", "- 언제:", "- 쓰지 않을 때:", "- 연결:")
+
+
+def registry() -> dict[str, dict]:
+    with REGISTRY.open(encoding="utf-8", newline="") as fh:
+        return {r["source_id"]: r for r in csv.DictReader(fh)}
+
+
+def items(text: str) -> list[tuple[str, list[str]]]:
+    out = []
+    for m in re.finditer(r"^### (.+)\n((?:- .*\n?)+)", text, re.M):
+        out.append((m.group(1), [ln for ln in m.group(2).splitlines() if ln.startswith("- ")]))
+    return out
+
+
+def unverified_ids() -> set[str]:
+    return {sid for sid, r in registry().items() if r["notes"].startswith(("사본 불완전", "사본 미확인"))}
+
+
+@pytest.mark.parametrize("path", STORY_DOCS, ids=lambda p: p.name)
+def test_story_reference_docs_follow_the_format(path):
+    check_format(path)
+
+
+def check_format(path: Path) -> None:
+    assert path.is_file(), path
+    text = path.read_text(encoding="utf-8")
+    assert len(text.splitlines()) <= 140, f"{path.name} too long"
+    head = text.split("### ", 1)[0]
+    assert "confidence: I" in head and len(head.splitlines()) <= 14
+    parsed = items(text)
+    assert parsed, f"{path.name} has no items"
+    for title, bullets in parsed:
+        assert len(bullets) == 4 and all(b.startswith(p) for b, p in zip(bullets, BULLETS)), f"{path.name}: {title}"
+    reg = registry()
+    for sid in set(re.findall(r"SRC-[A-Z0-9-]+", text)):
+        assert sid in reg, f"{path.name}: unknown source {sid}"
+
+
+def test_empty_copies_are_not_cited():
+    bad = unverified_ids()
+    for path in ALL_DOCS:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            for sid in re.findall(r"SRC-[A-Z0-9-]+", line):
+                if sid in bad:
+                    assert "사본 확인 전" in line, f"{path.name} cites {sid} as evidence"
+
+
+def test_argument_doc_marks_minto_copy_unchecked():
+    text = (PRE / "story-writer/references/argument-structure.md").read_text(encoding="utf-8")
+    assert "SRC-MINTO-PYRAMID" in text
+    assert all("사본 확인 전" in ln for ln in text.splitlines() if "SRC-MINTO-PYRAMID" in ln)
+
+
+def test_adaptation_doc_has_rights_gate_first():
+    text = (PRE / "story-writer/references/adaptation.md").read_text(encoding="utf-8")
+    first = re.search(r"^### 1\. (.+)$", text, re.M)
+    assert first and "권리" in first.group(1)
+    assert "### 2." in text and text.index("### 1.") < text.index("### 2.")
+
+
+def test_story_writer_skill_conditionally_loads_all_four():
+    t = (PRE / "story-writer/SKILL.md").read_text(encoding="utf-8")
+    for name in ("story-craft-core.md", "dialogue-craft.md", "adaptation.md", "argument-structure.md"):
+        assert f"references/{name}" in t, name
+    assert "story_mode=argument" in t and "원작" in t
+
+
+def registered_archive_texts() -> list[Path]:
+    """Archive copies named in the registry notes (`archive copy: 04_주제별-라이브러리/<rel>`)."""
+    out = []
+    for r in registry().values():
+        m = re.match(r"archive copy: 04_주제별-라이브러리/(.+)$", r["notes"])
+        if m and (ARCHIVE / m.group(1)).is_file():
+            out.append(ARCHIVE / m.group(1))
+    return out
+
+
+def test_no_long_verbatim_overlap_with_archive_texts():
+    if not ARCHIVE.is_dir():
+        pytest.skip(f"archive not mounted: {ARCHIVE}")
+    sources = registered_archive_texts()
+    if not sources:
+        pytest.skip("no registered archive texts found")
+    blobs = [re.sub(r"\s+", "", p.read_text(encoding="utf-8", errors="ignore")) for p in sources]
+    for path in ALL_DOCS:
+        body = re.sub(r"\s+", "", re.sub(r"`[^`]*`", "", path.read_text(encoding="utf-8")))
+        for i in range(0, max(len(body) - 30, 0), 15):
+            chunk = body[i:i + 30]
+            assert not any(chunk in blob for blob in blobs), f"{path.name}: 30+ chars match an archived book: {chunk}"

@@ -54,9 +54,9 @@
 **Interfaces:** each file begins with `# <제목>` and a 3–5 line "쓰는 법" paragraph stating `confidence: I`; items are `### <개념>` headings followed by exactly four bullet lines starting `- 무엇:`, `- 언제:`, `- 쓰지 않을 때:`, `- 연결:`; every `SRC-…` id used exists in `references/knowledge-source-registry.csv`; `argument-structure.md` does not cite `SRC-MINTO-PYRAMID` as evidence (copy incomplete) — it may name it in a "사본 확인 전" note only.
 Conditional loads in `story-writer/SKILL.md`: core always (short), dialogue when SCR has dialogue, adaptation when a source work is supplied, argument when `story_mode=argument`.
 
-- [ ] **Step 1: Failing tests** — `test_reference_docs_exist_and_use_four_line_items`; `test_reference_docs_are_short_and_four_line_items` (≤ 140 lines each; every `###` item has the four bullets in order); `test_source_ids_resolve_to_registry`; `test_story_writer_skill_conditionally_loads_all_four`; `test_argument_doc_marks_minto_copy_unchecked`; `test_adaptation_doc_has_rights_gate_first` (first numbered step mentions 권리); `test_no_long_verbatim_overlap_with_archive_texts` (skips with reason if the archive path is missing).
-- [ ] **Step 2: Run** → FAIL. **Step 3: Write the four documents** from DES-72 §2.5 a–d tables and rules (concepts, connection fields to DES-70, SRC ids). **Step 4: Run** → PASS; `check_skills.py` findings `[]`.
-- [ ] **Step 5: Commit** — `docs(story): craft reference documents and conditional loads (DES-72 §2.5)`.
+- [x] **Step 1: Failing tests** — `test_reference_docs_exist_and_use_four_line_items`; `test_reference_docs_are_short_and_four_line_items` (≤ 140 lines each; every `###` item has the four bullets in order); `test_source_ids_resolve_to_registry`; `test_story_writer_skill_conditionally_loads_all_four`; `test_argument_doc_marks_minto_copy_unchecked`; `test_adaptation_doc_has_rights_gate_first` (first numbered step mentions 권리); `test_no_long_verbatim_overlap_with_archive_texts` (skips with reason if the archive path is missing).
+- [x] **Step 2: Run** → FAIL. **Step 3: Write the four documents** from DES-72 §2.5 a–d tables and rules (concepts, connection fields to DES-70, SRC ids). **Step 4: Run** → PASS; `check_skills.py` findings `[]`.
+- [x] **Step 5: Commit** — `docs(story): craft reference documents and conditional loads (DES-72 §2.5)`.
 
 ### Task 3: 구도·애니메이션 참조와 시각 근거 (DES-75 §2.1–2.3)
 

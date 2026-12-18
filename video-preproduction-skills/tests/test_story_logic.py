@@ -440,3 +440,49 @@ def test_output_is_deterministic(tmp_path):
 def test_lgr_asset_matches_the_script_template():
     asset = (ROOT / 'story-writer/assets/LGR-1-template.md').read_text(encoding='utf-8')
     assert asset == sl.LGR_TEMPLATE.format(series='')
+
+
+def _qa1_pass_project(root: Path) -> None:
+    (root / 'qa').mkdir(parents=True, exist_ok=True)
+    (root / 'qa/QAR-1.md').write_text('# QAR-1\nverdict: PASS\n', encoding='utf-8')
+
+
+def test_stage_gate_blocks_qa1_at_season_boundary_for_lg03_and_lg05(tmp_path):
+    from cp2 import stage_gate  # noqa: PLC0415
+
+    # 1. Open thread (LG03) at final episode blocks QA1
+    root_lg03 = write_ledger(tmp_path / 'lg03', base(threads=[THREADS[0]]), blank_scripts())
+    _qa1_pass_project(root_lg03)
+    res_lg03 = stage_gate.evaluate(root_lg03)
+    assert res_lg03['stages']['QA1']['exit'] is False
+    assert any(p.startswith('QA-LOGIC LG03:') for p in res_lg03['stages']['QA1']['problems'])
+
+    # 2. Unresolved status (LG05) at final episode blocks QA1
+    unresolved = {'entity': '주인공', 'axis': 'employment', 'state': '해임', 'set_ep': 'EP01',
+                  'resolved_ep': None, 'resolution_keywords': ['복직'], 'persistent': False, 'keywords': ['해임']}
+    root_lg05 = write_ledger(tmp_path / 'lg05', base(status=[unresolved]), blank_scripts())
+    _qa1_pass_project(root_lg05)
+    res_lg05 = stage_gate.evaluate(root_lg05)
+    assert res_lg05['stages']['QA1']['exit'] is False
+    assert any(p.startswith('QA-LOGIC LG05:') for p in res_lg05['stages']['QA1']['problems'])
+
+    # 3. Fixed fixture at final episode passes QA1
+    fixed = project(tmp_path, 'fixed')
+    _qa1_pass_project(fixed)
+    res_fixed = stage_gate.evaluate(fixed)
+    assert not any(p.startswith('QA-LOGIC ') for p in res_fixed['stages']['QA1']['problems'])
+    assert res_fixed['stages']['QA1']['exit'] is True
+
+    # 4. Mid-season (final_episode not yet in episodes) does not block QA1
+    mid_data = base(threads=[THREADS[0]], status=[unresolved])
+    mid_data['final_episode'] = 'EP12'
+    root_mid = write_ledger(tmp_path / 'mid', mid_data, blank_scripts())
+    _qa1_pass_project(root_mid)
+    res_mid = stage_gate.evaluate(root_mid)
+    assert res_mid['stages']['QA1']['exit'] is True
+
+    # 5. Project without story-logic.json is unaffected
+    no_logic = tmp_path / 'no_logic'
+    _qa1_pass_project(no_logic)
+    res_none = stage_gate.evaluate(no_logic)
+    assert res_none['stages']['QA1']['exit'] is True

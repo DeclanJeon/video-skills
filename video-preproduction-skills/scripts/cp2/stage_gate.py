@@ -626,6 +626,34 @@ def stage_of_artifact(artifact_id: str) -> str | None:
     return PREFIX_STAGE.get(prefix)
 
 
+def _check_story_logic_season_boundary(project: Path) -> list[str]:
+    """DES-69 §7 stage 2: enforce LG03/LG05 at final episode / season boundary."""
+    ledger_path = project / "story-logic.json"
+    if not ledger_path.is_file():
+        return []
+    scripts_dir = Path(__file__).resolve().parents[1]
+    if str(scripts_dir) not in sys.path:
+        sys.path.insert(0, str(scripts_dir))
+    import story_logic  # noqa: PLC0415
+    try:
+        data = story_logic.load_ledger(project)
+    except (OSError, ValueError):
+        return []
+    if not isinstance(data, dict):
+        return []
+    final_ep = str(data.get("final_episode") or "").strip()
+    ep_ids = {str(e.get("id") or "").strip() for e in (data.get("episodes") or []) if isinstance(e, dict)}
+    if not final_ep or final_ep not in ep_ids:
+        return []
+    res = story_logic.check(project, stage="full")
+    findings = res.get("findings", []) if isinstance(res, dict) else res
+    return [
+        f"QA-LOGIC {f['code']}: {f['message']}"
+        for f in findings
+        if f.get("code") in ("LG03", "LG05") and f.get("severity") == "error"
+    ]
+
+
 # ---------------------------------------------------------------- evaluation
 def evaluate(project: Path | str, *, goal: str = "final", endpoint: str = "full") -> dict:
     project = Path(project).resolve()
@@ -660,6 +688,8 @@ def evaluate(project: Path | str, *, goal: str = "final", endpoint: str = "full"
                 matched, why = animatic_gate.qar_matches(project)
                 if not matched:
                     entry["problems"].append(f"QAR-A stale: {why}")
+            if stage == "QA1":
+                entry["problems"].extend(_check_story_logic_season_boundary(project))
             entry["qar"] = info["status"]
         else:
             found, missing, problems = _stage_artifacts(project, stage, {})

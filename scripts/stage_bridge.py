@@ -1906,7 +1906,8 @@ def _resume_story_line(project: Path, gate: dict[str, Any]) -> str | None:
         try:
             import story_logic  # noqa: PLC0415
             res = story_logic.check(project, stage="lite")
-            errs = sum(1 for f in res.get("findings", []) if f.get("severity") == "error")
+            items = res.get("findings", []) if isinstance(res, dict) else res
+            errs = sum(1 for f in items if f.get("severity") == "error")
             logic_label = "PASS" if errs == 0 else f"FAIL({errs} error)"
         except Exception:  # noqa: BLE001
             logic_label = "오류"

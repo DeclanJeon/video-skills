@@ -1,6 +1,6 @@
 # DES-69 — 스토리 논리 게이트 `QA-LOGIC` 계약 (Story Logic Gate Contract)
 
-- 문서 ID: `DES-69` · 상태: `draft` · 작성일: 2026-12-18
+- 문서 ID: `DES-69` · 상태: `active` · 작성일: 2026-12-18
 - **설계 근거:** [`docs/superpowers/specs/2026-12-18-story-logic-gate-design.md`](../../../docs/superpowers/specs/2026-12-18-story-logic-gate-design.md) (원인 분석 RC0~RC8, 13건 사례)
 - **상위/연계 계약:** [DES-17](17-episodic-serial-contract.md)(연재·§9 연속성 원장) · [DES-04](04-qa1-audience-reaction.md)(QA1) · [DES-01](01-pipeline-and-gates.md) · [DES-03](03-artifact-index.md)
 - **적용 부서:** `story-writer`(작성·원장 관리), `audience-reaction-qa`(QA1은 반응 렌즈, 이 게이트와 별개), 독립 논리 리뷰어
@@ -77,7 +77,7 @@ QA1과 DES-17 연재 게이트는 훅·반응·구조·**선언된** 복선과 �
 |---|---|
 | 0. 절차·템플릿·계약 문서 | **이 변경에 포함** |
 | 1. `story_logic.py`(`init`/`check`/`retrofit`/`report`), 회귀 fixture·테스트 | **이 변경에 포함** (기본 경고 모드, `--stage full`에서 error) |
-| 2. 최종화·시즌 경계에서 LG03·LG05를 파이프라인 게이트로 강제(`stage_gate.py`) | 미구현 |
+| 2. 최종화·시즌 경계에서 LG03·LG05를 파이프라인 게이트로 강제(`stage_gate.py`) | 완료 (`stage_gate.py` QA1 최종화·시즌 경계 LG03·LG05 차단, `tests/test_story_logic.py`) |
 | 3. 연동: `story-logic.json`을 단일 원장으로 쓰므로 `series_bible.py`/`serial_lint.py`가 `THR`를 따로 읽을 필요는 없다(두 원장을 병합하지 않는다). 단계 브릿지 P1·QA1(`lite`)·QA1 strict(`full`) 배선, story-writer·루트 `SKILL.md` 문구, `CHANGELOG.md` 등재 | 완료 (Plan 2, `qa/test_stage_bridge.py`·`tests/test_qa1_lane_d.py`) |
 | 4. DES-70 §3.10 대응표 연동: PLT `## setups`의 `thr` 열 ↔ `story-logic.json` `threads[].id`, `story_lint`가 스레드 원장이 있으면 SL06 경고를 내지 않고 `thr` 불일치만 info로 알림(이중 보고 방지). fixture 경로는 `tests/fixtures/story_logic/{defect,fixed}`로 DES-70에서 정정 | 완료 (`tests/test_story_lint.py`) |
 
@@ -88,3 +88,6 @@ QA1과 DES-17 연재 게이트는 훅·반응·구조·**선언된** 복선과 �
 | 날짜 | 전이 | 승인자 | 근거 | 비고 |
 |---|---|---|---|---|
 | 2026-12-18 | (신규) → `draft` | agent | 사용자 요청(스토리 구멍 원인 분석과 video-skills 업데이트 설계, 브랜치 분리 구현) | 설계안은 같은 날 사용자가 DES-70–75 묶음과 함께 승인했다(설계안 §13 통합 메모). 이 계약 문서는 구현과 함께 처음 작성된 초안이며 계약 문안 자체의 승인은 받지 않았다 |
+| 2026-12-19 | `draft` → `review` | agent | 자체 QA: `design_doc_status_check` 0 error, DES-70–75 통합 정합 및 `stage_gate.py` §7-2 시즌 경계 연동 확인 | |
+| 2026-12-19 | `review` → `approved` | user | 사용자 지시 "남은 작업들을 전부 진행하자"(2026-12-19) 및 2026-12-18 DES-69–75 설계안 승인 | |
+| 2026-12-19 | `approved` → `active` | user | 구현 커밋 33f4f54·a3e1b05(`story_logic.py`) 및 `stage_gate.py` 시즌 경계 LG03/LG05 차단, `tests/test_story_logic.py`·`qa/test_stage_bridge.py` 통과 | |

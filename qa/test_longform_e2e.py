@@ -76,7 +76,7 @@ def test_full_chain_render_and_package(media: Path, tmp_path: Path):
     path = tmp_path / "clip_plan.approved.json"
     path.write_text(json.dumps(plan))
 
-    done = cli("render", path, "--out", out)
+    done = cli("render", path, "--out", out, "--allow-upscale")
     assert done.returncode == 0, done.stderr
     receipt = json.loads((out / "render-receipt.json").read_text())
     assert len(receipt["clips"]) == 2

@@ -359,3 +359,5 @@ VP07,VP,DES-73,video-preproduction-skills/scripts/visual_progression_check.py,in
 LF01,LF,DES-73,scripts/look_frames.py,warning,lint,active,false,look-frames 스키마 오류
 LF02,LF,DES-73,scripts/look_frames.py,warning,lint,active,false,옵션 수·파일·sha 오류
 LF03,LF,DES-73,scripts/look_frames.py,warning,lint,active,false,selection 오류
+RP10,RP,DES-49,video-preproduction-skills/scripts/refplan_check.py,warning,lint,active,false,reference upload without rights_ref or granted consent
+SD16,SD,DES-68,video-preproduction-skills/scripts/sonic_dramaturgy.py,error,lint,active,false,listening report structural integrity check (enums summary recomputation coverage)

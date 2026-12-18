@@ -102,11 +102,14 @@ def observe_receipt(ledger: Path, attempt: str, receipt: Path, revision: int) ->
         _pre = Path(__file__).resolve().parents[2] / "video-preproduction-skills" / "scripts"
         if str(_pre) not in _sys.path:
             _sys.path.insert(0, str(_pre))
-        from cp2 import credit_spend as _cs
-        _cs.record(ledger.parent, gen=attempt, credits=rec.credits,
-                   status="succeeded" if rec.credits is not None else "submitted",
-                   job_id=rec.job_id, credits_source=rec.credits_source if rec.credits is not None else "unknown",
-                   idempotency_key=f"attempt:{attempt}")
+        import importlib
+        from typing import Callable, cast
+        _cs = importlib.import_module("cp2.credit_spend")
+        record_fn = cast(Callable[..., object], getattr(_cs, "record"))
+        _ = record_fn(ledger.parent, gen=attempt, credits=rec.credits,
+                      status="succeeded" if rec.credits is not None else "submitted",
+                      job_id=rec.job_id, credits_source=rec.credits_source if rec.credits is not None else "unknown",
+                      idempotency_key=f"attempt:{attempt}")
     except Exception:
         pass  # spend recording never blocks observation; coverage shows the gap
     typer.echo(json.dumps({"recorded": attempt, **asdict(result)}))

@@ -28,7 +28,7 @@ def _override_warnings(exception: str | None) -> list[str]:
         return []
     return [
         "resolution override without a resolution_exception reference "
-        f"({'|'.join(RESOLUTION_EXCEPTIONS)}); record which exception-table row justifies native resolution"
+        + f"({'|'.join(RESOLUTION_EXCEPTIONS)}); record which exception-table row justifies native resolution"
     ]
 POST_UPSCALE_TARGET = "1080p"
 POST_UPSCALE_SHORT_EDGE = 1080
@@ -196,6 +196,6 @@ def enforce_production_resolution(capability: Capability, clip: Clip) -> dict[st
         "policy": "legacy_unpinned",
         "warnings": [
             f"{clip.id}: production resolution policy unpinned (legacy_unpinned); "
-            f"{capability.width}x{capability.height} passed without draft/480p pinning"
+            + f"{capability.width}x{capability.height} passed without draft/480p pinning"
         ],
     }

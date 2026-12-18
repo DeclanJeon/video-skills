@@ -65,6 +65,7 @@
 - `SYN`에 `STK`·`antagonist`·`EPQ-01`이 있다.
 - `PLT`에 `Q`(질문 제기)·`NIF`(정보 공개) 비트가 각 1개 이상 있다.
 - 6화 아크면 `H1–H5` 배치표가 있다.
+- 권장(경고 모드): `series-bible.json`의 `engine`(매 회 이야기를 새로 만들어 내는 반복 갈등 한 문장, 이유, 1화 유형 `premise|non_premise`, 1화의 약속) — 없으면 `series_engine_missing` 경고([DES-72 §2.3](72-story-structure-profiles-and-craft-references.md)).
 - 판정: 항목 하나라도 없으면 `REVISE`(fix target = 해당 `SYN`/`PLT` ID).
 
 ### QA-EP2 (P4, 콘티 잠금 전)
@@ -102,3 +103,4 @@
 - **합본·시즌·리캡 배지**: compilation이면 훅/클리프행어 중복과 리캡 삽입 지점을, 시즌 경계에서는 미답 EPQ 이월(`season_carryover` 선언)을 표시한다. `recap_required`는 이전 화 미답 EPQ+간격(`gap_days` 7일 이상/합본/시즌 경계)으로 계산해 선언과 대조한다.
 - `EP04`/`SC07` 필드 검사는 주석·코드블록을 제외하고 제목 또는 `STK:` 라벨 형태만 인정한다(단어 언급만으로 통과하지 않는다).
 - 검사 도구: `scripts/series_bible.py check <ROOT>`(경고는 exit 0, `--strict`에서만 실패), `serial_lint.py --series-bible <ROOT>/series-bible.json`(신규 finding은 `severity=warning`+`kind`, 기존 EP01–EP05 코드 재사용 — 코드 레지스트리 신규 등록은 별도 정리 시).
+- **시리즈 엔진(DES-72 §2.3).** `series-bible.json`에 선택 필드 `engine {recurring_conflict, why_it_renews, pilot_type: premise|non_premise, pilot_promise}`. 연재(합본 제외)인데 `engine`이 없으면 `series_engine_missing`, 필드가 비면 `series_engine_incomplete`, `pilot_type` 값이 틀리면 `series_engine_pilot_type`(모두 warning, `series_bible.py check`).

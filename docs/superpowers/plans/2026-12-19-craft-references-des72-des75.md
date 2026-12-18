@@ -38,11 +38,11 @@
 
 **Interfaces:** `series-bible.json` optional `engine {recurring_conflict, why_it_renews, pilot_type ∈ {premise, non_premise}, pilot_promise}`. New finding kinds (severity warning, entity `series-bible.json:engine`): `series_engine_missing`, `series_engine_incomplete` (missing/empty field), `series_engine_pilot_type` (invalid value).
 
-- [ ] **Step 1: Failing tests** — `test_engine_warning_only_for_serial_non_compilation_without_engine` (serial project without engine → `series_engine_missing`; with full engine → none; compilation → none; non-serial with bible → none); `test_incomplete_engine_lists_missing_fields`; `test_invalid_pilot_type`; `test_engine_does_not_change_existing_findings` (a bible that produced N findings before still produces the same N plus the engine one).
-- [ ] **Step 2: Run** `python3 -m pytest qa/test_series_engine.py -q` → FAIL.
-- [ ] **Step 3: Implement** in `check_project_bible` after `analyze_bible`; add one QA-EP1 bullet ("엔진 한 문장, 권장") and a §9 paragraph to DES-17.
-- [ ] **Step 4: Run** the new tests plus the existing serial tests (`python3 -m pytest qa -q -k "serial or series"`) → PASS.
-- [ ] **Step 5: Commit** — `feat(story): series engine field and warning (DES-72 §2.3)`.
+- [x] **Step 1: Failing tests** — `test_engine_warning_only_for_serial_non_compilation_without_engine` (serial project without engine → `series_engine_missing`; with full engine → none; compilation → none; non-serial with bible → none); `test_incomplete_engine_lists_missing_fields`; `test_invalid_pilot_type`; `test_engine_does_not_change_existing_findings` (a bible that produced N findings before still produces the same N plus the engine one).
+- [x] **Step 2: Run** `python3 -m pytest qa/test_series_engine.py -q` → FAIL.
+- [x] **Step 3: Implement** in `check_project_bible` after `analyze_bible`; add one QA-EP1 bullet ("엔진 한 문장, 권장") and a §9 paragraph to DES-17.
+- [x] **Step 4: Run** the new tests plus the existing serial tests (`python3 -m pytest qa -q -k "serial or series"`) → PASS.
+- [x] **Step 5: Commit** — `feat(story): series engine field and warning (DES-72 §2.3)`.
 
 ### Task 2: 작법 참조 문서 4종 (DES-72 §2.5)
 

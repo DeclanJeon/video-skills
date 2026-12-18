@@ -654,6 +654,33 @@ class _Missing:
 _MISSING = _Missing()
 
 
+ENGINE_FIELDS = ("recurring_conflict", "why_it_renews", "pilot_type", "pilot_promise")
+ENGINE_PILOT_TYPES = ("premise", "non_premise")
+
+
+def check_engine(bible: Any) -> list[dict]:
+    """DES-72 §2.3 (warning mode): the series engine is the conflict that renews the story every episode."""
+    entity = "series-bible.json:engine"
+    engine = bible.get("engine") if isinstance(bible, dict) else None
+    if engine is None:
+        return [{"kind": "series_engine_missing", "severity": "warning", "entity": entity,
+                 "message": "serial series-bible has no `engine` (recurring_conflict, why_it_renews, pilot_type, pilot_promise); "
+                            "name the conflict that creates a new story each episode (DES-72 §2.3)"}]
+    if not isinstance(engine, dict):
+        return [{"kind": "series_engine_incomplete", "severity": "warning", "entity": entity,
+                 "message": f"`engine` must be an object with {', '.join(ENGINE_FIELDS)}"}]
+    out = []
+    empty = [f for f in ENGINE_FIELDS if not str(engine.get(f) or "").strip()]
+    if empty:
+        out.append({"kind": "series_engine_incomplete", "severity": "warning", "entity": entity,
+                    "message": "engine fields missing or empty: " + ", ".join(empty)})
+    pilot = str(engine.get("pilot_type") or "").strip()
+    if pilot and pilot not in ENGINE_PILOT_TYPES:
+        out.append({"kind": "series_engine_pilot_type", "severity": "warning", "entity": entity,
+                    "message": f"engine.pilot_type {pilot!r} must be one of {list(ENGINE_PILOT_TYPES)}"})
+    return out
+
+
 def check_project_bible(project: Path, *, utterances=None, board_episodes=None) -> dict:
     """Full project report: serial verdict + bible presence + analysis.
 
@@ -688,6 +715,8 @@ def check_project_bible(project: Path, *, utterances=None, board_episodes=None) 
                              compilation=verdict["compilation"],
                              utterances=utterances, board_episodes=board_episodes)
     findings.extend(analysis["findings"])
+    if verdict["serial"] and not verdict["compilation"]:
+        findings.extend(check_engine(data))
     report["review_queue"] = analysis["review_queue"]
     report["badges"] = {**analysis["badges"], "bible_present": True}
     report["state"] = analysis["state"]

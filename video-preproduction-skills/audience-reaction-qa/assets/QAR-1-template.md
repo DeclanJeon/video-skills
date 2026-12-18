@@ -20,9 +20,18 @@ hypothesis / 대상별 이탈·공감·댓글·공유
 
 수요 근거 또는 unknown 및 최소 확인
 
+## D. 구조 검수
+
+레인 D(DES-70 §3.7). `story_lint.py --json` 결과를 증거로 붙이고 핵심 장면(`inciting`·`turn`·`crisis`·`climax`)마다 한 행씩 적는다: 갈등 · 시작 가치 · 끝 가치 · 전환점 위치 · `verified: structural` 또는 `verified: semantic`. 필드 존재만 본 판정은 structural, 장면 분석으로 내용을 본 판정은 semantic이다. structural뿐이면 판정에 "구조 검수 미완료"를 붙인다.
+
+점검한 렌즈: …
+점검하지 않은 렌즈: …(이 표가 비어 있으면 레인 D는 미완료)
+
+`reviewer_mode`는 위 검수 조건의 줄을 따른다(독립 리뷰어가 아니면 `inline`과 한계를 적는다).
+
 ## 루브릭
 
-R1–R8 점수와 각각의 근거
+R1–R8 점수와 각각의 근거. 레인 D 항목 R10(인과·주체성)·R11(장면 전환)·R12(주제 일관성)·R13(복선·회수)도 함께 채점한다.
 
 ## 수정·잔여 위험
 

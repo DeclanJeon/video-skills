@@ -31,6 +31,8 @@ disable-model-invocation: true
 
 **연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.production-director`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
 
+**DNT 초안(DES-70 §3.5):** `계약 2` 대본이면 DNT의 `장면 목표와 관객이 느낄 것`·`서브텍스트`를 SCR 씬 머리(`목표`·`장애`·`전환`)와 대사 `의도:` 줄에서 먼저 초안으로 채우고 감독이 확정한다. 감독의 확정값이 대본과 다르면 대본을 고치지 않고 DNT에 이유를 남긴다.
+
 ### 연출 판단 체크리스트 (DES-67 §2.4)
 
 - 프로파일을 어떤 근거로 선택했는가(`--profile` > `--request` > `--genre`)? → DES-66 §2.1·2.2, `directing_compiler.py plan`

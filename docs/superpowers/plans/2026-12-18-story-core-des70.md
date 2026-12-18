@@ -313,11 +313,11 @@ def test_dept_packets_shape_unchanged(tmp_path):     # DC-06 still passes; packe
 - Modify: `video-preproduction-skills/character-designer/SKILL.md` (persona `결정 규칙` copies SYN `protagonist.decision_rule`; changing it needs `RUL` — DES-70 §3.1 boundary)
 - Test: `video-preproduction-skills/tests/test_qa1_lane_d.py`
 
-- [ ] **Step 1: Failing tests:** `test_qar1_template_has_lane_d` checks the template contains `## D. 구조 검수`, `R10`, `R13`, `점검한 렌즈`, `점검하지 않은 렌즈`, `verified: structural`. `test_des04_has_row_3c` checks DES-04 contains `3c` and `R10·R11`. `test_story_writer_skill_mentions_story_lint_and_registry` checks the SKILL contains `story_lint.py` and `story-beat-functions.yaml`.
-- [ ] **Step 2: Run** → FAIL.
-- [ ] **Step 3: Edit the docs** with DES-70 §3.7 text verbatim for the rubric rows and judgement rule. Keep each SKILL.md's required headings (`check_skills.py` CREW_HEADINGS).
-- [ ] **Step 4: Run** `python3 -m pytest tests/test_qa1_lane_d.py tests/test_check_skills.py -q` and `python3 scripts/check_skills.py` → PASS / no new SK errors.
-- [ ] **Step 5: Commit** — `docs(story): QA1 lane D rubric R10-R13 and story-writer contract-2 procedure (DES-70 §3.7, §3.9)`.
+- [x] **Step 1: Failing tests:** `test_qar1_template_has_lane_d` checks the template contains `## D. 구조 검수`, `R10`, `R13`, `점검한 렌즈`, `점검하지 않은 렌즈`, `verified: structural`. `test_des04_has_row_3c` checks DES-04 contains `3c` and `R10·R11`. `test_story_writer_skill_mentions_story_lint_and_registry` checks the SKILL contains `story_lint.py` and `story-beat-functions.yaml`.
+- [x] **Step 2: Run** → FAIL.
+- [x] **Step 3: Edit the docs** with DES-70 §3.7 text verbatim for the rubric rows and judgement rule. Keep each SKILL.md's required headings (`check_skills.py` CREW_HEADINGS).
+- [x] **Step 4: Run** `python3 -m pytest tests/test_qa1_lane_d.py tests/test_check_skills.py -q` and `python3 scripts/check_skills.py` → PASS / no new SK errors.
+- [x] **Step 5: Commit** — `docs(story): QA1 lane D rubric R10-R13 and story-writer contract-2 procedure (DES-70 §3.7, §3.9)`.
 
 ### Task 7: 단계 브릿지 배선
 

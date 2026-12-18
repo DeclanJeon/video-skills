@@ -24,7 +24,7 @@ disable-model-invocation: true
    - **개별 파일 Turnaround:** 3패널/7뷰 합본 시트는 검토 인덱스 전용이며, 생성 모델 입력에는 각도별 단일 파일(front, 3/4 L/R, profile L/R, back, full-body)로 분리 공급한다(합본 시트 패널 간 bleed 방지).
    - **Detail Plates & Lighting Stress Test:** 흉터·점·안경·헤어라인은 클로즈업 Detail Plate로 등록하고, 본격 컷 생성 전에 **실제 작품의 극단 조명·렌즈(측면 강한 키라이트, 야간 네온, 85mm 등)에서 테스트 스틸 1장**을 사전 검증한다.
    - **`gallery.json` (반복 인물 필수, 단발 선택):** `02_assets/characters/<CHR-ID>/gallery.json`에 `canon{path,sha256,approved_at,approved_by}` · `golden_anchors`(각도/조명별 통과본) · `rejected`(실패 사례·DRF, 레퍼런스 슬롯 투입 금지) · `threshold_profile`을 분리 기록한다. `scripts/gallery_check.py init`으로 만들고 `check`로 검증한다(canon SHA 불일치는 항상 error, 그 외 warning 모드 기본). gallery는 프로젝트 로컬에만 두고 git에 커밋하지 않는다.
-4. persona에는 욕망·회피·결정 규칙, voice-identity에는 음역·질감, expression-habits에는 관찰 가능한 습관을 쓴다. 7뷰의 불변 요소를 적는다.
+4. persona에는 욕망·회피·결정 규칙(계약 2 대본이면 SYN `story_core.protagonist`의 `want`·`flaw`·`decision_rule`을 복사해 구체화하며, 바꾸려면 `RUL`을 남긴다 — DES-70 §3.1), voice-identity에는 음역·질감, expression-habits에는 관찰 가능한 습관을 쓴다. 7뷰의 불변 요소를 적는다.
    - **조건부 행동 렌즈 (선택):** `typology_mode`가 명시되거나 새 허구 인물의 페르소나 설계에 해당 렌즈가 위임된 경우에만 조건부로 읽는다(`mbti`/`both` → [MBTI 행동 렌즈](references/mbti-lens.md), `enneagram`/`both` → [에니어그램 행동 렌즈](references/enneagram-lens.md)). 미지정 또는 `none`이면 생략한다. 성격 라벨이나 심리 진단이 아니라 **압박 상황에서의 선택·관찰 가능한 행동·예외 조건**을 구체화하는 데만 쓰며, 외형(`#anchor`)이나 음역·음색(`#voice-identity`)으로 매핑하거나 실존 인물·미위임 기존 인물을 유형화하지 않는다. `SCR`의 승인된 행동과 충돌하면 행동이 우선한다.
 
 `#voice-identity`는 음역·질감까지만 적고, 보이스 바이블(속도·말버릇·감정 폭·금지)은 sound-designer의 [보이스 디자인](../sound-designer/references/voice-design.md)이 이를 읽어 `VOC-nn`에 구체화한다.

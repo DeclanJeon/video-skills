@@ -17,13 +17,21 @@ BRF·BOR, 있으면 번호가 있는 QA1 수정 지시.
 
 ## 절차
 
+**계약 2(DES-70)** — 신규 프로젝트는 아래 순서와 필드를 따른다. 필수 범위는 길이·경로별로 다르다(`micro`는 SYN `story_core`의 `logline`·`protagonist.want`·`opposition.on_screen`·`stakes`·`ending.type`만). 기존 프로젝트(`story_core.story_contract: 2` 없음)는 이 절을 강제하지 않는다.
+
+0. 선택된 피치 카드 또는 사용자 대본 진단 결과가 있으면 입력으로 받는다([DES-71](../docs/design/71-story-choices-and-orchestrator-bridge.md)).
+A. **SYN `story_core`**: 로그라인 점검, 통제 아이디어, 주인공 want/need/flaw, 적대 세력, 잃을 것(`stakes.visible_as`는 화면에서 보이는 사람·물건·장소), 결말 유형, 시작·끝 이미지. 양식은 [SYN](assets/SYN-template.md)이다.
+B. **PLT**: 비트마다 `function`(레지스트리 id), `scene`, `value`(가치 + → -), `conflict`, `link`, `turn`, `choice`, `knowledge`, `setup_payoff`를 적는다. 복선은 `## setups` 표에 둔다. 필드 문법은 [PLT](assets/PLT-template.md)와 DES-70 §3.2.
+C. **SCR**: 씬마다 `목표`·`장애`·`전환` 씬 머리 3줄, 대사에는 선택 줄 `의도:`(표면/속뜻/전술 동사)를 둔다. 연기 부서가 표면/진심을 확정하고, 감독은 DNT 초안으로 쓴다.
+D. 자체 점검: `python3 ../scripts/story_lint.py --project <ROOT> --json`(경고 모드)을 돌려 결과를 납품 `checks`에 기록한다. 이 도구는 규칙·타임라인·상태 이월(DES-69)과 의미 판단(QA1 레인 D)을 보지 않는다.
+
 한 줄 전제로 시작하는 세로극에서 중심 갈등이나 결말 방향이 미정이면, 각본을 쓰기 전에 같은 BRF로 중심 갈등이 실질적으로 다른 피치 2~3개를 비교한다. 각 안은 `첫 장면의 약속 → 중심 갈등 → 결말의 보상`으로 짧게 쓴다. 첫 약속을 결말에서 가장 분명히 회수하고 BRF 제약에 맞는 안 하나를 골라 이유를 한 줄로 남긴 뒤, 그 안만 SYN·PLT·SCR로 확장한다. 사용자가 직접 고르겠다고 하면 피치까지만 반환한다. 방향이 확정된 각본이나 QA1 수정 작업은 바로 기존 절차를 따른다.
 
 1. SYN에 로그라인·인물 목표·충돌·결말의 대가를, PLT에는 `Bnn`별 기능·씬·시간·관측되는 결과를 적는다. 첫 약속과 마지막 보상이 이어져야 한다. 해당될 때만 PLT 비트 기능에 쓸 수 있는 선택 장치: 시간 제한(화면 카운트다운·데드라인 대사), 결말 장면을 먼저 보여 주는 콜드 오픈, 증거로 확정하는 해소. 억지로 넣지 않는다. 무대사(`no_dialogue`)/무성 비트일 때만 [무성 시각 서사](references/silent-visual-storytelling.md)를 추가로 읽는다(선택형 `notice→land` 비트 패턴은 사용자·BRF가 명시한 경우만 적용).
    - 연재(`n화 이상`)면 [연재 서사 계약](../docs/design/17-episodic-serial-contract.md)의 필수 필드를 함께 채운다: `STK`(잃을 수 있는 것 1개 이상)·`antagonist`(화면에 존재하는 방해물)·`EPQ-01`(1화가 던지는 미해결 질문)·훅 배치표(`H1`–`H5`).
    - `PLT`에는 `Qnn`(질문 제기 비트)과 `NIF-nn`(독자만 얻는 정보 비트)을 각 1개 이상 둔다. 비트는 사건 나열로 끝내지 않는다.
    - 회차 첫 컷은 배경 설명이 아니라 갈등·이상 신호여야 하고, 회차 마지막 비트는 답이 아니라 새 질문을 남긴다. 구체적 훅/엔딩 전술은 [훅·엔딩 매트릭스](references/hook-ending-matrix.csv)에서 고른다. `first_3s_visual`·`first_dialogue_rule`·`promise_payoff`·`next_episode_bridge`·`loop_seam`을 비트 기능과 연결하고, 선택한 `hook_rule`을 콘티 인계값으로 남긴다. `hook_type`은 H1–H5 통제 어휘를 유지하고 `hook_rule`은 상세 전술 ID다.
-2. SCR은 씬별 지문과 대사 `- D001: 원문`을 분리한다. `Dnnn`마다 화자·속도·강세·쉼을 별도 메타에 둔다. 무대사는 시각 행동의 원인/결과와 의도된 침묵을 쓴다. 무성 슬랩스틱·애니매틱 모드에서는 [DES-14a §1b/§2b](../docs/design/14a-nonverbal-case-study-atlas.md)와 [DES-15](../docs/design/15-silent-animatic-contract.md)에 따라 이완(와이드)↔압축(미세 연타)↔데드팬 홀드 리듬과 `준비→여백→결과` 인과 비트를 설계한다.
+2. SCR은 씬 머리(`목표`·`장애`·`전환`)와 씬별 지문, 대사 `- D001: 원문`을 분리한다. `Dnnn`마다 화자·속도·강세·쉼을 별도 메타에 둔다. 무대사는 시각 행동의 원인/결과와 의도된 침묵을 쓴다. 무성 슬랩스틱·애니매틱 모드에서는 [DES-14a §1b/§2b](../docs/design/14a-nonverbal-case-study-atlas.md)와 [DES-15](../docs/design/15-silent-animatic-contract.md)에 따라 이완(와이드)↔압축(미세 연타)↔데드팬 홀드 리듬과 `준비→여백→결과` 인과 비트를 설계한다.
 3. [발화 계약](../production-ledger/references/ledger-schema.md#타임라인-계산-입력)으로 추정 길이를 확인한다. BRF 대비 ±10% 이탈은 assumptions에 초과량과 축약/연장 선택으로 기록한다.
 3a. **선택 게이트(나레이션 리듬·정서):** 내레이션 중심(보이스오버·낭독·연설형) SCR이거나 사용자가 "가슴을 울리는/리듬 있는 말"을 요구하면 [나레이션 리듬·정서 설계](references/narration-rhythm.md)를 읽는다. §0 지지 규칙대로 서술 뒤에 **문맥 없이 서는 한 줄**을 의도적으로 만들고 `**…**`로 표기하며, 한 줄=한 문장으로 쓰고 `scripts/narration_pipeline.py plan`으로 쉼 계획을 만든다(합성 `render`는 크레딧 소모라 승인 후). 문서의 속도·음높이·감정곡선 항목은 근거 없음/가설이라 규칙으로 인용하지 않는다.
 4. **선택 게이트(한국어 발화 후편집):** SCR 초안 뒤 대사가 한국어이고 사용자/BRF가 요청했거나 QA1이 부자연스러운 대사를 지적한 경우에만 [한국어 발화 후편집](references/korean-script-postediting.md)과 `scripts/korean_script_postediting.py`를 적용한다. `Dnnn` ID와 전달 메타를 보존하고 diff를 출력하며, 승인된 대사를 임의로 덮어쓰지 않는다.
@@ -37,7 +45,7 @@ BRF·BOR, 있으면 번호가 있는 QA1 수정 지시.
 ### 연출 판단 체크리스트 (DES-67 §2.4)
 
 - 첫 0–3초 훅 이미지가 대사 없이도 성립하는가? → DES-66, DES-17, `hook-ending-matrix.csv`
-- 비트 기능(hook/escalation/turn/reveal/button)을 PLT에 명시했는가? → DES-66, `story-writer/references/hook-ending-matrix.csv`
+- 비트 기능을 PLT `function:`에 레지스트리 id(`references/story-beat-functions.yaml`)로 명시했는가? → DES-70, DES-66, `story-writer/references/hook-ending-matrix.csv`
 - 리빌 위치가 70–85% 지점인가(창작 가설 seed이며 코퍼스 미측정임을 명시)? → DES-66, DES-17
 - 엔딩 버튼/마지막 비트가 첫 약속을 회수하는가? → DES-17, `hook-ending-matrix.csv`
 
@@ -52,6 +60,8 @@ SYN·PLT·SCR 및 추정 시간표. [부서와 산출물 정본](../docs/design/
 촬영, FACS AU, 편집 선택은 콘티 부서에 남긴다.
 
 ## 자체 점검
+
+계약 2: SYN `story_core` 필수 필드, PLT `function`·`value`·`conflict`, SCR 씬 머리가 채워졌고 `story_lint.py`의 `SL01`·`SL03`·`SL09`가 비어 있는가? 남은 경고는 `override_reason` 또는 의도된 미해결로 적었는가?
 
 대사 ID 중복 0; 원문과 전달 지시를 혼합하지 않는다. 후편집 실행 시 `Dnnn`·메타 보존과 diff 대조 확인. QA1 전 각본을 잠그지 않는다. 연재면 `STK`·`antagonist`·`EPQ-01`·`Qnn`·`NIF-nn`이 모두 채워졌는지 확인하고, 없으면 각본을 완료로 반환하지 않는다.
 

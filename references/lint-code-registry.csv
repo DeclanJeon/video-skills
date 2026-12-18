@@ -303,3 +303,14 @@ SD12,SD,DES-68,video-preproduction-skills/scripts/sonic_dramaturgy.py,error,lint
 SD13,SD,DES-68,video-preproduction-skills/scripts/sonic_dramaturgy.py,warning,lint,active,false,music dropout intent conflicts with MSC
 SD14,SD,DES-68,video-preproduction-skills/scripts/sonic_dramaturgy.py,warning,lint,active,false,compile or report stale against input hashes
 SD15,SD,DES-68,video-preproduction-skills/scripts/sonic_dramaturgy.py,warning,lint,active,false,legacy 5-column SND cue table
+LG00,LG,DES-69,video-preproduction-skills/scripts/story_logic.py,warning,lint,active,false,"story-logic ledger missing for a serial project, invalid, or script file missing"
+LG01,LG,DES-69,video-preproduction-skills/scripts/story_logic.py,warning,lint,active,false,"world-rule forbidden phrase in script, or line written before the rule existed (review)"
+LG02,LG,DES-69,video-preproduction-skills/scripts/story_logic.py,warning,lint,active,false,world rule changed or never reviewed after scripts exist (retrofit propagation)
+LG03,LG,DES-69,video-preproduction-skills/scripts/story_logic.py,warning,lint,active,false,"thread still open at the end, carryover/drop without a note, or closure claim absent from the script"
+LG05,LG,DES-69,video-preproduction-skills/scripts/story_logic.py,warning,lint,active,false,"negative state never resolved, or resolution claim absent from the script"
+LG06,LG,DES-69,video-preproduction-skills/scripts/story_logic.py,error,lint,active,false,non-linear arrival undeclared or unexplained; character seen before arrival
+LG07,LG,DES-69,video-preproduction-skills/scripts/story_logic.py,warning,lint,active,false,critical entity introduced in the last two episodes without an earlier plant
+LG08,LG,DES-69,video-preproduction-skills/scripts/story_logic.py,warning,lint,active,false,"cost of the final choice not shown 3+ episodes before the end, or absent from the shown scene"
+LG09,LG,DES-69,video-preproduction-skills/scripts/story_logic.py,error,lint,active,false,"countable resource increases without a declared refill, or goes negative"
+LG10,LG,DES-69,video-preproduction-skills/scripts/story_logic.py,error,lint,active,false,independent logic review report LGR-1 missing or incomplete (full stage)
+LG04,LG,DES-69,video-preproduction-skills/scripts/story_logic.py,info,lint,active,false,event cue line that no thread or status entry covers (orphan promise candidate; tool severity 'review')

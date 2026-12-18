@@ -1,0 +1,175 @@
+{
+  "schema": "story-logic-v1",
+  "series": "어의님 회귀 fixture",
+  "final_episode": "EP12",
+  "episodes": [
+    {
+      "id": "EP01",
+      "script": "scripts/ep01.md"
+    },
+    {
+      "id": "EP06",
+      "script": "scripts/ep06.md"
+    },
+    {
+      "id": "EP10",
+      "script": "scripts/ep10.md"
+    },
+    {
+      "id": "EP11",
+      "script": "scripts/ep11.md"
+    },
+    {
+      "id": "EP12",
+      "script": "scripts/ep12.md"
+    }
+  ],
+  "world_rules": [
+    {
+      "id": "R1",
+      "text": "서이는 어약에 섞인 가루를 시음해 독 내성이 생겼다",
+      "keywords": [
+        "약방",
+        "내성",
+        "시음",
+        "청명초"
+      ],
+      "forbidden_phrases": [
+        "내 약방에는 없는"
+      ],
+      "introduced_ep": "EP06",
+      "cost": "그 일이 누명이 되었다",
+      "version": 1
+    }
+  ],
+  "timeline": {
+    "non_linear": true,
+    "arrival_basis": "문은 도착 시점을 맞추지 않는다",
+    "characters": [
+      {
+        "id": "서이",
+        "origin_order": 1,
+        "arrival_order": 2,
+        "arrival_ep": "EP01",
+        "first_seen_ep": "EP01"
+      },
+      {
+        "id": "진무",
+        "origin_order": 2,
+        "arrival_order": 1,
+        "arrival_ep": "pre_series",
+        "first_seen_ep": "EP01"
+      }
+    ]
+  },
+  "threads": [
+    {
+      "id": "T1",
+      "kind": "question",
+      "text": "재단 비서실 안경 여성",
+      "keywords": [
+        "비서실"
+      ],
+      "opened_ep": "EP06",
+      "closure": "resolved",
+      "closed_ep": "EP12",
+      "closure_keywords": [
+        "체포"
+      ]
+    },
+    {
+      "id": "T2",
+      "kind": "threat",
+      "text": "청명환 피해자",
+      "keywords": [
+        "청명환"
+      ],
+      "opened_ep": "EP06",
+      "closure": "resolved",
+      "closed_ep": "EP12",
+      "closure_keywords": [
+        "청명환"
+      ]
+    },
+    {
+      "id": "T3",
+      "kind": "promise",
+      "text": "소란과의 작별",
+      "keywords": [
+        "소란"
+      ],
+      "opened_ep": "EP01",
+      "closed_ep": "EP12",
+      "closure": "resolved",
+      "closure_keywords": [
+        "소란"
+      ]
+    }
+  ],
+  "status": [
+    {
+      "entity": "서이",
+      "axis": "employment",
+      "state": "해임·고발",
+      "set_ep": "EP10",
+      "resolved_ep": "EP12",
+      "keywords": [
+        "해임",
+        "고발"
+      ],
+      "resolution_keywords": [
+        "복직"
+      ]
+    },
+    {
+      "entity": "서이",
+      "axis": "health",
+      "state": "맥이 닫힘",
+      "set_ep": "EP10",
+      "resolved_ep": "EP11",
+      "keywords": [
+        "맥이 이상"
+      ],
+      "resolution_keywords": [
+        "마셨"
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "id": "송 약사",
+      "introduced_ep": "EP11",
+      "critical": true,
+      "planted_ep": "EP08"
+    }
+  ],
+  "motivations": [
+    {
+      "entity": "서이",
+      "want": "누명을 벗고 돌아간다",
+      "cost_of_choice": "소란",
+      "cost_keywords": [
+        "소란"
+      ],
+      "shown_scenes": [
+        {
+          "ep": "EP06",
+          "note": "소란 소개"
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "침통",
+      "unit": "대",
+      "series": {
+        "EP01": 8,
+        "EP06": 4,
+        "EP10": 1,
+        "EP11": 1,
+        "EP12": 1
+      }
+    }
+  ]
+}

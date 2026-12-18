@@ -1,7 +1,7 @@
 # DES-74 — 시청 안전(광과민 점멸)과 기획 단계 리스크 원장 (Flash Safety & Early Risk Register)
 
 - **문서 ID:** `DES-74` · **버전:** `draft-r1` · **작성일:** 2026-12-18
-- 상태: `approved`
+- 상태: `active`
 - **상위/연계 계약:** [DES-36](36-preproduction-completeness-contract.md) §9 M2·M4(누락으로 기록, 미구현) · [DES-01](01-pipeline-and-gates.md)(QA2·QA-F·차단 예외) · [DES-04](04-qa1-audience-reaction.md)(R8 리스크) · [DES-13](13-execution-safety-contract.md)(실행 안전) · [DES-32](32-ai-pov-mastery-and-anti-ad-contract.md)(사칭 금지) · [DES-33](33-historical-storybook-i2v-contract.md)(고증) · [DES-62](62-shortform-planning-structure-and-delivery-gaps.md) §4.13(`unverified` 값 원칙) · [DES-71](71-story-choices-and-orchestrator-bridge.md)(S0b·진단 카드) · [DES-73](73-visual-progression-transition-grammar-and-directing-preview.md)(전환 카탈로그)
 - **적용 부서:** `concept-benchmark`(BRF 리스크 원장), `audience-reaction-qa`(QA1 R8), `production-qa`(QA2·QA4), `vfx-supervisor`·`lighting-director`·`film-editor`(점멸 설계), 후반 QA(QA-F), 루트 오케스트레이터
 
@@ -127,6 +127,11 @@ RK05는 기존 QA2 권리 확인과 같은 대상을 보므로 새 차단을 만
 - **비목표:** 법률 자문, 플랫폼 정책 전문 복제, 의학적 안전 인증, 자동 경고 카드 삽입.
 - **반목표:** 리스크 원장이 모든 작품에 장황한 서류가 되는 것 — 기본은 범주별 `no` 한 줄이고 `yes`만 설명한다. 미확인 기준으로 작품을 막는 것.
 
+## 5b. 구현 상태 (2026-12-19)
+
+구현됨: `references/{risk-signals,flash-safety-thresholds,flash-risk-lexicon}.yaml`, `brief_risk_check.py`(RK01–RK05, `--prefill`), BRF `## risk` 양식, DES-04 R8 대조 문구, `flash_safety_check.py`(영상 측정 FS01–FS03·FS05, 설계 신호 FS04, `--thresholds`·`--strict`), 브리지 배선(P0·QA1·QA2·P4·QA4·QAF, S0·P0 `risk_prefill`), `references/postproduction-slot.md` 안내.
+의도적으로 남긴 것: 점멸 기준값은 원문을 열람하지 않았으므로 전부 `unverified`(`verified_at: null`)이고, 이 상태에서는 `--strict`도 차단하지 않는다. 원문(WCAG 2.3.1·ITU-R BT.1702·Ofcom)을 읽고 값을 `verified`로 바꾸는 것이 차단 승격의 전제다. 적색·줄무늬 판정은 근사(출처 없는 값)다. 후반 저장소의 QA-F 체크리스트 문서는 수정하지 않았고 루트 브리지 QAF 명령과 `postproduction-slot.md`로 연결했다.
+
 ## 6. 호환
 
 - `risk_contract`가 없는 기존 BRF는 RK 검사를 하지 않는다. FS01–03은 계약과 무관하게 측정 가능하지만 기존 프로젝트에서는 `info`로만 낸다.
@@ -154,3 +159,4 @@ RK05는 기존 QA2 권리 확인과 같은 대상을 보므로 새 차단을 만
 | 2026-12-18 | (신규) → `draft` | agent(pi) | 사용자 요청: 프리프로덕션 보완 추천 2순위(DES-36 M2·M4 미구현분) 설계 | |
 | 2026-12-18 | `draft` → `review` | agent(pi) | 자체 QA: `design_doc_status_check` 0 error, 상대 링크 0 broken, DES-69 QA-LOGIC 설계안과 정합(§13 통합 메모), 구현자 관점 재독(빌더 체크) 반영 | |
 | 2026-12-18 | `review` → `approved` | user | 사용자 지시 "응 승인할게 진행해"(DES-70–75 일괄 승인) | 구현은 DES-70 §9 순서로 작업계획서 작성 후 진행 |
+| 2026-12-19 | `approved` → `active` | user | 사용자 지시 "응 진행해"(2026-12-19)에 따라 5차 구현 완료 전환. 구현 커밋 d5a7528·e0cc6ea·3aee98d·985b52c(위험 원장·점멸 측정·설계 신호·브리지 배선), 검증: `video-preproduction-skills` pytest 1805 passed, `qa tests` 베이스라인 실패 5건 외 신규 0 | 점멸 기준값은 원문 미열람이라 `unverified`, 독립 검증은 위임 미승인으로 미실시(자체 검증) |

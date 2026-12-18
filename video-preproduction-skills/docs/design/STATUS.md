@@ -79,5 +79,5 @@
 | 71-story-choices-and-orchestrator-bridge.md | active | `active` | 있음 |
 | 72-story-structure-profiles-and-craft-references.md | approved | `approved` | 있음 |
 | 73-visual-progression-transition-grammar-and-directing-preview.md | approved | `approved` | 있음 |
-| 74-flash-safety-and-early-risk-register.md | approved | `approved` | 있음 |
+| 74-flash-safety-and-early-risk-register.md | active | `active` | 있음 |
 | 75-composition-animation-references-and-design-governance.md | approved | `approved` | 있음 |

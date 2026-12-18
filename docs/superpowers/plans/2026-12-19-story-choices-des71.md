@@ -41,11 +41,11 @@
 - Produces: `story_mode_of(route: str | None, overlays: list[str], formats: list[str]) -> tuple[str, str]` → `(mode, rule)`; mode ∈ `drama|argument|ad|mv|none`. Priority: `ad` (overlay `O-AD` or format `cf`) > `none` (routes R-CAPTION-ONLY, R-BRANDED-SHORTS-EDIT, R-LONG-TO-SHORTS, R-DUB-LOCALIZE, R-REMIX-SHORTS) > `mv` (R-MV) > `argument` (R-NARRATION, R-CODE-MOTION, formats short_doc/explainer) > `drama`.
 - `index.json` gains `story_mode` and `story_mode_basis {route, overlays, formats, rule}`; a recorded `story_mode_override {story_mode, reason}` with a non-empty reason survives rebuilds and wins (empty reason is ignored and listed in `story_mode_warnings`).
 
-- [ ] **Step 1: Failing tests** — parametrized `story_mode_of` for every route in the Interfaces list plus `R-LIVE`, `R-HYBRID`, `R-ANIMATIC`, `R-STILLS`, `R-WEBTOON-SHORTS`, `R-MOTION-COMIC`, `R-ANIM-2D`, `R-ANIM-3D` (→ drama), `None` route (→ drama, rule `default`); overlay `O-AD` beats `R-LIVE`; `genre_dir.py build` on a GPR for a narration request writes `story_mode: argument`; an override with reason survives a rebuild, one without reason is ignored with a warning.
-- [ ] **Step 2: Run** `cd video-preproduction-skills && python3 -m pytest tests/test_story_mode.py -q` → FAIL.
-- [ ] **Step 3: Implement** both pieces; follow how `serial`/`serial_override` are written in `genre_dir.build`.
-- [ ] **Step 4: Run** the new tests plus `tests/test_genre_dir.py` → PASS.
-- [ ] **Step 5: Commit** — `feat(story): story_mode derived and pinned in index.json (DES-71 §2.7)`.
+- [x] **Step 1: Failing tests** — parametrized `story_mode_of` for every route in the Interfaces list plus `R-LIVE`, `R-HYBRID`, `R-ANIMATIC`, `R-STILLS`, `R-WEBTOON-SHORTS`, `R-MOTION-COMIC`, `R-ANIM-2D`, `R-ANIM-3D` (→ drama), `None` route (→ drama, rule `default`); overlay `O-AD` beats `R-LIVE`; `genre_dir.py build` on a GPR for a narration request writes `story_mode: argument`; an override with reason survives a rebuild, one without reason is ignored with a warning.
+- [x] **Step 2: Run** `cd video-preproduction-skills && python3 -m pytest tests/test_story_mode.py -q` → FAIL.
+- [x] **Step 3: Implement** both pieces; follow how `serial`/`serial_override` are written in `genre_dir.build`.
+- [x] **Step 4: Run** the new tests plus `tests/test_genre_dir.py` → PASS.
+- [x] **Step 5: Commit** — `feat(story): story_mode derived and pinned in index.json (DES-71 §2.7)`.
 
 ### Task 2: `story_pitch.py` validate / render
 

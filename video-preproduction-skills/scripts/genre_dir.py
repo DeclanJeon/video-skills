@@ -135,6 +135,20 @@ def build(gpr: dict, out: Path, budget: int = 1200, card_id: str | None = None) 
         index["serial_override"] = prev_index["serial_override"]
     if verdict["warnings"]:
         index["serial_warnings"] = verdict["warnings"]
+    # DES-71 §2.7: story_mode derived from the profile; a reasoned manual override survives rebuilds
+    import story_doc as _sd  # noqa: PLC0415
+    mode, rule = _sd.story_mode_of(gpr.get("route"), list(gpr.get("overlays") or []),
+                                   list(((gpr.get("axes") or {}).get("format") or {}).get("values") or []))
+    index["story_mode_basis"] = {"route": gpr.get("route"), "overlays": list(gpr.get("overlays") or []),
+                                 "formats": list(((gpr.get("axes") or {}).get("format") or {}).get("values") or []), "rule": rule}
+    override = prev_index.get("story_mode_override")
+    if isinstance(override, dict) and override.get("story_mode") in _sd.STORY_MODES and str(override.get("reason") or "").strip():
+        mode = override["story_mode"]
+        index["story_mode_override"] = override
+        index["story_mode_basis"]["rule"] = "override"
+    elif override is not None:
+        index["story_mode_warnings"] = ["story_mode_override ignored: it needs a valid story_mode and a non-empty reason"]
+    index["story_mode"] = mode
     if card_body:
         (out / "CARD.json").write_text(_canon(card_body), encoding="utf-8")
         index["card"] = {"id": card_body["id"], "pin": card_pin, "note": card_body["note"]}

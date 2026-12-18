@@ -42,6 +42,30 @@ def length_tier(duration_s: float | None, serial: bool = False) -> str | None:
     return "long"
 
 
+# ---------------------------------------------------------------- story mode (DES-71 §2.7)
+
+NO_STORY_ROUTES = {"R-CAPTION-ONLY", "R-BRANDED-SHORTS-EDIT", "R-LONG-TO-SHORTS", "R-DUB-LOCALIZE", "R-REMIX-SHORTS"}
+ARGUMENT_ROUTES = {"R-NARRATION", "R-CODE-MOTION"}
+ARGUMENT_FORMATS = {"short_doc", "explainer"}
+STORY_MODES = ("drama", "argument", "ad", "mv", "none")
+
+
+def story_mode_of(route: str | None, overlays: list[str], formats: list[str]) -> tuple[str, str]:
+    """``(mode, rule)``: ad > none > mv > argument > drama. The rule names what decided it (``default`` when nothing did)."""
+    if "O-AD" in (overlays or []) or "cf" in (formats or []):
+        return "ad", "overlay:O-AD" if "O-AD" in (overlays or []) else "format:cf"
+    if route in NO_STORY_ROUTES:
+        return "none", f"route:{route}"
+    if route == "R-MV":
+        return "mv", f"route:{route}"
+    if route in ARGUMENT_ROUTES:
+        return "argument", f"route:{route}"
+    hit = sorted(set(formats or []) & ARGUMENT_FORMATS)
+    if hit:
+        return "argument", f"format:{hit[0]}"
+    return "drama", f"route:{route}" if route else "default"
+
+
 # ---------------------------------------------------------------- document model
 
 STORY_DIRS = ("01_story", "01_script")

@@ -21,6 +21,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import story_doc  # noqa: E402
 REPO = Path(__file__).resolve().parents[2]
 PROFILES = REPO / "references" / "short-structure-profiles.yaml"
 LEXICON = REPO / "references" / "action-verb-lexicon.yaml"
@@ -88,9 +89,19 @@ def window_bounds(profile: dict, runtime_s: float) -> dict[str, tuple[float, flo
 def parse_plt(text: str) -> dict[str, dict]:
     """`## Bnn` sections; an optional line `window: <name>` declares the beat's window."""
     beats: dict[str, dict] = {}
+    registry = None
     for m in re.finditer(r"^##\s+(B\d+)\b(.*?)(?=^##\s|\Z)", text or "", re.M | re.S):
         w = re.search(r"^\s*window\s*:\s*(\w+)", m.group(2), re.M)
-        beats[m.group(1)] = {"window": w.group(1) if w else None}
+        if w:
+            beats[m.group(1)] = {"window": w.group(1)}
+            continue
+        fn = re.search(r"^\s*function\s*[:：]\s*(\w+)", m.group(2), re.M)
+        if fn:  # DES-70 §3.4: no explicit window -> take the window of the beat function
+            registry = registry if registry is not None else story_doc.load_beat_registry()
+            if fn.group(1) in registry:
+                beats[m.group(1)] = {"window": registry[fn.group(1)]["window"], "window_source": "function"}
+                continue
+        beats[m.group(1)] = {"window": None}
     return beats
 
 

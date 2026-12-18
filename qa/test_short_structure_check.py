@@ -118,3 +118,21 @@ def test_reference_vs_plan_puts_measured_and_planned_structure_side_by_side():
     measure = {"duration": 22.0, "first_cut_s": 1.9, "cuts_by_window": {"0-3": 1}, "asl_s": 2.4, "audio": {"first_sound_s": 0.0}}
     out = ss.reference_vs_plan(measure, [row("S01-C01", 0, 4)], {"runtime_s": 30})
     assert out["profile"] == "std_25_45" and out["reference"]["first_cut_s"] == 1.9 and out["plan"]["first_cut_s"] == 4.0
+
+
+def test_window_derived_from_function():
+    plt = "## B01\nfunction: climax\n## B02\nfunction: hook\n"
+    got = ss.parse_plt(plt)
+    assert got["B01"] == {"window": "ending", "window_source": "function"}
+    assert got["B02"] == {"window": "hook", "window_source": "function"}
+    rows = [row("S01-C01", 0, 2, "B02", ambience="AMB-01"), row("S01-C02", 2, 20, "B01", ambience="AMB-01")]
+    assert "ST01" in codes(ss.check_board(rows, {"runtime_s": 40}, plt))   # climax declared via function sits before the ending window
+
+
+def test_explicit_window_wins_over_function():
+    got = ss.parse_plt("## B01\nwindow: setup\nfunction: reveal\n")
+    assert got["B01"] == {"window": "setup"}
+
+
+def test_unknown_function_leaves_window_undeclared():
+    assert ss.parse_plt("## B01\nfunction: twist\n") == {"B01": {"window": None}}

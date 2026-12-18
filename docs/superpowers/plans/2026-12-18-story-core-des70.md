@@ -255,11 +255,11 @@ def test_json_reports_lenses(tmp_path):
 
 **Interfaces:** Consumes `story_doc.load_beat_registry`.
 
-- [ ] **Step 1: Failing test:** `test_window_derived_from_function` puts `function: climax` and no `window:` in the PLT beat. The check treats it as window `ending`. Also `test_explicit_window_wins` takes `window: setup` plus `function: reveal` and uses `setup`.
-- [ ] **Step 2: Run** `python3 -m pytest qa/test_short_structure_check.py -q` → FAIL.
-- [ ] **Step 3: Implement.** If `window` is absent and `function` maps in the registry, use the registry `window`. Record `"window_source": "function"` in the beat info.
-- [ ] **Step 4: Run** → PASS (existing tests unchanged).
-- [ ] **Step 5: Commit** — `feat(story): derive short-structure window from PLT function (DES-70 §3.4)`.
+- [x] **Step 1: Failing test:** `test_window_derived_from_function` puts `function: climax` and no `window:` in the PLT beat. The check treats it as window `ending`. Also `test_explicit_window_wins` takes `window: setup` plus `function: reveal` and uses `setup`.
+- [x] **Step 2: Run** `python3 -m pytest qa/test_short_structure_check.py -q` → FAIL.
+- [x] **Step 3: Implement.** If `window` is absent and `function` maps in the registry, use the registry `window`. Record `"window_source": "function"` in the beat info.
+- [x] **Step 4: Run** → PASS (existing tests unchanged).
+- [x] **Step 5: Commit** — `feat(story): derive short-structure window from PLT function (DES-70 §3.4)`.
 
 ### Task 5: 연출 컴파일러 PLT 연동
 

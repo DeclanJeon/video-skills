@@ -454,6 +454,16 @@ def parse_plt_beats(plt_text: str, scr_text: str | None, plt_version: str) -> li
     return out
 
 
+def load_visual_progression(project: Path | None) -> dict[str, Any] | None:
+    """The DNT `## visual_progression` block when it is readable and declares `visual_contract: 1`; otherwise None."""
+    if project is None:
+        return None
+    import visual_progression_check as vp  # noqa: PLC0415
+
+    data, err = vp.load_progression(project)
+    return data if data and not err and data.get("visual_contract") == 1 else None
+
+
 def emotion_from_plt(hint: str) -> dict[str, Any] | None:
     """A PLT `emotion: EMO-nn` is authoritative; audience labels and unknown ids return None (text matching decides)."""
     if dm is None or not EMO_ID.match(hint or ""):
@@ -694,7 +704,8 @@ def rhythm_from_beats(beats: list[dict[str, Any]]) -> dict[str, Any]:
 
 def compile_plan(macro_beats: list[dict[str, Any]], profile: dict[str, Any], psha: str,
                  gpr: dict[str, Any], fmt: str, aspect: str, duration: float,
-                 warnings: list[str], open_questions: list[str]) -> dict[str, Any]:
+                 warnings: list[str], open_questions: list[str],
+                 visual_progression: dict[str, Any] | None = None) -> dict[str, Any]:
     bands = profile.get("bands") or {}
     asl_spec = bands.get("asl_s") or {}
     asl_band = asl_spec.get("band") or [2.5175, 3.2]
@@ -900,6 +911,12 @@ def compile_plan(macro_beats: list[dict[str, Any]], profile: dict[str, Any], psh
             beat["sound_rule"] = sound_rule
         beats_out.append(beat)
 
+    if visual_progression:   # DES-73 §3.1: the DNT map's per-beat targets travel with the beat (hints; departments decide)
+        targets = {str(k["beat"]): k["targets"] for k in visual_progression.get("key_beats") or []
+                   if isinstance(k, dict) and k.get("beat") and isinstance(k.get("targets"), dict) and k["targets"]}
+        for b in beats_out:
+            if b.get("macro_beat_id") in targets:
+                b["visual_targets"] = dict(targets[b["macro_beat_id"]])
     rhythm = rhythm_from_beats(beats_out)
     # never rules
     never_rules = []
@@ -931,6 +948,8 @@ def compile_plan(macro_beats: list[dict[str, Any]], profile: dict[str, Any], psh
         "open_questions": list(open_questions),
         "warnings": list(warnings),
     }
+    if visual_progression:
+        plan["visual_progression"] = json.loads(json.dumps(visual_progression))
     plt_ref = next((str(mb["plt_ref"]).split(".")[0] for mb in macro_beats if mb.get("plt_ref")), None)
     if plt_ref:
         plan["plt_ref"] = plt_ref   # e.g. "PLT@v3": which PLT version the beats were compiled from
@@ -1296,7 +1315,9 @@ def cmd_plan(args: argparse.Namespace) -> int:
         duration = float(args.duration)
         if not math.isfinite(duration) or duration <= 0:
             return hard_fail("DC-04", "--duration must be a positive finite number")
-    plan = compile_plan(macro_beats, profile, psha or "", gpr, fmt, aspect, duration, warnings, open_q)
+    visual_root = plt_project or (plt_path.resolve().parent.parent if plt_path is not None else None)
+    plan = compile_plan(macro_beats, profile, psha or "", gpr, fmt, aspect, duration, warnings, open_q,
+                        visual_progression=load_visual_progression(visual_root))
     if args.out:
         out_path = Path(args.out)
         out_path.parent.mkdir(parents=True, exist_ok=True)

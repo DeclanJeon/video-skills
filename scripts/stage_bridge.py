@@ -789,9 +789,11 @@ def _stage_spec(
                 f"{pre}/production-director/SKILL.md",
                 f"{pre}/production-director/assets/DNT-template.md",
                 f"{pre}/docs/design/01-pipeline-and-gates.md",
+                f"{pre}/docs/design/73-visual-progression-transition-grammar-and-directing-preview.md",
             ],
             "mandatory_commands": [
                 f"python3 {pre}/scripts/index_lint.py --project {project_str} --stage dnt",
+                f"python3 {pre}/scripts/visual_progression_check.py --project {project_str} --stage dnt --json",
             ],
             "exit_gates": ["DNT has all 5 items for every SCR scene (the director's only own creative artifact)"],
             "forbidden_shortcuts": ["Opening the first P3 call sheet without a complete DNT"],
@@ -812,7 +814,7 @@ def _stage_spec(
                 *pov_skills,
                 *hist_skills,
             ],
-            "mandatory_commands": [],
+            "mandatory_commands": [f"python3 {pre}/scripts/visual_progression_check.py --project {project_str} --stage p3 --json"],
             "strict_gate_commands": [
                 f"python3 {pre}/scripts/directing_compiler.py check --plan <DIRECTING_PLAN_JSON> --json",
             ],
@@ -840,6 +842,8 @@ def _stage_spec(
                 f"python3 {pre}/scripts/index_lint.py --project {project_str} --stage board",
                 f"python3 {pre}/scripts/timeline_check.py --index {project_str}/04_board/index.csv --runtime <RUNTIME_S> --json",
                 f"python3 scripts/flash_safety_check.py --design --project {project_str} --json",
+                f"python3 {pre}/scripts/visual_progression_check.py --project {project_str} --stage board --json",
+                f"python3 {pre}/scripts/transition_grammar_check.py --project {project_str} --json",
                 f"python3 scripts/model_facts.py quanta --project {project_str}",
                 *drama_lint_cmd,
             ],
@@ -1215,6 +1219,27 @@ def _story_choice(project: Path | None) -> dict[str, Any] | None:
                    f"python3 {pre}/scripts/story_lint.py --project {project_str} --json")
     return out("pitch", True, "story unsettled: show 2-3 pitch cards before locking the direction",
                f"python3 scripts/story_pitch.py validate --project {project_str}")
+
+
+def _look_pick(project: Path | None, route: str | None) -> dict[str, Any] | None:
+    """DES-73 §3.2: whether the user is shown 2-3 style frames at the end of P2 (once per project); `stop` only when frames exist and none is chosen."""
+    if project is None:
+        return None
+    import look_frames as _lf  # noqa: PLC0415
+
+    decision = _lf.decide(project, route)
+    frames = _read_json_file(_lf.frames_path(project))
+    stop = bool(decision["mode"] == "ask" and isinstance(frames, dict) and isinstance(frames.get("options"), list)
+                and len(frames["options"]) >= 2 and not frames.get("selection"))
+    return {**decision, "stop": stop, "frames": str(_lf.frames_path(project).relative_to(project)),
+            "command": f"python3 scripts/look_frames.py select --project {shlex.quote(str(project))} --option <ID> --source choice --raw <사용자 원문>"}
+
+
+def _directing_preview(project: Path | None) -> dict[str, Any] | None:
+    if project is None:
+        return None
+    return {"command": f"python3 scripts/directing_summary.py --project {shlex.quote(str(project))} --write", "path_hint": "06_animatic/vNN/directing-summary.md",
+            "note": "show this next to the credit notice; it never changes the approval basis (DES-73 §3.4)"}
 
 
 def _risk_prefill(project: Path | None) -> dict[str, Any] | None:
@@ -1831,6 +1856,8 @@ def build_bridge_payload(
         "stage_gap": stage_gap,
         **({"story_choice": story_choice} if story_choice is not None else {}),
         **({"risk_prefill": _risk_prefill(project)} if resolved_stage in ("S0", "P0") and project is not None else {}),
+        **({"look_pick": _look_pick(project, route)} if resolved_stage == "P2" and project is not None else {}),
+        **({"directing_preview": _directing_preview(project)} if resolved_stage in ("QA-A", "QA4") and project is not None else {}),
         **({"story_summary": _story_summary(project)} if resolved_stage == "QA1" and project is not None else {}),
         **spec,
     }

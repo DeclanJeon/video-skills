@@ -38,6 +38,8 @@ CNT·사운드·예상 길이, P7 실제 테이크(선택: 승인된 스틸·보
 
 **애니메이션 타이밍(조건부 로드):** 2D·3D 애니메이션·모션코믹 경로에서 홀드·임팩트 프레임·입 모양 단순화를 정할 때 [animation-timing.md](references/animation-timing.md)를 읽는다(수치는 관행 추정 출발값).
 
+**전환 어휘(DES-73, 조건부 로드):** 보드 `transition_in/out`은 [transition-catalog.yaml](references/transition-catalog.yaml)의 id·별칭만 쓴다(레거시 `hardcut`·`L-cut`·`디졸브`는 별칭). 정점·반전·클라이맥스·버튼 비트의 컷과 효과 전환에는 선택 열 `cut_motive`(emotion > story > rhythm > eye_trace > action/graphic/sound 순의 사유)를 적고, 매치 컷·시선 유도 컷에는 `match_on`을 적는다. 이야기의 `link: but/therefore`가 후보를 정하고 확정은 편집이 한다. `python3 scripts/transition_grammar_check.py --project <ROOT>`(경고 모드)가 TR01–TR06을 낸다.
+
 **연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.film-editor`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
 
 ### 연출 판단 체크리스트 (DES-67 §2.4)

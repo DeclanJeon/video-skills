@@ -1305,3 +1305,55 @@ def test_flash_and_risk_commands_never_block_when_clean(tmp_path: Path) -> None:
 def test_root_skill_mentions_risk_register_and_flash_check() -> None:
     text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
     assert "brief_risk_check.py" in text and "flash_safety_check.py" in text and "DES-74" in text
+
+
+# ---- DES-73: visual progression, transition grammar, look pick, directing preview
+def test_dnt_p3_p4_commands_for_visual_checks(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P0")
+    dnt = stage_bridge.build_bridge_payload(project=tmp_path, stage="DNT", goal="final", genre=None)
+    assert any("visual_progression_check.py --project" in c and "--stage dnt" in c and c.endswith("--json") for c in dnt["mandatory_commands"])
+    assert any("73-visual-progression-transition-grammar-and-directing-preview.md" in p for p in dnt["mandatory_read_skills"])
+    p3 = stage_bridge.build_bridge_payload(project=tmp_path, stage="P3", goal="final", genre=None)
+    assert any("visual_progression_check.py" in c and "--stage p3" in c for c in p3["mandatory_commands"])
+    p4 = stage_bridge.build_bridge_payload(project=tmp_path, stage="P4", goal="final", genre=None)
+    assert any("visual_progression_check.py" in c and "--stage board" in c for c in p4["mandatory_commands"])
+    assert any("transition_grammar_check.py --project" in c and c.endswith("--json") for c in p4["mandatory_commands"])
+
+
+def test_look_pick_modes_in_p2_payload(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P0")
+    ask = stage_bridge.build_bridge_payload(project=tmp_path, stage="P2", goal="final", genre=None)["look_pick"]
+    assert ask["mode"] == "ask" and ask["stop"] is False and ask["reason"]            # no frames recorded yet: nothing to show
+    frames = {"schema": "look-frames-v1", "beat": "B04", "composition_ref": "REF-LOC-01",
+              "options": [{"id": "A", "label": "a", "delta": {}, "path": "a.png", "sha256": "0"}, {"id": "B", "label": "b", "delta": {}, "path": "b.png", "sha256": "0"}], "selection": None}
+    _write(tmp_path / "02_bible/look/look-frames.json", frames)
+    assert stage_bridge.build_bridge_payload(project=tmp_path, stage="P2", goal="final", genre=None)["look_pick"]["stop"] is True
+    frames["selection"] = {"option": "A", "source": "choice", "raw_user_text": "A", "selected_at": "t"}
+    _write(tmp_path / "02_bible/look/look-frames.json", frames)
+    done = stage_bridge.build_bridge_payload(project=tmp_path, stage="P2", goal="final", genre=None)["look_pick"]
+    assert done["mode"] == "skip" and done["stop"] is False
+    assert "look_pick" not in stage_bridge.build_bridge_payload(project=tmp_path, stage="P3", goal="final", genre=None)
+    assert "look_pick" not in stage_bridge.build_bridge_payload(project=None, stage="P2", goal="final", genre="drama")
+
+
+def test_expert_brief_never_stops_for_the_look(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P0")
+    _brief(tmp_path, skill_mode="expert")
+    _write(tmp_path / "02_bible/look/look-frames.json", {"schema": "look-frames-v1", "beat": "B01", "options": [{"id": "A"}, {"id": "B"}], "selection": None})
+    pick = stage_bridge.build_bridge_payload(project=tmp_path, stage="P2", goal="final", genre=None)["look_pick"]
+    assert pick["mode"] == "skip" and pick["stop"] is False
+
+
+def test_directing_preview_key_at_qaa_and_qa4(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P0")
+    for stage in ("QA-A", "QA4"):
+        payload = stage_bridge.build_bridge_payload(project=tmp_path, stage=stage, goal="final", genre=None)
+        prev = payload["directing_preview"]
+        assert "directing_summary.py --project" in prev["command"] and prev["command"].endswith("--write") and prev["path_hint"].endswith("directing-summary.md")
+    assert "directing_preview" not in stage_bridge.build_bridge_payload(project=tmp_path, stage="P4", goal="final", genre=None)
+
+
+def test_root_skill_lists_the_visual_tools() -> None:
+    text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+    for name in ("look_frames.py", "directing_summary.py", "visual_progression_check.py", "transition_grammar_check.py", "DES-73"):
+        assert name in text, name

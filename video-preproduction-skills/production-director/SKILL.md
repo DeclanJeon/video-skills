@@ -29,6 +29,8 @@ disable-model-invocation: true
 [실행 모드](../docs/design/01-pipeline-and-gates.md#9-실행-메커니즘)를 따른다. 허용된 위임이 없으면 읽을 수 있는 담당 스킬에 한해 `acting_as:`를 표시해 수행한다. 골격만 있으면 결과를 꾸미지 말고 해당 부서를 미준비로 기록한다. inline QA는 독립 검수가 아니다.
 
 
+**시각 진행 지도·룩 선택·연출 미리보기(DES-73):** DNT 단계에서 `## visual_progression` 블록(`visual_contract: 1`, 축 1–4개)을 쓰고 `visual_progression_check.py --stage dnt`로 점검한다. P2 끝에는 `look_frames.py decide`가 `ask`일 때만 스타일 프레임 2–3장을 보여 주고 한 번 고르게 하며(위임·expert·텍스트 전용·종료점 `script`는 묻지 않음) 선택을 `look_frames.py select`로 남긴다. 크레딧 고지에는 `directing_summary.py --write`의 연출 미리보기를 붙인다(승인 해시 불변, 수정 요청은 크레딧 사용 전에 해당 단계로 되돌린다).
+
 **연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.production-director`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
 
 **DNT 초안(DES-70 §3.5):** `계약 2` 대본이면 DNT의 `장면 목표와 관객이 느낄 것`·`서브텍스트`를 SCR 씬 머리(`목표`·`장애`·`전환`)와 대사 `의도:` 줄에서 먼저 초안으로 채우고 감독이 확정한다. 감독의 확정값이 대본과 다르면 대본을 고치지 않고 DNT에 이유를 남긴다.

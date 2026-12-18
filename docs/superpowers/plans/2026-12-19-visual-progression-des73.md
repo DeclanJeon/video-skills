@@ -102,8 +102,8 @@
 - Bridge: P2 payload `look_pick = look_frames.decide(...)` plus `stop: bool` (true only for `ask` with `look-frames.json` present and no selection); DNT `mandatory_commands` += `visual_progression_check.py --project P --stage dnt --json`; P3 += `--stage p3`; P4 += `--stage board` and `transition_grammar_check.py --project P --json`; ANIM += `visual_progression_check.py --stage anim --analysis <ANIMATIC_ANALYSIS_JSON>` is NOT added (placeholder commands are skipped); QA-A and QA4 payload key `directing_preview = {command, path_hint}`; `strict_gate_commands` of DNT: `visual_progression_check.py … --strict`? **not** added (no strict mode exists; VP01/TR01 promotion is out of scope and noted in DES-73 §4 as deferred).
 - Root `SKILL.md`: one sentence listing `look_frames.py`, `directing_summary.py`, `visual_progression_check.py`, `transition_grammar_check.py` (satisfies the orphan-script gate) and the new `references`-level data lives under the department folder.
 
-- [ ] **Step 1: Failing tests** — compiler: `test_plan_carries_visual_progression_and_targets`, `test_plan_without_visual_progression_keeps_hash`; bridge: `test_dnt_p3_p4_commands_for_visual_checks`, `test_look_pick_modes_in_p2_payload`, `test_directing_preview_key_at_qaa_and_qa4`, `test_root_skill_lists_the_visual_tools`, existing `test_all_stage_mandatory_command_flags_exist_in_help` still passes.
-- [ ] **Step 2–4:** FAIL → implement → PASS. **Step 5: Commit** — `feat(visual): compiler passthrough, bridge wiring and docs (DES-73 §4)`.
+- [x] **Step 1: Failing tests** — compiler: `test_plan_carries_visual_progression_and_targets`, `test_plan_without_visual_progression_keeps_hash`; bridge: `test_dnt_p3_p4_commands_for_visual_checks`, `test_look_pick_modes_in_p2_payload`, `test_directing_preview_key_at_qaa_and_qa4`, `test_root_skill_lists_the_visual_tools`, existing `test_all_stage_mandatory_command_flags_exist_in_help` still passes.
+- [x] **Step 2–4:** FAIL → implement → PASS. **Step 5: Commit** — `feat(visual): compiler passthrough, bridge wiring and docs (DES-73 §4)`.
 
 ### Task 6: 검증과 상태
 

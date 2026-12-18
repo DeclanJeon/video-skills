@@ -42,6 +42,8 @@ CNT·LOC 평면·DNT·연기 레이어.
 
 **구도 어휘(조건부 로드, 개념 요약):** 한 컷의 구성을 설명하거나 패널·스타일 프레임을 검수할 때, 특히 `9:16` 컷과 시각 진행 지도(DES-73)의 `lens`·`contrast`·`space` 축을 쓸 때 [composition-craft.md](references/composition-craft.md)를 읽는다. 규칙이 아니라 판단의 어휘이며 샷 크기·렌즈의 결정은 위 매트릭스가 먼저다.
 
+**시각 진행 목표(DES-73):** 콜시트에 DNT `visual_progression`이 있으면 DPLAN `beats[].visual_targets`(키 비트의 `shot_scale`·`lens`·`camera_height`·`space` 등 사다리 값)를 컷별 샷 설계의 입력으로 읽는다. 다르게 고르면 `override_reason`을 남긴다. 작품 전체 추세 점검은 `visual_progression_check.py --stage board`.
+
 **연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.cinematographer`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
 
 ### 연출 판단 체크리스트 (DES-67 §2.4)

@@ -19,6 +19,8 @@ disable-model-invocation: true
 2. 사실·가정·허구를 구분하고 출처 없는 고증은 미확인으로 표시한다.
 3. 규칙마다 적용 씬, 화면 금지와 색·질감 팔레트를 묶는다. 룩의 일관성을 위해 **스타일 6요소 고정 블록(`Render · Form · Colour & Lighting · Texture · Avoid · Motion`)** 을 초기 1회 확정해 이미지·영상 프롬프트에 동일하게 재사용한다.
 
+**룩 락(DES-73 §3.2, DES-36 M1):** WLD에 `## look`(스타일 6요소와 선택적 `palette_lock`)을 확정하고, 스타일 프레임 선택 결과(`02_bible/look/look-frames.json`)를 핀한다. 룩은 P5 대량 생성 전에 잠근다.
+
 ## 산출물
 
 양식: [WLD](assets/WLD-template.md).

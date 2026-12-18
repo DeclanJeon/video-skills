@@ -229,3 +229,56 @@ def test_plt_without_beats_is_dc02(tmp_path):
     proc = run("plan", "--request", "로맨스 판타지 90초 세로 드라마", "--profile", "romance_fantasy", "--format", "micro_drama",
                "--aspect", "r9_16", "--duration", "90", "--project", str(proj))
     assert proc.returncode == 2 and "DC-02" in proc.stdout
+
+
+# ---- DES-73 §3.1: the DNT visual progression map travels into the plan
+VISUAL = {"visual_contract": 1, "spine": "방이 좁아진다",
+          "axes": [{"axis": "shot_scale", "follows": "story.intensity", "curve": "rise", "start": "MS", "end": "ECU", "reason": "압박"}],
+          "key_beats": [{"beat": "B04", "intent": "가장 좁은 지점", "targets": {"shot_scale": "ECU", "contrast": "high"}}],
+          "contrast_affinity": [], "color_script": []}
+
+
+def plan_with_dnt(tmp: Path, dnt: str | None) -> dict:
+    proj = make_project(tmp, LEDGER)
+    if dnt is not None:
+        (proj / "03_conti").mkdir()
+        (proj / "03_conti/DNT.md").write_text(dnt, encoding="utf-8")
+    out = tmp / "plan.json"
+    proc = run("plan", "--request", "로맨스 판타지 90초 세로 드라마", "--profile", "romance_fantasy", "--format", "micro_drama",
+               "--aspect", "r9_16", "--duration", "90", "--project", str(proj), "--out", str(out))
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+    return json.loads(out.read_text(encoding="utf-8"))
+
+
+def dnt_with(block: dict | str) -> str:
+    raw = block if isinstance(block, str) else json.dumps(block, ensure_ascii=False)
+    return f"# DNT\n\n## visual_progression\n\n```json\n{raw}\n```\n"
+
+
+def test_plan_carries_visual_progression_and_targets(tmp_path):
+    plan = plan_with_dnt(tmp_path, dnt_with(VISUAL))
+    assert plan["visual_progression"]["spine"] == "방이 좁아진다" and plan["visual_progression"]["visual_contract"] == 1
+    for b in plan["beats"]:
+        if b["macro_beat_id"] == "B04":
+            assert b["visual_targets"] == {"shot_scale": "ECU", "contrast": "high"}
+        else:
+            assert "visual_targets" not in b
+
+
+def test_plan_without_visual_progression_keeps_hash(tmp_path):
+    base = plan_with_dnt(tmp_path / "a", None)
+    plain = plan_with_dnt(tmp_path / "b", "# DNT\n\n## S01\n1. 장면 목표: x\n")
+    assert "visual_progression" not in base and base["plan_sha256"] == plain["plan_sha256"]
+    assert all("visual_targets" not in b for b in base["beats"])
+
+
+def test_unreadable_or_uncontracted_block_is_ignored(tmp_path):
+    for i, dnt in enumerate((dnt_with("{bad"), dnt_with({"axes": []}))):
+        plan = plan_with_dnt(tmp_path / str(i), dnt)
+        assert "visual_progression" not in plan
+
+
+def test_visual_progression_changes_the_plan_hash(tmp_path):
+    a = plan_with_dnt(tmp_path / "a", None)
+    b = plan_with_dnt(tmp_path / "b", dnt_with(VISUAL))
+    assert a["plan_sha256"] != b["plan_sha256"]

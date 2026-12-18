@@ -314,3 +314,16 @@ LG08,LG,DES-69,video-preproduction-skills/scripts/story_logic.py,warning,lint,ac
 LG09,LG,DES-69,video-preproduction-skills/scripts/story_logic.py,error,lint,active,false,"countable resource increases without a declared refill, or goes negative"
 LG10,LG,DES-69,video-preproduction-skills/scripts/story_logic.py,error,lint,active,false,independent logic review report LGR-1 missing or incomplete (full stage)
 LG04,LG,DES-69,video-preproduction-skills/scripts/story_logic.py,info,lint,active,false,event cue line that no thread or status entry covers (orphan promise candidate; tool severity 'review')
+SL00,SL,DES-70,video-preproduction-skills/scripts/story_lint.py,info,lint,active,false,legacy 프로젝트·길이 미상·story_mode 가정 안내
+SL01,SL,DES-70,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,story_core 없음·필수 필드 누락·추상 visible_as
+SL02,SL,DES-70,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,controlling_idea의 value·cause 비어 있음
+SL03,SL,DES-70,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,비트 value 없음 또는 시작=끝
+SL04,SL,DES-70,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,비트 conflict 없음
+SL05,SL,DES-70,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,and_then 연결 2회 이상 연속
+SL06,SL,DES-70,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,복선 심고 회수 없음·회수만 있음·회수가 심기보다 앞
+SL07,SL,DES-70,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,crisis·climax 비트에 choice 없음
+SL08,SL,DES-70,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,모든 가치 축의 순변화 없음
+SL09,SL,DES-70,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,function 미등록·누락·중복 비트·window 불일치
+SL10,SL,DES-70,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,SCR 씬 머리(목표·장애·전환) 누락 또는 없는 비트 참조
+SL11,SL,DES-70,video-preproduction-skills/scripts/story_lint.py,info,lint,active,false,bookends 미선언(micro)
+SL12,SL,DES-70,video-preproduction-skills/scripts/story_lint.py,info,lint,active,false,비트 t가 길이 계층 위치 시드 밖

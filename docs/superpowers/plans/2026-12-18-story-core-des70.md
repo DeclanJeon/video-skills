@@ -209,7 +209,7 @@ def test_templates_parse_as_contract_2(tmp_path):
 - Constant: `REQUIRED_BY_TIER = {"micro": ["logline","protagonist.want","opposition.on_screen","stakes.STK","stakes.visible_as","ending.type"], "short": [...micro, "controlling_idea","bookends"], "mid": [...short, "protagonist.need","protagonist.flaw","protagonist.decision_rule","opposition.wants_same"], "long": <mid>, "serial": <mid>}`; `story_mode=argument` uses `["logline","controlling_idea"]`, `story_mode=ad` uses `["logline","ending.type"]`.
 - `lenses_not_checked` always includes `"rules/timeline/state carryover (DES-69 QA-LOGIC)"` and `"semantic judgement (QA1 lane D)"`.
 
-- [ ] **Step 1: Write failing tests** (fixture builder `make_project(tmp_path, syn, plt, scr, gpr_duration=None, index=None)`):
+- [x] **Step 1: Write failing tests** (fixture builder `make_project(tmp_path, syn, plt, scr, gpr_duration=None, index=None)`):
 
 ```python
 def test_clean_micro_has_no_warnings(tmp_path): assert codes(lint(clean_micro(tmp_path))) == []
@@ -236,16 +236,16 @@ def test_json_reports_lenses(tmp_path):
     assert "semantic judgement (QA1 lane D)" in r["lenses_not_checked"] and r["schema"] == "story-lint-v1"
 ```
 
-- [ ] **Step 2: Run** `python3 -m pytest tests/test_story_lint.py -q` → FAIL.
-- [ ] **Step 3: Register codes**, one per code: `python3 scripts/lint_code_registry.py add --code SL01 --owner DES-70 --tool video-preproduction-skills/scripts/story_lint.py --severity warning --summary "<DES-70 §3.6 내용 칸>"`, for SL00–SL12 (SL00 severity `info`). Run from the repo root.
-- [ ] **Step 4: Implement `lint`.** Rules from DES-70 §3.6, plus:
+- [x] **Step 2: Run** `python3 -m pytest tests/test_story_lint.py -q` → FAIL.
+- [x] **Step 3: Register codes**, one per code: `python3 scripts/lint_code_registry.py add --code SL01 --owner DES-70 --tool video-preproduction-skills/scripts/story_lint.py --severity warning --summary "<DES-70 §3.6 내용 칸>"`, for SL00–SL12 (SL00 severity `info`). Run from the repo root.
+- [x] **Step 4: Implement `lint`.** Rules from DES-70 §3.6, plus:
   - `story_mode` comes from `00_brief/index.json` (`story_mode`, default `drama` with info). `serial` comes from the same index.
   - Duration: `story_core.length_tier` (must have `length_tier_reason`, else SL01) → `00_brief/GPR.json` `axes.duration_s.value`.
   - SL01 dotted paths resolve inside `story_core`. A `visible_as` with no `CHR-`/`PRP-`/`LOC-` ref is SL01 when it is one of `ABSTRACT_STAKES = {"명예","행복","자존심","사랑","인생","미래","꿈","희망","자유"}` or is ≤2 Hangul syllables with no noun particle. Keep the heuristic list in the module.
   - SL06 is skipped when `02_bible/THR*.md` or `series-bible.json` has `threads` (DES-69). This location is provisional: Plan 2 (DES-69 contract) fixes the THR path and updates `thr_present(project) -> bool` in `story_lint.py`, so keep that check in that one function.
   - SL12 uses the beat's `t` midpoint as % of `story_core`/GPR duration against `function_windows[tier]`.
-- [ ] **Step 5: Run** the tests plus `python3 ../scripts/lint_code_registry.py check`. Expected: SL codes are not reported as unregistered. The pre-existing `SD16` LR04 errors are baseline; leave them alone.
-- [ ] **Step 6: Commit** — `feat(story): story_lint SL00-SL12 warning-mode checks (DES-70 §3.6)`.
+- [x] **Step 5: Run** the tests plus `python3 ../scripts/lint_code_registry.py check`. Expected: SL codes are not reported as unregistered. The pre-existing `SD16` LR04 errors are baseline; leave them alone.
+- [x] **Step 6: Commit** — `feat(story): story_lint SL00-SL12 warning-mode checks (DES-70 §3.6)`.
 
 ### Task 4: `short_structure_check`가 `function`에서 window를 파생
 

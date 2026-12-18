@@ -282,7 +282,7 @@ python3 video-preproduction-skills/scripts/story_lint.py --project <ROOT> [--jso
 |---|---|---|
 | SL01 | `story_core` 블록 없음 또는 길이·경로별 필수 필드 누락(§3.1 표) | 계약 2만 |
 | SL02 | `controlling_idea`의 `value`·`cause` 중 빈 값 | |
-| SL03 | 비트 `value` 없음 또는 시작=끝(가치 변화 없음) | `hook`·`setup` 제외, 무성 비트도 적용 |
+| SL03 | 비트 `value` 없음 또는 시작=끝(가치 변화 없음) | `hook`·`setup`·`button` 제외(구현 시 `button` 추가: 마지막 반응·여운은 가치가 바뀌지 않을 수 있음), 무성 비트도 적용 |
 | SL04 | 비트 `conflict` 없음 | `story_mode=argument`는 DES-72 논증 규칙으로 대체 |
 | SL05 | `and_then` 연결이 2회 이상 연속 | 나열형 플롯 의심 |
 | SL06 | `SP-nn` 심고 회수 없음 / 회수만 있음 / 회수가 심기보다 앞 | `THR`이 있으면 실행하지 않고 DES-69 L03/L04에 맡긴다(이중 보고 금지). `thr` 연결이 없는 `SP-nn`만 "THR 미등록" info |

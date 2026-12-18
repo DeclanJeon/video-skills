@@ -64,8 +64,20 @@ def _read_json(path: Path) -> Any:
         return None
 
 
+def thr_ids(project: Path) -> set[str] | None:
+    """Thread ids of the DES-69 ledger `story-logic.json`; None when it is missing, unreadable or lists no thread."""
+    data = _read_json(project / "story-logic.json")
+    threads = data.get("threads") if isinstance(data, dict) else None
+    if not isinstance(threads, list):
+        return None
+    ids = {str(t["id"]) for t in threads if isinstance(t, dict) and t.get("id")}
+    return ids or None
+
+
 def thr_present(project: Path) -> bool:
-    """True when a thread ledger (DES-69 THR) owns setup/payoff tracking for this project."""
+    """True when a thread ledger (DES-69) owns setup/payoff tracking for this project."""
+    if thr_ids(project) is not None:
+        return True
     for d in ("02_bible", "01_story", "01_script"):
         base = project / d
         if base.is_dir() and any(base.glob("THR*.md")):
@@ -261,6 +273,7 @@ def lint(project: Path, strict: bool = False) -> dict[str, Any]:
 def _check_setups(docs: sd.StoryDocs, project: Path, add) -> None:
     order = {b.id: b.order for b in docs.beats}
     thr = thr_present(project)
+    ledger_ids = thr_ids(project)
     planted: dict[str, str] = {}
     paid: dict[str, str] = {}
     for b in docs.beats:
@@ -274,6 +287,8 @@ def _check_setups(docs: sd.StoryDocs, project: Path, add) -> None:
             paid.setdefault(spid, r["payoff"])
         if thr and not r["thr"]:
             add("SL06", "info", spid, f"{spid} 는 THR 에 등록되지 않았다 (THR 이 정본)")
+        elif thr and ledger_ids is not None and r["thr"] not in ledger_ids:
+            add("SL06", "info", spid, f"{spid} 의 thr {r['thr']} 가 story-logic.json threads 에 없다")
     if thr:
         return
     for spid in sorted(set(planted) | set(paid)):

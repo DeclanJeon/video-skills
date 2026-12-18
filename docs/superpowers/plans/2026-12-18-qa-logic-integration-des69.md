@@ -37,16 +37,16 @@
 **Interfaces:**
 - Produces: `thr_ids(project: Path) -> set[str] | None` — `story-logic.json`의 `threads[].id` 집합; 파일 없음·손상·`threads` 없음이면 `None`. `thr_present(project: Path) -> bool` — `thr_ids(...) is not None`이거나 기존 THR 감지가 참.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `test_story_logic_ledger_counts_as_thread_ledger` — 프로젝트에 `story-logic.json` `{"threads":[{"id":"T1"}]}`이 있고 PLT 복선 표에 회수 비트가 빠진 행이 있어도 SL06 warning이 없다(`thr` 열이 비어 있으면 info).
   - `test_thr_column_pointing_to_unknown_thread_is_info` — 표의 `thr`가 `T9`이고 원장에 `T1`만 있으면 `SL06` info, 메시지에 `T9`.
   - `test_thr_column_matching_ledger_has_no_finding` — `thr: T1`이면 SL06 없음.
   - `test_corrupt_ledger_does_not_crash_lint` — `story-logic.json`이 `{bad`이면 `lint()`가 예외 없이 끝나고 SL06은 기존 규칙으로 판정.
   - `test_story_lint_does_not_report_story_logic_defects` — `tests/fixtures/story_logic/defect/`를 복사하고 SYN(계약 2)·PLT·SCR을 얹어 `story_lint`를 돌려, finding 코드가 전부 `SL`로 시작하고 `LG`·규칙/타임라인 용어를 메시지에 포함하지 않으며, `lenses_not_checked`에 `QA-LOGIC`이 있다.
-- [ ] **Step 2: Run** `cd video-preproduction-skills && python3 -m pytest tests/test_story_lint.py -q -k "ledger or thr_column or corrupt or story_logic_defects"` → FAIL.
-- [ ] **Step 3: Implement** `thr_ids`/`thr_present` in `story_lint.py`; in `_check_setups`, when `thr_ids` is a set: rows with a `thr` value not in the set → `SL06` info `"<SP> 의 thr <id> 가 story-logic.json threads 에 없다"`. 손상 JSON은 `None`으로 처리한다.
-- [ ] **Step 4: Run** the same command plus the whole `tests/test_story_lint.py` → PASS.
-- [ ] **Step 5: Commit** — `feat(story): story_lint recognises the DES-69 thread ledger (story-logic.json)`.
+- [x] **Step 2: Run** `cd video-preproduction-skills && python3 -m pytest tests/test_story_lint.py -q -k "ledger or thr_column or corrupt or story_logic_defects"` → FAIL.
+- [x] **Step 3: Implement** `thr_ids`/`thr_present` in `story_lint.py`; in `_check_setups`, when `thr_ids` is a set: rows with a `thr` value not in the set → `SL06` info `"<SP> 의 thr <id> 가 story-logic.json threads 에 없다"`. 손상 JSON은 `None`으로 처리한다.
+- [x] **Step 4: Run** the same command plus the whole `tests/test_story_lint.py` → PASS.
+- [x] **Step 5: Commit** — `feat(story): story_lint recognises the DES-69 thread ledger (story-logic.json)`.
 
 ### Task 2: 단계 브릿지에 QA-LOGIC 연결
 

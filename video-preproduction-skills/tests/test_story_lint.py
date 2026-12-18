@@ -363,3 +363,54 @@ def test_strict_promotes_only_sl01_sl03_sl09(tmp_path):
 
 def test_cli_unreadable_project_exits_2(tmp_path):
     assert run_cli("--project", str(tmp_path / "nope")).returncode == 2
+
+
+# ---- DES-69 integration: story-logic.json is the thread ledger
+LEDGER_T1 = json.dumps({"schema": "story-logic-v1", "threads": [{"id": "T1", "kind": "promise", "text": "회의록"}]}, ensure_ascii=False)
+UNPAIRED = PLT.replace("| SP-01 | prop | B01 | B05 | 회의록 | |", "| SP-01 | prop | B01 | | 회의록 | |").replace("setup_payoff: pays SP-01\n", "")
+
+
+def sl06(result: dict) -> list[dict]:
+    return [f for f in result["findings"] if f["code"] == "SL06"]
+
+
+def test_story_logic_ledger_counts_as_thread_ledger(tmp_path):
+    result = sl.lint(clean(tmp_path, plt=UNPAIRED, extra={"story-logic.json": LEDGER_T1}))
+    assert all(f["severity"] == "info" for f in sl06(result)) and sl06(result)
+    assert sl.thr_ids(tmp_path) == {"T1"} and sl.thr_present(tmp_path)
+
+
+def test_thr_column_pointing_to_unknown_thread_is_info(tmp_path):
+    plt = PLT.replace("| SP-01 | prop | B01 | B05 | 회의록 | |", "| SP-01 | prop | B01 | B05 | 회의록 | T9 |")
+    got = sl06(sl.lint(clean(tmp_path, plt=plt, extra={"story-logic.json": LEDGER_T1})))
+    assert [(f["severity"], "T9" in f["message"]) for f in got] == [("info", True)]
+
+
+def test_thr_column_matching_ledger_has_no_finding(tmp_path):
+    plt = PLT.replace("| SP-01 | prop | B01 | B05 | 회의록 | |", "| SP-01 | prop | B01 | B05 | 회의록 | T1 |")
+    assert sl06(sl.lint(clean(tmp_path, plt=plt, extra={"story-logic.json": LEDGER_T1}))) == []
+
+
+def test_corrupt_ledger_does_not_crash_lint(tmp_path):
+    result = sl.lint(clean(tmp_path, plt=UNPAIRED, extra={"story-logic.json": "{bad"}))
+    assert sl.thr_ids(tmp_path) is None
+    assert [f["severity"] for f in sl06(result)] == ["warning"]           # falls back to the plain SL06 rule
+
+
+@pytest.mark.parametrize("body", ['{"threads": "T1"}', '{"threads": []}', '[]', '{"other": 1}'])
+def test_ledger_without_usable_threads_is_not_a_thread_ledger(tmp_path, body):
+    clean(tmp_path, extra={"story-logic.json": body})
+    assert sl.thr_ids(tmp_path) is None
+
+
+def test_story_lint_does_not_report_story_logic_defects(tmp_path):
+    import shutil
+    fixture = PRE / "tests/fixtures/story_logic/defect"
+    root = clean(tmp_path)
+    shutil.copy(fixture / "story-logic.json", root / "story-logic.json")
+    shutil.copytree(fixture / "scripts", root / "scripts")
+    result = sl.lint(root)
+    assert all(f["code"].startswith("SL") for f in result["findings"])
+    banned = ("규칙 변경", "타임라인", "비선형", "world_rules", "LG0", "LG1")
+    assert not [f for f in result["findings"] if any(b in f["message"] for b in banned)]
+    assert any("QA-LOGIC" in x for x in result["lenses_not_checked"])

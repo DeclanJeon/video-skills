@@ -1,7 +1,7 @@
 # DES-73 — 작품 시각 진행 설계·컷 전환 문법·연출 미리보기 (Visual Progression, Transition Grammar & Directing Preview)
 
 - **문서 ID:** `DES-73` · **버전:** `draft-r1` · **작성일:** 2026-12-18
-- 상태: `approved`
+- 상태: `active`
 - **상위/연계 계약:** [DES-01](01-pipeline-and-gates.md)(단계·대기 사유) · [DES-03](03-artifact-index.md)(보드 열·LOOK) · [DES-14](14-nonverbal-visual-storytelling-contract.md) · [DES-31](31-narrative-drama-rhythm-contract.md)(리듬 밴드) · [DES-36](36-preproduction-completeness-contract.md) §9 M1(룩 락 누락) · [DES-48](48-continuity-seam-and-jump-cut-mitigation.md)(`join_relation`) · [DES-57](57-emotion-direction-thread-and-previs-grammar-check.md)·[DES-58](58-direction-matching-layer.md)(컷 단위 감정→규칙) · [DES-62](62-shortform-planning-structure-and-delivery-gaps.md) §4.7(palette_lock) · [DES-64](64-animatic-review-gate-contract.md)(ANIM/QA-A) · [DES-65](65-awarded-corpus-frame-reverse-analysis.md)(역분석 측정) · [DES-66](66-script-to-directing-compiler.md)(DPLAN) · [DES-68](68-sonic-dramaturgy-and-listening-qa-contract.md)(J/L 역할) · [DES-70](70-story-core-and-script-to-directing-handoff.md)(비트 가치·감정·`link`) · [DES-71](71-story-choices-and-orchestrator-bridge.md)(선택지 원칙) · [DES-75](75-composition-animation-references-and-design-governance.md)(근거 등록)
 - **적용 부서:** `production-director`(시각 진행 지도·룩 선택 소유), `film-editor`(전환 문법 소유), `world-designer`(룩 락), `image-prompt-engineer`(스타일 프레임), `cinematographer`, `lighting-director`, `production-designer`, `costume-designer`, `storyboard-artist`, `video-prompt-engineer`, `production-qa`, 루트 오케스트레이터
 
@@ -210,6 +210,11 @@ VP04·VP07은 "의도와 결과가 어긋났다"는 신호일 뿐 미적 판정�
 | 전환 기법·`cut_motive` | film-editor |
 | 일치 요소(`match_on`) 패널 표기 | storyboard-artist |
 
+## 5b. 구현 상태 (2026-12-19)
+
+구현됨: `video-preproduction-skills/film-editor/references/transition-catalog.yaml`(16종 + 광고 전용 T10–T19), `transition_grammar_check.py`(TR01–TR06), `visual_progression_check.py`(VP01–VP07), DNT `## visual_progression`·WLD `## look` 양식, `scripts/look_frames.py`(LF01–LF03, `decide`/`select`/`persist`), `scripts/directing_summary.py`, `directing_compiler.py`(`visual_progression`·`beats[].visual_targets`), `scripts/stage_bridge.py` 배선(P2 `look_pick`·DNT/P3/P4·QA-A/QA4 `directing_preview`), 루트/부서 `SKILL.md`·`CHANGELOG.md`.
+보류·이연: `--resume` 한 줄 요약("룩: …")은 별도 배치에서 반영, VP01/TR01의 `gate_strict` error 승격은 §4 대로 이연.
+
 ## 6. 비목표·반목표
 
 - **비목표:** 자동 미적 판정, 화풍 재선택, 모든 컷의 `cut_motive` 기입, 새 단계 추가.
@@ -247,3 +252,4 @@ VP04·VP07은 "의도와 결과가 어긋났다"는 신호일 뿐 미적 판정�
 | 2026-12-18 | (신규) → `draft` | agent(pi) | 사용자 요청: 대본 외 프리프로덕션 보완 중 추천 1순위(작품 시각 진행·전환 어휘·연출 미리보기) 설계 | 룩 선택 정지 1회는 에이전트 판단(사용자 "추천대로") |
 | 2026-12-18 | `draft` → `review` | agent(pi) | 자체 QA: `design_doc_status_check` 0 error, 상대 링크 0 broken, DES-69 QA-LOGIC 설계안과 정합(§13 통합 메모), 구현자 관점 재독(빌더 체크) 반영 | |
 | 2026-12-18 | `review` → `approved` | user | 사용자 지시 "응 승인할게 진행해"(DES-70–75 일괄 승인) | 구현은 DES-70 §9 순서로 작업계획서 작성 후 진행 |
+| 2026-12-19 | `approved` → `active` | user | 사용자 지시 "남은 작업들을 전부 진행하자"(2026-12-19). 구현 커밋 bfd16a4·181fa1d·77c03de·3df38ec·63e6414, 검증: `video-preproduction-skills` pytest 1855 passed, `qa/tests` 1185+ passed(베이스라인 5건 외 신규 0), 임시 프로젝트 표면 점검 통과 | 독립 검증은 별도 위임 없이 자체 검증 |

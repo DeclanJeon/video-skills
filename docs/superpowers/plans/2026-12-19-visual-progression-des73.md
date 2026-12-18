@@ -107,8 +107,8 @@
 
 ### Task 6: 검증과 상태
 
-- [ ] **Step 1:** `cd video-preproduction-skills && python3 -m pytest -q -p no:cacheprovider` → all pass.
-- [ ] **Step 2:** `python3 -m pytest -q --no-header -p no:cacheprovider qa tests` → only the 5 baseline failures.
-- [ ] **Step 3:** gates listed in Global Constraints.
-- [ ] **Step 4: Surface check** in a temp project: fill DNT visual block + board with a legacy `hardcut` and a `dissolve`, run all four tools, run `stage_bridge.py --project … --stage P2 --json` and read `look_pick`; render `directing_summary.py --project … --write`.
-- [ ] **Step 5:** DES-73 → `active` with the approval-record row, `design_doc_status_check.py index`, commit.
+- [x] **Step 1:** `cd video-preproduction-skills && python3 -m pytest -q -p no:cacheprovider` → all pass.
+- [x] **Step 2:** `python3 -m pytest -q --no-header -p no:cacheprovider qa tests` → only the 5 baseline failures.
+- [x] **Step 3:** gates listed in Global Constraints.
+- [x] **Step 4: Surface check** in a temp project: fill DNT visual block + board with a legacy `hardcut` and a `dissolve`, run all four tools, run `stage_bridge.py --project … --stage P2 --json` and read `look_pick`; render `directing_summary.py --project … --write`.
+- [x] **Step 5:** DES-73 → `active` with the approval-record row, `design_doc_status_check.py index`, commit.

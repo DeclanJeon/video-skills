@@ -191,7 +191,8 @@ def test_missing_board_is_clean(tmp_path):
     assert design(tmp_path) == []
 
 
-def test_transition_catalog_flash_risk_is_optional(tmp_path):
+def test_transition_catalog_flash_risk_is_optional(tmp_path, monkeypatch):
+    monkeypatch.setattr(fs, "ROOT", tmp_path / "empty-root")
     root = board(tmp_path, ["S01-C01,0,2,none,,,,whip_pan,hardcut"])
     assert design(root) == []                                         # no catalog: nothing to match, no crash
     cat = root / "video-preproduction-skills/film-editor/references"
@@ -201,6 +202,9 @@ def test_transition_catalog_flash_risk_is_optional(tmp_path):
     root2 = board(tmp_path / "b", ["S01-C01,0,2,none,,,,T15,hardcut"])
     shutil.copytree(root / "video-preproduction-skills", root2 / "video-preproduction-skills")
     assert [f["code"] for f in design(root2)] == ["FS04"]
+    monkeypatch.undo()
+    real_root = board(tmp_path / "real", ["S01-C01,0,2,none,,,,whip_pan,hardcut"])
+    assert [f["code"] for f in design(real_root)] == ["FS04"]
 
 
 def test_design_cli_is_warning_mode(tmp_path):

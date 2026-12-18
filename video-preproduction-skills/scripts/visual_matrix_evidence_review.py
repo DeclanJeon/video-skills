@@ -23,7 +23,7 @@ SHOT_MATRIX = PRE / "cinematographer" / "references" / "shot-grammar-matrix.csv"
 EMO_MATRIX = PRE / "performance-director" / "references" / "emotion-direction-matrix.csv"
 
 # (category_or_None, regex_over_text, suggested_ids, basis)
-# Incomplete copies (SRC-MATEU-FRAMEDINK, SRC-MALKIEWICZ-LIGHTING, SRC-MINTO-PYRAMID) are NEVER proposed.
+# Incomplete copies (e.g. SRC-MALKIEWICZ-LIGHTING) are NEVER proposed.
 RULES: list[tuple[str | None, str, list[str], str]] = [
     ("dialogue_conflict", r"위압|권위|호통|분노|반격|지위|대치|협상|속삭|거짓|질투", ["SRC-KENWORTHY-MASTERSHOTS", "SRC-HOOKS-ACTING"], "장면 스테이징 패턴 · 장면은 협상"),
     ("dialogue_exposition", r"대화|전달|인정|친밀|자부심", ["SRC-KENWORTHY-MASTERSHOTS", "SRC-LUMET-MAKING"], "대화 스테이징 · 렌즈/시각 의도"),

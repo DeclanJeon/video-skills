@@ -73,10 +73,10 @@ def test_empty_copies_are_not_cited():
                     assert "사본 확인 전" in line, f"{path.name} cites {sid} as evidence"
 
 
-def test_argument_doc_marks_minto_copy_unchecked():
+def test_argument_doc_cites_verified_minto_pyramid():
     text = (PRE / "story-writer/references/argument-structure.md").read_text(encoding="utf-8")
-    assert "SRC-MINTO-PYRAMID" in text
-    assert all("사본 확인 전" in ln for ln in text.splitlines() if "SRC-MINTO-PYRAMID" in ln)
+    assert "SRC-MINTO-PYRAMID" in text and "사본 확인 전" not in text
+    assert "SRC-MINTO-PYRAMID" not in unverified_ids()
 
 
 def test_adaptation_doc_has_rights_gate_first():
@@ -207,7 +207,8 @@ def test_visual_matrix_evidence_review_excludes_incomplete_sources(tmp_path):
     with (ROOT / "references/knowledge-source-registry.csv").open(encoding="utf-8") as fh:
         reg = {r["source_id"]: r for r in csv.DictReader(fh)}
     blocked = vmr.incomplete_sources()
-    assert {"SRC-MATEU-FRAMEDINK", "SRC-MALKIEWICZ-LIGHTING"} <= blocked
+    assert "SRC-MALKIEWICZ-LIGHTING" in blocked
+    assert {"SRC-MINTO-PYRAMID", "SRC-MATEU-FRAMEDINK"}.isdisjoint(blocked)
     for r in rows:
         if r["suggested"] != "-":
             for sid in (s.strip() for s in r["suggested"].split(",")):
@@ -250,7 +251,7 @@ def test_visual_matrix_evidence_apply_is_idempotent(tmp_path):
         "|---|---|---|---|---|---|---|\n"
         "| shot-grammar | SG-99 | 테스트 | StudioBinder | SRC-KENWORTHY-MASTERSHOTS | 스테이징 | Y |\n"
         "| emotion-direction | EMO-01 | 분노 | SRC-DES57 | SRC-HOOKS-ACTING | 협상(동결) | Y |\n"
-        "| emotion-direction | EMO-23 | 유머 | SRC-DES61 | SRC-HOOKS-ACTING, SRC-MATEU-FRAMEDINK | 협상 | Y |\n",
+        "| emotion-direction | EMO-23 | 유머 | SRC-DES61 | SRC-HOOKS-ACTING, SRC-MALKIEWICZ-LIGHTING | 협상 | Y |\n",
         encoding="utf-8",
     )
     s1 = vmr.apply_review(rev, sy, sc, ec)
@@ -258,5 +259,5 @@ def test_visual_matrix_evidence_apply_is_idempotent(tmp_path):
     assert "SRC-KENWORTHY-MASTERSHOTS" in sc.read_text(encoding="utf-8")
     ec_text = ec.read_text(encoding="utf-8")
     assert "EMO-01,분노,SRC-DES57" in ec_text
-    assert "SRC-HOOKS-ACTING" in ec_text and "SRC-MATEU-FRAMEDINK" not in ec_text
+    assert "SRC-HOOKS-ACTING" in ec_text and "SRC-MALKIEWICZ-LIGHTING" not in ec_text
     assert vmr.apply_review(rev, sy, sc, ec) == {"approved_sg": 1, "sg_added": 0, "approved_emo": 2, "emo_added": 0}

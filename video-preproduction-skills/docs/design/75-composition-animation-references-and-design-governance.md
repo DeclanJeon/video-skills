@@ -90,7 +90,7 @@ DES-62 §4.18의 상태 생애주기(`draft → review → approved → active`)
 
 ### 2.5 구현 상태 (2026-12-19)
 
-구현됨: §2.1 구도 참조(`composition-craft.md`)·`panel-readability.md`와 QA3 사람 확인 2항목, §2.2 애니메이션 참조 2종과 DES-25/26/27 링크, §2.3 레지스트리 13행(사본이 빈 2권은 `사본 불완전`으로 표기하고 참조 문서에서 근거로 쓰지 않음) 및 시각 매트릭스 근거 검토 목록(`visual_matrix_evidence_review.py` → `docs/research/2026-12-19-visual-matrix-evidence-review.md`, 56행), §2.4 `DD08`·번호 규칙·DES-47 링크 정정·상태 정규화 6건·미선언 7건 상태/승인 기록 확정·기존 `legacy_unrecorded` 23건 소급 승인 기록 보강(보고서 `docs/qa/2026-12-19-design-doc-governance.md`, `design_doc_status_check.py check`: `0 error(s)`, DD01 0건, `legacy_unrecorded=0`).
+구현됨: §2.1 구도 참조(`composition-craft.md`)·`panel-readability.md`와 QA3 사람 확인 2항목, §2.2 애니메이션 참조 2종과 DES-25/26/27 링크, §2.3 레지스트리 13행(`SRC-MATEU-FRAMEDINK`는 2026-12-19 멀티모달 AI 비전으로 아카이브 이미지 PDF를 직접 열람해 `Ch.2 pp.19–20, pp.24–25, Ch.3 p.36, p.55` 확인 후 `composition-craft.md`에 인용 반영; 아카이브 본문이 없는 `SRC-MALKIEWICZ-LIGHTING`만 `사본 불완전` 유지) 및 시각 매트릭스 근거 검토 목록(`visual_matrix_evidence_review.py` → `docs/research/2026-12-19-visual-matrix-evidence-review.md`, 56행), §2.4 `DD08`·번호 규칙·DES-47 링크 정정·상태 정규화 6건·미선언 7건 상태/승인 기록 확정·기존 `legacy_unrecorded` 23건 소급 승인 기록 보강(보고서 `docs/qa/2026-12-19-design-doc-governance.md`, `design_doc_status_check.py check`: `0 error(s)`, DD01 0건, `legacy_unrecorded=0`).
 
 ## 3. 비목표·반목표
 

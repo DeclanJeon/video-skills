@@ -157,7 +157,7 @@
 - `SRC-WESTON-ACTORS`·`SRC-MURCH-BLINK`·`SRC-BLOCK-VISUALSTORY`는 이미 있으므로 재사용한다.
 - `trust_tier`는 기존 표기(T1–T3)를 따르되 **작법서는 실측 근거가 아니다.** 이 출처만으로 `confidence`를 `I`보다 올리지 않는다(DES-21 등급 규칙).
 - 저장소에는 `ARCH` 사본을 복사하지 않는다(용량·저작권). 경로는 사용자 로컬 메모다.
-- **구현 시 확인(2026-12-18, 2026-12-19 재확인):** `SRC-MINTO-PYRAMID`의 md 사본은 내용이 비어 있었고, 2026-12-19 EPUB 재추출 시에도 페이지별 이미지 기반(텍스트 미포함, 제목 줄만 존재)으로 확인되었다. 따라서 OCR 없이는 텍스트 추출이 불가하므로 레지스트리 `notes`의 "사본 불완전" 표기를 유지하고 `I` 등급 개념 메모로만 쓴다.
+- **구현 시 확인(2026-12-18, 2026-12-19 AI 비전 검증):** `SRC-MINTO-PYRAMID`의 md 사본은 비어 있었고 EPUB도 페이지별 이미지 기반(영문 원서)이지만, 2026-12-19 멀티모달 AI 비전으로 EPUB 내 페이지 이미지를 직접 열람해 장·쪽 위치(`Ch.1 pp.5–11`, `Ch.2 pp.18–19`, `Ch.4 pp.36–38`, `Ch.5 pp.60–61`, `Ch.6 p.82`)를 확인했다. 이에 따라 `argument-structure.md`에 SCQ·근거 피라미드 항목(`I` 등급)을 반영하고 레지스트리 `사본 불완전` 표기를 해소했다.
 
 ### 2.7 장르 카드 근거 재부착
 
@@ -169,7 +169,7 @@
 ### 2.8 구현 상태 (2026-12-19)
 
 구현됨: §2.1·§2.2 레지스트리 YAML과 `story_lint` SL12(Plan 1), §2.3 시리즈 엔진 경고(`series_engine_*`, DES-17 문구 포함), §2.4 `## 씬 리스트` 양식(PLT 템플릿), §2.5 참조 문서 4종과 `story-writer/SKILL.md` 조건부 로드, §2.6 근거 17행 등록, §2.7 검토 목록 35행 승인 및 `story_card_evidence_review.py --apply` 적용(`genre-cards/*.yaml` 27파일·31지시·37근거 추가, `rule`/`value`/`confidence`/`strength` 무변경), `gdk_build.py --check` 통과(`kb_version`: `gdk-8279a4b`), `CHANGELOG.md` 기록.
-참고: `SRC-MINTO-PYRAMID` EPUB은 이미지 기반이라 텍스트 미추출 상태로 `사본 불완전`을 정직하게 유지했다.
+참고: `SRC-MINTO-PYRAMID`는 2026-12-19 멀티모달 AI 비전으로 아카이브 이미지 EPUB을 직접 열람해 장·쪽 위치를 확인하고 `argument-structure.md`에 반영했다.
 
 ## 3. 비목표·반목표
 

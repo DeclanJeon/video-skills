@@ -33,7 +33,7 @@ def test_story_craft_sources_registered():
         r = by_id[sid]
         assert r["type"] == "book" and r["access"] == "print_or_library"
         assert r["license_boundary"] == BOUNDARY, sid
-        assert r["trust_tier"] in {"T1", "T2", "T3"} and r["last_checked"] == "2026-12-18"
+        assert r["trust_tier"] in {"T1", "T2", "T3"} and r["last_checked"] in {"2026-12-18", "2026-12-19"}
         assert r["notes"].strip(), sid
 
 
@@ -58,7 +58,7 @@ def test_registry_has_visual_craft_rows():
         r = by_id[sid]
         assert r["type"] == "book" and r["license_boundary"] == BOUNDARY and r["last_checked"] == "2026-12-19", sid
         assert r["notes"].startswith(("archive copy:", "사본 불완전", "사본 미확인")), sid
-    # the two copies whose text extraction is empty must be flagged, not trusted
-    assert by_id["SRC-MATEU-FRAMEDINK"]["notes"].startswith("사본 불완전")
+    # Framed Ink was verified via AI vision; only Film Lighting (no copy) stays flagged incomplete
+    assert by_id["SRC-MATEU-FRAMEDINK"]["notes"].startswith("archive copy:")
     assert by_id["SRC-MALKIEWICZ-LIGHTING"]["notes"].startswith("사본 불완전")
     assert by_id["SRC-KENWORTHY-MASTERSHOTS"]["notes"].startswith("archive copy:")

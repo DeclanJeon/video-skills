@@ -58,11 +58,11 @@
 - Codes: PC01 schema/JSON invalid (error); PC02 card count not 2–3 (error); PC03 duplicate `central_conflict` (error); PC04 card field missing/empty — required `id, title, logline, first_3s, emotion_flow(list ≥2), ending.type ∈ {up,down,ironic,open}, ending.cost, key_scene, message, central_conflict` (error); PC05 selection invalid (unknown card, bad mix, bad source) (error).
 - `render` output lines per card exactly in DES-71 §2.1 order: `[A] <title>`, `한 줄 이야기`, `첫 3초`, `감정 흐름` (arrow-joined), `결말 느낌`, `핵심 장면`, `하고 싶은 말`; `beginner` mode omits `핵심 장면` and `하고 싶은 말` and appends `모르겠음 = 추천으로` once.
 
-- [ ] **Step 1: Failing tests** — `test_valid_pitches_pass`; `test_card_count_must_be_two_or_three` (1 and 4 cards → PC02, `render` still works); `test_duplicate_central_conflict_is_pc03` (case/whitespace/punctuation variants collide); `test_missing_or_empty_field_is_pc04` (each required field); `test_bad_json_is_pc01`; `test_render_guided_lists_all_seven_lines_in_order`; `test_render_beginner_trims_and_adds_default_choice`; `test_cli_validate_exit_codes`.
-- [ ] **Step 2: Run** `python3 -m pytest qa/test_story_pitch.py -q` → FAIL.
-- [ ] **Step 3: Register codes, implement** validate/render/CLI.
-- [ ] **Step 4: Run** → PASS; `python3 scripts/lint_code_registry.py check` shows only the two baseline errors.
-- [ ] **Step 5: Commit** — `feat(story): story_pitch validate/render (DES-71 §2.1)`.
+- [x] **Step 1: Failing tests** — `test_valid_pitches_pass`; `test_card_count_must_be_two_or_three` (1 and 4 cards → PC02, `render` still works); `test_duplicate_central_conflict_is_pc03` (case/whitespace/punctuation variants collide); `test_missing_or_empty_field_is_pc04` (each required field); `test_bad_json_is_pc01`; `test_render_guided_lists_all_seven_lines_in_order`; `test_render_beginner_trims_and_adds_default_choice`; `test_cli_validate_exit_codes`.
+- [x] **Step 2: Run** `python3 -m pytest qa/test_story_pitch.py -q` → FAIL.
+- [x] **Step 3: Register codes, implement** validate/render/CLI.
+- [x] **Step 4: Run** → PASS; `python3 scripts/lint_code_registry.py check` shows only the two baseline errors.
+- [x] **Step 5: Commit** — `feat(story): story_pitch validate/render (DES-71 §2.1)`.
 
 ### Task 3: `select` / `persist` and direction-brief ④
 

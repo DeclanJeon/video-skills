@@ -327,3 +327,8 @@ SL09,SL,DES-70,video-preproduction-skills/scripts/story_lint.py,warning,lint,act
 SL10,SL,DES-70,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,SCR 씬 머리(목표·장애·전환) 누락 또는 없는 비트 참조
 SL11,SL,DES-70,video-preproduction-skills/scripts/story_lint.py,info,lint,active,false,bookends 미선언(micro)
 SL12,SL,DES-70,video-preproduction-skills/scripts/story_lint.py,info,lint,active,false,비트 t가 길이 계층 위치 시드 밖
+PC01,PC,DES-71,scripts/story_pitch.py,error,lint,active,false,story-pitches 스키마·JSON 오류
+PC02,PC,DES-71,scripts/story_pitch.py,error,lint,active,false,피치 카드 수가 2–3장이 아님
+PC03,PC,DES-71,scripts/story_pitch.py,error,lint,active,false,central_conflict 중복
+PC04,PC,DES-71,scripts/story_pitch.py,error,lint,active,false,카드 필수 필드 누락·형식 오류
+PC05,PC,DES-71,scripts/story_pitch.py,error,lint,active,false,selection 검증 실패(없는 카드·섞기 문법·source)

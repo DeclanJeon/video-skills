@@ -1357,3 +1357,61 @@ def test_root_skill_lists_the_visual_tools() -> None:
     text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
     for name in ("look_frames.py", "directing_summary.py", "visual_progression_check.py", "transition_grammar_check.py", "DES-73"):
         assert name in text, name
+
+
+def test_plan_includes_story_backfill_when_contract2_incomplete(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P1")
+    (tmp_path / "01_story").mkdir(exist_ok=True)
+    (tmp_path / "01_story/SYN.md").write_text("# SYN\n- story_contract: 2\n", encoding="utf-8")
+    (tmp_path / "01_story/PLT.md").write_text("# PLT\n- story_contract: 2\n## B01\n- beat: 시작\n", encoding="utf-8")
+    plan = stage_bridge.build_plan(project=tmp_path, goal="final", endpoint="full", genre=None)
+    p1 = next(s for s in plan["plan"] if s["stage"] == "P1")
+    assert "P1 보충: story_core/비트 필드" in p1["problems"]
+    assert any("story_lint.py" in c for c in p1["commands"])
+
+    # Also when current stage is already past P1 (P2)
+    fx.build(tmp_path / "past", "P2")
+    (tmp_path / "past/ledger.json").unlink(missing_ok=True)
+    syn_p = next((tmp_path / "past/01_story").glob("SYN*.md"))
+    plt_p = next((tmp_path / "past/01_story").glob("PLT*.md"))
+    syn_p.write_text(syn_p.read_text(encoding="utf-8") + "\n- story_contract: 2\n", encoding="utf-8")
+    plt_p.write_text(plt_p.read_text(encoding="utf-8") + "\n- story_contract: 2\n", encoding="utf-8")
+    plan2 = stage_bridge.build_plan(project=tmp_path / "past", goal="final", endpoint="full", genre=None)
+    assert plan2["plan"][0]["stage"] == "P1"
+    assert plan2["plan"][0]["label"] == "P1 보충: story_core/비트 필드"
+    assert "story_core" in plan2["plan"][0]["missing"]
+
+
+def test_plan_omits_story_backfill_for_legacy_or_complete(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P2")
+    plan_legacy = stage_bridge.build_plan(project=tmp_path, goal="final", endpoint="full", genre=None)
+    assert all(s.get("label") != "P1 보충: story_core/비트 필드" for s in plan_legacy["plan"])
+
+    (tmp_path / "01_story").mkdir(exist_ok=True)
+    (tmp_path / "01_story/SYN.md").write_text(
+        "# SYN\n## story_core\n```json\n{\"story_contract\": 2, \"protagonist\": \"A\", \"want\": \"B\", \"central_conflict\": \"C\"}\n```\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "01_story/PLT.md").write_text("# PLT\n## B01\n- function: hook\n", encoding="utf-8")
+    plan_ok = stage_bridge.build_plan(project=tmp_path, goal="final", endpoint="full", genre=None)
+    assert all(s.get("label") != "P1 보충: story_core/비트 필드" for s in plan_ok["plan"])
+
+
+def test_resume_story_and_visual_summary_lines(tmp_path: Path) -> None:
+    empty = stage_bridge.build_resume(project=tmp_path)
+    assert empty["story_summary_line"] is None
+    assert empty["visual_summary_line"] is None
+
+    fx.build(tmp_path, "P2")
+    _write(tmp_path / "00_brief/story-pitches.json", {"schema": "story-pitches-v1", "selection": {"option": "PITCH-A"}})
+    (tmp_path / "01_story").mkdir(exist_ok=True)
+    (tmp_path / "01_story/SYN.md").write_text(
+        "# SYN\n## story_core\n```json\n{\"story_contract\": 2, \"protagonist\": \"A\", \"want\": \"B\", \"central_conflict\": \"C\"}\n```\n",
+        encoding="utf-8",
+    )
+    _write(tmp_path / "02_bible/look/look-frames.json", {"schema": "look-frames-v1", "selection": {"option": "B"}})
+    res = stage_bridge.build_resume(project=tmp_path)
+    assert res["story_summary_line"] is not None
+    assert res["story_summary_line"].startswith("이야기: 확정(PITCH-A) / 구조 경고 ")
+    assert "논리 검수(QA-LOGIC) 해당 없음" in res["story_summary_line"]
+    assert res["visual_summary_line"] == "룩: B 선택 / 시각 진행 경고 0 / 전환 경고 0"

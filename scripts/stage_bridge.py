@@ -1863,6 +1863,88 @@ def build_bridge_payload(
     }
 
 
+def _story_backfill_needed(project: Path) -> list[str]:
+    """DES-71 §2.6: return missing story_core/beat-function items when story_contract == 2."""
+    import story_doc  # noqa: PLC0415
+    docs = story_doc.load_story(project)
+    core = docs.story_core if isinstance(docs.story_core, dict) else None
+    plt_text = (docs.plt_path.read_text(encoding="utf-8", errors="replace")
+                if docs.plt_path and docs.plt_path.is_file() else "")
+    has_plt_contract2 = bool(re.search(r"story_contract\s*:\s*2\b", plt_text))
+    if not ((core and core.get("story_contract") == 2) or has_plt_contract2):
+        return []
+    missing: list[str] = []
+    if core is None or not any(str(core.get(k) or "").strip() for k in ("protagonist", "want", "central_conflict")):
+        missing.append("story_core")
+    if docs.beats and any(not str(b.fields.get("function") or "").strip() for b in docs.beats):
+        missing.append("beat.function")
+    return missing
+
+
+def _resume_story_line(project: Path, gate: dict[str, Any]) -> str | None:
+    """DES-71 §2.6: one-line story summary for --resume when story artifacts exist."""
+    import story_doc  # noqa: PLC0415
+    pitches_path = project / "00_brief" / "story-pitches.json"
+    docs = story_doc.load_story(project)
+    if not (pitches_path.is_file() or docs.syn_path or docs.plt_path or docs.scr_path):
+        return None
+    pitch_label = "미선택"
+    pitches = _read_json(pitches_path)
+    if isinstance(pitches, dict):
+        sel = pitches.get("selection")
+        if isinstance(sel, dict) and sel.get("option"):
+            pitch_label = f"확정({sel['option']})"
+    warn_count = 0
+    try:
+        import story_lint  # noqa: PLC0415
+        rep = story_lint.lint(project)
+        warn_count = sum(1 for f in rep.get("findings", []) if f.get("severity") in ("warning", "error"))
+    except Exception:  # noqa: BLE001
+        warn_count = 0
+    logic_label = "해당 없음"
+    if (project / "story-logic.json").is_file():
+        try:
+            import story_logic  # noqa: PLC0415
+            res = story_logic.check(project, stage="lite")
+            errs = sum(1 for f in res.get("findings", []) if f.get("severity") == "error")
+            logic_label = "PASS" if errs == 0 else f"FAIL({errs} error)"
+        except Exception:  # noqa: BLE001
+            logic_label = "오류"
+    qa1_status = ((gate.get("qar") or {}).get("QAR-1") or {}).get("status", "missing")
+    return f"이야기: {pitch_label} / 구조 경고 {warn_count}건 / 논리 검수(QA-LOGIC) {logic_label} / QA1 {qa1_status}"
+
+
+def _resume_visual_line(project: Path) -> str | None:
+    """DES-73 §4: one-line visual summary for --resume when look/visual-progression artifacts exist."""
+    look_path = project / "02_bible" / "look" / "look-frames.json"
+    board_path = project / "04_board" / "index.csv"
+    import visual_progression_check as vp  # noqa: PLC0415
+    prog, _ = vp.load_progression(project)
+    has_contract = bool(isinstance(prog, dict) and prog.get("visual_contract") == 1)
+    if not (look_path.is_file() or has_contract):
+        return None
+    look_label = "미선택"
+    look_data = _read_json(look_path)
+    if isinstance(look_data, dict):
+        sel = look_data.get("selection")
+        if isinstance(sel, dict) and sel.get("option"):
+            look_label = f"{sel['option']} 선택"
+    vp_count = 0
+    try:
+        stage = "board" if board_path.is_file() else "dnt"
+        vp_count = sum(1 for f in vp.check(project, stage=stage) if f.get("severity") in ("warning", "error"))
+    except Exception:  # noqa: BLE001
+        vp_count = 0
+    tr_count = 0
+    if board_path.is_file():
+        try:
+            import transition_grammar_check as tg  # noqa: PLC0415
+            tr_count = sum(1 for f in tg.check_board(project) if f.get("severity") in ("warning", "error"))
+        except Exception:  # noqa: BLE001
+            tr_count = 0
+    return f"룩: {look_label} / 시각 진행 경고 {vp_count} / 전환 경고 {tr_count}"
+
+
 # ---------------------------------------------------------------- plan (DES-36 §8.4, read-only)
 def build_plan(*, project: Path, goal: str, endpoint: str, genre: str | None) -> dict[str, Any]:
     gate = stage_gate.evaluate(project, goal=goal, endpoint=endpoint)
@@ -1947,6 +2029,28 @@ def build_plan(*, project: Path, goal: str, endpoint: str, genre: str | None) ->
             qa = gate["qar"].get(stage_gate.GATE_STAGES.get(st, ""), None)
             if qa and qa["status"] == "blocked":
                 stops.append({"stage": st, "reason": f"{stage_gate.GATE_STAGES[st]} blocked (rights/safety): user decision needed"})
+    backfill = _story_backfill_needed(project)
+    if backfill:
+        p1_step = next((s for s in steps if s.get("stage") == "P1"), None)
+        lint_cmd = f"python3 {ROOT / 'video-preproduction-skills/scripts/story_lint.py'} --project {project_str} --json"
+        if p1_step is not None:
+            if "P1 보충: story_core/비트 필드" not in p1_step["problems"]:
+                p1_step["problems"].append("P1 보충: story_core/비트 필드")
+            if not any("story_lint.py" in c for c in p1_step["commands"]):
+                p1_step["commands"].append(lint_cmd)
+        else:
+            p1_spec = _with_medium_contract(dict(_stage_spec("P1", project_str, is_drama, is_pov_mastery=pov, is_hist_storybook=hist, is_ad=is_ad, rhythm_profile=rhythm_profile, is_serial=_is_serial(project), is_logic=_uses_story_logic(project))), gate["route"])
+            steps.insert(0, {
+                "stage": "P1",
+                "label": "P1 보충: story_core/비트 필드",
+                "status": "revalidate",
+                "owner": p1_spec["phase_owner"],
+                "read": p1_spec["mandatory_read_skills"],
+                "commands": [lint_cmd],
+                "exit_gates": ["SYN story_core·PLT 비트 function 보충"],
+                "missing": backfill,
+                "problems": ["P1 보충: story_core/비트 필드"],
+            })
     entry = None
     if endpoint not in ("text", "script") and not gate["pipeline_exempt"]:
         entry = {
@@ -2429,6 +2533,8 @@ def build_resume(*, project: Path, goal: str = "final", endpoint: str = "full",
         "hazards": hazards,
         "approvals": {"credit_gates": credit_gates},
         "tone_refs": _tone_refs_badge(project),
+        "story_summary_line": _resume_story_line(project, gate),
+        "visual_summary_line": _resume_visual_line(project),
         "stale": gate["stale"],
         "orphaned": gate["orphaned"],
         "unregistered": gate["unregistered"],

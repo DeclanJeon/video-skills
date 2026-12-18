@@ -76,8 +76,8 @@
 - CLI: `validate (--project|--file)`, `select (--project|--file) --option ID --source … --raw …`, `persist --file F --project ROOT [--force]`, `decide --project ROOT` printing `{mode: ask|delegated|skip, reason}` from skill_mode/endpoint/route (expert, delegated axis ③, endpoint `script`, `story_mode none`, no-image routes → not `ask`).
 - Register `LF01`–`LF03`.
 
-- [ ] **Step 1: Failing tests** — `test_valid_frames_pass`; `test_option_count_and_missing_file_are_lf02`; `test_sha_mismatch_is_lf02`; `test_select_records_and_rejects_unknown_option`; `test_delegated_requires_rule`; `test_select_before_project_then_persist` (brief ③ gets `look_ref`, history entry, file moved); `test_decide_modes` (guided+image route → ask; expert → skip; delegated ③ → delegated; endpoint script → skip; `R-CAPTION-ONLY` → skip).
-- [ ] **Step 2–4:** FAIL → implement → PASS. **Step 5: Commit** — `feat(visual): look frame selection record and decision rule (DES-73 §3.2)`.
+- [x] **Step 1: Failing tests** — `test_valid_frames_pass`; `test_option_count_and_missing_file_are_lf02`; `test_sha_mismatch_is_lf02`; `test_select_records_and_rejects_unknown_option`; `test_delegated_requires_rule`; `test_select_before_project_then_persist` (brief ③ gets `look_ref`, history entry, file moved); `test_decide_modes` (guided+image route → ask; expert → skip; delegated ③ → delegated; endpoint script → skip; `R-CAPTION-ONLY` → skip).
+- [x] **Step 2–4:** FAIL → implement → PASS. **Step 5: Commit** — `feat(visual): look frame selection record and decision rule (DES-73 §3.2)`.
 
 ### Task 4: `directing_summary.py`
 

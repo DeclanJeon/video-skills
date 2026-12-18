@@ -114,9 +114,9 @@
 - Create: `prompt-guides/cards/story-first.md`
 - Test: `qa/test_story_pitch.py` (append doc assertions) and `python3 prompt-guides/verify.py`
 
-- [ ] **Step 1: Failing tests** — root `SKILL.md` contains `story_pitch.py` and exactly one routing-table row beginning `각본·시놉·플롯만`; the story-first card has the three archetype sections and a `verify` block; `story-writer/SKILL.md` mentions `story-pitches.json`; `python3 prompt-guides/verify.py -q` exit 0 (run as a test).
-- [ ] **Step 2: Run** → FAIL. **Step 3: Edit.** SKILL.md S0b sentence exactly as DES-71 §2.8 (with the repo-relative DES-71 path); routing row: `각본·시놉·플롯만 | 감독 → story-writer, 종료점 script(QA1 잠금 후 정지, DES-71 §2.6b). 제작 파이프라인 밖에서도 작가 계약·QA 적용`. Card examples: `이런 이야기로 쇼츠 만들고 싶어`, `대본 있어, 이걸로 영상 만들어줘`, `이야기는 알아서, 감동적으로`; each with a `verify` spec chosen so the existing router classification is asserted (use `route_bucket: non_route_modifier` + reason where the phrase has no route signal).
-- [ ] **Step 4: Run** the tests and `python3 prompt-guides/verify.py -q`, `python3 qa/check_md_links.py` → PASS. **Step 5: Commit** — `docs(story): S0b story choice sentence, script routing row, story-first prompt card (DES-71 §2.8)`.
+- [x] **Step 1: Failing tests** — root `SKILL.md` contains `story_pitch.py` and exactly one routing-table row beginning `각본·시놉·플롯만`; the story-first card has the three archetype sections and a `verify` block; `story-writer/SKILL.md` mentions `story-pitches.json`; `python3 prompt-guides/verify.py -q` exit 0 (run as a test).
+- [x] **Step 2: Run** → FAIL. **Step 3: Edit.** SKILL.md S0b sentence exactly as DES-71 §2.8 (with the repo-relative DES-71 path); routing row: `각본·시놉·플롯만 | 감독 → story-writer, 종료점 script(QA1 잠금 후 정지, DES-71 §2.6b). 제작 파이프라인 밖에서도 작가 계약·QA 적용`. Card examples: `이런 이야기로 쇼츠 만들고 싶어`, `대본 있어, 이걸로 영상 만들어줘`, `이야기는 알아서, 감동적으로`; each with a `verify` spec chosen so the existing router classification is asserted (use `route_bucket: non_route_modifier` + reason where the phrase has no route signal).
+- [x] **Step 4: Run** the tests and `python3 prompt-guides/verify.py -q`, `python3 qa/check_md_links.py` → PASS. **Step 5: Commit** — `docs(story): S0b story choice sentence, script routing row, story-first prompt card (DES-71 §2.8)`.
 
 ### Task 7: Verification and status
 

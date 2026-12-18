@@ -19,7 +19,7 @@ BRF·BOR, 있으면 번호가 있는 QA1 수정 지시.
 
 **계약 2(DES-70)** — 신규 프로젝트는 아래 순서와 필드를 따른다. 필수 범위는 길이·경로별로 다르다(`micro`는 SYN `story_core`의 `logline`·`protagonist.want`·`opposition.on_screen`·`stakes`·`ending.type`만). 기존 프로젝트(`story_core.story_contract: 2` 없음)는 이 절을 강제하지 않는다. 길이 계층·구간 시드와 반전 위치 레지스트리는 `references/story-structure-profiles.yaml`([DES-72](../docs/design/72-story-structure-profiles-and-craft-references.md))이 정본이다(`story_lint`의 SL12가 참고용으로만 읽는다).
 
-0. 선택된 피치 카드 또는 사용자 대본 진단 결과가 있으면 입력으로 받는다([DES-71](../docs/design/71-story-choices-and-orchestrator-bridge.md)).
+0. 선택된 피치 카드(`00_brief/story-pitches.json`의 `selection`) 또는 사용자 대본 진단 결과가 있으면 입력으로 받는다([DES-71](../docs/design/71-story-choices-and-orchestrator-bridge.md)).
 A. **SYN `story_core`**: 로그라인 점검, 통제 아이디어, 주인공 want/need/flaw, 적대 세력, 잃을 것(`stakes.visible_as`는 화면에서 보이는 사람·물건·장소), 결말 유형, 시작·끝 이미지. 양식은 [SYN](assets/SYN-template.md)이다.
 B. **PLT**: 비트마다 `function`(레지스트리 id), `scene`, `value`(가치 + → -), `conflict`, `link`, `turn`, `choice`, `knowledge`, `setup_payoff`를 적는다. 복선은 `## setups` 표에 둔다. 필드 문법은 [PLT](assets/PLT-template.md)와 DES-70 §3.2.
 C. **SCR**: 씬마다 `목표`·`장애`·`전환` 씬 머리 3줄, 대사에는 선택 줄 `의도:`(표면/속뜻/전술 동사)를 둔다. 연기 부서가 표면/진심을 확정하고, 감독은 DNT 초안으로 쓴다.

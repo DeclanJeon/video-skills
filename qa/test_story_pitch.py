@@ -254,3 +254,29 @@ def test_summary_json_matches_lines(tmp_path):
     assert proc.returncode == 0
     assert json.loads(proc.stdout)["lines"] == sp.build_summary(root)["lines"]
     assert run_cli("summary", "--project", str(root)).stdout.strip().splitlines() == sp.build_summary(root)["lines"]
+
+
+# ---- Task 6: docs, routing row, prompt-guide card
+def test_root_skill_documents_story_pitch_and_script_row():
+    text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+    assert "story_pitch.py" in text and "DES-71" in text
+    assert len([ln for ln in text.splitlines() if ln.startswith("| 각본·시놉·플롯만 |")]) == 1
+    assert "종료점 `script`" in text
+
+
+def test_story_first_card_has_sections_and_verify_blocks():
+    card = (ROOT / "prompt-guides/cards/story-first.md").read_text(encoding="utf-8")
+    for section in ("복붙 문장", "반드시 들어가야 하는 말", "선택 문구"):
+        assert f"## {section}" in card
+    assert card.count("<!-- verify:") >= 1
+    readme = (ROOT / "prompt-guides/README.md").read_text(encoding="utf-8")
+    assert "cards/story-first.md" in readme
+
+
+def test_story_writer_skill_mentions_story_pitches():
+    assert "story-pitches.json" in (ROOT / "video-preproduction-skills/story-writer/SKILL.md").read_text(encoding="utf-8")
+
+
+def test_prompt_guides_verify_passes():
+    proc = subprocess.run([sys.executable, str(ROOT / "prompt-guides/verify.py"), "-q"], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stdout + proc.stderr

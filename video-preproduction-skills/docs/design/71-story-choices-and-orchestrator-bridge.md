@@ -178,6 +178,11 @@ DES-69 RC0(제작 파이프라인에 들어가지 않는 가벼운 요청이라 
 - 루트 `SKILL.md` S0b 단락에 한 문장 추가: "④ 핵심 주체·스토리·메시지가 미정·소재만·위임이면 `story_pitch.py`로 피치 카드 2–3장을 제시하고(대본을 받으면 진단 카드), 선택을 `story-pitches.json`과 브리프에 기록한다(DES-71 링크, 루트 기준 경로 `video-preproduction-skills/docs/design/71-story-choices-and-orchestrator-bridge.md`)." — 길이는 이 한 문장으로 제한한다(SKILL.md 비대화 방지).
 - `prompt-guides/cards/`에 `story-first.md`(신설): "이런 이야기로 쇼츠 만들고 싶어", "대본 있어, 이걸로 영상 만들어줘", "이야기는 알아서, 감동적으로" 예시 문장과 기대 경로. `prompt-guides/verify.py`로 라우터와 대조한다.
 
+### 2.9 구현 상태 (2026-12-19)
+
+구현됨: `story_pitch.py`(validate/render/select/persist/summary), `story_mode` 핀(`genre_dir.py build`), 브리지 `story_choice`(S0·P0·P1)·`story_summary`(QA1)·P1 경고, 종료점 `script`(`stage_gate.evaluate`·`--endpoint script`·브리프 ⑦ 자동 판정), 루트 SKILL.md 문구·라우팅 행, `prompt-guides/cards/story-first.md`.
+보류: §2.6 표의 `--plan` 보충 계획의 "P1 보충: story_core/비트 필드" 단계와 `--resume` 한 줄 요약("이야기: 확정/경고/QA-LOGIC/QA1"). 새 단계 이름·진행도 계산과 얽혀 있어 별도 변경으로 다룬다(기존 `--plan`/`--resume` 출력은 그대로).
+
 ## 3. 경계
 
 - 피치 카드·진단 카드·요약 카드는 **표시용 파생물**이다. 정본은 `story-pitches.json`(선택)·SYN·PLT다.

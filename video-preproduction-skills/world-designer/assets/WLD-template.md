@@ -13,3 +13,10 @@
 ## palette
 
 색·질감·시대 근거
+
+## look
+
+룩 락([DES-73](../../docs/design/73-visual-progression-transition-grammar-and-directing-preview.md) §3.2, DES-36 M1). 스타일 6요소(Render · Form · Colour & Lighting · Texture · Avoid · Motion)를 한 번 확정해 이미지·영상 프롬프트에 그대로 재사용하고, 선택한 스타일 프레임(`02_bible/look/look-frames.json`)을 핀한다.
+
+palette_lock: {main: [<색상각1>, <색상각2>], accent: [<색상각3>], tolerance_deg: 20}
+

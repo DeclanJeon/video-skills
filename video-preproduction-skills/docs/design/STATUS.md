@@ -74,3 +74,9 @@
 | 66-script-to-directing-compiler.md | draft | `draft` | 있음 |
 | 67-directing-quality-benchmark-and-gap-gate.md | draft | `draft` | 있음 |
 | 68-sonic-dramaturgy-and-listening-qa-contract.md | active | `active` | 있음 |
+| 70-story-core-and-script-to-directing-handoff.md | approved | `approved` | 있음 |
+| 71-story-choices-and-orchestrator-bridge.md | approved | `approved` | 있음 |
+| 72-story-structure-profiles-and-craft-references.md | approved | `approved` | 있음 |
+| 73-visual-progression-transition-grammar-and-directing-preview.md | approved | `approved` | 있음 |
+| 74-flash-safety-and-early-risk-register.md | approved | `approved` | 있음 |
+| 75-composition-animation-references-and-design-governance.md | approved | `approved` | 있음 |

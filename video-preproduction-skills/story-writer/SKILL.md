@@ -23,6 +23,7 @@ BRF·BOR, 있으면 번호가 있는 QA1 수정 지시.
 A. **SYN `story_core`**: 로그라인 점검, 통제 아이디어, 주인공 want/need/flaw, 적대 세력, 잃을 것(`stakes.visible_as`는 화면에서 보이는 사람·물건·장소), 결말 유형, 시작·끝 이미지. 양식은 [SYN](assets/SYN-template.md)이다.
 B. **PLT**: 비트마다 `function`(레지스트리 id), `scene`, `value`(가치 + → -), `conflict`, `link`, `turn`, `choice`, `knowledge`, `setup_payoff`를 적는다. 복선은 `## setups` 표에 둔다. 필드 문법은 [PLT](assets/PLT-template.md)와 DES-70 §3.2.
 C. **SCR**: 씬마다 `목표`·`장애`·`전환` 씬 머리 3줄, 대사에는 선택 줄 `의도:`(표면/속뜻/전술 동사)를 둔다. 연기 부서가 표면/진심을 확정하고, 감독은 DNT 초안으로 쓴다.
+C2. **연재·세계 규칙 작품**(시간 이동·능력·마법 등)은 각본을 쓰기 전에 `python3 scripts/story_logic.py init <ROOT>`로 `story-logic.json`을 만들고, 규칙이 바뀔 때마다 `retrofit`, 3화마다 `check --stage lite`, 시즌 끝에 `--stage full`을 돌린다. 절차는 [story-logic-procedure.md](references/story-logic-procedure.md), 계약은 [DES-69](../docs/design/69-story-logic-gate-contract.md). `story_lint`와 렌즈가 다르다(일관성 vs 극적 구조).
 D. 자체 점검: `python3 ../scripts/story_lint.py --project <ROOT> --json`(경고 모드)을 돌려 결과를 납품 `checks`에 기록한다. 이 도구는 규칙·타임라인·상태 이월(DES-69)과 의미 판단(QA1 레인 D)을 보지 않는다.
 
 한 줄 전제로 시작하는 세로극에서 중심 갈등이나 결말 방향이 미정이면, 각본을 쓰기 전에 같은 BRF로 중심 갈등이 실질적으로 다른 피치 2~3개를 비교한다. 각 안은 `첫 장면의 약속 → 중심 갈등 → 결말의 보상`으로 짧게 쓴다. 첫 약속을 결말에서 가장 분명히 회수하고 BRF 제약에 맞는 안 하나를 골라 이유를 한 줄로 남긴 뒤, 그 안만 SYN·PLT·SCR로 확장한다. 사용자가 직접 고르겠다고 하면 피치까지만 반환한다. 방향이 확정된 각본이나 QA1 수정 작업은 바로 기존 절차를 따른다.

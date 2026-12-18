@@ -76,15 +76,15 @@
 - Modify: `video-preproduction-skills/docs/design/69-story-logic-gate-contract.md` (§7 단계 3·4 상태), `70-story-core-and-script-to-directing-handoff.md` (§3.2 `setups` 정본 규칙, §3.10 표, §7 항목 8 fixture 경로)
 - Test: `video-preproduction-skills/tests/test_qa1_lane_d.py` (append)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `test_story_writer_points_to_story_logic_for_serial_and_rule_works` — story-writer SKILL에 `story-logic-procedure.md`와 `story_logic.py`가 있다.
   - `test_root_skill_mentions_qa_logic_once` — 루트 `SKILL.md`에 `QA-LOGIC`가 정확히 1회 있고 `story_logic.py`가 있다.
   - `test_des70_uses_the_real_ledger_name` — DES-70 본문에 `story-logic.json`이 있고 `THR*.md`가 없으며 fixture 경로 `tests/fixtures/story_logic`이 있다.
   - `test_des69_contract_marks_steps_3_and_4_done_or_deferred` — 계약 §7 표에서 단계 3·4 행에 `미구현`이 없다(완료 또는 명시적 보류 사유로 바뀜).
-- [ ] **Step 2: Run** `cd video-preproduction-skills && python3 -m pytest tests/test_qa1_lane_d.py -q` → FAIL.
-- [ ] **Step 3: Edit docs.** story-writer SKILL "계약 2" 절에 연재·세계 규칙 작품의 한 문장(`story-logic-procedure.md`, 3화마다 lite·시즌 끝 full)을 추가. 루트 SKILL 프리 완결 게이트 3번에 `연재·세계 규칙 작품은 QA1 전에 story_logic.py(QA-LOGIC, DES-69) lite 결과가 증거다`를 한 문장으로. DES-70 §3.2의 `THR` 서술을 `story-logic.json`의 `threads`(스레드 id `Tn`)로 정정하고, §3.10 표 "복선·약속" 행에 같은 정정, §7 항목 8 fixture 경로를 `video-preproduction-skills/tests/fixtures/story_logic/{defect,fixed}`로 정정. DES-69 계약 §7 단계 3은 "브리지·스킬 문구 연결 완료(series_bible/serial_lint의 THR 읽기는 `story-logic.json`이 단일 원장이라 불필요 — 두 원장 병합 안 함)", 단계 4는 "story_lint SL06 양보·thr 열 검증 완료"로 수정하고 단계 2(stage_gate 강제)는 미구현 그대로 남긴다. CHANGELOG에 항목 추가.
-- [ ] **Step 4: Run** `python3 -m pytest tests/test_qa1_lane_d.py tests/test_check_skills.py -q`, `python3 scripts/design_doc_status_check.py check`, `python3 qa/check_md_links.py` → PASS / 0 error / 0 broken.
-- [ ] **Step 5: Commit** — `docs(story): align DES-69/70 with the single story-logic.json ledger; wire skills and changelog`.
+- [x] **Step 2: Run** `cd video-preproduction-skills && python3 -m pytest tests/test_qa1_lane_d.py -q` → FAIL.
+- [x] **Step 3: Edit docs.** story-writer SKILL "계약 2" 절에 연재·세계 규칙 작품의 한 문장(`story-logic-procedure.md`, 3화마다 lite·시즌 끝 full)을 추가. 루트 SKILL 프리 완결 게이트 3번에 `연재·세계 규칙 작품은 QA1 전에 story_logic.py(QA-LOGIC, DES-69) lite 결과가 증거다`를 한 문장으로. DES-70 §3.2의 `THR` 서술을 `story-logic.json`의 `threads`(스레드 id `Tn`)로 정정하고, §3.10 표 "복선·약속" 행에 같은 정정, §7 항목 8 fixture 경로를 `video-preproduction-skills/tests/fixtures/story_logic/{defect,fixed}`로 정정. DES-69 계약 §7 단계 3은 "브리지·스킬 문구 연결 완료(series_bible/serial_lint의 THR 읽기는 `story-logic.json`이 단일 원장이라 불필요 — 두 원장 병합 안 함)", 단계 4는 "story_lint SL06 양보·thr 열 검증 완료"로 수정하고 단계 2(stage_gate 강제)는 미구현 그대로 남긴다. CHANGELOG에 항목 추가.
+- [x] **Step 4: Run** `python3 -m pytest tests/test_qa1_lane_d.py tests/test_check_skills.py -q`, `python3 scripts/design_doc_status_check.py check`, `python3 qa/check_md_links.py` → PASS / 0 error / 0 broken.
+- [x] **Step 5: Commit** — `docs(story): align DES-69/70 with the single story-logic.json ledger; wire skills and changelog`.
 
 ### Task 4: 전체 검증
 

@@ -154,7 +154,7 @@ summary: …
 PLT 문서 수준 섹션(신설):
 
 - `## setups` — 복선·회수 원장 표: `SP-nn | 종류(prop/line/knowledge/skill/place) | 심는 비트 | 회수 비트 | 회수 방식 | thr`. 소품 복선은 `PRP`의 `## symbol`(DES-62 §4.11)로 P2에서 이어진다.
-  - **정본 규칙:** 단발 작품은 이 표가 정본이다. 연재(`serial=true`)이거나 세계 규칙 장르(`world_rules=true`)여서 DES-69 `THR`(스레드 원장)이 있으면 **`THR`이 정본**이고, `SP-nn` 행은 `thr: Tnn`으로 연결만 한다(회차 내부 비트 수준의 심기·회수 위치 기록용). `THR`에 없는 `SP-nn`은 DES-69 L04(미등록 약속) 후보로 넘긴다. 기존 `series-bible.json` `foreshadow`는 `THR`의 부분집합이라는 DES-69 정의를 따른다.
+  - **정본 규칙:** 단발 작품은 이 표가 정본이다. 연재(`serial=true`)이거나 세계 규칙 장르(`world_rules=true`)여서 DES-69 `THR`(스레드 원장, 구현: 프로젝트 루트 `story-logic.json`의 `threads[].id`)이 있으면 **`THR`이 정본**이고, `SP-nn` 행은 `thr: Tnn`으로 연결만 한다(회차 내부 비트 수준의 심기·회수 위치 기록용). `THR`에 없는 `SP-nn`은 DES-69 LG04(미등록 약속) 후보로 넘긴다. 기존 `series-bible.json` `foreshadow`는 `THR`의 부분집합이라는 DES-69 정의를 따른다.
 - `## 씬 리스트` — `mid`·`long` 계층만(DES-72 §2.4).
 
 ### 3.3 SCR — 씬 머리 블록과 대사 의도 (확장)
@@ -285,7 +285,7 @@ python3 video-preproduction-skills/scripts/story_lint.py --project <ROOT> [--jso
 | SL03 | 비트 `value` 없음 또는 시작=끝(가치 변화 없음) | `hook`·`setup`·`button` 제외(구현 시 `button` 추가: 마지막 반응·여운은 가치가 바뀌지 않을 수 있음), 무성 비트도 적용 |
 | SL04 | 비트 `conflict` 없음 | `story_mode=argument`는 DES-72 논증 규칙으로 대체 |
 | SL05 | `and_then` 연결이 2회 이상 연속 | 나열형 플롯 의심 |
-| SL06 | `SP-nn` 심고 회수 없음 / 회수만 있음 / 회수가 심기보다 앞 | `THR`이 있으면 실행하지 않고 DES-69 L03/L04에 맡긴다(이중 보고 금지). `thr` 연결이 없는 `SP-nn`만 "THR 미등록" info |
+| SL06 | `SP-nn` 심고 회수 없음 / 회수만 있음 / 회수가 심기보다 앞 | `story-logic.json`(`threads`)이 있으면 경고를 내지 않고 DES-69 LG03/LG04에 맡긴다(이중 보고 금지). `thr` 연결이 없거나 원장에 없는 `SP-nn`은 "THR 미등록" info |
 | SL07 | `crisis`·`climax` 비트에 `choice` 없음 | 광고 제외 |
 | SL08 | 첫 비트 가치 전하 = 마지막 비트 가치 전하(전체 변화 없음) | `ending.type=open` + 사유면 info |
 | SL09 | `function`이 레지스트리에 없음 / `function`과 `window` 불일치 | |
@@ -392,7 +392,7 @@ SKILL.md는 짧게 유지하고 상세는 참조 문서로 보낸다. 바뀌는 
 5. `stage_bridge.py` P1·QA1 배선 테스트, `gate_strict=false`에서 신규 명령이 단계 완료를 막지 않음.
 6. DES-04 레인 D·R10–R13·§5 행 3c, QAR-1 양식.
 7. `lint_code_registry.py check`, `design_doc_status_check.py check`, `check_md_links` 통과, `qa/run_gates.py --full`.
-8. **렌즈 분리 테스트:** DES-69 회귀 fixture(〈어의님〉 수정 전 대본, `qa/fixtures/story_logic/gwiui_case/`)에 `story_lint`를 돌려, `THR`이 있는 상태에서 SL06이 나오지 않고(이중 보고 0) `lenses_not_checked`에 규칙·타임라인·상태가 적혀 있음을 확인한다. 해당 fixture의 #12(대가 약함)는 `stakes.visible_as` 추상어 경고(SL01)로도 드러나야 한다.
+8. **렌즈 분리 테스트:** DES-69 회귀 fixture(〈어의님〉 수정 전 대본, `video-preproduction-skills/tests/fixtures/story_logic/defect/`)에 `story_lint`를 돌려, `story-logic.json`의 `threads`가 있는 상태에서 SL06 경고가 나오지 않고(이중 보고 0) `lenses_not_checked`에 규칙·타임라인·상태가 적혀 있음을 확인한다. 해당 fixture의 #12(대가 약함)는 `stakes.visible_as` 추상어 경고(SL01)로도 드러나야 한다.
 9. **단발 숙폼 fixture:** 58초 드라마 1건(계약 2)으로 필수 필드만 채웠을 때 SL warning 0, 가치 변화 없는 비트·선택 없는 클라이맥스를 주입하면 SL03·SL07이 정확히 나옴.
 
 ## 8. 위험과 완화

@@ -1,5 +1,12 @@
 # 변경 기록
 
+## 2026-12-19 — DES-70 스토리 코어·DES-69 QA-LOGIC 연동 (설계 DES-70–75 승인 묶음 중 1·2차 구현)
+
+- 신규 `scripts/story_doc.py`(SYN `story_core`·PLT 비트 필드·SCR 씬 머리 파서), `scripts/story_lint.py`(`SL00`–`SL12`, 경고 모드, `--strict`는 SL01·SL03·SL09만 error), 루트 `references/story-beat-functions.yaml`(비트 기능 10종 단일 어휘)·`story-structure-profiles.yaml`(길이 계층·위치 레지스트리). SYN/PLT/SCR 양식은 `story_contract: 2`.
+- `directing_compiler.py`가 PLT 비트 기능·`beats[].story`·실제 PLT 핀(`PLT@vN.Bnn`)을 읽는다(`--plt`/`--project`, 경고 `DC-11`). PLT 없는 입력의 `plan_sha256`은 바뀌지 않는다. `short_structure_check`는 `window`가 없으면 `function`에서 파생.
+- QA1 레인 D(R10–R13, 판정 행 3c, 점검한 렌즈/점검하지 않은 렌즈, `verified: structural|semantic`), 단계 브릿지 P1·QA1에 `story_lint`·`target_emotion_check`(연재면 `series_bible.py check`)와 연재·`story-logic.json` 프로젝트의 `story_logic.py check --stage lite`(strict에서 `full`) 배선. `story_lint` SL06은 `story-logic.json` `threads`가 있으면 경고를 내지 않는다.
+- 작법서 17권을 `knowledge-source-registry.csv`에 개념 수준 근거(`I`)로 등록. 한계: 새 검사는 구조·필드 존재를 볼 뿐 이야기의 질을 판정하지 않으며, 규칙·타임라인·상태 이월은 QA-LOGIC, 의미 판단은 QA1 레인 D 몫이다. 베이스라인 실패(타입 검사·longform E2E·lint 레지스트리 RP10/SD16·후반 패키지)는 이 변경과 무관하게 남아 있다.
+
 ## 2026-12-16 — 패키지 버전 0.4.0 — DES-64 애니매틱(가편집본) 검수 게이트 ANIM / QA-A
 
 - 패키지 버전을 `0.3.0`에서 `0.4.0`으로 올렸다(세 패키지 manifest·prod/post pyproject·README 배지 동기). 전체 노트는 `docs/release/notes-0.4.0.md` / GitHub Release `v0.4.0`.

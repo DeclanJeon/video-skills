@@ -55,3 +55,31 @@ def test_downstream_departments_read_the_new_fields():
     assert "의도:" in read("performance-director/SKILL.md")
     assert "씬 머리" in read("production-director/SKILL.md") and "씬 머리" in read("production-director/assets/DNT-template.md")
     assert "decision_rule" in read("character-designer/SKILL.md")
+
+
+# ---- DES-69 integration (single ledger story-logic.json)
+ROOT = PRE.parent
+
+
+def test_story_writer_points_to_story_logic_for_serial_and_rule_works():
+    t = read("story-writer/SKILL.md")
+    assert "story-logic-procedure.md" in t and "story_logic.py" in t
+
+
+def test_root_skill_mentions_qa_logic_once():
+    t = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+    assert t.count("QA-LOGIC") == 1 and "story_logic.py" in t
+
+
+def test_des70_uses_the_real_ledger_name():
+    t = read("docs/design/70-story-core-and-script-to-directing-handoff.md")
+    assert "story-logic.json" in t and "THR*.md" not in t
+    assert "tests/fixtures/story_logic" in t and "qa/fixtures/story_logic" not in t
+
+
+def test_des69_contract_marks_steps_3_and_4_done_or_deferred():
+    t = read("docs/design/69-story-logic-gate-contract.md")
+    rows = {m.group(1): m.group(2) for m in re.finditer(r"^\|\s*(\d)\. [^|]*\|([^|]*)\|", t, re.M)}
+    assert set("01234") <= set(rows)
+    assert "미구현" in rows["2"]                       # stage_gate enforcement stays open and says so
+    assert "미구현" not in rows["3"] and "미구현" not in rows["4"]

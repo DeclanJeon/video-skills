@@ -78,10 +78,10 @@ QA1과 DES-17 연재 게이트는 훅·반응·구조·**선언된** 복선과 �
 | 0. 절차·템플릿·계약 문서 | **이 변경에 포함** |
 | 1. `story_logic.py`(`init`/`check`/`retrofit`/`report`), 회귀 fixture·테스트 | **이 변경에 포함** (기본 경고 모드, `--stage full`에서 error) |
 | 2. 최종화·시즌 경계에서 LG03·LG05를 파이프라인 게이트로 강제(`stage_gate.py`) | 미구현 |
-| 3. 연동: `series_bible.py`/`serial_lint.py`가 `THR`를 읽기, 루트 `SKILL.md`·story-writer `SKILL.md`·QA1 경계 문구, `CHANGELOG.md` 등재 | 미구현 — 같은 영역(DES-70/71/72)이 병행 작업 중이라 충돌 방지를 위해 병합 후 별도 통합 변경으로 처리 |
-| 4. DES-70 §3.10 대응표 연동(`SP-nn`↔`THR` 연결, `story_lint` 이중 보고 방지) | 미구현 — DES-70 §9 순서표 4번은 선행 1번(비트 기능 레지스트리·템플릿)을 요구하나 이 구현은 그 레지스트리를 쓰지 않는 독립 원장이라 먼저 병합했다. 1번 완료 후 연동한다 |
+| 3. 연동: `story-logic.json`을 단일 원장으로 쓰므로 `series_bible.py`/`serial_lint.py`가 `THR`를 따로 읽을 필요는 없다(두 원장을 병합하지 않는다). 단계 브릿지 P1·QA1(`lite`)·QA1 strict(`full`) 배선, story-writer·루트 `SKILL.md` 문구, `CHANGELOG.md` 등재 | 완료 (Plan 2, `qa/test_stage_bridge.py`·`tests/test_qa1_lane_d.py`) |
+| 4. DES-70 §3.10 대응표 연동: PLT `## setups`의 `thr` 열 ↔ `story-logic.json` `threads[].id`, `story_lint`가 스레드 원장이 있으면 SL06 경고를 내지 않고 `thr` 불일치만 info로 알림(이중 보고 방지). fixture 경로는 `tests/fixtures/story_logic/{defect,fixed}`로 DES-70에서 정정 | 완료 (`tests/test_story_lint.py`) |
 
-**경로 주의:** DES-70 §8 항목 8은 회귀 fixture를 `qa/fixtures/story_logic/gwiui_case/`로 가정하지만 구현의 fixture는 `video-preproduction-skills/tests/fixtures/story_logic/{defect,fixed}/`에 있다. 통합 시 한쪽으로 정정한다. 또한 DES-70·71·72 본문이 인용하는 `L01~L10`은 이 계약에서 `LG01~LG10`으로 확정됐다(그 문서들의 갱신은 그 문서 소유자 몫).
+**경로:** 회귀 fixture는 `video-preproduction-skills/tests/fixtures/story_logic/{defect,fixed}/`이며 DES-70이 이 경로로 정정됐다. 또한 DES-70·71·72 본문이 인용하는 `L01~L10`은 이 계약에서 `LG01~LG10`으로 확정됐다(그 문서들의 갱신은 그 문서 소유자 몫).
 
 ## 승인 기록
 

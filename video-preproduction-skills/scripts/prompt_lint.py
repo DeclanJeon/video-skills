@@ -22,14 +22,21 @@ BANS = (
     r'\b(?:no|without) (?:readable )?text\b|(?:글자|텍스트)\s*(?:금지|없음)',
     r'\b(?:no|without) watermarks?\b|워터마크\s*(?:금지|없음)',
 )
+_REF_BGM_EXCLUSION = re.compile(
+    r'Use\s+[^.\n]+?\s+only\s+for\s+(?![^.\n]*\b(?:bgm|ost|soundtrack|score)\b)[^.\n]+?\.\s*'
+    r'Do\s+not\s+copy\s+its\s+[^.\n]*\b(?:bgm|ost|music|score|soundtrack)\b[^.\n]*\.'
+    r'|[^.\n]+?(?:은|는)\s+(?![^.\n]*(?:배경\s*음악|\bbgm\b|\bost\b|\bscore\b))[^.\n]+?에만\s+쓰고\s+'
+    r'[^.\n]*?(?:\bbgm\b|\bost\b|배경\s*음악|음악)[^.\n]*?(?:은|는)\s+복사하지\s+않는다\.',
+    re.I,
+)
 _NEGATED_EN = re.compile(
-    r'\b(?:no|without|avoid|exclude|excluding|never(?:\s+(?:generate|add|include|use))?|do\s+not\s+(?:generate|add|include|use))\s+'
-    r'(?:any\s+)?(?:background\s+music|background\s+score|musical\s+score|orchestral\s+score|film\s+score|cinematic\s+score|soundtrack|bgm|ost|music|score)(?:\s*/\s*(?:bgm|ost|music|score))*\b',
+    r'\b(?:no|without|avoid|exclude|excluding|never(?:\s+(?:generate|add|include|use))?|do\s+not\s+(?:generate|add|include|use|copy|import|take))\s+'
+    r'(?:any\s+|its\s+|the\s+|original\s+|source\s+)?(?:background\s+music|background\s+score|musical\s+score|orchestral\s+score|film\s+score|cinematic\s+score|soundtrack|bgm|ost|music|score)(?:\s*/\s*(?:bgm|ost|music|score))*\b',
     re.I,
 )
 _NEGATED_KO = re.compile(
     r'무음악(?:\s*(?:정적|여운|유지|구간))?'
-    r'|(?:배경\s*음악|배경\s*음원|영화\s*음악|음악|BGM|OST)(?:\([^)]*\))?(?:[·,/]\s*(?:배경\s*음악|배경\s*음원|영화\s*음악|효과음(?:\s*강화)?|내레이션|대사\s*음성|배경\s*잡음|무전\s*음성|음악|BGM|OST))*\s*(?:은|는|을|를|이|가)?\s*(?:모두\s*)?(?:별도\s*분리\s*트랙\s*방침[^\n.?!]*|금지|없음|없다|없는|제외|배제|포함하지\s*않\S*|생성하지\s*않\S*|합성하지\s*않\S*|넣지\s*않\S*|사용하지\s*않\S*)'
+    r'|(?:원본(?:\s*의)?\s*)?(?:배경\s*음악|배경\s*음원|영화\s*음악|음악|BGM|OST)(?:\([^)]*\))?(?:[·,/]\s*(?:배경\s*음악|배경\s*음원|영화\s*음악|효과음(?:\s*강화)?|내레이션|대사\s*음성|배경\s*잡음|무전\s*음성|음악|BGM|OST))*\s*(?:은|는|을|를|이|가)?\s*(?:모두\s*)?(?:별도\s*분리\s*트랙\s*방침[^\n.?!]*|금지|없음|없다|없는|제외|배제|포함하지\s*않\S*|생성하지\s*않\S*|합성하지\s*않\S*|넣지\s*않\S*|사용하지\s*않\S*|가져오지\s*않\S*|복사하지\s*않\S*|따르지\s*않\S*)'
     r'|(?:영상\s*생성\s*(?:단계)?에서|프롬프트에|B6에)\s*[^\n.?!]*?(?:음악|BGM|OST)[^\n.?!]*?(?:합성하지\s*않\S*|생성하지\s*않\S*|지시\s*금지|금지)'
 )
 _BGM_GLOBAL = re.compile(
@@ -50,7 +57,8 @@ _SILENT_DECL = re.compile(r'\bSILENT\b|\bNobody\s+speaks\b|\bno\s+dialogue\b|무
 
 def strip_negated_music_phrases(text: str) -> str:
     """Remove negated/excluded music declarations before scanning for BGM requests."""
-    cleaned = _NEGATED_EN.sub(' ', text)
+    cleaned = _REF_BGM_EXCLUSION.sub(' ', text)
+    cleaned = _NEGATED_EN.sub(' ', cleaned)
     cleaned = _NEGATED_KO.sub(' ', cleaned)
     return cleaned
 
@@ -477,6 +485,7 @@ def lint(kind: str, prompt: str, side: dict, project: Path) -> list[dict]:
     )
     if audio_path in ('native', 'hybrid') and hybrid_strategy != 'sfx_native' and voice_ref_active:
         vrefs = side.get('voice_references') or {}
+        unreferenced_native = set(side.get('unreferenced_native_voices') or [])
         for shot in shots:
             if shot.get('cut_audio_path') in ('separate', 'silent'):
                 continue
@@ -485,6 +494,8 @@ def lint(kind: str, prompt: str, side: dict, project: Path) -> list[dict]:
                     continue
                 speakers = seg.get('speakers') or ([seg['speaker']] if seg.get('speaker') else [])
                 for spk in speakers:
+                    if spk in unreferenced_native and spk not in vrefs:
+                        continue
                     entry = vrefs.get(spk)
                     if (not isinstance(entry, dict) or not entry.get('ref')
                             or not re.fullmatch(r'[0-9a-f]{64}', str(entry.get('sha256', '')))):

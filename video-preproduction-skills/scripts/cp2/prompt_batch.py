@@ -48,7 +48,8 @@ def _board_lcuts(board: list[dict]) -> set[tuple[str, str, str]]:
 
 
 def _shot_dialogue(shot: dict, previous: dict | None, links: set, add) -> Counter:
-    """Dialogue a shot carries: lines spoken in its segments plus L-cut lines it ``continues``.
+    """Dialogue a shot carries: lines spoken in its segments plus L-cut lines it ``continues``
+    plus narration lines explicitly deferred to Postproduction (``deferred_narration``).
 
     A line that runs across a cut boundary is spoken once (in the shot where it starts) and is
     listed under ``continues`` in each following shot it spills into. A continuation is valid only
@@ -57,6 +58,9 @@ def _shot_dialogue(shot: dict, previous: dict | None, links: set, add) -> Counte
     """
     spoken = Counter(line for seg in shot['segments'] for line in seg.get('dialogue', []))
     carried = Counter(shot.get('continues') or [])
+    deferred_nar = Counter(shot.get('deferred_narration') or [])
+    for line in sorted((set(spoken) | set(carried)) & set(deferred_nar)):
+        add('PBG03', f'{shot["cut"]}/{line}: dialogue ID cannot be both spoken in video and deferred_narration')
     prior = set()
     if previous is not None:
         prior = {line for seg in previous['segments'] for line in seg.get('dialogue', [])} | set(previous.get('continues') or [])
@@ -65,7 +69,7 @@ def _shot_dialogue(shot: dict, previous: dict | None, links: set, add) -> Counte
         base = shot.get('split_from') or shot['cut']
         if line not in prior or (line, base_prev, base) not in links:
             add('PBG03', f'{shot["cut"]}/{line}: continues without the line in the preceding shot and a board lcut link')
-    return spoken + carried
+    return spoken + carried + deferred_nar
 
 
 def check_batch(board: list[dict], packets: list[dict], runtime: str, *, project=None) -> list[dict]:
@@ -257,10 +261,12 @@ def check_batch(board: list[dict], packets: list[dict], runtime: str, *, project
     if voice_active:
         book = Ledger.load(project) if project is not None else None
         baseline_refs: dict[str, tuple[str, str]] = {}
+        unreferenced_speakers: set[str] = set()
         for packet in packets:
             if packet.get('audio_path') not in ('native', 'hybrid'):
                 continue
             vrefs = packet.get('voice_references') or {}
+            unref_here = set(packet.get('unreferenced_native_voices') or [])
             rul_pin = packet.get('voice_ref_exception_rul')
             rul_ok = bool(
                 rul_pin
@@ -275,9 +281,17 @@ def check_batch(board: list[dict], packets: list[dict], runtime: str, *, project
                         continue
                     speakers = seg.get('speakers') or ([seg['speaker']] if seg.get('speaker') else [])
                     for spk in speakers:
+                        if spk in unref_here and spk not in vrefs:
+                            if spk in baseline_refs and not rul_ok:
+                                add('PBG05', f'{packet["gen"]}/{spk}: voice_references dropped after earlier packet without approved RUL')
+                            unreferenced_speakers.add(spk)
+                            continue
                         entry = vrefs.get(spk)
                         if not isinstance(entry, dict) or not entry.get('ref') or not entry.get('sha256'):
                             add('PBG05', f'{packet["gen"]}/{spk}: missing voice_references entry')
+                            continue
+                        if spk in unreferenced_speakers and not rul_ok:
+                            add('PBG05', f'{packet["gen"]}/{spk}: voice_references added after unreferenced packet without approved RUL')
                             continue
                         pair = (str(entry['ref']), str(entry['sha256']))
                         if spk not in baseline_refs:

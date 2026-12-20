@@ -63,7 +63,13 @@ def _is_narration_speaker(speaker: str, row: dict[str, Any] | None = None) -> bo
 
 
 def _narration_char_voice_id(speaker: str, info: dict[str, Any], row: dict[str, Any]) -> str | None:
-    for cand in (speaker, str(info.get('delivery') or ''), str(row.get('voice_ref') or ''), str(row.get('voice') or '')):
+    for cand in (
+        speaker,
+        str(row.get('speakers_offscreen') or ''),
+        str(info.get('delivery') or ''),
+        str(row.get('voice_ref') or ''),
+        str(row.get('voice') or ''),
+    ):
         m = re.search(r'(CHR-\d+)', cand)
         if m:
             return m.group(1)
@@ -160,7 +166,7 @@ def _split_list(val: Any) -> list[str]:
     out = []
     for item in str(val or '').split(';'):
         s = item.strip()
-        if s and s.lower() not in ('none', 'n/a', 'tbd', '-'):
+        if s and _base_id(s).lower() not in ('none', 'n/a', 'tbd', '-'):
             out.append(s)
     return out
 
@@ -875,14 +881,35 @@ def _resolve_gen_refplan(
 
     labels = {cid: info['label'] for cid, info in sources['characters'].items()}
     ordered_chrs: list[str] = []
+    ordered_voice_chrs: list[str] = []
     ordered_locs: list[str] = []
     ordered_prps: list[str] = []
     active_wrd_ids = {_base_id(w) for r in rows for w in _split_list(r.get('wardrobe'))}
+
+    def _add_voice_chr(raw_tok: str) -> None:
+        tok = str(raw_tok or '').strip()
+        if not tok or _is_narration_speaker(tok, None):
+            return
+        bt = _base_id(tok)
+        cid = bt if bt in labels else next((k for k, v in labels.items() if v == tok), '')
+        if cid and cid in labels and cid not in ordered_voice_chrs:
+            ordered_voice_chrs.append(cid)
+
     for row in rows:
         for c in _split_list(row.get('characters_visible')):
             bc = _base_id(c)
-            if bc in labels and bc not in ordered_chrs:
-                ordered_chrs.append(bc)
+            if bc in labels:
+                if bc not in ordered_chrs:
+                    ordered_chrs.append(bc)
+                if bc not in ordered_voice_chrs:
+                    ordered_voice_chrs.append(bc)
+        for sp_col in ('speakers_onscreen', 'speakers_offscreen'):
+            for tok in _split_list(row.get(sp_col)):
+                _add_voice_chr(tok)
+        for did in _dialogue_ids(row):
+            scr_spk = str((sources['scr_lines'].get(did) or {}).get('speaker') or '').strip()
+            if scr_spk:
+                _add_voice_chr(scr_spk)
         for loc in _split_list(row.get('location')):
             bl = _base_id(loc)
             if bl.startswith(('LOC', 'SET')) and bl not in ordered_locs:
@@ -1051,7 +1078,7 @@ def _resolve_gen_refplan(
 
     # 2b. DES-76 Character voice / speech-video references & reference music (rhythm only)
     if audio_path in ('native', 'hybrid'):
-        for cid in ordered_chrs:
+        for cid in ordered_voice_chrs:
             v_candidates = [
                 f'REF-{cid}-voice',
                 f'REF-{cid}-extracted-voice',
@@ -1316,6 +1343,7 @@ def _build_gen_packet(
 
     shot_blocks: list[str] = []
     side_shots: list[dict[str, Any]] = []
+    labels_out: dict[str, str] = dict(labels)
     gen_start = Decimal(str(rows[0].get('t_start') or 0))
     gen_end = Decimal(str(rows[-1].get('t_end') or gen_start))
     detected_ko_dialogue = False
@@ -1357,12 +1385,14 @@ def _build_gen_packet(
             or (conti['cty_by_cut'].get(cut_id) or {}).get('state')
             or ('Screen axis consistent' if is_en else '180도 축 유지')
         ))).strip()
+        axis_line = re.sub(r'^Axis:\s*', '', axis_line, flags=re.I).strip()
         lgt_id = _base_id(row.get('lighting'))
         light_line = _sanitize_non_dialogue_quotes(_strip_internal_ids(str(
             row.get('light_note')
             or conti['lgts'].get(lgt_id)
             or ('Motivated soft key from screen left' if is_en else '화면 왼쪽 주광 유지')
-        )))
+        ))).strip()
+        light_line = re.sub(r'^Light:\s*', '', light_line, flags=re.I).strip()
         props_raw = _sanitize_non_dialogue_quotes(_strip_internal_ids(str(row.get('props') or ''))).strip(' ;,')
         if props_raw.lower().startswith('none'):
             props_raw = ''
@@ -1437,6 +1467,7 @@ def _build_gen_packet(
                 lines.append('Rhythm: ' + ', '.join(dict.fromkeys(rhy_parts)))
 
         active_spoken_here: list[str] = []
+        deferred_nar_here: list[str] = []
         if spoken_here:
             for did in spoken_here:
                 info = dict(sources['scr_lines'].get(did) or {})
@@ -1469,6 +1500,7 @@ def _build_gen_packet(
                         'voice_ref': ext_vref,
                         'execution_stage': 'postproduction',
                     })
+                    deferred_nar_here.append(did)
                     continue
                 active_spoken_here.append(did)
                 if _HANGUL_RE.search(info['text']):
@@ -1507,6 +1539,7 @@ def _build_gen_packet(
                 }
                 if spk_id and spk_id in labels:
                     seg_entry['speakers'] = [spk_id]
+                labels_out.setdefault(seg_entry['speaker'], spk_label)
                 segments.append(seg_entry)
         if not active_spoken_here:
             if audio_path == 'silent' and not non_silent_enforced:
@@ -1535,6 +1568,8 @@ def _build_gen_packet(
         }
         if continues_here:
             shot_dict['continues'] = continues_here
+        if deferred_nar_here:
+            shot_dict['deferred_narration'] = deferred_nar_here
         side_shots.append(shot_dict)
 
         prev_cut_id = cut_id
@@ -1598,6 +1633,19 @@ def _build_gen_packet(
     vpr_text = '\n\n'.join(f'[{k}]\n{vpr_blocks[k]}' for k in ('B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8')) + '\n'
     fixed_hashes = {k: normalized_hash(vpr_blocks[k]) for k in ('B1', 'B3', 'B4', 'B6', 'B7')}
     dlg_lang = str((sources['header'] or {}).get('dialogue_language') or ('ko' if (detected_ko_dialogue or not is_en) else 'en'))
+    unreferenced_spk_ids: set[str] = set()
+    if audio_path in ('native', 'hybrid'):
+        for sh in side_shots:
+            if sh.get('cut_audio_path') in ('separate', 'silent'):
+                continue
+            for sg in sh.get('segments') or []:
+                if not sg.get('dialogue'):
+                    continue
+                spks = sg.get('speakers') or ([sg['speaker']] if sg.get('speaker') else [])
+                for spk in spks:
+                    if spk not in voice_refs_out:
+                        unreferenced_spk_ids.add(spk)
+
     side: dict[str, Any] = {
         'id': vpr_id,
         'version': 1,
@@ -1618,7 +1666,7 @@ def _build_gen_packet(
         'prompt_language': 'en' if is_en else 'ko',
         'dialogue_language': dlg_lang,
         'fixed_block_hash': fixed_hashes,
-        'labels': labels,
+        'labels': labels_out,
         'shots': side_shots,
         'references': refs_out,
         'voice_references': voice_refs_out,
@@ -1636,6 +1684,8 @@ def _build_gen_packet(
     }
     if baseline_pin:
         side['fixed_block_baseline'] = baseline_pin
+    if unreferenced_spk_ids:
+        side['unreferenced_native_voices'] = sorted(unreferenced_spk_ids)
     if 'SCR' in pins_by_id:
         side['screenplay'] = pins_by_id['SCR']['pin']
     if isinstance(model_facts, dict) and isinstance(model_facts.get('facts'), dict):

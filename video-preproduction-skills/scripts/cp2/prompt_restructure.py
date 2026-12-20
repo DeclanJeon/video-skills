@@ -494,11 +494,12 @@ def render_timeline(entries: list[dict[str, Any]], level: int, max_beats: int = 
         keeps.append(keep)
 
     picked: dict[int, str] | None = None
+    picked_sound: dict[int, str] = {}
     if fit_chars is not None:
         # Final fit: dialogue and beat headers are fixed; the remaining room goes to one action
         # sentence per shot in priority order - beat openers (staging), strongest silent shot,
         # closing shot, then the other voiced shots - whole sentence if it fits, else its first
-        # semicolon clause, else nothing.
+        # semicolon clause, else nothing. Short native Sound: clauses are preserved when room allows.
         def speech_of(e):
             return [trim_delivery(x) if has(level, 'trim_delivery') else x for x in e['speech']]
         fixed = sum(22 + sum(len(x) + 1 for e in keep for x in speech_of(e)) for keep in keeps)
@@ -510,6 +511,13 @@ def render_timeline(entries: list[dict[str, Any]], level: int, max_beats: int = 
             sent = _first_sentence(first) if first else ''
             clause = _cut_clauses(sent, 0, sep=r';') if sent else ''
             return sent, clause
+
+        def sound_option(e):
+            raw = next((x for k, x in e['items'] if k == 'sound'), '')
+            if not raw:
+                return ''
+            sc = _cut_clauses(_first_sentence(raw), 0, sep=r';').strip().rstrip('.')
+            return f'Sound: {sc}.' if sc else ''
 
         def take(e, text):
             nonlocal room
@@ -532,13 +540,19 @@ def render_timeline(entries: list[dict[str, Any]], level: int, max_beats: int = 
                     break
         for _, e in sorted(firsts, key=lambda pair: pair[0]):
             take(e, options(e)[1])
+        # pass 1.5: preserve one concise native Sound: clause per shot when budget room allows
+        for e in sorted((e for beat in ranked for e in beat), key=lambda e: roles.get(id(e), 3)):
+            s_txt = sound_option(e)
+            if s_txt and len(s_txt) + 1 <= room:
+                picked_sound[id(e)] = s_txt
+                room -= len(s_txt) + 1
         # pass 2: in priority order, upgrade to whole sentences and add the rest
         for e in sorted((e for beat in ranked for e in beat), key=lambda e: roles.get(id(e), 3)):
             sent, clause = options(e)
             take(e, sent) or (id(e) not in picked and take(e, clause))
 
     def body_fit(e: dict[str, Any]) -> str:
-        out, done = [], False
+        out, done, sound_done = [], False, False
         for k, x in e['items']:
             if k == 'speech':
                 out.append(trim_delivery(x) if has(level, 'trim_delivery') else x)
@@ -546,6 +560,10 @@ def render_timeline(entries: list[dict[str, Any]], level: int, max_beats: int = 
                 done = True
                 if id(e) in picked:
                     out.append(picked[id(e)])
+            elif k == 'sound' and not sound_done:
+                sound_done = True
+                if id(e) in picked_sound:
+                    out.append(picked_sound[id(e)])
         return ' '.join(out).strip()
 
     spans: list[list[Any]] = []

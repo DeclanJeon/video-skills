@@ -24,6 +24,7 @@ from typing import Any
 
 DEFAULT_MIN_PEAK_DB = -55.0
 DEFAULT_MAX_SILENT_GAP_S = 2.5
+VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".webm"}
 
 _MAX_VOL_RE = re.compile(r"max_volume:\s*(-?[0-9]+(?:\.[0-9]+)?|inf|-inf)\s*dB", re.I)
 _SILENCE_DUR_RE = re.compile(r"silence_duration:\s*([0-9]+(?:\.[0-9]+)?)")
@@ -128,17 +129,41 @@ def check_video_file(
     }
 
 
+def _exempt_hybrid_plates(root: Path) -> set[Path]:
+    """Return resolved paths of intermediate 07_takes/hybrid_stills plates flagged requires_post_audio_bed."""
+    m_path = root / "07_takes" / "hybrid_stills" / "hybrid-still-manifest.json"
+    data = _read_json(m_path)
+    if not data:
+        return set()
+    exempt: set[Path] = set()
+    for clip in data.get("clips") or []:
+        if not isinstance(clip, dict) or not clip.get("requires_post_audio_bed"):
+            continue
+        rel = str(clip.get("path") or clip.get("output") or "").strip()
+        if not rel:
+            continue
+        p = Path(rel)
+        resolved = p.resolve() if p.is_absolute() else (root / p).resolve()
+        # Safety boundary: only exempt pre-mix plates inside 07_takes/hybrid_stills
+        hs_root = (root / "07_takes" / "hybrid_stills").resolve()
+        if resolved.is_relative_to(hs_root):
+            exempt.add(resolved)
+    return exempt
+
+
 def check_project(
     project: Path,
     *,
     stage: str = "all",
     min_peak_db: float = DEFAULT_MIN_PEAK_DB,
     max_silent_gap_s: float = DEFAULT_MAX_SILENT_GAP_S,
+    require_videos: bool = False,
 ) -> dict[str, Any]:
-    """Audit prompts, finishing specs, and exported MP4 files in a project against DES-76."""
+    """Audit prompts, finishing specs, and exported video files in a project against DES-76."""
     root = project.resolve()
     findings: list[dict[str, Any]] = []
     videos_checked = 0
+    intermediate_plates_skipped: list[str] = []
 
     if stage in ("all", "pre"):
         prompt_dir = root / "06_prompt"
@@ -165,24 +190,38 @@ def check_project(
             scan_dirs.append(root / "07_takes")
         if stage in ("all", "post"):
             scan_dirs.extend([root / "08_post", root / "09_delivery"])
+        exempt_plates = _exempt_hybrid_plates(root) if stage in ("all", "pro") else set()
         for d in scan_dirs:
             if not d.is_dir():
                 continue
-            for mp4 in sorted(d.glob("*.mp4")):
+            for vp in sorted(
+                p for p in d.rglob("*")
+                if p.is_file() and p.suffix.lower() in VIDEO_EXTS and ".part." not in p.name
+            ):
+                resolved_vp = vp.resolve()
+                if resolved_vp in exempt_plates and d == (root / "07_takes"):
+                    intermediate_plates_skipped.append(resolved_vp.relative_to(root).as_posix())
+                    continue
                 videos_checked += 1
-                res = check_video_file(mp4, min_peak_db=min_peak_db, max_silent_gap_s=max_silent_gap_s)
+                res = check_video_file(vp, min_peak_db=min_peak_db, max_silent_gap_s=max_silent_gap_s)
                 findings.extend(res.get("findings") or [])
+
+    if require_videos and videos_checked == 0:
+        findings.append(_finding(
+            "NSV01", "error", str(root),
+            f"No video files found in target stage directories ({stage}) with --require-videos.",
+        ))
 
     if stage in ("all", "post"):
         for d in (root / "08_post", root / "09_delivery"):
             if not d.is_dir():
                 continue
-            for jf in sorted(d.glob("*.json")):
+            for jf in sorted(d.rglob("*.json")):
                 data = _read_json(jf) or {}
                 if data.get("mix_mode") == "silent_master":
-                    findings.append(_finding("NSV03", "error", jf.name, "Finishing config requests mix_mode='silent_master'"))
+                    findings.append(_finding("NSV03", "error", jf.relative_to(root).as_posix(), "Finishing config requests mix_mode='silent_master'"))
                 if data.get("audio_policy") == "none":
-                    findings.append(_finding("NSV03", "error", jf.name, "Encode config requests audio_policy='none' (mute output)"))
+                    findings.append(_finding("NSV03", "error", jf.relative_to(root).as_posix(), "Encode config requests audio_policy='none' (mute output)"))
 
     has_error = any(f["severity"] == "error" for f in findings)
     return {
@@ -190,6 +229,7 @@ def check_project(
         "project": str(root),
         "stage": stage,
         "videos_checked": videos_checked,
+        "intermediate_plates_skipped": intermediate_plates_skipped,
         "error_count": sum(1 for f in findings if f["severity"] == "error"),
         "warning_count": sum(1 for f in findings if f["severity"] == "warning"),
         "findings": findings,
@@ -211,6 +251,7 @@ def main(argv: list[str] | None = None) -> int:
     p_proj.add_argument("--stage", choices=("all", "pre", "pro", "post"), default="all")
     p_proj.add_argument("--min-peak-db", type=float, default=DEFAULT_MIN_PEAK_DB)
     p_proj.add_argument("--max-silent-gap-s", type=float, default=DEFAULT_MAX_SILENT_GAP_S)
+    p_proj.add_argument("--require-videos", action="store_true")
     p_proj.add_argument("--json", action="store_true", dest="as_json")
 
     args = parser.parse_args(argv)
@@ -228,7 +269,13 @@ def main(argv: list[str] | None = None) -> int:
     if not args.project.is_dir():
         print(json.dumps({"ok": False, "error": "project_not_found"}) if args.as_json else f"missing: {args.project}")
         return 2
-    res = check_project(args.project, stage=args.stage, min_peak_db=args.min_peak_db, max_silent_gap_s=args.max_silent_gap_s)
+    res = check_project(
+        args.project,
+        stage=args.stage,
+        min_peak_db=args.min_peak_db,
+        max_silent_gap_s=args.max_silent_gap_s,
+        require_videos=args.require_videos,
+    )
     print(json.dumps(res, ensure_ascii=False, indent=2) if args.as_json else f"ok={res['ok']} errors={res['error_count']} warnings={res['warning_count']}")
     return 0 if res["ok"] else 1
 

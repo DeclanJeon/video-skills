@@ -140,10 +140,11 @@ def _external_voice_referenced_chars(project: Path) -> set[str]:
     return referenced
 
 
-def _collect_take_paths(project: Path, takes_dir: Path | None) -> tuple[dict[str, Path], dict[str, str]]:
-    """Map clip_id / cut_id -> take MP4 path, and cut_id -> clip_id."""
+def _collect_take_metadata(project: Path, takes_dir: Path | None) -> tuple[dict[str, Path], dict[str, str], dict[str, float]]:
+    """Map clip_id / cut_id -> take MP4 path, cut_id -> clip_id, and clip_id -> trim offset (s)."""
     by_id: dict[str, Path] = {}
     cut_to_clip: dict[str, str] = {}
+    trim_offsets: dict[str, float] = {}
     prod_ledger = _read_json(project / "production-ledger.json")
     prod = prod_ledger.get("production") if isinstance(prod_ledger.get("production"), dict) else prod_ledger
     batch = prod.get("batch") if isinstance(prod.get("batch"), dict) else {}
@@ -166,6 +167,16 @@ def _collect_take_paths(project: Path, takes_dir: Path | None) -> tuple[dict[str
             fp = project / rel
             if fp.is_file():
                 by_id[cid] = fp
+            try:
+                fps = float(take.get("fps") or 0.0)
+            except (TypeError, ValueError):
+                fps = 0.0
+            sr = take.get("source_range") if isinstance(take.get("source_range"), dict) else {}
+            if fps > 0.0 and sr.get("start") is not None:
+                try:
+                    trim_offsets[cid] = max(0.0, float(sr.get("start") or 0.0) / fps)
+                except (TypeError, ValueError):
+                    pass
     tdir = takes_dir or (project / "07_takes")
     if tdir.is_dir():
         for mp4 in sorted(tdir.glob("*.mp4")):
@@ -177,11 +188,17 @@ def _collect_take_paths(project: Path, takes_dir: Path | None) -> tuple[dict[str
             m_cut = re.search(r"(S\d+-C\d+)", stem, re.I)
             if m_cut:
                 by_id.setdefault(m_cut.group(1).upper(), mp4)
+    return by_id, cut_to_clip, trim_offsets
+
+
+def _collect_take_paths(project: Path, takes_dir: Path | None) -> tuple[dict[str, Path], dict[str, str]]:
+    """Back-compat wrapper returning (take_paths, cut_to_clip)."""
+    by_id, cut_to_clip, _ = _collect_take_metadata(project, takes_dir)
     return by_id, cut_to_clip
 
 
 def _collect_speech_targets(project: Path, cut_to_clip: dict[str, str]) -> list[dict[str, Any]]:
-    """Gather (chr_id, clip_or_cut_id, dialogue_id, t0, t1, cut_audio_path) from VPR sidecars or board index.csv."""
+    """Gather (chr_id, clip_or_cut_id, dialogue_id, t0, t1, overlap, single_cut_clip) from VPR sidecars or board index.csv."""
     targets: list[dict[str, Any]] = []
     seen: set[tuple[str, str, str]] = set()
     prompt_dir = project / "06_prompt"
@@ -189,9 +206,13 @@ def _collect_speech_targets(project: Path, cut_to_clip: dict[str, str]) -> list[
         for mf in sorted(prompt_dir.glob("VPR-*.map.json")):
             side = _read_json(mf)
             gen_id = str(side.get("gen") or "")
-            for shot in side.get("shots") or []:
-                if not isinstance(shot, dict):
-                    continue
+            shots_list = [sh for sh in (side.get("shots") or []) if isinstance(sh, dict)]
+            dialogue_seg_count = sum(
+                1 for sh in shots_list for sg in (sh.get("segments") or [])
+                if isinstance(sg, dict) and sg.get("dialogue")
+            )
+            single_cut_clip = len(shots_list) <= 1 and dialogue_seg_count <= 1
+            for shot in shots_list:
                 cut_id = str(shot.get("cut") or "")
                 cap = str(shot.get("cut_audio_path") or side.get("audio_path") or "native").lower()
                 if cap != "native":
@@ -202,7 +223,9 @@ def _collect_speech_targets(project: Path, cut_to_clip: dict[str, str]) -> list[
                     dids = [str(d) for d in (seg.get("dialogue") or []) if d]
                     if not dids:
                         continue
-                    spk_raw = str(seg.get("speaker") or "")
+                    speakers_list = [str(s) for s in (seg.get("speakers") or []) if s]
+                    is_overlap = bool(seg.get("overlap") is True or len(speakers_list) > 1)
+                    spk_raw = str(seg.get("speaker") or (speakers_list[0] if speakers_list else ""))
                     if re.match(r"^(?:nar|narrator|vo|내레이션|해설)", spk_raw, re.I):
                         continue
                     m_chr = _CHR_ID_RE.search(spk_raw)
@@ -224,48 +247,79 @@ def _collect_speech_targets(project: Path, cut_to_clip: dict[str, str]) -> list[
                                 "dialogue_id": did,
                                 "t0": t0,
                                 "t1": t1,
+                                "overlap": is_overlap,
+                                "single_cut_clip": single_cut_clip,
                             })
     if not targets:
         board_path = project / "04_board" / "index.csv"
         if board_path.is_file():
             with board_path.open(newline="", encoding="utf-8-sig") as f:
-                for row in csv.DictReader(f):
-                    cut_id = (row.get("cut") or "").strip()
-                    if not cut_id:
-                        continue
-                    cap = (row.get("cut_audio_path") or "native").strip().lower()
-                    if cap in ("separate", "silent"):
-                        continue
-                    d_raw = (row.get("dialogue") or "").strip()
-                    dids = re.findall(r"D\d+", d_raw)
-                    if not dids:
-                        continue
-                    sp_on = [x.strip() for x in (row.get("speakers_onscreen") or "").split(";") if x.strip()]
-                    if not sp_on:
-                        continue
-                    m_chr = _CHR_ID_RE.search(sp_on[0])
-                    if not m_chr:
-                        continue
-                    chr_id = m_chr.group(1)
-                    try:
-                        t0 = float(row.get("t_start") or 0.0)
-                        t1 = float(row.get("t_end") or t0)
-                    except ValueError:
-                        t0, t1 = 0.0, 0.0
-                    src_key = cut_to_clip.get(cut_id) or cut_id
-                    for did in dids:
-                        k = (chr_id, src_key, did)
-                        if k not in seen:
-                            seen.add(k)
-                            targets.append({
-                                "chr_id": chr_id,
-                                "source_key": src_key,
-                                "cut": cut_id,
-                                "dialogue_id": did,
-                                "t0": t0,
-                                "t1": t1,
-                                "board_time": True,
-                            })
+                board_rows = list(csv.DictReader(f))
+            clip_min_start: dict[str, float] = {}
+            clip_row_counts: dict[str, int] = {}
+            for row in board_rows:
+                cut_id = (row.get("cut") or "").strip()
+                if not cut_id:
+                    continue
+                src_key = cut_to_clip.get(cut_id) or cut_id
+                clip_row_counts[src_key] = clip_row_counts.get(src_key, 0) + 1
+                try:
+                    rt0 = float(row.get("t_start") or 0.0)
+                except ValueError:
+                    rt0 = 0.0
+                if src_key not in clip_min_start or rt0 < clip_min_start[src_key]:
+                    clip_min_start[src_key] = rt0
+            for row in board_rows:
+                cut_id = (row.get("cut") or "").strip()
+                if not cut_id:
+                    continue
+                cap = (row.get("cut_audio_path") or "native").strip().lower()
+                if cap in ("separate", "silent"):
+                    continue
+                d_raw = (row.get("dialogue") or "").strip()
+                dids = re.findall(r"D\d+", d_raw)
+                if not dids:
+                    continue
+                sp_on = [x.strip() for x in (row.get("speakers_onscreen") or "").split(";") if x.strip() and not x.strip().lower().startswith(("none", "n/a", "-"))]
+                sp_off_non_nar = [
+                    x.strip() for x in (row.get("speakers_offscreen") or "").split(";")
+                    if x.strip()
+                    and not x.strip().lower().startswith(("none", "n/a", "-"))
+                    and not re.match(r"^(?:nar|narrator|vo|내레이션|해설)", x.strip(), re.I)
+                ]
+                all_chr_spks = []
+                for sp in sp_on + sp_off_non_nar:
+                    m_sp = _CHR_ID_RE.search(sp)
+                    if m_sp and m_sp.group(1) not in all_chr_spks:
+                        all_chr_spks.append(m_sp.group(1))
+                if not all_chr_spks:
+                    continue
+                is_overlap = len(all_chr_spks) > 1
+                chr_id = all_chr_spks[0]
+                try:
+                    row_t0 = float(row.get("t_start") or 0.0)
+                    row_t1 = float(row.get("t_end") or row_t0)
+                except ValueError:
+                    row_t0, row_t1 = 0.0, 0.0
+                src_key = cut_to_clip.get(cut_id) or cut_id
+                base_off = clip_min_start.get(src_key, 0.0)
+                t0 = max(0.0, row_t0 - base_off)
+                t1 = max(0.0, row_t1 - base_off)
+                for did in dids:
+                    k = (chr_id, src_key, did)
+                    if k not in seen:
+                        seen.add(k)
+                        targets.append({
+                            "chr_id": chr_id,
+                            "source_key": src_key,
+                            "cut": cut_id,
+                            "dialogue_id": did,
+                            "t0": t0,
+                            "t1": t1,
+                            "board_time": True,
+                            "overlap": is_overlap,
+                            "single_cut_clip": clip_row_counts.get(src_key, 1) <= 1,
+                        })
     return targets
 
 
@@ -302,7 +356,7 @@ def extract_for_project(
     ffmpeg = shutil.which("ffmpeg")
     dest_root = (out_dir or (project / "07_takes" / "extracted_voices")).resolve()
     referenced = _external_voice_referenced_chars(project)
-    take_paths, cut_to_clip = _collect_take_paths(project, takes_dir)
+    take_paths, cut_to_clip, take_trim_offsets = _collect_take_metadata(project, takes_dir)
     targets = _collect_speech_targets(project, cut_to_clip)
 
     if not ffmpeg:
@@ -321,6 +375,9 @@ def extract_for_project(
 
     for tgt in targets:
         chr_id = tgt["chr_id"]
+        if tgt.get("overlap"):
+            skipped.append({"chr_id": chr_id, "dialogue_id": tgt["dialogue_id"], "reason": "multi_speaker_overlap"})
+            continue
         if not include_referenced and chr_id in referenced:
             skipped.append({"chr_id": chr_id, "dialogue_id": tgt["dialogue_id"], "reason": "external_voice_reference_exists"})
             continue
@@ -337,10 +394,19 @@ def extract_for_project(
             continue
 
         dur_file = float(probe["duration_s"])
-        t0 = max(0.0, float(tgt["t0"]))
-        t1 = float(tgt["t1"])
+        trim_off = float(take_trim_offsets.get(tgt["source_key"], 0.0))
+        t0 = max(0.0, float(tgt["t0"]) + trim_off)
+        t1 = float(tgt["t1"]) + trim_off
         if t1 <= t0 or t0 >= dur_file:
-            t0, t1 = 0.0, dur_file
+            if tgt.get("single_cut_clip") is True:
+                t0, t1 = 0.0, dur_file
+            else:
+                skipped.append({
+                    "chr_id": chr_id,
+                    "dialogue_id": tgt["dialogue_id"],
+                    "reason": f"timestamp_out_of_range:{t0:.2f}-{t1:.2f}/{dur_file:.2f}",
+                })
+                continue
         else:
             t1 = min(t1, dur_file)
         seg_dur = max(0.05, t1 - t0)

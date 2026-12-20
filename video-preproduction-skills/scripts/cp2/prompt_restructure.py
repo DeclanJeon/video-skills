@@ -34,10 +34,12 @@ _REF_SENTENCE = re.compile(
     re.I,
 )
 _QUOTE = re.compile(r'"[^"\n]+"|“[^”\n]+”|「[^」\n]+」')
-_META_SKIP = re.compile(r'^(?:Axis|Light)\s*:|^Beat\s+\d+\b', re.I)
+_META_SKIP = re.compile(r'^Beat\s+\d+\b', re.I)
 _PROPS = re.compile(r'^(?:Props|Hands|소품|손)\s*:\s*', re.I)
 _EMOTION = re.compile(r'^(?:Emotion|감정)\s*:\s*', re.I)
 _ACTION = re.compile(r'^(?:Action|동작)\s*:\s*', re.I)
+_AXIS = re.compile(r'^(?:Axis|축)\s*:\s*', re.I)
+_LIGHT = re.compile(r'^(?:Light|조명)\s*:\s*', re.I)
 _SOUND = re.compile(r'^(?:Sound|효과음)\s*:\s*', re.I)
 _RHYTHM = re.compile(r'^(?:Rhythm|리듬)\s*:\s*', re.I)
 UNVOICED_PATHS = ('separate', 'silent')
@@ -363,6 +365,10 @@ def prepare(blocks: dict[str, str], side: dict[str, Any], refplan: dict[str, Any
                 items.append(('sound', _SOUND.sub('', line)))
             elif _RHYTHM.match(line):
                 items.append(('rhythm', _RHYTHM.sub('', line)))
+            elif _AXIS.match(line):
+                items.append(('axis', _AXIS.sub('', line)))
+            elif _LIGHT.match(line):
+                items.append(('light', _LIGHT.sub('', line)))
             else:
                 items.append(('action', _ACTION.sub('', line)))
         for key in ('characters', 'characters_visible'):
@@ -441,6 +447,12 @@ def render_timeline(entries: list[dict[str, Any]], level: int, max_beats: int = 
                 out.append(trim_delivery(text) if has(level, 'trim_delivery') else text)
                 continue
             if kind == 'props' and has(level, 'drop_props'):
+                continue
+            if kind in ('axis', 'light'):
+                if has(level, 'trim_scene') or has(level, 'first_sentence') or room is not None:
+                    continue
+                if text:
+                    out.append(text)
                 continue
             if kind == 'emotion':
                 if has(level, 'drop_face') or (has(level, 'drop_idle_emotion') and not voiced):
@@ -544,8 +556,10 @@ def render_timeline(entries: list[dict[str, Any]], level: int, max_beats: int = 
                     break
         for _, e in sorted(firsts, key=lambda pair: pair[0]):
             take(e, options(e)[1])
-        # pass 1.5: preserve one concise native Sound: clause per shot when budget room allows
+        # pass 1.5: preserve one concise native Sound:, Rhythm:, Emotion:, Props: clause per shot when budget room allows
         picked_rhythm: dict[int, str] = {}
+        picked_emotion: dict[int, str] = {}
+        picked_props: dict[int, str] = {}
         for e in sorted((e for beat in ranked for e in beat), key=lambda e: roles.get(id(e), 3)):
             s_txt = sound_option(e)
             if s_txt and len(s_txt) + 1 <= room:
@@ -557,13 +571,25 @@ def render_timeline(entries: list[dict[str, Any]], level: int, max_beats: int = 
                 if len(r_txt) + 1 <= room:
                     picked_rhythm[id(e)] = r_txt
                     room -= len(r_txt) + 1
+            em_raw = next((x for k, x in e['items'] if k == 'emotion'), '')
+            if em_raw:
+                em_txt = _first_sentence(em_raw).strip().rstrip('.') + '.'
+                if len(em_txt) + 1 <= room:
+                    picked_emotion[id(e)] = em_txt
+                    room -= len(em_txt) + 1
+            pr_raw = next((x for k, x in e['items'] if k == 'props'), '')
+            if pr_raw:
+                pr_txt = _first_sentence(pr_raw).strip().rstrip('.') + '.'
+                if len(pr_txt) + 1 <= room:
+                    picked_props[id(e)] = pr_txt
+                    room -= len(pr_txt) + 1
         # pass 2: in priority order, upgrade to whole sentences and add the rest
         for e in sorted((e for beat in ranked for e in beat), key=lambda e: roles.get(id(e), 3)):
             sent, clause = options(e)
             take(e, sent) or (id(e) not in picked and take(e, clause))
 
     def body_fit(e: dict[str, Any]) -> str:
-        out, done, sound_done, rhy_done = [], False, False, False
+        out, done, sound_done, rhy_done, em_done, pr_done = [], False, False, False, False, False
         for k, x in e['items']:
             if k == 'speech':
                 out.append(trim_delivery(x) if has(level, 'trim_delivery') else x)
@@ -579,6 +605,14 @@ def render_timeline(entries: list[dict[str, Any]], level: int, max_beats: int = 
                 rhy_done = True
                 if id(e) in picked_rhythm:
                     out.append(picked_rhythm[id(e)])
+            elif k == 'emotion' and not em_done:
+                em_done = True
+                if id(e) in picked_emotion:
+                    out.append(picked_emotion[id(e)])
+            elif k == 'props' and not pr_done:
+                pr_done = True
+                if id(e) in picked_props:
+                    out.append(picked_props[id(e)])
         return ' '.join(out).strip()
 
     spans: list[list[Any]] = []

@@ -126,7 +126,10 @@ def check_project(project: Path) -> list[dict]:
         out.append({"code": "TE03", "severity": "warning", "message": "target_emotion is set but SYN has no content under '약속과 보상'"})
     dnt = doc("DNT")
     if dnt:
-        scenes = re.split(r"^##\s+", dnt, flags=re.M)[1:]
+        scenes = [
+            sc for sc in re.split(r"^##\s+", dnt, flags=re.M)[1:]
+            if sc.splitlines() and sc.splitlines()[0].strip().lower() != "visual_progression"
+        ]
         labels = load_aliases()
         for i, sc in enumerate(scenes):
             sid = sc.splitlines()[0].strip()

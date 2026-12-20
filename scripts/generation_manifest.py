@@ -442,7 +442,7 @@ def compile_state(project: Path) -> State:
                 raise GmfError(f"{cut}: join_relation is required on the board row between {before.id} and {after.id}")
         before_side = side_by_gen.get(before.id) or {}
         after_side = side_by_gen.get(after.id) or {}
-        raw_end = after_side.get("end_frame_source") or before_side.get("end_frame_source") or "none"
+        raw_end = before_side.get("end_frame_source") or "none"
         end_source = raw_end if raw_end in ("none", "end_panel", "shared_next_panel") else "none"
         joins.append(JoinPlan(id=f"J-{before.id}-{after.id}", before=before.id, after=after.id, relation=relation,
                               reveal_order=(f"shot:{lasts[before.id]}", f"shot:{cut}"),

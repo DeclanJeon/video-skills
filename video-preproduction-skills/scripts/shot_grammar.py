@@ -296,12 +296,44 @@ def _parse_conti_perf(conti_path: Path | None) -> dict[str, str]:
     return perf
 
 
+_SHOT_ALIASES = {
+    "EXTREME LONG SHOT": "ELS",
+    "EXTREME WIDE SHOT": "EWS",
+    "EXTREME CLOSE-UP": "ECU",
+    "EXTREME CLOSE UP": "ECU",
+    "MEDIUM FULL SHOT": "MFS",
+    "MEDIUM CLOSE-UP": "MCU",
+    "MEDIUM CLOSE": "MCU",
+    "MED_CLOSE": "MCU",
+    "OVER-THE-SHOULDER": "OTS",
+    "OVER_SHOULDER": "OTS",
+    "LONG SHOT": "LS",
+    "WIDE SHOT": "WS",
+    "FULL SHOT": "FS",
+    "MEDIUM SHOT": "MS",
+    "CLOSE-UP": "CU",
+    "CLOSE UP": "CU",
+    "COWBOY": "MFS",
+}
+_SHOT_EQUIV = {
+    "ELS": {"ELS", "EWS"},
+    "EWS": {"ELS", "EWS"},
+    "LS": {"LS", "WS"},
+    "WS": {"LS", "WS"},
+}
+
+
 def _normalize_shot(raw: str) -> str:
     s = (raw or "").strip().upper()
     if s in VALID_SHOT_SIZES:
         return s
-    for tok in ("ECU", "MCU", "EWS", "OTS", "WS", "MS", "CU"):
-        if tok in s:
+    if s in _SHOT_ALIASES:
+        return _SHOT_ALIASES[s]
+    for alias, canon in _SHOT_ALIASES.items():
+        if re.search(rf"\b{re.escape(alias)}\b", s):
+            return canon
+    for tok in ("ECU", "MCU", "ELS", "EWS", "OTS", "MFS", "LS", "WS", "FS", "MS", "CU"):
+        if re.search(rf"\b{tok}\b", s):
             return tok
     return s
 
@@ -338,14 +370,14 @@ def check_board(
         shot = _normalize_shot(row.get("shot_size") or "")
         motion = (row.get("camera_motion") or "").strip().lower()
         scene = (row.get("scene") or "").strip()
-        if scene == prev_scene and shot == prev_shot and "static" in motion:
+        if scene == prev_scene and "static" in motion:
             static_streak += 1
             if static_streak >= 3:
                 warnings.append(
                     {
                         "code": "SG03",
                         "cut": cut,
-                        "message": f"{cut}: 3+ consecutive static cuts with identical shot_size '{shot}'",
+                        "message": f"{cut}: 3+ consecutive static camera cuts in scene '{scene}' (shot_size '{shot}')",
                     }
                 )
         else:
@@ -395,7 +427,7 @@ def check_board(
         allowed = set(rule["allowed_shot_sizes"])
         onscreen_spk = _has_onscreen_speaker(row)
         is_ots = "ots" in (row.get("camera_motion") or "").lower() or "ots" in perf_map.get(cut, "").lower()
-        effective_sizes = {shot} | ({"OTS"} if is_ots else set())
+        effective_sizes = _SHOT_EQUIV.get(shot, {shot}) | ({"OTS"} if is_ots else set())
 
         if (effective_sizes & forbidden) and not (effective_sizes & allowed):
             issue = {

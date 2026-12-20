@@ -313,6 +313,8 @@ def qar_matches(project: Path) -> tuple[bool, str]:
         return False, f"build_sha256 mismatch ({_rel(project, qar)})"
     if head.get("review_sha256") != sha256_file(review_path):
         return False, f"review_sha256 mismatch ({_rel(project, qar)})"
+    if str(head.get("verdict") or "").strip().upper() != "PASS":
+        return False, f"QAR-A verdict is not PASS ({head.get('verdict')!r})"
     if not review_pass(review):
         return False, "review verdict is not PASS"
     return True, ""
@@ -428,8 +430,8 @@ def evaluate(project: Path | str, *, route: str | None = None) -> dict[str, Any]
     ev = review.get("evidence") if isinstance(review.get("evidence"), dict) else {}
     if ev.get("watched_video") is not True:
         unverified.append("watched_video not recorded")
-    if ev.get("video_sha256") != build.get("video_sha256"):
-        unverified.append("video_sha256 mismatch")
+    if ev.get("video_sha256") != build.get("video_sha256") or not mp4.is_file():
+        unverified.append("video_sha256 mismatch or animatic.mp4 missing")
     actual_sheet = sha256_file(bdir / "review-sheet.png") if (bdir / "review-sheet.png").is_file() else None
     if ev.get("sheet_sha256") != actual_sheet or actual_sheet is None:
         unverified.append("sheet_sha256 mismatch")
@@ -453,6 +455,9 @@ def evaluate(project: Path | str, *, route: str | None = None) -> dict[str, Any]
         result["status"] = "revise" if revise_cuts and not pending_cuts else "stale"
     elif any(p.startswith("animatic") for p in problems):
         result["status"] = "stale"
+    elif missing:
+        result["status"] = "missing"
+        result["exit_code"] = 1
     elif unverified:
         result["status"] = "unverified"
         result["exit_code"] = 3

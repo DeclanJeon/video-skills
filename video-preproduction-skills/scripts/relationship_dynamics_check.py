@@ -58,6 +58,8 @@ def curves(rows: list[dict], emotions: dict[str, dict], pmap: dict[str, dict]) -
             continue
         subject = chars[0]
         for a, b in itertools.combinations(sorted(chars), 2):
+            if subject not in (a, b):
+                continue
             s = score(e["power_relation"], subject, a, pmap)
             if s is not None:
                 out.setdefault((scene_of(r), a, b), []).append({"cut": r["cut"], "s": s, "row": r, "category": e["category"]})

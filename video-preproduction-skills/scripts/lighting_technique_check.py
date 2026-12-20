@@ -70,7 +70,8 @@ def check_cuts(rows: list[dict], tod_by_cut: dict[str, str] | None = None, langu
             out.append({"code": "LT02", "severity": "warning", "cut": cut, "message": f"{cut}: {tid} ({tech['name']}) contradicts the time-of-day row {tod}"})
         if not phrase(tech, language):
             out.append({"code": "LT04", "severity": "warning", "cut": cut, "message": f"{cut}: no {language} lighting phrase for {tid}: the clause is omitted (no automatic translation)"})
-        if prev is not None and prev["scene"] == r.get("scene", cut.split("-")[0]) and not (r.get("transition") or "").strip():
+        has_transition = any((r.get(k) or "").strip() for k in ("transition", "transition_in", "transition_out", "join_relation"))
+        if prev is not None and prev["scene"] == r.get("scene", cut.split("-")[0]) and not has_transition:
             jump = abs(HARDNESS.get(tech["shadow_hardness"], 1) - HARDNESS.get(prev["tech"]["shadow_hardness"], 1))
             if jump >= 2:
                 out.append({"code": "LT03", "severity": "warning", "cut": cut, "message": f"{cut}: {prev['id']} -> {tid} jumps from {prev['tech']['shadow_hardness']} to {tech['shadow_hardness']} light inside one scene with no transition declared"})
@@ -98,7 +99,7 @@ def compare_signature(tech: dict, measured: dict) -> list[dict]:
     if side and got is not None:
         if side == "side" and got not in ("left", "right"):
             out.append({"code": "LT05", "severity": "warning", "message": f"{tech['technique_id']} expects a side key, measured {got}"})
-        elif side in ("front", "back") and got != side:
+        elif side in ("front", "back", "left", "right", "top", "bottom") and got != side:
             out.append({"code": "LT05", "severity": "warning", "message": f"{tech['technique_id']} expects a {side} key, measured {got}"})
     rng, ratio = _ratio_range(sig.get("contrast", "")), measured.get("contrast_ratio")
     if rng and ratio is not None and not rng[0] * 0.8 <= ratio <= rng[1] * 1.25:           # 20-25% tolerance: a starting value (hypothesis)

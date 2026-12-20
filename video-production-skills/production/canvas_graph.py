@@ -111,7 +111,7 @@ def _normalize_mode(raw: str) -> str:
         return "keyframe_multi"
     if s in ("r2v", "m2v", "mixed2video", "r2v_ingredients", "ingredients"):
         return "r2v"
-    if s in ("video_edit", "v2v", "v2v_motion", "previs_v2v"):
+    if s in ("video_edit", "v2v", "v2v_motion", "previs_v2v", "motion_transfer", "camera_lock", "v2v_camera_lock", "r2v_motion"):
         return "video_edit"
     if s in ("video_extend", "extend"):
         return "video_extend"
@@ -372,7 +372,7 @@ def build_canvas_graph(
                 if not asset_ref:
                     continue
                 mod: NodeModality = "audio" if role in _AUDIO_ROLES else ("video" if role in _VIDEO_ROLES else "image")
-                if mode == "t2v" or (mode in ("flf2v", "i2v") and mod != "audio"):
+                if mode == "t2v" or (mode in ("flf2v", "i2v") and mod == "image"):
                     continue
                 if role in ("first_frame", "last_frame", "keyframe_ref"):
                     continue
@@ -586,8 +586,28 @@ def transpile_canvas_graph(
                     if req_dur != dur_int:
                         step_entry["edit_duration_s"] = raw_dur if isinstance(raw_dur, (int, float)) else dur_int
                     steps.append(step_entry)
+                elif node.kind == "switch":
+                    cands = [e.source for e in incoming[nid] if e.port == "candidate"]
+                    selected = cands[0] if cands else ""
+                    steps.append({
+                        "wave": wave_idx,
+                        "node_id": nid,
+                        "op": "select_switch_candidate",
+                        "candidates": cast(JsonValue, cands),
+                        "selected_candidate": selected,
+                    })
                 elif node.kind == "timeline":
-                    clips = [f"{e.source},kind=canvas_node" for e in sorted(incoming[nid], key=lambda e: e.slot_index or 999)]
+                    clips: list[str] = []
+                    for e in sorted(incoming[nid], key=lambda e: e.slot_index or 999):
+                        src_node = by_id.get(e.source)
+                        if src_node is not None and src_node.kind == "switch":
+                            sw_cands = [se.source for se in incoming[e.source] if se.port == "candidate"]
+                            if not sw_cands:
+                                continue
+                            resolved_src = sw_cands[0]
+                        else:
+                            resolved_src = e.source
+                        clips.append(f"{resolved_src},kind=canvas_node")
                     tcmd: list[str] = ["dreamina-canvas", "node", "create", "timeline", "--project-id", canvas_project_id, "--title", node.title]
                     for c in clips:
                         tcmd.extend(["--clip", c])
@@ -600,7 +620,19 @@ def transpile_canvas_graph(
         for wave_idx, wave in enumerate(graph.execution_waves, 1):
             for nid in wave:
                 node = by_id[nid]
-                if node.kind == "video_gen":
+                if node.kind in ("asset", "keyframe"):
+                    calls.append({
+                        "wave": wave_idx,
+                        "tool": "create_node",
+                        "arguments": {
+                            "node_id": nid,
+                            "kind": node.kind,
+                            "modality": node.modality,
+                            "title": node.title,
+                            "path": _str_val(node.params, "path"),
+                        },
+                    })
+                elif node.kind == "video_gen":
                     nt_mode = "frames2video" if node.paradigm in ("i2v", "flf2v") else ("text2video" if node.paradigm == "t2v" else "mixed2video")
                     in_edges = incoming[nid]
                     raw_nt_dur = node.params.get("duration_s", 5)
@@ -618,7 +650,7 @@ def transpile_canvas_graph(
                         args["edit_duration_s"] = nt_dur_num
                     first_e = next((e for e in in_edges if e.port == "first_frame"), None)
                     last_e = next((e for e in in_edges if e.port == "last_frame"), None)
-                    refs = [e.source for e in sorted(in_edges, key=lambda e: e.slot_index or 999) if e.port in ("reference", "prev_tail", "motion_video")]
+                    refs = [e.source for e in sorted(in_edges, key=lambda e: e.slot_index or 999) if e.port in ("reference", "keyframe", "prev_tail", "motion_video")]
                     if first_e:
                         args["start_frame_node"] = first_e.source
                     if last_e:
@@ -656,6 +688,7 @@ def transpile_canvas_graph(
             "keyframe_multi": "MultiKeyframeToVideo",
             "r2v": "ReferenceToVideo",
             "video_edit": "VideoToVideo",
+            "video_extend": "VideoExtend",
         }
         for node in graph.nodes:
             if node.kind in ("asset", "keyframe"):
@@ -683,6 +716,10 @@ def transpile_canvas_graph(
                         inputs["start_image"] = [e.source, 0]
                     elif e.port == "last_frame":
                         inputs["end_image"] = [e.source, 0]
+                    elif e.port == "keyframe":
+                        inputs[f"keyframe_{e.slot_index or 1}"] = [e.source, 0]
+                    elif e.port == "prev_tail":
+                        inputs["prev_tail"] = [e.source, 0]
                     elif e.port == "reference":
                         if src_n and src_n.modality == "audio":
                             inputs[f"audio_ref_{e.slot_index or 1}"] = [e.source, 0]

@@ -232,6 +232,26 @@ def _extract_md_section(text: str, heading: str) -> str:
     return ' '.join(lines).strip()
 
 
+def _extract_dnt_intent(text: str) -> str:
+    direct = _extract_md_section(text, 'intent') or _extract_md_section(text, '연출 의도')
+    if direct:
+        return direct
+    if not (text or '').strip():
+        return ''
+    parts: list[str] = []
+    for sec in re.split(r'^##\s+', text, flags=re.M)[1:]:
+        head = sec.splitlines()[0].strip() if sec.splitlines() else ''
+        if head.lower() == 'visual_progression':
+            continue
+        for ln in sec.splitlines()[1:]:
+            m = re.match(r'^\s*[1-6]\.\s*[^:：]+[:：]\s*(.+)$', ln)
+            if m:
+                val = m.group(1).strip()
+                if val and not val.startswith('('):
+                    parts.append(val)
+    return ' '.join(parts).strip()
+
+
 def _strip_internal_ids(text: str) -> str:
     cleaned = _ID_RE.sub('', text or '')
     cleaned = _EMPTY_PAREN_RE.sub('', cleaned)
@@ -364,7 +384,7 @@ def _parse_conti_files(project: Path) -> dict[str, Any]:
     if not conti_dir.is_dir():
         return {'cams': cams, 'lgts': lgts, 'cnt_by_cut': cnt_by_cut, 'cty_axis_notes': cty_axis_notes, 'cty_by_cut': cty_by_cut, 'look': look_txt, 'dnt': dnt_txt}
 
-    for cf in sorted(conti_dir.glob('CAM-*.md')):
+    for cf in sorted((*conti_dir.glob('CAM-*.md'), *conti_dir.glob('CAM-LGT-LOOK*.md'))):
         cid = cf.stem
         txt = cf.read_text(encoding='utf-8', errors='ignore')
         m = re.search(r'카메라\s*셋업\s*:\s*(.+)', txt)
@@ -375,14 +395,14 @@ def _parse_conti_files(project: Path) -> dict[str, Any]:
             if body:
                 cams[cid] = ' '.join(body)
 
-    for lf in sorted(conti_dir.glob('LGT-*.md')):
+    for lf in sorted((*conti_dir.glob('LGT-*.md'), *conti_dir.glob('CAM-LGT-LOOK*.md'))):
         lid = lf.stem
         txt = lf.read_text(encoding='utf-8', errors='ignore')
         body = [ln.lstrip('- ').strip() for ln in txt.splitlines() if ln.strip() and not ln.startswith('#')]
         if body:
             lgts[lid] = ' '.join(body)
 
-    look_files = sorted(conti_dir.glob('LOOK-*.md'))
+    look_files = sorted((*conti_dir.glob('LOOK-*.md'), *conti_dir.glob('CAM-LGT-LOOK*.md')))
     if look_files:
         txt = look_files[0].read_text(encoding='utf-8', errors='ignore')
         body = [ln.lstrip('- ').strip() for ln in txt.splitlines() if ln.strip() and not ln.startswith('#') and '정본:' not in ln]
@@ -391,7 +411,7 @@ def _parse_conti_files(project: Path) -> dict[str, Any]:
     dnt_path = conti_dir / 'DNT.md'
     if dnt_path.is_file():
         txt = dnt_path.read_text(encoding='utf-8', errors='ignore')
-        dnt_txt = _extract_md_section(txt, 'intent') or _extract_md_section(txt, '연출 의도') or ''
+        dnt_txt = _extract_dnt_intent(txt)
 
     cnt_path = conti_dir / 'CNT.md'
     if cnt_path.is_file():
@@ -717,7 +737,7 @@ def _harvest_sources(project: Path) -> dict[str, Any]:
         'wardrobes': wardrobes,
         'locations': locations,
         'look': _extract_md_section(look_txt, 'anchor') or conti['look'] or _strip_internal_ids(look_txt[:240]),
-        'dnt': _extract_md_section(dnt_txt, 'intent') or conti['dnt'] or _strip_internal_ids(dnt_txt[:240]),
+        'dnt': _extract_dnt_intent(dnt_txt) or conti['dnt'] or _strip_internal_ids(dnt_txt[:240]),
         'wld_forbidden': _extract_md_section(wld_txt, 'forbidden'),
         'snd_summary': _strip_internal_ids(_extract_md_section(snd_txt, 'ambience')[:180]),
         'snd_cues': snd_cues,
@@ -744,7 +764,8 @@ def _render_fixed_blocks(sources: dict[str, Any], aspect: str, audio_path: str, 
     is_en = prompt_language.startswith('en')
     look = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['look']))
     if is_en:
-        b1 = f'{aspect} vertical cinematic live-action, 24fps natural motion blur, fine film grain, realistic skin texture. {look or "Coherent lighting and palette throughout."}'
+        orient = 'vertical ' if aspect.strip() in ('9:16', '4:5', '3:4', '2:3') else ('square ' if aspect.strip() == '1:1' else ('widescreen ' if aspect.strip() in ('16:9', '2.39:1', '21:9', '1.85:1') else ''))
+        b1 = f'{aspect} {orient}cinematic live-action, 24fps natural motion blur, fine film grain, realistic skin texture. {look or "Coherent lighting and palette throughout."}'
         b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or 'Advance emotion through breath, gaze, posture, and concrete physical action.'
     else:
         b1 = f'{aspect} 시네마틱 실사 질감, 24fps 자연스러운 모션 블러와 가는 필름 그레인. {look or "전 컷 동일한 색감과 조명을 유지한다."}'
@@ -1432,7 +1453,11 @@ def _build_gen_packet(
         cam_id = _base_id(row.get('camera'))
         cam_desc = conti['cams'].get(cam_id, '')
         cnt_info = conti['cnt_by_cut'].get(cut_id) or {}
-        cam = str(row.get('camera_motion') or cnt_info.get('camera_move') or cam_desc or beat.get('camera') or 'static').strip()
+        cam_motion = str(row.get('camera_motion') or cnt_info.get('camera_move') or beat.get('camera') or '').strip()
+        if cam_motion and cam_desc and cam_desc.lower() not in cam_motion.lower():
+            cam = f'{cam_desc}; {cam_motion}'
+        else:
+            cam = (cam_motion or cam_desc or 'static').strip()
         cam_line = f'{size}, {cam}' if cam and cam.lower() not in size.lower() else size
 
         m_cnum = re.search(r'C0*(\d+)$', cut_id)
@@ -1818,7 +1843,12 @@ def assemble_project_prompts(
     sources = _harvest_sources(project)
     header = sources['header']
     resolved_model = target_model or str(header.get('target_model') or 'generic')
-    aspect = str(header.get('aspect') or sources['brief'].get('axes', {}).get('format', {}).get('structured', {}).get('aspect') or '9:16')
+    brief_axes = sources['brief'].get('axes', {})
+    brief_aspect = (
+        brief_axes.get('format_style', {}).get('structured', {}).get('aspect')
+        or brief_axes.get('format', {}).get('structured', {}).get('aspect')
+    )
+    aspect = str(header.get('aspect') or brief_aspect or '9:16')
     raw_audio_path = str(audio_path or header.get('audio_path') or 'native')
     non_silent_warnings: list[str] = []
     if raw_audio_path == 'silent' and not allow_silent_override:
@@ -1935,8 +1965,8 @@ def assemble_project_prompts(
                     if dc.mode() != 'off':
                         dc.attach(project, map_path, max_prompt_chars=(model_profile or {}).get('max_prompt_chars'))
                         side = json.loads(map_path.read_text(encoding='utf-8'))
-                except (OSError, ValueError, KeyError, ImportError):
-                    pass
+                except (OSError, ValueError, KeyError, ImportError) as exc:
+                    non_silent_warnings.append(f'DES-80: direction_compile.attach failed for {side.get("gen")}: {exc}')
             if model_profile is not None:
                 compiled = compile_for_model(
                     vpr_text, side, model_profile=model_profile,

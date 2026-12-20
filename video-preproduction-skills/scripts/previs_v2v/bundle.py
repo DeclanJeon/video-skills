@@ -520,6 +520,7 @@ def build_bundle(project: Path, cut: str, *, previs_ref: str, shot_id: str | Non
     (cd / PROMPT_NAME).write_text(prompt, encoding="utf-8")
     data = {"format": "motion-bundle/1", "cut": cut, "gen": inp.get("gen"), "mode": "previs_v2v", "motion": motion_block,
             "intent": intent,
+            "panel_candidate": any(c["role"] == "start_continuity" for c in candidates),
             "refs": refs, "dropped": dropped,
             "prompt": {"path": PROMPT_NAME, "sha256": sha256_bytes(prompt.encode("utf-8")),
                        "compiled_from": [INPUT_NAME, f"{previs_ref}.json", Path(inp["refplan"]).name]},

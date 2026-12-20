@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image
 
 # Calibrated thresholds per join_relation
 RELATION_THRESHOLDS: dict[str, dict[str, float]] = {
@@ -53,14 +53,22 @@ def _extract_frames(clip: Path, out_dir: Path, *, tail: bool, count: int = 3) ->
 
 
 def _rgb_to_lab_mean(rgb: np.ndarray) -> tuple[float, float, float]:
-    lin = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
-    r, g, b = float(lin[..., 0].mean()), float(lin[..., 1].mean()), float(lin[..., 2].mean())
+    """Convert sRGB -> linear -> XYZ -> CIE Lab per pixel, then average (avoids Jensen/gamma bias)."""
+    arr = rgb.astype(np.float32)
+    if np.issubdtype(rgb.dtype, np.integer) or (arr.size > 0 and float(arr.max()) > 1.0):
+        arr = arr / 255.0
+    lin = np.where(arr <= 0.04045, arr / 12.92, ((arr + 0.055) / 1.055) ** 2.4)
+    r, g, b = lin[..., 0], lin[..., 1], lin[..., 2]
     x = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047
     y = (0.2126729 * r + 0.7151522 * g + 0.0721750 * b) / 1.00000
     z = (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883
-    f = lambda t: t ** (1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116
-    fx, fy, fz = f(x), f(y), f(z)
-    return (116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz))
+    fx = np.where(x > 0.008856, np.cbrt(np.maximum(x, 0.0)), 7.787 * x + 16.0 / 116.0)
+    fy = np.where(y > 0.008856, np.cbrt(np.maximum(y, 0.0)), 7.787 * y + 16.0 / 116.0)
+    fz = np.where(z > 0.008856, np.cbrt(np.maximum(z, 0.0)), 7.787 * z + 16.0 / 116.0)
+    l_ch = 116.0 * fy - 16.0
+    a_ch = 500.0 * (fx - fy)
+    b_ch = 200.0 * (fy - fz)
+    return (float(l_ch.mean()), float(a_ch.mean()), float(b_ch.mean()))
 
 
 def _luma_hist_corr(a: np.ndarray, b: np.ndarray) -> float:
@@ -87,10 +95,13 @@ def _simple_ssim(a: np.ndarray, b: np.ndarray) -> float:
 
 
 def _edge_wobble_score(frames: list[np.ndarray]) -> float:
+    """Measure head/tail instability: catches both variance spikes and severe uniform frame jumps."""
     if len(frames) < 2:
         return 0.0
     diffs = [float(np.abs(frames[i] - frames[i - 1]).mean()) for i in range(1, len(frames))]
-    return round(float(np.std(diffs)) if len(diffs) > 1 else diffs[0], 5)
+    if len(diffs) == 1:
+        return round(diffs[0], 5)
+    return round(max(float(np.std(diffs)), float(np.mean(diffs))), 5)
 
 
 def check_visual_seams(

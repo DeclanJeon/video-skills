@@ -63,7 +63,7 @@ MOTION_KEYWORDS = (
     ("pull-back", ("pull-back", "pull back")),
     ("zoom", ("zoom", "push", "tight close-up")),
 )
-UNFILLED = re.compile(r"[|/]|\b(?:TBD|TODO|PENDING)\b|<|>|^\s*$", re.I)
+UNFILLED = re.compile(r"^\s*[/|]\s*$|\b(?:TBD|TODO|PENDING)\b|<|>|^\s*$", re.I)
 
 
 # ---------------------------------------------------------------- small helpers

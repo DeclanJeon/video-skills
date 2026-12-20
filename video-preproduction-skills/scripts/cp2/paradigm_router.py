@@ -18,23 +18,26 @@ from typing import Any
 import yaml
 
 CHAIN_RELATIONS = frozenset({'continuous_action', 'angle_change', 'reaction', 'spatial_move'})
-FLF_TRANSITION_RULES = frozenset({'in_camera_seam', 'match_cut', 'occlusion_transition', 'rack_focus'})
+FLF_TRANSITION_RULES = frozenset({
+    'in_camera_seam', 'match_cut', 'match_cut_graphic', 'match_cut_action',
+    'occlusion_transition', 'rack_focus', 'whip_pan',
+})
 INSERT_SHOT_SIZES = frozenset({'INSERT'})
 DIEGETIC_EXCEPTIONS = frozenset({'onscreen_text', 'product_detail'})
 _DIEGETIC_CUE_RE = re.compile(
-    r'(?:(?<![A-Za-z0-9])(?:screen|smartphone|phone|phone_insert|pass_alert|vip_pass|sy[-_]?05|github|contract|clause|'
+    r'(?:(?<![A-Za-z0-9])(?:(?<!\bto\s)(?<!\bat\s)screen(?!\s+(?:left|right|center|top|bottom)\b)|smartphone|phone|phone_insert|pass_alert|vip_pass|sy[-_]?05|github|contract|clause|'
     r'dual_monitors|floor_insert|monitor|display|badge|card|sign|label|sticker|notebook|note|letter|'
-    r'document|interface|ui|hud|text|logo|notification|pass|ticket|screenplay|headline|caption)(?![A-Za-z0-9]))|'
-    r'스마트폰|휴대폰|화면|모니터|명함|사원증|스티커|라벨|통지서|서류|문서|간판|글씨|문자|알림|티켓|패스|노트|카드|계약서',
+    r'document|interface|ui|hud|text|logo|notification|ticket|screenplay|headline|caption)(?![A-Za-z0-9]))|'
+    r'스마트폰|휴대폰|화면(?!\s*(?:좌|우|왼쪽|오른쪽|중앙))|모니터|명함|사원증|스티커|라벨|통지서|서류|문서|간판|글씨|문자|알림|티켓|패스|노트|카드|계약서',
     re.I,
 )
 _MAJOR_CAMERA_MOVE_RE = re.compile(
-    r'\b(?:push[\s_-]?in|pull[\s_-]?out|dolly|crane|orbit|arc|tracking|whip[\s_-]?pan|reveal|rack[\s_-]?focus|tilt)\b|'
-    r'푸시\s*인|풀\s*아웃|돌리|크레인|오비트|트래킹|휩\s*팬|래크\s*포커스|틸트',
+    r'\b(?:push[\s_-]?in|pull[\s_-]?out|dolly|crane|orbit|arc|tracking|whip[\s_-]?pan|reveal|rack[\s_-]?focus|tilt|pan|zoom|pedestal|truck|boom|handheld|fpv|steadicam|barrel[\s_-]?roll)\b|'
+    r'푸시\s*인|풀\s*아웃|돌리|크레인|오비트|트래킹|휩\s*팬|래크\s*포커스|틸트|팬|줌|트럭|핸드헬드',
     re.I,
 )
 _SHOT_SCALE_ORDER = {
-    'EWS': 0, 'WS': 1, 'FS': 2, 'MWS': 2, 'MS': 3, 'MCU': 4, 'OTS': 4, 'CU': 5, 'ECU': 6, 'INSERT': 6,
+    'ELS': 0, 'EWS': 0, 'LS': 1, 'WS': 1, 'FS': 2, 'MFS': 2, 'MWS': 2, 'MS': 3, 'MCU': 4, 'OTS': 4, 'CU': 5, 'ECU': 6, 'INSERT': 6,
 }
 
 PARADIGM_STYLE_MAP: dict[str, str] = {
@@ -404,7 +407,7 @@ def _is_diegetic_insert(row: dict[str, Any]) -> bool:
 
 
 def _has_major_transition(row: dict[str, Any], next_row: dict[str, Any] | None) -> bool:
-    trans = str(row.get('transition_rule') or row.get('transition') or '').strip().lower()
+    trans = str(row.get('transition_rule') or row.get('transition_out') or row.get('transition') or '').strip().lower()
     if trans in FLF_TRANSITION_RULES:
         return True
     cam = str(row.get('camera_motion') or row.get('camera') or '')

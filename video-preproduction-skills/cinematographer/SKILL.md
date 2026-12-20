@@ -49,7 +49,7 @@ CNT·LOC 평면·DNT·연기 레이어.
 ### 연출 판단 체크리스트 (DES-67 §2.4)
 
 - 샷 크기가 CU/MCU ↔ WS/insert로 교대하는가? → DES-31, DES-66 `beats`
-- 카메라 어휘가 `camera-move-catalog.yaml` 검증 상태를 따르는가(미검증 이동은 `I`)? → `references/camera-move-catalog.yaml`, P-14
+- 카메라 어휘가 `camera-move-catalog.yaml` 검증 상태를 따르는가(미검증 이동은 `I`)? → `../../references/camera-move-catalog.yaml`, P-14
 - 180도 축과 시선이 유지되는가? → DES-66, DES-58
 - 오버/인서트 타이밍과 눈·입·손 ECU 인서트를 배치했는가? → DES-66 `beats`, DES-58
 

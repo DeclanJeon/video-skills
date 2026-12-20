@@ -110,11 +110,9 @@ def _format_shots(b5: str, side: dict[str, Any]) -> list[str]:
             line = raw.strip()
             if not line:
                 continue
-            if re.match(r'^(?:Axis|Light)\s*:', line, re.I):
-                continue
             if re.match(r'^Beat\s+\d+\b', line, re.I):
                 continue
-            line = re.sub(r'^Action:\s*', '', line, flags=re.I)
+            line = re.sub(r'^(?:Action|Axis|Light)\s*:\s*', '', line, flags=re.I)
             cleaned_lines.append(line)
         summary = ' '.join(cleaned_lines).strip()
         out.append(f'Shot {i} ({t0:g}-{t1:g}s): {summary}' if summary else f'Shot {i} ({t0:g}-{t1:g}s)')
@@ -142,9 +140,9 @@ def _format_action_shots(b5: str, side: dict[str, Any]) -> list[str]:
         cleaned_lines = []
         for raw in body.splitlines():
             line = raw.strip()
-            if not line or re.match(r'^(?:Axis|Light)\s*:', line, re.I) or re.match(r'^Beat\s+\d+\b', line, re.I):
+            if not line or re.match(r'^Beat\s+\d+\b', line, re.I):
                 continue
-            cleaned_lines.append(re.sub(r'^Action:\s*', '', line, flags=re.I))
+            cleaned_lines.append(re.sub(r'^(?:Action|Axis|Light)\s*:\s*', '', line, flags=re.I))
         summary = ' '.join(cleaned_lines).strip()
         header = f'{_fmt_mmss(t0)}–{_fmt_mmss(t1)} | {title}{tempo_tag}'
         out.append(f'{header}\n{summary}' if summary else header)
@@ -236,20 +234,23 @@ _CONTAINER_ASPECT_RE = re.compile(r'(?:,\s*)?\b(?:16:9|9:16|1:1|4:5|21:9|4k|1080
 # Match standalone duration specs like ", 10s" or "duration: 10s", never decades (1980s) or shot ranges (0-5s)
 _CONTAINER_DUR_RE = re.compile(r'(?<![0-9\(-])(?:,\s*|\bduration\s*:\s*)?\b([1-9]\d?(?:\.\d+)?)\s*(?:s|sec|secs|seconds|초)\b(?!\s*\))', re.I)
 _CAMERA_MOVE_PATTERNS: tuple[tuple[str, str], ...] = (
-    (r'\bpush(?:ing)?\s+in\b|\bdolly\s+in\b|\bzoom(?:ing)?\s+in\b', 'Push in'),
-    (r'\bpull(?:ing)?\s+(?:out|back)\b|\bdolly\s+out\b|\bzoom(?:ing)?\s+out\b', 'Pull out'),
-    (r'\bpan(?:ning)?\s+left\b', 'Pan left'),
+    (r'\bzoom(?:ing)?\s+in\b', 'Zoom in'),
+    (r'\bzoom(?:ing)?\s+out\b', 'Zoom out'),
+    (r'\bpush(?:ing)?\s+in\b|\bdolly\s+in\b', 'Push in'),
+    (r'\bpull(?:ing)?\s+(?:out|back)\b|\bdolly\s+out\b', 'Pull out'),
     (r'\bpan(?:ning)?\s+right\b', 'Pan right'),
-    (r'\bpan(?:ning)?\b', 'Pan left'),
+    (r'\bpan(?:ning)?\s+left\b', 'Pan left'),
+    (r'(?<!frying\s)(?<!cast-iron\s)(?<!iron\s)(?<!metal\s)\bpan(?:ning)?\b(?!\s+(?:left|right)\b)', 'Pan'),
     (r'\btilt(?:ing)?\s+up\b', 'Tilt up'),
     (r'\btilt(?:ing)?\s+down\b', 'Tilt down'),
     (r'\bpedestal\s+up\b|\bcrane\s+up\b', 'Pedestal up'),
     (r'\bpedestal\s+down\b|\bcrane\s+down\b', 'Pedestal down'),
     (r'\btruck\s+left\b', 'Truck left'),
-    (r'\btruck\s+right\b|\borbit(?:al|ing)?\b|\barc\b|\b360\b', 'Truck right'),
+    (r'\btruck\s+right\b', 'Truck right'),
+    (r'\borbit(?:al|ing)?\b|\barc\s+shot\b|\b360(?:-degree)?\s*(?:orbit|shot|pan)?\b', 'Orbit'),
     (r'\btracking\b|\bfollow\s+shot\b', 'Tracking shot'),
-    (r'\bhandheld\b|\bshake\b', 'Shake'),
-    (r'\bstatic\b|\blocked[\s-]off\b', 'Static shot'),
+    (r'\bhandheld\b|\bcamera\s+shake\b', 'Shake'),
+    (r'\bstatic\s+shot\b|\blocked[\s-]off\b', 'Static shot'),
 )
 _CJK_TOKEN_RE = re.compile(r'[\uac00-\ud7a3\u3040-\u30ff\u4e00-\u9fff]')
 _LANG_NAMES_EN = {
@@ -352,12 +353,22 @@ def _seedance_format_dialogue(text: str, side: dict[str, Any]) -> str:
             if not already_named:
                 if use_ko:
                     base_head = head[:-1].rstrip() if head.endswith(':') else head
+                    tone_m = re.search(r'(속삭인다|외친다|묻는다|답한다)', base_head)
+                    tone_note = {
+                        '속삭인다': '속삭이듯 ',
+                        '외친다': '외치듯 ',
+                        '묻는다': '묻듯 ',
+                        '답한다': '답하듯 ',
+                    }.get(tone_m.group(1), '') if tone_m else ''
                     base_head = re.sub(r'(?:이|가)?\s*(?:말한다|외친다|속삭인다|묻는다|답한다)(?=\s*,\s*in\s+the\s+voice\s+of\b|\s*$)', '', base_head).strip()
-                    head = f'{base_head} — {lang_name}로 말한다' if ',' in base_head else f'{base_head} {lang_name}로 말한다'
+                    head = f'{base_head} — {tone_note}{lang_name}로 말한다' if ',' in base_head else f'{base_head} {tone_note}{lang_name}로 말한다'
                 else:
                     base_head = head[:-1].rstrip() if head.endswith(':') else head
+                    tone_m = re.search(r'\b(whispers?|shouts?)\s*$', base_head, flags=re.I)
+                    tone_note = f' {tone_m.group(1).lower()}' if tone_m else ''
                     base_head = re.sub(r'\s*(?:says?|speaks?|whispers?|shouts?)\s*$', '', base_head, flags=re.I).strip()
-                    head = f'{base_head} speaks in {lang_name}:'
+                    verb = tone_note.strip() if tone_note else 'speaks'
+                    head = f'{base_head} {verb} in {lang_name}:'
             elif head.endswith(':') and use_ko:
                 head = head[:-1].rstrip()
         out_lines.append(f'{head} {{{inner}}}{tail}'.strip())
@@ -895,22 +906,15 @@ def compile_for_model(
             b3_raw = re.sub(r'[ \t]{2,}', ' ', b3_raw.replace(ic, '')).strip()
     b4_raw = _clean_text(blocks.get('B4', ''))
 
-    # Paradigm-specific prose shaping
+    # Paradigm-specific prose shaping (always preserve 180°/axis/eyeline rules across all dialects)
     if paradigm_style == 'transition_bridge' or mode == 'flf2v':
-        if dialect in ('runway', 'luma'):
-            b3_raw = ''
-            b4_raw = ''
-        else:
-            b3_raw = rs.cast_essentials(b3_raw, labels) if b3_raw else ''
-            if b4_raw:
-                _axis_re = re.compile(r'\b(?:180(?:-degree)?|axis|eyeline|maintain|keeps?|stays?|always|consistent|continuity|no|never|not|only)\b|축|시선|연속|유지|금지', re.I)
-                b4_rules = [s.strip() for s in re.split(r'(?<=[.!?])\s+|\n+', b4_raw.strip()) if s.strip() and _axis_re.search(s)]
-                b4_raw = ' '.join(b4_rules) if b4_rules else ''
+        b3_raw = rs.cast_essentials(b3_raw, labels) if b3_raw else ''
+        if b4_raw:
+            _axis_re = re.compile(r'\b(?:180(?:-degree)?|axis|eyeline|maintain|keeps?|stays?|always|consistent|continuity|no|never|not|only|screen\s+(?:left|right))\b|축|시선|연속|유지|금지', re.I)
+            b4_rules = [s.strip() for s in re.split(r'(?<=[.!?])\s+|\n+', b4_raw.strip()) if s.strip() and _axis_re.search(s)]
+            b4_raw = ' '.join(b4_rules) if b4_rules else ''
     elif paradigm_style == 'delta_motion' or mode == 'i2v':
-        if dialect == 'runway':
-            b3_raw = ''
-            b4_raw = ''
-        elif side.get('start_frame'):
+        if side.get('start_frame') or dialect == 'runway':
             b3_raw = rs.cast_essentials(b3_raw, labels) if b3_raw else ''
             b4_raw = rs.trim_scene(b4_raw, rs.SCENE_RULE) if b4_raw else ''
 
@@ -970,21 +974,24 @@ def compile_for_model(
     prompt_limit = resolve_prompt_limit(model_profile, model_facts, now, target_model=resolved_model, sample_text=vpr_text)
     budget = prompt_limit['budget']
     max_beats = int(model_profile.get('max_beats') or 8)
-    b2_full = _clean_text(rs.strip_reference_sentences(blocks.get('B2', '')))
+    b2_intent_base = _clean_text(rs.strip_reference_sentences(blocks.get('B2', '')))
+    b2_protected_parts: list[str] = []
     if genre_context and isinstance(genre_context.get('prompt_style_lock'), str) and genre_context['prompt_style_lock'].strip():
-        b2_full = (b2_full + ' ' + genre_context['prompt_style_lock'].strip()).strip()
+        b2_protected_parts.append(genre_context['prompt_style_lock'].strip())
     direction_text = _direction_clauses(side)
     if direction_text:
-        b2_full = (b2_full + ' ' + direction_text).strip()
+        b2_protected_parts.append(direction_text)
     silence_text = _silence_clause(side)
     if silence_text:
-        b2_full = (b2_full + ' ' + silence_text).strip()
+        b2_protected_parts.append(silence_text)
     curve_text = _curve_clause(side)
     if curve_text:
-        b2_full = (b2_full + ' ' + curve_text).strip()
+        b2_protected_parts.append(curve_text)
     hand_text = _hand_clause(side)
     if hand_text:
-        b2_full = (b2_full + ' ' + hand_text).strip()
+        b2_protected_parts.append(hand_text)
+    b2_protected = ' '.join(b2_protected_parts).strip()
+    b2_full = ' '.join(x for x in (b2_intent_base, b2_protected) if x).strip()
 
     labels = side.get('labels') or {}
 
@@ -1034,7 +1041,7 @@ def compile_for_model(
             b6 = rs.trim_scene(b6, rs.SOUND_RULE)
         section_map: dict[str, str] = {
             'b1_shot': b1,
-            'b2_intent': '' if rs.has(level, 'drop_intent') else b2_full,
+            'b2_intent': b2_protected if rs.has(level, 'drop_intent') else b2_full,
             'b3_subject': b3,
             'b4_setting': b4,
             'references': '\n'.join(
@@ -1132,8 +1139,11 @@ def compile_for_model(
         provider_params['mode'] = str(side.get('kling_mode') or 'std')
         if side.get('camera_control') is not None:
             provider_params['camera_control'] = side['camera_control']
-        elif _clean_text(blocks.get('B1', '')):
-            provider_params['camera_control'] = {'type': 'custom', 'cue': _clean_text(blocks.get('B1', ''))}
+        else:
+            shot_cams = [str(s.get('camera') or '').strip() for s in (side.get('shots') or []) if isinstance(s, dict) and str(s.get('camera') or '').strip()]
+            cam_cue = '; '.join(dict.fromkeys(shot_cams))
+            if cam_cue:
+                provider_params['camera_control'] = {'type': 'custom', 'cue': cam_cue}
         if mode == 'flf2v':
             if side.get('start_frame'):
                 provider_params['image'] = side['start_frame']

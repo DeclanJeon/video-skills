@@ -189,12 +189,15 @@ def generate_reverse36_sheet(
     cols: int = 6,
     tile_width: int = 320,
     source_analysis: str | None = None,
+    force: bool = False,
 ) -> dict:
     video_path = Path(video_path).resolve()
     out_arg = Path(out_path)
     out_path = out_arg.resolve() if out_arg.is_absolute() else (Path.cwd() / out_arg).resolve()
     if not video_path.is_file():
         raise ContactSheetError(f"video file not found: {video_path}")
+    if out_path.exists() and not force:
+        raise ContactSheetError(f"output already exists (use --force to overwrite): {out_path}")
     if not shutil.which("ffmpeg"):
         raise ContactSheetError("ffmpeg not found on PATH")
     if cols < 1:
@@ -217,16 +220,18 @@ def generate_reverse36_sheet(
     try:
         for i, t in enumerate(times):
             frame = work / f"{i:03d}.png"
-            subprocess.run(
+            proc = subprocess.run(
                 ["ffmpeg", "-y", "-v", "error", "-ss", f"{t:.3f}",
                  "-i", str(video_path), "-frames:v", "1",
                  "-vf", f"scale={tw}:{th}", str(frame)],
-                capture_output=True, check=False,
+                capture_output=True, text=True, check=False,
             )
+            if proc.returncode != 0 or not frame.exists() or frame.stat().st_size == 0:
+                detail = (proc.stderr or "").strip() or f"exit {proc.returncode}"
+                raise ContactSheetError(f"ffmpeg failed extracting frame {i} at {t:.3f}s: {detail}")
             x0 = (i % cols) * tw
             y0 = (i // cols) * th
-            if frame.exists() and frame.stat().st_size > 0:
-                sheet.paste(Image.open(frame).convert("RGB"), (x0, y0))
+            sheet.paste(Image.open(frame).convert("RGB"), (x0, y0))
             draw.rectangle([x0, y0, x0 + 88, y0 + 16], fill="black")
             draw.text((x0 + 3, y0 + 2), f"{t:06.2f}s", fill="yellow")
     finally:
@@ -279,6 +284,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--source-analysis", help="Relative source analysis JSON path for reverse36 manifest")
     ap.add_argument("--require-sheet", action="store_true",
                     help="Exit 2 instead of 1 when reverse36 sheet generation fails")
+    ap.add_argument("--force", action="store_true",
+                    help="Overwrite existing reverse36 output file")
     ap.add_argument("--json", action="store_true", help="Print manifest summary JSON")
     args = ap.parse_args(argv)
     if args.kind == "reverse36":
@@ -290,6 +297,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.video, args.out, sheet_id=args.id, label=args.label,
                 cols=args.cols if args.cols is not None else 6,
                 tile_width=args.tile_width, source_analysis=args.source_analysis,
+                force=args.force,
             )
         except ContactSheetError as exc:
             print(f"error: {exc}", file=sys.stderr)

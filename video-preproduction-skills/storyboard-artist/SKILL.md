@@ -42,7 +42,7 @@ disable-model-invocation: true
 
 **패널 표기(조건부 로드):** 패널 확정 전이나 `match_on`·움직임 화살표·시작/정점/끝 패널을 정할 때 [panel-readability.md](references/panel-readability.md)를 읽는다. 패널 이미지 검수는 QA3의 명암 덩어리·주목점 확인과 함께 본다.
 
-**키프레임 계획 소비(DES-47):** 타깃 호스트·모델이 `flf2v`(첫·끝 프레임)를 지원하는 경우 P4/P5 전에 `python3 ../scripts/paradigm_router.py plan --project <ROOT> --preprod --write`로 `06_prompt/keyframe-plan-v1.json`을 생성해 확인한다. 같은 장소의 연속 체이닝 컷은 다음 컷 오프닝 패널을 끝 프레임으로 공유(`shared_next_panel`, `Cut N Out == Cut N+1 In`)해 추가 패널을 아끼고, 비연속 `flf2v` 컷은 `p5_additional_panels_needed` 목록의 `Snn-Cnn-END` 도착 패널을 같은 화면비로 생성한다.
+**키프레임 계획 소비(DES-47):** 타깃 호스트·모델이 `flf2v`(첫·끝 프레임)를 지원하는 경우 P4/P5 전에 `python3 ../../scripts/paradigm_router.py plan --project <ROOT> --preprod --write`로 `06_prompt/keyframe-plan-v1.json`을 생성해 확인한다. 같은 장소의 연속 체이닝 컷은 다음 컷 오프닝 패널을 끝 프레임으로 공유(`shared_next_panel`, `Cut N Out == Cut N+1 In`)해 추가 패널을 아끼고, 비연속 `flf2v` 컷은 `p5_additional_panels_needed` 목록의 `Snn-Cnn-END` 도착 패널을 같은 화면비로 생성한다.
 
 **선택 보드 열(DES-73):** 템플릿 헤더는 그대로 두고 필요할 때만 `cut_motive`(컷 사유)·`match_on`(매치 컷·시선 유도 컷의 일치 요소)·`flash_plan`(`none|reduced|accepted`)·`shot_size` 열을 더한다. 검사기는 열이 있을 때만 읽는다.
 

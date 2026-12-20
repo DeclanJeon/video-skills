@@ -125,6 +125,10 @@ def compile_cut(project: Path, row: dict, indexes: dict, family: dict, cache: di
                 en_bits.append(f"micro-tell in {', '.join(tells)}")
         if row_e.get("intensity"):
             en_bits.append(f"intensity {row_e['intensity']}/5")
+        if row_e.get("proxemics"):
+            en_bits.append(f"distance {str(row_e['proxemics']).replace('_', ' ')}")
+        if row_e.get("status_shift"):
+            en_bits.append(f"shift {str(row_e['status_shift']).replace('_', ' ')}")
         if en_bits:
             clauses["expression_en"] = _clause(f"acting: {', '.join(en_bits)}", emo["id"], row_e.get("evidence_refs", ""), row_e.get("confidence", "I"), "en", emo["approximated"])
         packet["never"] += out["never"]
@@ -160,6 +164,7 @@ def compile_cut(project: Path, row: dict, indexes: dict, family: dict, cache: di
         ct_m = re.search(r'\d{4}K(?:\s*-\s*\d{4}K)?', str(light.get("color_temp") or ""))
         l_bits = [b for b in [
             en_source,
+            f"from {str(light.get('key_direction')).replace('_', ' ')}" if light.get("key_direction") else "",
             f"{str(light.get('key_quality') or '').replace('_', ' ')} key" if light.get("key_quality") else "",
             f"contrast {light['contrast_ratio']}" if light.get("contrast_ratio") else "",
             ct_m.group(0) if ct_m else "",
@@ -212,6 +217,12 @@ def inputs_digest(project: Path, rows: list[dict]) -> str:
         if p.is_file():
             h.update(p.read_bytes())
     h.update((pre / "cinematographer/references/shot-grammar-matrix.csv").read_bytes())
+    lt_path = pre / "lighting-director/references/lighting-technique-matrix.csv"
+    if lt_path.is_file():
+        h.update(lt_path.read_bytes())
+    efm_path = pre / "performance-director/references/emotion-family-map.csv"
+    if efm_path.is_file():
+        h.update(efm_path.read_bytes())
     for rid in sorted({i for r in rows for col in ("speakers_onscreen", "characters_visible", "location") for i in re.findall(r"(?:CHR|ENV|LOC)-\d+", r.get(col, "") or "")}):
         t = _doc_text(project, rid)
         h.update(rid.encode() + (t or "").encode("utf-8"))
@@ -239,6 +250,7 @@ def write_packet(project: Path) -> Path:
 
 def render_for_cuts(packet: dict, cuts: list[str], budget_chars: int = DEFAULT_BUDGET, language: str = "ko") -> dict:
     """Join the clauses of the given cuts under a character budget; later (lower-priority) kinds are dropped first."""
+    is_en = (language or "ko").strip().lower().startswith("en")
     items: list[tuple[int, str, str]] = []
     skipped: list[str] = []
     never: list[str] = []
@@ -251,10 +263,10 @@ def render_for_cuts(packet: dict, cuts: list[str], budget_chars: int = DEFAULT_B
             c = p["clauses"].get(kind)
             if not c:
                 continue
-            if language == "en" and c["lang"] != "en":
+            if is_en and c["lang"] != "en":
                 skipped.append(f"{cut}:{kind}:language")
                 continue
-            if kind.endswith("_en") and language != "en":
+            if kind.endswith("_en") and not is_en:
                 continue                           # English sibling clauses appear once, only in English prompts
             items.append((PRIORITY.index(kind), cut, c["text"].strip().rstrip(".") + "."))
     dropped: list[str] = []
@@ -266,20 +278,40 @@ def render_for_cuts(packet: dict, cuts: list[str], budget_chars: int = DEFAULT_B
             continue
         kept.append((cut, pr, t))
         used += len(t) + 1
-    text = " ".join(t for _, _, t in sorted(kept, key=lambda k: (k[0], k[1])))
+    multi_cut = len({c for c, _, _ in kept}) > 1
+    cut_order = {c: idx for idx, c in enumerate(cuts, 1)}
+    text_parts: list[str] = []
+    for c_id, _, t in sorted(kept, key=lambda k: (cut_order.get(k[0], 999), k[1])):
+        if multi_cut and t.lower().startswith(("wide ", "tight ", "extreme ", "medium ", "close-up", "over-the-shoulder")):
+            text_parts.append(f"Shot {cut_order.get(c_id, c_id)}: {t}")
+        else:
+            text_parts.append(t)
+    text = " ".join(text_parts)
     uniq_never = list(dict.fromkeys(never))
     if uniq_never:
-        if language == "en":
+        if is_en:
             rendered_never = []
             for n in uniq_never:
                 s = n.strip().rstrip(".")
                 if s.endswith(" 금지"):
-                    rendered_never.append(f"No {s[:-3].strip()}")
+                    body = s[:-3].strip()
+                    if re.search(r'[\uac00-\ud7a3]', body):
+                        skipped.append(f"never:{body}:ko_in_en")
+                        continue
+                    rendered_never.append(f"No {body}")
+                elif re.search(r'[\uac00-\ud7a3]', s):
+                    skipped.append(f"never:{s}:ko_in_en")
                 else:
                     rendered_never.append(s)
         else:
             rendered_never = [n.rstrip(".") for n in uniq_never]
-        text = (text + " " + " ".join(n + "." for n in rendered_never)).strip()
+        for nv in rendered_never:
+            cand = nv + "."
+            if used + len(cand) + 1 <= budget_chars or not text:
+                text = (text + " " + cand).strip()
+                used += len(cand) + 1
+            else:
+                dropped.append(f"never:{nv[:24]}:budget")
     return {"text": text, "dropped": dropped, "skipped": skipped, "chars": len(text)}
 
 

@@ -678,6 +678,89 @@ def lint(kind: str, prompt: str, side: dict, project: Path) -> list[dict]:
                     continue  # skip cross-language comparison (avoid false positive on translation)
                 if anc_body.lower() not in re.sub(r'\s+', ' ', b3_text).lower():
                     add('L33', f'{chr_id}: B3 character anchor text deviates from CHR ## anchor verbatim wording (DRF-01 prompt rewording risk)', 'warning')
+    # DES-47 (VPC01–VPC03): Universal pre-submission warnings for Seedance 2.6 & multishot reliability
+    if len(shots) >= 3:
+        for i, shot in enumerate(shots, 1):
+            t = shot.get('t') if isinstance(shot, dict) else None
+            if isinstance(t, list) and len(t) == 2:
+                try:
+                    sdur = float(t[1]) - float(t[0])
+                except (TypeError, ValueError):
+                    continue
+                if sdur < 1.0:
+                    add('VPC01', f'shot {i} ({sdur:.2f}s): micro-shot (<1.0s) in {len(shots)}-shot take risks being dropped by multishot video models', 'warning')
+    cam_move_res = (
+        ('push_in', r'\bpush(?:ing)?\s+in\b|\bdolly\s+in\b|\bzoom(?:ing)?\s+in\b|푸시\s*인|돌리\s*인|줌\s*인'),
+        ('pull_out', r'\bpull(?:ing)?\s+(?:out|back)\b|\bdolly\s+out\b|\bzoom(?:ing)?\s+out\b|풀\s*아웃|돌리\s*아웃|줌\s*아웃'),
+        ('pan', r'\bwhip\s+pan\b|\bpan(?:ning)?(?:\s+(?:left|right))?\b|휩\s*팬|패닝'),
+        ('tilt', r'\btilt(?:ing)?(?:\s+(?:up|down))?\b|틸트'),
+        ('orbit', r'\borbit(?:al|ing)?\b|\barc\b|오비트|회전\s*무빙'),
+        ('tracking', r'\btracking\b|\bfollow\s+shot\b|트래킹'),
+        ('crane', r'\bcrane\b|\bpedestal\b|크레인'),
+    )
+    for i, shot in enumerate(shots, 1):
+        t = shot.get('t') if isinstance(shot, dict) else None
+        body = shot_text.get(str(i), '')
+        if not body or not (isinstance(t, list) and len(t) == 2):
+            continue
+        try:
+            sdur = float(t[1]) - float(t[0])
+        except (TypeError, ValueError):
+            continue
+        if sdur <= 3.0:
+            found_moves = [name for name, pat in cam_move_res if re.search(pat, body, re.I)]
+            if len(found_moves) >= 2:
+                add('VPC02', f'shot {i} ({sdur:.1f}s): short shot combines >=2 camera moves ({", ".join(found_moves)}); limit to one primary move', 'warning')
+    no_audio_global = bool(re.search(r'\bno\s+audio\b', blocks.get('B7', ''), re.I))
+    for i, shot in enumerate(shots, 1):
+        if not isinstance(shot, dict):
+            continue
+        body = shot_text.get(str(i), '')
+        is_silent_cut = (shot.get('cut_audio_path') == 'silent') or (shot.get('silent_cut') is True) or no_audio_global
+        if not is_silent_cut or not body:
+            continue
+        has_angle_sfx = bool(re.search(r'<[^<>\n]{2,}>', body))
+        has_braced_speech = bool(re.search(r'\{[^{}\n]{2,}\}', body))
+        has_pos_speech = bool(shot.get('has_speech') is True and shot.get('cut_audio_path') == 'silent')
+        if has_angle_sfx or has_braced_speech or has_pos_speech:
+            add('VPC03', f'shot {i}: silent/no-audio cut contains positive SFX (<...>) or speech directives; remove audio cues to avoid contradiction', 'warning')
+    # DES-47 (VPC04–VPC06): Conditioning paradigm & node_canvas checks
+    gen_mode_raw = str(side.get('generation_mode') or '').strip().lower()
+    if gen_mode_raw in ('flf2v', 'first_last_frame', 'flf', 'start_end'):
+        s_frame = side.get('start_frame')
+        e_frame = side.get('end_frame')
+        if not s_frame or not e_frame:
+            add('VPC04', 'flf2v packet requires both start_frame and end_frame', 'error')
+        s_asp = side.get('start_frame_aspect')
+        e_asp = side.get('end_frame_aspect')
+        if s_asp and e_asp and str(s_asp).strip() != str(e_asp).strip():
+            add('VPC04', f'flf2v start/end frame aspect mismatch: {s_asp} vs {e_asp}', 'error')
+        for r in side.get('references') or []:
+            if not isinstance(r, dict):
+                continue
+            r_role = str(r.get('role') or '')
+            r_attach = str(r.get('attach') or '')
+            if r_role in ('element', 'element_ref') or (r_role in ('first_frame', 'last_frame') and r_attach == 'character_sheet'):
+                add('VPC04', f'flf2v frame slot rejects {r_role}/{r_attach or "element"}', 'error')
+        if len(shots) > 1:
+            add('VPC05', f'flf2v packet spans {len(shots)} shots; multi-shot hard cuts between two keyframes risk severe mid-clip morphing', 'warning')
+        locs_seen = {
+            str(s.get('location') or '').split('@', 1)[0].strip()
+            for s in shots if isinstance(s, dict) and str(s.get('location') or '').strip()
+        }
+        if len(locs_seen) > 1:
+            add('VPC05', f'flf2v packet spans multiple locations ({sorted(locs_seen)}); risks morphing slop', 'warning')
+    target_host = str(side.get('target_host') or '').strip().lower()
+    binding_syntax = str(side.get('binding_syntax') or '').strip().lower()
+    if target_host == 'dreamina_canvas' or binding_syntax == 'dreamina_node':
+        all_text = '\n'.join(str(v) for v in blocks.values())
+        for nid in side.get('text_context_nodes') or []:
+            if nid and f'{{{{node:{nid}}}}}' in all_text:
+                add('VPC06', f'text_context node {nid} must not appear as inline {{{{node:{nid}}}}} placeholder', 'error')
+        if gen_mode_raw == 't2v':
+            refs = [r for r in (side.get('references') or []) if isinstance(r, dict)]
+            if refs:
+                add('VPC06', 'dreamina_canvas t2v node forbids any media or text reference attachments', 'error')
     return results
 
 

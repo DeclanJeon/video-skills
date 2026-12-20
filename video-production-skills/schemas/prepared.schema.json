@@ -510,6 +510,24 @@
             "entities": false
           }
         },
+        "flf2v": {
+          "$ref": "#/$defs/ModeReferenceCap",
+          "default": {
+            "images": 0,
+            "videos": 0,
+            "audio": 0,
+            "entities": false
+          }
+        },
+        "keyframe_multi": {
+          "$ref": "#/$defs/ModeReferenceCap",
+          "default": {
+            "images": 0,
+            "videos": 0,
+            "audio": 0,
+            "entities": false
+          }
+        },
         "r2v": {
           "$ref": "#/$defs/ModeReferenceCap",
           "default": {

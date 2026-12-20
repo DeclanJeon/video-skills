@@ -48,4 +48,6 @@ max_prompt_chars_source: 'https://developers.openai.com/api/reference/resources/
 notes:
 - Never write duration/aspect/resolution inside prose; pass via API container parameters.
 - Use specific color anchors for props and wardrobe to keep temporal tracking stable.
+deprecated: true
+deprecated_reason: "OpenAI Sora 2 Videos API shut down 2026-09-24; excluded from live routing recommendations"
 verification_status: advisory_seed

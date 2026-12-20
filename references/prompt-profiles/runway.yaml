@@ -22,8 +22,10 @@ negative_prompt_mode: positive_rewrite
 dialogue_syntax: separate_only
 supports_multishot_timeline: false
 strip_container_params_from_prose: false
+strip_buzzwords: true
 inline_camera_tags: false
 single_camera_move_per_shot: false
+single_camera_move_per_short_shot: true
 advisory_max_duration_s: 10
 advisory_aspects:
 - '16:9'
@@ -31,6 +33,7 @@ advisory_aspects:
 supported_modes:
 - t2v
 - i2v
+- flf2v
 supports_draft_mode: false
 supported_resolutions:
 - 720p

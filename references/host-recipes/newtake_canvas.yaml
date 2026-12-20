@@ -1,0 +1,22 @@
+id: newtake_canvas
+topology: node_canvas
+tool_family: newtake-mcp
+description: "Newtake MCP Director Studio (create_director_studio, create_node, create_switch)"
+paradigm_map:
+  t2v: text2video
+  i2v: frames2video
+  flf2v: frames2video
+  r2v: mixed2video
+  video_edit: mixed2video
+binding_syntax: port_edge
+ports:
+  first_frame: start_frame_node
+  last_frame: end_frame_node
+  reference: reference_nodes
+  candidate: switch_node
+constraints:
+  duration_quanta_s: 1
+  min_duration_s: 3
+  max_duration_s: 20
+  flf2v_requires_matching_aspect: true
+  emit_switch_per_gen: true

@@ -1018,6 +1018,16 @@
           "title": "Start Source",
           "type": "string"
         },
+        "end_source": {
+          "default": "none",
+          "enum": [
+            "none",
+            "end_panel",
+            "shared_next_panel"
+          ],
+          "title": "End Source",
+          "type": "string"
+        },
         "exception": {
           "anyOf": [
             {
@@ -1160,6 +1170,24 @@
       "additionalProperties": false,
       "properties": {
         "i2v": {
+          "$ref": "#/$defs/ModeReferenceCap",
+          "default": {
+            "images": 0,
+            "videos": 0,
+            "audio": 0,
+            "entities": false
+          }
+        },
+        "flf2v": {
+          "$ref": "#/$defs/ModeReferenceCap",
+          "default": {
+            "images": 0,
+            "videos": 0,
+            "audio": 0,
+            "entities": false
+          }
+        },
+        "keyframe_multi": {
           "$ref": "#/$defs/ModeReferenceCap",
           "default": {
             "images": 0,

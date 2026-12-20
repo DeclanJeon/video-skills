@@ -24,6 +24,8 @@ supports_multishot_timeline: true
 strip_container_params_from_prose: false
 inline_camera_tags: false
 single_camera_move_per_shot: false
+single_camera_move_per_short_shot: true
+cjk_chars_per_token: 1.6
 advisory_max_duration_s: 10
 advisory_aspects:
 - '16:9'
@@ -32,12 +34,15 @@ advisory_aspects:
 supported_modes:
 - t2v
 - i2v
+- flf2v
+- r2v
 supports_draft_mode: false
 supported_resolutions:
 - 480p
 - 720p
 - 1080p
 max_prompt_chars: 5000
+max_negative_prompt_chars: 500
 max_prompt_chars_by_model:
   wan-2.6: 1500
   wan-2.2: 800

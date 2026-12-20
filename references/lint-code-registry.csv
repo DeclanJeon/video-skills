@@ -361,3 +361,9 @@ LF02,LF,DES-73,scripts/look_frames.py,warning,lint,active,false,옵션 수·파�
 LF03,LF,DES-73,scripts/look_frames.py,warning,lint,active,false,selection 오류
 RP10,RP,DES-49,video-preproduction-skills/scripts/refplan_check.py,warning,lint,active,false,reference upload without rights_ref or granted consent
 SD16,SD,DES-68,video-preproduction-skills/scripts/sonic_dramaturgy.py,error,lint,active,false,listening report structural integrity check (enums summary recomputation coverage)
+VPC01,VPC,DES-47,video-preproduction-skills/scripts/prompt_lint.py,warning,lint,active,false,multishot micro-shot (<1.0s) drop risk
+VPC02,VPC,DES-47,video-preproduction-skills/scripts/prompt_lint.py,warning,lint,active,false,short shot (<=3.0s) combines >=2 camera moves
+VPC03,VPC,DES-47,video-preproduction-skills/scripts/prompt_lint.py,warning,lint,active,false,silent or no-audio cut contradicts positive SFX/speech directives
+VPC04,VPC,DES-47,video-preproduction-skills/scripts/prompt_lint.py,error,lint,active,false,"flf2v packet missing start/end frame, aspect mismatch between start and end frames, or invalid character-sheet/element in frame slot"
+VPC05,VPC,DES-47,video-preproduction-skills/scripts/prompt_lint.py,warning,lint,active,false,flf2v packet spans multiple hard-cut shots or scene/location jumps risking severe mid-clip morphing slop
+VPC06,VPC,DES-47,video-preproduction-skills/scripts/prompt_lint.py,error,lint,active,false,node_canvas binding violation: text node used as inline prompt placeholder or media reference attached to strict t2v node

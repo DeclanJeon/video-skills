@@ -3,6 +3,8 @@ provider: Google DeepMind / Flow
 models:
 - veo-3.1
 - veo-3
+- veo-3.1-lite
+- veo-lite
 - omni-1.2-flash
 dialect: flow_r2v
 source_url: https://ai.google.dev/gemini-api/docs/video
@@ -25,14 +27,24 @@ supports_multishot_timeline: true
 strip_container_params_from_prose: false
 inline_camera_tags: false
 single_camera_move_per_shot: false
+single_camera_move_per_short_shot: true
+cjk_chars_per_token: 1.6
 advisory_max_duration_s: 8
+advisory_max_duration_s_by_model:
+  omni-1.2-flash: 15
+  veo-3.1: 8
+  veo-3: 8
+  veo-3.1-lite: 8
+  veo-lite: 8
 advisory_aspects:
 - '16:9'
 - '9:16'
 supported_modes:
 - t2v
 - i2v
+- flf2v
 - r2v
+- video_extend
 supports_draft_mode: false
 supported_resolutions:
 - 720p

@@ -1,0 +1,626 @@
+"""Universal Conditioning Paradigm Router & Surface Detector (DES-47).
+
+Separates two orthogonal axes:
+  1. Conditioning paradigm (per cut / GEN): t2v | i2v | flf2v | keyframe_multi | r2v | video_edit | video_extend
+  2. Execution topology (per host surface): flat_call | node_canvas
+
+Pure functions where possible; reads host recipes from `references/host-recipes/*.yaml`
+and discovers existing storyboard panels across canonical project directories.
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+CHAIN_RELATIONS = frozenset({'continuous_action', 'angle_change', 'reaction', 'spatial_move'})
+FLF_TRANSITION_RULES = frozenset({'in_camera_seam', 'match_cut', 'occlusion_transition', 'rack_focus'})
+INSERT_SHOT_SIZES = frozenset({'INSERT'})
+DIEGETIC_EXCEPTIONS = frozenset({'onscreen_text', 'product_detail'})
+_DIEGETIC_CUE_RE = re.compile(
+    r'(?:(?<![A-Za-z0-9])(?:screen|smartphone|phone|phone_insert|pass_alert|vip_pass|sy[-_]?05|github|contract|clause|'
+    r'dual_monitors|floor_insert|monitor|display|badge|card|sign|label|sticker|notebook|note|letter|'
+    r'document|interface|ui|hud|text|logo|notification|pass|ticket|screenplay|headline|caption)(?![A-Za-z0-9]))|'
+    r'스마트폰|휴대폰|화면|모니터|명함|사원증|스티커|라벨|통지서|서류|문서|간판|글씨|문자|알림|티켓|패스|노트|카드|계약서',
+    re.I,
+)
+_MAJOR_CAMERA_MOVE_RE = re.compile(
+    r'\b(?:push[\s_-]?in|pull[\s_-]?out|dolly|crane|orbit|arc|tracking|whip[\s_-]?pan|reveal|rack[\s_-]?focus|tilt)\b|'
+    r'푸시\s*인|풀\s*아웃|돌리|크레인|오비트|트래킹|휩\s*팬|래크\s*포커스|틸트',
+    re.I,
+)
+_SHOT_SCALE_ORDER = {
+    'EWS': 0, 'WS': 1, 'FS': 2, 'MWS': 2, 'MS': 3, 'MCU': 4, 'OTS': 4, 'CU': 5, 'ECU': 6, 'INSERT': 6,
+}
+
+PARADIGM_STYLE_MAP: dict[str, str] = {
+    't2v': 't2v_full',
+    'i2v': 'delta_motion',
+    'flf2v': 'transition_bridge',
+    'keyframe_multi': 'keyframe_sequence',
+    'r2v': 'multishot_director',
+    'video_edit': 'skin_and_sync',
+    'video_extend': 'continuation_delta',
+}
+
+_PANEL_DIRS = (
+    '05_panels',
+    '05_sheet/panels',
+    '05_sheet/images/panels',
+    '05_sheet/IMG',
+    '05_sheets',
+)
+_IMAGE_EXTS = ('.png', '.jpg', '.jpeg', '.webp')
+
+
+def _repo_root() -> Path:
+    return Path(__file__).resolve().parents[3]
+
+
+def _base_id(val: Any) -> str:
+    return str(val or '').split('@', 1)[0].split('#', 1)[0].split('(', 1)[0].strip()
+
+
+def _split_list(val: Any) -> list[str]:
+    if isinstance(val, list):
+        return [str(v).strip() for v in val if str(v).strip()]
+    out: list[str] = []
+    for item in str(val or '').split(';'):
+        s = item.strip()
+        if s and s.lower() not in ('none', 'n/a', 'tbd', '-'):
+            out.append(s)
+    return out
+
+
+def normalize_paradigm(raw: str | None, *, frame_count: int | None = None) -> str:
+    """Normalize provider/user mode aliases into the canonical ConditioningParadigm."""
+    s = str(raw or 't2v').strip().lower().replace('-', '_')
+    if s in ('first_last_frame', 'flf', 'flf2v', 'start_end', 'flow_animate_start_end', 'video_flf', 'firstlastframetovideo'):
+        return 'flf2v'
+    if s == 'frames2video':
+        if frame_count is not None and frame_count >= 2:
+            return 'flf2v'
+        return 'i2v'
+    if s in ('i2v_first', 'first_frame', 'i2v', 'flow_animate_start', 'video_i2v', 'imagetovideo'):
+        return 'i2v'
+    if s in ('keyframe_multi', 'keyframes', 'multi_keyframe', 'multikeyframetovideo'):
+        return 'keyframe_multi'
+    if s in ('r2v', 'm2v', 'mixed2video', 'r2v_ingredients', 'ingredients', 'multimodal', 'multi_modal', 'flow_ingredients', 'video_refs', 'referencetovideo'):
+        return 'r2v'
+    if s in ('video_edit', 'v2v', 'v2v_motion', 'previs_v2v', 'videotovideo'):
+        return 'video_edit'
+    if s in ('video_extend', 'extend', 'flow_extend'):
+        return 'video_extend'
+    if s in ('t2v', 'text2video', 'flow_video', 'video_t2v', 'emptylatentvideo'):
+        return 't2v'
+    return s
+
+
+def default_style_for_mode(mode: str | None) -> str:
+    """Return the default prompt prose style for a canonical ConditioningParadigm."""
+    return PARADIGM_STYLE_MAP.get(normalize_paradigm(mode), 't2v_full')
+
+
+def load_host_recipes(root: Path | None = None) -> dict[str, dict[str, Any]]:
+    base = (root or _repo_root()) / 'references' / 'host-recipes'
+    recipes: dict[str, dict[str, Any]] = {}
+    if not base.is_dir():
+        return recipes
+    for path in sorted(base.glob('*.yaml')):
+        data = yaml.safe_load(path.read_text(encoding='utf-8'))
+        if isinstance(data, dict) and data.get('id'):
+            recipes[str(data['id'])] = data
+    return recipes
+
+
+def detect_host_from_probe(
+    live_probe: dict[str, Any] | None = None,
+    header: dict[str, Any] | None = None,
+) -> str:
+    """Infer host recipe ID from runtime tool probe payloads or board index header."""
+    if isinstance(live_probe, dict):
+        probe_host = str(live_probe.get('host') or live_probe.get('host_id') or '').strip().lower()
+        if probe_host:
+            return probe_host
+        raw = json.dumps(live_probe, ensure_ascii=False).lower()
+        modes = {str(m).lower() for m in (live_probe.get('modes') or live_probe.get('supported_modes') or [])}
+        tools = {str(t).lower() for t in (live_probe.get('tools') or [])}
+        if 'first_last_frame' in modes and 'm2v' in modes:
+            return 'dreamina_canvas'
+        if 'dreamina' in raw or ('canvas' in raw and 'first_last_frame' in raw):
+            return 'dreamina_canvas'
+        if 'director_studio' in raw or ('frames2video' in modes and 'mixed2video' in modes) or 'create_director_studio' in tools:
+            return 'newtake_canvas'
+        if 'creative_flow' in raw or 'flow_node_types' in raw or 'creative_add_flow_node' in tools:
+            return 'elevenlabs_flow'
+        if 'class_type' in live_probe or any(isinstance(v, dict) and 'class_type' in v for v in live_probe.values()):
+            return 'comfyui_graph'
+        if 'flow_project_uuid' in live_probe or 'gemflow' in raw or live_probe.get('via') == 'flow':
+            return 'gemflow_flow'
+
+    if isinstance(header, dict):
+        for key in ('target_host', 'execution_host', 'host'):
+            val = str(header.get(key) or '').strip()
+            if val:
+                return val
+    return 'standard_api'
+
+
+def resolve_surface(
+    target_model: str,
+    *,
+    host: str | None = None,
+    model_profile: dict[str, Any] | None = None,
+    model_facts: dict[str, Any] | None = None,
+    live_probe: dict[str, Any] | None = None,
+    header: dict[str, Any] | None = None,
+    repo_root: Path | None = None,
+) -> dict[str, Any]:
+    """Resolve effective execution topology, paradigm map, binding syntax, and constraints."""
+    recipes = load_host_recipes(repo_root)
+    chosen_host = str(host or '').strip()
+    if not chosen_host or chosen_host.lower() == 'auto':
+        chosen_host = detect_host_from_probe(live_probe, header)
+    recipe = recipes.get(chosen_host) or recipes.get('standard_api') or {
+        'id': 'standard_api',
+        'topology': 'flat_call',
+        'tool_family': 'rest_sdk',
+        'paradigm_map': {k: k for k in PARADIGM_STYLE_MAP},
+        'binding_syntax': 'dialect_slot',
+        'constraints': {'flf2v_requires_matching_aspect': True},
+    }
+    recipe_id = str(recipe['id'])
+    paradigm_map = {str(k): str(v) for k, v in (recipe.get('paradigm_map') or {}).items()}
+    host_paradigms = set(paradigm_map.keys())
+
+    if model_profile and isinstance(model_profile.get('supported_modes'), list) and model_profile['supported_modes']:
+        model_modes = {normalize_paradigm(m) for m in model_profile['supported_modes']}
+        effective = sorted(host_paradigms & model_modes)
+    else:
+        effective = sorted(host_paradigms)
+
+    # Intersect with verified model_facts.mode_reference_caps if present
+    fdict = (model_facts or {}).get('facts') or {}
+    mrc = fdict.get('mode_reference_caps')
+    if isinstance(mrc, dict) and mrc.get('status') == 'verified' and isinstance(mrc.get('value'), dict):
+        verified_modes = {normalize_paradigm(k) for k, v in mrc['value'].items() if isinstance(v, dict)}
+        if verified_modes:
+            inter = sorted(set(effective) & verified_modes)
+            if inter:
+                effective = inter
+
+    if not effective:
+        effective = sorted(host_paradigms)
+
+    # Preserve canonical priority ordering
+    order = ['t2v', 'i2v', 'flf2v', 'keyframe_multi', 'r2v', 'video_edit', 'video_extend']
+    effective.sort(key=lambda m: order.index(m) if m in order else 99)
+
+    constraints = dict(recipe.get('constraints') or {})
+    if isinstance(live_probe, dict) and isinstance(live_probe.get('constraints'), dict):
+        constraints.update(live_probe['constraints'])
+
+    supports_multishot = bool((model_profile or {}).get('supports_multishot_timeline', True))
+    return {
+        'host': recipe_id,
+        'topology': str(recipe.get('topology') or 'flat_call'),
+        'tool_family': str(recipe.get('tool_family') or 'rest_sdk'),
+        'binding_syntax': str(recipe.get('binding_syntax') or 'dialect_slot'),
+        'target_model': target_model,
+        'effective_paradigms': effective,
+        'paradigm_map': paradigm_map,
+        'ports': dict(recipe.get('ports') or {}),
+        'constraints': constraints,
+        'supports_multishot_timeline': supports_multishot,
+        'node_reference_format': recipe.get('node_reference_format'),
+        'edge_reference_format': recipe.get('edge_reference_format'),
+    }
+
+
+def _image_dimensions(path: Path) -> tuple[int, int] | None:
+    if not path.is_file():
+        return None
+    try:
+        from PIL import Image  # noqa: PLC0415
+        with Image.open(path) as im:
+            w, h = im.size
+            if w > 0 and h > 0:
+                return int(w), int(h)
+    except Exception:
+        return None
+    return None
+
+
+def aspect_label(size: tuple[int, int] | None) -> str | None:
+    if not size or size[0] <= 0 or size[1] <= 0:
+        return None
+    w, h = size
+    g = math.gcd(w, h)
+    rw, rh = w // g, h // g
+    ratio = w / h
+    common = (
+        ('16:9', 16 / 9),
+        ('9:16', 9 / 16),
+        ('1:1', 1.0),
+        ('4:3', 4 / 3),
+        ('3:4', 3 / 4),
+        ('21:9', 21 / 9),
+    )
+    for lbl, target in common:
+        if abs(ratio - target) / target <= 0.04:
+            return lbl
+    return f'{rw}:{rh}'
+
+
+def aspects_match(a: str | None, b: str | None) -> bool:
+    if not a or not b:
+        return True
+    if a == b:
+        return True
+    try:
+        aw, ah = (float(x) for x in a.split(':', 1))
+        bw, bh = (float(x) for x in b.split(':', 1))
+        ra, rb = aw / ah, bw / bh
+        return abs(ra - rb) / max(ra, rb) <= 0.05
+    except (ValueError, ZeroDivisionError):
+        return a.strip().lower() == b.strip().lower()
+
+
+def _panel_sort_key(panel_id: str) -> tuple[int, int, str]:
+    pid = panel_id.upper()
+    if pid.endswith(('-START', '-OPEN', '-P01', '-P1')):
+        return (0, 1, pid)
+    if pid.endswith(('-END', '-CLOSE', '-OUT')):
+        return (9, 999, pid)
+    m = re.search(r'-P0*(\d+)$', pid)
+    if m:
+        return (1, int(m.group(1)), pid)
+    return (2, 0, pid)
+
+
+def _panel_id_belongs_to_cut(stem: str, cut_id: str) -> bool:
+    u_stem = stem.upper()
+    u_cut = cut_id.upper()
+    return u_stem == u_cut or u_stem.startswith(u_cut + '-') or u_stem.startswith(u_cut + '_')
+
+
+def discover_cut_panels(
+    project: Path,
+    board_rows: list[dict[str, Any]],
+    ledger_refs: dict[str, dict[str, Any]] | None = None,
+    *,
+    pins_by_path: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, list[dict[str, Any]]]:
+    """Discover per-cut storyboard panel assets across all canonical panel directories + ledger."""
+    project = project.resolve()
+    cuts = [str(r.get('cut') or '').strip() for r in board_rows if (r.get('cut') or '').strip()]
+    found: dict[str, dict[str, dict[str, Any]]] = {c: {} for c in cuts}
+    path_index = pins_by_path or {}
+
+    def _register(cut_id: str, panel_id: str, abs_path: Path, asset_ref: str | None = None) -> None:
+        if not abs_path.is_file():
+            return
+        try:
+            rel = abs_path.relative_to(project).as_posix()
+        except ValueError:
+            rel = str(abs_path)
+        key = panel_id.upper()
+        if key in found[cut_id]:
+            return
+        if not asset_ref and rel in path_index:
+            asset_ref = str(path_index[rel].get('pin') or path_index[rel].get('asset') or '')
+        dims = _image_dimensions(abs_path)
+        found[cut_id][key] = {
+            'panel_id': panel_id,
+            'path': rel,
+            'abs_path': str(abs_path),
+            'asset': asset_ref,
+            'width': dims[0] if dims else None,
+            'height': dims[1] if dims else None,
+            'aspect': aspect_label(dims),
+        }
+
+    # 1. Explicit panel dirs in priority order
+    for rel_dir in _PANEL_DIRS:
+        pdir = project / rel_dir
+        if not pdir.is_dir():
+            continue
+        for fp in sorted(pdir.iterdir()):
+            if not fp.is_file() or fp.suffix.lower() not in _IMAGE_EXTS:
+                continue
+            for cut_id in cuts:
+                if _panel_id_belongs_to_cut(fp.stem, cut_id):
+                    _register(cut_id, fp.stem, fp)
+
+    # 2. Cells JSON mapping under 05_sheet/
+    sheet_dir = project / '05_sheet'
+    if sheet_dir.is_dir():
+        for cf in sorted(sheet_dir.glob('SHT-*.cells.json')):
+            try:
+                data = json.loads(cf.read_text(encoding='utf-8'))
+            except (OSError, json.JSONDecodeError):
+                continue
+            cells = data.get('cells') if isinstance(data, dict) else None
+            if not isinstance(cells, list):
+                continue
+            for cell in cells:
+                if not isinstance(cell, dict):
+                    continue
+                pid = str(cell.get('panel_id') or cell.get('id') or '').strip()
+                p_rel = str(cell.get('source_path') or cell.get('path') or '').strip()
+                if not pid or not p_rel:
+                    continue
+                p_abs = (project / p_rel) if not Path(p_rel).is_absolute() else Path(p_rel)
+                for cut_id in cuts:
+                    if _panel_id_belongs_to_cut(pid, cut_id):
+                        _register(cut_id, pid, p_abs)
+
+    # 3. Ledger PNL-* / IMG-* entries
+    for aid, meta in (ledger_refs or {}).items():
+        if not str(aid).startswith(('PNL-', 'IMG-', 'REF-PNL-')):
+            continue
+        rel = str(meta.get('path') or '')
+        if not rel:
+            continue
+        p_abs = project / rel
+        stem = Path(rel).stem
+        for cut_id in cuts:
+            if _panel_id_belongs_to_cut(str(aid), cut_id) or _panel_id_belongs_to_cut(stem, cut_id):
+                _register(cut_id, stem or str(aid), p_abs, asset_ref=str(meta.get('asset') or aid))
+
+    return {
+        cut_id: sorted(items.values(), key=lambda x: _panel_sort_key(str(x['panel_id'])))
+        for cut_id, items in found.items()
+    }
+
+
+def _is_diegetic_insert(row: dict[str, Any]) -> bool:
+    shot_size = str(row.get('shot_size') or row.get('panel_scale') or '').strip().upper().split('/')[0]
+    res_exc = str(row.get('resolution_exception') or '').strip().lower()
+    if shot_size in INSERT_SHOT_SIZES:
+        return True
+    if res_exc in DIEGETIC_EXCEPTIONS:
+        return True
+    try:
+        dur = float(row.get('t_end') or 0) - float(row.get('t_start') or 0)
+        if 0 < dur < 1.2:
+            return False  # keep sub-1.2s micro-cuts inside parent r2v beat
+    except (TypeError, ValueError):
+        pass
+    blob = ' '.join(
+        str(row.get(k) or '')
+        for k in ('props', 'end_state', 'action', 'summary', 'description', 'notes')
+    )
+    chars_vis = str(row.get('characters_visible') or '').strip().lower()
+    if _DIEGETIC_CUE_RE.search(blob) and (shot_size in ('CU', 'ECU', 'INSERT') or chars_vis.startswith('none(')):
+        return True
+    if _DIEGETIC_CUE_RE.search(blob) and shot_size in ('MCU', ''):
+        return bool(re.search(r'(?<![A-Za-z0-9])(?:text|ui|screen|phone_insert|pass_alert|vip_pass|label|sticker|card|badge|pass)(?![A-Za-z0-9])|글씨|문자|스티커|라벨|명함|사원증|패스|화면', blob, re.I))
+    return False
+
+
+def _has_major_transition(row: dict[str, Any], next_row: dict[str, Any] | None) -> bool:
+    trans = str(row.get('transition_rule') or row.get('transition') or '').strip().lower()
+    if trans in FLF_TRANSITION_RULES:
+        return True
+    cam = str(row.get('camera_motion') or row.get('camera') or '')
+    size_a = str(row.get('shot_size') or row.get('panel_scale') or '').strip().upper().split('/')[0]
+    size_b = str((next_row or {}).get('shot_size') or (next_row or {}).get('panel_scale') or '').strip().upper().split('/')[0]
+    if _MAJOR_CAMERA_MOVE_RE.search(cam) and size_a in _SHOT_SCALE_ORDER and size_b in _SHOT_SCALE_ORDER:
+        if abs(_SHOT_SCALE_ORDER[size_a] - _SHOT_SCALE_ORDER[size_b]) >= 1:
+            return True
+    end_st = str(row.get('end_state') or '').strip()
+    if end_st and end_st.lower() not in ('none', '{}', 'null') and _MAJOR_CAMERA_MOVE_RE.search(cam):
+        return True
+    return False
+
+
+def _same_scene_and_loc(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    sa, sb = str(a.get('scene') or '').strip(), str(b.get('scene') or '').strip()
+    if sa and sb and sa != sb:
+        return False
+    la = {_base_id(x) for x in _split_list(a.get('location')) if _base_id(x)}
+    lb = {_base_id(x) for x in _split_list(b.get('location')) if _base_id(x)}
+    if la and lb and not (la & lb):
+        return False
+    return True
+
+
+def route_board_paradigms(
+    board_rows: list[dict[str, Any]],
+    surface: dict[str, Any],
+    *,
+    panels_by_cut: dict[str, list[dict[str, Any]]] | None = None,
+    has_identity_or_loc_refs: bool = False,
+    preprod_plan: bool = False,
+    requested_paradigm: str = 'auto',
+) -> dict[str, Any]:
+    """Route every board cut to its optimal conditioning paradigm + keyframe plan."""
+    effective = list(surface.get('effective_paradigms') or ['t2v'])
+    effective_set = set(effective)
+    panels = panels_by_cut or {}
+    req_norm = normalize_paradigm(requested_paradigm) if requested_paradigm and requested_paradigm.lower() != 'auto' else 'auto'
+
+    decisions: list[dict[str, Any]] = []
+    additional_panels: list[dict[str, Any]] = []
+    shared_boundaries: list[dict[str, Any]] = []
+
+    for idx, row in enumerate(board_rows):
+        cut_id = str(row.get('cut') or '').strip()
+        if not cut_id:
+            continue
+        rm = str(row.get('render_mode') or '').strip().lower()
+        if rm in ('still_motion', 'previs_v2v'):
+            decisions.append({
+                'cut': cut_id,
+                'paradigm': 'video_edit' if rm == 'previs_v2v' else 'still_motion',
+                'prompt_style': 'skin_and_sync' if rm == 'previs_v2v' else 'still_only',
+                'isolate_packet': True,
+                'reason': f'board render_mode={rm}',
+                'start_frame': None,
+                'end_frame': None,
+                'end_source': 'none',
+            })
+            continue
+
+        cut_panels = list(panels.get(cut_id) or [])
+        next_row = board_rows[idx + 1] if idx + 1 < len(board_rows) else None
+        next_cut = str(next_row.get('cut') or '').strip() if next_row else ''
+        next_panels = list(panels.get(next_cut) or []) if next_cut else []
+        explicit_row_mode = str(row.get('paradigm') or row.get('generation_mode') or '').strip()
+        explicit_end_panel = str(row.get('end_panel') or '').strip()
+
+        start_info = cut_panels[0] if cut_panels else None
+        end_info = cut_panels[-1] if len(cut_panels) >= 2 else None
+        if explicit_end_panel:
+            match_end = next((p for p in cut_panels if explicit_end_panel in (p.get('panel_id'), p.get('path'))), None)
+            end_info = match_end or {'panel_id': explicit_end_panel, 'path': explicit_end_panel, 'aspect': start_info.get('aspect') if start_info else None}
+
+        chosen = ''
+        reason = ''
+        end_source = 'none'
+        isolate = False
+        fallback_from: str | None = None
+        fallback_reason: str | None = None
+        keyframe_frames: list[dict[str, Any]] = []
+
+        if req_norm != 'auto' or explicit_row_mode:
+            target = normalize_paradigm(explicit_row_mode, frame_count=len(cut_panels)) if explicit_row_mode else req_norm
+            if target in effective_set:
+                chosen = target
+                reason = 'explicit_override'
+                isolate = chosen in ('flf2v', 'i2v', 'keyframe_multi', 'video_edit', 'video_extend')
+                if chosen == 'flf2v' and end_info is not None:
+                    end_source = 'end_panel'
+                elif chosen == 'flf2v' and preprod_plan:
+                    end_source = 'end_panel'
+                    additional_panels.append({'cut': cut_id, 'panel_id': f'{cut_id}-END', 'reason': 'explicit flf2v arrival frame'})
+                elif chosen == 'keyframe_multi':
+                    keyframe_frames = cut_panels[:4]
+            else:
+                fallback_from = target
+                fallback_reason = f'{target} unsupported on {surface.get("host")}/{surface.get("target_model")}'
+
+        if not chosen:
+            # Rule A: Diegetic text / UI / close-up prop insert isolation
+            if _is_diegetic_insert(row) and 'i2v' in effective_set and (preprod_plan or start_info is not None):
+                chosen = 'i2v'
+                isolate = True
+                reason = 'diegetic_insert_locked_first_frame'
+            # Rule C: 3+ panels on one cut -> keyframe_multi
+            elif len(cut_panels) >= 3 and 'keyframe_multi' in effective_set:
+                chosen = 'keyframe_multi'
+                isolate = True
+                reason = 'multi_keyframe_cut_panels'
+                keyframe_frames = cut_panels[:4]
+            # Rule B: First + Last Frame (flf2v)
+            elif 'flf2v' in effective_set and (end_info is not None or _has_major_transition(row, next_row)):
+                if end_info is not None:
+                    chosen = 'flf2v'
+                    isolate = True
+                    end_source = 'end_panel'
+                    reason = 'cut_has_start_and_end_panels'
+                elif next_row is not None and str(next_row.get('join_relation') or '').strip() in CHAIN_RELATIONS and _same_scene_and_loc(row, next_row):
+                    next_open = next_panels[0] if next_panels else None
+                    if next_open is not None and aspects_match(start_info.get('aspect') if start_info else None, next_open.get('aspect')):
+                        chosen = 'flf2v'
+                        isolate = True
+                        end_info = next_open
+                        end_source = 'shared_next_panel'
+                        reason = 'chained_cut_shared_boundary_keyframe'
+                        shared_boundaries.append({
+                            'from_cut': cut_id,
+                            'to_cut': next_cut,
+                            'shared_panel': next_open['path'],
+                            'panel_id': next_open['panel_id'],
+                        })
+                    elif preprod_plan:
+                        chosen = 'flf2v'
+                        isolate = True
+                        end_source = 'end_panel'
+                        reason = 'major_transition_planned_flf2v'
+                        additional_panels.append({
+                            'cut': cut_id,
+                            'panel_id': f'{cut_id}-END',
+                            'reason': f'arrival frame for {cut_id} transition to {next_cut}',
+                            'share_with_next': next_cut,
+                        })
+                    else:
+                        fallback_from = 'flf2v'
+                        fallback_reason = 'no end frame available on disk for chained transition cut'
+                elif preprod_plan:
+                    chosen = 'flf2v'
+                    isolate = True
+                    end_source = 'end_panel'
+                    reason = 'major_transition_planned_flf2v'
+                    additional_panels.append({
+                        'cut': cut_id,
+                        'panel_id': f'{cut_id}-END',
+                        'reason': f'dedicated arrival frame for {cut_id}',
+                    })
+                else:
+                    fallback_from = 'flf2v'
+                    fallback_reason = 'no end frame available on disk for non-chained transition cut'
+
+        # Rule D: Multishot r2v vs single-frame i2v vs t2v
+        if not chosen:
+            if 'r2v' in effective_set and (has_identity_or_loc_refs or preprod_plan):
+                chosen = 'r2v'
+                isolate = False
+                reason = 'ingredients_multishot_default'
+            elif 'i2v' in effective_set and (preprod_plan or start_info is not None):
+                chosen = 'i2v'
+                isolate = True
+                reason = 'single_first_frame_default'
+            elif 't2v' in effective_set:
+                chosen = 't2v'
+                isolate = not bool(surface.get('supports_multishot_timeline', True))
+                reason = 'text_to_video_default'
+            else:
+                chosen = effective[0]
+                isolate = chosen != 'r2v'
+                reason = 'surface_first_supported_mode'
+
+        entry: dict[str, Any] = {
+            'cut': cut_id,
+            'paradigm': chosen,
+            'host_mode': (surface.get('paradigm_map') or {}).get(chosen, chosen),
+            'prompt_style': default_style_for_mode(chosen),
+            'isolate_packet': isolate,
+            'reason': reason,
+            'start_frame': start_info['path'] if (start_info and chosen in ('i2v', 'flf2v', 'keyframe_multi')) else None,
+            'start_frame_asset': start_info.get('asset') if (start_info and chosen in ('i2v', 'flf2v', 'keyframe_multi')) else None,
+            'start_frame_aspect': start_info.get('aspect') if (start_info and chosen in ('i2v', 'flf2v', 'keyframe_multi')) else None,
+            'end_frame': end_info['path'] if (end_info and chosen == 'flf2v') else None,
+            'end_frame_asset': end_info.get('asset') if (end_info and chosen == 'flf2v') else None,
+            'end_frame_aspect': end_info.get('aspect') if (end_info and chosen == 'flf2v') else None,
+            'end_source': end_source if chosen == 'flf2v' else 'none',
+        }
+        if keyframe_frames:
+            entry['keyframe_frames'] = [k['path'] for k in keyframe_frames]
+        if fallback_from:
+            entry['fallback_from'] = fallback_from
+            entry['fallback_reason'] = fallback_reason
+        decisions.append(entry)
+
+    counts: dict[str, int] = {}
+    for d in decisions:
+        p = str(d['paradigm'])
+        counts[p] = counts.get(p, 0) + 1
+
+    return {
+        'format': 'keyframe-plan/1',
+        'host': surface.get('host'),
+        'topology': surface.get('topology'),
+        'binding_syntax': surface.get('binding_syntax'),
+        'target_model': surface.get('target_model'),
+        'effective_paradigms': effective,
+        'paradigm_counts': counts,
+        'shared_boundaries': shared_boundaries,
+        'p5_additional_panels_needed': additional_panels,
+        'cut_decisions': decisions,
+    }

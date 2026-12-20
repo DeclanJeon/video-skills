@@ -32,8 +32,11 @@ advisory_aspects:
 supported_modes:
 - t2v
 - i2v
-- r2v
 - flf2v
+- keyframe_multi
+- r2v
+- video_edit
+- video_extend
 supports_draft_mode: true
 supported_resolutions:
 - 480p

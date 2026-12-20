@@ -23,6 +23,7 @@ supports_multishot_timeline: false
 strip_container_params_from_prose: false
 inline_camera_tags: false
 single_camera_move_per_shot: false
+single_camera_move_per_short_shot: true
 advisory_max_duration_s: 9
 advisory_aspects:
 - '16:9'
@@ -31,6 +32,8 @@ advisory_aspects:
 supported_modes:
 - t2v
 - i2v
+- flf2v
+- video_extend
 supports_draft_mode: true
 supported_resolutions:
 - 540p

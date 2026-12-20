@@ -49,7 +49,32 @@ TIMELINE_SHARE = 0.45  # minimum share of the budget the timeline keeps in the f
 _WARDROBE = re.compile(
     r'\b(?:shirt|apron|dress|suit|coat|jacket|vest|uniform|tie|skirt|trousers|pants|jeans|hoodie|sweater|'
     r'blouse|gown|cap|hat|helmet|glasses|earrings?|necklace|ring|watch|bracelet|jewel\w*|badge|scarf|gloves|'
-    r'shoes|boots|heels|bun|ponytail|braid|tattoo|scar|mole)\b|^no\s|\bno\s', re.I)
+    r'shoes|boots|heels|bun|ponytail|braid|tattoo|scar|mole|'
+    r'fur|pelage|stripe[sd]?|spot(?:s|ted)?|pattern(?:s|ed)?|tail|ears?|whiskers?|paws?|claws?|snout|muzzle|'
+    r'horns?|wings?|scales?|feathers?|taller|shorter|smaller|larger|giant|tiny|scale|height|proportion)\b'
+    r'|코트|니트|블레이저|재킷|자켓|정장|셔츠|블라우스|티셔츠|스웨트셔츠|후드|가디건|조끼|넥타이|'
+    r'바지|팬츠|청바지|데님|스커트|치마|원피스|드레스|앞치마|우비|유니폼|군복|한복|'
+    r'안경|선글라스|모자|헬멧|귀걸이|목걸이|반지|시계|팔찌|배지|명찰|가방|토트백|백팩|'
+    r'신발|부츠|운동화|스니커즈|구두|단발|장발|웨이브|포니테일|앞머리|점|흉터|주름|'
+    r'털|무늬|줄무늬|얼룩|꼬리|귀|수염|동공|발톱|체형|체구|비율|크기|키|등신'
+    r'|^no\s|\bno\s', re.I)
+_CJK_RE = re.compile(r'[\uac00-\ud7a3\u3040-\u30ff\u4e00-\u9fff]')
+_SHARED_KO_FOOTER = re.compile(
+    r'(?:^|\n|\.\s+)(?=(?:공통\s*규칙\s*:|모든\s*인물|두\s*인물|세\s*인물|등장인물\s*모두|시종\s*같은\s*얼굴))'
+)
+_SPEECH_INTRO_RE = re.compile(
+    r'(?:말한다|외친다|속삭인다|묻는다|답한다|울먹이며\s*말한다|speaks?(?:\s+in\s+[A-Za-z]+)?|says?|whispers?|shouts?)\s*$',
+    re.I,
+)
+_BIBLE_META_RE = re.compile(r'(?:^|\n+|(?<=[.!?])\s+)\s*(?:LOCKED|FREE)\s*:\s*', re.I)
+
+
+def strip_bible_meta(b3: str) -> str:
+    """Strip raw character-bible LOCKED:/FREE: meta headers while preserving their content."""
+    if not b3:
+        return b3
+    cleaned = _BIBLE_META_RE.sub(' ', b3)
+    return re.sub(r'[ \t]{2,}', ' ', cleaned).strip()
 # trim_scene keeps these sentences; the final fit keeps only hard prohibitions (_HARD_RULE) whole
 SOUND_RULE = re.compile(r'\b(?:no|never|not|only|music|score|bgm)\b', re.I)
 SCENE_RULE = re.compile(r'\b(?:no|never|not|only|always|keeps?|stays?)\b', re.I)
@@ -62,7 +87,7 @@ def has(level: int, step: str) -> bool:
 
 
 def _sentences(text: str) -> list[str]:
-    return [s for s in re.split(r'(?<=[.!?])\s+', text.strip()) if s]
+    return [s.strip() for s in re.split(r'(?<=[.!?])\s+|\n+', text.strip()) if s.strip()]
 
 
 def cast_essentials(b3: str, labels: dict[str, str]) -> str:
@@ -186,6 +211,12 @@ def plain_slot_lines(side: dict[str, Any], refplan: dict[str, Any] | None, diale
             lines.append(f'{token}: framing only.')
         elif compact:
             lines.append(f'{token}: {_plain(item.get("imports"))} only.')
+        elif not compact and (item.get('attach') == 'character_sheet' or 'sheet' in str(item.get('role') or '')):
+            ex = _plain(item.get('excludes'))
+            sheet_guard = 'character sheet grid, turnaround poses, text labels'
+            if 'grid' not in ex.lower() and 'sheet' not in ex.lower():
+                ex = f'{ex}, {sheet_guard}' if ex else sheet_guard
+            lines.append(f'{token}: take only its {_plain(item.get("imports"))}; ignore its {ex}.')
         else:
             ex = _plain(item.get('excludes'))
             lines.append(f'{token}: take only its {_plain(item.get("imports"))}' + (f'; ignore its {ex}.' if ex else '.'))
@@ -256,24 +287,31 @@ def _speakers(seg: dict[str, Any]) -> list[str]:
     return found + [s for s in (seg.get('speakers') or []) if s and s not in found]
 
 
+def _label_in_text(label: str, text: str) -> bool:
+    if _CJK_RE.search(label):
+        return bool(re.search(rf'(?<![A-Za-z0-9\uac00-\ud7a3]){re.escape(label)}', text))
+    return bool(re.search(rf'\b{re.escape(label)}\b', text, re.I))
+
+
 def _match_line(head: str, pending: list[tuple[dict[str, Any], str]], labels: dict[str, str]):
     """Pick the dialogue id a quoted line voices: by speaker label in the line head, else in order.
 
-    A quote is dialogue only when it is introduced by a colon or names a pending speaker; otherwise
-    (e.g. 'A sign reads "OPEN".') it is ordinary action text.
+    A quote is dialogue only when it is introduced by a colon, a speech verb, or names a pending
+    speaker; otherwise (e.g. 'A sign reads "OPEN".') it is ordinary action text.
     """
     for n, (seg, _) in enumerate(pending):
         for spk in _speakers(seg):
             lab = labels.get(spk)
-            if spk != 'NAR' and lab and re.search(rf'\b{re.escape(lab)}\b', head, re.I):
+            if spk != 'NAR' and lab and _label_in_text(lab, head):
                 return pending.pop(n)[0]
-    if head.rstrip().endswith(':') and pending:
+    stripped = head.rstrip()
+    if (stripped.endswith(':') or _SPEECH_INTRO_RE.search(stripped)) and pending:
         return pending.pop(0)[0]
     return None
 
 
 def prepare(blocks: dict[str, str], side: dict[str, Any], refplan: dict[str, Any] | None,
-            dialect: str) -> dict[str, Any]:
+            dialect: str, *, mute_dialogue: bool = False) -> dict[str, Any]:
     """Parse shots into ordered entries and compute the cast/voice/narration rewrites."""
     shots = side.get('shots') or []
     labels: dict[str, str] = side.get('labels') or {}
@@ -299,7 +337,7 @@ def prepare(blocks: dict[str, str], side: dict[str, Any], refplan: dict[str, Any
             seg = _match_line(line[:quote.start()], pending, labels) if quote else None
             if seg is not None:
                 speaker = (_speakers(seg) or [None])[0]
-                unvoiced = shot.get('cut_audio_path') in UNVOICED_PATHS or audio_path == 'separate'
+                unvoiced = mute_dialogue or shot.get('cut_audio_path') in UNVOICED_PATHS or audio_path == 'separate'
                 if unvoiced:
                     stats['unvoiced_lines'] += 1
                     if seg.get('onscreen') is False or speaker not in labels or speaker == 'NAR':
@@ -325,22 +363,24 @@ def prepare(blocks: dict[str, str], side: dict[str, Any], refplan: dict[str, Any
 
     text_of_take = ' '.join(x for e in entries for _, x in e['items']) + ' ' + blocks.get('B8', '')
     for cid, label in labels.items():
-        if cid != 'NAR' and label and re.search(rf'\b{re.escape(label)}\b', text_of_take, re.I):
+        if cid != 'NAR' and label and _label_in_text(label, text_of_take):
             present.add(cid)
+    b3_clean = strip_bible_meta(blocks.get('B3', ''))
     if present:
-        b3, dropped = prune_cast(blocks.get('B3', ''), labels, present)
+        b3, dropped = prune_cast(b3_clean, labels, present)
     else:  # nothing tells us who is in the take: keep the whole cast
-        b3, dropped = blocks.get('B3', ''), []
+        b3, dropped = b3_clean, []
     return {'entries': entries, 'b3': b3, 'cast_dropped': dropped, **stats}
 
 
 def prune_cast(b3: str, labels: dict[str, str], present: set[str]) -> tuple[str, list[str]]:
     """Keep only "<Label>: ..." character sentences for people present in the take."""
+    b3 = strip_bible_meta(b3)
     names = {cid: lab for cid, lab in labels.items() if cid != 'NAR' and lab}
     pattern = '|'.join(re.escape(lab) for lab in sorted(names.values(), key=len, reverse=True))
     if not pattern:
         return b3, []
-    starts = [m for m in re.finditer(rf'(?:(?<=^)|(?<=[.!?]\s))({pattern}):', b3, re.I)]
+    starts = [m for m in re.finditer(rf'(?:(?<=^)|(?<=\n)|(?<=[.!?]\s))({pattern})\s*:', b3, re.I)]
     if not starts:
         return b3, []
     pieces = [b3[:starts[0].start()]]
@@ -350,9 +390,13 @@ def prune_cast(b3: str, labels: dict[str, str], present: set[str]) -> tuple[str,
         chunk = b3[m.start():end]
         tail = ''
         if n + 1 == len(starts):  # the last character sentence may be followed by general notes
-            cut = re.search(r'\.\s+(?=[A-Z])', chunk)
-            if cut:
-                chunk, tail = chunk[:cut.end()], chunk[cut.end():]
+            ko_cut = _SHARED_KO_FOOTER.search(chunk)
+            en_cut = re.search(r'\.\s+(?=[A-Z])', chunk)
+            if ko_cut:
+                cut_pos = ko_cut.end()
+                chunk, tail = chunk[:cut_pos], chunk[cut_pos:]
+            elif en_cut:
+                chunk, tail = chunk[:en_cut.end()], chunk[en_cut.end():]
         cid = next((c for c, lab in names.items() if lab.lower() == m.group(1).lower()), None)
         if cid is None or cid in present:
             pieces.append(chunk)

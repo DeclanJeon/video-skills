@@ -233,8 +233,23 @@ transitions:
     rhythm_effect: 연속 흐름
     sound_pairing: 환경음 연속
     generation_note: 단일 생성 또는 V2V 카메라 락(DES-35, DES-33)
-    aliases: {ad: [T16], legacy: [in-camera, 인카메라 전환, portal transition, 프레임 속 프레임 풀백]}
+    aliases: {ad: [T16], legacy: [in-camera, 인카메라 전환, portal transition, 프레임 속 프레임 풀백, occlusion transition, foreground wipe, 전경 가림 전환]}
     effect: true
+    flash_risk: false
+    ad_only: false
+    needs_match_on: false
+    confidence: I
+    evidence: [SRC-KATZ-SHOTBYSHOT]
+  - id: rack_focus
+    definition: 초점을 전경·배경 사이에서 옮겨 시선을 전환
+    purpose: 컷 없이 정보·감정의 무게중심 이동
+    story_hooks: {function: [reveal, turn, contact], link: [therefore]}
+    avoid: 배경·전경의 정보 대비가 약할 때
+    rhythm_effect: 부드러운 집중 이동
+    sound_pairing: 미세한 현장음·호흡 연속
+    generation_note: 단일 컷 내 초점 이동(전경 피사체→배경 피사체 명시)
+    aliases: {ad: [], legacy: [rack focus, 랙 포커스, 포커스 이동]}
+    effect: false
     flash_risk: false
     ad_only: false
     needs_match_on: false

@@ -22,6 +22,7 @@ JoinRelation = Literal["continuous_action", "angle_change", "reaction", "spatial
 # Labels written by earlier projects (read-only compatibility). New batches must use the eight kinds above.
 LegacyJoinRelation = Literal["continuous_scene_cut", "continuous_subclip", "hard_cut_scene_transition"]
 StartSource = Literal["panel", "prev_tail", "prev_ref"]
+EndSource = Literal["none", "end_panel", "shared_next_panel"]
 # Relations that continue the same place/time: the following clip starts from the previous accepted take by default.
 LEGACY_RELATIONS: frozenset[str] = frozenset({"continuous_scene_cut", "continuous_subclip", "hard_cut_scene_transition"})
 CHAIN_RELATIONS: frozenset[str] = frozenset({"continuous_action", "angle_change", "reaction", "spatial_move"})
@@ -101,6 +102,8 @@ class ModeReferenceCap(Frozen):
 
 class ModeReferenceCaps(Frozen):
     i2v: ModeReferenceCap = ModeReferenceCap()
+    flf2v: ModeReferenceCap = ModeReferenceCap()
+    keyframe_multi: ModeReferenceCap = ModeReferenceCap()
     r2v: ModeReferenceCap = ModeReferenceCap()
     video_edit: ModeReferenceCap = ModeReferenceCap()
     video_extend: ModeReferenceCap = ModeReferenceCap()
@@ -169,6 +172,7 @@ class JoinPlan(Frozen):
     allowed_changes: tuple[str, ...] = ()
     locator: Nonempty
     start_source: StartSource = "panel"
+    end_source: EndSource = "none"
     exception: str | None = None
 
 

@@ -24,6 +24,10 @@ ROLES = (
     'audio_ambience_ref',
     # DES-49: a storyboard panel is a framing/blocking guide, never an identity or costume source
     'storyboard_ref',
+    # Universal keyframe / FLF conditioning roles
+    'first_frame',
+    'last_frame',
+    'keyframe_ref',
 )
 ATTRIBUTES = (
     'identity',
@@ -50,6 +54,8 @@ ATTACHMENTS = (
     'character_sheet',
     'location_sheet',
     'motion_ref',
+    'end_panel',
+    'shared_next_panel',
 )
 AUDIO_POLICIES = ('keep', 'strip')
 MIN_TAIL_WINDOW_S = 3.0

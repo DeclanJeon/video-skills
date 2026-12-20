@@ -17,6 +17,7 @@ sys.path[:0] = [
 
 import provider_doc_sync as doc_sync  # noqa: E402
 from cp2 import model_facts as mf_mod  # noqa: E402
+from cp2.paradigm_router import normalize_paradigm, resolve_surface  # noqa: E402
 from cp2.prompt_compile import compile_for_model  # noqa: E402
 
 
@@ -80,10 +81,12 @@ def compile_project_for_model(
     *,
     manifest: Path | None = None,
     out_dir: Path | None = None,
+    host: str | None = None,
     strict: bool = False,
 ) -> tuple[int, dict[str, Any]]:
     project = project.resolve()
     genre_ctx = _project_genre_context(project)
+    header = _read_json(project / "04_board/index-header.json") or {}
     check = doc_sync.build_check_report(model_id, project=project)
     if strict and check["fetch_required"]:
         return 3, {"ok": False, "error": "doc_sync_required", **check}
@@ -91,6 +94,7 @@ def compile_project_for_model(
     _, profile = doc_sync.resolve_provider(model_id)
     fpath = Path(check["facts_path"]) if check.get("facts_path") else None
     facts = mf_mod.load(fpath) if (fpath is not None and fpath.is_file()) else None
+    surface = resolve_surface(model_id, host=host, model_profile=profile, model_facts=facts, header=header, repo_root=ROOT)
 
     packets = _discover_packets(project, manifest)
     if not packets:
@@ -101,6 +105,11 @@ def compile_project_for_model(
     for pkt in packets:
         vpr_path = pkt["vpr"]
         side = _read_json(pkt["map"]) or {}
+        if host and host != "auto":
+            side = {**side, "target_host": surface["host"], "binding_syntax": surface["binding_syntax"]}
+        else:
+            side.setdefault("target_host", surface["host"])
+            side.setdefault("binding_syntax", surface["binding_syntax"])
         refplan = _read_json(pkt["refplan"]) if pkt["refplan"].is_file() else None
         res = compile_for_model(
             vpr_path.read_text(encoding="utf-8"),
@@ -123,7 +132,10 @@ def compile_project_for_model(
         pay_path.write_text(json.dumps({
             "target_model": res["target_model"],
             "provider": res["provider"],
+            "host": surface["host"],
             "dialect": res["dialect"],
+            "generation_mode": res.get("generation_mode"),
+            "paradigm_style": res.get("paradigm_style"),
             "prompt": res["compiled_prompt"],
             "negative_prompt": res["negative_prompt"],
             "negative_rewrite_notes": res["negative_rewrite_notes"],
@@ -134,7 +146,9 @@ def compile_project_for_model(
         compiled_entries.append({
             "gen": side.get("gen") or vpr_path.stem,
             "target_model": res["target_model"],
+            "host": surface["host"],
             "generation_mode": res.get("generation_mode"),
+            "paradigm_style": res.get("paradigm_style"),
             "vpr": vpr_path.relative_to(project).as_posix(),
             "compiled_txt": txt_path.relative_to(project).as_posix() if txt_path.is_relative_to(project) else str(txt_path),
             "compiled_sha256": hashlib.sha256(txt_path.read_bytes()).hexdigest(),
@@ -149,6 +163,8 @@ def compile_project_for_model(
         "format": "model-adapter-manifest/1",
         "target_model": model_id,
         "provider": check["provider_id"],
+        "host": surface["host"],
+        "topology": surface["topology"],
         "dialect": check["dialect"],
         "doc_freshness": {
             "profile_status": check["profile_status"],
@@ -190,10 +206,18 @@ def _score_model_for_packets(
             fit_bonus += 4
         if side.get("audio_path") == "native" and res["provider"] in ("google_veo", "bytedance_seedance", "kling", "openai_sora"):
             fit_bonus += 4
+        pkt_mode = normalize_paradigm(str(side.get("generation_mode") or (refplan or {}).get("mode") or "t2v"))
+        prof_modes = {normalize_paradigm(m) for m in (profile.get("supported_modes") or [])}
+        if pkt_mode in ("flf2v", "keyframe_multi") and pkt_mode in prof_modes:
+            fit_bonus += 5
     if genre_affinity and profile.get("provider") in genre_affinity:
         rank_idx = genre_affinity.index(profile.get("provider"))
         fit_bonus += max(2, 10 - rank_idx * 3)
-    base_score = 90 - 30 * len(set(blockers)) - 7 * len(set(warnings)) + min(10, fit_bonus)
+    deprecated_penalty = 0
+    if profile.get("deprecated") is True:
+        deprecated_penalty = 50
+        warnings.append(f"model {mid} is deprecated ({profile.get('deprecated_reason', 'shut down')})")
+    base_score = 90 - deprecated_penalty - 30 * len(set(blockers)) - 7 * len(set(warnings)) + min(10, fit_bonus)
     return max(0, min(100, base_score)), sorted(set(blockers)), sorted(set(warnings))
 
 
@@ -271,17 +295,20 @@ def main(argv: list[str] | None = None) -> int:
                         help="Target video model; defaults to index-header target_model, else the generic profile")
     p_comp.add_argument("--manifest", type=Path, default=None)
     p_comp.add_argument("--out-dir", type=Path, default=None)
+    p_comp.add_argument("--host", default="auto", help="Execution host recipe (auto|dreamina_canvas|newtake_canvas|...)")
     p_comp.add_argument("--strict", action="store_true")
     p_comp.add_argument("--json", action="store_true", dest="as_json")
 
     p_cmp = sub.add_parser("compare", help="Compare registered models against project VPR packets")
     p_cmp.add_argument("--project", type=Path, required=True)
     p_cmp.add_argument("--models", default=None, help="Comma-separated model IDs")
+    p_cmp.add_argument("--host", default="auto")
     p_cmp.add_argument("--json", action="store_true", dest="as_json")
 
     p_route = sub.add_parser("route", help="Recommend optimal model + generation_mode per GEN packet")
     p_route.add_argument("--project", type=Path, required=True)
     p_route.add_argument("--models", default=None, help="Comma-separated model IDs")
+    p_route.add_argument("--host", default="auto")
     p_route.add_argument("--json", action="store_true", dest="as_json")
 
     args = ap.parse_args(argv)
@@ -289,7 +316,7 @@ def main(argv: list[str] | None = None) -> int:
         args.model = resolve_target_model(args.project, args.model)
         try:
             code, payload = compile_project_for_model(
-                args.project, args.model, manifest=args.manifest, out_dir=args.out_dir, strict=args.strict
+                args.project, args.model, manifest=args.manifest, out_dir=args.out_dir, host=args.host, strict=args.strict
             )
         except KeyError as exc:
             print(json.dumps({"error": str(exc)}), file=sys.stderr)

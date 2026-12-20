@@ -127,6 +127,17 @@ def freeze_gmf(
     model_profile_sha: str | None = None
     model_profile: dict | None = None
     model_facts_data: dict | None = None
+    smap_for_genre = _json(root / SOURCE_MAP_NAME) if (root / SOURCE_MAP_NAME).is_file() else {}
+    genre_ctx = smap_for_genre.get("genre_context") if isinstance(smap_for_genre, dict) else None
+    gpr_path = root / "00_brief" / "GPR.json"
+    if gpr_path.is_file():
+        try:
+            from genre_crosswalk import resolve_genre_context
+            resolved_gctx = resolve_genre_context(_json(gpr_path))
+            if resolved_gctx:
+                genre_ctx = resolved_gctx
+        except (OSError, ValueError, ImportError):
+            pass
     if target_model:
         try:
             prov, model_profile = doc_sync.resolve_provider(target_model)
@@ -190,6 +201,7 @@ def freeze_gmf(
                 refplan=refplan,
                 model_facts=model_facts_data,
                 target_model=target_model,
+                genre_context=genre_ctx,
             )
             if not m_res["compatibility"]["ok"]:
                 raise GmfError(f'{side.get("gen")}: model compatibility failed for {target_model}: {m_res["compatibility"]["blockers"]}')
@@ -231,8 +243,6 @@ def freeze_gmf(
     body = dict(batch_id=plan.get("batch_id") or root.name, gens=[g.model_dump(mode="json") for g in gens],
                 approved_asset_sha256=list(approved))
     scope = "gmf-" + hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:12]
-    smap_for_genre = _json(root / SOURCE_MAP_NAME) if (root / SOURCE_MAP_NAME).is_file() else {}
-    genre_ctx = smap_for_genre.get("genre_context") if isinstance(smap_for_genre, dict) else None
     gmf = Gmf(batch_id=body["batch_id"], scope_revision=scope, gens=tuple(gens), approved_asset_sha256=approved,
               lint={"prompt_batch": 0, "reference_plan": 0},
               target_model=target_model, model_profile_sha256=model_profile_sha,
@@ -350,8 +360,10 @@ def compile_state(project: Path) -> State:
     clips: list[Clip] = []
     firsts: dict[str, str] = {}   # GEN id -> its first base cut
     lasts: dict[str, str] = {}
+    side_by_gen: dict[str, dict] = {}
     for gen in _ordered_gens(root, gmf, board):
         side = _json(_local(root, gen.map_path))
+        side_by_gen[gen.gen] = side
         refplan = _json(_local(root, gen.refplan_path))
         shots = [s.get("split_from") or s["cut"] for s in side["shots"]]
         cuts = tuple(dict.fromkeys(shots))
@@ -425,9 +437,13 @@ def compile_state(project: Path) -> State:
             relation, start, exception = row.get("join_relation") or "", row.get("start_source") or "panel", row.get("join_exception") or None
             if not relation:
                 raise GmfError(f"{cut}: join_relation is required on the board row between {before.id} and {after.id}")
+        before_side = side_by_gen.get(before.id) or {}
+        after_side = side_by_gen.get(after.id) or {}
+        raw_end = after_side.get("end_frame_source") or before_side.get("end_frame_source") or "none"
+        end_source = raw_end if raw_end in ("none", "end_panel", "shared_next_panel") else "none"
         joins.append(JoinPlan(id=f"J-{before.id}-{after.id}", before=before.id, after=after.id, relation=relation,
                               reveal_order=(f"shot:{lasts[before.id]}", f"shot:{cut}"),
-                              locator=f"04_board/index.csv#cut={cut}", start_source=start, exception=exception))
+                              locator=f"04_board/index.csv#cut={cut}", start_source=start, end_source=end_source, exception=exception))
     digest = _sha(coverage_file)
     coverage_pin = Pin(id="production-coverage", version=digest[:12], sha256=digest, path=COVERAGE_NAME)
     batch = Batch(id=gmf.batch_id, scope_revision=gmf.scope_revision, coverage=envelope.requirements,

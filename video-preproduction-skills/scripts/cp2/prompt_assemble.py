@@ -1,0 +1,1627 @@
+"""Universal Preproduction-to-VPR Prompt Assembler (DES-07 / DES-47).
+
+Deterministically harvests preproduction artifacts (direction-brief, GPR, DIR,
+SCR, CHR/WRD/LOC/ENV/LGT/CTY/SND/LOOK/DNT/WLD, 03_conti CNT/CAM/LGT/LOOK/CTY/DNT,
+DIRECTING_PLAN, board index.csv, ledger.json REF assets, direction-packet-v1.json,
+sonic-dramaturgy-compile.json, MSC-*.map.json) and synthesizes canonical 8-block
+`VPR-nn.md` + `VPR-nn.map.json` + `VPR-nn.refplan.json` + `batch.json` packets
+with synchronized fixed-block hashes (L5), optional `direction_compile` attachment,
+and model-compiled submission artifacts (`<model>.compiled.txt` and `<model>.payload.json`).
+
+Never invents story content or spends credits.
+"""
+from __future__ import annotations
+
+import csv
+from decimal import Decimal
+import hashlib
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+from cp2.paradigm_router import discover_cut_panels, resolve_surface, route_board_paradigms
+from cp2.prompt_compile import compile_for_model
+from cp2.prompt_parse import normalized_hash
+from cp2.prompt_restructure import strip_bible_meta
+from cp2.references import render_reference_statements
+from cp2.refplanner import panel_ids as _board_panel_ids
+
+_ID_RE = re.compile(
+    r'(?<![A-Za-z0-9])(?:'
+    r'[A-Z]{2,4}-\d+[A-Za-z0-9_-]*(?:@v\d+)?(?:#[A-Za-z0-9_-]+)?'
+    r'|[A-Z]{2,4}\.[A-Z]?\d+'
+    r'|[SCBP]\d{2}'
+    r'|D\d{3}'
+    r')(?![A-Za-z0-9])'
+    r'|@v\d+'
+)
+_SCR_RAW_LINE_RE = re.compile(r'^\s*(?:[-*]\s+)?(D\d{3}):[ \t]*(.+?)\s*$')
+_SCR_SPK_PREFIX_RE = re.compile(r'^([^:\n|]{1,24}?)\s*[:|]\s*(.+)$')
+_DELIVERY_META_RE = re.compile(r'^\s*전달\s*메타\s*:\s*(.+)$')
+_CUT_HEADER_RE = re.compile(r'^\s*\[컷\s*(\d+)\s*(?:\|[^\]]*)?\]\s*$')
+_HANGUL_RE = re.compile(r'[\uac00-\ud7a3]')
+_DEFAULT_MARKERS = {f'B{i}': f'[B{i}]' for i in range(1, 9)}
+_SKIP_RENDER_MODES = frozenset({'still_motion', 'previs_v2v'})
+_EMPTY_PAREN_RE = re.compile(r'\(\s*[~·,\-–—/]*\s*\)')
+_NON_DIALOGUE_QUOTE_TRANS = str.maketrans({'"': "'", '“': "'", '”': "'", '「': "'", '」': "'"})
+_LCUT_RE = re.compile(r'lcut:(D\d+)>([A-Za-z0-9_-]+)', re.I)
+_MATERIAL_COLS = ('characters_visible', 'wardrobe', 'location', 'props', 'lighting', 'voice', 'voice_ref', 'ambience', 'sfx', 'music')
+
+
+def _read_json(path: Path) -> dict[str, Any] | None:
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+        return data if isinstance(data, dict) else None
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def _base_id(val: Any) -> str:
+    return str(val or '').split('@', 1)[0].split('#', 1)[0].split('(', 1)[0].strip()
+
+
+def _split_list(val: Any) -> list[str]:
+    if isinstance(val, list):
+        return [str(v).strip() for v in val if str(v).strip()]
+    out = []
+    for item in str(val or '').split(';'):
+        s = item.strip()
+        if s and s.lower() not in ('none', 'n/a', 'tbd', '-'):
+            out.append(s)
+    return out
+
+
+def _extract_md_section(text: str, heading: str) -> str:
+    m = re.search(rf'^##\s+{re.escape(heading)}\s*\n+(.+?)(?=\n##\s|\Z)', text or '', re.M | re.S | re.I)
+    if not m:
+        return ''
+    lines = [
+        ln.strip() for ln in m.group(1).splitlines()
+        if ln.strip() and not ln.strip().startswith(('>', '<!--', '```'))
+    ]
+    return ' '.join(lines).strip()
+
+
+def _strip_internal_ids(text: str) -> str:
+    cleaned = _ID_RE.sub('', text or '')
+    cleaned = _EMPTY_PAREN_RE.sub('', cleaned)
+    cleaned = re.sub(r'\(\s*~\s*([^)]+)\)', r'(\1)', cleaned)
+    cleaned = re.sub(r'[ \t]{2,}', ' ', cleaned)
+    cleaned = re.sub(r'\s+([,.;:!?])', r'\1', cleaned)
+    return cleaned.strip()
+
+
+def _sanitize_non_dialogue_quotes(text: str) -> str:
+    return (text or '').translate(_NON_DIALOGUE_QUOTE_TRANS)
+
+
+def _clean_entity_label(raw_title: str, fallback: str) -> str:
+    label = raw_title.split('(')[0].split('—')[0].strip()
+    label = re.sub(r'^CHR-\d+\s*[—:\-]?\s*', '', label).strip()
+    return label or fallback
+
+
+def extract_clean_character_anchor(chr_markdown: str, wrd_markdown: str | None = None) -> str:
+    """Extract clean character anchor text, stripping LOCKED:/FREE: meta tags while preserving verbatim prose."""
+    anchor = _extract_md_section(chr_markdown, 'anchor')
+    if not anchor:
+        body_lines = [
+            ln.strip() for ln in (chr_markdown or '').splitlines()
+            if ln.strip() and not ln.strip().startswith(('#', '>', '<!--', '```', '-'))
+        ]
+        anchor = ' '.join(body_lines).strip()
+    anchor = strip_bible_meta(anchor)
+    if wrd_markdown:
+        outfit = (
+            _extract_md_section(wrd_markdown, 'prompt')
+            or _extract_md_section(wrd_markdown, 'anchor')
+            or _extract_md_section(wrd_markdown, 'outfit')
+        )
+        if outfit:
+            outfit = strip_bible_meta(outfit)
+            if outfit.lower() not in anchor.lower():
+                anchor = f'{anchor.rstrip(".")}. {outfit.rstrip(".")}.' if anchor else outfit
+    return re.sub(r'\s{2,}', ' ', anchor).strip()
+
+
+def _parse_screenplay(scr_path: Path) -> tuple[dict[str, dict[str, Any]], dict[int, str]]:
+    """Parse dialogue lines (with optional bullets & `전달 메타:`) and `[컷 N | ...]` action prose."""
+    if not scr_path.is_file():
+        return {}, {}
+    raw = scr_path.read_text(encoding='utf-8', errors='ignore')
+    lines_out: dict[str, dict[str, Any]] = {}
+    cut_actions: dict[int, str] = {}
+
+    cur_cut: int | None = None
+    cur_actions: list[str] = []
+    last_did: str | None = None
+    in_dialogue = False
+
+    def _flush_cut() -> None:
+        if cur_cut is not None and cur_actions:
+            joined = ' '.join(a.strip() for a in cur_actions if a.strip())
+            joined = re.sub(r'\*\*(.+?)\*\*', r'\1', joined)
+            joined = re.sub(r'`([^`]+)`', r'\1', joined)
+            joined = re.sub(r'\s*\([^)]*(?:CHR|PRP|SP)-\d+[^)]*\)', '', joined)
+            joined = re.sub(r'\s{2,}', ' ', joined).strip()
+            if joined:
+                cut_actions[cur_cut] = joined
+
+    for ln in raw.splitlines():
+        s = ln.strip()
+        if s.startswith(('## ', '---')):
+            _flush_cut()
+            cur_cut, cur_actions, last_did, in_dialogue = None, [], None, False
+            continue
+        m_cut = _CUT_HEADER_RE.match(s)
+        if m_cut:
+            _flush_cut()
+            cur_cut = int(m_cut.group(1))
+            cur_actions = []
+            last_did = None
+            in_dialogue = False
+            continue
+        m_meta = _DELIVERY_META_RE.match(s)
+        if m_meta and last_did and last_did in lines_out:
+            parts = [p.strip() for p in m_meta.group(1).split('/')]
+            if parts and parts[0]:
+                lines_out[last_did]['speaker'] = _base_id(parts[0])
+            if len(parts) >= 2 and parts[1]:
+                lines_out[last_did]['delivery'] = parts[1]
+            if any(p in ('오프', 'offscreen', 'off') for p in parts):
+                lines_out[last_did]['onscreen'] = False
+            elif any(p in ('온', 'onscreen', 'on') for p in parts):
+                lines_out[last_did]['onscreen'] = True
+            # Keep raw SCR line verbatim so prompt_lint L2 matches index_lint.LINES exactly
+            if lines_out[last_did].get('raw_text'):
+                lines_out[last_did]['text'] = lines_out[last_did]['raw_text']
+            continue
+        m_d = _SCR_RAW_LINE_RE.match(s)
+        if m_d:
+            did = m_d.group(1).strip()
+            raw_text = m_d.group(2).strip().strip('"“”「」')
+            spk = ''
+            text = raw_text
+            m_spk = _SCR_SPK_PREFIX_RE.match(raw_text)
+            if m_spk and not any(ch in m_spk.group(1) for ch in ('.', '!', '?', ',', '…')):
+                spk = m_spk.group(1).strip()
+                text = m_spk.group(2).strip().strip('"“”「」')
+            if text:
+                lines_out[did] = {'speaker': spk, 'text': text, 'raw_text': raw_text}
+                last_did = did
+                in_dialogue = True
+            continue
+        if s.startswith(('의도:', '서브텍스트:')):
+            in_dialogue = True
+            continue
+        if cur_cut is not None and not in_dialogue and s:
+            cur_actions.append(s)
+
+    _flush_cut()
+    return lines_out, cut_actions
+
+
+def _parse_conti_files(project: Path) -> dict[str, Any]:
+    conti_dir = project / '03_conti'
+    cams: dict[str, str] = {}
+    lgts: dict[str, str] = {}
+    cnt_by_cut: dict[str, dict[str, str]] = {}
+    cty_axis_notes = ''
+    cty_by_cut: dict[str, dict[str, str]] = {}
+    look_txt = ''
+    dnt_txt = ''
+
+    if not conti_dir.is_dir():
+        return {'cams': cams, 'lgts': lgts, 'cnt_by_cut': cnt_by_cut, 'cty_axis_notes': cty_axis_notes, 'cty_by_cut': cty_by_cut, 'look': look_txt, 'dnt': dnt_txt}
+
+    for cf in sorted(conti_dir.glob('CAM-*.md')):
+        cid = cf.stem
+        txt = cf.read_text(encoding='utf-8', errors='ignore')
+        m = re.search(r'카메라\s*셋업\s*:\s*(.+)', txt)
+        if m:
+            cams[cid] = m.group(1).strip()
+        else:
+            body = [ln.lstrip('- ').strip() for ln in txt.splitlines() if ln.strip() and not ln.startswith('#')]
+            if body:
+                cams[cid] = ' '.join(body)
+
+    for lf in sorted(conti_dir.glob('LGT-*.md')):
+        lid = lf.stem
+        txt = lf.read_text(encoding='utf-8', errors='ignore')
+        body = [ln.lstrip('- ').strip() for ln in txt.splitlines() if ln.strip() and not ln.startswith('#')]
+        if body:
+            lgts[lid] = ' '.join(body)
+
+    look_files = sorted(conti_dir.glob('LOOK-*.md'))
+    if look_files:
+        txt = look_files[0].read_text(encoding='utf-8', errors='ignore')
+        body = [ln.lstrip('- ').strip() for ln in txt.splitlines() if ln.strip() and not ln.startswith('#') and '정본:' not in ln]
+        look_txt = ' '.join(body).strip()
+
+    dnt_path = conti_dir / 'DNT.md'
+    if dnt_path.is_file():
+        txt = dnt_path.read_text(encoding='utf-8', errors='ignore')
+        dnt_txt = _extract_md_section(txt, 'intent') or _extract_md_section(txt, '연출 의도') or ''
+
+    cnt_path = conti_dir / 'CNT.md'
+    if cnt_path.is_file():
+        raw = cnt_path.read_text(encoding='utf-8', errors='ignore')
+        cur: str | None = None
+        for ln in raw.splitlines():
+            m = re.match(r'^###\s+(S\d+-C\d+)\s*$', ln.strip())
+            if m:
+                cur = m.group(1)
+                cnt_by_cut[cur] = {}
+                continue
+            if cur is None:
+                continue
+            m_mv = re.search(r'camera_move\s*:\s*([a-zA-Z0-9_\-\s]+)', ln)
+            if m_mv:
+                cnt_by_cut[cur]['camera_move'] = m_mv.group(1).strip()
+            m_act = re.search(r'연기·연출\s*:\s*([^|\n]+)', ln)
+            if m_act:
+                cnt_by_cut[cur]['note'] = m_act.group(1).strip()
+
+    cty_path = conti_dir / 'CTY.md'
+    if cty_path.is_file():
+        raw = cty_path.read_text(encoding='utf-8', errors='ignore')
+        cty_axis_notes = _extract_md_section(raw, '축')
+        cur = None
+        in_state = False
+        for ln in raw.splitlines():
+            s = ln.strip()
+            m = re.match(r'^##\s+(S\d+-C\d+)\s*$', s)
+            if m:
+                cur = m.group(1)
+                cty_by_cut[cur] = {}
+                in_state = False
+                continue
+            if cur is None:
+                continue
+            if s.startswith('### 진입·이탈 상태'):
+                in_state = True
+                continue
+            if s.startswith('### '):
+                in_state = False
+                continue
+            if in_state and s:
+                cty_by_cut[cur]['state'] = s
+
+    return {
+        'cams': cams,
+        'lgts': lgts,
+        'cnt_by_cut': cnt_by_cut,
+        'cty_axis_notes': cty_axis_notes,
+        'cty_by_cut': cty_by_cut,
+        'look': look_txt,
+        'dnt': dnt_txt,
+    }
+
+
+def _load_ledger_pins(project: Path) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    """Load current ledger pins indexed by artifact ID, relative path, and REF-* subset."""
+    ledger = _read_json(project / 'ledger.json') or {}
+    pins_by_id: dict[str, dict[str, Any]] = {}
+    pins_by_path: dict[str, dict[str, Any]] = {}
+    refs: dict[str, dict[str, Any]] = {}
+    for aid, versions in (ledger.get('artifacts') or {}).items():
+        if not isinstance(versions, list) or not versions:
+            continue
+        cur = [v for v in versions if isinstance(v, dict) and v.get('status') == 'current']
+        if not cur:
+            continue
+        latest = cur[-1]
+        ver = latest.get('version')
+        rel_path = str(latest.get('path') or '').strip()
+        sha = str(latest.get('sha256') or '').strip()
+        pin_str = f'{aid}@v{ver}'
+        meta = {'id': str(aid), 'pin': pin_str, 'asset': pin_str, 'path': rel_path, 'version': ver, 'sha256': sha}
+        pins_by_id[str(aid)] = meta
+        if rel_path:
+            pins_by_path[rel_path] = meta
+        if str(aid).startswith('REF-') and rel_path and (project / rel_path).is_file():
+            refs[str(aid)] = {'asset': pin_str, 'path': rel_path, 'version': ver}
+    return pins_by_id, pins_by_path, refs
+
+
+def _load_ledger_refs(project: Path) -> dict[str, dict[str, Any]]:
+    _, _, refs = _load_ledger_pins(project)
+    return refs
+
+
+def _parse_wardrobes(bible_dir: Path) -> dict[str, dict[str, str]]:
+    out: dict[str, dict[str, str]] = {}
+    if not bible_dir.is_dir():
+        return out
+    for wf in sorted(bible_dir.glob('WRD-*.md')):
+        wid = wf.stem
+        txt = wf.read_text(encoding='utf-8', errors='ignore')
+        prompt = (
+            _extract_md_section(txt, 'prompt')
+            or _extract_md_section(txt, 'anchor')
+            or _extract_md_section(txt, 'outfit')
+        )
+        m_chr = re.search(r'(CHR-\d+)', txt)
+        chr_id = m_chr.group(1) if m_chr else ''
+        if not chr_id:
+            m_stem = re.fullmatch(r'WRD-(\d+)[a-z]?', wid)
+            if m_stem:
+                chr_id = f'CHR-{m_stem.group(1)}'
+        if prompt:
+            out[wid] = {
+                'chr_id': chr_id,
+                'prompt': strip_bible_meta(prompt),
+            }
+    return out
+
+
+def _parse_dialogue_text_col(row: dict[str, Any]) -> dict[str, str]:
+    raw = str(row.get('dialogue_text') or '').strip()
+    if not raw or not raw.startswith('{'):
+        return {}
+    try:
+        parsed = json.loads(raw)
+        if isinstance(parsed, dict):
+            return {str(k): str(v) for k, v in parsed.items() if v}
+    except json.JSONDecodeError:
+        pass
+    return {}
+
+
+def _parse_end_state_col(row: dict[str, Any]) -> dict[str, Any] | None:
+    raw = str(row.get('end_state') or '').strip()
+    if not raw or not raw.startswith('{'):
+        return None
+    try:
+        data = json.loads(raw)
+        return data if isinstance(data, dict) else None
+    except json.JSONDecodeError:
+        return None
+
+
+def _dialogue_ids(row: dict[str, Any]) -> list[str]:
+    raw = str(row.get('dialogue') or '').strip()
+    if not raw or raw.lower() in ('none', 'n/a', '-', 'false'):
+        return []
+    return list(dict.fromkeys(re.findall(r'D\d+', raw)))
+
+
+def _active_lcut_ids(row: dict[str, Any]) -> list[str]:
+    links = str(row.get('links') or row.get('audio_links') or '')
+    return re.findall(r'lcut:(D\d+)>', links, re.I)
+
+
+def group_cuts_into_gens(
+    board_rows: list[dict[str, Any]],
+    *,
+    max_duration_s: float = 15.0,
+    max_images: int = 6,
+    max_audio: int = 2,
+    screenplay_lines: dict[str, dict[str, Any]] | None = None,
+    cut_decisions: dict[str, dict[str, Any]] | None = None,
+    max_cuts_per_r2v: int = 0,
+) -> list[list[dict[str, Any]]]:
+    """Group consecutive board cuts into GEN batches without splitting active Dnnn spans or exceeding caps."""
+    eligible = [
+        r for r in board_rows
+        if (r.get('cut') or '').strip() and str(r.get('render_mode') or '').strip().lower() not in _SKIP_RENDER_MODES
+    ]
+    if not eligible:
+        return []
+
+    def _row_dur(r: dict[str, Any]) -> float:
+        try:
+            return max(0.0, float(r.get('t_end') or 0) - float(r.get('t_start') or 0))
+        except (TypeError, ValueError):
+            return 0.0
+
+    def _img_keys(rows: list[dict[str, Any]]) -> set[str]:
+        keys: set[str] = set()
+        for r in rows:
+            for c in _split_list(r.get('characters_visible')):
+                keys.add(_base_id(c))
+            for loc in _split_list(r.get('location')):
+                b = _base_id(loc)
+                if b.startswith('LOC') or b.startswith('SET') or not b.startswith('ENV'):
+                    keys.add(b)
+        return {k for k in keys if k}
+
+    def _aud_keys(rows: list[dict[str, Any]]) -> set[str]:
+        keys: set[str] = set()
+        for r in rows:
+            if str(r.get('cut_audio_path') or 'native').lower() == 'native':
+                v = _base_id(r.get('voice_ref'))
+                if v and v.lower() not in ('none', 'n/a', 'tbd', '-'):
+                    keys.add(v)
+                elif str(r.get('has_speech') or '').lower() == 'true' or _dialogue_ids(r):
+                    for sp in _split_list(r.get('speakers_onscreen')):
+                        bs = _base_id(sp)
+                        if bs and bs.lower() not in ('none', 'n/a', 'tbd', '-'):
+                            keys.add(bs)
+        return {k for k in keys if k}
+
+    decs = cut_decisions or {}
+    groups: list[list[dict[str, Any]]] = []
+    cur: list[dict[str, Any]] = []
+    for row in eligible:
+        cut_id = str(row.get('cut') or '').strip()
+        row_dec = decs.get(cut_id) or {}
+        if not cur:
+            cur = [row]
+            continue
+        prev = cur[-1]
+        prev_cut_id = str(prev.get('cut') or '').strip()
+        prev_dec = decs.get(prev_cut_id) or {}
+        cand = cur + [row]
+        cand_dur = sum(_row_dur(r) for r in cand)
+        prev_d = set(_dialogue_ids(prev))
+        row_d = set(_dialogue_ids(row))
+        shared_dialogue = bool(prev_d & row_d) or bool(set(_active_lcut_ids(prev)) & row_d)
+        prev_loc = {_base_id(x) for x in _split_list(prev.get('location'))}
+        row_loc = {_base_id(x) for x in _split_list(row.get('location'))}
+        prev_scene = str(prev.get('scene') or '').strip()
+        row_scene = str(row.get('scene') or '').strip()
+        scene_break = bool(prev_scene and row_scene and prev_scene != row_scene)
+        loc_break = bool(prev_loc and row_loc and not (prev_loc & row_loc))
+
+        # Paradigm isolation & single-LOC purity on multishot r2v
+        isolated_break = bool(prev_dec.get('isolate_packet') or row_dec.get('isolate_packet'))
+        paradigm_break = bool(prev_dec.get('paradigm') and row_dec.get('paradigm') and prev_dec.get('paradigm') != row_dec.get('paradigm'))
+        r2v_loc_purity = bool(row_dec.get('paradigm') == 'r2v' and prev_dec.get('paradigm') == 'r2v' and loc_break)
+        r2v_cut_cap = bool(max_cuts_per_r2v > 0 and row_dec.get('paradigm') == 'r2v' and len(cand) > max_cuts_per_r2v)
+
+        exceeds_dur = max_duration_s > 0 and cand_dur > max_duration_s + 1e-6
+        exceeds_img = max_images > 0 and len(_img_keys(cand)) > max_images
+        exceeds_aud = max_audio > 0 and len(_aud_keys(cand)) > max_audio
+
+        if (isolated_break or paradigm_break or r2v_loc_purity or r2v_cut_cap or exceeds_dur or exceeds_img or exceeds_aud or (scene_break and loc_break)) and not (shared_dialogue and not exceeds_dur):
+            groups.append(cur)
+            cur = [row]
+        else:
+            cur.append(row)
+    if cur:
+        groups.append(cur)
+    return groups
+
+
+def _harvest_sources(project: Path) -> dict[str, Any]:
+    brief = _read_json(project / '00_brief/direction-brief.json') or {}
+    gpr = _read_json(project / '00_brief/GPR.json') or {}
+    dir_vpr = _read_json(project / '00_brief/DIR/video-prompt-engineer.json') or {}
+    dplan = _read_json(project / '02_bible/DIRECTING_PLAN.json') or {}
+    header = _read_json(project / '04_board/index-header.json') or {}
+    dir_packet = _read_json(project / '04_board/direction/direction-packet-v1.json')
+    sonic_compile = _read_json(project / '04_board/direction/sonic-dramaturgy-compile.json')
+    cty = _read_json(project / '02_bible/CTY.json') or {}
+
+    scr_lines, scr_cut_actions = _parse_screenplay(project / '01_story/SCR.md')
+    conti = _parse_conti_files(project)
+    pins_by_id, pins_by_path, ledger_refs = _load_ledger_pins(project)
+
+    bible_dir = project / '02_bible'
+    wardrobes = _parse_wardrobes(bible_dir)
+    characters: dict[str, dict[str, str]] = {}
+    if bible_dir.is_dir():
+        for cf in sorted(bible_dir.glob('CHR-*.md')):
+            parts = cf.stem.split('-')
+            cid = f'{parts[0]}-{parts[1]}' if len(parts) >= 2 else cf.stem
+            txt = cf.read_text(encoding='utf-8', errors='ignore')
+            m_title = re.search(r'^#\s+(?:CHR-\d+\s*[—:\-]?\s*)?(.+)$', txt, re.M)
+            label = _clean_entity_label(m_title.group(1) if m_title else cid, cid)
+            anchor = extract_clean_character_anchor(txt, None)
+            characters[cid] = {'label': label, 'anchor': anchor}
+
+    locations: dict[str, str] = {}
+    if bible_dir.is_dir():
+        for lf in sorted(bible_dir.glob('LOC-*.md')):
+            lid = '-'.join(lf.stem.split('-')[:2])
+            txt = lf.read_text(encoding='utf-8', errors='ignore')
+            desc = _extract_md_section(txt, 'anchor') or _extract_md_section(txt, 'prompt') or _extract_md_section(txt, 'description')
+            if not desc:
+                lines = [ln.lstrip('- ').strip() for ln in txt.splitlines() if ln.strip() and not ln.startswith('#')]
+                desc = ' '.join(lines[:2])
+            locations[lid] = desc
+
+    look_txt = (bible_dir / 'LOOK.md').read_text(encoding='utf-8', errors='ignore') if (bible_dir / 'LOOK.md').is_file() else ''
+    dnt_txt = (bible_dir / 'DNT.md').read_text(encoding='utf-8', errors='ignore') if (bible_dir / 'DNT.md').is_file() else ''
+    wld_txt = (bible_dir / 'WLD.md').read_text(encoding='utf-8', errors='ignore') if (bible_dir / 'WLD.md').is_file() else ''
+    snd_txt = (bible_dir / 'SND.md').read_text(encoding='utf-8', errors='ignore') if (bible_dir / 'SND.md').is_file() else ''
+
+    diegetic_clauses: list[str] = []
+    for msc_file in sorted(project.rglob('MSC-*.map.json')):
+        msc = _read_json(msc_file) or {}
+        for nc in msc.get('native_clauses') or []:
+            if isinstance(nc, dict) and nc.get('mode') == 'diegetic' and nc.get('clause'):
+                diegetic_clauses.append(str(nc['clause']).strip())
+
+    board_rows: list[dict[str, Any]] = []
+    board_path = project / '04_board/index.csv'
+    if board_path.is_file():
+        with board_path.open(newline='', encoding='utf-8-sig') as f:
+            board_rows = [r for r in csv.DictReader(f) if (r.get('cut') or '').strip()]
+
+    return {
+        'brief': brief,
+        'gpr': gpr,
+        'dir_vpr': dir_vpr,
+        'dplan': dplan,
+        'header': header,
+        'dir_packet': dir_packet,
+        'sonic_compile': sonic_compile,
+        'cty': cty,
+        'conti': conti,
+        'ledger_refs': ledger_refs,
+        'pins_by_id': pins_by_id,
+        'pins_by_path': pins_by_path,
+        'scr_lines': scr_lines,
+        'scr_cut_actions': scr_cut_actions,
+        'characters': characters,
+        'wardrobes': wardrobes,
+        'locations': locations,
+        'look': _extract_md_section(look_txt, 'anchor') or conti['look'] or _strip_internal_ids(look_txt[:240]),
+        'dnt': _extract_md_section(dnt_txt, 'intent') or conti['dnt'] or _strip_internal_ids(dnt_txt[:240]),
+        'wld_forbidden': _extract_md_section(wld_txt, 'forbidden'),
+        'snd_summary': _strip_internal_ids(_extract_md_section(snd_txt, 'ambience')[:180]),
+        'diegetic_clauses': diegetic_clauses,
+        'board_rows': board_rows,
+    }
+
+
+def _dplan_beat_map(dplan: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    for b in dplan.get('beats') or []:
+        if not isinstance(b, dict):
+            continue
+        for c in b.get('cuts') or []:
+            out[str(c)] = b
+        if b.get('cut'):
+            out[str(b['cut'])] = b
+    return out
+
+
+def _render_fixed_blocks(sources: dict[str, Any], aspect: str, audio_path: str, prompt_language: str) -> dict[str, str]:
+    is_en = prompt_language.startswith('en')
+    look = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['look']))
+    if is_en:
+        b1 = f'{aspect} vertical cinematic live-action, 24fps natural motion blur, fine film grain, realistic skin texture. {look or "Coherent lighting and palette throughout."}'
+        b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or 'Advance emotion through breath, gaze, posture, and concrete physical action.'
+    else:
+        b1 = f'{aspect} 시네마틱 실사 질감, 24fps 자연스러운 모션 블러와 가는 필름 그레인. {look or "전 컷 동일한 색감과 조명을 유지한다."}'
+        b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or '감정은 호흡, 시선, 자세와 구체적인 물리 행동으로 전달한다.'
+
+    # Keep B3 invariant across all GENs (L5 baseline) and include canonical CHR + WRD sentences verbatim (RP2/RP7)
+    wrd_by_chr: dict[str, list[str]] = {}
+    for wid, winfo in sorted(sources['wardrobes'].items()):
+        if winfo.get('chr_id') and winfo.get('prompt'):
+            wrd_by_chr.setdefault(winfo['chr_id'], []).append(_sanitize_non_dialogue_quotes(winfo['prompt']).strip())
+    b3_lines = []
+    for cid, info in sorted(sources['characters'].items()):
+        anc = _sanitize_non_dialogue_quotes(_strip_internal_ids(info['anchor']))
+        wlist = wrd_by_chr.get(cid) or []
+        if anc:
+            if wlist:
+                tag = 'Outfit' if is_en else '의상'
+                wjoined = ' '.join(w.rstrip('.') + '.' for w in wlist)
+                b3_lines.append(f"{info['label']}: {anc.rstrip('.')}. {tag}: {wjoined}")
+            else:
+                b3_lines.append(f"{info['label']}: {anc}")
+    if is_en:
+        b3_lines.append('All characters keep the same face, age, outfit, hair, and relative scale throughout. Do not imitate any real person.')
+    else:
+        b3_lines.append('공통 규칙: 모든 인물은 전 컷에서 같은 얼굴, 나이, 의상, 헤어, 상대적 크기를 유지한다. 실존 인물을 모방하지 않는다.')
+    b3 = '\n'.join(b3_lines) if b3_lines else ('No recurring named characters.' if is_en else '고정 등장인물 없음.')
+
+    loc_parts = [_sanitize_non_dialogue_quotes(_strip_internal_ids(v)) for v in sources['locations'].values() if v.strip()]
+    axis_note = _sanitize_non_dialogue_quotes(str(
+        sources['cty'].get('summary')
+        or _strip_internal_ids(sources['conti']['cty_axis_notes'])
+        or (
+            'Maintain the 180-degree axis and screen-left/right eyeline continuity across every cut.' if is_en
+            else '전 컷에서 180도 촬영 축과 화면 좌/우 시선 방향의 연속성을 유지한다.'
+        )
+    ))
+    b4 = ' '.join(p for p in loc_parts[:2] + [axis_note] if p).strip()
+
+    snd_sum = _sanitize_non_dialogue_quotes(sources['snd_summary'])
+    if audio_path == 'silent':
+        b6 = (
+            'SILENT. Nobody speaks, no dialogue, no voice, no background music.' if is_en
+            else 'SILENT. 무음 컷. 대사 없음, 음성 없음, 배경음악 없음.'
+        )
+    elif audio_path == 'separate':
+        b6 = (
+            f'Separate audio track supplied in post; no dialogue or voice is generated. {snd_sum} No background music/score.' if is_en
+            else f'외부 오디오 별도 합성(대사 음성 생성 금지). {snd_sum} 배경음악 없음(no background music/score).'
+        )
+    else:
+        diegetic = _sanitize_non_dialogue_quotes(' '.join(sources['diegetic_clauses']))
+        b6 = (
+            f'Native synchronized dialogue and physical ambience/SFX only. {diegetic} {snd_sum} No background music/score.' if is_en
+            else f'네이티브 동기 대사 및 현장음·효과음만 생성. {diegetic} {snd_sum} 배경음악 없음(no background music/score).'
+        )
+    b6 = re.sub(r'\s{2,}', ' ', b6).strip()
+
+    forb = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['wld_forbidden']))
+    if is_en:
+        b7 = 'No subtitles, no captions, no readable text, no watermarks, no logos. No extra characters, no costume changes, no face drift, no duplicated props, no forced smile, no camera gaze.'
+        if audio_path == 'silent':
+            b7 += ' SILENT, no audio.'
+    else:
+        b7 = 'No subtitles, no captions, no readable text, no watermark, no logo. 자막 금지, 글자 금지, 워터마크 금지, 인물 추가 금지, 의상 변화 금지, 소품 복제 금지, 억지 미소·카메라 응시 금지.'
+        if audio_path == 'silent':
+            b7 += ' SILENT, no audio.'
+    if forb:
+        b7 = f'{b7} {forb}'.strip()
+    return {'B1': b1, 'B2': b2_base, 'B3': b3, 'B4': b4, 'B6': b6, 'B7': b7}
+
+
+def _resolve_gen_b4(sources: dict[str, Any], fixed_b4: str, rows: list[dict[str, Any]], prompt_language: str) -> str:
+    is_en = prompt_language.startswith('en')
+    active_locs = []
+    active_scenes = set()
+    for row in rows:
+        sc = str(row.get('scene') or '').strip()
+        if sc:
+            active_scenes.add(sc)
+        for loc in _split_list(row.get('location')):
+            bl = _base_id(loc)
+            if bl in sources['locations'] and bl not in active_locs:
+                active_locs.append(bl)
+    if not active_locs and not active_scenes:
+        return fixed_b4
+    loc_parts = [_strip_internal_ids(sources['locations'][lid]) for lid in active_locs[:2] if sources['locations'].get(lid)]
+    axis_notes = str(sources['cty'].get('summary') or sources['conti']['cty_axis_notes'] or '')
+    kept_axes = []
+    for raw in re.split(r'(?<=[.!?])\s+|\s+-\s+', axis_notes):
+        seg = raw.strip(' -')
+        if not seg:
+            continue
+        if active_scenes and re.search(r'\bS\d+\b', seg):
+            if any(sc in seg for sc in active_scenes):
+                kept_axes.append(_strip_internal_ids(seg))
+        else:
+            kept_axes.append(_strip_internal_ids(seg))
+    axis_line = ' '.join(kept_axes) if kept_axes else (
+        'Maintain 180-degree axis and screen-left/right eyeline continuity.' if is_en
+        else '180도 촬영 축과 화면 좌/우 시선 방향 연속성을 유지한다.'
+    )
+    return ' '.join(p for p in loc_parts + [axis_line] if p).strip() or fixed_b4
+
+
+def _resolve_cut_wardrobes(rows: list[dict[str, Any]], wardrobes: dict[str, dict[str, str]]) -> dict[str, str]:
+    """Map CHR-NN -> active WRD prompt text for ONLY the outfits appearing in this GEN."""
+    active: dict[str, str] = {}
+    for row in rows:
+        for wref in _split_list(row.get('wardrobe')):
+            wid = _base_id(wref)
+            winfo = wardrobes.get(wid)
+            if winfo and winfo.get('chr_id') and winfo['chr_id'] not in active:
+                active[winfo['chr_id']] = winfo['prompt']
+    return active
+
+
+def _resolve_gen_b3(
+    sources: dict[str, Any],
+    fixed_b3: str,
+    rows: list[dict[str, Any]],
+    prompt_language: str,
+) -> str:
+    is_en = prompt_language.startswith('en')
+    active_wrd = _resolve_cut_wardrobes(rows, sources['wardrobes'])
+    if not active_wrd:
+        return fixed_b3
+    vis_chrs = {
+        _base_id(c)
+        for row in rows
+        for c in _split_list(row.get('characters_visible'))
+        if _base_id(c) in sources['characters']
+    }
+    b3_lines = []
+    for cid in sorted(sources['characters']):
+        if vis_chrs and cid not in vis_chrs:
+            continue
+        info = sources['characters'][cid]
+        anc = _strip_internal_ids(info['anchor'])
+        wrd = _strip_internal_ids(active_wrd.get(cid, ''))
+        if anc and wrd:
+            tag = 'Outfit' if is_en else '의상'
+            b3_lines.append(f"{info['label']}: {anc.rstrip('.')}. {tag}: {wrd.rstrip('.')}.")
+        elif anc:
+            b3_lines.append(f"{info['label']}: {anc}")
+    if is_en:
+        b3_lines.append('All characters keep the same face, age, outfit, hair, and relative scale throughout. Do not imitate any real person.')
+    else:
+        b3_lines.append('공통 규칙: 모든 인물은 전 컷에서 같은 얼굴, 나이, 의상, 헤어, 상대적 크기를 유지한다. 실존 인물을 모방하지 않는다.')
+    return '\n'.join(b3_lines)
+
+
+def _load_model_facts(project: Path, header: dict[str, Any], target_model: str) -> dict[str, Any] | None:
+    ref = header.get('model_facts_ref')
+    if isinstance(ref, str) and (project / ref).is_file():
+        return _read_json(project / ref)
+    cand = project / 'model-facts' / f'{target_model}.json'
+    if cand.is_file():
+        return _read_json(cand)
+    return None
+
+
+def _design_pin(pins_by_id: dict[str, dict[str, Any]], raw_id: str, section: str | None = None) -> str:
+    base = _base_id(raw_id)
+    meta = pins_by_id.get(base)
+    if meta:
+        p = str(meta['pin'])
+        return f'{p}#{section}' if section else p
+    return f'{raw_id}#{section}' if (section and '#' not in str(raw_id)) else str(raw_id)
+
+
+def _resolve_gen_refplan(
+    gen_id: str,
+    vpr_id: str,
+    resolved_model: str,
+    rows: list[dict[str, Any]],
+    sources: dict[str, Any],
+    is_en: bool,
+    *,
+    audio_path: str = 'native',
+    gen_mode: str = 'r2v',
+    cut_decision: dict[str, Any] | None = None,
+    b3_text: str = '',
+) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
+    """Build an RP0..RP9-compliant refplan and synchronized sidecar references list."""
+    ledger_refs = sources['ledger_refs']
+    pins_by_id = sources.get('pins_by_id') or {}
+    pins_by_path = sources.get('pins_by_path') or {}
+    cdec = cut_decision or {}
+
+    labels = {cid: info['label'] for cid, info in sources['characters'].items()}
+    ordered_chrs: list[str] = []
+    ordered_locs: list[str] = []
+    ordered_prps: list[str] = []
+    active_wrd_ids = {_base_id(w) for r in rows for w in _split_list(r.get('wardrobe'))}
+    for row in rows:
+        for c in _split_list(row.get('characters_visible')):
+            bc = _base_id(c)
+            if bc in labels and bc not in ordered_chrs:
+                ordered_chrs.append(bc)
+        for loc in _split_list(row.get('location')):
+            bl = _base_id(loc)
+            if bl.startswith(('LOC', 'SET')) and bl not in ordered_locs:
+                ordered_locs.append(bl)
+        for prp in _split_list(row.get('props')):
+            bp = _base_id(prp)
+            if bp.startswith('PRP') and bp not in ordered_prps:
+                ordered_prps.append(bp)
+
+    elements: list[dict[str, Any]] = []
+    uploads: list[dict[str, Any]] = []
+    refs_out: list[dict[str, Any]] = []
+    covered_designs: set[str] = set()
+    covered_assets: set[str] = set()
+    slot = 0
+
+    def _rights_fields(base_target: str, role: str) -> dict[str, Any]:
+        out_r: dict[str, Any] = {}
+        r_key = f'REF-{base_target}-rights' if not base_target.startswith('REF-') else f'{base_target}-rights'
+        if r_key in pins_by_id:
+            out_r['rights_ref'] = pins_by_id[r_key]['pin']
+            if role in ('identity_ref', 'voice_sample', 'speech_video'):
+                out_r['consent_status'] = 'granted'
+        else:
+            out_r['rights_ref'] = 'project-local'
+        return out_r
+
+    def _push_ref(
+        ref_id: str,
+        design_pin: str,
+        label: str,
+        role: str,
+        imports: list[str],
+        excludes: list[str],
+        attach: str | None = None,
+    ) -> bool:
+        nonlocal slot
+        meta = ledger_refs.get(ref_id)
+        if not meta:
+            return False
+        asset_pin = str(meta['asset'])
+        if _base_id(ref_id) in covered_assets:
+            return True
+        slot += 1
+        el: dict[str, Any] = {
+            'element': label,
+            'design': design_pin,
+            'delivery': 'reference',
+            'asset': asset_pin,
+            'role': role,
+            'slot_index': slot,
+            'imports': imports,
+            'excludes': excludes,
+            **_rights_fields(_base_id(design_pin), role),
+        }
+        if attach:
+            el['attach'] = attach
+        elements.append(el)
+        uploads.append({
+            'slot_index': slot,
+            'kind': 'image',
+            'asset': asset_pin,
+            'role': role,
+            'path': meta['path'],
+        })
+        ref_entry: dict[str, Any] = {
+            'ref': asset_pin,
+            'label': label,
+            'role': role,
+            'slot_index': slot,
+            'imports': imports,
+            'excludes': excludes,
+        }
+        if attach:
+            ref_entry['attach'] = attach
+        refs_out.append(ref_entry)
+        covered_designs.add(_base_id(design_pin))
+        covered_assets.add(_base_id(ref_id))
+        return True
+
+    # 1. Start / End frame panel uploads when registered in ledger
+    panel_delivered: dict[str, str] = {}
+    if gen_mode in ('flf2v', 'i2v'):
+        for f_key, f_role, f_label_en, f_label_ko, f_attach in (
+            ('start_frame', 'first_frame', 'Start Frame', '시작 프레임', None),
+            ('end_frame', 'last_frame', 'End Frame', '끝 프레임', 'shared_next_panel' if cdec.get('end_source') == 'shared_next_panel' else 'end_panel'),
+        ):
+            if f_role == 'last_frame' and gen_mode != 'flf2v':
+                continue
+            f_path = str(cdec.get(f_key) or '').strip()
+            if not f_path:
+                continue
+            p_meta = pins_by_path.get(f_path)
+            if p_meta and str(p_meta['id']).startswith('REF-'):
+                sht_pin = _design_pin(pins_by_id, str(rows[0].get('sheet') or 'SHT-01'))
+                ok = _push_ref(
+                    str(p_meta['id']),
+                    sht_pin,
+                    f_label_en if is_en else f_label_ko,
+                    f_role,
+                    ['composition', 'pose', 'lighting', 'identity'],
+                    ['text'],
+                    attach=f_attach,
+                )
+                if ok:
+                    panel_delivered[Path(f_path).stem] = str(p_meta['pin'])
+
+    # 2. Locked CHR / LOC / PRP references (kept even for i2v when registered so RP4 passes)
+    for cid in ordered_chrs:
+        num = cid.split('-')[1]
+        cand_ids = []
+        for wid in sorted(active_wrd_ids):
+            m_var = re.fullmatch(rf'WRD-{re.escape(num)}([b-z])', wid)
+            if m_var:
+                cand_ids.append(f'REF-CHR-{num}{m_var.group(1)}-front')
+        cand_ids.extend([f'REF-{cid}-front', f'REF-{cid}-sheet'])
+        picked = next((rid for rid in cand_ids if rid in ledger_refs), None)
+        if picked:
+            _push_ref(
+                picked,
+                _design_pin(pins_by_id, cid, 'anchor'),
+                labels[cid],
+                'identity_ref',
+                ['identity', 'face'],
+                ['background', 'text', 'pose'],
+                attach='character_sheet' if picked.endswith('-sheet') else None,
+            )
+    for lid in ordered_locs:
+        if f'REF-{lid}' in ledger_refs:
+            _push_ref(
+                f'REF-{lid}',
+                _design_pin(pins_by_id, lid),
+                'office location' if is_en else '공간 배경',
+                'location_ref',
+                ['background', 'color', 'lighting'],
+                ['identity', 'face', 'costume', 'pose'],
+            )
+    for idx_p, pid in enumerate(ordered_prps, 1):
+        if f'REF-{pid}' in ledger_refs:
+            _push_ref(
+                f'REF-{pid}',
+                _design_pin(pins_by_id, pid),
+                f'key prop {idx_p}' if is_en else f'핵심 소품 {idx_p}',
+                'prop_state',
+                ['prop_state', 'material'],
+                ['identity', 'face', 'background', 'pose'],
+            )
+
+    # 3. Record delivery decisions for every remaining board material (RP1/RP2/RP4)
+    needed_materials: list[str] = []
+    music_materials: list[str] = []
+    for row in rows:
+        for col in _MATERIAL_COLS:
+            for item in _split_list(row.get(col)):
+                b = _base_id(item)
+                if not b or b.lower().startswith(('none', 'n/a', 'tbd')):
+                    continue
+                if col == 'music':
+                    if b not in music_materials:
+                        music_materials.append(b)
+                elif b not in needed_materials:
+                    needed_materials.append(b)
+
+    for mat in needed_materials:
+        if mat in covered_designs or mat in covered_assets:
+            continue
+        prefix = mat.split('-')[0]
+        if prefix == 'WRD':
+            winfo = sources['wardrobes'].get(mat)
+            w_prompt = _sanitize_non_dialogue_quotes(winfo['prompt']) if winfo and winfo.get('prompt') else ''
+            if mat in pins_by_id and w_prompt and ' '.join(w_prompt.split()) in ' '.join(b3_text.split()):
+                elements.append({
+                    'element': f'{mat} wardrobe anchor',
+                    'design': _design_pin(pins_by_id, mat, 'prompt'),
+                    'delivery': 'text_anchor',
+                    'text_block': 'B3',
+                    'reason': 'canonical wardrobe prompt sentence in B3',
+                })
+            else:
+                elements.append({
+                    'element': mat,
+                    'design': _design_pin(pins_by_id, mat),
+                    'delivery': 'model_native',
+                    'reason': 'wardrobe rendered from B3 description',
+                })
+        elif prefix in ('VOC', 'AMB', 'SFX') or (prefix == 'REF' and 'voice' in mat.lower()):
+            if audio_path in ('separate', 'silent'):
+                elements.append({
+                    'element': mat,
+                    'design': _design_pin(pins_by_id, mat),
+                    'delivery': 'not_applicable',
+                    'reason': f'audio_path={audio_path}: handled outside video generation',
+                })
+            else:
+                elements.append({
+                    'element': mat,
+                    'design': _design_pin(pins_by_id, mat),
+                    'delivery': 'model_native',
+                    'reason': 'native audio path renders sound cues from B5/B6',
+                })
+        elif prefix == 'ENV' or prefix == 'LGT':
+            elements.append({
+                'element': mat,
+                'design': _design_pin(pins_by_id, mat),
+                'delivery': 'model_native',
+                'reason': 'atmosphere/lighting rendered natively from B1/B4/B5 description',
+            })
+        else:
+            elements.append({
+                'element': mat,
+                'design': _design_pin(pins_by_id, mat),
+                'delivery': 'model_native',
+                'reason': 'no registered REF asset; described in prompt IR',
+            })
+        covered_designs.add(mat)
+
+    for mus in music_materials:
+        if mus in covered_designs:
+            continue
+        elements.append({
+            'element': mus,
+            'design': _design_pin(pins_by_id, mus),
+            'delivery': 'not_applicable',
+            'reason': 'MUS is post_only and cannot enter generation',
+        })
+        covered_designs.add(mus)
+
+    # 4. Panel decisions for RP8
+    panel_plan: list[dict[str, Any]] = []
+    seen_panels: set[str] = set()
+    for row in rows:
+        raw_p = str(row.get('panels') or '').strip()
+        if not raw_p or raw_p.lower().startswith(('none', 'n/a', 'tbd')):
+            continue
+        for pid in _board_panel_ids(row):
+            if pid in seen_panels:
+                continue
+            seen_panels.add(pid)
+            if pid in panel_delivered:
+                panel_plan.append({
+                    'panel': pid,
+                    'decision': 'reference',
+                    'asset': panel_delivered[pid],
+                    'reason': f'delivered as {gen_mode} frame guide',
+                })
+            else:
+                panel_plan.append({
+                    'panel': pid,
+                    'decision': 'dropped',
+                    'reason': 'panel not uploaded as a reference asset in this packet',
+                })
+
+    if not elements:
+        return None, []
+
+    refplan: dict[str, Any] = {
+        'schema': 'refplan-v1',
+        'gen': gen_id,
+        'vpr': f'{vpr_id}@v1',
+        'model': resolved_model,
+        'mode': gen_mode,
+        'slot_budget': {'images': len(uploads), 'videos': 0, 'audio': 0},
+        'elements': elements,
+        'uploads': uploads,
+    }
+    if panel_plan:
+        refplan['panel_plan'] = panel_plan
+    return refplan, refs_out
+
+
+def _build_gen_packet(
+    gen_idx: int,
+    rows: list[dict[str, Any]],
+    sources: dict[str, Any],
+    fixed: dict[str, str],
+    *,
+    aspect: str,
+    audio_path: str,
+    prompt_language: str,
+    target_model: str,
+    surface: dict[str, Any] | None = None,
+    cut_decision: dict[str, Any] | None = None,
+    model_facts: dict[str, Any] | None = None,
+    node_alloc: dict[str, dict[str, str]] | None = None,
+    baseline_pin: str | None = None,
+) -> tuple[str, dict[str, Any], dict[str, Any] | None]:
+    is_en = prompt_language.startswith('en')
+    gen_id = f'GEN-{gen_idx:02d}'
+    vpr_id = f'VPR-{gen_idx:02d}'
+    dplan_map = _dplan_beat_map(sources['dplan'])
+    labels = {cid: info['label'] for cid, info in sources['characters'].items()}
+    axis_by_cut = sources['cty'].get('axis_by_cut') or {}
+    conti = sources['conti']
+    scr_actions = sources['scr_cut_actions']
+    pins_by_id = sources.get('pins_by_id') or {}
+
+    cdec = cut_decision or {}
+    gen_mode = str(cdec.get('paradigm') or 'r2v')
+    paradigm_style = str(cdec.get('prompt_style') or 'multishot_director')
+
+    # Compute inactive wardrobe clauses for compile-time pruning (VPR IR B3 stays invariant for L5 + RP2)
+    active_wrd_ids = {_base_id(w) for r in rows for w in _split_list(r.get('wardrobe'))}
+    inactive_wrd_clauses: list[str] = []
+    for wid, winfo in sorted(sources['wardrobes'].items()):
+        if active_wrd_ids and wid not in active_wrd_ids and winfo.get('prompt'):
+            inactive_wrd_clauses.append(_sanitize_non_dialogue_quotes(winfo['prompt']).strip().rstrip('.') + '.')
+
+    refplan, refs_out = _resolve_gen_refplan(
+        gen_id, vpr_id, target_model, rows, sources, is_en,
+        audio_path=audio_path, gen_mode=gen_mode, cut_decision=cdec, b3_text=fixed['B3'],
+    )
+    b3_text = fixed['B3']
+    b4_text = fixed['B4']
+
+    # Pre-bind Dreamina canvas node IDs matching build_canvas_graph()'s allocator
+    canvas_node_map: dict[str, str] = {}
+    if node_alloc is not None and (surface or {}).get('binding_syntax') == 'dreamina_node':
+        a_map = node_alloc.setdefault('assets', {})
+        e_map = node_alloc.setdefault('elements', {})
+        k_map = node_alloc.setdefault('keyframes', {})
+        for f_key in ('start_frame', 'end_frame'):
+            fp = str(cdec.get(f_key) or '').strip()
+            if fp and gen_mode in ('i2v', 'flf2v'):
+                if fp not in k_map:
+                    k_map[fp] = f'kf_{len(k_map) + 1:02d}'
+                f_label = 'Start Frame' if (f_key == 'start_frame' and is_en) else ('End Frame' if is_en else ('시작 프레임' if f_key == 'start_frame' else '끝 프레임'))
+                canvas_node_map[f_label] = k_map[fp]
+        for ref_item in refs_out:
+            r_ref = str(ref_item.get('ref') or '')
+            r_base = _base_id(r_ref)
+            r_role = str(ref_item.get('role') or '')
+            r_label = str(ref_item.get('label') or '')
+            if r_role in ('first_frame', 'last_frame', 'keyframe_ref'):
+                continue
+            if r_ref not in a_map:
+                a_map[r_ref] = f'asset_{len(a_map) + 1:02d}'
+            aid_node = a_map[r_ref]
+            if gen_mode == 'r2v' and r_role == 'identity_ref':
+                ek = f'elem:{r_base}'
+                if ek not in e_map:
+                    e_map[ek] = f'elem_{len(e_map) + 1:02d}'
+                target_nid = e_map[ek]
+            else:
+                target_nid = aid_node
+            canvas_node_map[r_base] = target_nid
+            canvas_node_map[r_ref] = target_nid
+            if r_label:
+                canvas_node_map[r_label] = target_nid
+
+    shot_blocks: list[str] = []
+    side_shots: list[dict[str, Any]] = []
+    gen_start = Decimal(str(rows[0].get('t_start') or 0))
+    gen_end = Decimal(str(rows[-1].get('t_end') or gen_start))
+    detected_ko_dialogue = False
+    last_end_state: dict[str, Any] | None = None
+    prev_cut_id = ''
+    prev_spoken_dids: set[str] = set()
+    prev_lcut_targets: set[tuple[str, str]] = set()
+
+    for s_idx, row in enumerate(rows, 1):
+        cut_id = str(row['cut']).strip()
+        r_start = Decimal(str(row.get('t_start') or 0))
+        r_end = Decimal(str(row.get('t_end') or r_start))
+        t0 = float(r_start - gen_start)
+        t1 = float(r_end - gen_start)
+        beat = dplan_map.get(cut_id) or {}
+        size = str(row.get('shot_size') or row.get('panel_scale') or beat.get('shot_size') or 'MS').strip()
+
+        cam_id = _base_id(row.get('camera'))
+        cam_desc = conti['cams'].get(cam_id, '')
+        cnt_info = conti['cnt_by_cut'].get(cut_id) or {}
+        cam = str(row.get('camera_motion') or cnt_info.get('camera_move') or cam_desc or beat.get('camera') or 'static').strip()
+        cam_line = f'{size}, {cam}' if cam and cam.lower() not in size.lower() else size
+
+        m_cnum = re.search(r'C0*(\d+)$', cut_id)
+        scr_act = scr_actions.get(int(m_cnum.group(1))) if m_cnum else None
+        hint = _strip_internal_ids(str(beat.get('prompt_hint') or ''))
+        action_raw = _sanitize_non_dialogue_quotes(_strip_internal_ids(str(
+            row.get('action')
+            or row.get('summary')
+            or row.get('description')
+            or scr_act
+            or cnt_info.get('note')
+            or hint
+            or 'Hold posture with subtle breathing.'
+        )))
+
+        axis_line = _sanitize_non_dialogue_quotes(_strip_internal_ids(str(
+            axis_by_cut.get(cut_id)
+            or (conti['cty_by_cut'].get(cut_id) or {}).get('state')
+            or ('Screen axis consistent' if is_en else '180도 축 유지')
+        ))).strip()
+        lgt_id = _base_id(row.get('lighting'))
+        light_line = _sanitize_non_dialogue_quotes(_strip_internal_ids(str(
+            row.get('light_note')
+            or conti['lgts'].get(lgt_id)
+            or ('Motivated soft key from screen left' if is_en else '화면 왼쪽 주광 유지')
+        )))
+        props_raw = _sanitize_non_dialogue_quotes(_strip_internal_ids(str(row.get('props') or ''))).strip(' ;,')
+        if props_raw.lower().startswith('none'):
+            props_raw = ''
+        if props_raw and any(w in props_raw.lower() for w in ('left hand', 'right hand', '왼손', '오른손')):
+            if not any(w in props_raw.lower() for w in ('other hand', 'both hands', 'empty', '다른 손', '양손', '빈손')):
+                props_raw += '; other hand empty' if is_en else '; 다른 손은 빈손'
+        elif not props_raw:
+            props_raw = 'Both hands empty.' if is_en else '손에 든 것 없음.'
+
+        dids = _dialogue_ids(row)
+        continues_here = [
+            d for d in dids
+            if d in prev_spoken_dids and (d, cut_id) in prev_lcut_targets
+        ]
+        spoken_here = [d for d in dids if d not in continues_here]
+
+        dtext_col = _parse_dialogue_text_col(row)
+        row_spk_on = [_base_id(x) for x in _split_list(row.get('speakers_onscreen'))]
+        row_spk_off = [_base_id(x) for x in _split_list(row.get('speakers_offscreen'))]
+
+        segments: list[dict[str, Any]] = []
+        lines = [
+            f'Shot {s_idx}',
+            f'Axis: {axis_line}',
+            f'Light: {light_line}',
+            'Beat 1',
+            f'Action: {cam_line}. {action_raw}',
+            f'Props: {props_raw}',
+        ]
+        if spoken_here:
+            for did in spoken_here:
+                info = dict(sources['scr_lines'].get(did) or {})
+                if not info.get('text') and did in dtext_col:
+                    info['text'] = dtext_col[did]
+                info.setdefault('speaker', '')
+                info.setdefault('text', '')
+                if _HANGUL_RE.search(info['text']):
+                    detected_ko_dialogue = True
+                spk_raw = info['speaker'] or (row_spk_on[0] if row_spk_on else (row_spk_off[0] if row_spk_off else ''))
+                spk_id = next((cid for cid, lab in labels.items() if lab == spk_raw or cid == _base_id(spk_raw)), '')
+                spk_label = labels.get(spk_id) or spk_raw or ('Speaker' if is_en else '화자')
+                if 'onscreen' in info:
+                    onscreen = bool(info['onscreen'])
+                elif row_spk_off and not row_spk_on:
+                    onscreen = False
+                else:
+                    onscreen = str(row.get('onscreen') or 'true').lower() != 'false'
+                delivery = info.get('delivery', '')
+                if onscreen:
+                    if is_en:
+                        tone = f' ({delivery})' if delivery else ''
+                        lines.append(f'{spk_label}{tone}: "{info["text"]}"')
+                    else:
+                        tone = f', {delivery}' if delivery else ''
+                        lines.append(f'{spk_label}{tone}가 말한다: "{info["text"]}"')
+                else:
+                    if is_en:
+                        lines.append(f'On-screen characters keep their mouths closed and do not speak; off-screen voice only. {spk_label}: "{info["text"]}"')
+                    else:
+                        lines.append(f'화면 안 인물은 입을 다물고 말하지 않는다. 목소리는 화면 밖에서만 들린다. {spk_label}: "{info["text"]}"')
+                seg_entry: dict[str, Any] = {
+                    'seg': f'{cut_id}.b1',
+                    't': [t0, t1],
+                    'intensity': int(row.get('intensity') or 3),
+                    'dialogue': [did],
+                    'speaker': spk_id or spk_label,
+                    'onscreen': onscreen,
+                    'mode': 'normal',
+                    'pauses': 0,
+                    'characters': [_base_id(c) for c in _split_list(row.get('characters_visible'))],
+                }
+                if spk_id and spk_id in labels:
+                    seg_entry['speakers'] = [spk_id]
+                segments.append(seg_entry)
+        else:
+            if audio_path == 'silent':
+                lines.append('SILENT. Nobody speaks, no dialogue, no voice, no background music.')
+            segments.append({
+                'seg': f'{cut_id}.b1',
+                't': [t0, t1],
+                'intensity': int(row.get('intensity') or 3),
+                'characters': [_base_id(c) for c in _split_list(row.get('characters_visible'))],
+            })
+
+        end_st = _parse_end_state_col(row)
+        if end_st:
+            last_end_state = end_st
+
+        shot_blocks.append('\n'.join(lines))
+        shot_dict: dict[str, Any] = {
+            'cut': cut_id,
+            't': [t0, t1],
+            'shot_size': size,
+            'has_speech': bool(dids),
+            'cut_audio_path': str(row.get('cut_audio_path') or audio_path),
+            'characters_visible': [_base_id(c) for c in _split_list(row.get('characters_visible'))],
+            'segments': segments,
+        }
+        if continues_here:
+            shot_dict['continues'] = continues_here
+        side_shots.append(shot_dict)
+
+        prev_cut_id = cut_id
+        prev_spoken_dids = set(spoken_here) | set(continues_here)
+        seg_col = str(row.get('segments') or '')
+        prev_lcut_targets = {(m.group(1), m.group(2)) for m in _LCUT_RE.finditer(seg_col)}
+
+    # Fallback character-sheet refs only when no ledger pins exist at all
+    if not refs_out and not sources['ledger_refs']:
+        vis_chrs = {c for s in side_shots for c in s.get('characters_visible') or [] if c in labels}
+        for cid in sorted(vis_chrs):
+            refs_out.append({
+                'ref': f'REF-{cid}-sheet',
+                'label': f'{labels[cid]} reference sheet' if is_en else f'{labels[cid]} 캐릭터 시트',
+                'role': 'identity_ref',
+                'attach': 'character_sheet',
+                'imports': ['identity', 'face', 'costume'],
+                'excludes': ['background', 'text', 'pose'],
+            })
+
+    b2_text = fixed['B2']
+    if refs_out:
+        ref_stmts = ' '.join(render_reference_statements(refs_out, 'en' if is_en else 'ko'))
+        b2_text = f'{b2_text} {ref_stmts}'.strip()
+
+    b5_text = '\n\n'.join(shot_blocks)
+    if last_end_state:
+        st_summary = _sanitize_non_dialogue_quotes(_strip_internal_ids(', '.join(f'{k}={v}' for k, v in last_end_state.items() if v)))
+        b8_text = (
+            f'Hold final frame cleanly ({st_summary}); preserve continuity into the next shot.'
+            if is_en else
+            f'마지막 프레임의 상태를 유지한 채 끝낸다 ({st_summary}).'
+        )
+    else:
+        b8_text = (
+            'Hold final frame cleanly; preserve positions, gaze, hands, and prop state for continuity into the next shot.'
+            if is_en else
+            '마지막 프레임의 인물 위치, 시선, 손, 소품 상태를 그대로 유지한 채 끝낸다.'
+        )
+
+    vpr_blocks = {
+        'B1': fixed['B1'],
+        'B2': b2_text,
+        'B3': b3_text,
+        'B4': b4_text,
+        'B5': b5_text,
+        'B6': fixed['B6'],
+        'B7': fixed['B7'],
+        'B8': b8_text,
+    }
+    vpr_text = '\n\n'.join(f'[{k}]\n{vpr_blocks[k]}' for k in ('B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8')) + '\n'
+    fixed_hashes = {k: normalized_hash(vpr_blocks[k]) for k in ('B1', 'B3', 'B4', 'B6', 'B7')}
+    dlg_lang = str((sources['header'] or {}).get('dialogue_language') or ('ko' if (detected_ko_dialogue or not is_en) else 'en'))
+    side: dict[str, Any] = {
+        'id': vpr_id,
+        'version': 1,
+        'gen': gen_id,
+        'prompt_profile': 'full_8block',
+        'provider_dialect': None,
+        'target_model': target_model,
+        'target_host': (surface or {}).get('host'),
+        'binding_syntax': (surface or {}).get('binding_syntax'),
+        'generation_mode': gen_mode,
+        'paradigm_prompt_style': paradigm_style,
+        'block_markers': dict(_DEFAULT_MARKERS),
+        'duration_s': float(gen_end - gen_start),
+        'global_offset_s': float(gen_start),
+        'aspect': aspect,
+        'audio_path': audio_path,
+        'prompt_language': 'en' if is_en else 'ko',
+        'dialogue_language': dlg_lang,
+        'fixed_block_hash': fixed_hashes,
+        'labels': labels,
+        'shots': side_shots,
+        'references': refs_out,
+        'voice_references': {},
+        'diegetic_music': [],
+        'sources': {
+            'has_direction_plan': bool(sources['dplan']),
+            'has_direction_packet': bool(sources['dir_packet']),
+            'has_sonic_compile': bool(sources['sonic_compile']),
+            'has_conti': bool(sources['conti']['cams'] or sources['conti']['cnt_by_cut']),
+            'has_ledger_refs': bool(sources['ledger_refs']),
+            'scr_cut_actions': len(sources['scr_cut_actions']),
+            'wardrobes_loaded': len(sources['wardrobes']),
+            'diegetic_clause_count': len(sources['diegetic_clauses']),
+        },
+    }
+    if baseline_pin:
+        side['fixed_block_baseline'] = baseline_pin
+    if 'SCR' in pins_by_id:
+        side['screenplay'] = pins_by_id['SCR']['pin']
+    if isinstance(model_facts, dict) and isinstance(model_facts.get('facts'), dict):
+        side['model_facts'] = model_facts['facts']
+    if inactive_wrd_clauses:
+        side['inactive_wardrobe_clauses'] = inactive_wrd_clauses
+    if canvas_node_map:
+        side['canvas_node_map'] = canvas_node_map
+    if cdec.get('start_frame'):
+        side['start_frame'] = cdec['start_frame']
+        if cdec.get('start_frame_aspect'):
+            side['start_frame_aspect'] = cdec['start_frame_aspect']
+    if gen_mode == 'flf2v':
+        if cdec.get('end_frame'):
+            side['end_frame'] = cdec['end_frame']
+            if cdec.get('end_frame_aspect'):
+                side['end_frame_aspect'] = cdec['end_frame_aspect']
+        if cdec.get('end_source'):
+            side['end_frame_source'] = cdec['end_source']
+    if cdec.get('keyframe_frames'):
+        side['keyframe_frames'] = list(cdec['keyframe_frames'])
+    return vpr_text, side, refplan
+
+
+def assemble_project_prompts(
+    project: Path,
+    *,
+    target_model: str | None = None,
+    out_dir: Path | None = None,
+    prompt_language: str = 'ko',
+    audio_path: str | None = None,
+    max_duration_s: float = 15.0,
+    max_images: int = 6,
+    max_audio: int = 2,
+    host: str | None = None,
+    requested_paradigm: str = 'auto',
+    emit_canvas_graph: bool = False,
+    write_files: bool = True,
+) -> dict[str, Any]:
+    """Assemble preproduction artifacts into 8-block VPR IR + sidecars + refplans + compiled model prompts."""
+    project = project.resolve()
+    sources = _harvest_sources(project)
+    header = sources['header']
+    resolved_model = target_model or str(header.get('target_model') or 'generic')
+    aspect = str(header.get('aspect') or sources['brief'].get('axes', {}).get('format', {}).get('structured', {}).get('aspect') or '9:16')
+    audio_path = str(audio_path or header.get('audio_path') or 'native')
+    if audio_path not in ('native', 'separate', 'hybrid', 'silent'):
+        audio_path = 'native'
+
+    model_profile: dict[str, Any] | None = None
+    try:
+        import sys as _sys
+        root_scripts = Path(__file__).resolve().parents[3] / 'scripts'
+        if str(root_scripts) not in _sys.path:
+            _sys.path.insert(0, str(root_scripts))
+        import provider_doc_sync as doc_sync  # noqa: PLC0415
+        _, model_profile = doc_sync.resolve_provider(resolved_model)
+        by_dur = model_profile.get('advisory_max_duration_s_by_model') or {}
+        if max_duration_s == 15.0:
+            if resolved_model in by_dur:
+                max_duration_s = float(by_dur[resolved_model])
+            elif isinstance(model_profile.get('advisory_max_duration_s'), (int, float)):
+                max_duration_s = float(model_profile['advisory_max_duration_s'])
+    except (KeyError, ImportError, OSError):
+        model_profile = None
+
+    surface = resolve_surface(
+        resolved_model,
+        host=host,
+        model_profile=model_profile,
+        header=header,
+    )
+    panels_by_cut = discover_cut_panels(
+        project,
+        sources['board_rows'],
+        sources['ledger_refs'],
+        pins_by_path=sources.get('pins_by_path'),
+    )
+    has_refs = any(k.startswith(('REF-CHR-', 'REF-LOC-')) for k in sources['ledger_refs'])
+    kf_plan = route_board_paradigms(
+        sources['board_rows'],
+        surface,
+        panels_by_cut=panels_by_cut,
+        has_identity_or_loc_refs=has_refs,
+        requested_paradigm=requested_paradigm,
+    )
+    dec_by_cut = {d['cut']: d for d in kf_plan['cut_decisions']}
+
+    groups = group_cuts_into_gens(
+        sources['board_rows'],
+        max_duration_s=max_duration_s,
+        max_images=max_images,
+        max_audio=max_audio,
+        screenplay_lines=sources['scr_lines'],
+        cut_decisions=dec_by_cut,
+    )
+    fixed = _render_fixed_blocks(sources, aspect, audio_path, prompt_language)
+    expected_fixed_hashes = {k: normalized_hash(fixed[k]) for k in ('B1', 'B3', 'B4', 'B6', 'B7')}
+    model_facts_doc = _load_model_facts(project, header, resolved_model)
+
+    # Pin GEN-01 baseline only if ledger GEN-01 exists and matches our fixed_block_hash
+    baseline_pin: str | None = None
+    gen1_meta = (sources.get('pins_by_id') or {}).get('GEN-01')
+    if gen1_meta and gen1_meta.get('path'):
+        g1_doc = _read_json(project / str(gen1_meta['path']))
+        if isinstance(g1_doc, dict) and g1_doc.get('fixed_block_hash') == expected_fixed_hashes:
+            baseline_pin = str(gen1_meta['pin'])
+
+    dest = (out_dir or (project / '06_prompt')).resolve()
+    packets: list[dict[str, Any]] = []
+    batch_entries: list[dict[str, Any]] = []
+    node_alloc: dict[str, dict[str, str]] = {}
+
+    if write_files:
+        dest.mkdir(parents=True, exist_ok=True)
+        (dest / 'GEN-01.json').write_text(
+            json.dumps({'gen': 'GEN-01', 'fixed_block_hash': expected_fixed_hashes}, ensure_ascii=False, indent=2) + '\n',
+            encoding='utf-8',
+        )
+
+    for idx, rows in enumerate(groups, 1):
+        first_cut = str(rows[0].get('cut') or '').strip()
+        vpr_text, side, refplan = _build_gen_packet(
+            idx, rows, sources, fixed,
+            aspect=aspect, audio_path=audio_path,
+            prompt_language=prompt_language, target_model=resolved_model,
+            surface=surface, cut_decision=dec_by_cut.get(first_cut),
+            model_facts=model_facts_doc, node_alloc=node_alloc,
+            baseline_pin=baseline_pin,
+        )
+        vpr_path = dest / f'VPR-{idx:02d}.md'
+        map_path = dest / f'VPR-{idx:02d}.map.json'
+        rp_path = dest / f'VPR-{idx:02d}.refplan.json'
+        entry: dict[str, Any] = {
+            'gen': side['gen'],
+            'cuts': [s['cut'] for s in side['shots']],
+            'duration_s': side['duration_s'],
+            'paradigm': side.get('generation_mode'),
+            'paradigm_style': side.get('paradigm_prompt_style'),
+            'vpr_path': str(vpr_path),
+            'map_path': str(map_path),
+        }
+        if write_files:
+            vpr_path.write_text(vpr_text, encoding='utf-8')
+            map_path.write_text(json.dumps(side, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+            if refplan is not None:
+                rp_path.write_text(json.dumps(refplan, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+                entry['refplan_path'] = str(rp_path)
+            if (project / '04_board/direction/direction-packet-v1.json').is_file():
+                try:
+                    import direction_compile as dc  # noqa: PLC0415
+                    if dc.mode() != 'off':
+                        dc.attach(project, map_path, max_prompt_chars=(model_profile or {}).get('max_prompt_chars'))
+                        side = json.loads(map_path.read_text(encoding='utf-8'))
+                except (OSError, ValueError, KeyError, ImportError):
+                    pass
+            if model_profile is not None:
+                compiled = compile_for_model(
+                    vpr_text, side, model_profile=model_profile,
+                    refplan=refplan, target_model=resolved_model,
+                )
+                safe_model = resolved_model.replace('/', '_')
+                c_txt = dest / f'VPR-{idx:02d}.{safe_model}.compiled.txt'
+                c_pay = dest / f'VPR-{idx:02d}.{safe_model}.payload.json'
+                c_txt.write_text(compiled['compiled_prompt'], encoding='utf-8')
+                c_pay.write_text(json.dumps({
+                    'target_model': compiled['target_model'],
+                    'provider': compiled['provider'],
+                    'dialect': compiled['dialect'],
+                    'prompt': compiled['compiled_prompt'],
+                    'negative_prompt': compiled['negative_prompt'],
+                    'negative_rewrite_notes': compiled['negative_rewrite_notes'],
+                    'provider_params': compiled['provider_params'],
+                    'compatibility': compiled['compatibility'],
+                }, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+                entry['compiled_txt'] = str(c_txt)
+                entry['payload_json'] = str(c_pay)
+                entry['compatibility_ok'] = compiled['compatibility']['ok']
+                entry['compiled_sha256'] = hashlib.sha256(c_txt.read_bytes()).hexdigest()
+            rel_vpr = vpr_path.relative_to(project).as_posix() if vpr_path.is_relative_to(project) else str(vpr_path)
+            rel_map = map_path.relative_to(project).as_posix() if map_path.is_relative_to(project) else str(map_path)
+            rec = {'gen': side['gen'], 'prompt': rel_vpr, 'map': rel_map}
+            if refplan is not None:
+                rec['refplan'] = rp_path.relative_to(project).as_posix() if rp_path.is_relative_to(project) else str(rp_path)
+            batch_entries.append(rec)
+        packets.append(entry)
+
+    kf_plan_path: str | None = None
+    canvas_graph_path: str | None = None
+    transpiled_path: str | None = None
+    if write_files and batch_entries:
+        batch_path = dest / 'batch.json'
+        runtime_s = str(header.get('runtime_s') or (sources['board_rows'][-1].get('t_end') if sources['board_rows'] else '0'))
+        batch_path.write_text(json.dumps({
+            'batch_id': project.name,
+            'index': '04_board/index.csv',
+            'runtime_s': runtime_s,
+            'target_model': resolved_model,
+            'target_host': surface['host'],
+            'topology': surface['topology'],
+            'packets': batch_entries,
+        }, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        kf_path = dest / 'keyframe-plan-v1.json'
+        kf_path.write_text(json.dumps(kf_plan, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        kf_plan_path = str(kf_path)
+        if surface['topology'] == 'node_canvas' or emit_canvas_graph:
+            import sys as _sys
+            prod_root = Path(__file__).resolve().parents[3] / 'video-production-skills'
+            if str(prod_root) not in _sys.path:
+                _sys.path.insert(0, str(prod_root))
+            from production.canvas_graph import build_canvas_graph, transpile_canvas_graph  # noqa: PLC0415
+            cg = build_canvas_graph(project, host=surface['host'], target_model=resolved_model, manifest_path=batch_path)
+            cg_file = dest / 'canvas-graph-v1.json'
+            cg_file.write_text(cg.model_dump_json(indent=2) + '\n', encoding='utf-8')
+            canvas_graph_path = str(cg_file)
+            tp = transpile_canvas_graph(cg)
+            tp_file = dest / f"{surface['host']}.transpiled.json"
+            tp_file.write_text(json.dumps(tp, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+            transpiled_path = str(tp_file)
+
+    return {
+        'ok': True,
+        'project': str(project),
+        'target_model': resolved_model,
+        'host': surface['host'],
+        'topology': surface['topology'],
+        'prompt_language': prompt_language,
+        'gen_count': len(packets),
+        'paradigm_counts': kf_plan['paradigm_counts'],
+        'keyframe_plan_path': kf_plan_path,
+        'canvas_graph_path': canvas_graph_path,
+        'transpiled_path': transpiled_path,
+        'sources_found': {
+            'direction_brief': bool(sources['brief']),
+            'gpr': bool(sources['gpr']),
+            'directing_plan': bool(sources['dplan']),
+            'direction_packet': bool(sources['dir_packet']),
+            'sonic_compile': bool(sources['sonic_compile']),
+            'conti_cams': len(sources['conti']['cams']),
+            'conti_cuts': len(sources['conti']['cnt_by_cut']),
+            'scr_cut_actions': len(sources['scr_cut_actions']),
+            'wardrobes': len(sources['wardrobes']),
+            'ledger_refs': len(sources['ledger_refs']),
+            'characters': len(sources['characters']),
+            'locations': len(sources['locations']),
+            'screenplay_lines': len(sources['scr_lines']),
+            'board_rows': len(sources['board_rows']),
+            'diegetic_clauses': len(sources['diegetic_clauses']),
+        },
+        'packets': packets,
+    }

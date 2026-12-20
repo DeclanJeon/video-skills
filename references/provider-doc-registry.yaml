@@ -28,6 +28,8 @@ providers:
     models:
       - veo-3.1
       - veo-3
+      - veo-3.1-lite
+      - veo-lite
       - omni-1.2-flash
     dialect: flow_r2v
     prompt_profile: references/prompt-profiles/google_veo.yaml
@@ -47,6 +49,9 @@ providers:
   - id: bytedance_seedance
     vendor: ByteDance / Dreamina
     models:
+      - seedance-2.6-flash
+      - seedance-2.6
+      - star-video2.6-flash
       - seedance-2.5
       - seedance-2.0
     dialect: seedance
@@ -60,6 +65,8 @@ providers:
       - duration_quanta
       - aspects
       - native_audio
+      - dialogue_languages
+      - voice_reference
       - mode_reference_caps
       - external_face_ref_allowed
       - prompt_chars_max
@@ -68,6 +75,7 @@ providers:
     vendor: Kuaishou Kling AI
     models:
       - kling-3.0
+      - kling-2.6
       - kling-2.1
       - kling-2.0
     dialect: kling

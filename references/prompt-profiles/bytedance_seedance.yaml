@@ -2,30 +2,40 @@ id: bytedance_seedance
 provider: ByteDance / Dreamina
 models:
 - seedance-2.5
+- seedance-2.6-flash
+- seedance-2.6
+- star-video2.6-flash
 - seedance-2.0
 dialect: seedance
 source_url: https://docs.byteplus.com/en/docs/ModelArk/1520757
 verified_at: '2026-12-09'
 ttl_days: 14
-formula: '[@Image/@Video Tags] + [Subject & Behavior] + [Setting & Aesthetics] + [Camera
-  & Audio]'
+formula: '[@Image/@Video/@Audio Role Locks] + [Present Cast & Relative Scale] + [Spatial 180° Axis] + [Timed Multi-Shot: Subject/Gaze -> Physical Action -> Start-to-End Camera -> <SFX> -> Language+Speaker {Dialogue}] + [no subtitles, no BGM | no audio]'
 block_order:
+- b1_shot
 - references
 - b3_subject
-- b5_action
 - b4_setting
-- b1_shot
 - b2_intent
+- b5_action
 - b6_audio
 - b8_continuity
 - b7_negative
 negative_prompt_mode: inline_block
-dialogue_syntax: inline_quoted
+dialogue_syntax: braced_lang_speaker
+sfx_syntax: angle_brackets
 supports_multishot_timeline: true
 strip_container_params_from_prose: false
 inline_camera_tags: false
 single_camera_move_per_shot: false
-advisory_max_duration_s: 15
+single_camera_move_per_short_shot: true
+advisory_max_duration_s: 20
+advisory_max_duration_s_by_model:
+  seedance-2.6-flash: 20
+  seedance-2.6: 20
+  star-video2.6-flash: 20
+  seedance-2.5: 15
+  seedance-2.0: 15
 advisory_aspects:
 - '16:9'
 - '9:16'
@@ -33,12 +43,24 @@ advisory_aspects:
 supported_modes:
 - t2v
 - i2v
+- flf2v
 - r2v
 supports_draft_mode: false
 supported_resolutions:
 - 480p
 - 720p
 - 1080p
+supported_resolutions_by_model:
+  seedance-2.6-flash:
+  - 720p
+  - 1080p
+  seedance-2.6:
+  - 720p
+  - 1080p
+  star-video2.6-flash:
+  - 720p
+  - 1080p
+cjk_chars_per_token: 1.6
 max_prompt_chars: 5000
 prompt_budget_chars: 3000
 max_prompt_chars_status: official

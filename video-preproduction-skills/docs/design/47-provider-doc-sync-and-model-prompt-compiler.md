@@ -45,6 +45,19 @@
    - **모델 미선택 시**: `--model` → `04_board/index-header.json`의 `target_model` → 없으면 `generic` 프로필(`references/prompt-profiles/generic.yaml`: 앞쪽에 레퍼런스·캐스트·음향·제외 규칙, 예산 2000자, 매체별 슬롯 토큰, 인라인 네거티브). `model_prompt_adapter.py compile`과 `generation_manifest.py freeze` 모두 같은 규칙으로 해석하며, 원본 IR을 그대로 동결하는 경로는 더 이상 없다(어댑터 매니페스트가 있으면 그것을 우선).
    - 사용자가 영상 모델을 고르면 `index-header.json`에 `target_model`을 기록해 P6·QA4·freeze가 같은 모델로 재구성되게 한다.
 
+## 2. 범용 조립기·Seedance 2.6·CJK 토큰·사전 경고 확장 (2026-12-20)
+
+- **범용 조립기 (`video-preproduction-skills/scripts/prompt_assemble.py` · `cp2/prompt_assemble.py`)**: `direction-brief.json`, `GPR.json`, `SCR.md`, `CHR`·`WRD`·`LOC`·`ENV`·`CTY`·`SND`·`LOOK`·`DNT`·`WLD`, `DIRECTING_PLAN.json`, `04_board/index.csv`, `direction-packet-v1.json`, `sonic-dramaturgy-compile.json`, `MSC-*.map.json`을 수확해 `L5` 고정 해시가 일치하는 정본 8블록 `VPR-nn.md` + `VPR-nn.map.json` + `batch.json`을 결정론적으로 생성한다(`LOCKED:`/`FREE:` 메타 태그 제거, 대사 `Dnnn` 경계 비절단 GEN 분할, `character_sheet` 격자·이름표 제외 문구 자동 부여).
+- **Seedance 2.6 직렬화 (`bytedance_seedance.yaml` · `cp2/prompt_compile.py`)**: `seedance-2.6-flash`·`seedance-2.6`·`star-video2.6-flash`(`20s`, `720p`·`1080p`)를 공식 등록하고, `dialogue_syntax: braced_lang_speaker`(비중국어 대사 언어+화자+`@audioN` `{대사}`), `sfx_syntax: angle_brackets`(`<환경음/효과음>`), 말미 제어 토큰(`no subtitles, no BGM` 또는 완전 무음 시 `B6` 제거 + `no subtitles, no audio`), `@image1`·`@Image 1`(`reference_token_style`) 지원.
+- **이중언어 연출·소닉 소비·CJK 토큰 예산**: `direction_compile.py`에 `expression_en`·`light_en`·`extras_en` 영어 형제 절을 추가해 영문 프롬프트 손실을 막고, `prompt_compile.py`가 `side["sonic_audio_clauses"]`(`DES-68`)를 `B6`에 병합한다. 한글·CJK 비중 15% 이상 프롬프트는 `cjk_chars_per_token`(기본 `1.6`)로 토큰 한도를 환산하며, `runway`/`luma`(`separate_only`)는 인용 대사를 무음 비트로 변환하고 `runway` 버즈워드를 제거한다. `alibaba_wan` 분리 네거티브는 `max_negative_prompt_chars: 500`으로 절 단위 절삭한다. `generation_manifest.py freeze`는 `00_brief/GPR.json` 기반 `genre_context`를 `compile_for_model()`에 전달한다.
+- **사전 제출 경고 코드 (`prompt_lint.py`)**: `VPC01`(멀티샷 3컷 이상 내 `<1.0s` 초단샷 누락 위험), `VPC02`(단샷 `<=3.0s` 내 카메라 무빙 2개 이상 중복), `VPC03`(`silent`/`no audio` 컷과 `<SFX>`·`{대사}` 모순).
+- **조건부 입력 패러다임 라우터 & 캔버스 그래프 IR (2026-12-20 확장)**:
+  - `references/host-recipes/` 6종(`dreamina_canvas`, `newtake_canvas`, `gemflow_flow`, `elevenlabs_flow`, `comfyui_graph`, `standard_api`)과 `scripts/paradigm_router.py`로 **입력 패러다임**(`t2v`, `i2v`, `flf2v`, `keyframe_multi`, `r2v`, `video_edit`, `video_extend`)과 **실행 토폴로지**(`flat_call`, `node_canvas`)를 2축 분리한다.
+  - `cp2/prompt_compile.py`는 패러다임별 프롬프트 문체(`transition_bridge`, `delta_motion`, `keyframe_sequence`, `multishot_director`, `skin_and_sync`, `continuation_delta`)를 자동 적용하며, `flf2v`에서는 `B3`/`B4` 정적 묘사를 축약·생략하고 시작→끝 전환 궤적 브리지와 공급자별 프레임 파라미터(`dreamina_mode`, `flow_command`, `image_tail`, `first_frame_url`/`last_frame_url`, `keyframes`, `promptImage`)를 채운다.
+  - `video-production-skills/production/canvas_graph.py` 및 `scripts/canvas_graph.py`가 `canvas-graph/1` DAG IR(공유 경계 키프레임 노드 중복 제거·`execution_waves` 위상 정렬·충돌/사이클/포트 검증)과 호스트별 실행 계획 변환기를 제공한다.
+  - 추가 검증 코드 (`prompt_lint.py`): `VPC04`(`flf2v` 시작/끝 프레임 누락·화면비 불일치·프레임 슬롯 부적격 자산 차단), `VPC05`(`flf2v` 다중 샷·다중 장소 모핑 위험 경고), `VPC06`(`node_canvas` 바인딩 위반: `text_context` 인라인 플레이스홀더 및 엄격 `t2v` 참조 부착 차단).
+- **운영 플레이북**: [모델별 영상 프롬프트 조립 플레이북](../../../references/model-prompt-assembly-playbook.md)
+
 ## 승인 기록
 
 | 날짜 | 전이 | 승인자 | 근거 | 비고 |

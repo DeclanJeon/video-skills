@@ -32,6 +32,7 @@ MATERIAL_COLUMNS = ('characters_visible', 'wardrobe', 'location', 'props', 'ligh
 ROLE_MODALITY = {
     'identity_ref': 'images', 'location_ref': 'images', 'prop_state': 'images', 'style_ref': 'images',
     'costume_ref': 'images', 'set_ref': 'images', 'env_ref': 'images', 'storyboard_ref': 'images',
+    'first_frame': 'images', 'last_frame': 'images', 'keyframe_ref': 'images',
     'motion_ref': 'videos', 'camera_motion': 'videos', 'start_continuity': 'videos', 'speech_video': 'videos',
     'voice_sample': 'audio', 'audio_ambience_ref': 'audio',
 }
@@ -301,21 +302,23 @@ def check_refplan(plan: dict, side: dict, rows: list[dict], *, project: Path | N
 
 
 PANEL_FORBIDDEN_IMPORTS = ('identity', 'face', 'costume')
+PANEL_DELIVERY_ROLES = ('storyboard_ref', 'first_frame', 'last_frame', 'keyframe_ref')
 
 
 def _panel_decisions(plan: dict, elements: list[dict], rows: list[dict], cuts: set[str], add) -> None:
-    """RP8: every storyboard panel of the take is either uploaded as a framing guide or dropped with a reason."""
+    """RP8: every storyboard panel of the take is either uploaded as a framing/keyframe guide or dropped with a reason."""
     expected: set[str] = set()
     for row in rows:
         if row.get('cut') in cuts and (row.get('panels') or '').strip() and not is_none((row.get('panels') or '').strip()):
             expected |= set(panel_ids(row))
-    panel_refs = {base(e['asset']): e for e in elements if e['delivery'] == 'reference' and e['role'] == 'storyboard_ref'}
+    panel_refs = {base(e['asset']): e for e in elements if e['delivery'] == 'reference' and e['role'] in PANEL_DELIVERY_ROLES}
     for key, el in panel_refs.items():
-        bad = [v for v in PANEL_FORBIDDEN_IMPORTS if v in (el.get('imports') or [])]
-        if bad:
-            add('RP8', f'{el["element"]}: a storyboard panel is a framing guide and must not import {bad}')
+        if el['role'] == 'storyboard_ref':
+            bad = [v for v in PANEL_FORBIDDEN_IMPORTS if v in (el.get('imports') or [])]
+            if bad:
+                add('RP8', f'{el["element"]}: a storyboard panel is a framing guide and must not import {bad}')
         if 'composition' not in (el.get('imports') or []):
-            add('RP8', f'{el["element"]}: a storyboard panel must import composition')
+            add('RP8', f'{el["element"]}: a storyboard/keyframe panel must import composition')
     if not expected and not panel_refs:
         return
     decisions = plan.get('panel_plan')
@@ -347,8 +350,10 @@ def _panel_decisions(plan: dict, elements: list[dict], rows: list[dict], cuts: s
         add('RP8', f'{panel}: panel_plan names a panel that is not on the board for these cuts')
     delivered = {base(i.get('asset') or '') for i in seen.values() if i.get('decision') == 'reference'}
     for key, el in panel_refs.items():
+        if el.get('role') == 'last_frame' and el.get('attach') == 'shared_next_panel':
+            continue  # shared boundary keyframe belongs to the following cut's board row
         if key not in delivered:
-            add('RP8', f'{el["element"]}: storyboard_ref is delivered but panel_plan does not decide it as reference')
+            add('RP8', f'{el["element"]}: {el.get("role", "storyboard_ref")} is delivered but panel_plan does not decide it as reference')
 
 
 def _upload_order(plan: dict, elements: list[dict], project: Path | None, add) -> None:

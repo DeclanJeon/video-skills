@@ -1,0 +1,15 @@
+id: gemflow_flow
+topology: flat_call
+tool_family: gemflow
+description: "Google Flow Agent / Direct commands via gemflow CLI"
+paradigm_map:
+  t2v: flow_video
+  i2v: flow_animate_start
+  flf2v: flow_animate_start_end
+  r2v: flow_ingredients
+  video_extend: flow_extend
+binding_syntax: flow_at_mention
+constraints:
+  forbid_default_project: true
+  isolate_project_memory: true
+  flf2v_requires_matching_aspect: true

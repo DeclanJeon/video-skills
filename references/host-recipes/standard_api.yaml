@@ -1,0 +1,15 @@
+id: standard_api
+topology: flat_call
+tool_family: rest_sdk
+description: "Standard flat REST/SDK single-request video generation API"
+paradigm_map:
+  t2v: t2v
+  i2v: i2v
+  flf2v: flf2v
+  keyframe_multi: keyframe_multi
+  r2v: r2v
+  video_edit: video_edit
+  video_extend: video_extend
+binding_syntax: dialect_slot
+constraints:
+  flf2v_requires_matching_aspect: true

@@ -1,0 +1,20 @@
+id: comfyui_graph
+topology: node_canvas
+tool_family: comfyui
+description: "ComfyUI workflow API JSON node graph"
+paradigm_map:
+  t2v: EmptyLatentVideo
+  i2v: ImageToVideo
+  flf2v: FirstLastFrameToVideo
+  keyframe_multi: MultiKeyframeToVideo
+  r2v: ReferenceToVideo
+  video_edit: VideoToVideo
+binding_syntax: port_edge
+ports:
+  first_frame: start_image
+  last_frame: end_image
+  keyframe: keyframe_images
+  reference: reference_images
+  motion_video: driving_video
+constraints:
+  flf2v_requires_matching_aspect: true

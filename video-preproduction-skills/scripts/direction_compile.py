@@ -28,7 +28,7 @@ import envstate  # noqa: E402
 import expression_profile  # noqa: E402
 
 PACKET = "04_board/direction/direction-packet-v1.json"
-PRIORITY = ("camera", "expression", "light", "technique_ko", "technique_en", "environment", "makeup", "extras")   # truncation drops from the end
+PRIORITY = ("camera", "expression", "expression_en", "light", "light_en", "technique_ko", "technique_en", "environment", "makeup", "extras", "extras_en")   # truncation drops from the end
 DEFAULT_BUDGET = 600
 NIGHT_TERMS = ("자연광", "창가", "햇빛", "태양")
 
@@ -113,6 +113,20 @@ def compile_cut(project: Path, row: dict, indexes: dict, family: dict, cache: di
                 break
         out = expression_profile.apply(row_e, profile, family=(family.get(emo["id"]) or {}).get("family"))
         clauses["expression"] = _clause(f"표정: {out['facial_action']}. 동작: {out['body_action']}", emo["id"], row_e.get("evidence_refs", ""), row_e.get("confidence", "I"), "ko", emo["approximated"])
+        slug_en = str(row_e.get("emotion_slug") or "").replace("_", " ").strip()
+        en_bits = []
+        if slug_en:
+            en_bits.append(f"restrained {slug_en}" if out["applied"] and out.get("style") in ("suppress", "mask") else slug_en)
+        if row_e.get("power_relation"):
+            en_bits.append(f"status {str(row_e['power_relation']).replace('_', ' ')}")
+        if out["applied"] and profile:
+            tells = [str(t.get("channel", "")).replace("_", " ").strip() for t in (profile.get("tells") or []) if isinstance(t, dict) and t.get("channel")]
+            if tells:
+                en_bits.append(f"micro-tell in {', '.join(tells)}")
+        if row_e.get("intensity"):
+            en_bits.append(f"intensity {row_e['intensity']}/5")
+        if en_bits:
+            clauses["expression_en"] = _clause(f"acting: {', '.join(en_bits)}", emo["id"], row_e.get("evidence_refs", ""), row_e.get("confidence", "I"), "en", emo["approximated"])
         packet["never"] += out["never"]
         if out["applied"]:
             packet["resolution"].append({"rule": "character_profile", "field": "expression", "style": out["style"]})
@@ -135,12 +149,24 @@ def compile_cut(project: Path, row: dict, indexes: dict, family: dict, cache: di
     light = indexes["light_color"].get(light_id)
     if light:
         source = light["motivated_source"]
+        en_source = ""
         if sun_info is not None and sun_info["elevation_deg"] < 0 and any(t in source for t in NIGHT_TERMS):
             lamps = [p["id"] for p in (env_state or {}).get("practicals", []) if p.get("on")]
             source = "실용광(" + ", ".join(lamps) + ")" if lamps else "인공 실용광"
+            en_source = f"practical lamp ({', '.join(lamps)})" if lamps else "artificial practical light"
             packet["resolution"].append({"rule": "physical>matrix", "field": "light.motivated_source", "reason": f"sun elevation {sun_info['elevation_deg']} deg (night)"})
         clauses["light"] = _clause(f"조명: {source}, {light['key_direction']}, {light['key_quality']} 광, 대비 {light['contrast_ratio']}, 색온도 {light['color_temp']}",
                                    light_id, light.get("evidence_refs", ""), light.get("confidence", "I"), "ko", bool(emo["approximated"]))
+        ct_m = re.search(r'\d{4}K(?:\s*-\s*\d{4}K)?', str(light.get("color_temp") or ""))
+        l_bits = [b for b in [
+            en_source,
+            f"{str(light.get('key_quality') or '').replace('_', ' ')} key" if light.get("key_quality") else "",
+            f"contrast {light['contrast_ratio']}" if light.get("contrast_ratio") else "",
+            ct_m.group(0) if ct_m else "",
+            f"{str(light.get('saturation') or '').replace('_', ' ')} saturation" if light.get("saturation") else "",
+        ] if b]
+        if l_bits:
+            clauses["light_en"] = _clause(f"lighting: {', '.join(l_bits)}", light_id, light.get("evidence_refs", ""), light.get("confidence", "I"), "en", bool(emo["approximated"]))
     tid = (row.get("technique_id") or "").strip()
     if tid:
         import lighting_technique_check as ltc  # noqa: PLC0415
@@ -165,6 +191,9 @@ def compile_cut(project: Path, row: dict, indexes: dict, family: dict, cache: di
     ex = indexes["extras"].get((row.get("extras_rule") or "").strip() or (row_e or {}).get("extras_rule", ""))
     if ex:
         clauses["extras"] = _clause(f"배경 인물: 밀도 {ex['crowd_density']}, {ex['crowd_motion']}, 시선 {ex['eyeline_rule']}", ex["extras_rule"], ex.get("evidence_refs", ""), ex.get("confidence", "I"), "ko", False)
+        density_en = str(ex.get("crowd_density") or "").replace("_", " ").strip()
+        if density_en:
+            clauses["extras_en"] = _clause(f"background extras: {density_en} density, natural unposed motion", ex["extras_rule"], ex.get("evidence_refs", ""), ex.get("confidence", "I"), "en", False)
     sd = indexes["sound"].get((row.get("sound_rule") or "").strip() or (row_e or {}).get("sound_rule", ""))
     if sd:    # feeds the music-score draft only: BGM/OST never goes into a generation prompt (DES-07)
         packet["sound"] = {"rule": sd["sound_rule"], "music_function": sd["music_function"], "music_density": sd["music_density"],
@@ -225,8 +254,8 @@ def render_for_cuts(packet: dict, cuts: list[str], budget_chars: int = DEFAULT_B
             if language == "en" and c["lang"] != "en":
                 skipped.append(f"{cut}:{kind}:language")
                 continue
-            if kind == "technique_en" and language != "en":
-                continue                           # the technique phrase appears once, in the prompt language
+            if kind.endswith("_en") and language != "en":
+                continue                           # English sibling clauses appear once, only in English prompts
             items.append((PRIORITY.index(kind), cut, c["text"].strip().rstrip(".") + "."))
     dropped: list[str] = []
     kept: list[tuple[str, int, str]] = []
@@ -240,7 +269,17 @@ def render_for_cuts(packet: dict, cuts: list[str], budget_chars: int = DEFAULT_B
     text = " ".join(t for _, _, t in sorted(kept, key=lambda k: (k[0], k[1])))
     uniq_never = list(dict.fromkeys(never))
     if uniq_never:
-        text = (text + " " + " ".join(n.rstrip(".") + "." for n in uniq_never)).strip()
+        if language == "en":
+            rendered_never = []
+            for n in uniq_never:
+                s = n.strip().rstrip(".")
+                if s.endswith(" 금지"):
+                    rendered_never.append(f"No {s[:-3].strip()}")
+                else:
+                    rendered_never.append(s)
+        else:
+            rendered_never = [n.rstrip(".") for n in uniq_never]
+        text = (text + " " + " ".join(n + "." for n in rendered_never)).strip()
     return {"text": text, "dropped": dropped, "skipped": skipped, "chars": len(text)}
 
 

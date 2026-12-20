@@ -9,10 +9,12 @@ from __future__ import annotations
 import datetime
 import hashlib
 import json
+import math
 import re
 from typing import Any
 
 from cp2 import model_facts as mf_mod
+from cp2.paradigm_router import aspects_match, default_style_for_mode, normalize_paradigm
 from cp2.prompt_dialects import bind_inline_references, render_slot_mappings
 from cp2 import prompt_restructure as rs
 from cp2.prompt_parse import split_blocks
@@ -241,10 +243,153 @@ _CAMERA_MOVE_PATTERNS: tuple[tuple[str, str], ...] = (
     (r'\bpan(?:ning)?\b', 'Pan left'),
     (r'\btilt(?:ing)?\s+up\b', 'Tilt up'),
     (r'\btilt(?:ing)?\s+down\b', 'Tilt down'),
-    (r'\bpedestal\s+up\b', 'Pedestal up'),
+    (r'\bpedestal\s+up\b|\bcrane\s+up\b', 'Pedestal up'),
+    (r'\bpedestal\s+down\b|\bcrane\s+down\b', 'Pedestal down'),
+    (r'\btruck\s+left\b', 'Truck left'),
+    (r'\btruck\s+right\b|\borbit(?:al|ing)?\b|\barc\b|\b360\b', 'Truck right'),
     (r'\btracking\b|\bfollow\s+shot\b', 'Tracking shot'),
+    (r'\bhandheld\b|\bshake\b', 'Shake'),
     (r'\bstatic\b|\blocked[\s-]off\b', 'Static shot'),
 )
+_CJK_TOKEN_RE = re.compile(r'[\uac00-\ud7a3\u3040-\u30ff\u4e00-\u9fff]')
+_LANG_NAMES_EN = {
+    'ko': 'Korean', 'en': 'English', 'ja': 'Japanese', 'zh': 'Chinese',
+    'es': 'Spanish', 'fr': 'French', 'de': 'German',
+}
+_LANG_NAMES_KO = {
+    'ko': '한국어', 'en': '영어', 'ja': '일본어', 'zh': '중국어',
+    'es': '스페인어', 'fr': '프랑스어', 'de': '독일어',
+}
+_BUZZWORD_RE = re.compile(r'(?:,\s*)?\b(?:ultra[-\s]?|hyper[-\s]?)?photorealistic\b|(?:,\s*)?\bhyper[-\s]?realistic\b|(?:,\s*)?\b(?:8k|4k)\b', re.I)
+_PROHIBITION_SENT_RE = re.compile(r'\b(?:no|never|not|without|avoid|exclude|forbidden)\b|금지|없음|없다|생성하지\s*않|제외|배제', re.I)
+_BGM_CLAUSE_RE = re.compile(r'\b(?:bgm|ost|soundtrack|background\s+music|background\s+score|musical\s+score|orchestral\s+score)\b|배경\s*음악|영화\s*음악', re.I)
+
+
+def _is_cjk_heavy(text: str) -> bool:
+    stripped = re.sub(r'\s+', '', text or '')
+    if not stripped:
+        return False
+    return (len(_CJK_TOKEN_RE.findall(stripped)) / len(stripped)) >= 0.15
+
+
+def _sonic_clauses(side: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """DES-68: read consumable sonic dramaturgy candidate clauses attached by direction_compile.py."""
+    import os
+    if os.environ.get('CP2_SONIC_DRAMATURGY', 'warning').strip().lower() == 'off':
+        return [], []
+    raw = side.get('sonic_audio_clauses')
+    if not isinstance(raw, list):
+        return [], []
+    clauses: list[str] = []
+    negatives: list[str] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        clause = str(item.get('clause') or '').strip()
+        if clause and not (_BGM_CLAUSE_RE.search(clause) and not _PROHIBITION_SENT_RE.search(clause)):
+            clauses.append(clause)
+        for neg in item.get('negative_constraints') or []:
+            if isinstance(neg, str) and neg.strip():
+                negatives.append(neg.strip())
+    return list(dict.fromkeys(clauses)), list(dict.fromkeys(negatives))
+
+
+def _strip_buzzwords(text: str) -> str:
+    out_lines: list[str] = []
+    for line in text.splitlines():
+        s = _BUZZWORD_RE.sub('', line)
+        s = re.sub(r'[ \t]{2,}', ' ', s)
+        s = re.sub(r'\s+([,.;])', r'\1', s)
+        s = re.sub(r'(?:,\s*)+([.;]|$)', r'\1', s).strip()
+        out_lines.append(s)
+    return '\n'.join(out_lines).strip()
+
+
+def _cap_negative_prompt(text: str, max_chars: int) -> str:
+    if not text or len(text) <= max_chars:
+        return text
+    clauses = [c.strip() for c in re.split(r'[;,]', text.strip()) if c.strip()]
+    if not clauses:
+        return text[:max_chars].rstrip()
+    kept: list[str] = []
+    for c in clauses:
+        cand = ', '.join(kept + [c])
+        if len(cand) > max_chars:
+            break
+        kept.append(c)
+    return ', '.join(kept) if kept else text[:max_chars].rstrip()
+
+
+def _seedance_format_dialogue(text: str, side: dict[str, Any]) -> str:
+    """Convert quoted dialogue into Seedance 2.6 `{dialogue}` syntax with explicit language + speaker."""
+    if not text:
+        return text
+    lang_code = str(side.get('dialogue_language') or '').strip().lower().split('-', 1)[0]
+    prompt_lang = str(side.get('prompt_language') or '').strip().lower()
+    use_ko = prompt_lang.startswith('ko') or (not prompt_lang and _is_cjk_heavy(text))
+    lang_name = (_LANG_NAMES_KO if use_ko else _LANG_NAMES_EN).get(lang_code, '')
+    non_zh = bool(lang_code and lang_code != 'zh' and lang_name)
+    quote_re = re.compile(r'(["“「])([^"”」\n]+)(["”」])')
+    out_lines: list[str] = []
+    for line in text.splitlines():
+        m = quote_re.search(line)
+        if not m:
+            out_lines.append(line)
+            continue
+        head = line[:m.start()].rstrip()
+        inner = m.group(2).strip()
+        tail = line[m.end():]
+        # Skip non-dialogue prose quotes (e.g., sign text without speech verb or colon)
+        if not (head.endswith(':') or re.search(r'(?:말한다|외친다|속삭인다|묻는다|답한다|says?|speaks?|whispers?|shouts?)\s*$', head, re.I)):
+            out_lines.append(line)
+            continue
+        if non_zh:
+            already_named = (
+                lang_name.lower() in head.lower()
+                or (_LANG_NAMES_KO.get(lang_code, '') and _LANG_NAMES_KO[lang_code] in head)
+                or (_LANG_NAMES_EN.get(lang_code, '') and _LANG_NAMES_EN[lang_code].lower() in head.lower())
+            )
+            if not already_named:
+                if use_ko:
+                    base_head = head[:-1].rstrip() if head.endswith(':') else head
+                    base_head = re.sub(r'(?:이|가)\s*말한다\s*$', '', base_head).strip()
+                    base_head = re.sub(r'\s*말한다\s*$', '', base_head).strip()
+                    head = f'{base_head} — {lang_name}로 말한다' if ',' in base_head else f'{base_head} {lang_name}로 말한다'
+                else:
+                    base_head = head[:-1].rstrip() if head.endswith(':') else head
+                    base_head = re.sub(r'\s*(?:says?|speaks?)\s*$', '', base_head, flags=re.I).strip()
+                    head = f'{base_head} speaks in {lang_name}:'
+            elif head.endswith(':') and use_ko:
+                head = head[:-1].rstrip()
+        out_lines.append(f'{head} {{{inner}}}{tail}'.strip())
+    return '\n'.join(out_lines)
+
+
+def _seedance_format_sfx(b6_text: str) -> str:
+    """Wrap non-prohibition ambient/SFX sentences inside Seedance 2.6 `<...>` angle brackets."""
+    if not b6_text.strip():
+        return b6_text
+    parts: list[str] = []
+    for seg in re.split(r'(?<=[.!?])\s+', b6_text.strip()):
+        s = seg.strip()
+        if not s:
+            continue
+        if s.startswith('<') and s.endswith('>'):
+            parts.append(s)
+        elif _PROHIBITION_SENT_RE.search(s) or '{' in s or '"' in s or '“' in s:
+            parts.append(s)
+        else:
+            parts.append(f'<{s.rstrip(".!?")}>')
+    return ' '.join(parts)
+
+
+def _ensure_tail_controls(b7_text: str, required: tuple[str, ...]) -> str:
+    low = b7_text.lower()
+    missing = [tok for tok in required if tok.lower() not in low]
+    if not missing:
+        return b7_text
+    suffix = ', '.join(missing)
+    return f'{b7_text.rstrip()} {suffix}'.strip() if b7_text.strip() else suffix
 
 
 def _rewrite_negative_to_positive(b7_text: str) -> list[str]:
@@ -355,11 +500,13 @@ VERIFIED_LIMIT_STATUSES = ('verified', 'official')
 
 
 def resolve_prompt_limit(model_profile: dict[str, Any], facts: dict[str, Any] | None,
-                         today: datetime.date, *, target_model: str | None = None) -> dict[str, Any]:
+                         today: datetime.date, *, target_model: str | None = None,
+                         sample_text: str = '') -> dict[str, Any]:
     """The model's prompt length limit, from its researched spec first.
 
     1. model facts ``prompt_chars_max`` (verified, within TTL) for the project's model/host
-    2. model facts ``prompt_tokens_max`` (verified) x profile ``chars_per_token`` (default 4.0, English)
+    2. model facts ``prompt_tokens_max`` (verified) x profile ``chars_per_token`` (or ``cjk_chars_per_token``
+       when ``sample_text`` is Hangul/CJK-heavy; defaults 4.0 EN / 1.6 CJK)
     3. profile ``max_prompt_chars_by_model[target_model]``, else ``max_prompt_tokens`` x chars_per_token,
        else ``max_prompt_chars``. Its trust comes from ``max_prompt_chars_status`` (``official`` or
        host-measured ``verified`` => verified; estimate/policy => estimate), never from the profile's
@@ -371,7 +518,18 @@ def resolve_prompt_limit(model_profile: dict[str, Any], facts: dict[str, Any] | 
     unit, source, status, ref = 'chars', 'default', 'default', None
     fdict = (facts or {}).get('facts') or {}
     ttl = int((facts or {}).get('ttl_days') or 30)
-    cpt = float(model_profile.get('chars_per_token') or 4.0)
+    if sample_text and _is_cjk_heavy(sample_text):
+        en_cpt = float(model_profile.get('chars_per_token') or 4.0)
+        cjk_cpt = float(model_profile.get('cjk_chars_per_token') or 1.6)
+        stripped = re.sub(r'\s+', '', sample_text)
+        cjk_frac = len(_CJK_TOKEN_RE.findall(stripped)) / max(1, len(stripped))
+        if cjk_frac >= 0.45:
+            cpt = cjk_cpt
+        else:
+            # Mixed EN/CJK prompt: blended effective chars/token from actual ratio
+            cpt = round(1.0 / (cjk_frac / cjk_cpt + (1.0 - cjk_frac) / en_cpt), 3)
+    else:
+        cpt = float(model_profile.get('chars_per_token') or 4.0)
 
     def verified(key: str) -> dict[str, Any] | None:
         f = fdict.get(key)
@@ -418,10 +576,16 @@ def _compatibility_check(
     refplan: dict[str, Any] | None = None,
     b5_text: str = '',
     prompt_limit: dict[str, Any] | None = None,
+    target_model: str | None = None,
 ) -> dict[str, Any]:
     blockers: list[str] = []
     warnings: list[str] = []
-    limit = prompt_limit or resolve_prompt_limit(model_profile, facts, today)
+    if model_profile.get('deprecated') is True:
+        warnings.append(
+            f"model {target_model or model_profile.get('id')} is deprecated "
+            f"({model_profile.get('deprecated_reason', 'shut down')}); route to an active model"
+        )
+    limit = prompt_limit or resolve_prompt_limit(model_profile, facts, today, target_model=target_model)
     max_chars = limit['chars']
     if limit['status'] == 'policy':
         warnings.append(f"no video model chosen: generic prompt limit {max_chars} chars applies; "
@@ -450,7 +614,8 @@ def _compatibility_check(
         warnings.append(f'multishot timeline ({len(shots)} shots) discouraged on single-shot model')
 
     dur = side.get('duration_s')
-    adv_max = model_profile.get('advisory_max_duration_s')
+    by_model_dur = model_profile.get('advisory_max_duration_s_by_model') or {}
+    adv_max = by_model_dur.get(target_model) if (target_model and target_model in by_model_dur) else model_profile.get('advisory_max_duration_s')
     if isinstance(dur, (int, float)) and isinstance(adv_max, (int, float)) and dur > adv_max:
         warnings.append(f'duration_s {dur}s > advisory_max_duration_s {adv_max}s')
 
@@ -463,6 +628,25 @@ def _compatibility_check(
     if isinstance(dur, (int, float)) and isinstance(adv_quanta, list) and adv_quanta:
         if not any(abs(float(dur) - float(q)) < 0.05 for q in adv_quanta):
             warnings.append(f'duration_s {dur}s not in advisory_duration_quanta {adv_quanta}')
+
+    # Universal FLF2V & node_canvas compatibility checks (DES-47)
+    if mode == 'flf2v':
+        s_asp = side.get('start_frame_aspect')
+        e_asp = side.get('end_frame_aspect')
+        if s_asp and e_asp and not aspects_match(str(s_asp), str(e_asp)):
+            blockers.append(f'flf2v aspect ratio mismatch: start_frame={s_asp} vs end_frame={e_asp}')
+    target_host = str(side.get('target_host') or '').strip().lower()
+    if target_host == 'dreamina_canvas':
+        all_refs = list(side.get('references') or []) + list((refplan or {}).get('elements') or [])
+        if mode == 'flf2v':
+            if any(isinstance(r, dict) and str(r.get('role') or '') in ('element', 'element_ref') for r in all_refs):
+                blockers.append('dreamina_canvas first_last_frame forbids Element nodes in frame slots')
+        if mode == 't2v':
+            if any(isinstance(r, dict) and r.get('delivery', 'reference') == 'reference' for r in all_refs):
+                blockers.append('dreamina_canvas t2v forbids any media or text references')
+        text_nodes = {str(x) for x in (side.get('text_context_nodes') or ()) if x}
+        if text_nodes and any(f'{{{{node:{nid}}}}}' in b5_text for nid in text_nodes):
+            blockers.append('dreamina_canvas forbids Text context nodes as inline {{node:...}} prompt placeholders')
 
     if isinstance(facts, dict):
         ok_gate, reasons = mf_mod.submission_gate(facts, today=today)
@@ -547,6 +731,8 @@ def resolve_production_quality(
     model_profile: dict[str, Any],
     model_facts: dict[str, Any] | None,
     today: datetime.date,
+    *,
+    target_model: str | None = None,
 ) -> tuple[dict[str, Any], list[str]]:
     """Enforce production draft-first / 480p-second policy; postproduction owns 1080p upscale.
 
@@ -575,12 +761,14 @@ def resolve_production_quality(
     else:
         supports_draft = bool(model_profile.get('supports_draft_mode', False))
 
+    by_model_res = model_profile.get('supported_resolutions_by_model') or {}
+    prof_res = by_model_res.get(target_model) if (target_model and isinstance(by_model_res.get(target_model), list)) else model_profile.get('supported_resolutions')
     verified_res = _verified_fact('resolutions')
     raw_res: list[str] = []
     if isinstance(verified_res, list) and verified_res:
         raw_res = [str(r).strip().lower() for r in verified_res if str(r).strip()]
-    elif isinstance(model_profile.get('supported_resolutions'), list) and model_profile['supported_resolutions']:
-        raw_res = [str(r).strip().lower() for r in model_profile['supported_resolutions'] if str(r).strip()]
+    elif isinstance(prof_res, list) and prof_res:
+        raw_res = [str(r).strip().lower() for r in prof_res if str(r).strip()]
 
     sorted_res = sorted(
         raw_res,
@@ -659,35 +847,90 @@ def compile_for_model(
     markers = side.get('block_markers') or {f'B{i}': f'[B{i}]' for i in range(1, 9)}
     blocks = split_blocks(vpr_text, markers)
     dialect = str(model_profile.get('dialect') or side.get('provider_dialect') or 'generic')
-    mode = str(side.get('generation_mode') or (refplan or {}).get('mode') or 't2v').lower()
+    raw_mode = side.get('generation_mode') or (refplan or {}).get('mode') or 't2v'
+    mode = normalize_paradigm(str(raw_mode))
+    paradigm_style = str(side.get('paradigm_prompt_style') or default_style_for_mode(mode))
     resolved_model = target_model or (model_profile.get('models') or [model_profile.get('id')])[0]
+    mute_dialogue = str(model_profile.get('dialogue_syntax') or '') == 'separate_only'
+    is_ko = not str(side.get('prompt_language') or 'en').lower().startswith('en')
+    labels = side.get('labels') or {}
 
-    prep = rs.prepare(blocks, side, refplan, dialect)
+    prep = rs.prepare(blocks, side, refplan, dialect, mute_dialogue=mute_dialogue)
     entries = prep['entries']
     if model_profile.get('supports_multishot_timeline') is False and len(entries) > 1:
         entries = entries[:1]
     b3_raw = _clean_text(prep['b3'])
+    for inactive_clause in side.get('inactive_wardrobe_clauses') or ():
+        ic = str(inactive_clause).strip()
+        if ic and ic in b3_raw:
+            b3_raw = re.sub(r'[ \t]{2,}', ' ', b3_raw.replace(ic, '')).strip()
     b4_raw = _clean_text(blocks.get('B4', ''))
 
-    # Runway I2V rule: never re-describe static subject/setting present in the input frame
-    if dialect == 'runway' and mode in ('i2v', 'flf2v'):
-        b3_raw = ''
-        b4_raw = ''
+    # Paradigm-specific prose shaping
+    if paradigm_style == 'transition_bridge' or mode == 'flf2v':
+        if dialect in ('runway', 'luma'):
+            b3_raw = ''
+            b4_raw = ''
+        else:
+            b3_raw = rs.cast_essentials(b3_raw, labels) if b3_raw else ''
+            if b4_raw:
+                _axis_re = re.compile(r'\b(?:180(?:-degree)?|axis|eyeline|maintain|keeps?|stays?|always|consistent|continuity|no|never|not|only)\b|축|시선|연속|유지|금지', re.I)
+                b4_rules = [s.strip() for s in re.split(r'(?<=[.!?])\s+|\n+', b4_raw.strip()) if s.strip() and _axis_re.search(s)]
+                b4_raw = ' '.join(b4_rules) if b4_rules else ''
+    elif paradigm_style == 'delta_motion' or mode == 'i2v':
+        if dialect == 'runway':
+            b3_raw = ''
+            b4_raw = ''
+        elif side.get('start_frame'):
+            b3_raw = rs.cast_essentials(b3_raw, labels) if b3_raw else ''
+            b4_raw = rs.trim_scene(b4_raw, rs.SCENE_RULE) if b4_raw else ''
 
-    # Inline entity reference binding for Seedance / Kling / Flow
+    # Inline entity reference binding for Seedance / Kling / Flow / Veo / Omni / Grok / Dreamina node
     b3_raw = bind_inline_references(b3_raw, side, refplan, dialect=dialect)
 
     slot_lines = render_slot_mappings(side, refplan, dialect=dialect)
     b6_raw = _clean_text(blocks.get('B6', ''))
+    shots_list = side.get('shots') or []
+    all_silent = (
+        side.get('audio_path') == 'silent'
+        or (bool(shots_list) and all(s.get('cut_audio_path') == 'silent' or s.get('silent_cut') is True for s in shots_list if isinstance(s, dict)))
+    )
+    sonic_texts, sonic_negs = _sonic_clauses(side)
+    if sonic_texts and not all_silent and side.get('audio_path') != 'separate' and not mute_dialogue:
+        for sc in sonic_texts:
+            if sc.lower() not in b6_raw.lower():
+                b6_raw = f'{b6_raw} {sc}'.strip() if b6_raw else sc
+    if dialect == 'wan' and side.get('audio_path') in ('native', 'hybrid') and side.get('dialogue_language'):
+        lang_code = str(side['dialogue_language']).strip().lower().split('-', 1)[0]
+        ln_en = _LANG_NAMES_EN.get(lang_code)
+        ln_ko = _LANG_NAMES_KO.get(lang_code)
+        if ln_en and ln_en.lower() not in b6_raw.lower() and (not ln_ko or ln_ko not in b6_raw):
+            b6_raw = f'{b6_raw} Natural {ln_en} speech with accurate lip-sync.'.strip()
     if dialect == 'flow_r2v' and b6_raw:
         b6_raw = _structure_veo_audio(b6_raw)
 
     neg_mode = str(model_profile.get('negative_prompt_mode') or 'inline_block')
     b7_raw = _clean_text(blocks.get('B7', ''))
+    if sonic_negs:
+        for sn in sonic_negs:
+            if sn.lower() not in b7_raw.lower():
+                b7_raw = f'{b7_raw}, {sn}'.strip(', ') if b7_raw else sn
+
+    if dialect == 'seedance' and model_profile.get('sfx_syntax') == 'angle_brackets':
+        if all_silent:
+            b6_raw = ''
+            b7_raw = _ensure_tail_controls(b7_raw, ('no subtitles', 'no audio'))
+        else:
+            b6_raw = _seedance_format_sfx(b6_raw)
+            b7_raw = _ensure_tail_controls(b7_raw, ('no subtitles', 'no BGM'))
+
     negative_prompt = ''
     negative_rewrite_notes: list[str] = []
     if neg_mode == 'separate_field':
         negative_prompt, b7_raw = b7_raw, ''
+        max_neg = model_profile.get('max_negative_prompt_chars')
+        if isinstance(max_neg, int) and max_neg > 0:
+            negative_prompt = _cap_negative_prompt(negative_prompt, max_neg)
     elif neg_mode == 'positive_rewrite':
         negative_rewrite_notes, b7_raw = _rewrite_negative_to_positive(b7_raw), ''
 
@@ -695,7 +938,7 @@ def compile_for_model(
         'b1_shot', 'b2_intent', 'b3_subject', 'b4_setting', 'references', 'b5_action', 'b6_audio', 'b8_continuity', 'b7_negative'
     ])
     # Fit target: the limit from the model's researched spec (model facts), else the profile.
-    prompt_limit = resolve_prompt_limit(model_profile, model_facts, now, target_model=resolved_model)
+    prompt_limit = resolve_prompt_limit(model_profile, model_facts, now, target_model=resolved_model, sample_text=vpr_text)
     budget = prompt_limit['budget']
     max_beats = int(model_profile.get('max_beats') or 8)
     b2_full = _clean_text(rs.strip_reference_sentences(blocks.get('B2', '')))
@@ -721,8 +964,35 @@ def compile_for_model(
         timeline = rs.render_timeline(entries, level, max_beats, fit_chars) if entries else []
         b5_text = '\n'.join(timeline) if timeline else _clean_text(blocks.get('B5', ''))
         b5_text = bind_inline_references(b5_text, side, refplan, dialect=dialect)
+        if dialect == 'seedance' and model_profile.get('dialogue_syntax') == 'braced_lang_speaker' and not all_silent:
+            b5_text = _seedance_format_dialogue(b5_text, side)
         b1 = _clean_text(blocks.get('B1', ''))
         b3, b4, b6, b8 = b3_raw, b4_raw, b6_raw, _clean_text(blocks.get('B8', ''))
+        if paradigm_style == 'transition_bridge' and b5_text:
+            if is_ko:
+                if '시작 프레임' not in b5_text:
+                    b5_text = f'시작 프레임에서 출발해 물리적 움직임과 카메라 궤적을 따라 끝 프레임에 자연스럽게 안착한다. {b5_text}'
+            else:
+                if 'first frame' not in b5_text.lower():
+                    b5_text = f'Transition smoothly from the first frame to the last frame through continuous physical motion and camera trajectory. {b5_text}'
+        elif paradigm_style == 'keyframe_sequence' and b5_text:
+            kf_list = side.get('keyframe_frames') or []
+            if kf_list and 'keyframe 1' not in b5_text.lower() and '키프레임 1' not in b5_text:
+                if is_ko:
+                    bridges = ' -> '.join(f'키프레임 {i}' for i in range(1, len(kf_list) + 1))
+                    b5_text = f'[{bridges}] 순서로 동작을 연결한다. {b5_text}'
+                else:
+                    bridges = ' -> '.join(f'Keyframe {i}' for i in range(1, len(kf_list) + 1))
+                    b5_text = f'Follow [{bridges}] in continuous order. {b5_text}'
+        elif paradigm_style == 'continuation_delta' and b5_text:
+            if 'continue' not in b5_text.lower() and '이어' not in b5_text:
+                b5_text = (
+                    f'직전 클립의 움직임과 시선을 반복 없이 자연스럽게 이어받는다. {b5_text}'
+                    if is_ko else
+                    f'Continue seamlessly from the incoming clip momentum without repeating prior action. {b5_text}'
+                )
+        if dialect == 'seedance' and model_profile.get('dialogue_syntax') == 'braced_lang_speaker' and not all_silent:
+            b6 = _seedance_format_dialogue(b6, side)
         if rs.has(level, 'cast_essentials'):
             b3 = rs.cast_essentials(b3, labels)
         if rs.has(level, 'trim_scene'):
@@ -783,13 +1053,25 @@ def compile_for_model(
 
     provider_params: dict[str, Any] = {
         'generation_mode': mode,
+        'paradigm_style': paradigm_style,
     }
     if isinstance(side.get('duration_s'), (int, float)):
+        edit_dur = float(side['duration_s'])
         provider_params['duration_s'] = side['duration_s']
+        _host_key = str(side.get('target_host') or '').strip().lower()
+        if _host_key == 'newtake_canvas':
+            min_dur_s = 3
+        elif _host_key == 'dreamina_canvas' or dialect in ('flow_r2v', 'veo', 'omni'):
+            min_dur_s = 4
+        elif dialect in ('kling', 'wan'):
+            min_dur_s = 5
+        else:
+            min_dur_s = 1
+        provider_params['requested_duration_s'] = max(min_dur_s, math.ceil(edit_dur))
     if isinstance(side.get('aspect'), str):
         provider_params['aspect'] = side['aspect']
         provider_params['aspect_ratio'] = side['aspect']
-    quality_params, quality_warnings = resolve_production_quality(side, model_profile, model_facts, now)
+    quality_params, quality_warnings = resolve_production_quality(side, model_profile, model_facts, now, target_model=resolved_model)
     provider_params.update(quality_params)
     if isinstance(side.get('seed'), int):
         provider_params['seed'] = side['seed']
@@ -797,10 +1079,21 @@ def compile_for_model(
         provider_params['start_frame'] = side['start_frame']
     if side.get('end_frame'):
         provider_params['end_frame'] = side['end_frame']
+    if mode == 'keyframe_multi' and side.get('keyframe_frames'):
+        provider_params['keyframe_refs'] = list(side['keyframe_frames'])
 
     # Dialect-specific API payload parameters
-    if dialect == 'flow_r2v':
+    if dialect == 'seedance' and mode == 'flf2v':
+        provider_params['dreamina_mode'] = 'first_last_frame'
+        provider_params['frame_refs'] = [f for f in (side.get('start_frame'), side.get('end_frame')) if f]
+    elif dialect in ('flow_r2v', 'veo', 'omni'):
         provider_params['generate_audio'] = side.get('audio_path') == 'native'
+        if mode == 'flf2v':
+            provider_params['flow_command'] = '/animate'
+            if side.get('start_frame'):
+                provider_params['first_frame'] = side['start_frame']
+            if side.get('end_frame'):
+                provider_params['last_frame'] = side['end_frame']
     elif dialect == 'kling':
         provider_params['cfg_scale'] = float(side.get('cfg_scale', 0.5))
         provider_params['mode'] = str(side.get('kling_mode') or 'std')
@@ -808,8 +1101,19 @@ def compile_for_model(
             provider_params['camera_control'] = side['camera_control']
         elif _clean_text(blocks.get('B1', '')):
             provider_params['camera_control'] = {'type': 'custom', 'cue': _clean_text(blocks.get('B1', ''))}
-        if mode == 'flf2v' and side.get('end_frame'):
-            provider_params['image_tail'] = side['end_frame']
+        if mode == 'flf2v':
+            if side.get('start_frame'):
+                provider_params['image'] = side['start_frame']
+            if side.get('end_frame'):
+                provider_params['image_tail'] = side['end_frame']
+    elif dialect == 'runway' and mode == 'flf2v':
+        pimgs = []
+        if side.get('start_frame'):
+            pimgs.append({'uri': side['start_frame'], 'position': 'first'})
+        if side.get('end_frame'):
+            pimgs.append({'uri': side['end_frame'], 'position': 'last'})
+        if pimgs:
+            provider_params['promptImage'] = pimgs
     elif dialect == 'sora':
         provider_params['seconds'] = int(round(float(side.get('duration_s') or 8)))
         asp = str(side.get('aspect') or '16:9')
@@ -836,6 +1140,29 @@ def compile_for_model(
         # Audio N voice bindings the restructuring step wrote
         provider_params['prompt_extend'] = bool(side.get('prompt_extend', False))
         provider_params['flow_shift'] = float(side.get('flow_shift', 5.0))
+        if mode == 'flf2v':
+            if side.get('start_frame'):
+                provider_params['first_frame_url'] = side['start_frame']
+            if side.get('end_frame'):
+                provider_params['last_frame_url'] = side['end_frame']
+
+    # Host topology metadata (node_canvas)
+    target_host = str(side.get('target_host') or '').strip().lower()
+    binding_syntax = str(side.get('binding_syntax') or '').strip().lower()
+    if binding_syntax == 'dreamina_node' or target_host == 'dreamina_canvas':
+        provider_params['canvas_topology'] = 'node_canvas'
+        provider_params['dreamina_mode'] = 'first_last_frame' if mode in ('i2v', 'flf2v') else ('t2v' if mode == 't2v' else 'm2v')
+        if isinstance(side.get('canvas_node_map'), dict):
+            provider_params['node_refs'] = dict(side['canvas_node_map'])
+    elif binding_syntax == 'port_edge':
+        provider_params['canvas_topology'] = 'node_canvas'
+        ports: dict[str, Any] = {}
+        if side.get('start_frame'):
+            ports['first_frame'] = side['start_frame']
+        if side.get('end_frame'):
+            ports['last_frame'] = side['end_frame']
+        if ports:
+            provider_params['node_ports'] = ports
 
     if model_profile.get('strip_container_params_from_prose'):
         total_d = float(side['duration_s']) if isinstance(side.get('duration_s'), (int, float)) else None
@@ -844,6 +1171,21 @@ def compile_for_model(
         compiled_prompt = compiled_prompt.strip() + '\n'
 
     extra_warnings: list[str] = list(quality_warnings)
+    if paradigm_style == 'skin_and_sync' and any(re.search(pat, b5_raw, re.I) for pat, _ in _CAMERA_MOVE_PATTERNS):
+        extra_warnings.append('skin_and_sync_camera_conflict: video_edit prompt mentions camera move that may fight driving video motion')
+    if model_profile.get('strip_buzzwords'):
+        compiled_prompt = _strip_buzzwords(compiled_prompt).strip() + '\n'
+    if model_profile.get('single_camera_move_per_short_shot'):
+        for idx, ent in enumerate(entries, 1):
+            dur_s = float(ent.get('t1', 0)) - float(ent.get('t0', 0))
+            if dur_s <= 3.5:
+                shot_prose = ' '.join(x for k, x in ent.get('items', []) if k == 'action')
+                moves_found: list[str] = []
+                for pat, tag in _CAMERA_MOVE_PATTERNS:
+                    if re.search(pat, shot_prose, re.I) and tag not in moves_found:
+                        moves_found.append(tag)
+                if len(moves_found) >= 2:
+                    extra_warnings.append(f'short_shot_multiple_camera_moves (shot {idx}, {dur_s:g}s): {moves_found}')
     if model_profile.get('inline_camera_tags'):
         single_mv = bool(model_profile.get('single_camera_move_per_shot', True))
         compiled_prompt, cam_warns = _inject_inline_camera_tags(compiled_prompt.strip(), single_move=single_mv)
@@ -853,6 +1195,7 @@ def compile_for_model(
     compat = _compatibility_check(
         side, model_profile, model_facts, len(compiled_prompt), now,
         mode=mode, refplan=refplan, b5_text=b5_raw, prompt_limit=prompt_limit,
+        target_model=resolved_model,
     )
     compat['warnings'].extend(extra_warnings)
     if budget and len(compiled_prompt) > budget:
@@ -869,6 +1212,7 @@ def compile_for_model(
         'profile_id': model_profile.get('id'),
         'dialect': dialect,
         'generation_mode': mode,
+        'paradigm_style': paradigm_style,
         'formula': model_profile.get('formula'),
         'compiled_prompt': compiled_prompt,
         'negative_prompt': negative_prompt,

@@ -1,0 +1,22 @@
+id: dreamina_canvas
+topology: node_canvas
+tool_family: dreamina-canvas
+description: "ByteDance Dreamina Canvas CLI (node create image|video|audio|element|timeline)"
+paradigm_map:
+  t2v: t2v
+  i2v: first_last_frame
+  flf2v: first_last_frame
+  keyframe_multi: m2v
+  r2v: m2v
+  video_edit: m2v
+binding_syntax: dreamina_node
+node_reference_format: "{{node:{node_id}}}"
+edge_reference_format: "node:{node_id}"
+constraints:
+  flf2v_requires_matching_aspect: true
+  flf2v_max_frames: 2
+  flf2v_forbids_element_nodes: true
+  text_node_inline_placeholder_forbidden: true
+  t2v_forbids_any_ref: true
+  prefer_node_id_over_resource_id: true
+  emit_timeline_node: true

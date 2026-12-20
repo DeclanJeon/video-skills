@@ -1,0 +1,16 @@
+id: elevenlabs_flow
+topology: node_canvas
+tool_family: elevenlabs-creative-flow
+description: "ElevenLabs Creative Flow node graph MCP"
+paradigm_map:
+  t2v: video_t2v
+  i2v: video_i2v
+  flf2v: video_flf
+  r2v: video_refs
+binding_syntax: port_edge
+ports:
+  first_frame: first_frame
+  last_frame: last_frame
+  reference: reference_images
+constraints:
+  flf2v_requires_matching_aspect: true

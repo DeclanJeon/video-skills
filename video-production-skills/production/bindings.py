@@ -47,6 +47,8 @@ def prepare_request(state: State, clip_id: str, capability: Capability, authorit
         cap_attr = capability.mode_reference_caps
         mode_map = {
             "i2v": cap_attr.i2v,
+            "flf2v": cap_attr.flf2v,
+            "keyframe_multi": cap_attr.keyframe_multi,
             "r2v": cap_attr.r2v,
             "video_edit": cap_attr.video_edit,
             "video_extend": cap_attr.video_extend,
@@ -58,8 +60,14 @@ def prepare_request(state: State, clip_id: str, capability: Capability, authorit
             img_cnt = sum(1 for b in bindings if b.modality == "image")
             vid_cnt = sum(1 for b in bindings if b.modality == "video")
             aud_cnt = sum(1 for b in bindings if b.modality == "audio")
-            if img_cnt > mode_cap.images or vid_cnt > mode_cap.videos or aud_cnt > mode_cap.audio:
+            if capability.mode == "flf2v":
+                flf_img_cap = max(2, mode_cap.images) if mode_cap.images else 2
+                if img_cnt < 1 or img_cnt > flf_img_cap:
+                    raise ContractError("slot_cap", f"flf2v mode requires 1..{flf_img_cap} image frame binding(s), got {img_cnt}")
+            elif img_cnt > mode_cap.images or vid_cnt > mode_cap.videos or aud_cnt > mode_cap.audio:
                 raise ContractError("slot_cap", "bindings exceed mode_reference_caps priority budget")
+            if capability.mode == "flf2v" and (vid_cnt > mode_cap.videos or aud_cnt > mode_cap.audio):
+                raise ContractError("slot_cap", "flf2v bindings exceed video/audio mode_reference_caps budget")
             speech_vid_cnt = sum(1 for b in bindings if b.role == "speech_video")
             if mode_cap.videos <= 1 and speech_vid_cnt > 1:
                 raise ContractError("slot_cap", "multiple speech_video refs exceed single video slot; use cut_level fallback")

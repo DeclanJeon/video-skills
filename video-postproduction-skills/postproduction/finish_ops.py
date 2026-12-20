@@ -15,7 +15,6 @@ from typing import Annotated, Literal, Self
 
 from pydantic import Field, TypeAdapter, model_validator
 
-from postproduction.audio import native_seam_crossfade_filter
 from postproduction.common import ClockRate, Digest, Frozen, Nonempty
 from postproduction.edit_models import DeliveryProfile as EditProfile
 from postproduction.errors import ContractError
@@ -132,19 +131,37 @@ def normalize_loudness(src: Path, dst: Path, *, target_lufs: float = -14.0, true
     """Two-pass loudnorm (measure, then apply linearly) and re-measure the written output."""
     _require_file(src)
     first = _measure(src, ffmpeg, target_lufs, true_peak, lra)
+    if first.get("input_i") in ("-inf", "inf", "nan", None) or first.get("target_offset") in ("-inf", "inf", "nan", None):
+        raise ContractError("loudness", f"cannot normalize silent or non-finite audio (input_i={first.get('input_i')})")
     af = (f"loudnorm=I={target_lufs}:TP={true_peak}:LRA={lra}:linear=true"
           f":measured_I={first['input_i']}:measured_TP={first['input_tp']}"
           f":measured_LRA={first['input_lra']}:measured_thresh={first['input_thresh']}"
-          f":offset={first['target_offset']}")
-    cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), "-af", af, "-ar", "48000", str(dst)]
-    _ = _run(cmd)
+          f":offset={first['target_offset']}:print_format=json")
+    ext = dst.suffix.lower()
+    codec_args: list[str]
+    if ext in (".wav", ".rf64"):
+        codec_args = ["-map", "0:a:0", "-c:a", "pcm_s24le"]
+    elif ext == ".flac":
+        codec_args = ["-map", "0:a:0", "-c:a", "flac"]
+    else:
+        codec_args = ["-map", "0:v:0?", "-map", "0:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k"]
+    cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), "-af", af, *codec_args, "-ar", "48000", str(dst)]
+    pass2 = _run(cmd)
     after = _measure(dst, ffmpeg, target_lufs, true_peak, lra)
+    dyn_fallback = 0.0
+    try:
+        p2_json = _loudnorm_json(pass2.stderr)
+        if p2_json.get("normalization_type") == "dynamic":
+            dyn_fallback = 1.0
+    except ContractError:
+        pass
     return OpResult(
         op="normalize_loudness", input_sha256=sha256_file(src), output_sha256=sha256_file(dst),
         command=tuple(cmd),
         measurements={"input_i": float(first["input_i"]), "input_tp": float(first["input_tp"]),
                       "output_i": float(after["input_i"]), "output_tp": float(after["input_tp"]),
-                      "target_i": target_lufs, "target_tp": true_peak},
+                      "target_i": target_lufs, "target_tp": true_peak,
+                      "dynamic_fallback": dyn_fallback},
     )
 
 
@@ -493,7 +510,8 @@ def encode_delivery(src: Path, dst: Path, profile: DeliveryProfile, *, ffmpeg: s
     maps = ["-map", "0:v:0"]
     audio_args: list[str] = []
     if insert_silence:
-        inputs += ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000"]
+        ch_layout = "mono" if profile.channels == 1 else "stereo"
+        inputs += ["-f", "lavfi", "-i", f"anullsrc=channel_layout={ch_layout}:sample_rate={profile.sample_rate}"]
         maps += ["-map", "1:a:0", "-shortest"]
     elif audios and audio_policy != "none":
         if mix_audio:
@@ -502,7 +520,7 @@ def encode_delivery(src: Path, dst: Path, profile: DeliveryProfile, *, ffmpeg: s
                 for i in range(len(audios))
             ]
             mix_inputs = "".join(f"[ma{i}]" for i in range(len(audios)))
-            fc = ";".join(norm_parts) + f";{mix_inputs}amix=inputs={len(audios)}:normalize=0[aout]"
+            fc = ";".join(norm_parts) + f";{mix_inputs}amix=inputs={len(audios)}:normalize=0,alimiter=limit=0.89125:level=false:attack=5:release=50:latency=true[aout]"
             maps += ["-filter_complex", fc, "-map", "[aout]"]
         else:
             maps += ["-map", f"0:a:{track}"]
@@ -747,17 +765,19 @@ def dialogue_chain(src: Path, dst: Path, *, target_lufs: float = -16.0, true_pea
     shape = (f"highpass=f={highpass_hz},deesser=i=0.6:m=0.5:f=0.5,"
              "equalizer=f=3000:t=q:w=1.2:g=2,acompressor=threshold=-18dB:ratio=3:attack=10:release=120:makeup=1")
     mid = dst.with_name(dst.stem + ".shape.wav")
-    _ = _run([ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), "-af", shape, "-c:a", "pcm_f32le", str(mid)])
-    shaped = _measure(mid, ffmpeg, target_lufs, true_peak, 11.0)
-    gain = target_lufs - float(shaped["input_i"])
-    limit = 10 ** ((true_peak - 0.3) / 20)  # 0.3 dB margin for inter-sample peaks after resampling back
-    rate = _sample_rate(src)
-    final = (f"volume={gain:.3f}dB,aresample=192000,alimiter=limit={limit:.5f}:level=false:attack=1:release=50,"
-             f"aresample={rate}")
-    cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), "-af", f"{shape},{final}",
-           "-c:a", "pcm_s24le", str(dst)]
-    _ = _run(cmd)
-    mid.unlink(missing_ok=True)
+    try:
+        _ = _run([ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), "-af", shape, "-c:a", "pcm_f32le", str(mid)])
+        shaped = _measure(mid, ffmpeg, target_lufs, true_peak, 11.0)
+        gain = target_lufs - float(shaped["input_i"])
+        limit = 10 ** ((true_peak - 0.3) / 20)  # 0.3 dB margin for inter-sample peaks after resampling back
+        rate = _sample_rate(src)
+        final = (f"volume={gain:.3f}dB,aresample=192000,alimiter=limit={limit:.5f}:level=false:attack=1:release=50:latency=true,"
+                 f"aresample={rate}")
+        cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), "-af", f"{shape},{final}",
+               "-c:a", "pcm_s24le", str(dst)]
+        _ = _run(cmd)
+    finally:
+        mid.unlink(missing_ok=True)
     after = _measure(dst, ffmpeg, target_lufs, true_peak, 11.0)
     return _result("dialogue_chain", src, dst, cmd,
                    {"input_i": float(before["input_i"]), "input_tp": float(before["input_tp"]),
@@ -777,11 +797,19 @@ def room_tone_fill(src: Path, tone: Path, dst: Path, *, gaps: tuple[tuple[float,
     """
     _require_file(src)
     _require_file(tone)
+    if fade_ms <= 0:
+        raise ContractError("range", "room tone fade_ms must be > 0")
+    fade = fade_ms / 1000
     length = _duration_seconds(src)
     if not gaps or any(not 0 <= a < b <= length + 1e-6 for a, b in gaps):
         raise ContractError("range", "room tone gaps must be non-empty and inside the source")
-    fade = fade_ms / 1000
-    env = "+".join(f"between(t,{a},{b})*min(1,min((t-{a})/{fade},({b}-t)/{fade}))" for a, b in gaps)
+    ordered_gaps = sorted(gaps)
+    for idx, (a, b) in enumerate(ordered_gaps):
+        if b - a < 2 * fade:
+            raise ContractError("range", f"room tone gap [{a},{b}] shorter than 2*fade ({2 * fade:.3f}s)")
+        if idx > 0 and a < ordered_gaps[idx - 1][1]:
+            raise ContractError("range", "room tone gaps must not overlap")
+    env = "+".join(f"between(t,{a},{b})*min(1,min((t-{a})/{fade},({b}-t)/{fade}))" for a, b in ordered_gaps)
     graph = (f"[1:a]aloop=loop=-1:size=2e9,atrim=duration={length},aresample=48000,"
              f"aformat=channel_layouts=stereo,volume='{env}':eval=frame[t];"
              f"[0:a]aresample=48000,aformat=channel_layouts=stereo[d];"
@@ -931,13 +959,14 @@ def crossfade_join(a: Path, b: Path, dst: Path, *, overlap_frames: int, fps: int
         else:
             video = f"{b_vid_filter};[0:v][bv]concat=n=2:v=1:a=0[v]"
         spf = sample_rate // fps
-        a_cut_s = (fa - overlap_frames - lead) * spf
-        b_aud_start_s = (b_handle_in_frames - lead) * spf
         fade_s = max(1, min(sample_rate // 50, lead * spf // 2))
+        # Extend A tail by fade_s so acrossfade overlap keeps exact sample count and B lip-sync.
+        a_cut_s = (fa - overlap_frames - lead) * spf + fade_s
+        b_aud_start_s = (b_handle_in_frames - lead) * spf
         audio = (
-            f"[0:a]aresample={sample_rate},atrim=end_sample={a_cut_s},asetpts=PTS-STARTPTS[aa];"
-            f"[1:a]aresample={sample_rate},atrim=start_sample={b_aud_start_s},asetpts=PTS-STARTPTS[bb];"
-            f"[aa][bb]acrossfade=d={fade_s / sample_rate:.4f}:c1=tri:c2=tri[a]"
+            f"[0:a]aresample={sample_rate},aformat=channel_layouts=stereo,atrim=end_sample={a_cut_s},asetpts=PTS-STARTPTS[aa];"
+            f"[1:a]aresample={sample_rate},aformat=channel_layouts=stereo,atrim=start_sample={b_aud_start_s},asetpts=PTS-STARTPTS[bb];"
+            f"[aa][bb]acrossfade=d={fade_s / sample_rate:.4f}:c1=qsin:c2=qsin[a]"
         )
         cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(a), "-i", str(b), "-filter_complex",
                f"{video};{audio}", "-map", "[v]", "-map", "[a]", "-frames:v", str(total), "-c:v", "libx264",
@@ -963,10 +992,12 @@ def crossfade_join(a: Path, b: Path, dst: Path, *, overlap_frames: int, fps: int
         b_start_skip = (cut - (fa - overlap_frames)) * spf
     a_len = cut * spf
     b_len = total * spf - a_len
-    edge = sample_rate // 200  # 5 ms declick at the audio boundary
-    audio = (f"[0:a]aresample={sample_rate},atrim=end_sample={min(a_end, a_len)},apad=whole_len={a_len},"
-             f"afade=t=out:start_sample={a_len - edge}:nb_samples={edge}[aa];"
-             f"[1:a]aresample={sample_rate},atrim=start_sample={b_start_skip},apad=whole_len={b_len},"
+    lcut_tail_padded = 1.0 if a_end < a_len else 0.0
+    edge = min(sample_rate // 200, max(1, min(a_end, a_len, b_len) // 4))  # 5 ms declick inside real audio
+    fade_out_start = max(0, min(a_end, a_len) - edge)
+    audio = (f"[0:a]aresample={sample_rate},aformat=channel_layouts=stereo,atrim=end_sample={min(a_end, a_len)},"
+             f"afade=t=out:start_sample={fade_out_start}:nb_samples={edge},apad=whole_len={a_len}[aa];"
+             f"[1:a]aresample={sample_rate},aformat=channel_layouts=stereo,atrim=start_sample={b_start_skip},apad=whole_len={b_len},"
              f"atrim=end_sample={b_len},afade=t=in:nb_samples={edge}[bb];[aa][bb]concat=n=2:v=0:a=1[a]")
     cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(a), "-i", str(b), "-filter_complex",
            f"{video};{audio}", "-map", "[v]", "-map", "[a]", "-frames:v", str(total), "-c:v", "libx264",
@@ -975,6 +1006,8 @@ def crossfade_join(a: Path, b: Path, dst: Path, *, overlap_frames: int, fps: int
     meas = {"overlap_frames": float(overlap_frames), "audio_lead_frames": float(lead), "frames": float(total)}
     if lead > 0:
         meas["handle_free_jcut_warning"] = 1.0
+    if lcut_tail_padded > 0:
+        meas["lcut_tail_padded"] = 1.0
     return _result("crossfade_join", a, dst, cmd, meas)
 
 
@@ -989,7 +1022,11 @@ def assemble_sequence(
     sample_rate: int = 48000,
     ffmpeg: str = "ffmpeg",
 ) -> OpResult:
-    """Assemble N conformed clips with per-cut jump-cut mitigation transitions and triangular audio crossfades."""
+    """Assemble N conformed clips with transition-locked A/V sync (zero cumulative drift).
+
+    Hard cuts concatenate audio with 0ms overlap (+ micro-declick fade) so lip-sync never drifts.
+    Visual xfades (dissolve/dip/whip) pair with an equal-power acrossfade of the exact same `eff_ov` duration.
+    """
     if len(clips) < 2:
         raise ContractError("range", "assemble_sequence requires at least 2 clips")
     for c in clips:
@@ -1008,31 +1045,45 @@ def assemble_sequence(
         "whip_right": "slideright",
     }
     vf_parts: list[str] = []
-    cur_label = "[0:v]"
+    af_parts: list[str] = [
+        f"[{i}:a]aresample={sample_rate},aformat=channel_layouts=stereo[ar{i}]"
+        for i in range(len(clips))
+    ]
+    cur_v = "[0:v]"
+    cur_a = "[ar0]"
     cur_dur = durs[0]
     ov_s = overlap_frames / fps
+    declick_s = max(0.002, min(0.01, audio_crossfade_s))
     for idx in range(1, len(clips)):
         t_kind = transitions[idx - 1] if idx - 1 < len(transitions) else "hard_cut"
-        nxt = f"[{idx}:v]"
+        nxt_v = f"[{idx}:v]"
+        nxt_a = f"[ar{idx}]"
         if t_kind == "scale_punch_in":
             punched = f"[pv{idx}]"
-            vf_parts.append(f"{nxt}scale=iw*1.12:ih*1.12,crop=iw/1.12:ih/1.12{punched}")
-            nxt = punched
+            vf_parts.append(f"{nxt_v}scale=iw*1.12:ih*1.12,crop=iw/1.12:ih/1.12{punched}")
+            nxt_v = punched
             t_kind = "hard_cut"
-        out_label = "[v]" if idx == len(clips) - 1 else f"[vx{idx}]"
+        out_v = "[v]" if idx == len(clips) - 1 else f"[vx{idx}]"
+        out_a = "[a]" if idx == len(clips) - 1 else f"[ax{idx}]"
         if t_kind == "hard_cut":
-            vf_parts.append(f"{cur_label}{nxt}concat=n=2:v=1:a=0{out_label}")
+            vf_parts.append(f"{cur_v}{nxt_v}concat=n=2:v=1:a=0{out_v}")
+            # 0ms overlap concat keeps exact A/V sync across arbitrary chains of hard cuts.
+            fade_out_t = max(0.0, cur_dur - declick_s)
+            af_parts.append(f"{cur_a}afade=t=out:st={fade_out_t:.4f}:d={declick_s:.4f}[ao{idx}]")
+            af_parts.append(f"{nxt_a}afade=t=in:st=0:d={declick_s:.4f}[ai{idx}]")
+            af_parts.append(f"[ao{idx}][ai{idx}]concat=n=2:v=0:a=1{out_a}")
             cur_dur += durs[idx]
         else:
             xf = trans_map.get(t_kind, "fade")
             eff_ov = min(ov_s, max(0.04, min(cur_dur, durs[idx]) * 0.25))
             offset = max(0.0, cur_dur - eff_ov)
-            vf_parts.append(f"{cur_label}{nxt}xfade=transition={xf}:duration={eff_ov:.4f}:offset={offset:.4f}{out_label}")
+            vf_parts.append(f"{cur_v}{nxt_v}xfade=transition={xf}:duration={eff_ov:.4f}:offset={offset:.4f}{out_v}")
+            af_parts.append(f"{cur_a}{nxt_a}acrossfade=d={eff_ov:.4f}:c1=qsin:c2=qsin{out_a}")
             cur_dur = cur_dur + durs[idx] - eff_ov
-        cur_label = out_label
+        cur_v = out_v
+        cur_a = out_a
 
-    af = native_seam_crossfade_filter(len(clips), duration_s=audio_crossfade_s, sample_rate=sample_rate, stereo=True)
-    graph = ";".join(vf_parts) + ";" + af
+    graph = ";".join(vf_parts + af_parts)
     cmd = [
         ffmpeg, "-hide_banner", "-nostats", "-y", *inputs,
         "-filter_complex", graph, "-map", "[v]", "-map", "[a]",

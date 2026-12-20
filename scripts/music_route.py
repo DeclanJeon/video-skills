@@ -19,6 +19,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
+import os
 import re
 import shutil
 import subprocess
@@ -59,15 +61,20 @@ def measure_audio(path: Path) -> dict:
     if not (shutil.which("ffmpeg") and shutil.which("ffprobe")):
         return {"measured": False, "reason": "ffmpeg/ffprobe not installed"}
     try:
-        probe = json.loads(_run(["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=sample_rate,channels",
+        probe = json.loads(_run(["ffprobe", "-v", "error", "-select_streams", "a:0",
+                                 "-show_entries", "format=duration:stream=sample_rate,channels",
                                  "-of", "json", str(path)]))
         stream = probe["streams"][0]
         duration = float(probe["format"]["duration"])
-        loudness = _run(["ffmpeg", "-nostats", "-i", str(path), "-af", "ebur128=peak=true", "-f", "null", "-"])
+        loudness = _run(["ffmpeg", "-nostats", "-i", str(path), "-map", "0:a:0", "-af", "ebur128=peak=true", "-f", "null", "-"])
         summary = loudness.split("Summary:")[1]
-        lufs = float(re.search(r"\bI:\s+(-?[0-9.]+|-inf) LUFS", summary).group(1).replace("-inf", "-70"))
-        peak = float(re.search(r"Peak:\s+(-?[0-9.]+|-inf) dBFS", summary).group(1).replace("-inf", "-120"))
-        quiet = _run(["ffmpeg", "-nostats", "-i", str(path), "-af", "silencedetect=n=-50dB:d=0.3", "-f", "null", "-"])
+        lufs_raw = re.search(r"\bI:\s+(-?[0-9.]+|-inf|inf) LUFS", summary).group(1)
+        peak_raw = re.search(r"Peak:\s+(-?[0-9.]+|-inf|inf) dBFS", summary).group(1)
+        if lufs_raw == "inf" or peak_raw == "inf":
+            return {"measured": False, "reason": f"corrupt/overflowed audio measurement (+inf): I={lufs_raw} Peak={peak_raw}"}
+        lufs = -70.0 if lufs_raw == "-inf" else float(lufs_raw)
+        peak = -120.0 if peak_raw == "-inf" else float(peak_raw)
+        quiet = _run(["ffmpeg", "-nostats", "-i", str(path), "-map", "0:a:0", "-af", "silencedetect=n=-50dB:d=0.3", "-f", "null", "-"])
         starts = [float(m) for m in re.findall(r"silence_start: (-?[0-9.]+)", quiet)]
         ends = [float(m) for m in re.findall(r"silence_end: ([0-9.]+)", quiet)]
         leading = ends[0] if starts and starts[0] <= 0.05 and ends else 0.0
@@ -141,11 +148,18 @@ def set_duration(
     source_prefix: str = "post:picture_lock",
 ) -> None:
     """Write authoritative target length into an MPR (board/animatic/production/picture-lock)."""
-    if isinstance(seconds, bool) or seconds <= 0:
-        raise RouteError("duration must be positive")
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or not math.isfinite(float(seconds)) or float(seconds) <= 0:
+        raise RouteError("duration must be a finite positive number")
     data = _read(mpr_path)
-    data["target_duration_s"] = {"value": seconds, "source": f"{source_prefix}:{picture_lock_ref}"}
-    mpr_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    data["target_duration_s"] = {"value": float(seconds), "source": f"{source_prefix}:{picture_lock_ref}"}
+    tmp = mpr_path.with_name(f".{mpr_path.name}.tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, mpr_path)
+
+
+def _rul_num(key: str) -> int:
+    m = re.fullmatch(r"RUL-(\d+)", key)
+    return int(m.group(1)) if m else -1
 
 
 def approve_plan(project: Path, statement: str) -> dict:
@@ -154,7 +168,7 @@ def approve_plan(project: Path, statement: str) -> dict:
         raise RouteError("the user's approval statement (verbatim) is required")
     digest = plan_sha256(root)
     book = Ledger.load(root)
-    taken = [int(m.group(1)) for key in book.artifacts if (m := re.fullmatch(r"RUL-(\d{2})", key))]
+    taken = [_rul_num(key) for key in book.artifacts if _rul_num(key) >= 0]
     rul_id = f"RUL-{(max(taken) + 1) if taken else 1:02d}"
     path = root / "00_brief" / f"{rul_id}.md"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -170,8 +184,12 @@ def check_plan(project: Path) -> dict:
     root = project.resolve(strict=True)
     digest = plan_sha256(root)
     ledger = json.loads((root / "ledger.json").read_text(encoding="utf-8")) if (root / "ledger.json").is_file() else {}
-    for key, versions in sorted((ledger.get("artifacts") or {}).items(), reverse=True):
-        if not key.startswith("RUL-") or not versions or versions[-1].get("status") != "current":
+    rul_items = [
+        (k, v) for k, v in (ledger.get("artifacts") or {}).items()
+        if _rul_num(k) >= 0
+    ]
+    for key, versions in sorted(rul_items, key=lambda kv: _rul_num(kv[0]), reverse=True):
+        if not versions or versions[-1].get("status") != "current":
             continue
         file = root / versions[-1]["path"]
         text = file.read_text(encoding="utf-8", errors="replace") if file.is_file() else ""
@@ -210,18 +228,42 @@ def prepare_call(project: Path, mpr_path: Path, *, provider: str = "auto") -> di
         ace_cfg = provs.get("ace_music")
         if not isinstance(ace_cfg, dict) or not ace_cfg.get("prompt"):
             raise RouteError("providers.ace_music.prompt is missing")
-        cont_id = ace_cfg.get("continue_from_song_id")
-        tool = ACE_CONTINUE_TOOL if cont_id else ACE_CREATE_TOOL
-        arguments: dict[str, object] = {
-            "prompt": ace_cfg["prompt"],
-            "instrumental": bool(ace_cfg.get("instrumental", brief.get("vocal") == "none")),
-            "duration_s": brief["target_duration_s"]["value"],
-        }
-        lyrics = str(ace_cfg.get("lyrics") or "").strip()
-        if lyrics and not arguments["instrumental"]:
-            arguments["lyrics"] = lyrics
-        if cont_id:
-            arguments["song_id"] = str(cont_id)
+        style_text = str(ace_cfg.get("style") or ace_cfg["prompt"]).strip()[:1000]
+        is_inst = bool(ace_cfg.get("instrumental", brief.get("vocal") == "none"))
+        lyrics = str(ace_cfg.get("lyrics") or "").strip()[:5000]
+        cont_abc = str(ace_cfg.get("continue_abc") or "").strip()
+        cont_midi = str(ace_cfg.get("continue_midi_base64") or "").strip()
+        if cont_abc or cont_midi:
+            tool = ACE_CONTINUE_TOOL
+            arguments: dict[str, object] = {"style": style_text}
+            if cont_abc:
+                arguments["abc"] = cont_abc[:60000]
+            if cont_midi:
+                arguments["midi_base64"] = cont_midi
+            if lyrics and not is_inst:
+                arguments["lyrics"] = lyrics
+            note = (
+                "Step 1: call ace-music continue_score to obtain an extended ABC score (no audio is returned). "
+                "Step 2: review ABC and render audio via ace-music create_song(style=..., score={'abc': ...})."
+            )
+        else:
+            tool = ACE_CREATE_TOOL
+            arguments = {"style": style_text}
+            if lyrics and not is_inst:
+                arguments["lyrics"] = lyrics
+            title = str(ace_cfg.get("title") or "").strip()
+            if title:
+                arguments["title"] = title[:80]
+            model_name = ace_cfg.get("model")
+            score_obj = ace_cfg.get("score") if isinstance(ace_cfg.get("score"), dict) else None
+            if model_name in ("acemusic-v1", "acemusic-v1.1"):
+                arguments["model"] = model_name
+            if score_obj and (score_obj.get("abc") or score_obj.get("midi_base64")):
+                arguments["score"] = {k: score_obj[k] for k in ("abc", "midi_base64", "name") if score_obj.get(k)}
+            dur_val = brief["target_duration_s"]["value"]
+            if (not score_obj) and model_name != "acemusic-v1.1" and isinstance(dur_val, (int, float)) and math.isfinite(float(dur_val)):
+                arguments["duration_sec"] = max(30, min(480, int(round(float(dur_val)))))
+            note = "Call ace-music create_song once using tool/arguments; poll get_song every 20-30s before any retry."
         packet: dict[str, object] = {
             "format": "music-call/1",
             "provider": "ace_music",
@@ -232,7 +274,7 @@ def prepare_call(project: Path, mpr_path: Path, *, provider: str = "auto") -> di
             "plan_sha256": approval["plan_sha256"],
             "approval": approval["rul"],
             "target_duration_s": brief["target_duration_s"]["value"],
-            "approval_note": "Call ace-music MCP once using tool/arguments; poll status before any retry.",
+            "approval_note": note,
         }
     elif chosen == "dreamina_music":
         dm_cfg = provs.get("dreamina_music")
@@ -251,7 +293,9 @@ def prepare_call(project: Path, mpr_path: Path, *, provider: str = "auto") -> di
             "approval_note": "Submit music node via dreamina-canvas once; poll before any retry.",
         }
     else:
-        gemflow = provs["gemflow"]
+        gemflow = provs.get("gemflow")
+        if not isinstance(gemflow, dict) or not gemflow.get("prompt"):
+            raise RouteError("providers.gemflow.prompt is missing")
         arguments = {"prompt": gemflow["prompt"], "clip": bool(gemflow.get("clip"))}
         if gemflow.get("via"):
             arguments["via"] = gemflow["via"]
@@ -262,15 +306,24 @@ def prepare_call(project: Path, mpr_path: Path, *, provider: str = "auto") -> di
             "approval_note": "If gemflow returns needs_approval, show model and estimated cost to the user; "
                              "call gemflow_approve only after their explicit yes. Never resubmit a running job.",
         }
-    out = root / "music" / f"{mus.split('@')[0]}.call.json"
-    if out.is_file() and _read(out).get("mpr_sha256") == packet["mpr_sha256"]:
-        return _read(out)   # the same brief is already prepared: a retry must not create a second job
+    safe_stem = re.sub(r"[^A-Za-z0-9_.-]+", "_", mus.split("@")[0]).strip("._") or "MUS"
+    out = root / "music" / f"{safe_stem}.call.json"
+    if out.is_file():
+        existing = _read(out)
+        existing_prov = existing.get("provider") or "gemflow"
+        packet_prov = packet.get("provider") or "gemflow"
+        if (
+            existing.get("mpr_sha256") == packet["mpr_sha256"]
+            and existing.get("plan_sha256") == packet["plan_sha256"]
+            and existing_prov == packet_prov
+        ):
+            return existing   # the same brief/provider/approval is already prepared: avoid duplicate job
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(packet, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return packet
 
 
-def classify(result: dict) -> dict:
+def classify(result: dict, *, provider: str = "gemflow") -> dict:
     status = result.get("status")
     code = result.get("exit_code")
     if status in ("succeeded", "completed", "complete", "ready"):
@@ -289,30 +342,37 @@ def classify(result: dict) -> dict:
     meaning = EXIT_MEANING.get(code) if isinstance(code, int) else None
     decision = {"action": "stop", "detail": _detail(result), "job_id": result.get("job_id"),
                 "reason": f"{status or 'no status'}: {meaning or 'unrecognised result'}; do not switch provider or resubmit"}
-    if code in RETRYABLE:
+    if code in RETRYABLE and provider == "gemflow":
         decision["retry_via"] = "mcp__gemflow__gemflow_retry"   # same job, no duplicate; ask the user first
     return decision
 
 
 def record_result(project: Path, mus_id: str, result: dict, *, listened: bool) -> dict:
     root = project.resolve(strict=True)
-    stem = mus_id.split("@")[0]
+    stem = re.sub(r"[^A-Za-z0-9_.-]+", "_", mus_id.split("@")[0]).strip("._") or "MUS"
     call = root / "music" / f"{stem}.call.json"
     if not call.is_file():
         raise RouteError(f"no prepared call for {stem}; run prepare first")
-    decision = classify(result)
+    call_doc = _read(call)
+    provider = str(call_doc.get("provider") or "gemflow")
+    prov_slug = re.sub(r"[^A-Za-z0-9_-]+", "_", provider).strip("_") or "gemflow"
+    decision = classify(result, provider=provider)
     files: list[dict] = []
     warnings: list[str] = []
-    target_s = (_read(call).get("target_duration_s"))
+    target_s = call_doc.get("target_duration_s")
     ok = False
-    if result.get("status") == "succeeded":
-        for index, name in enumerate(result.get("files") or []):
+    raw_files = list(result.get("files") or [])
+    if not raw_files and result.get("audio_path"):
+        raw_files = [result["audio_path"]]
+    if decision["action"] == "audition":
+        for index, name in enumerate(raw_files):
             source = Path(name)
             if not source.is_file() or source.stat().st_size == 0:
                 raise RouteError(f"generated file is missing or empty: {name}")
-            job = str(result.get("job_id") or "job")[:8]
-            target = root / "music" / f"{stem}.gemflow-{job}-{index + 1}{source.suffix}"
-            shutil.copyfile(source, target)
+            job = re.sub(r"[^A-Za-z0-9_-]+", "", str(result.get("job_id") or "job"))[:8] or "job"
+            target = root / "music" / f"{stem}.{prov_slug}-{job}-{index + 1}{source.suffix}"
+            if source.resolve() != target.resolve():
+                shutil.copyfile(source, target)
             measured = measure_audio(target)
             entry = {"source": str(source), "project_path": target.relative_to(root).as_posix(),
                      "sha256": _sha(target), "bytes": target.stat().st_size, "measurement": measured}
@@ -321,11 +381,11 @@ def record_result(project: Path, mus_id: str, result: dict, *, listened: bool) -
             files.append(entry)
             warnings += [f"{target.name}: {w}" for w in _warnings(measured, target_s)]
         ok = bool(files)
-    saved = {"format": "music-result/1", "mus_id": mus_id, "job_id": result.get("job_id"), "status": result.get("status"),
+    saved = {"format": "music-result/1", "provider": provider, "mus_id": mus_id, "job_id": result.get("job_id"), "status": result.get("status"),
              "route": result.get("route"), "ok": ok, "files": files, "decision": decision,
              "target_duration_s": target_s, "warnings": warnings, "provider_text": _provider_text(result),
              "listened": bool(listened), "next": "listen before CueSheet" if ok and not listened else
-             ("CueSheet" if ok else decision["reason"]), "call_mpr_sha256": _read(call)["mpr_sha256"]}
+             ("CueSheet" if ok else decision["reason"]), "call_mpr_sha256": call_doc["mpr_sha256"]}
     (root / "music" / f"{stem}.result.json").write_text(json.dumps(saved, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return saved
 

@@ -20,6 +20,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
+import os
 import re
 import shutil
 import subprocess
@@ -74,22 +76,29 @@ def _measure_peak_db(path: Path) -> float | None:
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg or not path.is_file():
         return None
-    proc = subprocess.run(
-        [ffmpeg, "-hide_banner", "-v", "info", "-i", str(path), "-vn", "-af", "volumedetect", "-f", "null", "-"],
-        capture_output=True, text=True, timeout=60, check=False,
-    )
+    try:
+        proc = subprocess.run(
+            [ffmpeg, "-hide_banner", "-v", "info", "-i", str(path), "-vn", "-af", "volumedetect", "-f", "null", "-"],
+            capture_output=True, text=True, timeout=60, check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(f"volumedetect timed out for {path.name}") from exc
+    if proc.returncode != 0:
+        raise RuntimeError(f"volumedetect failed for {path.name}: {proc.stderr.strip()[:200]}")
     m = _MAX_VOL_RE.search(proc.stderr or "")
     if not m:
         return None
     raw = m.group(1).lower()
-    if raw in ("-inf", "inf"):
+    if raw == "-inf":
         return -120.0
+    if raw == "inf":
+        raise ValueError(f"corrupt/overflowed audio peak (+inf dBFS) in {path.name}")
     return float(raw)
 
 
-def _probe_wav_meta(path: Path) -> tuple[int, int, int]:
+def _probe_wav_meta(path: Path) -> tuple[int, int, int, int]:
     with wave.open(str(path), "rb") as wf:
-        return int(wf.getframerate()), int(wf.getnchannels()), int(wf.getnframes())
+        return int(wf.getframerate()), int(wf.getnchannels()), int(wf.getnframes()), int(wf.getsampwidth())
 
 
 def plan_audio_assets(project: Path) -> dict[str, Any]:
@@ -114,12 +123,14 @@ def plan_audio_assets(project: Path) -> dict[str, Any]:
         voice_sha = seg.get("voice_ref_sha256")
         if cid and cid in ev_chars and not voice_ref:
             c_ev = ev_chars[cid]
-            if isinstance(c_ev, dict) and c_ev.get("ready_for_fish_audio_clone", True) is True:
+            if isinstance(c_ev, dict) and c_ev.get("ready_for_fish_audio_clone") is True:
                 voice_ref = c_ev.get("canonical_wav")
                 voice_sha = c_ev.get("sha256")
         backend = str(seg.get("backend") or ("fish-audio" if (cid and voice_ref) else "typecast"))
+        raw_did = str(seg.get("dialogue_id") or idx).strip()
+        job_id = _safe_stem_id(f"VO-{raw_did}")
         voice_jobs.append({
-            "job_id": f"VO-{seg.get('dialogue_id') or idx:s}",
+            "job_id": job_id,
             "role": "VO",
             "cut": seg.get("cut"),
             "dialogue_id": seg.get("dialogue_id"),
@@ -149,9 +160,13 @@ def plan_audio_assets(project: Path) -> dict[str, Any]:
                 music_route.set_duration(mpr_path, float(default_runtime), "index.csv", source_prefix="pre:board")
                 dur_val = float(default_runtime)
             provs = brief.get("providers") if isinstance(brief.get("providers"), dict) else {}
-            pref_prov = "ace_music" if "ace_music" in provs else ("dreamina_music" if "dreamina_music" in provs else "gemflow")
+            pref_prov = (
+                "ace_music" if isinstance(provs.get("ace_music"), dict)
+                else ("dreamina_music" if isinstance(provs.get("dreamina_music"), dict) else "gemflow")
+            )
+            raw_mid = str(brief.get("mus_id") or mpr_path.stem).split("@", 1)[0]
             music_jobs.append({
-                "job_id": str(brief.get("mus_id") or mpr_path.stem).split("@", 1)[0],
+                "job_id": _safe_stem_id(raw_mid),
                 "mus_id": brief.get("mus_id") or mpr_path.stem,
                 "mpr_path": mpr_path.relative_to(root).as_posix(),
                 "provider": pref_prov,
@@ -165,15 +180,22 @@ def plan_audio_assets(project: Path) -> dict[str, Any]:
     if prompt_dir.is_dir():
         for spr_path in sorted(prompt_dir.glob("SPR-*.map.json")):
             spec = _read_json(spr_path)
-            if not spec:
+            if not spec or spec.get("none_reason"):
                 continue
+            raw_sid = str(spec.get("sfx_id") or spr_path.stem).split("@", 1)[0]
+            try:
+                dur_sfx = float(spec.get("duration_s") or 2.0)
+            except (TypeError, ValueError):
+                dur_sfx = 2.0
+            if not math.isfinite(dur_sfx) or dur_sfx <= 0:
+                dur_sfx = 2.0
             sfx_jobs.append({
-                "job_id": str(spec.get("sfx_id") or spr_path.stem).split("@", 1)[0],
+                "job_id": _safe_stem_id(raw_sid),
                 "sfx_id": spec.get("sfx_id") or spr_path.stem,
                 "cut": spec.get("cut"),
-                "backend": str(spec.get("backend") or "fish-audio"),
+                "backend": str(spec.get("backend") or "fish-audio-sfx"),
                 "prompt": str(spec.get("prompt") or ""),
-                "duration_s": float(spec.get("duration_s") or 2.0),
+                "duration_s": dur_sfx,
                 "role": "FX",
                 "execution_stage": "production",
                 "mix_stage": "postproduction",
@@ -204,20 +226,25 @@ def prepare_audio_assets(project: Path, *, approval_statement: str | None = None
     for vj in manifest.get("voice_jobs") or []:
         if not isinstance(vj, dict) or not vj.get("text"):
             continue
+        job_id = _safe_stem_id(str(vj.get("job_id") or "VO"))
+        if not approval_statement or not approval_statement.strip():
+            errors.append(f"{job_id}: explicit --approval-statement is required for AP-AUD (no fabricated approval)")
+            continue
         backend = str(vj.get("backend") or "typecast")
-        voice_obj: dict[str, Any] = {"speaker_id": vj.get("character_voice_id") or vj.get("speaker") or "NAR", "consent": "explicit"}
+        consent = str(vj.get("consent") or "explicit")
+        voice_obj: dict[str, Any] = {"speaker_id": vj.get("character_voice_id") or vj.get("speaker") or "NAR", "consent": consent}
         if backend in ("fish-audio", "voxcpm2-colab"):
             if not vj.get("voice_ref_sha256"):
-                errors.append(f"{vj.get('job_id')}: {backend} requires voice_ref_sha256")
+                errors.append(f"{job_id}: {backend} requires voice_ref_sha256")
                 continue
             voice_obj["reference_sha256"] = vj["voice_ref_sha256"]
         job_doc: dict[str, Any] = {
             "format": "tts-job/1",
-            "job_id": vj["job_id"],
+            "job_id": job_id,
             "backend": backend,
             "voice": voice_obj,
-            "units": [{"unit_id": str(vj.get("dialogue_id") or vj["job_id"]), "text": vj["text"]}],
-            "approval": {"statement": approval_statement or "AP-AUD approved"},
+            "units": [{"unit_id": str(vj.get("dialogue_id") or job_id), "text": vj["text"]}],
+            "approval": {"statement": approval_statement.strip()},
         }
         try:
             if backend == "fish-audio":
@@ -226,18 +253,28 @@ def prepare_audio_assets(project: Path, *, approval_statement: str | None = None
                 tts_backend.prepare_elevenlabs_call(root, job_doc)
             elif backend == "newtake":
                 tts_backend.prepare_newtake_tts_call(root, job_doc)
-            else:
+            elif backend == "typecast":
                 tts_backend.prepare_typecast_call(root, job_doc)
-            prepared["voice"].append(f"tts/{vj['job_id']}.call.json")
+            elif backend == "voxcpm2-colab":
+                if vj.get("weights_sha256"):
+                    job_doc["weights_sha256"] = vj["weights_sha256"]
+                tts_backend.build_voxcpm2_colab_job(root, job_doc)
+            elif backend == "dreamina":
+                errors.append(f"{job_id}: dreamina TTS requires dreamina-canvas submission (no Typecast fallback)")
+                continue
+            else:
+                errors.append(f"{job_id}: unsupported TTS backend {backend!r}")
+                continue
+            prepared["voice"].append(f"tts/{job_id}.call.json")
         except ValueError as exc:
-            errors.append(f"{vj.get('job_id')}: {exc}")
+            errors.append(f"{job_id}: {exc}")
 
     for mj in manifest.get("music_jobs") or []:
         if not isinstance(mj, dict) or not mj.get("mpr_path"):
             continue
-        if approval_statement and not music_route.check_plan(root)["ok"]:
+        if approval_statement and approval_statement.strip() and not music_route.check_plan(root)["ok"]:
             try:
-                music_route.approve_plan(root, approval_statement)
+                music_route.approve_plan(root, approval_statement.strip())
             except music_route.RouteError as exc:
                 errors.append(f"AP-MUS: {exc}")
         try:
@@ -249,18 +286,23 @@ def prepare_audio_assets(project: Path, *, approval_statement: str | None = None
     for sj in manifest.get("sfx_jobs") or []:
         if not isinstance(sj, dict):
             continue
+        sfx_job_id = _safe_stem_id(str(sj.get("job_id") or "SFX"))
+        if not approval_statement or not approval_statement.strip():
+            errors.append(f"{sfx_job_id}: explicit --approval-statement is required for AI SFX generation")
+            continue
         try:
             tts_backend.prepare_sfx_call(root, {
                 "format": "sfx-job/1",
-                "job_id": sj["job_id"],
-                "backend": sj.get("backend") or "fish-audio",
+                "job_id": sfx_job_id,
+                "backend": sj.get("backend") or "fish-audio-sfx",
                 "prompt": sj.get("prompt") or "",
                 "duration_s": sj.get("duration_s") or 2.0,
                 "cut": sj.get("cut"),
+                "approval": {"statement": approval_statement.strip()},
             })
-            prepared["sfx"].append(f"sfx/{sj['job_id']}.call.json")
+            prepared["sfx"].append(f"sfx/{sfx_job_id}.call.json")
         except ValueError as exc:
-            errors.append(f"{sj.get('job_id')}: {exc}")
+            errors.append(f"{sfx_job_id}: {exc}")
 
     return {"ok": not errors, "prepared": prepared, "errors": errors}
 
@@ -296,19 +338,22 @@ def record_audio_stem(
     out_dir = root / STEMS_DIR_REL
     out_dir.mkdir(parents=True, exist_ok=True)
     dst = out_dir / f"{safe_id}.wav"
+    tmp_dst = out_dir / f".{safe_id}.tmp.wav"
     cmd = [
         ffmpeg, "-hide_banner", "-v", "error", "-y", "-i", str(src), "-vn",
-        "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(dst),
+        "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(tmp_dst),
     ]
     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=False)
-    if proc.returncode != 0 or not dst.is_file():
+    if proc.returncode != 0 or not tmp_dst.is_file():
+        tmp_dst.unlink(missing_ok=True)
         raise RuntimeError(f"ffmpeg transcode failed for {safe_id}: {proc.stderr.strip()}")
 
-    sr, ch, sc = _probe_wav_meta(dst)
-    peak_db = _measure_peak_db(dst)
+    sr, ch, sc, sw = _probe_wav_meta(tmp_dst)
+    peak_db = _measure_peak_db(tmp_dst)
     if peak_db is None or peak_db <= min_peak_db:
-        dst.unlink(missing_ok=True)
+        tmp_dst.unlink(missing_ok=True)
         raise ValueError(f"NSV02: normalized WAV stem {safe_id!r} is dead silence (peak_db={peak_db})")
+    os.replace(tmp_dst, dst)
 
     m_path = out_dir / STEMS_MANIFEST_NAME
     doc = _read_json(m_path) or {"format": "generated-audio-stems/1", "stems": {}}
@@ -324,15 +369,19 @@ def record_audio_stem(
         "sample_rate": sr,
         "channels": ch,
         "sample_count": sc,
+        "bit_depth": sw * 8,
         "duration_s": round(sc / max(1, sr), 3),
         "peak_db": round(peak_db, 2),
+        "clipping_warning": peak_db >= -0.05,
         "cue_id": cue_id,
         "cut": cut,
         "provider": provider,
         "origin": "generated_wave2",
     }
     stems_map[safe_id] = entry
-    m_path.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp_m = out_dir / f".{STEMS_MANIFEST_NAME}.tmp"
+    tmp_m.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp_m, m_path)
     return entry
 
 
@@ -351,19 +400,23 @@ def verify_audio_assets(project: Path, *, min_peak_db: float = DEFAULT_MIN_PEAK_
             continue
         rel = str(info.get("path") or "")
         wp = (root / rel) if rel else Path("")
-        if not rel or not wp.is_file():
-            problems.append(f"{sid}: missing file {rel}")
+        if not rel or not wp.resolve().is_relative_to(root) or not wp.is_file():
+            problems.append(f"{sid}: missing or out-of-root file {rel}")
             continue
         if info.get("sha256") and _sha256_file(wp) != info["sha256"]:
             problems.append(f"{sid}: sha256 mismatch")
         try:
-            sr, ch, _ = _probe_wav_meta(wp)
-            if sr != 48000 or ch != 2:
-                problems.append(f"{sid}: expected 48000Hz stereo WAV, got {sr}Hz {ch}ch")
+            sr, ch, _, sw = _probe_wav_meta(wp)
+            if sr != 48000 or ch != 2 or sw != 2:
+                problems.append(f"{sid}: expected 48000Hz stereo 16-bit WAV, got {sr}Hz {ch}ch {sw * 8}-bit")
         except Exception as exc:
             problems.append(f"{sid}: unreadable wav ({exc})")
             continue
-        pk = _measure_peak_db(wp)
+        try:
+            pk = _measure_peak_db(wp)
+        except (ValueError, RuntimeError) as exc:
+            problems.append(f"{sid}: {exc}")
+            continue
         if pk is None or pk <= min_peak_db:
             problems.append(f"{sid}: NSV02 silent audio stem (peak={pk} dBFS)")
     return {"ok": not problems, "stems_checked": len(stems_map), "problems": problems}

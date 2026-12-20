@@ -48,7 +48,7 @@ def load_pcm_mono_16k(path: Path, *, start_s: float | None = None, duration_s: f
     if duration_s is not None:
         cmd.extend(["-t", f"{duration_s:.4f}"])
     cmd.extend(["-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"])
-    proc = subprocess.run(cmd, capture_output=True)
+    proc = subprocess.run(cmd, capture_output=True, timeout=120)
     if proc.returncode != 0:
         raise ValueError(f"ffmpeg decode failed for {path}: {proc.stderr.decode('utf-8', errors='replace')[:200]}")
     samples = np.frombuffer(proc.stdout, dtype=np.int16).astype(np.float64) / 32768.0
@@ -478,9 +478,12 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"error": str(exc)}), file=sys.stderr)
         return 2
 
-    verdict = "UNVERIFIED" if any(
-        isinstance(v, dict) and v.get("verdict") == "UNVERIFIED" for v in results.values()
-    ) else ("PASS" if not all_defects else "FAIL")
+    if all_defects:
+        verdict = "FAIL"
+    elif any(isinstance(v, dict) and v.get("verdict") == "UNVERIFIED" for v in results.values()):
+        verdict = "UNVERIFIED"
+    else:
+        verdict = "PASS"
     payload = {
         "verdict": verdict,
         "defects": all_defects,

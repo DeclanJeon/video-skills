@@ -77,16 +77,55 @@ def _narration_char_voice_id(speaker: str, info: dict[str, Any], row: dict[str, 
 
 
 def _parse_snd_cues(snd_text: str) -> dict[str, str]:
-    """Extract per-cue descriptions for AMB-nn / SFX-nn / VOC-nn from 02_bible/SND.md."""
+    """Extract per-cue descriptions for AMB/SFX/VOC/FOL from 02_bible/SND.md.
+
+    For canonical 10/11-col markdown tables, reads `use_stage` (col 1) and skips
+    `post_only`/`design_only` cues so they never leak into video generation prompts,
+    and takes only the description column (`기능·감정·질감`) instead of the whole row.
+    """
     out: dict[str, str] = {}
     if not snd_text:
         return out
+    desc_col_idx: int | None = None
+    stage_col_idx: int | None = None
     for ln in snd_text.splitlines():
         s = ln.strip()
-        m_row = re.match(r'^[-*|]\s*(?:\*\*)?((?:AMB|SFX|VOC)-\d+[A-Za-z0-9_-]*)(?:\*\*)?\s*[:|]\s*(.+?)\s*\|?\s*$', s)
+        if not s:
+            continue
+        if s.startswith('|'):
+            cells = [c.strip() for c in s.strip('|').split('|')]
+            if all(re.fullmatch(r':?-{2,}:?', c.replace(' ', '')) for c in cells if c):
+                continue
+            low_cells = [c.lower() for c in cells]
+            if any('use_stage' in c for c in low_cells):
+                stage_col_idx = next((i for i, c in enumerate(low_cells) if 'use_stage' in c), 1)
+                desc_col_idx = next(
+                    (i for i, c in enumerate(cells) if any(k in c for k in ('기능', '감정', '질감', 'description', 'desc'))),
+                    6 if len(cells) >= 7 else (len(cells) - 1),
+                )
+                continue
+            if len(cells) >= 2:
+                m_id = re.match(r'^(?:\*\*)?((?:AMB|SFX|VOC|FOL)-\d+[A-Za-z0-9_-]*)(?:\*\*)?', cells[0])
+                if m_id:
+                    cid = _base_id(m_id.group(1))
+                    if stage_col_idx is not None and stage_col_idx < len(cells):
+                        u_stage = cells[stage_col_idx].strip().lower()
+                        if u_stage in ('post_only', 'design_only'):
+                            continue
+                    if desc_col_idx is not None and desc_col_idx < len(cells):
+                        desc = cells[desc_col_idx]
+                    elif len(cells) >= 7:
+                        desc = cells[6]
+                    else:
+                        desc = cells[1]
+                    desc = desc.strip()
+                    if cid and desc and not desc.startswith('---'):
+                        out.setdefault(cid, desc)
+            continue
+        m_row = re.match(r'^[-*]\s*(?:\*\*)?((?:AMB|SFX|VOC|FOL)-\d+[A-Za-z0-9_-]*)(?:\*\*)?\s*[:：]\s*(.+?)\s*$', s)
         if m_row:
             cid = _base_id(m_row.group(1))
-            desc = m_row.group(2).strip().strip('|').strip()
+            desc = m_row.group(2).strip()
             if cid and desc and not desc.startswith('---'):
                 out.setdefault(cid, desc)
     return out
@@ -113,7 +152,7 @@ def _parse_vfx_sound_cues(project: Path) -> dict[str, str]:
 
 def _parse_music_rhythm_cues(project: Path) -> dict[str, Any]:
     """Harvest BPM / tempo_groove / sync points from MSC-*.map.json and cue-sheet.json (for rhythm guidance only, never BGM generation)."""
-    bpm: int | float | None = None
+    bpm: int | float | str | None = None
     groove = ''
     sync_points: list[dict[str, Any]] = []
     cut_hints: dict[str, str] = {}
@@ -122,13 +161,24 @@ def _parse_music_rhythm_cues(project: Path) -> dict[str, Any]:
         for cue in msc.get('cues') or []:
             if not isinstance(cue, dict):
                 continue
-            tb = cue.get('tempo_bpm') or cue.get('bpm')
-            if isinstance(tb, (int, float)) and bpm is None:
-                bpm = tb
-            if not groove and cue.get('tempo_groove'):
-                groove = str(cue['tempo_groove']).strip()
-            for c_id in cue.get('cuts') or []:
-                hint_bits = [f"{tb} BPM" if tb else '', str(cue.get('density') or ''), str(cue.get('energy') or '')]
+            tb_raw = cue.get('tempo_bpm') if cue.get('tempo_bpm') is not None else cue.get('bpm')
+            tb_label: int | float | str | None = None
+            if isinstance(tb_raw, (int, float)) and not isinstance(tb_raw, bool):
+                tb_label = tb_raw
+            elif isinstance(tb_raw, list) and len(tb_raw) == 2 and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in tb_raw):
+                tb_label = f'{tb_raw[0]}-{tb_raw[1]}'
+            elif isinstance(tb_raw, list) and len(tb_raw) == 1 and isinstance(tb_raw[0], (int, float)):
+                tb_label = tb_raw[0]
+            if tb_label is not None and bpm is None:
+                bpm = tb_label
+            if not groove and (cue.get('tempo_groove') or cue.get('feel') or cue.get('groove')):
+                groove = str(cue.get('tempo_groove') or cue.get('feel') or cue.get('groove')).strip()
+            scope = cue.get('scope') if isinstance(cue.get('scope'), dict) else {}
+            cue_cuts = cue.get('cuts') or scope.get('cuts') or []
+            dens = cue.get('density') or ('curved density' if cue.get('density_curve') else '')
+            eng = cue.get('energy') or ('dynamic intensity' if cue.get('intensity_curve') else '')
+            for c_id in cue_cuts:
+                hint_bits = [f"{tb_label} BPM" if tb_label is not None else '', str(dens), str(eng)]
                 h_str = ', '.join(x for x in hint_bits if x)
                 if h_str:
                     cut_hints[_base_id(c_id)] = h_str
@@ -634,11 +684,13 @@ def _harvest_sources(project: Path) -> dict[str, Any]:
     music_rhythm = _parse_music_rhythm_cues(project)
 
     diegetic_clauses: list[str] = []
-    for msc_file in sorted(project.rglob('MSC-*.map.json')):
+    for msc_file in sorted((*project.rglob('MSC-*.compile.json'), *project.rglob('MSC-*.map.json'))):
         msc = _read_json(msc_file) or {}
         for nc in msc.get('native_clauses') or []:
             if isinstance(nc, dict) and nc.get('mode') == 'diegetic' and nc.get('clause'):
-                diegetic_clauses.append(str(nc['clause']).strip())
+                cl = str(nc['clause']).strip()
+                if cl not in diegetic_clauses:
+                    diegetic_clauses.append(cl)
 
     board_rows: list[dict[str, Any]] = []
     board_path = project / '04_board/index.csv'
@@ -1442,7 +1494,8 @@ def _build_gen_packet(
         snd_cues = sources.get('snd_cues') or {}
         vfx_snd = sources.get('vfx_sound_cues') or {}
         mus_rhy = sources.get('music_rhythm') or {}
-        if audio_path not in ('separate', 'silent'):
+        cut_ap_eff = str(row.get('cut_audio_path') or '').strip().lower() or audio_path
+        if cut_ap_eff not in ('separate', 'silent'):
             snd_parts: list[str] = []
             for col_name in ('ambience', 'sfx'):
                 for tok in _split_list(row.get(col_name)):
@@ -1483,12 +1536,16 @@ def _build_gen_packet(
                 if not isinstance(sp, dict):
                     continue
                 t_sp = sp.get('t_s')
+                sp_cut = _base_id(str(sp.get('cut') or ''))
                 if isinstance(t_sp, (int, float)) and float(r_start) <= float(t_sp) <= float(r_end):
                     rel_sp = float(t_sp) - float(r_start)
-                    sp_lbl = _sanitize_non_dialogue_quotes(_strip_internal_ids(str(sp.get('label') or 'accent')))
+                    sp_lbl = _sanitize_non_dialogue_quotes(_strip_internal_ids(str(sp.get('label') or sp.get('event') or 'accent')))
                     rhy_parts.append(
                         f"sync accent at +{rel_sp:.1f}s ({sp_lbl})" if is_en else f"+{rel_sp:.1f}초 싱크 포인트({sp_lbl})"
                     )
+                elif sp_cut and sp_cut == cut_id:
+                    sp_ev = _sanitize_non_dialogue_quotes(_strip_internal_ids(str(sp.get('event') or sp.get('label') or sp.get('intent') or 'accent')))
+                    rhy_parts.append(f"sync accent ({sp_ev})" if is_en else f"싱크 포인트({sp_ev})")
             if rhy_parts:
                 lines.append('Rhythm: ' + ', '.join(dict.fromkeys(rhy_parts)))
 
@@ -1508,10 +1565,12 @@ def _build_gen_packet(
                     nar_backend = 'fish-audio' if chr_vid else 'typecast'
                     nar_mode = 'voice_clone' if chr_vid else 'tts'
                     ext_vref = None
+                    ext_vsha = None
                     if chr_vid:
                         for vcand in (f'REF-{chr_vid}-voice', f'REF-{chr_vid}-extracted-voice'):
                             if vcand in sources['ledger_refs']:
                                 ext_vref = sources['ledger_refs'][vcand]['path']
+                                ext_vsha = sources['ledger_refs'][vcand].get('sha256')
                                 break
                     narration_segments.append({
                         'cut': cut_id,
@@ -1524,7 +1583,9 @@ def _build_gen_packet(
                         'backend': nar_backend,
                         'mode': nar_mode,
                         'voice_ref': ext_vref,
-                        'execution_stage': 'postproduction',
+                        'voice_ref_sha256': ext_vsha,
+                        'execution_stage': 'production',
+                        'mix_stage': 'postproduction',
                     })
                     deferred_nar_here.append(did)
                     continue
@@ -1880,6 +1941,7 @@ def assemble_project_prompts(
                 compiled = compile_for_model(
                     vpr_text, side, model_profile=model_profile,
                     refplan=refplan, target_model=resolved_model,
+                    model_facts=model_facts_doc,
                 )
                 safe_model = resolved_model.replace('/', '_')
                 c_txt = dest / f'VPR-{idx:02d}.{safe_model}.compiled.txt'
@@ -1910,7 +1972,8 @@ def assemble_project_prompts(
     narration_plan: dict[str, Any] = {
         'format': 'narration-plan/1',
         'design_stage': 'preproduction',
-        'execution_stage': 'postproduction',
+        'execution_stage': 'production',
+        'mix_stage': 'postproduction',
         'default_tts_backend': 'typecast',
         'voice_clone_backend': 'fish-audio',
         'fallback': 'video_model_native',

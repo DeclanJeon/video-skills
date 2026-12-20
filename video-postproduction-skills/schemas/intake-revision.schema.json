@@ -271,7 +271,8 @@
             "MX",
             "FX",
             "AMBIENCE",
-            "MIX"
+            "MIX",
+            "DX_FX"
           ],
           "title": "Role",
           "type": "string"

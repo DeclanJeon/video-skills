@@ -78,9 +78,9 @@ def strip_bible_meta(b3: str) -> str:
     cleaned = _BIBLE_META_RE.sub(' ', b3)
     return re.sub(r'[ \t]{2,}', ' ', cleaned).strip()
 # trim_scene keeps these sentences; the final fit keeps only hard prohibitions (_HARD_RULE) whole
-SOUND_RULE = re.compile(r'\b(?:no|never|not|only|music|score|bgm)\b', re.I)
-SCENE_RULE = re.compile(r'\b(?:no|never|not|only|always|keeps?|stays?)\b', re.I)
-_HARD_RULE = re.compile(r"\b(?:no|never|not|without|nobody|nothing)\b|n't\b|\b(?:music|score|bgm)\b", re.I)
+SOUND_RULE = re.compile(r'\b(?:no|never|not|only|music|score|bgm)\b|배경음악|음악.*(?:금지|없음|제외)|무음|자막.*(?:금지|없음)', re.I)
+SCENE_RULE = re.compile(r'\b(?:no|never|not|only|always|keeps?|stays?)\b|유지|금지|항상', re.I)
+_HARD_RULE = re.compile(r"\b(?:no|never|not|without|nobody|nothing)\b|n't\b|\b(?:music|score|bgm)\b|배경음악|음악.*(?:금지|없음|제외)|무음|자막.*(?:금지|없음)", re.I)
 
 
 def has(level: int, step: str) -> bool:
@@ -545,18 +545,25 @@ def render_timeline(entries: list[dict[str, Any]], level: int, max_beats: int = 
         for _, e in sorted(firsts, key=lambda pair: pair[0]):
             take(e, options(e)[1])
         # pass 1.5: preserve one concise native Sound: clause per shot when budget room allows
+        picked_rhythm: dict[int, str] = {}
         for e in sorted((e for beat in ranked for e in beat), key=lambda e: roles.get(id(e), 3)):
             s_txt = sound_option(e)
             if s_txt and len(s_txt) + 1 <= room:
                 picked_sound[id(e)] = s_txt
                 room -= len(s_txt) + 1
+            r_raw = next((x for k, x in e['items'] if k == 'rhythm'), '')
+            if r_raw:
+                r_txt = f"Rhythm: {_first_sentence(r_raw).strip().rstrip('.')}."
+                if len(r_txt) + 1 <= room:
+                    picked_rhythm[id(e)] = r_txt
+                    room -= len(r_txt) + 1
         # pass 2: in priority order, upgrade to whole sentences and add the rest
         for e in sorted((e for beat in ranked for e in beat), key=lambda e: roles.get(id(e), 3)):
             sent, clause = options(e)
             take(e, sent) or (id(e) not in picked and take(e, clause))
 
     def body_fit(e: dict[str, Any]) -> str:
-        out, done, sound_done = [], False, False
+        out, done, sound_done, rhy_done = [], False, False, False
         for k, x in e['items']:
             if k == 'speech':
                 out.append(trim_delivery(x) if has(level, 'trim_delivery') else x)
@@ -568,6 +575,10 @@ def render_timeline(entries: list[dict[str, Any]], level: int, max_beats: int = 
                 sound_done = True
                 if id(e) in picked_sound:
                     out.append(picked_sound[id(e)])
+            elif k == 'rhythm' and not rhy_done:
+                rhy_done = True
+                if id(e) in picked_rhythm:
+                    out.append(picked_rhythm[id(e)])
         return ' '.join(out).strip()
 
     spans: list[list[Any]] = []

@@ -372,7 +372,10 @@ def project_pre_to_pro(
         vref_aids = _resolve_pin_map(ledger_path, book, vref_refs, assets, artifacts)
         for cid in chr_aids:
             existing = characters.get(cid)
-            v_sample = next((v for v in vref_aids if v.startswith(f"REF-{cid}-voice")), existing.voice_reference_asset_id if existing else None)
+            v_sample = next(
+                (v for v in vref_aids if v.startswith(f"REF-{cid}-voice") or v.startswith(f"REF-{cid}-extracted-voice")),
+                existing.voice_reference_asset_id if existing else None,
+            )
             v_video = next((v for v in vref_aids if v.startswith(f"REF-{cid}-speech-video")), existing.speech_video_reference_asset_id if existing else None)
             characters[cid] = Character(
                 id=cid,

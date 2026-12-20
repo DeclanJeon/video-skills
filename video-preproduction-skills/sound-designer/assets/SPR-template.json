@@ -1,0 +1,20 @@
+{
+  "format": "sfx-prompt-brief/1",
+  "sfx_id": "SPR-01@v1",
+  "cut": "S01-C01",
+  "backend": "fish-audio-sfx",
+  "use_stage": "production_wave2",
+  "prompt": "crisp leather footsteps stopping on wet asphalt at night with light rain droplets",
+  "duration_s": 2.0,
+  "spatial": {
+    "distance": "mid",
+    "pan": "center",
+    "reverb": "small_alley"
+  },
+  "frequency_guard": {
+    "duck_under_speech": true,
+    "protect_band_hz": [1000, 4000]
+  },
+  "rights_basis": "UNVERIFIED",
+  "none_reason": null
+}

@@ -212,7 +212,11 @@ def build_ambient_bed(
     gain: float = 0.022,
     base_freq: float = 55.0,
 ) -> Path:
-    """Synthesize a 48kHz stereo procedural dark-archive drone bed ducked across silence_windows."""
+    """[DRAFT/SCRATCH ONLY] Synthesize a 48kHz stereo procedural drone bed ducked across silence_windows.
+
+    Do NOT ship as a final ambient bed: native-first-sound-recipes.md R6 forbids bare sine-wave drones
+    in final deliveries (prefer real room tone or licensed/generated stems).
+    """
     n = max(SR, int(math.ceil(total_dur * SR)))
     t = np.linspace(0.0, n / SR, n, dtype=np.float32)
     lfo = 0.65 + 0.35 * np.sin(2.0 * np.pi * 0.07 * t)

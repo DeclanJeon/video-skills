@@ -1132,6 +1132,9 @@ def _stage_spec(
                 f"python3 {post}/scripts/postproduction.py inspect-env",
                 f"python3 {post}/scripts/postproduction.py finish {project_str}/production-ledger.json <FINISH_SPEC_JSON>",
                 f"python3 {pro}/scripts/check_voice_consistency.py --media <MASTER_MP4> --board {project_str}/04_board/index.csv --ost <MUS_STEM_WAV> --json",
+                f"python3 {pro}/scripts/audio_seam_check.py --media <MASTER_MP4> --board {project_str}/04_board/index.csv --json",
+                f"python3 scripts/loudness_balance_check.py --dx <DX_STEM_WAV> --mx <MX_STEM_WAV> --mix <MASTER_MP4> --json",
+                "python3 scripts/non_silent_video_gate.py check-video <MASTER_MP4> --json",
                 f"python3 {post}/caption-direction/scripts/build_ass.py <CUES_JSON> <OUT_ASS> --strict-orphan",
             ],
             "exit_gates": [
@@ -1158,6 +1161,8 @@ def _stage_spec(
             ],
             "mandatory_commands": [
                 f"python3 {pro}/scripts/check_voice_consistency.py --media <MASTER_MP4> --board {project_str}/04_board/index.csv --ost <MUS_STEM_WAV> --json",
+                f"python3 {pro}/scripts/audio_seam_check.py --media <MASTER_MP4> --board {project_str}/04_board/index.csv --json",
+                f"python3 scripts/loudness_balance_check.py --dx <DX_STEM_WAV> --mx <MX_STEM_WAV> --mix <MASTER_MP4> --json",
                 "python3 scripts/flash_safety_check.py --video <MASTER_MP4> --json",
                 "python3 scripts/non_silent_video_gate.py check-video <MASTER_MP4> --json",
             ],

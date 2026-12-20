@@ -352,11 +352,11 @@ def _seedance_format_dialogue(text: str, side: dict[str, Any]) -> str:
             if not already_named:
                 if use_ko:
                     base_head = head[:-1].rstrip() if head.endswith(':') else head
-                    base_head = re.sub(r'(?:이|가)?\s*말한다(?=\s*,\s*in\s+the\s+voice\s+of\b|\s*$)', '', base_head).strip()
+                    base_head = re.sub(r'(?:이|가)?\s*(?:말한다|외친다|속삭인다|묻는다|답한다)(?=\s*,\s*in\s+the\s+voice\s+of\b|\s*$)', '', base_head).strip()
                     head = f'{base_head} — {lang_name}로 말한다' if ',' in base_head else f'{base_head} {lang_name}로 말한다'
                 else:
                     base_head = head[:-1].rstrip() if head.endswith(':') else head
-                    base_head = re.sub(r'\s*(?:says?|speaks?)\s*$', '', base_head, flags=re.I).strip()
+                    base_head = re.sub(r'\s*(?:says?|speaks?|whispers?|shouts?)\s*$', '', base_head, flags=re.I).strip()
                     head = f'{base_head} speaks in {lang_name}:'
             elif head.endswith(':') and use_ko:
                 head = head[:-1].rstrip()
@@ -400,7 +400,7 @@ def _seedance_format_sfx(b6_text: str) -> str:
             continue
         if s.startswith('<') and s.endswith('>'):
             parts.append(s)
-        elif _PROHIBITION_SENT_RE.search(s) or '{' in s or '"' in s or '“' in s:
+        elif _PROHIBITION_SENT_RE.search(s) or '{' in s or '"' in s or '“' in s or re.search(r'\b(?:dialogue|timbre|audio\s+\d|lip-sync)\b|대사|음색|립싱크', s, re.I):
             parts.append(s)
         else:
             parts.append(f'<{s.rstrip(".!?")}>')
@@ -696,7 +696,12 @@ def _compatibility_check(
         mrc_f = fdict.get('mode_reference_caps')
         if isinstance(mrc_f, dict) and mf_mod.effective_status(mrc_f, ttl, today=today) == 'verified':
             cap = (mrc_f.get('value') or {}).get(mode) or {}
-            img_c = sum(1 for r in refs if isinstance(r, dict) and r.get('attach') not in ('prev_tail_video', 'prev_ref') and r.get('role') not in ('voice_sample', 'audio_ref', 'speech_video'))
+            img_c = sum(
+                1 for r in refs
+                if isinstance(r, dict)
+                and r.get('attach') not in ('prev_tail_video', 'prev_ref')
+                and r.get('role') not in ('voice_sample', 'audio_ref', 'speech_video', 'music_rhythm_ref', 'bgm_ref', 'audio_ambience_ref')
+            )
             if isinstance(cap.get('images'), int) and img_c > cap['images']:
                 blockers.append(f'image references {img_c} > verified {mode}.images cap {cap["images"]}')
         face_f = fdict.get('external_face_ref_allowed')
@@ -733,7 +738,7 @@ def _structure_veo_audio(b6_text: str) -> str:
             continue
         if re.search(r'\bsays?\s*:', s, re.I) or '"' in s:
             parts.append(s if re.search(r'\bsays?\s*:', s, re.I) else f'Dialogue: {s}')
-        elif re.search(r'\b(?:rain|wind|room|ambien|street|workshop)\b', s, re.I):
+        elif re.search(r'\b(?:rain|wind|room|ambient|ambience|street|workshop)\b|빗소리|바람|룸톤|골목', s, re.I):
             parts.append(f'Ambient: {s}' if not s.lower().startswith('ambient:') else s)
         else:
             parts.append(f'SFX: {s}' if not s.lower().startswith('sfx:') else s)
@@ -941,7 +946,7 @@ def compile_for_model(
                 b7_raw = f'{b7_raw}, {sn}'.strip(', ') if b7_raw else sn
 
     if dialect == 'seedance' and model_profile.get('sfx_syntax') == 'angle_brackets':
-        if all_silent:
+        if all_silent and not side.get('non_silent_enforced'):
             b6_raw = ''
             b7_raw = _ensure_tail_controls(b7_raw, ('no subtitles', 'no audio'))
         else:
@@ -1115,7 +1120,7 @@ def compile_for_model(
         provider_params['dreamina_mode'] = 'first_last_frame'
         provider_params['frame_refs'] = [f for f in (side.get('start_frame'), side.get('end_frame')) if f]
     elif dialect in ('flow_r2v', 'veo', 'omni'):
-        provider_params['generate_audio'] = side.get('audio_path') == 'native'
+        provider_params['generate_audio'] = side.get('audio_path') in ('native', 'hybrid')
         if mode == 'flf2v':
             provider_params['flow_command'] = '/animate'
             if side.get('start_frame'):

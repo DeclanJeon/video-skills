@@ -62,7 +62,7 @@ def _scan(state: PostState, artifact_ids: tuple[str, ...], root: Path) -> tuple[
         if (kind, subject, message) not in seen_findings:
             seen_findings.add((kind, subject, message))
             findings.append(AttributionFinding(severity=severity, kind=kind, subject=subject, message=message))
-    seen_cues: set[tuple[str, str]] = set()
+    seen_cues: set[tuple[str, str, str]] = set()
     cue_sheet: CueSheet | None = None
     primary_id = artifact_ids[0]
     primary_artifact = next(a for a in state.artifacts if a.id == primary_id)
@@ -117,7 +117,7 @@ def _scan(state: PostState, artifact_ids: tuple[str, ...], root: Path) -> tuple[
             if cue_sheet is not None:
                 for cue in cue_sheet.cues:
                     if cue.stem_id in stem_ids or cue.source.sha256 in stem_hashes:
-                        key = (artifact.id, cue.cue_id)
+                        key = (artifact.id, "cue", cue.cue_id)
                         if key not in seen_cues:
                             seen_cues.add(key)
                             records.append(
@@ -135,9 +135,8 @@ def _scan(state: PostState, artifact_ids: tuple[str, ...], root: Path) -> tuple[
             for stem_asset in sound_plan.stems:
                 grant = grants_by_stem.get(stem_asset.id)
                 if grant is None:
-                    # Round 15: an MX/FX stem with neither grant nor cue used to
-                    # vanish silently. Surface it as a delivery-block finding.
-                    if stem_asset.role in ("MX", "FX") and stem_asset.id not in cue_stem_ids \
+                    # Round 15 + DES-78: flag MX/FX/VO/AMBIENCE/DX_FX stems with neither grant nor cue.
+                    if stem_asset.role in ("MX", "FX", "VO", "AMBIENCE", "DX_FX") and stem_asset.id not in cue_stem_ids \
                             and stem_asset.asset.sha256 not in cue_hashes:
                         finding("delivery_block", "missing_stem_rights", stem_asset.id,
                                 f"{stem_asset.role} stem {stem_asset.id!r} has no audio grant and no cue-sheet entry: "
@@ -152,7 +151,7 @@ def _scan(state: PostState, artifact_ids: tuple[str, ...], root: Path) -> tuple[
                     finding("warning", "missing_credit_text", grant.id,
                             f"audio grant {grant.id!r} has no credit_text: credits fall back to the internal id")
                 _ = verified_file(root, grant.license_evidence)
-                key = (artifact.id, grant.id)
+                key = (artifact.id, "grant", grant.id)
                 if key not in seen_cues:
                     seen_cues.add(key)
                     records.append(
@@ -167,7 +166,7 @@ def _scan(state: PostState, artifact_ids: tuple[str, ...], root: Path) -> tuple[
                     )
 
     if cue_sheet is not None:
-        recorded_cue_ids = {cid for _, cid in seen_cues}
+        recorded_cue_ids = {cid for _, kind, cid in seen_cues if kind == "cue"}
         for cue in cue_sheet.cues:
             if cue.cue_id not in recorded_cue_ids:
                 records.append(

@@ -28,9 +28,11 @@ def to_wav16(src, dst):
 
 def measure_f0(wav_path):
     import numpy as np
-    w = wave.open(str(wav_path))
-    sr = w.getframerate()
-    x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(float)
+    with wave.open(str(wav_path)) as w:
+        if w.getsampwidth() != 2:
+            return {"error": f"unsupported_sample_width_{w.getsampwidth() * 8}bit"}
+        sr = w.getframerate()
+        x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(float)
     if x.size == 0:
         return {"error": "empty_audio"}
     x /= (np.abs(x).max() + 1e-9)
@@ -66,8 +68,12 @@ def measure_any(path):
     path = Path(path)
     if path.suffix.lower() in (".mp4", ".mov", ".mkv", ".webm"):
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as t:
-            to_wav16(path, t.name)
-            return measure_f0(t.name)
+            tmp_path = Path(t.name)
+        try:
+            to_wav16(path, tmp_path)
+            return measure_f0(tmp_path)
+        finally:
+            tmp_path.unlink(missing_ok=True)
     return measure_f0(path)
 
 

@@ -46,7 +46,7 @@ type RightsStatus = Literal["cleared", "conditional", "unverified", "blocked"]
 class AudioRightsGrant(Frozen):
     id: Nonempty
     stem_id: Nonempty
-    role: Literal["DX", "VO", "MX", "FX", "AMBIENCE", "MIX"] = "MX"
+    role: Literal["DX", "VO", "MX", "FX", "AMBIENCE", "MIX", "DX_FX"] = "MX"
     asset: Pin
     license_evidence: Pin
     content_id_status: Literal["clear", "claim_cleared", "allowlisted", "disputed", "blocked", "unknown"] = "unknown"

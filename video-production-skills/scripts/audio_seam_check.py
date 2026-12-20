@@ -133,6 +133,8 @@ def check_seams(media: Path, boundaries_s: list[float], *, band_distance_db: flo
                 click_detected = bool(transient_ratio >= DEFAULT_TRANSIENT_SPIKE_RATIO and float(np.max(diffs)) > 0.05)
             entry.update(band_distance=round(distance, 2), level_step=round(step, 2),
                          transient_ratio=round(transient_ratio, 2), click_detected=click_detected,
+                         # Flag clicks even under planned events for human listening review without breaking cue-excuse contract.
+                         click_under_planned_event=bool(click_detected and excused),
                          jump=(raw_jump or click_detected) and not excused,
                          excused_by_planned_event=excused)
         else:

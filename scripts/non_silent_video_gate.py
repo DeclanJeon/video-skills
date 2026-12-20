@@ -96,7 +96,8 @@ def check_video_file(
     try:
         p_vol = subprocess.run(
             [
-                ffmpeg, "-hide_banner", "-v", "info", "-i", str(path), "-vn",
+                ffmpeg, "-hide_banner", "-v", "info", "-xerror", "-i", str(path),
+                "-map", "0:a:0", "-vn",
                 "-af", f"volumedetect,silencedetect=noise={min_peak_db:.1f}dB:d={max_silent_gap_s:.2f}",
                 "-f", "null", "-",
             ],
@@ -104,20 +105,33 @@ def check_video_file(
         )
     except subprocess.TimeoutExpired:
         return {"ok": False, "path": str(path), "error": "ffmpeg_timeout", "findings": []}
+    if p_vol.returncode != 0:
+        return {"ok": False, "path": str(path), "error": "ffmpeg_decode_failed", "findings": []}
     stderr_txt = p_vol.stderr or ""
     m_vol = _MAX_VOL_RE.search(stderr_txt)
     m_mean = _MEAN_VOL_RE.search(stderr_txt)
     peak_db: float | None = None
     mean_db: float | None = None
+    corrupt_inf = False
     if m_vol:
         raw = m_vol.group(1).lower()
-        peak_db = -120.0 if raw in ("-inf", "inf") else float(raw)
+        if raw == "inf":
+            corrupt_inf = True
+            peak_db = 0.0
+        else:
+            peak_db = -120.0 if raw == "-inf" else float(raw)
     if m_mean:
         raw_m = m_mean.group(1).lower()
-        mean_db = -120.0 if raw_m in ("-inf", "inf") else float(raw_m)
+        mean_db = -120.0 if raw_m == "-inf" else (0.0 if raw_m == "inf" else float(raw_m))
     gaps = [float(x) for x in _SILENCE_DUR_RE.findall(stderr_txt)]
 
-    if peak_db is None or peak_db <= min_peak_db:
+    if corrupt_inf:
+        findings.append(_finding(
+            "NSV02", "error", str(path),
+            "Video audio stream has corrupt/overflowed +inf dBFS peak.",
+            peak_db=peak_db,
+        ))
+    elif peak_db is None or peak_db <= min_peak_db:
         findings.append(_finding(
             "NSV02", "error", str(path),
             f"Video audio stream is dead silence (max_volume={peak_db} dBFS <= {min_peak_db} dBFS).",

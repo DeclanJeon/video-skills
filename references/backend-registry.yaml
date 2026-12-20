@@ -59,14 +59,14 @@ backends:
     provides: tts_timed
     canonical: true
     probe: {type: none}
-    install_hint: "Default for non-acting narration (executed in postproduction after preproduction interval/voice lock); /with-timestamps removes whisper alignment"
+    install_hint: "Default for non-acting narration (executed in Phase 2 Production Wave 2 after preproduction interval/voice lock; mixed in postproduction); /with-timestamps removes whisper alignment"
   - name: voxcpm2-colab
     kind: tts
     tier: remote-gpu
     provides: tts_clone
     canonical: false
     probe: {type: command, target: colab}
-    install_hint: "validated 2026-12-07: Colab T4 RTF 2.74, F0 PASS; Apache-2.0; weights sha256 verification mandatory"
+    install_hint: "Colab T4 pilot RTF 2.74, F0 PASS; Apache-2.0; weights sha256 verification mandatory (inference hook required — worker template fails closed)"
   - name: mimvox
     kind: tts
     tier: local-cpu
@@ -89,14 +89,28 @@ backends:
     provides: music_generation
     canonical: true
     probe: {type: none}
-    install_hint: "Priority 1 AI BGM/OST generator in Phase 2 Production Wave 2 via ace-music MCP (create_song / continue_score / download_song)"
+    install_hint: "Priority 1 AI BGM/OST generator in Phase 2 Production Wave 2 via ace-music MCP (create_song / continue_score -> create_song / download_song)"
+  - name: dreamina-music
+    kind: music
+    tier: cloud-api
+    provides: music_generation
+    canonical: false
+    probe: {type: none}
+    install_hint: "Fallback Phase 2 Production Wave 2 AI music node via dreamina-canvas"
+  - name: gemflow
+    kind: music
+    tier: cloud-api
+    provides: music_generation
+    canonical: false
+    probe: {type: none}
+    install_hint: "Legacy DES-38 fallback music generator (gemflow_music) when ace-music is unavailable"
   - name: elevenlabs
     kind: tts
     tier: cloud-api
-    provides: tts_and_sfx
+    provides: tts_speech
     canonical: false
     probe: {type: none}
-    install_hint: "Optional Phase 2 Production Wave 2 speech/voice-design/SFX via elevenlabs MCP"
+    install_hint: "Optional Phase 2 Production Wave 2 speech synthesis via elevenlabs MCP creative_generate_speech (no SFX MCP tool mounted)"
   - name: newtake-tts
     kind: tts
     tier: cloud-api

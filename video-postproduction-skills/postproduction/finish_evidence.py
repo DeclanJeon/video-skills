@@ -47,6 +47,20 @@ def _op_verdict(item: OpResult) -> QualityVerdict:
                 return QualityVerdict.FAIL
             if profile.channels is not None and m["audio_streams_out"] == 1 and m["channels_out"] != profile.channels:
                 return QualityVerdict.FAIL
+            if m.get("loudness_reverify_required") == 1.0:
+                return QualityVerdict.UNVERIFIED
+            return QualityVerdict.PASS
+        case "dialogue_chain":
+            needed = ("output_i", "output_tp", "target_i", "target_tp")
+            if any(k not in m for k in needed):
+                return QualityVerdict.UNVERIFIED
+            if (abs(m["output_i"] - m["target_i"]) > LOUDNESS_TOLERANCE_LU
+                    or m["output_tp"] > m["target_tp"] + TRUE_PEAK_MARGIN_DB):
+                return QualityVerdict.FAIL
+            return QualityVerdict.PASS
+        case "crossfade_join":
+            if m.get("handle_free_jcut_warning") == 1.0 or m.get("lcut_tail_padded") == 1.0:
+                return QualityVerdict.UNVERIFIED
             return QualityVerdict.PASS
         case "export_otio":
             return QualityVerdict.PASS if m.get("roundtrip_equal") == 1.0 else QualityVerdict.FAIL
@@ -55,7 +69,9 @@ def _op_verdict(item: OpResult) -> QualityVerdict:
         case "color_qa":
             return QualityVerdict.FAIL if m.get("issue_count", 0.0) > 0.0 else QualityVerdict.PASS
         case "visual_seam_check" | "audio_seam_check":
-            return QualityVerdict.FAIL if m.get("failed_seams", 0.0) > 0.0 else QualityVerdict.PASS
+            if "failed_seams" not in m:
+                return QualityVerdict.UNVERIFIED
+            return QualityVerdict.FAIL if m["failed_seams"] > 0.0 else QualityVerdict.PASS
         case "deflicker":
             return QualityVerdict.PASS if m.get("flicker_reduced") == 1.0 else QualityVerdict.UNVERIFIED
         case "upscale":

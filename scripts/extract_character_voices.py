@@ -97,8 +97,10 @@ def _measure_peak_db(path: Path) -> float | None:
     if not m:
         return None
     raw = m.group(1).lower()
-    if raw in ("-inf", "inf"):
+    if raw == "-inf":
         return -120.0
+    if raw == "inf":
+        return 0.0  # overflowed/corrupt peak must never look like silence
     return float(raw)
 
 
@@ -354,9 +356,15 @@ def _concat_wavs(wavs: list[Path], out_wav: Path) -> bool:
     cmd = [ffmpeg, "-hide_banner", "-v", "error", "-y"]
     for w in wavs:
         cmd.extend(["-i", str(w)])
-    ins = "".join(f"[{i}:a]" for i in range(len(wavs)))
+    parts: list[str] = []
+    prev = "[0:a]"
+    for i in range(1, len(wavs)):
+        nxt = f"[{i}:a]"
+        out_lbl = "[outa]" if i == len(wavs) - 1 else f"[ax{i}]"
+        parts.append(f"{prev}{nxt}acrossfade=d=0.02:c1=qsin:c2=qsin{out_lbl}")
+        prev = out_lbl
     cmd.extend([
-        "-filter_complex", f"{ins}concat=n={len(wavs)}:v=0:a=1[outa]",
+        "-filter_complex", ";".join(parts),
         "-map", "[outa]", "-ar", "48000", "-ac", "1", "-c:a", "pcm_s16le", str(out_wav),
     ])
     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=False)
@@ -558,10 +566,12 @@ def verify_manifest(project: Path, *, min_peak_db: float = DEFAULT_MIN_PEAK_DB) 
             continue
         rel = str(info.get("canonical_wav") or "")
         wp = (project / rel) if rel and not Path(rel).is_absolute() else Path(rel)
-        if not wp.is_file():
-            problems.append(f"{chr_id}: missing {rel}")
+        if not rel or not wp.resolve().is_relative_to(project.resolve()) or not wp.is_file():
+            problems.append(f"{chr_id}: missing or out-of-root {rel}")
             continue
-        if info.get("sha256") and _sha256_file(wp) != info["sha256"]:
+        if not info.get("sha256"):
+            problems.append(f"{chr_id}: missing sha256")
+        elif _sha256_file(wp) != info["sha256"]:
             problems.append(f"{chr_id}: sha256 mismatch")
         pk = _measure_peak_db(wp)
         if pk is None or pk <= min_peak_db:

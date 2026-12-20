@@ -34,7 +34,11 @@ def measure_audio_peak_db(root: Path, pin: Pin) -> float | None:
     if not m:
         return None
     raw = m.group(1).lower()
-    return -120.0 if raw in ("-inf", "inf") else float(raw)
+    if raw == "-inf":
+        return -120.0
+    if raw == "inf":
+        return 0.0  # overflow/corrupt audio must never be mistaken for silence
+    return float(raw)
 
 
 def should_auto_fallback_bgm(state: State, clip_id: str, defects: tuple[str, ...]) -> bool:

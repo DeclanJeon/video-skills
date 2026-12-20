@@ -4,7 +4,7 @@
 
 ## 순서 (루트에서 실행)
 
-1. **길이 채우기** — picture lock이 정해지면 `MPR`마다 길이를 쓴다. gemflow는 길이를 정하지 못하므로 이 값은 포스트 편집 목표다.
+1. **길이 채우기** — `ace-music` 1순위 경로에서는 `pre:board:`/`pre:animatic:`/`production:` 길이를 채우고, 레거시 `gemflow`는 길이를 정하지 못하므로 포스트 편집 목표로 사용한다.
    ```bash
    python3 scripts/music_route.py set-duration --map <ROOT>/06_prompt/MPR-01.map.json --seconds 32.0 --ref <picture-lock ref>
    ```
@@ -21,7 +21,7 @@
    ```bash
    python3 scripts/music_route.py prepare --project <ROOT> --map <ROOT>/06_prompt/MPR-01.map.json
    ```
-5. **gemflow 호출 1건** — 패킷의 `tool`·`arguments`로 `mcp__gemflow__gemflow_music`를 **한 번** 부른다. 결과 JSON을 파일로 저장한다.
+5. **실행 호출 1건** — 패킷의 `tool`·`arguments`로 `ace-music` (`mcp__ace-music__create_song`, 또는 2단계 악보 연장 시 `continue_score` → `create_song(score.abc)`)를 1회 호출한다. 레거시 폴백(`--provider gemflow`)일 때만 `mcp__gemflow__gemflow_music`를 사용한다. 결과 JSON을 파일로 저장한다.
 6. **분류**
    ```bash
    python3 scripts/music_route.py classify --result <result.json>

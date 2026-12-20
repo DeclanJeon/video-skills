@@ -560,7 +560,8 @@ def project_pro_to_post(
         audio_file = project / rel
         if not audio_file.is_file():
             continue
-        stem_id = str(info.get("stem_id") or sid)
+        raw_sid = str(info.get("stem_id") or sid)
+        stem_id = re.sub(r"[^A-Za-z0-9_.-]+", "_", raw_sid).strip("._") or "stem"
         raw_role = str(info.get("role") or "MIX").strip()
         norm_role = _STEM_ROLE_MAP.get(raw_role) or _STEM_ROLE_MAP.get(raw_role.lower()) or "MIX"
         generated_audio_stems.append({**info, "stem_id": stem_id, "role": norm_role, "path": rel})
@@ -569,7 +570,9 @@ def project_pro_to_post(
         seen_stem_ids.add(stem_id)
         sr, ch, sc = _probe_audio_meta(audio_file)
         ev_rel = f".post-intake/stem-independence-{stem_id}.json"
-        ev_file = project / ev_rel
+        ev_file = (project / ev_rel).resolve()
+        if not ev_file.is_relative_to(project):
+            continue
         ev_file.parent.mkdir(parents=True, exist_ok=True)
         ev_file.write_text(
             json.dumps(
@@ -674,7 +677,7 @@ def project_pro_to_post(
                     cid = m_c.group(1)
             if cid and cid in ev_chars and not s_copy.get("voice_ref"):
                 c_ev = ev_chars[cid]
-                if isinstance(c_ev, dict) and c_ev.get("ready_for_fish_audio_clone", True) is True:
+                if isinstance(c_ev, dict) and c_ev.get("ready_for_fish_audio_clone") is True:
                     s_copy["character_voice_id"] = cid
                     s_copy["voice_ref"] = c_ev["canonical_wav"]
                     s_copy["voice_ref_sha256"] = c_ev["sha256"]

@@ -171,7 +171,7 @@ def stem_z(mix: np.ndarray, stem: np.ndarray, at_s: float) -> tuple[float, float
     size = 1 << (len(seg) + n - 1).bit_length()
     corr = np.fft.irfft(np.fft.rfft(seg, size) * np.conj(np.fft.rfft(stem, size)), size)[: len(seg) - n + 1]
     cs = np.concatenate([[0.0], np.cumsum(seg ** 2)])
-    energy = np.sqrt(cs[n:n + len(corr)] - cs[:len(corr)]) + 1e-9
+    energy = np.sqrt(np.maximum(0.0, cs[n:n + len(corr)] - cs[:len(corr)])) + 1e-9
     nc = corr / (energy * math.sqrt(float(np.sum(stem ** 2))) + 1e-9)
     centre = int(at_s * SR) - lo
     a, b = max(centre - int(SEARCH_S * SR), 0), min(centre + int(SEARCH_S * SR), len(nc))

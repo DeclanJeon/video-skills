@@ -64,6 +64,8 @@ def build_hybrid_clips(
     aspect: str | None = None,
     fps: int | None = None,
     audio_mode: str = "silent",
+    ambient_bed: Path | None = None,
+    room_tone_hz: float | None = None,
     ink_contrast: bool = False,
     cuts: list[str] | None = None,
     dry_run: bool = False,
@@ -132,7 +134,11 @@ def build_hybrid_clips(
                 "-i",
                 str(panel_path),
             ]
-            if audio_mode == "silent":
+            if ambient_bed is not None and ambient_bed.is_file():
+                cmd += ["-stream_loop", "-1", "-t", f"{dur:.3f}", "-i", str(ambient_bed)]
+            elif room_tone_hz is not None and room_tone_hz > 0:
+                cmd += ["-f", "lavfi", "-i", f"anoisesrc=color=pink:amplitude=0.008:sample_rate=48000:duration={dur:.3f}"]
+            elif audio_mode == "silent":
                 cmd += ["-f", "lavfi", "-i", f"anullsrc=r=48000:cl=stereo:d={dur:.3f}"]
             cmd += [
                 "-vf",
@@ -147,7 +153,7 @@ def build_hybrid_clips(
                 "-pix_fmt",
                 "yuv420p",
             ]
-            if audio_mode == "silent":
+            if (ambient_bed is not None and ambient_bed.is_file()) or (room_tone_hz is not None and room_tone_hz > 0) or audio_mode == "silent":
                 cmd += ["-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "192k", "-shortest"]
             else:
                 cmd += ["-an"]
@@ -167,6 +173,7 @@ def build_hybrid_clips(
                 "output_sha256": out_sha,
                 "duration_s": dur,
                 "render_mode": "still_motion",
+                "requires_post_audio_bed": not ((ambient_bed is not None and ambient_bed.is_file()) or (room_tone_hz is not None and room_tone_hz > 0)),
             }
         )
 
@@ -194,6 +201,8 @@ def main() -> int:
     parser.add_argument("--aspect", default=None)
     parser.add_argument("--fps", type=int, default=None)
     parser.add_argument("--audio-mode", choices=("silent", "none"), default="silent")
+    parser.add_argument("--ambient-bed", type=Path, default=None, help="Looping ambient/room-tone WAV to avoid dead-silent intermediate clips (DES-76)")
+    parser.add_argument("--room-tone-hz", type=float, default=None, help="Generate subtle pink-noise room tone bed (DES-76)")
     parser.add_argument("--ink-contrast", action="store_true")
     parser.add_argument("--cut", action="append", default=None)
     parser.add_argument("--dry-run", action="store_true")
@@ -205,6 +214,8 @@ def main() -> int:
         aspect=args.aspect,
         fps=args.fps,
         audio_mode=args.audio_mode,
+        ambient_bed=args.ambient_bed,
+        room_tone_hz=args.room_tone_hz,
         ink_contrast=args.ink_contrast,
         cuts=args.cut,
         dry_run=args.dry_run,

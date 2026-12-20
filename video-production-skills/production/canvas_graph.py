@@ -401,6 +401,26 @@ def build_canvas_graph(
                     ph = f"{{{{node:{a_nid}}}}}" if host == "dreamina_canvas" else None
                     _add_edge(a_nid, v_nid, port_name, slot_index=sidx if isinstance(sidx, int) else slot_i, inline_ph=ph)
 
+        # Wire sidecar voice_references if absent from refplan elements (DES-76)
+        vrefs_raw = side.get("voice_references")
+        if isinstance(vrefs_raw, dict):
+            existing_el_assets = {_str_val(e, "asset").split("@", 1)[0] for e in elements if _str_val(e, "delivery") == "reference"}
+            for spk_id, vinfo_raw in sorted(vrefs_raw.items()):
+                if not isinstance(vinfo_raw, dict):
+                    continue
+                vinfo = cast(dict[str, JsonValue], vinfo_raw)
+                v_ref = _str_val(vinfo, "ref")
+                if not v_ref or v_ref.split("@", 1)[0] in existing_el_assets:
+                    continue
+                v_kind = _str_val(vinfo, "kind", "voice_sample")
+                v_mod: NodeModality = "video" if v_kind == "speech_video" else "audio"
+                v_label = _str_val(vinfo, "label", f"{spk_id} voice")
+                a_nid = _ensure_asset(v_ref, v_label, v_mod, uploads_by_asset.get(v_ref) or None)
+                sidx = vinfo.get("slot_index")
+                ph = f"{{{{node:{a_nid}}}}}" if host == "dreamina_canvas" else None
+                _add_edge(a_nid, v_nid, "motion_video" if v_mod == "video" else "reference", slot_index=sidx if isinstance(sidx, int) else None, inline_ph=ph)
+                existing_el_assets.add(v_ref.split("@", 1)[0])
+
         # Wire chained predecessor dependencies (prev_tail / prev_ref)
         for ref in _as_dict_list(side.get("references")):
             attach = _str_val(ref, "attach")
@@ -479,6 +499,38 @@ def transpile_canvas_graph(
                             "op": "import_image_node",
                             "command": cast(JsonValue, [
                                 "dreamina-canvas", "node", "create", "image",
+                                "--project-id", canvas_project_id,
+                                "--resource-id", f"<res_of_{nid}>",
+                                "--import-kind", "local_upload",
+                                "--title", node.title,
+                                "--x", str(node.layout.x),
+                                "--y", str(node.layout.y),
+                                "--non-interactive", "--format", "json",
+                            ]),
+                        })
+                    elif node.modality == "audio":
+                        steps.append({
+                            "wave": wave_idx,
+                            "node_id": nid,
+                            "op": "import_audio_node",
+                            "command": cast(JsonValue, [
+                                "dreamina-canvas", "node", "create", "audio",
+                                "--project-id", canvas_project_id,
+                                "--resource-id", f"<res_of_{nid}>",
+                                "--import-kind", "local_upload",
+                                "--title", node.title,
+                                "--x", str(node.layout.x),
+                                "--y", str(node.layout.y),
+                                "--non-interactive", "--format", "json",
+                            ]),
+                        })
+                    elif node.modality == "video":
+                        steps.append({
+                            "wave": wave_idx,
+                            "node_id": nid,
+                            "op": "import_video_node",
+                            "command": cast(JsonValue, [
+                                "dreamina-canvas", "node", "create", "video",
                                 "--project-id", canvas_project_id,
                                 "--resource-id", f"<res_of_{nid}>",
                                 "--import-kind", "local_upload",
@@ -607,19 +659,37 @@ def transpile_canvas_graph(
         }
         for node in graph.nodes:
             if node.kind in ("asset", "keyframe"):
-                workflow[node.id] = {
-                    "class_type": "LoadImage",
-                    "inputs": {"image": _str_val(node.params, "path")},
-                }
+                if node.modality == "audio":
+                    workflow[node.id] = {
+                        "class_type": "LoadAudio",
+                        "inputs": {"audio": _str_val(node.params, "path")},
+                    }
+                elif node.modality == "video":
+                    workflow[node.id] = {
+                        "class_type": "LoadVideo",
+                        "inputs": {"video": _str_val(node.params, "path")},
+                    }
+                else:
+                    workflow[node.id] = {
+                        "class_type": "LoadImage",
+                        "inputs": {"image": _str_val(node.params, "path")},
+                    }
             elif node.kind == "video_gen":
                 inputs: dict[str, JsonValue] = {"prompt": _str_val(node.params, "prompt"), "model": graph.target_model}
+                node_by_id = {n.id: n for n in graph.nodes}
                 for e in incoming[node.id]:
+                    src_n = node_by_id.get(e.source)
                     if e.port == "first_frame":
                         inputs["start_image"] = [e.source, 0]
                     elif e.port == "last_frame":
                         inputs["end_image"] = [e.source, 0]
                     elif e.port == "reference":
-                        inputs[f"ref_{e.slot_index or 1}"] = [e.source, 0]
+                        if src_n and src_n.modality == "audio":
+                            inputs[f"audio_ref_{e.slot_index or 1}"] = [e.source, 0]
+                        elif src_n and src_n.modality == "video":
+                            inputs[f"video_ref_{e.slot_index or 1}"] = [e.source, 0]
+                        else:
+                            inputs[f"ref_{e.slot_index or 1}"] = [e.source, 0]
                     elif e.port == "motion_video":
                         inputs["driving_video"] = [e.source, 0]
                 workflow[node.id] = {

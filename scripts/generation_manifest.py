@@ -233,7 +233,7 @@ def freeze_gmf(
             gen=side["gen"], vpr_path=entry["prompt"], vpr_sha256=_sha(prompt),
             map_path=entry["map"], map_sha256=_sha(_local(root, entry["map"])),
             refplan_path=_refplan_path(entry), refplan_sha256=_sha(refplan_file),
-            duration_s=float(side["duration_s"]), audio_path=side.get("audio_path") or "separate",
+            duration_s=float(side["duration_s"]), audio_path=side.get("audio_path") or "native",
             reference_assets=tuple(assets),
             compiled_path=compiled_rel, compiled_sha256=compiled_digest,
             target_model=gen_target_model, generation_mode=gen_mode,
@@ -421,9 +421,12 @@ def compile_state(project: Path) -> State:
                 pass
         if side.get("previs_bundle"):
             prov_params = {**prov_params, "generation_mode": "video_edit", "previs_bundle": side["previs_bundle"]}
+        is_non_silent_native = bool(side.get("non_silent_enforced")) and gen.audio_path == "native"
         clips.append(Clip(
             id=gen.gen, shots=cuts, requirements=requirements, duration_s=gen.duration_s, prompt=prompt,
-            assets=assets, dependencies=dependencies, references=references, audio_path=gen.audio_path,
+            assets=assets, dependencies=dependencies, references=references,
+            audio_required=True if is_non_silent_native else False,
+            audio_path=gen.audio_path,
             hybrid_strategy=side.get("hybrid_strategy"), cut_audio_path=resolved_cut_audio,
             has_speech=bool(dialogue), character_voice_refs=voices, silent_basis=silent,
             post_deferred_cues=matched_cues, negative_prompt=neg_prompt, provider_params=prov_params))

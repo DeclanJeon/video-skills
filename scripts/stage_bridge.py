@@ -322,6 +322,8 @@ def _audit_audio_path(project: Path, header: dict[str, Any] | None, rows: list[d
             "no_reference_voice_default": "video_model_native",
             "voice_fallback": "video_model_native",
             "bgm_ost_stage": "postproduction",
+            "extract_unreferenced_native_character_voice": True,
+            "zero_silent_video_enforced": True,
         },
         "warnings": warnings,
     }
@@ -995,11 +997,13 @@ def _stage_spec(
                 f"python3 {pre}/scripts/prompt_lint.py --kind video --prompt <VPR_MD> --map <SIDECAR_JSON> --project {project_str} --json",
                 f"python3 {pre}/scripts/prompt_batch_check.py --project {project_str} --manifest <BATCH_MANIFEST_JSON> --json",
                 f"python3 {pre}/scripts/refplan_check.py --project {project_str} --refplan <REFPLAN_JSON> --map <SIDECAR_JSON> --prompt <VPR_MD> --json",
+                f"python3 scripts/non_silent_video_gate.py check-project --project {project_str} --stage pre --json",
             ],
             "exit_gates": [
-                "VPRs + sidecars pass prompt_lint (L1-L24) and prompt_batch_check",
+                "VPRs + sidecars pass prompt_lint (L1-L33, VPC01-VPC07) and prompt_batch_check",
                 "emotion_tag + facial_action bound on every dialogue shot",
-                "Every GEN has VPR-nn.refplan.json passing refplan_check (RP0-RP6): one delivery decision per material (DES-37)",
+                "Every GEN has VPR-nn.refplan.json passing refplan_check (RP0-RP9): one delivery decision per material (DES-37/DES-76)",
+                "Default audio_path='native' (dialogue, voice, SFX, VFX sound, breathing, rhythm) with NAR deferred to narration-plan-v1.json and zero mute prompts (DES-76 NSV03/VPC07)",
             ],
             "forbidden_shortcuts": [
                 "Including BGM/OST instructions in VPR B6",
@@ -1086,12 +1090,15 @@ def _stage_spec(
                 "python3 scripts/face_gate.py --gallery <CHR-ID>=<gallery.json> --expect <CHR-ID> --video <TAKE_MP4> --project <ROOT> --json",
                 f"python3 {pro}/scripts/check_unwanted_speech.py --take <TAKE_MP4>",
                 f"python3 {pro}/scripts/check_voice_consistency.py --board {project_str}/04_board/index.csv --takes-dir {project_str}/07_takes --max-drift-hz 25 --json",
+                f"python3 scripts/non_silent_video_gate.py check-project --project {project_str} --stage pro --json",
+                f"python3 scripts/extract_character_voices.py extract --project {project_str} --json",
             ],
             "exit_gates": [
                 "All cuts accepted; Join/Flow reviews + G5 Handoff created",
                 "check_voice_consistency.py passes (no F0 drift > 25Hz)",
                 "Zero rlm_expression_mismatch, rlm_headroom_cropped, or prop_invariance defects",
                 "face_gate v2 checked for recurring characters (multi-anchor, expect 1:1 assignment, 3-band pass/review/fail, video sampling; warning mode by default, review band goes to human check queue, face-qa.json accumulated; DES-63 §4.3)",
+                "Zero silent takes (DES-76 NSV01/NSV02) and unreferenced native character voices extracted to 07_takes/extracted_voices/ (DES-76)",
             ],
             "forbidden_shortcuts": [
                 "Using Whisper STT alone to pass voice consistency",
@@ -1148,9 +1155,11 @@ def _stage_spec(
             "mandatory_commands": [
                 f"python3 {pro}/scripts/check_voice_consistency.py --media <MASTER_MP4> --board {project_str}/04_board/index.csv --ost <MUS_STEM_WAV> --json",
                 "python3 scripts/flash_safety_check.py --video <MASTER_MP4> --json",
+                "python3 scripts/non_silent_video_gate.py check-video <MASTER_MP4> --json",
             ],
             "exit_gates": [
                 "PG5/PG6 + full-timeline watch/listen verified; master_delivered confirmed",
+                "Final master passes non_silent_video_gate.py (zero-silent-video contract DES-76: NSV01/NSV02)",
             ],
             "forbidden_shortcuts": [
                 "Declaring master_delivered from ffprobe/exit-0 alone without watch/listen QA",

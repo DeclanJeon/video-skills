@@ -365,6 +365,26 @@ def _seedance_format_dialogue(text: str, side: dict[str, Any]) -> str:
     return '\n'.join(out_lines)
 
 
+def _seedance_format_shot_sfx(text: str) -> str:
+    """Wrap per-shot `Sound:` clauses (standalone or inline) into Seedance 2.6 `<...>` angle brackets."""
+    if not text:
+        return text
+    inline_re = re.compile(
+        r'(?:Sound|효과음)\s*:\s*([^<\n]+?)(?=\s+(?:Rhythm|리듬|Props|Hands|Axis|Light|Emotion)\s*:|\s+[^\s:]+\s*(?:말한다|외친다|속삭인다|speaks?|says?)|$)',
+        re.I,
+    )
+
+    def _repl(m: re.Match[str]) -> str:
+        body = m.group(1).strip().rstrip('.!?')
+        if not body:
+            return m.group(0)
+        if _PROHIBITION_SENT_RE.search(body) and not re.search(r'호흡|숨|발소리|바람|빗소리|타격|마찰|룸톤|스파크|전기음|breath|footstep|wind|rain|foley|sfx|ambien', body, re.I):
+            return m.group(0)
+        return f'<{body}>'
+
+    return inline_re.sub(_repl, text)
+
+
 def _seedance_format_sfx(b6_text: str) -> str:
     """Wrap non-prohibition ambient/SFX sentences inside Seedance 2.6 `<...>` angle brackets."""
     if not b6_text.strip():
@@ -966,6 +986,10 @@ def compile_for_model(
         b5_text = bind_inline_references(b5_text, side, refplan, dialect=dialect)
         if dialect == 'seedance' and model_profile.get('dialogue_syntax') == 'braced_lang_speaker' and not all_silent:
             b5_text = _seedance_format_dialogue(b5_text, side)
+            if model_profile.get('sfx_syntax') == 'angle_brackets':
+                b5_text = _seedance_format_shot_sfx(b5_text)
+        elif dialect == 'flow_r2v' and not all_silent and b5_text:
+            b5_text = re.sub(r'^(\s*Sound\s*:\s*)', 'SFX: ', b5_text, flags=re.M | re.I)
         b1 = _clean_text(blocks.get('B1', ''))
         b3, b4, b6, b8 = b3_raw, b4_raw, b6_raw, _clean_text(blocks.get('B8', ''))
         if paradigm_style == 'transition_bridge' and b5_text:

@@ -43,7 +43,7 @@ _FRAME_ROLE_LABELS_KO = {
     'keyframe_ref': '키프레임',
 }
 _VIDEO_ROLES = frozenset({'prev_tail_video', 'prev_ref', 'speech_video', 'video_ref'})
-_AUDIO_ROLES = frozenset({'voice_sample', 'audio_ref', 'bgm_ref'})
+_AUDIO_ROLES = frozenset({'voice_sample', 'audio_ref', 'audio_ambience_ref', 'music_rhythm_ref', 'bgm_ref'})
 
 
 def _join(values: Any) -> str:
@@ -161,6 +161,29 @@ def _collect_image_refs(side: dict[str, Any], refplan: dict[str, Any] | None) ->
                 'role': role,
                 'attach': r.get('attach'),
             })
+    # Also include voice_references declared on the sidecar when not already covered by refplan elements
+    existing_assets = {str(it.get('asset') or '').split('@', 1)[0].strip() for it in items}
+    vrefs = side.get('voice_references')
+    if isinstance(vrefs, dict):
+        for speaker_id, vinfo in sorted(vrefs.items()):
+            if not isinstance(vinfo, dict) or not vinfo.get('ref'):
+                continue
+            v_ref = str(vinfo['ref'])
+            v_base = v_ref.split('@', 1)[0].strip()
+            if v_base in existing_assets:
+                continue
+            v_kind = str(vinfo.get('kind') or 'voice_sample')
+            items.append({
+                'slot_index': vinfo.get('slot_index') if isinstance(vinfo.get('slot_index'), int) else None,
+                'label': str(vinfo.get('label') or (side.get('labels') or {}).get(speaker_id) or speaker_id),
+                'imports': list(vinfo.get('imports') or ['audio_voice', 'emotion', 'tempo']),
+                'excludes': list(vinfo.get('excludes') or ['bgm', 'background']),
+                'media_kind': 'video' if v_kind == 'speech_video' else 'audio',
+                'asset': v_ref,
+                'role': v_kind,
+                'attach': None,
+            })
+            existing_assets.add(v_base)
 
     indexed = [
         (it['slot_index'] if isinstance(it.get('slot_index'), int) and it['slot_index'] > 0 else 10_000 + idx, idx, it)

@@ -367,3 +367,8 @@ VPC03,VPC,DES-47,video-preproduction-skills/scripts/prompt_lint.py,warning,lint,
 VPC04,VPC,DES-47,video-preproduction-skills/scripts/prompt_lint.py,error,lint,active,false,"flf2v packet missing start/end frame, aspect mismatch between start and end frames, or invalid character-sheet/element in frame slot"
 VPC05,VPC,DES-47,video-preproduction-skills/scripts/prompt_lint.py,warning,lint,active,false,flf2v packet spans multiple hard-cut shots or scene/location jumps risking severe mid-clip morphing slop
 VPC06,VPC,DES-47,video-preproduction-skills/scripts/prompt_lint.py,error,lint,active,false,node_canvas binding violation: text node used as inline prompt placeholder or media reference attached to strict t2v node
+NSV01,NSV,DES-76,scripts/non_silent_video_gate.py,error,lint,active,false,exported or take video has no audio stream
+NSV02,NSV,DES-76,scripts/non_silent_video_gate.py,error,lint,active,false,exported or take video audio stream is dead silence (peak <= threshold dBFS)
+NSV03,NSV,DES-76,scripts/non_silent_video_gate.py,error,lint,active,false,prompt payload or finishing config requests mute video output (no audio / silent / silent_master)
+NSV04,NSV,DES-76,scripts/non_silent_video_gate.py,warning,lint,active,false,extended unscripted dead-silence dropout gap inside video audio track
+VPC07,VPC,DES-76,video-preproduction-skills/scripts/prompt_lint.py,error,lint,active,false,non-silent contract violation: prompt or sidecar requests silent/no-audio video output

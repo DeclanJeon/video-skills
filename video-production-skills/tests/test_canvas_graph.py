@@ -198,3 +198,52 @@ def test_mode_reference_caps_supports_flf2v_and_keyframe_multi(seed, capability,
     # 0 image bindings rejected by flf2v slot_cap
     with pytest.raises(ContractError, match="slot_cap"):
         prepare_request(seed, "C1", cap_flf, auth_flf, (), tmp_path)
+
+
+def test_canvas_graph_transpiles_audio_and_video_reference_nodes(tmp_path: Path):
+    pdir = tmp_path / "06_prompt"
+    pdir.mkdir(parents=True)
+    map1 = {
+        "gen": "GEN-01",
+        "generation_mode": "r2v",
+        "duration_s": 5.0,
+        "aspect": "9:16",
+        "references": [],
+        "voice_references": {
+            "CHR-01": {"ref": "REF-CHR-01-voice@v1", "kind": "voice_sample", "label": "Minsu voice", "slot_index": 1},
+        },
+    }
+    rp1 = {
+        "schema": "refplan-v1",
+        "gen": "GEN-01",
+        "elements": [
+            {"element": "Minsu", "delivery": "reference", "asset": "REF-CHR-01@v1", "role": "identity_ref", "slot_index": 1, "imports": ["face"], "excludes": ["background"]},
+            {"element": "Minsu voice", "delivery": "reference", "asset": "REF-CHR-01-voice@v1", "role": "voice_sample", "slot_index": 1, "imports": ["audio_voice"], "excludes": ["bgm"]},
+            {"element": "Ref speech video", "delivery": "reference", "asset": "REF-CHR-02-speech-video@v1", "role": "speech_video", "slot_index": 1, "imports": ["audio_voice"], "excludes": ["costume"]},
+        ],
+        "uploads": [
+            {"slot_index": 1, "kind": "image", "asset": "REF-CHR-01@v1", "role": "identity_ref", "path": "02_assets/chr01.png"},
+            {"slot_index": 1, "kind": "audio", "asset": "REF-CHR-01-voice@v1", "role": "voice_sample", "path": "02_assets/chr01.wav"},
+            {"slot_index": 1, "kind": "video", "asset": "REF-CHR-02-speech-video@v1", "role": "speech_video", "path": "02_assets/chr02.mp4"},
+        ],
+    }
+    (pdir / "VPR-01.map.json").write_text(json.dumps(map1), encoding="utf-8")
+    (pdir / "VPR-01.refplan.json").write_text(json.dumps(rp1), encoding="utf-8")
+    (pdir / "batch.json").write_text(
+        json.dumps({"batch_id": "mm", "target_model": "seedance-2.6", "packets": [{"gen": "GEN-01", "map": "06_prompt/VPR-01.map.json", "refplan": "06_prompt/VPR-01.refplan.json"}]}),
+        encoding="utf-8",
+    )
+
+    g_dm = build_canvas_graph(tmp_path, host="dreamina_canvas", target_model="seedance-2.6")
+    tp_dm = transpile_canvas_graph(g_dm, canvas_project_id="p-mm")
+    ops = [s["op"] for s in tp_dm["steps"]]
+    assert "import_image_node" in ops
+    assert "import_audio_node" in ops
+    assert "import_video_node" in ops
+
+    g_cf = build_canvas_graph(tmp_path, host="comfyui_graph", target_model="seedance-2.6")
+    tp_cf = transpile_canvas_graph(g_cf)
+    classes = {v["class_type"] for v in tp_cf["workflow"].values()}
+    assert "LoadImage" in classes
+    assert "LoadAudio" in classes
+    assert "LoadVideo" in classes

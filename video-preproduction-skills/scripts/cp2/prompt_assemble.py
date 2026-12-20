@@ -47,6 +47,97 @@ _EMPTY_PAREN_RE = re.compile(r'\(\s*[~·,\-–—/]*\s*\)')
 _NON_DIALOGUE_QUOTE_TRANS = str.maketrans({'"': "'", '“': "'", '”': "'", '「': "'", '」': "'"})
 _LCUT_RE = re.compile(r'lcut:(D\d+)>([A-Za-z0-9_-]+)', re.I)
 _MATERIAL_COLS = ('characters_visible', 'wardrobe', 'location', 'props', 'lighting', 'voice', 'voice_ref', 'ambience', 'sfx', 'music')
+_NAR_SPEAKER_RE = re.compile(r'^(?:nar|narrator|vo|voiceover|내레이션|나레이션|해설)(?:\b|\s*\(|$)', re.I)
+
+
+def _is_narration_speaker(speaker: str, row: dict[str, Any] | None = None) -> bool:
+    s = (speaker or '').strip()
+    if s and _NAR_SPEAKER_RE.match(s):
+        return True
+    if row is not None and not s:
+        sp_on = _split_list(row.get('speakers_onscreen'))
+        sp_off = [_base_id(x) for x in _split_list(row.get('speakers_offscreen'))]
+        if not sp_on and sp_off and all(_NAR_SPEAKER_RE.match(x) for x in sp_off):
+            return True
+    return False
+
+
+def _narration_char_voice_id(speaker: str, info: dict[str, Any], row: dict[str, Any]) -> str | None:
+    for cand in (speaker, str(info.get('delivery') or ''), str(row.get('voice_ref') or ''), str(row.get('voice') or '')):
+        m = re.search(r'(CHR-\d+)', cand)
+        if m:
+            return m.group(1)
+    return None
+
+
+def _parse_snd_cues(snd_text: str) -> dict[str, str]:
+    """Extract per-cue descriptions for AMB-nn / SFX-nn / VOC-nn from 02_bible/SND.md."""
+    out: dict[str, str] = {}
+    if not snd_text:
+        return out
+    for ln in snd_text.splitlines():
+        s = ln.strip()
+        m_row = re.match(r'^[-*|]\s*(?:\*\*)?((?:AMB|SFX|VOC)-\d+[A-Za-z0-9_-]*)(?:\*\*)?\s*[:|]\s*(.+?)\s*\|?\s*$', s)
+        if m_row:
+            cid = _base_id(m_row.group(1))
+            desc = m_row.group(2).strip().strip('|').strip()
+            if cid and desc and not desc.startswith('---'):
+                out.setdefault(cid, desc)
+    return out
+
+
+def _parse_vfx_sound_cues(project: Path) -> dict[str, str]:
+    """Extract sound/impact hints from VFX-*.md in 02_bible and 03_conti."""
+    out: dict[str, str] = {}
+    for folder in (project / '02_bible', project / '03_conti'):
+        if not folder.is_dir():
+            continue
+        for vf in sorted(folder.glob('VFX-*.md')):
+            vid = _base_id(vf.stem)
+            txt = vf.read_text(encoding='utf-8', errors='ignore')
+            m_snd = re.search(r'(?:sound|sfx|audio|효과음|사운드|타격음)\s*[:：]\s*(.+)', txt, re.I)
+            if m_snd:
+                out[vid] = m_snd.group(1).strip()
+            else:
+                desc = _extract_md_section(txt, 'sound') or _extract_md_section(txt, 'sfx')
+                if desc:
+                    out[vid] = desc
+    return out
+
+
+def _parse_music_rhythm_cues(project: Path) -> dict[str, Any]:
+    """Harvest BPM / tempo_groove / sync points from MSC-*.map.json and cue-sheet.json (for rhythm guidance only, never BGM generation)."""
+    bpm: int | float | None = None
+    groove = ''
+    sync_points: list[dict[str, Any]] = []
+    cut_hints: dict[str, str] = {}
+    for msc_file in sorted((project / '02_bible').glob('MSC-*.map.json')) if (project / '02_bible').is_dir() else ():
+        msc = _read_json(msc_file) or {}
+        for cue in msc.get('cues') or []:
+            if not isinstance(cue, dict):
+                continue
+            tb = cue.get('tempo_bpm') or cue.get('bpm')
+            if isinstance(tb, (int, float)) and bpm is None:
+                bpm = tb
+            if not groove and cue.get('tempo_groove'):
+                groove = str(cue['tempo_groove']).strip()
+            for c_id in cue.get('cuts') or []:
+                hint_bits = [f"{tb} BPM" if tb else '', str(cue.get('density') or ''), str(cue.get('energy') or '')]
+                h_str = ', '.join(x for x in hint_bits if x)
+                if h_str:
+                    cut_hints[_base_id(c_id)] = h_str
+            for sp in cue.get('sync_points') or []:
+                if isinstance(sp, dict):
+                    sync_points.append(sp)
+    cs = _read_json(project / 'cue-sheet.json') or {}
+    for cue in cs.get('cues') or []:
+        if not isinstance(cue, dict):
+            continue
+        if cue.get('tempo_groove') and not groove:
+            groove = str(cue['tempo_groove']).strip()
+        if isinstance(cue.get('sync_point_s'), (int, float)):
+            sync_points.append({'t_s': float(cue['sync_point_s']), 'label': str(cue.get('label') or cue.get('id') or 'sync')})
+    return {'bpm': bpm, 'groove': groove, 'sync_points': sync_points, 'cut_hints': cut_hints}
 
 
 def _read_json(path: Path) -> dict[str, Any] | None:
@@ -529,6 +620,9 @@ def _harvest_sources(project: Path) -> dict[str, Any]:
     dnt_txt = (bible_dir / 'DNT.md').read_text(encoding='utf-8', errors='ignore') if (bible_dir / 'DNT.md').is_file() else ''
     wld_txt = (bible_dir / 'WLD.md').read_text(encoding='utf-8', errors='ignore') if (bible_dir / 'WLD.md').is_file() else ''
     snd_txt = (bible_dir / 'SND.md').read_text(encoding='utf-8', errors='ignore') if (bible_dir / 'SND.md').is_file() else ''
+    snd_cues = _parse_snd_cues(snd_txt)
+    vfx_sound_cues = _parse_vfx_sound_cues(project)
+    music_rhythm = _parse_music_rhythm_cues(project)
 
     diegetic_clauses: list[str] = []
     for msc_file in sorted(project.rglob('MSC-*.map.json')):
@@ -565,6 +659,9 @@ def _harvest_sources(project: Path) -> dict[str, Any]:
         'dnt': _extract_md_section(dnt_txt, 'intent') or conti['dnt'] or _strip_internal_ids(dnt_txt[:240]),
         'wld_forbidden': _extract_md_section(wld_txt, 'forbidden'),
         'snd_summary': _strip_internal_ids(_extract_md_section(snd_txt, 'ambience')[:180]),
+        'snd_cues': snd_cues,
+        'vfx_sound_cues': vfx_sound_cues,
+        'music_rhythm': music_rhythm,
         'diegetic_clauses': diegetic_clauses,
         'board_rows': board_rows,
     }
@@ -769,8 +866,8 @@ def _resolve_gen_refplan(
     gen_mode: str = 'r2v',
     cut_decision: dict[str, Any] | None = None,
     b3_text: str = '',
-) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
-    """Build an RP0..RP9-compliant refplan and synchronized sidecar references list."""
+) -> tuple[dict[str, Any] | None, list[dict[str, Any]], dict[str, dict[str, Any]]]:
+    """Build an RP0..RP9-compliant refplan and synchronized sidecar references & voice_references."""
     ledger_refs = sources['ledger_refs']
     pins_by_id = sources.get('pins_by_id') or {}
     pins_by_path = sources.get('pins_by_path') or {}
@@ -798,9 +895,10 @@ def _resolve_gen_refplan(
     elements: list[dict[str, Any]] = []
     uploads: list[dict[str, Any]] = []
     refs_out: list[dict[str, Any]] = []
+    voice_refs_out: dict[str, dict[str, Any]] = {}
     covered_designs: set[str] = set()
     covered_assets: set[str] = set()
-    slot = 0
+    slot_counts: dict[str, int] = {'image': 0, 'video': 0, 'audio': 0}
 
     def _rights_fields(base_target: str, role: str) -> dict[str, Any]:
         out_r: dict[str, Any] = {}
@@ -821,22 +919,25 @@ def _resolve_gen_refplan(
         imports: list[str],
         excludes: list[str],
         attach: str | None = None,
+        *,
+        kind: str = 'image',
+        voice_speaker: str | None = None,
     ) -> bool:
-        nonlocal slot
         meta = ledger_refs.get(ref_id)
         if not meta:
             return False
         asset_pin = str(meta['asset'])
         if _base_id(ref_id) in covered_assets:
             return True
-        slot += 1
+        slot_counts[kind] = slot_counts.get(kind, 0) + 1
+        s_idx = slot_counts[kind]
         el: dict[str, Any] = {
             'element': label,
             'design': design_pin,
             'delivery': 'reference',
             'asset': asset_pin,
             'role': role,
-            'slot_index': slot,
+            'slot_index': s_idx,
             'imports': imports,
             'excludes': excludes,
             **_rights_fields(_base_id(design_pin), role),
@@ -845,23 +946,37 @@ def _resolve_gen_refplan(
             el['attach'] = attach
         elements.append(el)
         uploads.append({
-            'slot_index': slot,
-            'kind': 'image',
+            'slot_index': s_idx,
+            'kind': kind,
             'asset': asset_pin,
             'role': role,
             'path': meta['path'],
         })
-        ref_entry: dict[str, Any] = {
-            'ref': asset_pin,
-            'label': label,
-            'role': role,
-            'slot_index': slot,
-            'imports': imports,
-            'excludes': excludes,
-        }
-        if attach:
-            ref_entry['attach'] = attach
-        refs_out.append(ref_entry)
+        if role in ('voice_sample', 'speech_video') and voice_speaker:
+            sha_val = str((pins_by_id.get(ref_id) or {}).get('sha256') or '')
+            entry_v: dict[str, Any] = {
+                'ref': asset_pin,
+                'kind': role,
+                'label': label,
+                'slot_index': s_idx,
+                'imports': imports,
+                'excludes': excludes,
+            }
+            if sha_val:
+                entry_v['sha256'] = sha_val
+            voice_refs_out[voice_speaker] = entry_v
+        else:
+            ref_entry: dict[str, Any] = {
+                'ref': asset_pin,
+                'label': label,
+                'role': role,
+                'slot_index': s_idx,
+                'imports': imports,
+                'excludes': excludes,
+            }
+            if attach:
+                ref_entry['attach'] = attach
+            refs_out.append(ref_entry)
         covered_designs.add(_base_id(design_pin))
         covered_assets.add(_base_id(ref_id))
         return True
@@ -933,6 +1048,58 @@ def _resolve_gen_refplan(
                 ['prop_state', 'material'],
                 ['identity', 'face', 'background', 'pose'],
             )
+
+    # 2b. DES-76 Character voice / speech-video references & reference music (rhythm only)
+    if audio_path in ('native', 'hybrid'):
+        for cid in ordered_chrs:
+            v_candidates = [
+                f'REF-{cid}-voice',
+                f'REF-{cid}-extracted-voice',
+            ]
+            for row in rows:
+                for vr in _split_list(row.get('voice_ref')):
+                    bv = _base_id(vr)
+                    if bv.startswith(f'REF-{cid}-voice') or bv.startswith(f'REF-{cid}-extracted-voice'):
+                        if bv not in v_candidates:
+                            v_candidates.insert(0, bv)
+            picked_v = next((rid for rid in v_candidates if rid in ledger_refs), None)
+            if picked_v:
+                _push_ref(
+                    picked_v,
+                    _design_pin(pins_by_id, cid, 'anchor'),
+                    f"{labels[cid]} voice" if is_en else f"{labels[cid]} 음성",
+                    'voice_sample',
+                    ['audio_voice', 'emotion', 'tempo'],
+                    ['bgm', 'background'],
+                    kind='audio',
+                    voice_speaker=cid,
+                )
+            sv_id = f'REF-{cid}-speech-video'
+            if sv_id in ledger_refs and cid not in voice_refs_out:
+                _push_ref(
+                    sv_id,
+                    _design_pin(pins_by_id, cid, 'anchor'),
+                    f"{labels[cid]} speech video" if is_en else f"{labels[cid]} 발화 영상",
+                    'speech_video',
+                    ['audio_voice', 'emotion', 'tempo'],
+                    ['bgm', 'background', 'costume'],
+                    kind='video',
+                    voice_speaker=cid,
+                )
+        mus_ref_hdr = _base_id((sources.get('header') or {}).get('music_reference'))
+        mus_ref_cands = ([mus_ref_hdr] if mus_ref_hdr else []) + sorted(k for k in ledger_refs if k.startswith('REF-MUS-'))
+        for mrid in mus_ref_cands:
+            if mrid in ledger_refs:
+                _push_ref(
+                    mrid,
+                    _design_pin(pins_by_id, mrid),
+                    'reference music rhythm' if is_en else '참조 음악 리듬',
+                    'music_rhythm_ref',
+                    ['rhythm', 'tempo'],
+                    ['bgm'],
+                    kind='audio',
+                )
+                break
 
     # 3. Record delivery decisions for every remaining board material (RP1/RP2/RP4)
     needed_materials: list[str] = []
@@ -1039,7 +1206,7 @@ def _resolve_gen_refplan(
                 })
 
     if not elements:
-        return None, []
+        return None, [], {}
 
     refplan: dict[str, Any] = {
         'schema': 'refplan-v1',
@@ -1047,13 +1214,13 @@ def _resolve_gen_refplan(
         'vpr': f'{vpr_id}@v1',
         'model': resolved_model,
         'mode': gen_mode,
-        'slot_budget': {'images': len(uploads), 'videos': 0, 'audio': 0},
+        'slot_budget': {'images': slot_counts['image'], 'videos': slot_counts['video'], 'audio': slot_counts['audio']},
         'elements': elements,
         'uploads': uploads,
     }
     if panel_plan:
         refplan['panel_plan'] = panel_plan
-    return refplan, refs_out
+    return refplan, refs_out, voice_refs_out
 
 
 def _build_gen_packet(
@@ -1071,7 +1238,8 @@ def _build_gen_packet(
     model_facts: dict[str, Any] | None = None,
     node_alloc: dict[str, dict[str, str]] | None = None,
     baseline_pin: str | None = None,
-) -> tuple[str, dict[str, Any], dict[str, Any] | None]:
+    non_silent_enforced: bool = True,
+) -> tuple[str, dict[str, Any], dict[str, Any] | None, list[dict[str, Any]]]:
     is_en = prompt_language.startswith('en')
     gen_id = f'GEN-{gen_idx:02d}'
     vpr_id = f'VPR-{gen_idx:02d}'
@@ -1093,12 +1261,13 @@ def _build_gen_packet(
         if active_wrd_ids and wid not in active_wrd_ids and winfo.get('prompt'):
             inactive_wrd_clauses.append(_sanitize_non_dialogue_quotes(winfo['prompt']).strip().rstrip('.') + '.')
 
-    refplan, refs_out = _resolve_gen_refplan(
+    refplan, refs_out, voice_refs_out = _resolve_gen_refplan(
         gen_id, vpr_id, target_model, rows, sources, is_en,
         audio_path=audio_path, gen_mode=gen_mode, cut_decision=cdec, b3_text=fixed['B3'],
     )
     b3_text = fixed['B3']
     b4_text = fixed['B4']
+    narration_segments: list[dict[str, Any]] = []
 
     # Pre-bind Dreamina canvas node IDs matching build_canvas_graph()'s allocator
     canvas_node_map: dict[str, str] = {}
@@ -1134,6 +1303,16 @@ def _build_gen_packet(
             canvas_node_map[r_ref] = target_nid
             if r_label:
                 canvas_node_map[r_label] = target_nid
+        for v_spk, v_info in sorted(voice_refs_out.items()):
+            v_ref = str(v_info.get('ref') or '')
+            v_base = _base_id(v_ref)
+            v_label = str(v_info.get('label') or v_spk)
+            if v_ref not in a_map:
+                a_map[v_ref] = f'asset_{len(a_map) + 1:02d}'
+            canvas_node_map[v_base] = a_map[v_ref]
+            canvas_node_map[v_ref] = a_map[v_ref]
+            if v_label:
+                canvas_node_map[v_label] = a_map[v_ref]
 
     shot_blocks: list[str] = []
     side_shots: list[dict[str, Any]] = []
@@ -1213,6 +1392,51 @@ def _build_gen_packet(
             f'Action: {cam_line}. {action_raw}',
             f'Props: {props_raw}',
         ]
+        # DES-76: Per-cut native SFX / VFX sound / ambience / breathing / rhythm injection
+        snd_cues = sources.get('snd_cues') or {}
+        vfx_snd = sources.get('vfx_sound_cues') or {}
+        mus_rhy = sources.get('music_rhythm') or {}
+        if audio_path != 'separate':
+            snd_parts: list[str] = []
+            for col_name in ('ambience', 'sfx'):
+                for tok in _split_list(row.get(col_name)):
+                    bt = _base_id(tok)
+                    if bt in snd_cues:
+                        snd_parts.append(_sanitize_non_dialogue_quotes(_strip_internal_ids(snd_cues[bt])))
+                    else:
+                        cleaned_tok = _sanitize_non_dialogue_quotes(_strip_internal_ids(tok))
+                        if cleaned_tok and not cleaned_tok.lower().startswith(('none', 'n/a', 'tbd')):
+                            snd_parts.append(cleaned_tok)
+            for vtok in _split_list(row.get('vfx')):
+                bv = _base_id(vtok)
+                if bv in vfx_snd:
+                    snd_parts.append(_sanitize_non_dialogue_quotes(_strip_internal_ids(vfx_snd[bv])))
+            breath_raw = str(row.get('breathing') or '').strip()
+            if breath_raw and breath_raw.lower() not in ('none', 'n/a', '-'):
+                snd_parts.append(_sanitize_non_dialogue_quotes(_strip_internal_ids(breath_raw)))
+            elif _split_list(row.get('characters_visible')):
+                snd_parts.append('natural soft character breathing' if is_en else '인물의 자연스러운 호흡 소리')
+            if not snd_parts:
+                fallback_snd = sources.get('snd_summary') or ('natural ambient room tone and subtle physical movement foley' if is_en else '자연스러운 공간 룸톤과 미세한 물리 동작음')
+                snd_parts.append(fallback_snd)
+            lines.append('Sound: ' + '; '.join(dict.fromkeys(p.strip().rstrip('.') for p in snd_parts if p.strip())))
+
+            rhy_parts: list[str] = []
+            for rk in ('rhythm', 'tempo', 'sound_rule'):
+                rv = str(row.get(rk) or '').strip()
+                if rv and rv.lower() not in ('none', 'n/a', '-'):
+                    rhy_parts.append(_sanitize_non_dialogue_quotes(_strip_internal_ids(rv)))
+            if cut_id in (mus_rhy.get('cut_hints') or {}):
+                rhy_parts.append(mus_rhy['cut_hints'][cut_id])
+            elif mus_rhy.get('bpm') or mus_rhy.get('groove'):
+                g_bits = [f"{mus_rhy['bpm']} BPM" if mus_rhy.get('bpm') else '', str(mus_rhy.get('groove') or '')]
+                g_str = ' '.join(x for x in g_bits if x).strip()
+                if g_str:
+                    rhy_parts.append(f"paced to {g_str}" if is_en else f"{g_str} 리듬 호흡")
+            if rhy_parts:
+                lines.append('Rhythm: ' + ', '.join(dict.fromkeys(rhy_parts)))
+
+        active_spoken_here: list[str] = []
         if spoken_here:
             for did in spoken_here:
                 info = dict(sources['scr_lines'].get(did) or {})
@@ -1220,9 +1444,35 @@ def _build_gen_packet(
                     info['text'] = dtext_col[did]
                 info.setdefault('speaker', '')
                 info.setdefault('text', '')
+                spk_raw = info['speaker'] or (row_spk_on[0] if row_spk_on else (row_spk_off[0] if row_spk_off else ''))
+                # DES-76: Defer NAR narration lines to Postproduction narration_plan (never speak in video model!)
+                if _is_narration_speaker(spk_raw, row if not info['speaker'] else None):
+                    chr_vid = _narration_char_voice_id(spk_raw, info, row)
+                    nar_backend = 'fish-audio' if chr_vid else 'typecast'
+                    nar_mode = 'voice_clone' if chr_vid else 'tts'
+                    ext_vref = None
+                    if chr_vid:
+                        for vcand in (f'REF-{chr_vid}-voice', f'REF-{chr_vid}-extracted-voice'):
+                            if vcand in sources['ledger_refs']:
+                                ext_vref = sources['ledger_refs'][vcand]['path']
+                                break
+                    narration_segments.append({
+                        'cut': cut_id,
+                        'dialogue_id': did,
+                        't_start': float(r_start),
+                        't_end': float(r_end),
+                        'text': info['text'],
+                        'speaker': spk_raw or 'NAR',
+                        'character_voice_id': chr_vid,
+                        'backend': nar_backend,
+                        'mode': nar_mode,
+                        'voice_ref': ext_vref,
+                        'execution_stage': 'postproduction',
+                    })
+                    continue
+                active_spoken_here.append(did)
                 if _HANGUL_RE.search(info['text']):
                     detected_ko_dialogue = True
-                spk_raw = info['speaker'] or (row_spk_on[0] if row_spk_on else (row_spk_off[0] if row_spk_off else ''))
                 spk_id = next((cid for cid, lab in labels.items() if lab == spk_raw or cid == _base_id(spk_raw)), '')
                 spk_label = labels.get(spk_id) or spk_raw or ('Speaker' if is_en else '화자')
                 if 'onscreen' in info:
@@ -1258,15 +1508,16 @@ def _build_gen_packet(
                 if spk_id and spk_id in labels:
                     seg_entry['speakers'] = [spk_id]
                 segments.append(seg_entry)
-        else:
-            if audio_path == 'silent':
+        if not active_spoken_here:
+            if audio_path == 'silent' and not non_silent_enforced:
                 lines.append('SILENT. Nobody speaks, no dialogue, no voice, no background music.')
-            segments.append({
-                'seg': f'{cut_id}.b1',
-                't': [t0, t1],
-                'intensity': int(row.get('intensity') or 3),
-                'characters': [_base_id(c) for c in _split_list(row.get('characters_visible'))],
-            })
+            if not segments:
+                segments.append({
+                    'seg': f'{cut_id}.b1',
+                    't': [t0, t1],
+                    'intensity': int(row.get('intensity') or 3),
+                    'characters': [_base_id(c) for c in _split_list(row.get('characters_visible'))],
+                })
 
         end_st = _parse_end_state_col(row)
         if end_st:
@@ -1277,8 +1528,8 @@ def _build_gen_packet(
             'cut': cut_id,
             't': [t0, t1],
             'shot_size': size,
-            'has_speech': bool(dids),
-            'cut_audio_path': str(row.get('cut_audio_path') or audio_path),
+            'has_speech': bool(active_spoken_here),
+            'cut_audio_path': 'native' if (non_silent_enforced and str(row.get('cut_audio_path') or '').lower() == 'silent') else str(row.get('cut_audio_path') or audio_path),
             'characters_visible': [_base_id(c) for c in _split_list(row.get('characters_visible'))],
             'segments': segments,
         }
@@ -1287,7 +1538,7 @@ def _build_gen_packet(
         side_shots.append(shot_dict)
 
         prev_cut_id = cut_id
-        prev_spoken_dids = set(spoken_here) | set(continues_here)
+        prev_spoken_dids = set(active_spoken_here) | set(continues_here)
         seg_col = str(row.get('segments') or '')
         prev_lcut_targets = {(m.group(1), m.group(2)) for m in _LCUT_RE.finditer(seg_col)}
 
@@ -1308,6 +1559,16 @@ def _build_gen_packet(
     if refs_out:
         ref_stmts = ' '.join(render_reference_statements(refs_out, 'en' if is_en else 'ko'))
         b2_text = f'{b2_text} {ref_stmts}'.strip()
+    if voice_refs_out:
+        v_notes = [
+            (
+                f"Match {vinfo.get('label', spk)}'s timbre, intonation, breathing, and speaking pace from the attached voice reference; do not copy background music."
+                if is_en else
+                f"{vinfo.get('label', spk)}는 첨부 참조 음성의 음색·억양·호흡·발화 속도만 따르고 원본 배경음악은 가져오지 않는다."
+            )
+            for spk, vinfo in sorted(voice_refs_out.items())
+        ]
+        b2_text = f"{b2_text} {' '.join(v_notes)}".strip()
 
     b5_text = '\n\n'.join(shot_blocks)
     if last_end_state:
@@ -1353,13 +1614,14 @@ def _build_gen_packet(
         'global_offset_s': float(gen_start),
         'aspect': aspect,
         'audio_path': audio_path,
+        'non_silent_enforced': non_silent_enforced,
         'prompt_language': 'en' if is_en else 'ko',
         'dialogue_language': dlg_lang,
         'fixed_block_hash': fixed_hashes,
         'labels': labels,
         'shots': side_shots,
         'references': refs_out,
-        'voice_references': {},
+        'voice_references': voice_refs_out,
         'diegetic_music': [],
         'sources': {
             'has_direction_plan': bool(sources['dplan']),
@@ -1395,7 +1657,7 @@ def _build_gen_packet(
             side['end_frame_source'] = cdec['end_source']
     if cdec.get('keyframe_frames'):
         side['keyframe_frames'] = list(cdec['keyframe_frames'])
-    return vpr_text, side, refplan
+    return vpr_text, side, refplan, narration_segments
 
 
 def assemble_project_prompts(
@@ -1411,6 +1673,7 @@ def assemble_project_prompts(
     host: str | None = None,
     requested_paradigm: str = 'auto',
     emit_canvas_graph: bool = False,
+    allow_silent_override: bool = False,
     write_files: bool = True,
 ) -> dict[str, Any]:
     """Assemble preproduction artifacts into 8-block VPR IR + sidecars + refplans + compiled model prompts."""
@@ -1419,9 +1682,13 @@ def assemble_project_prompts(
     header = sources['header']
     resolved_model = target_model or str(header.get('target_model') or 'generic')
     aspect = str(header.get('aspect') or sources['brief'].get('axes', {}).get('format', {}).get('structured', {}).get('aspect') or '9:16')
-    audio_path = str(audio_path or header.get('audio_path') or 'native')
-    if audio_path not in ('native', 'separate', 'hybrid', 'silent'):
-        audio_path = 'native'
+    raw_audio_path = str(audio_path or header.get('audio_path') or 'native')
+    non_silent_warnings: list[str] = []
+    if raw_audio_path == 'silent' and not allow_silent_override:
+        non_silent_warnings.append('DES-76: audio_path="silent" coerced to "native" (zero-silent-video contract); live ambience/breathing/SFX kept.')
+        raw_audio_path = 'native'
+    audio_path = raw_audio_path if raw_audio_path in ('native', 'separate', 'hybrid', 'silent') else 'native'
+    non_silent_enforced = not allow_silent_override
 
     model_profile: dict[str, Any] | None = None
     try:
@@ -1494,16 +1761,19 @@ def assemble_project_prompts(
             encoding='utf-8',
         )
 
+    all_narration_segments: list[dict[str, Any]] = []
     for idx, rows in enumerate(groups, 1):
         first_cut = str(rows[0].get('cut') or '').strip()
-        vpr_text, side, refplan = _build_gen_packet(
+        vpr_text, side, refplan, nar_segs = _build_gen_packet(
             idx, rows, sources, fixed,
             aspect=aspect, audio_path=audio_path,
             prompt_language=prompt_language, target_model=resolved_model,
             surface=surface, cut_decision=dec_by_cut.get(first_cut),
             model_facts=model_facts_doc, node_alloc=node_alloc,
             baseline_pin=baseline_pin,
+            non_silent_enforced=non_silent_enforced,
         )
+        all_narration_segments.extend(nar_segs)
         vpr_path = dest / f'VPR-{idx:02d}.md'
         map_path = dest / f'VPR-{idx:02d}.map.json'
         rp_path = dest / f'VPR-{idx:02d}.refplan.json'
@@ -1561,21 +1831,40 @@ def assemble_project_prompts(
             batch_entries.append(rec)
         packets.append(entry)
 
+    narration_plan: dict[str, Any] = {
+        'format': 'narration-plan/1',
+        'design_stage': 'preproduction',
+        'execution_stage': 'postproduction',
+        'default_tts_backend': 'typecast',
+        'voice_clone_backend': 'fish-audio',
+        'fallback': 'video_model_native',
+        'segments': all_narration_segments,
+    }
+    narration_plan_path: str | None = None
     kf_plan_path: str | None = None
     canvas_graph_path: str | None = None
     transpiled_path: str | None = None
     if write_files and batch_entries:
+        if all_narration_segments:
+            np_path = dest / 'narration-plan-v1.json'
+            np_path.write_text(json.dumps(narration_plan, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+            narration_plan_path = str(np_path)
         batch_path = dest / 'batch.json'
         runtime_s = str(header.get('runtime_s') or (sources['board_rows'][-1].get('t_end') if sources['board_rows'] else '0'))
-        batch_path.write_text(json.dumps({
+        batch_doc: dict[str, Any] = {
             'batch_id': project.name,
             'index': '04_board/index.csv',
             'runtime_s': runtime_s,
             'target_model': resolved_model,
             'target_host': surface['host'],
             'topology': surface['topology'],
+            'audio_path': audio_path,
+            'non_silent_enforced': non_silent_enforced,
             'packets': batch_entries,
-        }, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        }
+        if all_narration_segments:
+            batch_doc['narration_plan'] = narration_plan
+        batch_path.write_text(json.dumps(batch_doc, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         kf_path = dest / 'keyframe-plan-v1.json'
         kf_path.write_text(json.dumps(kf_plan, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         kf_plan_path = str(kf_path)
@@ -1602,6 +1891,11 @@ def assemble_project_prompts(
         'topology': surface['topology'],
         'prompt_language': prompt_language,
         'gen_count': len(packets),
+        'audio_path': audio_path,
+        'non_silent_enforced': non_silent_enforced,
+        'warnings': non_silent_warnings,
+        'narration_plan_path': narration_plan_path,
+        'narration_segment_count': len(all_narration_segments),
         'paradigm_counts': kf_plan['paradigm_counts'],
         'keyframe_plan_path': kf_plan_path,
         'canvas_graph_path': canvas_graph_path,

@@ -81,3 +81,4 @@
 | 73-visual-progression-transition-grammar-and-directing-preview.md | active | `active` | 있음 |
 | 74-flash-safety-and-early-risk-register.md | active | `active` | 있음 |
 | 75-composition-animation-references-and-design-governance.md | active | `active` | 있음 |
+| 76-native-audio-default-voice-extraction-and-non-silent-video-contract.md | active | `active` | 있음 |

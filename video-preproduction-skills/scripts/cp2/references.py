@@ -22,6 +22,8 @@ ROLES = (
     'set_ref',
     'env_ref',
     'audio_ambience_ref',
+    'audio_ref',
+    'music_rhythm_ref',
     # DES-49: a storyboard panel is a framing/blocking guide, never an identity or costume source
     'storyboard_ref',
     # Universal keyframe / FLF conditioning roles
@@ -44,6 +46,10 @@ ATTRIBUTES = (
     'prop_state',
     'composition',
     'audio_voice',
+    'rhythm',
+    'tempo',
+    'emotion',
+    'bgm',
     'text',
 )
 ATTACHMENTS = (

@@ -34,7 +34,7 @@ ROLE_MODALITY = {
     'costume_ref': 'images', 'set_ref': 'images', 'env_ref': 'images', 'storyboard_ref': 'images',
     'first_frame': 'images', 'last_frame': 'images', 'keyframe_ref': 'images',
     'motion_ref': 'videos', 'camera_motion': 'videos', 'start_continuity': 'videos', 'speech_video': 'videos',
-    'voice_sample': 'audio', 'audio_ambience_ref': 'audio',
+    'voice_sample': 'audio', 'audio_ambience_ref': 'audio', 'audio_ref': 'audio', 'music_rhythm_ref': 'audio',
 }
 VOICE_ROLES = ('voice_sample', 'speech_video')
 PREDECESSOR_SLOT = {'prev_tail': 'images', 'prev_tail_video': 'videos', 'prev_ref': 'videos'}
@@ -150,7 +150,9 @@ def check_refplan(plan: dict, side: dict, rows: list[dict], *, project: Path | N
     for el in elements:
         prefix = base(el['design']).split('-')[0]
         if prefix == 'MUS' and el['delivery'] != 'not_applicable':
-            add('RP1', f'{el["element"]}: MUS is post_only and cannot be delivered to generation')
+            # DES-76: allow supplied reference music ONLY as a rhythm/tempo guide with explicit bgm exclusion
+            if not (el['delivery'] == 'reference' and el.get('role') == 'music_rhythm_ref' and 'bgm' in (el.get('excludes') or [])):
+                add('RP1', f'{el["element"]}: MUS is post_only and cannot be delivered to generation')
     for mus in sorted(music):
         if mus not in designs:
             add('RP1', f'{mus}: music listed on the board must appear as not_applicable (post_only)')
@@ -363,7 +365,8 @@ def _upload_order(plan: dict, elements: list[dict], project: Path | None, add) -
     if not isinstance(uploads, list):
         return  # hand-written plans (DES-37) stay valid; refplan_build always writes the list
     def kind(role: str) -> str:
-        return 'audio' if role in VOICE_ROLES and role == 'voice_sample' else 'image'
+        mod = ROLE_MODALITY.get(role, 'images')
+        return {'images': 'image', 'videos': 'video', 'audio': 'audio'}.get(mod, 'image')
     want = {(kind(e['role']), e.get('slot_index')): base(e['asset']) for e in refs if e.get('slot_index')}
     have = {}
     for item in uploads:
@@ -376,7 +379,7 @@ def _upload_order(plan: dict, elements: list[dict], project: Path | None, add) -
         have[key] = base(item.get('asset') or '')
     if want != have:
         add('RP9', f'uploads differ from the planned slots: plan {sorted(want.items(), key=str)} vs uploads {sorted(have.items(), key=str)}')
-    for knd in ('image', 'audio'):
+    for knd in ('image', 'video', 'audio'):
         numbers = sorted(n for (k, n) in want if k == knd)
         if numbers != list(range(1, len(numbers) + 1)):
             add('RP9', f'{knd} slots must be numbered 1..{len(numbers)} without gaps, got {numbers}')

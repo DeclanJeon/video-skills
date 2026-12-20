@@ -761,6 +761,16 @@ def lint(kind: str, prompt: str, side: dict, project: Path) -> list[dict]:
             refs = [r for r in (side.get('references') or []) if isinstance(r, dict)]
             if refs:
                 add('VPC06', 'dreamina_canvas t2v node forbids any media or text reference attachments', 'error')
+    # DES-76 (VPC07): Zero-silent-video contract enforcement
+    if side.get('non_silent_enforced') is True:
+        if str(side.get('audio_path') or '').strip().lower() == 'silent':
+            add('VPC07', 'non_silent_enforced=true forbids audio_path="silent" video generation', 'error')
+        for i, shot in enumerate(shots, 1):
+            if isinstance(shot, dict) and (shot.get('cut_audio_path') == 'silent' or shot.get('silent_cut') is True):
+                add('VPC07', f'shot {i}: non_silent_enforced=true forbids silent cut output', 'error')
+        combined_audio_neg = f"{blocks.get('B6', '')}\n{blocks.get('B7', '')}"
+        if re.search(r'\bno\s+audio\b|\bSILENT\b|무음\s*컷', combined_audio_neg, re.I):
+            add('VPC07', 'non_silent_enforced=true forbids "no audio"/"SILENT"/"무음 컷" directives in B6/B7', 'error')
     return results
 
 

@@ -38,6 +38,8 @@ _META_SKIP = re.compile(r'^(?:Axis|Light)\s*:|^Beat\s+\d+\b', re.I)
 _PROPS = re.compile(r'^(?:Props|Hands|소품|손)\s*:\s*', re.I)
 _EMOTION = re.compile(r'^(?:Emotion|감정)\s*:\s*', re.I)
 _ACTION = re.compile(r'^(?:Action|동작)\s*:\s*', re.I)
+_SOUND = re.compile(r'^(?:Sound|효과음)\s*:\s*', re.I)
+_RHYTHM = re.compile(r'^(?:Rhythm|리듬)\s*:\s*', re.I)
 UNVOICED_PATHS = ('separate', 'silent')
 SILENT_OFFSCREEN = 'A wordless pause, mouths closed.'
 # Compression ladder, least important first. Each step keeps every earlier one. Dialogue lines,
@@ -353,6 +355,10 @@ def prepare(blocks: dict[str, str], side: dict[str, Any], refplan: dict[str, Any
                 items.append(('props', _PROPS.sub('', line)))
             elif _EMOTION.match(line):
                 items.append(('emotion', 'Emotion: ' + _EMOTION.sub('', line)))
+            elif _SOUND.match(line):
+                items.append(('sound', _SOUND.sub('', line)))
+            elif _RHYTHM.match(line):
+                items.append(('rhythm', _RHYTHM.sub('', line)))
             else:
                 items.append(('action', _ACTION.sub('', line)))
         for key in ('characters', 'characters_visible'):
@@ -439,6 +445,14 @@ def render_timeline(entries: list[dict[str, Any]], level: int, max_beats: int = 
                     text = re.sub(r'^Emotion:\s*[^;]*;\s*face:\s*', 'Face: ', text, flags=re.I)
             if kind == 'props':
                 text = f'Props: {text}'
+            elif kind == 'sound':
+                text = f'Sound: {text}'
+                out.append(text)
+                continue
+            elif kind == 'rhythm':
+                text = f'Rhythm: {text}'
+                out.append(text)
+                continue
             short = has(level, 'first_sentence') and (not voiced or has(level, 'fit_sections'))
             if short or room is not None:
                 if kind != 'action' or not first_prose:

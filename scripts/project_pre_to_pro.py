@@ -268,11 +268,13 @@ def project_pre_to_pro(
                     required_asset_versions=art.required_asset_versions,
                 )
 
-    proj_audio_path = header.get("audio_path") or "separate"
+    proj_audio_path = header.get("audio_path") or "native"
     shots: list[Shot] = []
     panels: list[Panel] = []
     cues_by_id: dict[str, Cue] = {}
     deferred_cue_cuts: dict[str, list[str]] = defaultdict(list)
+    native_prompt_cues: dict[str, list[str]] = defaultdict(list)
+    deferred_narration_cuts: list[dict] = []
     non_packet_cuts: list[dict] = []
     characters: dict[str, Character] = {}
     dialogue_to_cuts: dict[str, list[str]] = defaultdict(list)
@@ -308,13 +310,32 @@ def project_pre_to_pro(
         )
         d_raw = (row.get("dialogue") or "").strip()
         d_ids = DIALOGUE_RE.findall(d_raw) if d_raw and not is_none(d_raw) else []
-        for d in d_ids:
+        sp_on_raw = _split_refs(row.get("speakers_onscreen"))
+        sp_off_raw = _split_refs(row.get("speakers_offscreen"))
+        is_pure_nar_cut = bool(
+            d_ids
+            and not sp_on_raw
+            and sp_off_raw
+            and all(r.upper().startswith(NARRATOR) for r in sp_off_raw)
+        )
+        if is_pure_nar_cut:
+            deferred_narration_cuts.append({
+                "cut": cut,
+                "t_start": t_start,
+                "t_end": t_end,
+                "dialogue": d_ids,
+                "voice_ref": (row.get("voice_ref") or "").strip() or None,
+            })
+            prod_d_ids: list[str] = []
+        else:
+            prod_d_ids = d_ids
+        for d in prod_d_ids:
             dialogue_to_cuts[d].append(cut)
 
         voice_refs = _split_refs(row.get("voice"))
         voice_aids = _resolve_pin_map(ledger_path, book, voice_refs, assets, artifacts)
         voice_aid = voice_aids[0] if voice_aids else None
-        speeches = tuple(Speech(id=d, voice_artifact_id=voice_aid) for d in d_ids)
+        speeches = tuple(Speech(id=d, voice_artifact_id=voice_aid) for d in prod_d_ids)
 
         # Characters
         chr_refs = (
@@ -340,7 +361,7 @@ def project_pre_to_pro(
                 speech_video_reference_asset_id=v_video,
             )
 
-        # Audio cues
+        # Audio cues (DES-76: unregistered AMB/SFX tokens pass through as native_prompt_cues for model synthesis)
         shot_cue_ids: list[str] = []
         for col, kind, ustage, deferred in (
             ("ambience", "ambience", "generation_input", False),
@@ -348,7 +369,21 @@ def project_pre_to_pro(
             ("music", "bgm", "post_only", True),
         ):
             refs = _split_refs(row.get(col))
-            aids = _resolve_pin_map(ledger_path, book, refs, assets, artifacts)
+            resolvable_refs: list[str] = []
+            for r in refs:
+                if not deferred and ("@" not in r or book.resolve(_bare_pin(r)) is None):
+                    if "@" not in r:
+                        native_prompt_cues[cut].append(f"{col}:{r}")
+                        continue
+                    try:
+                        if book.resolve(_bare_pin(r)) is None:
+                            native_prompt_cues[cut].append(f"{col}:{r}")
+                            continue
+                    except Exception:
+                        native_prompt_cues[cut].append(f"{col}:{r}")
+                        continue
+                resolvable_refs.append(r)
+            aids = _resolve_pin_map(ledger_path, book, resolvable_refs, assets, artifacts)
             for aid in aids:
                 shot_cue_ids.append(aid)
                 if deferred and cut not in deferred_cue_cuts[aid]:
@@ -387,7 +422,7 @@ def project_pre_to_pro(
                 start_s=t_start,
                 end_s=t_end,
                 audio_path=cut_audio_path,
-                has_speech=bool(d_ids),
+                has_speech=bool(prod_d_ids),
             )
         )
 
@@ -531,7 +566,18 @@ def project_pre_to_pro(
                 "voice_ref": (row.get("voice_ref") or "").strip() or None,
             })
     preserve_chr_voice = bool(nar_cfg.get("preserve_character_voice") or nar_cfg.get("voice_clone_required"))
+    assembled_np_path = root / "06_prompt/narration-plan-v1.json"
+    assembled_nar_segs: list[dict] = []
+    if assembled_np_path.is_file():
+        try:
+            assembled_nar = json.loads(assembled_np_path.read_text(encoding="utf-8")) or {}
+            if isinstance(assembled_nar.get("segments"), list):
+                assembled_nar_segs = list(assembled_nar["segments"])
+        except (OSError, json.JSONDecodeError):
+            pass
+    merged_nar_segments = assembled_nar_segs if assembled_nar_segs else nar_segments
     narration_plan = {
+        "format": "narration-plan/1",
         "design_stage": "preproduction",
         "execution_stage": "postproduction",
         "default_tts_backend": "fish-audio" if preserve_chr_voice else str(nar_cfg.get("backend") or "typecast"),
@@ -540,7 +586,7 @@ def project_pre_to_pro(
         "preserve_character_voice": preserve_chr_voice,
         "voice_id": nar_cfg.get("voice_id"),
         "voice_source": nar_cfg.get("voice_source"),
-        "segments": nar_segments,
+        "segments": merged_nar_segments,
     }
 
     source_map = {
@@ -565,6 +611,8 @@ def project_pre_to_pro(
         "cuts": cut_records,
         "non_packet_cuts": non_packet_cuts,
         "deferred_cue_cuts": dict(deferred_cue_cuts),
+        "native_prompt_cues": dict(native_prompt_cues),
+        "deferred_narration_cuts": deferred_narration_cuts,
         "deferred_post_cues": [c.model_dump(mode="json") for c in final_cov.deferred_post_cues],
     }
     map_path.write_text(json.dumps(source_map, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

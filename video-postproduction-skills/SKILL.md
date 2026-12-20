@@ -7,7 +7,7 @@ disable-model-invocation: true
 # 로컬 후반작업
 
 ## 입력
-실제 production Handoff(`audio_path`, `clip_audio_paths`, `post_deferred_cues`)와 고정 요구 snapshot/schema/brief(`bgm_policy`, `cue_sheet`, `beat_locked_edit`)/profile/권한, 승인 source/take/range, receiver가 필요하다. source deliverable은 최종 영상 완료가 아니다.
+실제 production Handoff(`audio_path`, `clip_audio_paths`, `post_deferred_cues`, `narration_plan`, `extracted_character_voices`)와 고정 요구 snapshot/schema/brief(`bgm_policy`, `cue_sheet`, `beat_locked_edit`)/profile/권한, 승인 source/take/range, receiver가 필요하다. source deliverable은 최종 영상 완료가 아니다. **DES-76 불변 원칙:** BGM/OST(`MUS-*`)와 `NAR`(나레이션) 합성·믹싱은 포스트 전담(캐릭터 보이스 나레이션은 `extract_character_voices.py`가 추출한 `REF-<CHR-ID>-extracted-voice.wav`를 Fish Audio 클론 입력으로 자동 결속)이며, 어떤 납품 영상도 무음(`NSV01` 오디오 스트림 부재, `NSV02` 실질 무음 `<= -55.0 dBFS`)으로 추출할 수 없다(`scripts/non_silent_video_gate.py`).
 영상 생성 모델 없이 승인 스틸+오디오로 로컬 MP4를 조립하는 `still-only` 경로(상위 `video-skills` 배정)는 [스틸 조립 계약](references/still-only-assembly.md)의 승인 스틸·오디오·큐 표·프로필·권리·receiver 입력을 따른다(가짜 Handoff/source video 생성 금지).
 
 `R-CAPTION-ONLY`(완성 영상 + 자막만)는 이 패키지의 [자막 단독 라이브러리](references/caption-only.md)와 [DES-34](../video-preproduction-skills/docs/design/34-caption-only-entry.md)를 따른다. 이 경로만 `PostIntake`·`PostState`를 만들지 않는다.

@@ -42,6 +42,7 @@ from production.upstream import (  # noqa: E402
 
 DIALOGUE_RE = re.compile(r"\bD[0-9]{3}\b")
 NARRATOR = "NAR"
+_NAR_SPEAKER_RE = re.compile(r"^(?:nar|narrator|vo|voiceover|내레이션|나레이션|해설)(?:\b|\s*\(|$)", re.I)
 CUT_REF_COLS = (
     "location",
     "wardrobe",
@@ -316,19 +317,39 @@ def project_pre_to_pro(
             d_ids
             and not sp_on_raw
             and sp_off_raw
-            and all(r.upper().startswith(NARRATOR) for r in sp_off_raw)
+            and all(_NAR_SPEAKER_RE.match(r) for r in sp_off_raw)
         )
+        # Support mixed cuts (onscreen character line + NAR narration line in the same cut)
+        nar_d_ids_here: list[str] = []
+        prod_d_ids: list[str] = []
         if is_pure_nar_cut:
+            nar_d_ids_here = list(d_ids)
+        elif d_ids and any(_NAR_SPEAKER_RE.match(r) for r in sp_off_raw):
+            dtext_map: dict[str, str] = {}
+            dt_raw = (row.get("dialogue_text") or "").strip()
+            if dt_raw.startswith("{"):
+                try:
+                    parsed_dt = json.loads(dt_raw)
+                    if isinstance(parsed_dt, dict):
+                        dtext_map = {str(k): str(v) for k, v in parsed_dt.items()}
+                except ValueError:
+                    pass
+            for did in d_ids:
+                val = dtext_map.get(did, "").strip()
+                if val and _NAR_SPEAKER_RE.match(val):
+                    nar_d_ids_here.append(did)
+                else:
+                    prod_d_ids.append(did)
+        else:
+            prod_d_ids = d_ids
+        if nar_d_ids_here:
             deferred_narration_cuts.append({
                 "cut": cut,
                 "t_start": t_start,
                 "t_end": t_end,
-                "dialogue": d_ids,
+                "dialogue": nar_d_ids_here,
                 "voice_ref": (row.get("voice_ref") or "").strip() or None,
             })
-            prod_d_ids: list[str] = []
-        else:
-            prod_d_ids = d_ids
         for d in prod_d_ids:
             dialogue_to_cuts[d].append(cut)
 
@@ -341,8 +362,8 @@ def project_pre_to_pro(
         chr_refs = (
             _split_refs(row.get("characters_visible"))
             + _split_refs(row.get("speakers_onscreen"))
-            # NAR is the reserved voice-only speaker (DES-03): no CHR record. Its REF-NAR-voice rides on voice_ref.
-            + [r for r in _split_refs(row.get("speakers_offscreen")) if r != NARRATOR]
+            # NAR/NARRATOR/내레이션/해설 is the reserved voice-only speaker (DES-03): no CHR record.
+            + [r for r in _split_refs(row.get("speakers_offscreen")) if not _NAR_SPEAKER_RE.match(r)]
         )
         chr_aids = list(dict.fromkeys(_resolve_pin_map(ledger_path, book, chr_refs, assets, artifacts)))
 
@@ -371,7 +392,7 @@ def project_pre_to_pro(
             refs = _split_refs(row.get(col))
             resolvable_refs: list[str] = []
             for r in refs:
-                if not deferred and ("@" not in r or book.resolve(_bare_pin(r)) is None):
+                if not deferred:
                     if "@" not in r:
                         native_prompt_cues[cut].append(f"{col}:{r}")
                         continue

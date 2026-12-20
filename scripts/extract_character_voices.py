@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import importlib.util
 import json
 import re
 import shutil
@@ -27,8 +28,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 PROD_SCRIPTS = ROOT / "video-production-skills" / "scripts"
-if str(PROD_SCRIPTS) not in sys.path:
-    sys.path.insert(0, str(PROD_SCRIPTS))
+_CVC_MOD: Any | None = None
 
 _MAX_VOL_RE = re.compile(r"max_volume:\s*(-?[0-9]+(?:\.[0-9]+)?|inf|-inf)\s*dB", re.I)
 _CHR_ID_RE = re.compile(r"(CHR-\d+)")
@@ -103,10 +103,18 @@ def _measure_peak_db(path: Path) -> float | None:
 
 
 def _estimate_f0(wav_path: Path) -> float | None:
+    global _CVC_MOD
     try:
-        import check_voice_consistency as cvc  # noqa: PLC0415
-        samples, sr = cvc.load_pcm_mono_16k(wav_path)
-        f0s = cvc.estimate_voiced_f0_hz(samples, sr)
+        if _CVC_MOD is None:
+            cvc_path = PROD_SCRIPTS / "check_voice_consistency.py"
+            spec = importlib.util.spec_from_file_location("check_voice_consistency", cvc_path)
+            if spec is None or spec.loader is None:
+                return None
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            _CVC_MOD = mod
+        samples, sr = _CVC_MOD.load_pcm_mono_16k(wav_path)
+        f0s = _CVC_MOD.estimate_voiced_f0_hz(samples, sr)
         if f0s:
             return round(float(statistics.median(f0s)), 2)
     except Exception:
@@ -154,14 +162,23 @@ def _collect_take_metadata(project: Path, takes_dir: Path | None) -> tuple[dict[
         cid = str(clip["id"])
         for sh in clip.get("shots") or []:
             cut_to_clip[str(sh)] = cid
+    accepted_clips: set[str] = set()
+    rejected_clips: set[str] = set()
     for sel in prod.get("selections") or []:
         if not isinstance(sel, dict) or not sel.get("valid", True):
             continue
         rev = sel.get("review") if isinstance(sel.get("review"), dict) else {}
-        if rev.get("verdict") not in ("accepted", "conditional"):
-            continue
+        verdict = rev.get("verdict")
         take = sel.get("take") if isinstance(sel.get("take"), dict) else {}
         cid = str(take.get("clip_id") or "")
+        if verdict == "rejected":
+            if cid:
+                rejected_clips.add(cid)
+            continue
+        if verdict not in ("accepted", "conditional"):
+            continue
+        if cid:
+            accepted_clips.add(cid)
         rel = str(((take.get("asset") or {}).get("path")) or "")
         if cid and rel:
             fp = project / rel
@@ -177,14 +194,18 @@ def _collect_take_metadata(project: Path, takes_dir: Path | None) -> tuple[dict[
                     trim_offsets[cid] = max(0.0, float(sr.get("start") or 0.0) / fps)
                 except (TypeError, ValueError):
                     pass
+    rejected_only_clips = rejected_clips - accepted_clips
     tdir = takes_dir or (project / "07_takes")
     if tdir.is_dir():
         for mp4 in sorted(tdir.glob("*.mp4")):
             stem = mp4.stem
-            by_id.setdefault(stem, mp4)
             m_gen = re.search(r"(GEN-\d+)", stem, re.I)
-            if m_gen:
-                by_id.setdefault(m_gen.group(1).upper(), mp4)
+            gen_key = m_gen.group(1).upper() if m_gen else None
+            if stem in rejected_only_clips or (gen_key and gen_key in rejected_only_clips):
+                continue
+            by_id.setdefault(stem, mp4)
+            if gen_key:
+                by_id.setdefault(gen_key, mp4)
             m_cut = re.search(r"(S\d+-C\d+)", stem, re.I)
             if m_cut:
                 by_id.setdefault(m_cut.group(1).upper(), mp4)
@@ -411,9 +432,17 @@ def extract_for_project(
             t1 = min(t1, dur_file)
         seg_dur = max(0.05, t1 - t0)
 
-        chr_dir = dest_root / chr_id
+        safe_src = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(tgt["source_key"])).strip("._") or "clip"
+        safe_did = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(tgt["dialogue_id"])).strip("._") or "line"
+        chr_dir = (dest_root / chr_id).resolve()
+        if not chr_dir.is_relative_to(dest_root):
+            skipped.append({"chr_id": chr_id, "dialogue_id": tgt["dialogue_id"], "reason": "unsafe_character_path"})
+            continue
         chr_dir.mkdir(parents=True, exist_ok=True)
-        seg_wav = chr_dir / f"{chr_id}_{tgt['source_key']}_{tgt['dialogue_id']}.wav"
+        seg_wav = (chr_dir / f"{chr_id}_{safe_src}_{safe_did}.wav").resolve()
+        if not seg_wav.is_relative_to(dest_root):
+            skipped.append({"chr_id": chr_id, "dialogue_id": tgt["dialogue_id"], "reason": "unsafe_segment_path"})
+            continue
         cmd = [
             ffmpeg, "-hide_banner", "-v", "error", "-y",
             "-ss", f"{t0:.3f}", "-i", str(src_path), "-t", f"{seg_dur:.3f}",
@@ -448,27 +477,51 @@ def extract_for_project(
     characters_out: dict[str, dict[str, Any]] = {}
     for chr_id, segs in sorted(per_chr_segs.items()):
         chr_dir = dest_root / chr_id
+        # Cap total concatenated reference audio at 60s (preferring highest-peak clean solo segments)
+        selected_segs: list[dict[str, Any]] = []
+        acc_dur = 0.0
+        for s in sorted(segs, key=lambda x: (-float(x["peak_db"]), -float(x["duration_s"]))):
+            if selected_segs and acc_dur + float(s["duration_s"]) > 60.0:
+                continue
+            selected_segs.append(s)
+            acc_dur += float(s["duration_s"])
+        if not selected_segs:
+            continue
         canon_wav = chr_dir / f"REF-{chr_id}-extracted-voice.wav"
-        if not _concat_wavs([s["wav"] for s in segs], canon_wav):
+        if not _concat_wavs([s["wav"] for s in selected_segs], canon_wav):
+            rejected_silent.append({"chr_id": chr_id, "dialogue_id": "concat", "path": str(canon_wav), "code": "concat_failed"})
             continue
         c_peak = _measure_peak_db(canon_wav)
         if c_peak is None or c_peak <= min_peak_db:
             canon_wav.unlink(missing_ok=True)
             continue
         c_probe = _probe_video(canon_wav) or {}
+        dur_val = round(float(c_probe.get("duration_s") or sum(s["duration_s"] for s in selected_segs)), 3)
+        f0_val = _estimate_f0(canon_wav)
+        clone_ready = bool(f0_val is not None and 1.5 <= dur_val <= 270.0)
+        clone_reason: str | None = None
+        if f0_val is None:
+            clone_reason = "no_voiced_f0_detected"
+        elif dur_val < 1.5:
+            clone_reason = f"duration_too_short:{dur_val}s"
+        elif dur_val > 270.0:
+            clone_reason = f"duration_exceeds_fish_audio_cap:{dur_val}s"
         rel_canon = canon_wav.relative_to(project).as_posix() if canon_wav.is_relative_to(project) else str(canon_wav)
-        characters_out[chr_id] = {
+        entry_chr: dict[str, Any] = {
             "character_id": chr_id,
             "canonical_wav": rel_canon,
             "sha256": _sha256_file(canon_wav),
-            "duration_s": round(float(c_probe.get("duration_s") or sum(s["duration_s"] for s in segs)), 3),
+            "duration_s": dur_val,
             "peak_db": round(c_peak, 2),
-            "median_f0_hz": _estimate_f0(canon_wav),
-            "source_clips": sorted({s["source_key"] for s in segs}),
-            "dialogue_ids": [s["dialogue_id"] for s in segs],
-            "segment_count": len(segs),
-            "ready_for_fish_audio_clone": True,
+            "median_f0_hz": f0_val,
+            "source_clips": sorted({s["source_key"] for s in selected_segs}),
+            "dialogue_ids": [s["dialogue_id"] for s in selected_segs],
+            "segment_count": len(selected_segs),
+            "ready_for_fish_audio_clone": clone_ready,
         }
+        if clone_reason:
+            entry_chr["clone_readiness_reason"] = clone_reason
+        characters_out[chr_id] = entry_chr
 
     manifest: dict[str, Any] = {
         "format": "extracted-character-voices/1",
@@ -494,6 +547,12 @@ def verify_manifest(project: Path, *, min_peak_db: float = DEFAULT_MIN_PEAK_DB) 
         return {"ok": False, "error": "manifest_missing", "path": str(m_path), "problems": ["extracted-character-voices-v1.json missing"]}
     data = _read_json(m_path)
     problems: list[str] = []
+    if not data:
+        return {"ok": False, "error": "invalid_manifest", "path": str(m_path), "problems": ["manifest unreadable or empty JSON"]}
+    if data.get("ok") is not True:
+        problems.append("manifest ok flag is not true")
+    if data.get("rejected_silent"):
+        problems.append(f"manifest contains {len(data['rejected_silent'])} rejected silent item(s)")
     for chr_id, info in (data.get("characters") or {}).items():
         if not isinstance(info, dict):
             continue

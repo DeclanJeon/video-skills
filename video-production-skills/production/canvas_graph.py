@@ -36,7 +36,7 @@ _COL_X: dict[int, int] = {0: 0, 1: 480, 2: 960, 3: 1440, 4: 1920}
 _GAP_Y = 80
 _DEFAULT_W = 320
 _DEFAULT_H = 240
-_AUDIO_ROLES = frozenset({"voice_sample", "audio_ref", "bgm_ref"})
+_AUDIO_ROLES = frozenset({"voice_sample", "audio_ref", "bgm_ref", "music_rhythm_ref", "audio_ambience_ref"})
 _VIDEO_ROLES = frozenset({"prev_tail_video", "prev_ref", "speech_video", "video_ref", "motion_ref", "camera_motion"})
 
 
@@ -372,7 +372,7 @@ def build_canvas_graph(
                 if not asset_ref:
                     continue
                 mod: NodeModality = "audio" if role in _AUDIO_ROLES else ("video" if role in _VIDEO_ROLES else "image")
-                if mode in ("t2v", "flf2v", "i2v") and mod != "audio":
+                if mode == "t2v" or (mode in ("flf2v", "i2v") and mod != "audio"):
                     continue
                 if role in ("first_frame", "last_frame", "keyframe_ref"):
                     continue
@@ -401,9 +401,9 @@ def build_canvas_graph(
                     ph = f"{{{{node:{a_nid}}}}}" if host == "dreamina_canvas" else None
                     _add_edge(a_nid, v_nid, port_name, slot_index=sidx if isinstance(sidx, int) else slot_i, inline_ph=ph)
 
-        # Wire sidecar voice_references if absent from refplan elements (DES-76)
+        # Wire sidecar voice_references if absent from refplan elements (DES-76/77; never attach media edges to t2v)
         vrefs_raw = side.get("voice_references")
-        if isinstance(vrefs_raw, dict):
+        if mode != "t2v" and isinstance(vrefs_raw, dict):
             existing_el_assets = {_str_val(e, "asset").split("@", 1)[0] for e in elements if _str_val(e, "delivery") == "reference"}
             for spk_id, vinfo_raw in sorted(vrefs_raw.items()):
                 if not isinstance(vinfo_raw, dict):

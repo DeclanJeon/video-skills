@@ -342,7 +342,7 @@
           "$ref": "#/$defs/postproduction__common__Pin"
         },
         "content_id_status": {
-          "default": "clear",
+          "default": "unknown",
           "enum": [
             "clear",
             "claim_cleared",

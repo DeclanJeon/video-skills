@@ -83,3 +83,31 @@ backends:
     status: omitted
     omission_reason: "DES-63 review (2026-12-15): AGPL-3.0 copyleft license and heavy local-device inference conflict with locked decision (prefer typecast cloud-api or voxcpm2-colab Apache-2.0)"
     probe: {type: none}
+  - name: ace-music
+    kind: music
+    tier: cloud-api
+    provides: music_generation
+    canonical: true
+    probe: {type: none}
+    install_hint: "Priority 1 AI BGM/OST generator in Phase 2 Production Wave 2 via ace-music MCP (create_song / continue_score / download_song)"
+  - name: elevenlabs
+    kind: tts
+    tier: cloud-api
+    provides: tts_and_sfx
+    canonical: false
+    probe: {type: none}
+    install_hint: "Optional Phase 2 Production Wave 2 speech/voice-design/SFX via elevenlabs MCP"
+  - name: newtake-tts
+    kind: tts
+    tier: cloud-api
+    provides: tts_timed
+    canonical: false
+    probe: {type: none}
+    install_hint: "Optional Phase 2 Production Wave 2 speech synthesis via newtake MCP"
+  - name: fish-audio-sfx
+    kind: sfx
+    tier: cloud-api
+    provides: sfx_generation
+    canonical: true
+    probe: {type: none}
+    install_hint: "Canonical Phase 2 Production Wave 2 reinforcement SFX generator via fish-audio MCP generate_sound_effect"

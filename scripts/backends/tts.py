@@ -33,8 +33,8 @@ def validate_tts_job(job: Record) -> list[str]:
     errors: list[str] = []
     if job.get("format") != "tts-job/1":
         errors.append("job.format must be tts-job/1")
-    if job.get("backend") not in ("fish-audio", "typecast", "voxcpm2-colab"):
-        errors.append("job.backend must be fish-audio, typecast, or voxcpm2-colab (mimvox is omitted)")
+    if job.get("backend") not in ("fish-audio", "typecast", "voxcpm2-colab", "elevenlabs", "newtake", "dreamina"):
+        errors.append("job.backend must be fish-audio, typecast, voxcpm2-colab, elevenlabs, newtake, or dreamina (mimvox is omitted)")
     voice = job.get("voice")
     if not isinstance(voice, dict):
         errors.append("job.voice is required")
@@ -89,7 +89,7 @@ def resolve_voice_backend(
         chosen = override_backend.strip()
         return {
             "backend": chosen,
-            "stage": "postproduction" if is_narration else "preproduction",
+            "stage": "production" if is_narration else "preproduction",
             "bind_to_video_model": not is_narration,
             "fallback": "video_model_native",
             "policy": "explicit_override",
@@ -101,18 +101,22 @@ def resolve_voice_backend(
                 "backend": "fish-audio",
                 "mode": "voice_clone",
                 "design_stage": "preproduction",
-                "execution_stage": "postproduction",
+                "execution_stage": "production",
+                "mix_stage": "postproduction",
                 "bind_to_video_model": False,
                 "fallback": "video_model_native",
+                "tts_fallback": "typecast",
                 "policy": "narration_character_voice_clone_fish_audio",
             }
         return {
             "backend": "typecast",
             "mode": "tts",
             "design_stage": "preproduction",
-            "execution_stage": "postproduction",
+            "execution_stage": "production",
+            "mix_stage": "postproduction",
             "bind_to_video_model": False,
             "fallback": "video_model_native",
+            "tts_fallback": "fish-audio",
             "policy": "narration_default_typecast",
         }
 
@@ -164,6 +168,84 @@ def prepare_fish_audio_call(project: Path, job: Record) -> Record:
     packet["prepared_at"] = _now()
     packet["packet_sha256"] = _sha_text(json.dumps(patched, ensure_ascii=False, sort_keys=True))
     out = project / "tts" / f"{job_id}.call.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if out.is_file():
+        existing = json.loads(out.read_text(encoding="utf-8"))
+        if existing.get("packet_sha256") == packet["packet_sha256"]:
+            return existing
+    out.write_text(json.dumps(packet, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return packet
+
+
+# ---------- elevenlabs / newtake / reinforcement SFX (Phase 2 Production Wave 2) ----------
+
+def prepare_elevenlabs_call(project: Path, job: Record) -> Record:
+    """Write tts/<job_id>.call.json for ElevenLabs speech synthesis."""
+    patched = dict(job)
+    patched.setdefault("backend", "elevenlabs")
+    if patched.get("backend") != "elevenlabs":
+        raise ValueError("prepare_elevenlabs_call requires backend='elevenlabs'")
+    errors = validate_tts_job(patched)
+    if errors:
+        raise ValueError("; ".join(errors))
+    job_id = str(patched["job_id"])
+    packet = dict(patched)
+    packet["prepared_at"] = _now()
+    packet["packet_sha256"] = _sha_text(json.dumps(patched, ensure_ascii=False, sort_keys=True))
+    out = project / "tts" / f"{job_id}.call.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if out.is_file():
+        existing = json.loads(out.read_text(encoding="utf-8"))
+        if existing.get("packet_sha256") == packet["packet_sha256"]:
+            return existing
+    out.write_text(json.dumps(packet, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return packet
+
+
+def prepare_newtake_tts_call(project: Path, job: Record) -> Record:
+    """Write tts/<job_id>.call.json for Newtake speech synthesis."""
+    patched = dict(job)
+    patched.setdefault("backend", "newtake")
+    if patched.get("backend") != "newtake":
+        raise ValueError("prepare_newtake_tts_call requires backend='newtake'")
+    errors = validate_tts_job(patched)
+    if errors:
+        raise ValueError("; ".join(errors))
+    job_id = str(patched["job_id"])
+    packet = dict(patched)
+    packet["prepared_at"] = _now()
+    packet["packet_sha256"] = _sha_text(json.dumps(patched, ensure_ascii=False, sort_keys=True))
+    out = project / "tts" / f"{job_id}.call.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if out.is_file():
+        existing = json.loads(out.read_text(encoding="utf-8"))
+        if existing.get("packet_sha256") == packet["packet_sha256"]:
+            return existing
+    out.write_text(json.dumps(packet, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return packet
+
+
+def prepare_sfx_call(project: Path, sfx_job: Record) -> Record:
+    """Write sfx/<job_id>.call.json for Phase 2 Production Wave 2 reinforcement AI SFX."""
+    errors: list[str] = []
+    if sfx_job.get("format") != "sfx-job/1":
+        errors.append("sfx_job.format must be sfx-job/1")
+    if sfx_job.get("backend") not in ("fish-audio", "elevenlabs"):
+        errors.append("sfx_job.backend must be fish-audio or elevenlabs")
+    if not str(sfx_job.get("prompt") or "").strip():
+        errors.append("sfx_job.prompt must be non-empty")
+    dur = sfx_job.get("duration_s")
+    if isinstance(dur, bool) or not isinstance(dur, (int, float)) or float(dur) <= 0:
+        errors.append("sfx_job.duration_s must be positive")
+    if not str(sfx_job.get("job_id") or "").strip():
+        errors.append("sfx_job.job_id is required")
+    if errors:
+        raise ValueError("; ".join(errors))
+    job_id = str(sfx_job["job_id"])
+    packet = dict(sfx_job)
+    packet["prepared_at"] = _now()
+    packet["packet_sha256"] = _sha_text(json.dumps(sfx_job, ensure_ascii=False, sort_keys=True))
+    out = project / "sfx" / f"{job_id}.call.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.is_file():
         existing = json.loads(out.read_text(encoding="utf-8"))

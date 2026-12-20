@@ -33,9 +33,10 @@ class Pin(Frozen):
     @field_validator("path")
     @classmethod
     def relative_path(cls, value: str) -> str:
+        parts = value.split("/")
         if (PurePosixPath(value).is_absolute() or PureWindowsPath(value).drive
             or "\\" in value or "\0" in value or ":" in value
-            or ".." in value.split("/") or value == "."):
+            or ".." in parts or "." in parts or "" in parts):
             raise ContractError("path", "pin must stay within a project-relative path")
         return value
 

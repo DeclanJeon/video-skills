@@ -24,11 +24,12 @@ from typing import Any
 
 DEFAULT_MIN_PEAK_DB = -55.0
 DEFAULT_MAX_SILENT_GAP_S = 2.5
-VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".webm"}
+VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".webm", ".m4v"}
 
 _MAX_VOL_RE = re.compile(r"max_volume:\s*(-?[0-9]+(?:\.[0-9]+)?|inf|-inf)\s*dB", re.I)
+_MEAN_VOL_RE = re.compile(r"mean_volume:\s*(-?[0-9]+(?:\.[0-9]+)?|inf|-inf)\s*dB", re.I)
 _SILENCE_DUR_RE = re.compile(r"silence_duration:\s*([0-9]+(?:\.[0-9]+)?)")
-_MUTE_PROMPT_RE = re.compile(r"\bno\s+audio\b|\bSILENT\.\s*무음|무음\s*컷", re.I)
+_MUTE_PROMPT_RE = re.compile(r"(?i:\bno\s+audio\b|무음\s*컷)|\bSILENT\.\s*(?:무음|Nobody\s+speaks)")
 
 
 def _read_json(path: Path) -> dict[str, Any] | None:
@@ -62,20 +63,27 @@ def check_video_file(
     if not ffprobe or not ffmpeg:
         return {"ok": False, "path": str(path), "error": "ffmpeg_or_ffprobe_missing", "findings": []}
 
-    p_probe = subprocess.run(
-        [
-            ffprobe, "-v", "error", "-select_streams", "a",
-            "-show_entries", "stream=index,codec_name,sample_rate,channels",
-            "-of", "json", str(path),
-        ],
-        capture_output=True, text=True, timeout=20, check=False,
-    )
+    try:
+        p_probe = subprocess.run(
+            [
+                ffprobe, "-v", "error", "-select_streams", "a",
+                "-show_entries", "stream=index,codec_name,sample_rate,channels:format=duration",
+                "-of", "json", str(path),
+            ],
+            capture_output=True, text=True, timeout=20, check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "path": str(path), "error": "ffprobe_timeout", "findings": []}
     if p_probe.returncode != 0:
         return {"ok": False, "path": str(path), "error": "ffprobe_failed", "findings": []}
     try:
-        streams = (json.loads(p_probe.stdout or "{}")).get("streams") or []
-    except json.JSONDecodeError:
+        parsed_probe = json.loads(p_probe.stdout or "{}")
+        streams = parsed_probe.get("streams") or []
+        raw_dur = (parsed_probe.get("format") or {}).get("duration")
+        dur_s = float(raw_dur) if raw_dur not in (None, "", "N/A") else 0.0
+    except (json.JSONDecodeError, TypeError, ValueError):
         streams = []
+        dur_s = 0.0
 
     findings: list[dict[str, Any]] = []
     if not streams:
@@ -85,38 +93,50 @@ def check_video_file(
         ))
         return {"ok": False, "path": str(path), "has_audio": False, "peak_db": None, "findings": findings}
 
-    p_vol = subprocess.run(
-        [ffmpeg, "-hide_banner", "-v", "info", "-i", str(path), "-af", "volumedetect", "-f", "null", "-"],
-        capture_output=True, text=True, timeout=60, check=False,
-    )
-    m_vol = _MAX_VOL_RE.search(p_vol.stderr or "")
+    try:
+        p_vol = subprocess.run(
+            [
+                ffmpeg, "-hide_banner", "-v", "info", "-i", str(path), "-vn",
+                "-af", f"volumedetect,silencedetect=noise={min_peak_db:.1f}dB:d={max_silent_gap_s:.2f}",
+                "-f", "null", "-",
+            ],
+            capture_output=True, text=True, timeout=60, check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "path": str(path), "error": "ffmpeg_timeout", "findings": []}
+    stderr_txt = p_vol.stderr or ""
+    m_vol = _MAX_VOL_RE.search(stderr_txt)
+    m_mean = _MEAN_VOL_RE.search(stderr_txt)
     peak_db: float | None = None
+    mean_db: float | None = None
     if m_vol:
         raw = m_vol.group(1).lower()
         peak_db = -120.0 if raw in ("-inf", "inf") else float(raw)
+    if m_mean:
+        raw_m = m_mean.group(1).lower()
+        mean_db = -120.0 if raw_m in ("-inf", "inf") else float(raw_m)
+    gaps = [float(x) for x in _SILENCE_DUR_RE.findall(stderr_txt)]
+
     if peak_db is None or peak_db <= min_peak_db:
         findings.append(_finding(
             "NSV02", "error", str(path),
             f"Video audio stream is dead silence (max_volume={peak_db} dBFS <= {min_peak_db} dBFS).",
             peak_db=peak_db,
         ))
-    else:
-        p_sil = subprocess.run(
-            [
-                ffmpeg, "-hide_banner", "-v", "info", "-i", str(path),
-                "-af", f"silencedetect=noise={min_peak_db:.1f}dB:d={max_silent_gap_s:.2f}",
-                "-f", "null", "-",
-            ],
-            capture_output=True, text=True, timeout=60, check=False,
-        )
-        gaps = [float(x) for x in _SILENCE_DUR_RE.findall(p_sil.stderr or "")]
-        if gaps:
-            findings.append(_finding(
-                "NSV04", "warning", str(path),
-                f"Detected {len(gaps)} silence dropout gap(s) >= {max_silent_gap_s:.2f}s (max={max(gaps):.2f}s).",
-                max_gap_s=round(max(gaps), 3),
-                gap_count=len(gaps),
-            ))
+    elif dur_s > 0.5 and sum(gaps) / dur_s >= 0.98 and mean_db is not None and mean_db <= min_peak_db:
+        findings.append(_finding(
+            "NSV02", "error", str(path),
+            f"Video audio stream is effectively silent ({sum(gaps):.2f}s/{dur_s:.2f}s silent, mean_volume={mean_db} dBFS <= {min_peak_db} dBFS).",
+            peak_db=peak_db,
+            mean_db=mean_db,
+        ))
+    elif gaps:
+        findings.append(_finding(
+            "NSV04", "warning", str(path),
+            f"Detected {len(gaps)} silence dropout gap(s) >= {max_silent_gap_s:.2f}s (max={max(gaps):.2f}s).",
+            max_gap_s=round(max(gaps), 3),
+            gap_count=len(gaps),
+        ))
 
     has_error = any(f["severity"] == "error" for f in findings)
     return {
@@ -125,6 +145,8 @@ def check_video_file(
         "has_audio": True,
         "audio_streams": len(streams),
         "peak_db": peak_db,
+        "mean_db": mean_db,
+        "duration_s": round(dur_s, 3),
         "findings": findings,
     }
 
@@ -149,6 +171,22 @@ def _exempt_hybrid_plates(root: Path) -> set[Path]:
         if resolved.is_relative_to(hs_root):
             exempt.add(resolved)
     return exempt
+
+
+def _walk_json_mute_flags(obj: Any, target: str, findings: list[dict[str, Any]], path: str = "") -> None:
+    if isinstance(obj, dict):
+        if obj.get("mix_mode") == "silent_master":
+            where = f"{target}:{path}" if path else target
+            findings.append(_finding("NSV03", "error", where, "Finishing config requests mix_mode='silent_master'"))
+        if obj.get("audio_policy") in ("none", "insert_silence"):
+            where = f"{target}:{path}" if path else target
+            findings.append(_finding("NSV03", "error", where, f"Encode config requests audio_policy={obj.get('audio_policy')!r} (mute output)"))
+        for k, v in obj.items():
+            sub_path = f"{path}.{k}" if path else str(k)
+            _walk_json_mute_flags(v, target, findings, sub_path)
+    elif isinstance(obj, list):
+        for i, item in enumerate(obj):
+            _walk_json_mute_flags(item, target, findings, f"{path}[{i}]")
 
 
 def check_project(
@@ -183,13 +221,16 @@ def check_project(
                 pdata = _read_json(pay) or {}
                 if _MUTE_PROMPT_RE.search(str(pdata.get("prompt") or "")):
                     findings.append(_finding("NSV03", "error", pay.name, "Compiled payload prompt requests mute output"))
+                pparams = pdata.get("provider_params") if isinstance(pdata.get("provider_params"), dict) else {}
+                if pparams.get("generate_audio") is False or pparams.get("enable_audio") is False:
+                    findings.append(_finding("NSV03", "error", pay.name, "Compiled payload provider_params disables audio generation"))
 
     if stage in ("all", "pro", "post"):
         scan_dirs: list[Path] = []
         if stage in ("all", "pro"):
             scan_dirs.append(root / "07_takes")
         if stage in ("all", "post"):
-            scan_dirs.extend([root / "08_post", root / "09_delivery"])
+            scan_dirs.extend([root / "08_post", root / "08_final", root / "09_delivery", root / "09_makingof"])
         exempt_plates = _exempt_hybrid_plates(root) if stage in ("all", "pro") else set()
         for d in scan_dirs:
             if not d.is_dir():
@@ -204,6 +245,11 @@ def check_project(
                     continue
                 videos_checked += 1
                 res = check_video_file(vp, min_peak_db=min_peak_db, max_silent_gap_s=max_silent_gap_s)
+                if res.get("error"):
+                    findings.append(_finding(
+                        "NSV01", "error", vp.relative_to(root).as_posix(),
+                        f"Video probe/decode failed ({res['error']}).",
+                    ))
                 findings.extend(res.get("findings") or [])
 
     if require_videos and videos_checked == 0:
@@ -213,15 +259,12 @@ def check_project(
         ))
 
     if stage in ("all", "post"):
-        for d in (root / "08_post", root / "09_delivery"):
+        for d in (root / "08_post", root / "08_final", root / "09_delivery"):
             if not d.is_dir():
                 continue
             for jf in sorted(d.rglob("*.json")):
                 data = _read_json(jf) or {}
-                if data.get("mix_mode") == "silent_master":
-                    findings.append(_finding("NSV03", "error", jf.relative_to(root).as_posix(), "Finishing config requests mix_mode='silent_master'"))
-                if data.get("audio_policy") == "none":
-                    findings.append(_finding("NSV03", "error", jf.relative_to(root).as_posix(), "Encode config requests audio_policy='none' (mute output)"))
+                _walk_json_mute_flags(data, jf.relative_to(root).as_posix(), findings)
 
     has_error = any(f["severity"] == "error" for f in findings)
     return {

@@ -34,6 +34,8 @@ from music_prompt import lint_mpr  # noqa: E402
 
 GATE = "AP-MUS"
 TOOL = "mcp__gemflow__gemflow_music"
+ACE_CREATE_TOOL = "mcp__ace-music__create_song"
+ACE_CONTINUE_TOOL = "mcp__ace-music__continue_score"
 ACTIONS = ("audition", "wait", "ask_user", "blocked_return_mpr", "stop")
 EXIT_MEANING = {3: "gemflow login expired", 10: "gemflow route blocked by the provider (WAF/unusual activity)",
                 20: "approval needed", 21: "all subscription routes exhausted and no paid route available",
@@ -131,12 +133,18 @@ def plan_sha256(project: Path) -> str:
     return hashlib.sha256(json.dumps(items).encode()).hexdigest()
 
 
-def set_duration(mpr_path: Path, seconds: float, picture_lock_ref: str) -> None:
-    """Post fills the target length from the picture lock; preproduction leaves it null (M11)."""
+def set_duration(
+    mpr_path: Path,
+    seconds: float,
+    picture_lock_ref: str,
+    *,
+    source_prefix: str = "post:picture_lock",
+) -> None:
+    """Write authoritative target length into an MPR (board/animatic/production/picture-lock)."""
     if isinstance(seconds, bool) or seconds <= 0:
         raise RouteError("duration must be positive")
     data = _read(mpr_path)
-    data["target_duration_s"] = {"value": seconds, "source": f"post:picture_lock:{picture_lock_ref}"}
+    data["target_duration_s"] = {"value": seconds, "source": f"{source_prefix}:{picture_lock_ref}"}
     mpr_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
@@ -173,7 +181,7 @@ def check_plan(project: Path) -> dict:
     return {"ok": False, "reason": f"no current {GATE} approval bound to the music plan ({digest[:12]}); show the plan and ask the user"}
 
 
-def prepare_call(project: Path, mpr_path: Path) -> dict:
+def prepare_call(project: Path, mpr_path: Path, *, provider: str = "auto") -> dict:
     root = project.resolve(strict=True)
     brief = _read(mpr_path)
     if brief.get("none_reason"):
@@ -188,17 +196,72 @@ def prepare_call(project: Path, mpr_path: Path) -> dict:
     approval = check_plan(root)
     if not approval["ok"]:
         raise RouteError(f'{GATE}: {approval["reason"]}')
-    gemflow = brief["providers"]["gemflow"]
-    arguments: dict[str, object] = {"prompt": gemflow["prompt"], "clip": bool(gemflow.get("clip"))}
-    if gemflow.get("via"):
-        arguments["via"] = gemflow["via"]
-    packet = {
-        "format": "music-call/1", "mus_id": mus, "tool": TOOL, "arguments": arguments,
-        "mpr_sha256": _sha(mpr_path), "plan_sha256": approval["plan_sha256"], "approval": approval["rul"],
-        "target_duration_s": brief["target_duration_s"]["value"],
-        "approval_note": "If gemflow returns needs_approval, show model and estimated cost to the user; "
-                         "call gemflow_approve only after their explicit yes. Never resubmit a running job.",
-    }
+    provs = brief.get("providers") or {}
+    if provider != "auto":
+        chosen = provider
+    elif isinstance(provs.get("ace_music"), dict):
+        chosen = "ace_music"
+    elif isinstance(provs.get("dreamina_music"), dict):
+        chosen = "dreamina_music"
+    else:
+        chosen = "gemflow"
+
+    if chosen == "ace_music":
+        ace_cfg = provs.get("ace_music")
+        if not isinstance(ace_cfg, dict) or not ace_cfg.get("prompt"):
+            raise RouteError("providers.ace_music.prompt is missing")
+        cont_id = ace_cfg.get("continue_from_song_id")
+        tool = ACE_CONTINUE_TOOL if cont_id else ACE_CREATE_TOOL
+        arguments: dict[str, object] = {
+            "prompt": ace_cfg["prompt"],
+            "instrumental": bool(ace_cfg.get("instrumental", brief.get("vocal") == "none")),
+            "duration_s": brief["target_duration_s"]["value"],
+        }
+        lyrics = str(ace_cfg.get("lyrics") or "").strip()
+        if lyrics and not arguments["instrumental"]:
+            arguments["lyrics"] = lyrics
+        if cont_id:
+            arguments["song_id"] = str(cont_id)
+        packet: dict[str, object] = {
+            "format": "music-call/1",
+            "provider": "ace_music",
+            "mus_id": mus,
+            "tool": tool,
+            "arguments": arguments,
+            "mpr_sha256": _sha(mpr_path),
+            "plan_sha256": approval["plan_sha256"],
+            "approval": approval["rul"],
+            "target_duration_s": brief["target_duration_s"]["value"],
+            "approval_note": "Call ace-music MCP once using tool/arguments; poll status before any retry.",
+        }
+    elif chosen == "dreamina_music":
+        dm_cfg = provs.get("dreamina_music")
+        if not isinstance(dm_cfg, dict) or not dm_cfg.get("prompt"):
+            raise RouteError("providers.dreamina_music.prompt is missing")
+        packet = {
+            "format": "music-call/1",
+            "provider": "dreamina_music",
+            "mus_id": mus,
+            "tool": "dreamina-canvas",
+            "arguments": {"prompt": dm_cfg["prompt"], "duration_s": brief["target_duration_s"]["value"]},
+            "mpr_sha256": _sha(mpr_path),
+            "plan_sha256": approval["plan_sha256"],
+            "approval": approval["rul"],
+            "target_duration_s": brief["target_duration_s"]["value"],
+            "approval_note": "Submit music node via dreamina-canvas once; poll before any retry.",
+        }
+    else:
+        gemflow = provs["gemflow"]
+        arguments = {"prompt": gemflow["prompt"], "clip": bool(gemflow.get("clip"))}
+        if gemflow.get("via"):
+            arguments["via"] = gemflow["via"]
+        packet = {
+            "format": "music-call/1", "mus_id": mus, "tool": TOOL, "arguments": arguments,
+            "mpr_sha256": _sha(mpr_path), "plan_sha256": approval["plan_sha256"], "approval": approval["rul"],
+            "target_duration_s": brief["target_duration_s"]["value"],
+            "approval_note": "If gemflow returns needs_approval, show model and estimated cost to the user; "
+                             "call gemflow_approve only after their explicit yes. Never resubmit a running job.",
+        }
     out = root / "music" / f"{mus.split('@')[0]}.call.json"
     if out.is_file() and _read(out).get("mpr_sha256") == packet["mpr_sha256"]:
         return _read(out)   # the same brief is already prepared: a retry must not create a second job
@@ -210,13 +273,13 @@ def prepare_call(project: Path, mpr_path: Path) -> dict:
 def classify(result: dict) -> dict:
     status = result.get("status")
     code = result.get("exit_code")
-    if status == "succeeded":
-        if result.get("files"):
+    if status in ("succeeded", "completed", "complete", "ready"):
+        if result.get("files") or result.get("audio_path"):
             return {"action": "audition", "reason": "generated; listen to it before it becomes a cue"}
-        return {"action": "stop", "reason": "gemflow reported success but returned no files"}
-    if status in ("running", "queued"):
+        return {"action": "stop", "reason": "provider reported success but returned no files"}
+    if status in ("running", "queued", "processing", "generating"):
         return {"action": "wait", "job_id": result.get("job_id"),
-                "reason": "still generating: poll mcp__gemflow__gemflow_job with this job_id; never resubmit"}
+                "reason": "still generating: poll job status with this job_id; never resubmit"}
     if status == "needs_approval":
         return {"action": "ask_user", "show_user": result.get("approval"),
                 "reason": "subscription limit reached; a paid API call needs the user's explicit yes (model and cost shown)"}
@@ -274,6 +337,7 @@ def main(argv: list[str] | None = None) -> int:
         sub.add_parser(name).add_argument("--project", type=Path, required=True)
     sub.choices["approve"].add_argument("--statement", required=True, help="the user's approval, verbatim")
     sub.choices["prepare"].add_argument("--map", dest="mpr", type=Path, required=True)
+    sub.choices["prepare"].add_argument("--provider", choices=("auto", "ace_music", "dreamina_music", "gemflow"), default="auto")
     sub.choices["record"].add_argument("--mus", required=True)
     sub.choices["record"].add_argument("--result", type=Path, required=True)
     sub.choices["record"].add_argument("--listened", action="store_true", help="only if a person actually listened")
@@ -292,7 +356,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.cmd == "approve":
             out = approve_plan(args.project, args.statement)
         elif args.cmd == "prepare":
-            out = prepare_call(args.project, args.mpr)
+            out = prepare_call(args.project, args.mpr, provider=args.provider)
         elif args.cmd == "classify":
             out = classify(_read(args.result))
         else:

@@ -20,9 +20,10 @@ GATE_REPORT_NAMES = {
     "AP-VID": REPORT_NAME,
     "AP-IMG": "credit-estimate-ap-img-v1.json",
     "AP-AUD": "credit-estimate-ap-aud-v1.json",
+    "AP-MUS": "credit-estimate-ap-mus-v1.json",
 }
 GMF_NAME = "generation-manifest-v1.json"  # keep equal to production.gmf.GMF_NAME (a qa test pins it)
-GATES = ("AP-VID", "AP-IMG", "AP-AUD")
+GATES = ("AP-VID", "AP-IMG", "AP-AUD", "AP-MUS")
 DEVIATION_NOTICE_RATIO = 0.25
 PRICE_CACHE_NAME = "credit-price-cache.json"
 UNKNOWN_CHOICES = ("trial_first", "full_proceed")
@@ -68,6 +69,52 @@ def record_observed_price(project: Path | str, *, model: str, unit_price: float,
     cache[model] = entry
     (project / PRICE_CACHE_NAME).write_text(json.dumps(cache, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return entry
+
+
+def read_live_provider_balance(
+    provider: str | None,
+    state_path: Path | None = None,
+) -> tuple[float | None, str | None]:
+    """Read live provider credit balance from ~/.config/cpp-dashboard/state.json when available."""
+    if not provider:
+        return None, None
+    path = state_path or (Path.home() / ".config" / "cpp-dashboard" / "state.json")
+    data = _json(path)
+    if not isinstance(data, dict):
+        return None, None
+    key = provider.strip().lower()
+    pools = data.get("providers") if isinstance(data.get("providers"), dict) else data
+    entry = pools.get(key) if isinstance(pools, dict) else None
+    if isinstance(entry, dict):
+        for field in ("remaining", "credits", "balance"):
+            val = entry.get(field)
+            if isinstance(val, (int, float)) and not isinstance(val, bool):
+                return float(val), "cpp-dashboard:state.json"
+    elif isinstance(entry, (int, float)) and not isinstance(entry, bool):
+        return float(entry), "cpp-dashboard:state.json"
+    return None, None
+
+
+def build_bundle_summary(project: Path | str) -> dict:
+    """Unified multimodal Phase 2 credit summary (video GENs + VO + music MPR + SFX SPR)."""
+    root = Path(project).resolve()
+    prompt_dir = root / "06_prompt"
+    gen_count = len(list(prompt_dir.glob("VPR-*.md"))) if prompt_dir.is_dir() else 0
+    nar_doc = _json(prompt_dir / "narration-plan-v1.json") if prompt_dir.is_dir() else None
+    vo_segments = len((nar_doc or {}).get("segments") or []) if isinstance(nar_doc, dict) else 0
+    mpr_count = len(list(prompt_dir.glob("MPR-*.map.json"))) if prompt_dir.is_dir() else 0
+    spr_count = len(list(prompt_dir.glob("SPR-*.map.json"))) if prompt_dir.is_dir() else 0
+    return {
+        "schema": "credit-bundle-summary/1",
+        "project": str(root),
+        "targets": {
+            "video_gens": gen_count,
+            "voice_segments": vo_segments,
+            "music_cues": mpr_count,
+            "sfx_cues": spr_count,
+        },
+        "gates": gate_badges(root),
+    }
 
 
 def _cached_price(project: Path, model: str | None) -> tuple[float | None, str | None, str | None]:
@@ -255,6 +302,10 @@ def build_report(project: Path | str, *, gate: str = "AP-VID", model: str | None
                                 else _facts_price(project, header, duration_s=mean_duration, resolution=resolution))
     if price is None and line_items is None:
         price, source, fact_unit = _cached_price(project, model)
+    if balance is None and provider:
+        live_bal, live_src = read_live_provider_balance(provider)
+        if live_bal is not None:
+            balance, balance_source = live_bal, live_src
     unit_name = unit or fact_unit or "credits"
     report: dict[str, Any] = {
         "schema": "credit-estimate-v1",

@@ -144,13 +144,38 @@ def picture_audio_args(samples: int | None) -> tuple[str, ...]:
     return ("-af", f"apad=whole_len={samples},atrim=end_sample={samples}")
 
 
-def native_seam_crossfade_filter(clip_count: int, duration_s: float = 0.05) -> str:
-    """Build an ffmpeg triangular acrossfade chain to remove hard clicks at multi-GEN native seams."""
+def native_seam_crossfade_filter(
+    clip_count: int,
+    duration_s: float = 0.05,
+    *,
+    sample_rate: int | None = None,
+    stereo: bool = False,
+) -> str:
+    """Build an ffmpeg triangular acrossfade chain to remove hard clicks at multi-GEN native seams.
+
+    When sample_rate or stereo is specified, prepends per-input aresample/aformat normalization so
+    mixed 32kHz (Seedance 2.6 Flash), 44.1kHz, and 48kHz clips concatenate cleanly.
+    """
     if clip_count < 2:
         raise ContractError("audio", "native_seam_crossfade_filter requires at least 2 clips")
     if not (0.01 <= duration_s <= 0.25):
         raise ContractError("audio", "seam crossfade duration must be within 0.01..0.25 seconds")
     parts: list[str] = []
+    if sample_rate is not None or stereo:
+        filters: list[str] = []
+        if sample_rate is not None:
+            filters.append(f"aresample={sample_rate}:async=1")
+        if stereo:
+            filters.append("aformat=channel_layouts=stereo")
+        chain = ",".join(filters)
+        for idx in range(clip_count):
+            parts.append(f"[{idx}:a]{chain}[ar{idx}]")
+        prev = "[ar0]"
+        for idx in range(1, clip_count):
+            out = "[a]" if idx == clip_count - 1 else f"[a{idx}]"
+            parts.append(f"{prev}[ar{idx}]acrossfade=d={duration_s:g}:c1=tri:c2=tri{out}")
+            prev = out
+        return ";".join(parts)
     prev = "[0:a]"
     for idx in range(1, clip_count):
         out = "[a]" if idx == clip_count - 1 else f"[a{idx}]"

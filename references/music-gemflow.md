@@ -1,6 +1,6 @@
-# 포스트: gemflow로 BGM/OST 만들기 (절차)
+# AI BGM/OST 생성 라우팅 (DES-38 / DES-77)
 
-음악은 **포스트에서만**, **gemflow 단독**으로 만든다([DES-38](../video-preproduction-skills/docs/design/38-music-prompt-and-gemflow-routing.md)). 프리·프로에서는 호출하지 않는다. 음악이 필요 없는 컷(`MPR`에 `none_reason`)은 호출하지 않는다.
+음악은 **프로덕션 Wave 2(`scripts/production_audio_assets.py`)에서 생성**하고, 포스트프로덕션은 생성된 `MX` 스템의 편집·덕킹·믹싱만 담당한다([DES-38](../video-preproduction-skills/docs/design/38-music-prompt-and-gemflow-routing.md), [DES-77](../video-preproduction-skills/docs/design/77-multimodal-ai-production-consolidation-and-pure-post-boundary.md)). 기본 1순위는 인증된 **`ace-music` MCP**(`create_song` / `continue_score` / `download_song`)이며 `dreamina_music` 및 레거시 `gemflow`를 폴백으로 지원한다. 음악이 필요 없는 컷(`MPR`에 `none_reason`)은 호출하지 않는다.
 
 ## 순서 (루트에서 실행)
 

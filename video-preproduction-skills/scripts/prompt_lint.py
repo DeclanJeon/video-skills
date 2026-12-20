@@ -780,7 +780,8 @@ def lint(kind: str, prompt: str, side: dict, project: Path) -> list[dict]:
             if isinstance(shot, dict) and (shot.get('cut_audio_path') == 'silent' or shot.get('silent_cut') is True):
                 add('VPC07', f'shot {i}: non_silent_enforced=true forbids silent cut output', 'error')
         combined_audio_neg = f"{blocks.get('B6', '')}\n{blocks.get('B7', '')}"
-        if re.search(r'\bno\s+audio\b|\bSILENT\b|무음\s*컷', combined_audio_neg, re.I):
+        if (re.search(r'\bSILENT\b', combined_audio_neg)
+                or re.search(r'\bno\s+audio\b|\bwithout\s+audio\b|\bmute\s+output\b|무음\s*컷', combined_audio_neg, re.I)):
             add('VPC07', 'non_silent_enforced=true forbids "no audio"/"SILENT"/"무음 컷" directives in B6/B7', 'error')
     return results
 

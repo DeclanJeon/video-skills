@@ -497,7 +497,13 @@ def encode_delivery(src: Path, dst: Path, profile: DeliveryProfile, *, ffmpeg: s
         maps += ["-map", "1:a:0", "-shortest"]
     elif audios and audio_policy != "none":
         if mix_audio:
-            maps += ["-filter_complex", f"[0:a]amix=inputs={len(audios)}:normalize=0[aout]", "-map", "[aout]"]
+            norm_parts = [
+                f"[0:a:{i}]aresample={profile.sample_rate}:async=1,aformat=channel_layouts=stereo[ma{i}]"
+                for i in range(len(audios))
+            ]
+            mix_inputs = "".join(f"[ma{i}]" for i in range(len(audios)))
+            fc = ";".join(norm_parts) + f";{mix_inputs}amix=inputs={len(audios)}:normalize=0[aout]"
+            maps += ["-filter_complex", fc, "-map", "[aout]"]
         else:
             maps += ["-map", f"0:a:{track}"]
             if upmix:
@@ -980,6 +986,7 @@ def assemble_sequence(
     overlap_frames: int = 8,
     fps: int = 24,
     audio_crossfade_s: float = 0.04,
+    sample_rate: int = 48000,
     ffmpeg: str = "ffmpeg",
 ) -> OpResult:
     """Assemble N conformed clips with per-cut jump-cut mitigation transitions and triangular audio crossfades."""
@@ -1024,7 +1031,7 @@ def assemble_sequence(
             cur_dur = cur_dur + durs[idx] - eff_ov
         cur_label = out_label
 
-    af = native_seam_crossfade_filter(len(clips), duration_s=audio_crossfade_s)
+    af = native_seam_crossfade_filter(len(clips), duration_s=audio_crossfade_s, sample_rate=sample_rate, stereo=True)
     graph = ";".join(vf_parts) + ";" + af
     cmd = [
         ffmpeg, "-hide_banner", "-nostats", "-y", *inputs,

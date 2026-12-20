@@ -37,11 +37,12 @@ def test_resolve_voice_backend_policy_matrix() -> None:
     assert clone["bind_to_video_model"] is True
     assert clone["fallback"] == "video_model_native"
 
-    # 2. Narration (non-acting) -> Typecast default, designed in preproduction, executed in postproduction
+    # 2. Narration (non-acting) -> Typecast default, designed in preproduction, executed in production Wave 2, mixed in postproduction
     nar = resolve_voice_backend("narration")
     assert nar["backend"] == "typecast"
     assert nar["design_stage"] == "preproduction"
-    assert nar["execution_stage"] == "postproduction"
+    assert nar["execution_stage"] == "production"
+    assert nar["mix_stage"] == "postproduction"
     assert nar["bind_to_video_model"] is False
     assert nar["fallback"] == "video_model_native"
 
@@ -50,7 +51,8 @@ def test_resolve_voice_backend_policy_matrix() -> None:
     assert nar_chr["backend"] == "fish-audio"
     assert nar_chr["mode"] == "voice_clone"
     assert nar_chr["design_stage"] == "preproduction"
-    assert nar_chr["execution_stage"] == "postproduction"
+    assert nar_chr["execution_stage"] == "production"
+    assert nar_chr["mix_stage"] == "postproduction"
     assert nar_chr["fallback"] == "video_model_native"
 
     # 4. No reference voice provided -> video model native sound
@@ -88,7 +90,8 @@ def test_stage_bridge_exposes_voice_policy_and_gates() -> None:
     assert vp["narration_default_tts"] == "typecast"
     assert vp["narration_character_clone_tts"] == "fish-audio"
     assert vp["narration_design_stage"] == "preproduction"
-    assert vp["narration_execution_stage"] == "postproduction"
+    assert vp["narration_execution_stage"] == "production"
+    assert vp["bgm_ost_stage"] == "production"
     assert vp["no_reference_voice_default"] == "video_model_native"
     assert vp["voice_fallback"] == "video_model_native"
 
@@ -105,7 +108,8 @@ def test_project_pro_to_post_forwards_narration_plan(tmp_path: Path) -> None:
     )
     nar_plan = {
         "design_stage": "preproduction",
-        "execution_stage": "postproduction",
+        "execution_stage": "production",
+        "mix_stage": "postproduction",
         "default_tts_backend": "typecast",
         "voice_clone_backend": "fish-audio",
         "fallback": "video_model_native",

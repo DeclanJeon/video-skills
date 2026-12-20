@@ -538,6 +538,9 @@ def group_cuts_into_gens(
                         bs = _base_id(sp)
                         if bs and bs.lower() not in ('none', 'n/a', 'tbd', '-'):
                             keys.add(bs)
+                mus_tok = _base_id(r.get('music_ref') or '')
+                if mus_tok and mus_tok.startswith('REF-MUS-'):
+                    keys.add(mus_tok)
         return {k for k in keys if k}
 
     decs = cut_decisions or {}
@@ -1296,9 +1299,10 @@ def _build_gen_packet(
     b4_text = fixed['B4']
     narration_segments: list[dict[str, Any]] = []
 
-    # Pre-bind Dreamina canvas node IDs matching build_canvas_graph()'s allocator
+    # Pre-bind Dreamina canvas node IDs matching build_canvas_graph()'s exact allocation order
+    _CANVAS_AUDIO_ROLES = frozenset({'voice_sample', 'audio_ref', 'bgm_ref', 'music_rhythm_ref', 'audio_ambience_ref'})
     canvas_node_map: dict[str, str] = {}
-    if node_alloc is not None and (surface or {}).get('binding_syntax') == 'dreamina_node':
+    if node_alloc is not None and (surface or {}).get('binding_syntax') == 'dreamina_node' and gen_mode != 't2v':
         a_map = node_alloc.setdefault('assets', {})
         e_map = node_alloc.setdefault('elements', {})
         k_map = node_alloc.setdefault('keyframes', {})
@@ -1309,12 +1313,20 @@ def _build_gen_packet(
                     k_map[fp] = f'kf_{len(k_map) + 1:02d}'
                 f_label = 'Start Frame' if (f_key == 'start_frame' and is_en) else ('End Frame' if is_en else ('시작 프레임' if f_key == 'start_frame' else '끝 프레임'))
                 canvas_node_map[f_label] = k_map[fp]
-        for ref_item in refs_out:
-            r_ref = str(ref_item.get('ref') or '')
+        # Follow refplan["elements"] exact order so asset_NN matches build_canvas_graph() 1-for-1
+        rp_elements = (refplan or {}).get('elements') or []
+        seen_rp_bases: set[str] = set()
+        for el in rp_elements:
+            if not isinstance(el, dict) or el.get('delivery') != 'reference':
+                continue
+            r_ref = str(el.get('asset') or '')
             r_base = _base_id(r_ref)
-            r_role = str(ref_item.get('role') or '')
-            r_label = str(ref_item.get('label') or '')
-            if r_role in ('first_frame', 'last_frame', 'keyframe_ref'):
+            r_role = str(el.get('role') or '')
+            r_label = str(el.get('element') or r_ref)
+            if not r_ref or r_role in ('first_frame', 'last_frame', 'keyframe_ref'):
+                continue
+            is_aud = r_role in _CANVAS_AUDIO_ROLES
+            if gen_mode in ('flf2v', 'i2v') and not is_aud:
                 continue
             if r_ref not in a_map:
                 a_map[r_ref] = f'asset_{len(a_map) + 1:02d}'
@@ -1330,9 +1342,12 @@ def _build_gen_packet(
             canvas_node_map[r_ref] = target_nid
             if r_label:
                 canvas_node_map[r_label] = target_nid
+            seen_rp_bases.add(r_base)
         for v_spk, v_info in sorted(voice_refs_out.items()):
             v_ref = str(v_info.get('ref') or '')
             v_base = _base_id(v_ref)
+            if not v_ref or v_base in seen_rp_bases:
+                continue
             v_label = str(v_info.get('label') or v_spk)
             if v_ref not in a_map:
                 a_map[v_ref] = f'asset_{len(a_map) + 1:02d}'
@@ -1340,6 +1355,7 @@ def _build_gen_packet(
             canvas_node_map[v_ref] = a_map[v_ref]
             if v_label:
                 canvas_node_map[v_label] = a_map[v_ref]
+            seen_rp_bases.add(v_base)
 
     shot_blocks: list[str] = []
     side_shots: list[dict[str, Any]] = []
@@ -1426,7 +1442,7 @@ def _build_gen_packet(
         snd_cues = sources.get('snd_cues') or {}
         vfx_snd = sources.get('vfx_sound_cues') or {}
         mus_rhy = sources.get('music_rhythm') or {}
-        if audio_path != 'separate':
+        if audio_path not in ('separate', 'silent'):
             snd_parts: list[str] = []
             for col_name in ('ambience', 'sfx'):
                 for tok in _split_list(row.get(col_name)):
@@ -1463,6 +1479,16 @@ def _build_gen_packet(
                 g_str = ' '.join(x for x in g_bits if x).strip()
                 if g_str:
                     rhy_parts.append(f"paced to {g_str}" if is_en else f"{g_str} 리듬 호흡")
+            for sp in mus_rhy.get('sync_points') or []:
+                if not isinstance(sp, dict):
+                    continue
+                t_sp = sp.get('t_s')
+                if isinstance(t_sp, (int, float)) and float(r_start) <= float(t_sp) <= float(r_end):
+                    rel_sp = float(t_sp) - float(r_start)
+                    sp_lbl = _sanitize_non_dialogue_quotes(_strip_internal_ids(str(sp.get('label') or 'accent')))
+                    rhy_parts.append(
+                        f"sync accent at +{rel_sp:.1f}s ({sp_lbl})" if is_en else f"+{rel_sp:.1f}초 싱크 포인트({sp_lbl})"
+                    )
             if rhy_parts:
                 lines.append('Rhythm: ' + ', '.join(dict.fromkeys(rhy_parts)))
 

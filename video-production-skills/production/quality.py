@@ -17,7 +17,7 @@ NON_CONDITIONAL_DEFECTS: frozenset[str] = frozenset({
     "rlm_duplicate_actor", "rlm_hand_tool_fusion",
 })
 
-_MAX_VOL_RE = re.compile(r"max_volume:\s*(-?[0-9]+(?:\.[0-9]+)?)\s*dB")
+_MAX_VOL_RE = re.compile(r"max_volume:\s*(-?[0-9]+(?:\.[0-9]+)?|-?inf)\s*dB", re.I)
 
 
 def measure_audio_peak_db(root: Path, pin: Pin) -> float | None:
@@ -25,13 +25,16 @@ def measure_audio_peak_db(root: Path, pin: Pin) -> float | None:
     path = verified_file(root, pin)
     try:
         res = subprocess.run(
-            ["ffmpeg", "-v", "info", "-i", str(path), "-af", "volumedetect", "-f", "null", "-"],
+            ["ffmpeg", "-v", "info", "-i", str(path), "-vn", "-af", "volumedetect", "-f", "null", "-"],
             capture_output=True, text=True, check=True, timeout=60,
         )
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, FileNotFoundError):
         return None
     m = _MAX_VOL_RE.search(res.stderr)
-    return float(m.group(1)) if m else None
+    if not m:
+        return None
+    raw = m.group(1).lower()
+    return -120.0 if raw in ("-inf", "inf") else float(raw)
 
 
 def should_auto_fallback_bgm(state: State, clip_id: str, defects: tuple[str, ...]) -> bool:
@@ -104,6 +107,9 @@ def _apply_review(state: State, take: Take, review: Review, expected_fingerprint
     if req_audio:
         if not take.has_audio or not playback.audio_listened:
             raise ContractError("audio", "required audio/listening evidence missing")
+        peak_db = measure_audio_peak_db(root, take.asset)
+        if peak_db is not None and peak_db <= -55.0:
+            raise ContractError("audio", f"required audio stream is dead silence ({peak_db:.1f} dBFS <= -55.0 dBFS, DES-76 NSV02)")
     elif take.has_audio and not playback.audio_listened:
         peak_db = measure_audio_peak_db(root, take.asset)
         if peak_db is None or peak_db >= -60.0:

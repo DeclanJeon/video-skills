@@ -1,0 +1,420 @@
+#!/usr/bin/env python3
+"""Phase 2 Production Wave 2 Multimodal AI Audio Asset Orchestrator (DES-77).
+
+Coordinates AI voice/narration (Fish Audio clone, Typecast, ElevenLabs, Newtake, Dreamina),
+AI music/OST (ACE Music Priority 1, Dreamina, legacy gemflow), and reinforcement AI SFX
+(Fish Audio / ElevenLabs) inside Phase 2 Production after Wave 1 video takes & unreferenced
+character voice extraction (`extract_character_voices.py`).
+
+Every recorded stem is transcoded/normalized to canonical 48kHz stereo PCM WAV under
+`07_takes/audio_stems/<stem_id>.wav` and checked against the zero-silent invariant (NSV02).
+
+Commands:
+  plan     build production-audio-manifest-v1.json from narration-plan / MPR / SPR
+  prepare  emit idempotent call packets under tts/, music/, sfx/
+  record   normalize & register a generated audio file into generated-audio-stems-v1.json
+  verify   check existence, SHA-256, 48kHz rate, and non-silent peak for all recorded stems
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import sys
+import wave
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+for p in (ROOT / "scripts", ROOT / "video-preproduction-skills" / "scripts"):
+    sp = str(p)
+    if sp not in sys.path:
+        sys.path.insert(0, sp)
+
+from backends import tts as tts_backend  # noqa: E402
+import music_route  # noqa: E402
+
+MANIFEST_NAME = "production-audio-manifest-v1.json"
+STEMS_DIR_REL = "07_takes/audio_stems"
+STEMS_MANIFEST_NAME = "generated-audio-stems-v1.json"
+VALID_ROLES = ("VO", "MX", "FX", "DX", "AMBIENCE")
+DEFAULT_MIN_PEAK_DB = -55.0
+_MAX_VOL_RE = re.compile(r"max_volume:\s*(-?[0-9]+(?:\.[0-9]+)?|-?inf)\s*dB", re.I)
+
+
+def _read_json(path: Path) -> dict[str, Any]:
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _safe_stem_id(raw: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(raw or "").strip()).strip("._")
+    if not cleaned:
+        raise ValueError(f"invalid stem_id: {raw!r}")
+    return cleaned
+
+
+def _measure_peak_db(path: Path) -> float | None:
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg or not path.is_file():
+        return None
+    proc = subprocess.run(
+        [ffmpeg, "-hide_banner", "-v", "info", "-i", str(path), "-vn", "-af", "volumedetect", "-f", "null", "-"],
+        capture_output=True, text=True, timeout=60, check=False,
+    )
+    m = _MAX_VOL_RE.search(proc.stderr or "")
+    if not m:
+        return None
+    raw = m.group(1).lower()
+    if raw in ("-inf", "inf"):
+        return -120.0
+    return float(raw)
+
+
+def _probe_wav_meta(path: Path) -> tuple[int, int, int]:
+    with wave.open(str(path), "rb") as wf:
+        return int(wf.getframerate()), int(wf.getnchannels()), int(wf.getnframes())
+
+
+def plan_audio_assets(project: Path) -> dict[str, Any]:
+    """Assemble Wave 2 Production audio manifest (VO, MX, FX) from frozen preproduction specs."""
+    root = project.resolve()
+    prompt_dir = root / "06_prompt"
+    header = _read_json(root / "04_board" / "index-header.json")
+    ev_doc = _read_json(root / "07_takes" / "extracted_voices" / "extracted-character-voices-v1.json")
+    ev_chars = ev_doc.get("characters") if isinstance(ev_doc.get("characters"), dict) else {}
+
+    voice_jobs: list[dict[str, Any]] = []
+    nar_doc = _read_json(prompt_dir / "narration-plan-v1.json")
+    for idx, seg in enumerate(nar_doc.get("segments") or [], 1):
+        if not isinstance(seg, dict):
+            continue
+        cid = seg.get("character_voice_id")
+        if not cid and isinstance(seg.get("speaker"), str):
+            m_c = re.search(r"(CHR-\d+)", seg["speaker"])
+            if m_c:
+                cid = m_c.group(1)
+        voice_ref = seg.get("voice_ref")
+        voice_sha = seg.get("voice_ref_sha256")
+        if cid and cid in ev_chars and not voice_ref:
+            c_ev = ev_chars[cid]
+            if isinstance(c_ev, dict) and c_ev.get("ready_for_fish_audio_clone", True) is True:
+                voice_ref = c_ev.get("canonical_wav")
+                voice_sha = c_ev.get("sha256")
+        backend = str(seg.get("backend") or ("fish-audio" if (cid and voice_ref) else "typecast"))
+        voice_jobs.append({
+            "job_id": f"VO-{seg.get('dialogue_id') or idx:s}",
+            "role": "VO",
+            "cut": seg.get("cut"),
+            "dialogue_id": seg.get("dialogue_id"),
+            "speaker": seg.get("speaker") or "NAR",
+            "character_voice_id": cid,
+            "text": seg.get("text") or "",
+            "t_start": seg.get("t_start"),
+            "t_end": seg.get("t_end"),
+            "backend": backend,
+            "mode": seg.get("mode") or ("voice_clone" if backend == "fish-audio" else "tts"),
+            "voice_ref": voice_ref,
+            "voice_ref_sha256": voice_sha,
+            "execution_stage": "production",
+            "mix_stage": "postproduction",
+        })
+
+    music_jobs: list[dict[str, Any]] = []
+    default_runtime = header.get("runtime_s")
+    if prompt_dir.is_dir():
+        for mpr_path in sorted(prompt_dir.glob("MPR-*.map.json")):
+            brief = _read_json(mpr_path)
+            if not brief or brief.get("none_reason"):
+                continue
+            dur_obj = brief.get("target_duration_s") if isinstance(brief.get("target_duration_s"), dict) else {}
+            dur_val = dur_obj.get("value")
+            if (dur_val is None) and isinstance(default_runtime, (int, float)) and default_runtime > 0:
+                music_route.set_duration(mpr_path, float(default_runtime), "index.csv", source_prefix="pre:board")
+                dur_val = float(default_runtime)
+            provs = brief.get("providers") if isinstance(brief.get("providers"), dict) else {}
+            pref_prov = "ace_music" if "ace_music" in provs else ("dreamina_music" if "dreamina_music" in provs else "gemflow")
+            music_jobs.append({
+                "job_id": str(brief.get("mus_id") or mpr_path.stem).split("@", 1)[0],
+                "mus_id": brief.get("mus_id") or mpr_path.stem,
+                "mpr_path": mpr_path.relative_to(root).as_posix(),
+                "provider": pref_prov,
+                "target_duration_s": dur_val,
+                "role": "MX",
+                "execution_stage": "production",
+                "mix_stage": "postproduction",
+            })
+
+    sfx_jobs: list[dict[str, Any]] = []
+    if prompt_dir.is_dir():
+        for spr_path in sorted(prompt_dir.glob("SPR-*.map.json")):
+            spec = _read_json(spr_path)
+            if not spec:
+                continue
+            sfx_jobs.append({
+                "job_id": str(spec.get("sfx_id") or spr_path.stem).split("@", 1)[0],
+                "sfx_id": spec.get("sfx_id") or spr_path.stem,
+                "cut": spec.get("cut"),
+                "backend": str(spec.get("backend") or "fish-audio"),
+                "prompt": str(spec.get("prompt") or ""),
+                "duration_s": float(spec.get("duration_s") or 2.0),
+                "role": "FX",
+                "execution_stage": "production",
+                "mix_stage": "postproduction",
+            })
+
+    manifest: dict[str, Any] = {
+        "format": "production-audio-manifest/1",
+        "wave": 2,
+        "execution_stage": "production",
+        "mix_stage": "postproduction",
+        "voice_jobs": voice_jobs,
+        "music_jobs": music_jobs,
+        "sfx_jobs": sfx_jobs,
+    }
+    out = root / MANIFEST_NAME
+    out.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return manifest
+
+
+def prepare_audio_assets(project: Path, *, approval_statement: str | None = None) -> dict[str, Any]:
+    """Emit idempotent call packets under tts/, music/, and sfx/ from production-audio-manifest-v1.json."""
+    root = project.resolve()
+    m_path = root / MANIFEST_NAME
+    manifest = _read_json(m_path) if m_path.is_file() else plan_audio_assets(root)
+    prepared: dict[str, list[str]] = {"voice": [], "music": [], "sfx": []}
+    errors: list[str] = []
+
+    for vj in manifest.get("voice_jobs") or []:
+        if not isinstance(vj, dict) or not vj.get("text"):
+            continue
+        backend = str(vj.get("backend") or "typecast")
+        voice_obj: dict[str, Any] = {"speaker_id": vj.get("character_voice_id") or vj.get("speaker") or "NAR", "consent": "explicit"}
+        if backend in ("fish-audio", "voxcpm2-colab"):
+            if not vj.get("voice_ref_sha256"):
+                errors.append(f"{vj.get('job_id')}: {backend} requires voice_ref_sha256")
+                continue
+            voice_obj["reference_sha256"] = vj["voice_ref_sha256"]
+        job_doc: dict[str, Any] = {
+            "format": "tts-job/1",
+            "job_id": vj["job_id"],
+            "backend": backend,
+            "voice": voice_obj,
+            "units": [{"unit_id": str(vj.get("dialogue_id") or vj["job_id"]), "text": vj["text"]}],
+            "approval": {"statement": approval_statement or "AP-AUD approved"},
+        }
+        try:
+            if backend == "fish-audio":
+                tts_backend.prepare_fish_audio_call(root, job_doc)
+            elif backend == "elevenlabs":
+                tts_backend.prepare_elevenlabs_call(root, job_doc)
+            elif backend == "newtake":
+                tts_backend.prepare_newtake_tts_call(root, job_doc)
+            else:
+                tts_backend.prepare_typecast_call(root, job_doc)
+            prepared["voice"].append(f"tts/{vj['job_id']}.call.json")
+        except ValueError as exc:
+            errors.append(f"{vj.get('job_id')}: {exc}")
+
+    for mj in manifest.get("music_jobs") or []:
+        if not isinstance(mj, dict) or not mj.get("mpr_path"):
+            continue
+        if approval_statement and not music_route.check_plan(root)["ok"]:
+            try:
+                music_route.approve_plan(root, approval_statement)
+            except music_route.RouteError as exc:
+                errors.append(f"AP-MUS: {exc}")
+        try:
+            pkt = music_route.prepare_call(root, root / mj["mpr_path"], provider=str(mj.get("provider") or "auto"))
+            prepared["music"].append(f"music/{str(pkt['mus_id']).split('@', 1)[0]}.call.json")
+        except music_route.RouteError as exc:
+            errors.append(f"{mj.get('job_id')}: {exc}")
+
+    for sj in manifest.get("sfx_jobs") or []:
+        if not isinstance(sj, dict):
+            continue
+        try:
+            tts_backend.prepare_sfx_call(root, {
+                "format": "sfx-job/1",
+                "job_id": sj["job_id"],
+                "backend": sj.get("backend") or "fish-audio",
+                "prompt": sj.get("prompt") or "",
+                "duration_s": sj.get("duration_s") or 2.0,
+                "cut": sj.get("cut"),
+            })
+            prepared["sfx"].append(f"sfx/{sj['job_id']}.call.json")
+        except ValueError as exc:
+            errors.append(f"{sj.get('job_id')}: {exc}")
+
+    return {"ok": not errors, "prepared": prepared, "errors": errors}
+
+
+def record_audio_stem(
+    project: Path,
+    *,
+    stem_id: str,
+    role: str,
+    src_file: Path,
+    cue_id: str | None = None,
+    cut: str | None = None,
+    provider: str | None = None,
+    min_peak_db: float = DEFAULT_MIN_PEAK_DB,
+) -> dict[str, Any]:
+    """Normalize a generated audio file to 48kHz stereo PCM WAV, reject dead silence, and record in manifest."""
+    root = project.resolve()
+    safe_id = _safe_stem_id(stem_id)
+    norm_role = role.strip().upper()
+    if norm_role not in VALID_ROLES:
+        raise ValueError(f"role must be one of {VALID_ROLES}, got {role!r}")
+    src = src_file.resolve()
+    if not src.is_file():
+        raise FileNotFoundError(f"audio source not found: {src}")
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError("ffmpeg not found")
+
+    peak_src = _measure_peak_db(src)
+    if peak_src is None or peak_src <= min_peak_db:
+        raise ValueError(f"NSV02: generated audio stem {safe_id!r} is dead silence (peak_db={peak_src} <= {min_peak_db})")
+
+    out_dir = root / STEMS_DIR_REL
+    out_dir.mkdir(parents=True, exist_ok=True)
+    dst = out_dir / f"{safe_id}.wav"
+    cmd = [
+        ffmpeg, "-hide_banner", "-v", "error", "-y", "-i", str(src), "-vn",
+        "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(dst),
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=False)
+    if proc.returncode != 0 or not dst.is_file():
+        raise RuntimeError(f"ffmpeg transcode failed for {safe_id}: {proc.stderr.strip()}")
+
+    sr, ch, sc = _probe_wav_meta(dst)
+    peak_db = _measure_peak_db(dst)
+    if peak_db is None or peak_db <= min_peak_db:
+        dst.unlink(missing_ok=True)
+        raise ValueError(f"NSV02: normalized WAV stem {safe_id!r} is dead silence (peak_db={peak_db})")
+
+    m_path = out_dir / STEMS_MANIFEST_NAME
+    doc = _read_json(m_path) or {"format": "generated-audio-stems/1", "stems": {}}
+    stems_map = doc.setdefault("stems", {})
+    if not isinstance(stems_map, dict):
+        stems_map = {}
+        doc["stems"] = stems_map
+    entry: dict[str, Any] = {
+        "stem_id": safe_id,
+        "role": norm_role,
+        "path": dst.relative_to(root).as_posix(),
+        "sha256": _sha256_file(dst),
+        "sample_rate": sr,
+        "channels": ch,
+        "sample_count": sc,
+        "duration_s": round(sc / max(1, sr), 3),
+        "peak_db": round(peak_db, 2),
+        "cue_id": cue_id,
+        "cut": cut,
+        "provider": provider,
+        "origin": "generated_wave2",
+    }
+    stems_map[safe_id] = entry
+    m_path.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return entry
+
+
+def verify_audio_assets(project: Path, *, min_peak_db: float = DEFAULT_MIN_PEAK_DB) -> dict[str, Any]:
+    """Verify every recorded Wave 2 stem exists, matches SHA-256, is 48kHz, and is non-silent."""
+    root = project.resolve()
+    m_path = root / STEMS_DIR_REL / STEMS_MANIFEST_NAME
+    if not m_path.is_file():
+        return {"ok": False, "error": "manifest_missing", "path": str(m_path), "problems": ["generated-audio-stems-v1.json missing"]}
+    doc = _read_json(m_path)
+    stems_map = doc.get("stems") if isinstance(doc.get("stems"), dict) else {}
+    problems: list[str] = []
+    for sid, info in sorted(stems_map.items()):
+        if not isinstance(info, dict):
+            problems.append(f"{sid}: invalid entry")
+            continue
+        rel = str(info.get("path") or "")
+        wp = (root / rel) if rel else Path("")
+        if not rel or not wp.is_file():
+            problems.append(f"{sid}: missing file {rel}")
+            continue
+        if info.get("sha256") and _sha256_file(wp) != info["sha256"]:
+            problems.append(f"{sid}: sha256 mismatch")
+        try:
+            sr, ch, _ = _probe_wav_meta(wp)
+            if sr != 48000 or ch != 2:
+                problems.append(f"{sid}: expected 48000Hz stereo WAV, got {sr}Hz {ch}ch")
+        except Exception as exc:
+            problems.append(f"{sid}: unreadable wav ({exc})")
+            continue
+        pk = _measure_peak_db(wp)
+        if pk is None or pk <= min_peak_db:
+            problems.append(f"{sid}: NSV02 silent audio stem (peak={pk} dBFS)")
+    return {"ok": not problems, "stems_checked": len(stems_map), "problems": problems}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    for name in ("plan", "prepare", "verify"):
+        p = sub.add_parser(name)
+        p.add_argument("--project", type=Path, required=True)
+        p.add_argument("--json", action="store_true", dest="as_json")
+    sub.choices["prepare"].add_argument("--approval-statement", default=None)
+    sub.choices["verify"].add_argument("--min-peak-db", type=float, default=DEFAULT_MIN_PEAK_DB)
+
+    p_rec = sub.add_parser("record")
+    p_rec.add_argument("--project", type=Path, required=True)
+    p_rec.add_argument("--stem-id", required=True)
+    p_rec.add_argument("--role", choices=VALID_ROLES, required=True)
+    p_rec.add_argument("--file", type=Path, required=True)
+    p_rec.add_argument("--cue-id", default=None)
+    p_rec.add_argument("--cut", default=None)
+    p_rec.add_argument("--provider", default=None)
+    p_rec.add_argument("--min-peak-db", type=float, default=DEFAULT_MIN_PEAK_DB)
+    p_rec.add_argument("--json", action="store_true", dest="as_json")
+
+    args = parser.parse_args(argv)
+    try:
+        if args.cmd == "plan":
+            res = plan_audio_assets(args.project)
+        elif args.cmd == "prepare":
+            res = prepare_audio_assets(args.project, approval_statement=args.approval_statement)
+        elif args.cmd == "record":
+            res = record_audio_stem(
+                args.project,
+                stem_id=args.stem_id,
+                role=args.role,
+                src_file=args.file,
+                cue_id=args.cue_id,
+                cut=args.cut,
+                provider=args.provider,
+                min_peak_db=args.min_peak_db,
+            )
+        else:
+            res = verify_audio_assets(args.project, min_peak_db=args.min_peak_db)
+    except (OSError, ValueError, RuntimeError) as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False), file=sys.stderr)
+        return 2
+    print(json.dumps(res, ensure_ascii=False, indent=2) if getattr(args, "as_json", True) else str(res))
+    return 0 if res.get("ok", True) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

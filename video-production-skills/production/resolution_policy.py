@@ -12,7 +12,10 @@ from production.models import Capability, Clip, ContractError
 PRODUCTION_MAX_SHORT_EDGE = 480
 # DES-63 round 6 exception table: cuts whose detail 480p->upscale cannot recover.
 # Native-resolution override should reference one of these (warning mode first).
-RESOLUTION_EXCEPTIONS = ("face_closeup", "onscreen_text", "hero", "product_detail", "none")
+RESOLUTION_EXCEPTIONS = (
+    "face_closeup", "onscreen_text", "hero", "product_detail",
+    "model_native_min_720p", "multishot_consistency", "none",
+)
 QUALITY_REVIEW_EXCEPTIONS = ("face_closeup", "onscreen_text")
 
 
@@ -84,8 +87,9 @@ def select_production_generation_spec(
     override_resolution: str | None = None,
     override_reason: str | None = None,
     resolution_exception: str | None = None,
+    recommended_resolution: str | None = None,
 ) -> dict[str, object]:
-    """Deterministically choose draft mode first, else 480p, else lowest supported resolution."""
+    """Deterministically choose draft mode first, else 480p, else model-recommended 720p, else lowest supported."""
     cleaned = [r.strip().lower() for r in supported_resolutions if r.strip()]
     ordered = sorted(cleaned, key=lambda r: (parse_short_edge(r) or 99999, r))
     supports_480p = (not ordered) or any((parse_short_edge(r) or 99999) <= PRODUCTION_MAX_SHORT_EDGE for r in ordered)
@@ -135,6 +139,16 @@ def select_production_generation_spec(
             "post_upscale_target": POST_UPSCALE_TARGET,
         }
 
+    if recommended_resolution and recommended_resolution.strip().lower() == "720p":
+        return {
+            "policy": "model_recommended_720p",
+            "draft": False,
+            "quality_tier": "720p",
+            "resolution": "720p",
+            "resolution_exception": "model_native_min_720p",
+            "post_upscale_target": POST_UPSCALE_TARGET,
+        }
+
     low_edge = parse_short_edge(lowest)
     return {
         "policy": "fallback_lowest_supported",
@@ -181,8 +195,8 @@ def enforce_production_resolution(capability: Capability, clip: Clip) -> dict[st
             "resolution_exception": exception or "none",
             "warnings": _override_warnings(exception),
         }
-    if policy == "fallback_lowest_supported":
-        return {"ok": True, "policy": "fallback_lowest_supported", "post_upscale_target": POST_UPSCALE_TARGET}
+    if policy in ("fallback_lowest_supported", "model_recommended_720p"):
+        return {"ok": True, "policy": policy, "post_upscale_target": POST_UPSCALE_TARGET}
 
     if lock == "on" or policy in ("draft_preferred", "480p_default"):
         msg = (

@@ -352,8 +352,7 @@ def _seedance_format_dialogue(text: str, side: dict[str, Any]) -> str:
             if not already_named:
                 if use_ko:
                     base_head = head[:-1].rstrip() if head.endswith(':') else head
-                    base_head = re.sub(r'(?:이|가)\s*말한다\s*$', '', base_head).strip()
-                    base_head = re.sub(r'\s*말한다\s*$', '', base_head).strip()
+                    base_head = re.sub(r'(?:이|가)?\s*말한다(?=\s*,\s*in\s+the\s+voice\s+of\b|\s*$)', '', base_head).strip()
                     head = f'{base_head} — {lang_name}로 말한다' if ',' in base_head else f'{base_head} {lang_name}로 말한다'
                 else:
                     base_head = head[:-1].rstrip() if head.endswith(':') else head
@@ -370,7 +369,12 @@ def _seedance_format_shot_sfx(text: str) -> str:
     if not text:
         return text
     inline_re = re.compile(
-        r'(?:Sound|효과음)\s*:\s*([^<\n]+?)(?=\s+(?:Rhythm|리듬|Props|Hands|Axis|Light|Emotion)\s*:|\s+[^\s:]+\s*(?:말한다|외친다|속삭인다|speaks?|says?)|$)',
+        r'(?:Sound|효과음)\s*:\s*([^<\n]+?)(?='
+        r'\s+(?:Rhythm|리듬|Props|Hands|Axis|Light|Emotion)\s*:'
+        r'|\s+On-screen\s+characters\s+keep\s+their\s+mouths\s+closed'
+        r'|\s+화면\s*안\s*인물은\s*입을\s*다물고'
+        r'|\s+[^<\n:]{1,60}(?:,\s*in\s+the\s+voice\s+of\b|(?:말한다|외친다|속삭인다|speaks?|says?))'
+        r'|$)',
         re.I,
     )
 
@@ -989,7 +993,7 @@ def compile_for_model(
             if model_profile.get('sfx_syntax') == 'angle_brackets':
                 b5_text = _seedance_format_shot_sfx(b5_text)
         elif dialect == 'flow_r2v' and not all_silent and b5_text:
-            b5_text = re.sub(r'^(\s*Sound\s*:\s*)', 'SFX: ', b5_text, flags=re.M | re.I)
+            b5_text = re.sub(r'(?:^|(?<=\s))Sound\s*:\s*', 'SFX: ', b5_text, flags=re.M | re.I)
         b1 = _clean_text(blocks.get('B1', ''))
         b3, b4, b6, b8 = b3_raw, b4_raw, b6_raw, _clean_text(blocks.get('B8', ''))
         if paradigm_style == 'transition_bridge' and b5_text:

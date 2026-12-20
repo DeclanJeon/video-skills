@@ -480,6 +480,15 @@ def project_pro_to_post(
     if authority_rejected:
         warnings.append("edit-authority.json rejected: draft_unapproved/zero handoff_digest is not approval evidence")
 
+    audio_path = (
+        (handoff_data.get("audio_path") if handoff_data else None)
+        or source_map.get("audio_path")
+        or board_header.get("audio_path")
+        or "native"
+    )
+    if audio_path not in ("native", "separate", "hybrid"):
+        audio_path = "native"
+
     clip_audio_paths: list[dict[str, Any]] = []
     if handoff_data and isinstance(handoff_data.get("clip_audio_paths"), list) and handoff_data["clip_audio_paths"]:
         clip_audio_paths = list(handoff_data["clip_audio_paths"])
@@ -489,7 +498,8 @@ def project_pro_to_post(
                 continue
             cut_ap = clip.get("cut_audio_path")
             if cut_ap not in ("native", "separate", "silent"):
-                cut_ap = "native" if clip.get("audio_path") == "native" else "separate"
+                raw_clip_ap = clip.get("audio_path")
+                cut_ap = raw_clip_ap if raw_clip_ap in ("native", "separate") else ("native" if audio_path == "native" else "separate")
             clip_audio_paths.append({
                 "clip_id": str(clip["id"]),
                 "audio_path": cut_ap,
@@ -511,15 +521,6 @@ def project_pro_to_post(
                 if isinstance(cue, dict) and cue.get("id") and cue["id"] not in seen_cues:
                     seen_cues.add(str(cue["id"]))
                     deferred_cues.append(cue)
-
-    audio_path = (
-        (handoff_data.get("audio_path") if handoff_data else None)
-        or source_map.get("audio_path")
-        or board_header.get("audio_path")
-        or "native"
-    )
-    if audio_path not in ("native", "separate", "hybrid"):
-        audio_path = "native"
 
     delivery_aspect = (
         (handoff_data.get("delivery_aspect") if handoff_data else None)
@@ -546,6 +547,55 @@ def project_pro_to_post(
         missing.append("delivery-profile.json")
 
     upstream, stems = _resolve_upstream_and_stems(project, brief_data, prod)
+    seen_stem_ids = {str(s["id"]) for s in stems if isinstance(s, dict) and s.get("id")}
+    generated_audio_stems: list[dict[str, Any]] = []
+    gen_stems_doc = _read_json(project / "07_takes/audio_stems/generated-audio-stems-v1.json") or {}
+    gen_stems_map = gen_stems_doc.get("stems") if isinstance(gen_stems_doc.get("stems"), dict) else {}
+    for sid, info in sorted(gen_stems_map.items()):
+        if not isinstance(info, dict):
+            continue
+        rel = str(info.get("path") or "").strip()
+        if not rel:
+            continue
+        audio_file = project / rel
+        if not audio_file.is_file():
+            continue
+        stem_id = str(info.get("stem_id") or sid)
+        raw_role = str(info.get("role") or "MIX").strip()
+        norm_role = _STEM_ROLE_MAP.get(raw_role) or _STEM_ROLE_MAP.get(raw_role.lower()) or "MIX"
+        generated_audio_stems.append({**info, "stem_id": stem_id, "role": norm_role, "path": rel})
+        if stem_id in seen_stem_ids:
+            continue
+        seen_stem_ids.add(stem_id)
+        sr, ch, sc = _probe_audio_meta(audio_file)
+        ev_rel = f".post-intake/stem-independence-{stem_id}.json"
+        ev_file = project / ev_rel
+        ev_file.parent.mkdir(parents=True, exist_ok=True)
+        ev_file.write_text(
+            json.dumps(
+                {
+                    "stem_id": stem_id,
+                    "role": norm_role,
+                    "source_path": rel,
+                    "origin": str(info.get("origin") or "generated_wave2"),
+                    "provider": info.get("provider"),
+                },
+                ensure_ascii=False,
+                indent=2,
+            ) + "\n",
+            encoding="utf-8",
+        )
+        stems.append({
+            "id": stem_id,
+            "role": norm_role,
+            "asset": _pin(project, audio_file, stem_id, version="1"),
+            "sample_rate": sr,
+            "channels": ch,
+            "sample_count": sc,
+            "origin": "provided_separate",
+            "independence_evidence": _pin(project, ev_file, f"stem-ev-{stem_id}"),
+        })
+
     snapshot_pin = _materialize_internal_pin(
         project,
         ledger_path,
@@ -579,6 +629,60 @@ def project_pro_to_post(
     upscale_plan, low_res_clips = build_upscale_plan(selections, canvas=canvas, batch_clips=clips)
     warnings.extend(upscale_plan["warnings"])
 
+    # DES-76: Auto-extract unreferenced native character voices for reuse / Fish Audio narration
+    extracted_voices: dict[str, Any] | None = None
+    existing_ev = _read_json(project / "07_takes/extracted_voices/extracted-character-voices-v1.json")
+    if existing_ev and isinstance(existing_ev.get("characters"), dict):
+        extracted_voices = existing_ev
+    elif (project / "07_takes").is_dir() or prod.get("selections"):
+        try:
+            scripts_dir = str(Path(__file__).resolve().parent)
+            if scripts_dir not in sys.path:
+                sys.path.insert(0, scripts_dir)
+            import extract_character_voices as ecv  # noqa: PLC0415
+            ev_res = ecv.extract_for_project(project)
+            if ev_res.get("characters") or ev_res.get("rejected_silent"):
+                extracted_voices = ev_res
+        except Exception:
+            extracted_voices = None
+
+    assembled_np = _read_json(project / "06_prompt/narration-plan-v1.json")
+    ho_np = (handoff_data or {}).get("narration_plan") if isinstance((handoff_data or {}).get("narration_plan"), dict) else None
+    sm_np = source_map.get("narration_plan") if isinstance(source_map.get("narration_plan"), dict) else None
+    if isinstance(ho_np, dict) and ho_np.get("segments"):
+        raw_nar_plan: Any = ho_np
+    elif isinstance(assembled_np, dict) and assembled_np.get("segments"):
+        raw_nar_plan = assembled_np
+    else:
+        raw_nar_plan = sm_np or assembled_np or ho_np or board_header.get("narration")
+
+    narration_plan: dict[str, Any] | None = dict(raw_nar_plan) if isinstance(raw_nar_plan, dict) else None
+    if narration_plan is not None and isinstance(narration_plan.get("segments"), list):
+        ev_chars = (extracted_voices or {}).get("characters") or {}
+        patched_segs: list[dict[str, Any]] = []
+        for seg in narration_plan["segments"]:
+            if not isinstance(seg, dict):
+                continue
+            s_copy = dict(seg)
+            vr = s_copy.get("voice_ref")
+            if isinstance(vr, str) and re.match(r"^\s*none\s*(\(.*\))?\s*$", vr, re.I):
+                s_copy["voice_ref"] = None
+            cid = s_copy.get("character_voice_id")
+            if not cid and isinstance(s_copy.get("speaker"), str):
+                m_c = re.search(r"(CHR-\d+)", s_copy["speaker"])
+                if m_c:
+                    cid = m_c.group(1)
+            if cid and cid in ev_chars and not s_copy.get("voice_ref"):
+                c_ev = ev_chars[cid]
+                if isinstance(c_ev, dict) and c_ev.get("ready_for_fish_audio_clone", True) is True:
+                    s_copy["character_voice_id"] = cid
+                    s_copy["voice_ref"] = c_ev["canonical_wav"]
+                    s_copy["voice_ref_sha256"] = c_ev["sha256"]
+                    s_copy["backend"] = "fish-audio"
+                    s_copy["mode"] = "voice_clone"
+            patched_segs.append(s_copy)
+        narration_plan["segments"] = patched_segs
+
     projected: dict[str, Any] = {
         "project_id": str(batch.get("id") or project.name),
         "snapshot": snapshot_pin,
@@ -604,62 +708,40 @@ def project_pro_to_post(
             (project / "genre-context-v1.json").write_text(
                 json.dumps(genre_context, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
             )
+        if narration_plan is not None and narration_plan.get("segments"):
+            deliv_dir = project / "09_delivery"
+            deliv_dir.mkdir(parents=True, exist_ok=True)
+            (deliv_dir / "narration-plan-v1.json").write_text(
+                json.dumps(narration_plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
+        mx_stems = [s for s in generated_audio_stems if s.get("role") == "MX"]
+        has_cue_sheet = _first_existing(project, ("09_delivery/cue-sheet.json", "08_post/cue-sheet.json")) is not None
+        if mx_stems and not has_cue_sheet:
+            deliv_dir = project / "09_delivery"
+            deliv_dir.mkdir(parents=True, exist_ok=True)
+            draft_cs = {
+                "format": "cue-sheet-draft/1",
+                "status": "draft_unapproved",
+                "cues": [
+                    {
+                        "stem_id": s["stem_id"],
+                        "cue_id": s.get("cue_id") or s["stem_id"],
+                        "role": s["role"],
+                        "path": s["path"],
+                        "sha256": s.get("sha256"),
+                        "duration_s": s.get("duration_s"),
+                        "provider": s.get("provider"),
+                        "rights_status": "unverified",
+                        "content_id_status": "unknown",
+                    }
+                    for s in mx_stems
+                ],
+            }
+            (deliv_dir / "cue-sheet.draft.json").write_text(
+                json.dumps(draft_cs, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
 
     upscale_required = bool(upscale_plan["required"])
-
-    # DES-76: Auto-extract unreferenced native character voices for reuse / Fish Audio narration
-    extracted_voices: dict[str, Any] | None = None
-    existing_ev = _read_json(project / "07_takes/extracted_voices/extracted-character-voices-v1.json")
-    if existing_ev and isinstance(existing_ev.get("characters"), dict):
-        extracted_voices = existing_ev
-    elif (project / "07_takes").is_dir() or prod.get("selections"):
-        try:
-            scripts_dir = str(Path(__file__).resolve().parent)
-            if scripts_dir not in sys.path:
-                sys.path.insert(0, scripts_dir)
-            import extract_character_voices as ecv  # noqa: PLC0415
-            ev_res = ecv.extract_for_project(project)
-            if ev_res.get("characters") or ev_res.get("rejected_silent"):
-                extracted_voices = ev_res
-        except Exception:
-            extracted_voices = None
-
-    assembled_np = _read_json(project / "06_prompt/narration-plan-v1.json")
-    raw_nar_plan = (
-        (handoff_data or {}).get("narration_plan")
-        or source_map.get("narration_plan")
-        or assembled_np
-        or board_header.get("narration")
-    )
-    narration_plan: dict[str, Any] | None = dict(raw_nar_plan) if isinstance(raw_nar_plan, dict) else None
-    if narration_plan is not None and extracted_voices:
-        ev_chars = extracted_voices.get("characters") or {}
-        segs = narration_plan.get("segments")
-        if isinstance(segs, list) and ev_chars:
-            patched_segs: list[dict[str, Any]] = []
-            for seg in segs:
-                if not isinstance(seg, dict):
-                    continue
-                s_copy = dict(seg)
-                cid = s_copy.get("character_voice_id")
-                if not cid and isinstance(s_copy.get("speaker"), str):
-                    m_c = re.search(r"(CHR-\d+)", s_copy["speaker"])
-                    if m_c:
-                        cid = m_c.group(1)
-                if cid and cid in ev_chars and not s_copy.get("voice_ref"):
-                    s_copy["character_voice_id"] = cid
-                    s_copy["voice_ref"] = ev_chars[cid]["canonical_wav"]
-                    s_copy["voice_ref_sha256"] = ev_chars[cid]["sha256"]
-                    s_copy["backend"] = "fish-audio"
-                    s_copy["mode"] = "voice_clone"
-                patched_segs.append(s_copy)
-            narration_plan["segments"] = patched_segs
-    if narration_plan is not None and (not missing or allow_draft) and narration_plan.get("segments"):
-        deliv_dir = project / "09_delivery"
-        deliv_dir.mkdir(parents=True, exist_ok=True)
-        (deliv_dir / "narration-plan-v1.json").write_text(
-            json.dumps(narration_plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-        )
 
     result = {
         "ready": len(missing) == 0,
@@ -677,6 +759,7 @@ def project_pro_to_post(
         "warnings": warnings,
         "narration_plan": narration_plan,
         "extracted_character_voices": extracted_voices,
+        "generated_audio_stems": generated_audio_stems,
         "genre_context": genre_context,
         "request": projected,
     }

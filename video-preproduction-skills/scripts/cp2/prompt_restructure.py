@@ -207,8 +207,12 @@ def plain_slot_lines(side: dict[str, Any], refplan: dict[str, Any] | None, diale
             continue  # same rule as render_slot_mappings: no refplan, no uploadable media slots
         token = _slot_token(dialect, item['resolved_slot'], str(item['label']).strip(), kind)
         if kind == 'audio':
-            lines.append(f'{token}: voice timbre only.' if compact else
-                         f'{token}: voice timbre only; the spoken words come from this prompt.')
+            if item.get('role') == 'music_rhythm_ref':
+                lines.append(f'{token}: rhythm and tempo only.' if compact else
+                             f'{token}: rhythm and tempo pacing only; do not copy its background music.')
+            else:
+                lines.append(f'{token}: voice timbre only.' if compact else
+                             f'{token}: voice timbre only; the spoken words come from this prompt.')
         elif compact and item.get('role') == 'storyboard_ref':
             lines.append(f'{token}: framing only.')
         elif compact:

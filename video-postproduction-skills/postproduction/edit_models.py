@@ -1,8 +1,11 @@
 """Per-project edit authority and delivery inputs are not installation grants."""
 from enum import StrEnum
-from typing import Literal
+from typing import Literal, Self
+
+from pydantic import model_validator
 
 from postproduction.common import ClockRate, Digest, Frozen, Nonempty, Pin, Positive
+from postproduction.errors import ContractError
 from postproduction.loudness_models import LoudnessPolicy
 
 
@@ -46,7 +49,7 @@ class AudioRightsGrant(Frozen):
     role: Literal["DX", "VO", "MX", "FX", "AMBIENCE", "MIX"] = "MX"
     asset: Pin
     license_evidence: Pin
-    content_id_status: Literal["clear", "claim_cleared", "allowlisted", "disputed", "blocked", "unknown"] = "clear"
+    content_id_status: Literal["clear", "claim_cleared", "allowlisted", "disputed", "blocked", "unknown"] = "unknown"
     # Round 15: the actual credit wording (not the internal grant id) and an
     # honest rights status. "unverified" = terms not confirmed yet; it is
     # allowed to exist and surfaces at the delivery gate, never as cleared.
@@ -91,3 +94,11 @@ class EditAuthority(Frozen):
     audio_grants: tuple[AudioRightsGrant, ...] = ()
     evidence: Pin
     status: ApprovalStatus = "approved"
+
+    @model_validator(mode="after")
+    def unique_audio_grants(self) -> Self:
+        if len({g.id for g in self.audio_grants}) != len(self.audio_grants):
+            raise ContractError("authority", "duplicate audio_grant id")
+        if len({g.stem_id for g in self.audio_grants}) != len(self.audio_grants):
+            raise ContractError("authority", "duplicate audio_grant stem_id")
+        return self

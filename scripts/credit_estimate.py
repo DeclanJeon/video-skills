@@ -24,7 +24,7 @@ from cp2 import credit_gate  # noqa: E402
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
-    for name in ("report", "approve", "check", "actual", "badges", "cache-price"):
+    for name in ("report", "approve", "check", "actual", "badges", "bundle", "cache-price"):
         p = sub.add_parser(name)
         p.add_argument("--project", type=Path, required=True)
         p.add_argument("--gate", choices=credit_gate.GATES, default="AP-VID")
@@ -72,6 +72,9 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.cmd == "badges":
             print(json.dumps(credit_gate.gate_badges(args.project), ensure_ascii=False, indent=2))
+            return 0
+        if args.cmd == "bundle":
+            print(json.dumps(credit_gate.build_bundle_summary(args.project), ensure_ascii=False, indent=2))
             return 0
         if args.cmd == "cache-price":
             print(json.dumps(credit_gate.record_observed_price(args.project, model=args.model, unit_price=args.unit_price, unit=args.unit), ensure_ascii=False))

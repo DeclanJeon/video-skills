@@ -9,10 +9,37 @@ from postproduction.backends.process import IsolatedProcess, SandboxScope
 from postproduction.backends.sound_models import (
     AudioImports, NativeAudioImport, SoundPlan, SoundSummary, effective_cue_length,
 )
+from postproduction.common import ClockRate
 from postproduction.errors import ContractError
 from postproduction.probe_models import Projection
 
 REQUIRED: Final = ("session.new","setup.session","file.import_video","file.import_audio","mix.volume","file.bounce_mix")
+
+SUPPORTED_FPS: Final[dict[tuple[int, int], str]] = {
+    (24000, 1001): "23.976",
+    (24, 1): "24",
+    (25, 1): "25",
+    (30000, 1001): "29.97",
+    (30, 1): "30",
+    (50, 1): "50",
+    (60, 1): "60",
+}
+
+
+def format_frame_rate(fps: ClockRate) -> str:
+    """Return canonical SoundCraft frame_rate string for supported picture rates."""
+    key = (fps.num, fps.den)
+    if key not in SUPPORTED_FPS:
+        raise ContractError("format", f"unsupported SoundCraft frame_rate: {fps.num}/{fps.den}")
+    return SUPPORTED_FPS[key]
+
+
+def bus_groups(plan: SoundPlan, actual: tuple[NativeAudioImport, ...]) -> dict[str, tuple[int, ...]]:
+    """Group imported native track IDs by logical mix bus (DX/MX/FX/AMB)."""
+    grouped: dict[str, list[int]] = {}
+    for cue, item in zip(plan.recipe.cues, actual):
+        grouped.setdefault(cue.bus, []).append(item.track)
+    return {bus: tuple(tracks) for bus, tracks in sorted(grouped.items())}
 
 
 def runner(plan: SoundPlan, root: Path) -> IsolatedProcess:
@@ -24,7 +51,7 @@ def import_argv(plan: SoundPlan, root: Path) -> tuple[str, ...]:
     """Numeric at fields are observed sample positions; new tracks come from actual imports."""
     commands = [
         ("session.new",{"name":"Owned sound mix","sample_rate":plan.recipe.sample_rate,"bit_depth":24,"template":"blank"}),
-        ("setup.session",{"frame_rate":"24"}),
+        ("setup.session",{"frame_rate":format_frame_rate(plan.recipe.picture_fps)}),
         ("file.import_video",{"path":str(root/plan.recipe.picture.path),"at":0}),
     ]
     for cue in plan.recipe.cues:

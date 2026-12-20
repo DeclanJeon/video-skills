@@ -725,6 +725,8 @@ def project_pro_to_post(
             draft_cs = {
                 "format": "cue-sheet-draft/1",
                 "status": "draft_unapproved",
+                "promote_to": "post-cuesheet/1",
+                "promotion_note": "Add project_id, timeline_id, timeline_digest, Pin source/license_evidence, and verify rights/Content ID before intake.",
                 "cues": [
                     {
                         "stem_id": s["stem_id"],
@@ -743,6 +745,55 @@ def project_pro_to_post(
             (deliv_dir / "cue-sheet.draft.json").write_text(
                 json.dumps(draft_cs, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
             )
+
+    stem_authority_patch: dict[str, Any] | None = None
+    if generated_audio_stems:
+        auth_asset_keys = {
+            (a.get("path"), a.get("sha256"))
+            for a in (authority_data.get("assets") or [])
+            if isinstance(a, dict)
+        } if isinstance(authority_data, dict) else set()
+        grant_asset_keys = {
+            (g.get("asset", {}).get("path"), g.get("asset", {}).get("sha256"))
+            for g in (authority_data.get("audio_grants") or [])
+            if isinstance(g, dict) and isinstance(g.get("asset"), dict)
+        } if isinstance(authority_data, dict) else set()
+        ungranted = [
+            s for s in stems
+            if s.get("id") in {g["stem_id"] for g in generated_audio_stems}
+            and (s["asset"]["path"], s["asset"]["sha256"]) not in (auth_asset_keys | grant_asset_keys)
+        ]
+        if ungranted:
+            stem_authority_patch = {
+                "format": "edit-authority-stems-patch/1",
+                "status": "draft_unapproved",
+                "note": "Merge into edit-authority.json ONLY after a real approver verifies stem independence and rights; never self-approve.",
+                "assets_to_add": [
+                    pin for s in ungranted for pin in (s["asset"], s["independence_evidence"])
+                ],
+                "suggested_audio_grants": [
+                    {
+                        "id": f"GRANT-{s['id']}",
+                        "stem_id": s["id"],
+                        "role": s["role"],
+                        "asset": s["asset"],
+                        "license_evidence": s["independence_evidence"],
+                        "content_id_status": "unknown",
+                        "rights_status": "unverified",
+                    }
+                    for s in ungranted
+                ],
+            }
+            warnings.append(
+                f"{len(ungranted)} auto-packed Wave 2 stem(s) are not yet pinned in edit-authority.json; "
+                "review 09_delivery/edit-authority.stems-patch.json before running intake"
+            )
+            if not missing or allow_draft:
+                deliv_dir = project / "09_delivery"
+                deliv_dir.mkdir(parents=True, exist_ok=True)
+                (deliv_dir / "edit-authority.stems-patch.json").write_text(
+                    json.dumps(stem_authority_patch, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+                )
 
     upscale_required = bool(upscale_plan["required"])
 
@@ -763,6 +814,7 @@ def project_pro_to_post(
         "narration_plan": narration_plan,
         "extracted_character_voices": extracted_voices,
         "generated_audio_stems": generated_audio_stems,
+        "stem_authority_patch": stem_authority_patch,
         "genre_context": genre_context,
         "request": projected,
     }

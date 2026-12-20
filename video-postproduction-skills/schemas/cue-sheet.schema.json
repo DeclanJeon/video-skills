@@ -136,6 +136,67 @@
           ],
           "default": null,
           "title": "Source Out S"
+        },
+        "reference_profile": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference Profile"
+        },
+        "sampled_reference": {
+          "default": false,
+          "title": "Sampled Reference",
+          "type": "boolean"
+        },
+        "sync_point_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sync Point S"
+        },
+        "perceptual_peak_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Perceptual Peak S"
+        },
+        "duck_dialogue": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duck Dialogue"
+        },
+        "under_dialogue": {
+          "default": false,
+          "title": "Under Dialogue",
+          "type": "boolean"
         }
       },
       "required": [

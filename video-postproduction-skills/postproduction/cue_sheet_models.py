@@ -42,6 +42,13 @@ class MusicCueEntry(Frozen):
     timeline_out_s: float = Field(gt=0.0)
     source_in_s: float = Field(ge=0.0)
     source_out_s: float | None = Field(default=None, gt=0.0)
+    # W8-1 unified creative metadata (optional for backward compatibility)
+    reference_profile: dict[str, str] | None = None
+    sampled_reference: bool = False
+    sync_point_s: float | None = None
+    perceptual_peak_s: float | None = None
+    duck_dialogue: bool | None = None
+    under_dialogue: bool = False
 
     @model_validator(mode="after")
     def check_timecodes(self) -> Self:
@@ -49,6 +56,14 @@ class MusicCueEntry(Frozen):
             raise ValueError("timeline_out_s must exceed timeline_in_s")
         if self.source_out_s is not None and self.source_out_s <= self.source_in_s:
             raise ValueError("source_out_s must exceed source_in_s")
+        if self.sampled_reference:
+            raise ValueError("sampling the reference soundtrack is forbidden — compose/record an original cue")
+        if self.reference_profile is not None:
+            missing = [k for k in ("tempo_groove", "instrumentation", "emotional_arc") if not str(self.reference_profile.get(k) or "").strip()]
+            if missing:
+                raise ValueError(f"reference_profile must define all three traits, missing {missing}")
+        if self.duck_dialogue is False and self.under_dialogue:
+            raise ValueError("cues under dialogue must preserve it (duck_dialogue != false)")
         return self
 
 

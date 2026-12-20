@@ -10,7 +10,7 @@ from postproduction.backends.film_native import NativeStage, digest_file, metada
 from postproduction.backends.process import IsolatedProcess, ProcessResult, SandboxScope
 from postproduction.backends.sound_models import SoundEvidence, SoundPlan, SoundRecipe, effective_cue_length
 from postproduction.backends.sound_native import (
-    REQUIRED, import_argv, imports, mix_argv, runner, summary, video_audio_track,
+    REQUIRED, SUPPORTED_FPS, import_argv, imports, mix_argv, runner, summary, video_audio_track,
 )
 from postproduction.backends.sound_readback import check_session, compare_waveform
 from postproduction.clock import map_frame
@@ -62,8 +62,8 @@ class SoundCraftBackend:
         recipe = read_model(self.store.path.parent,order.recipe,SoundRecipe)
         profile = state.intake.profile
         if ((recipe.sample_rate,recipe.channels,recipe.picture_fps) != (profile.sample_rate,2,profile.fps)
-            or profile.fps != ClockRate(num=24,den=1)):
-            raise ContractError("format", "verified initial sound route is exact24fps picture/approved sample rate/stereo")
+            or (profile.fps.num, profile.fps.den) not in SUPPORTED_FPS):
+            raise ContractError("format", "verified sound route requires supported fps, approved sample rate, and stereo")
         if recipe.mono_center_db != -3.0:
             raise ContractError("pan-law", "actual verified Mono-center route is explicit -3dB, not inferred equal-power sqrt(.5)")
         picture = probe_video(self.store.path.parent,recipe.picture)

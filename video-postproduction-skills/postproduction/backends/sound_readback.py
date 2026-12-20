@@ -6,6 +6,7 @@ from postproduction.backends.base import AudioMapping
 from postproduction.backends.sound_models import (
     NativeAudioImport, SoundCue, SoundPlan, SoundSummary, effective_cue_length,
 )
+from postproduction.backends.sound_native import format_frame_rate
 from postproduction.common import SourceRange
 from postproduction.errors import ContractError
 
@@ -13,7 +14,7 @@ from postproduction.errors import ContractError
 def check_session(plan: SoundPlan, session: SoundSummary, imported: tuple[NativeAudioImport, ...]) -> tuple[AudioMapping, ...]:
     """Check actual channels/source frames/tracks/sample positions, including non-recording private session."""
     recipe = plan.recipe
-    if ((session.sample_rate, session.frame_rate, session.main_format) != (recipe.sample_rate, "24", "Stereo")
+    if ((session.sample_rate, session.frame_rate, session.main_format) != (recipe.sample_rate, format_frame_rate(recipe.picture_fps), "Stereo")
         or session.transport.playing or session.transport.recording or len(imported) != len(recipe.cues)):
         raise ContractError("readback", "native session rate/timecode/layout/cue inventory differs")
     audio = tuple(t for t in session.tracks if t.kind == "audio")
@@ -86,9 +87,12 @@ def compare_waveform(plan: SoundPlan, actual: AudioFacts, root: Path) -> None:
     ):
         raise ContractError("audio", "actual bounce rate/channel/sample duration differs")
     expected = [0.0] * (recipe.sample_count * 2)
+    decoded_cache: dict[str, AudioFacts] = {}
     for cue in recipe.cues:
         stem = next(s for s in plan.stems if s.id == cue.stem_id)
-        source = probe_audio(root, stem.asset)
+        if stem.id not in decoded_cache:
+            decoded_cache[stem.id] = probe_audio(root, stem.asset)
+        source = decoded_cache[stem.id]
         effective_len = effective_cue_length(cue, stem)
         unit_len = min(effective_len, stem.sample_count - cue.source_in_sample)
         for frame in range(effective_len):

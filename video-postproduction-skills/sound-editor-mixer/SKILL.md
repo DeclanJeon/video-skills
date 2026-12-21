@@ -9,6 +9,10 @@ disable-model-invocation: true
 ## 입력
 실제 source/mix/independent stem·origin evidence(`post_deferred_cues`, `audio_path`, `clip_audio_paths`, `PostState.post_stems`, `AudioRightsGrant`), DES-59 `music-score-compile/1`(`post_deferred_cues`/`mpr_briefs`), picture lock pin, `CueSheet`, sample cues/권한과 명시 음량 목표. [공통 실행 계약](../references/execution-contract.md)을 먼저 읽는다. 분야 변경안은 총괄의 정본 commit으로 반영한다.
 
+## 레퍼런스 (필독)
+- [오디오 덕킹·대사 정리·2패스 라우드니스 마스터링(FFmpeg)](references/ducking-cleanup-and-mastering-ffmpeg.md) — `duck_music` 타이밍 엔벨로프 vs 사이드체인 압축, `dialogue_chain` vs `clean_dialogue`, `-40 LUFS` 앰비언스 보호, `-ar 48000` 고정.
+- [네이티브 우선 실행 레시피](references/native-first-sound-recipes.md) · [라우드니스 목표](references/loudness-targets.md).
+
 ## 절차
 1. 시스템·동일 프로그램/필수 dependency를 먼저 점검해 적합한 설치를 재사용한다. 새 설정·폰트·프로그램은 정확한 계획을 실제 사용자에게 질문하고 명시 동의 후 설치한다. 동의 전 download/installer를 실행하지 않는다.
 2. 현재 실제 파일을 전부 decode해 rate/channel/sample count를 대조한다.
@@ -21,6 +25,7 @@ disable-model-invocation: true
 4. 정본 picture lock과 sample offsets/gain/channel routing을 결속한다.
    - `SoundRecipe.allow_picture_audio = False` 기본값을 유지하며 유음 `picture.has_audio` 믹싱 시에만 명시적 `allow_picture_audio = True`를 사용한다.
    - `SoundCue`(`source_in_sample`, `length_samples`, `bus` `DX`/`MX`/`FX`/`AMB`, `fade_in_samples`/`fade_out_samples`, `gain_envelope`)로 트림·루프·페이드·대사 위 덕킹을 명세하고, SoundCraft CLI 미지원 시 FFmpeg 사전 가공(`origin="derived_from_cue"`, `source_stem_pin`) 스템을 SoundCraft에 배치한다.
+   - 자동 덕킹 실행은 `postproduction.py finish` `op="duck_music"`(`speech_ranges` 제공 시 선행 어택 `0.12s` 타이밍 엔벨로프 모드 기본, 미제공 시 실측 `volumedetect` 기반 `sidechaincompress` 폴백)을 사용하고, 대사 정리·피크 제어는 `op="dialogue_chain"`(또는 `clean_dialogue`), 스템 합 검증은 `op="verify_stem_sum"`을 사용한다.
    - `native` 클립 간 룸톤 단절 및 음압 편차는 클립별 통합 LUFS 측정/게인 평준화(`mix.volume`)·**씬 단위 연속 `AMB` 베드 + `finish_ops.room_tone_fill` + `finish_ops.crossfade_join(audio_lead_frames)`(J/L컷 브리지)** 로 보강해 컷 경계 `-6dB` 급감 비율 `<= 10%`를 유지한다. 핵심 물리 컷 경계에는 2층 폴리(`SFX`) 스템을 보강한다.
 5. **큐 커버리지**: `SND` 필수 `AMB`·`SFX`·`VOC` 큐마다 믹스에 실제로 넣었는지를 `cue-placement.json`([배치 기록 계약](../../references/postproduction-slot.md#cue-placementjson))에 기록하고 `python3 video-production-skills/scripts/audio_cue_coverage.py --snd <SND.md> --placement <cue-placement.json> --media <MIX_OR_MASTER> --json`을 실행한다. 설계만 하고 믹스에 넣지 않은 큐는 사유(`absent_reason`)를 적어야 하며, 사유 없이 비어 있으면 완료로 보고하지 않는다. `placed_at` 구간마다 그 구간 안에 시작하는 스템(`stems[].at`)이 있어야 믹스 안 존재를 상관 검출로 확인할 수 있다. 스템이 없는 구간은 `unverified`다. 필수 큐가 없는 프로젝트나 `silent_master`에는 적용하지 않는다.
 5b. **소리 드라마투르기 소비([DES-68](../../video-preproduction-skills/docs/design/68-sonic-dramaturgy-and-listening-qa-contract.md))**: 프로젝트에 `sonic-dramaturgy-compile/1`(`04_board/direction/sonic-dramaturgy-compile.json`, `consumable: true`)이 있으면 우선 컷의 `post_brief`를 실행 입력으로 읽는다 — sonic focus, `must_hear`/`must_remove`, 침묵 계획·목표 길이, 음악 dropout 의도, 전환 역할, `post_acceptance` 조건. 네이티브 오디오를 살리고 이음새·드롭아웃·덕킹을 실행할 때 [네이티브 우선 실행 레시피](references/native-first-sound-recipes.md)를 적용한다(Whisper 오인식 음소거 전 청취, 룸톤 채집 `+14 dB` 검증, L-cut 잔향 이음새, 음악 dropout 절차, dialogue headroom, 합성 노이즈 대체 금지, sonic motif 희석 방지). 의도와 다르게 실행한 부분은 사유를 기록하며, 씬/컷 의도 자체는 포스트가 바꾸지 않는다(정본은 SND).

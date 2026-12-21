@@ -9,10 +9,14 @@ disable-model-invocation: true
 ## 입력
 정확한 current final pin/input fingerprint/timeline digest, 전체 요구/event map(`protected_speech_ranges` 포함)·conditional tickets, `CueSheet`(`timeline_digest`), `FinishingRecipe.mix_mode`와 실제 시청/청취·권리/`AttributionRecord` evidence. [공통 실행 계약](../references/execution-contract.md)을 먼저 읽는다. 분야 변경안은 총괄의 정본 commit으로 반영한다.
 
+## 레퍼런스 (필독)
+- [후반 QA 4계층 검증 체크리스트](references/technical-visual-and-listening-qc.md) — 컨테이너/비무음 기술 기준, 자동 결함 프로브, `contact_sheet` 안전영역 시각 QA, 무음/소리 단독 청취·A/V 동기(`+45ms / -125ms`) 및 결함 처방표.
+
 ## 절차
 1. 시스템·동일 프로그램/필수 dependency를 먼저 점검해 적합한 설치를 재사용한다. 새 설정·폰트·프로그램은 정확한 계획을 실제 사용자에게 질문하고 명시 동의 후 설치한다. 동의 전 download/installer를 실행하지 않는다.
 2. 정본/물리 source·앱·native 결과와 검수 파일 hash/범위를 고정한다. preview 검수를 재인코딩된 최종 파일에 승계하지 않는다.
-3. 실제 전구간 재생과 필요한 청취로 사건/화자/반응·공개 순서/페이싱·자막/룩/음향/가림을 대조한다. 능력이 없거나 정지 이미지만 있으면 unverified다.
+3. **시각 콘택트 시트 생성:** 모든 화면 변경(업스케일·그레이딩·PiP·오버레이·자막) 후 `postproduction.py finish` `op="contact_sheet"`(`safe_zone="shorts_9x16"` 또는 `"title_safe_16x9"`)로 타일 시트를 렌더링해 안전영역·얼굴 가림·오탈자·색 점프를 점검한다. 비전 기능이 없는 환경이면 픽셀 미확인을 명시하고 `unverified`로 남긴다.
+4. 실제 전구간 재생과 필요한 청취로 사건/화자/반응·공개 순서/페이싱·자막/룩/음향/가림을 대조한다. 능력이 없거나 정지 이미지만 있으면 unverified다.
    - 비언어·무성 서사 구간은 **소리·자막을 끈 무음 재생 1회**로 공간·욕구/행동·지위 변화를 먼저 확인한 뒤, 소리를 켜서 음악·효과가 서사를 보강하는지(과잉으로 덮지 않는지) 대조한다.
    - 정보·데이터 해설 및 증거 B-roll 포함 영상은 [모션그래픽·B-roll 무가림·QA 규칙](../../references/motion-graphics-and-broll-qa.md)에 따라 **전수 B-roll 고해상도 시트**로 원본 텍스트 무가림, 좌측 상단 단일 헤드라인, 이모지 `☒` 부재, 정본 자막 무오타 및 대사-화면 1:1 싱크를 확인한다.
    - 코드 모션·해설·유튜브 납품 패키지는 [DES-30](../../video-preproduction-skills/docs/design/30-rhythm-dual-format-and-motion-sfx-contract.md)의 `rhythm_linter.py`(컷 편차·호흡/무음·SFX 밀도)와 [DES-29](../../video-preproduction-skills/docs/design/29-thumbnail-corpus-and-archetype-contract.md)의 `thumb_benchmark.py qa`(`168×94` 모바일 축소·타임스탬프·제목 중복률) 통과 증빙을 확인한다.

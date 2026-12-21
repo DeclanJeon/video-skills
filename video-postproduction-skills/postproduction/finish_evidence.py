@@ -83,6 +83,28 @@ def _op_verdict(item: OpResult) -> QualityVerdict:
             return QualityVerdict.UNVERIFIED
         case "deflicker":
             return QualityVerdict.PASS if m.get("flicker_reduced") == 1.0 else QualityVerdict.UNVERIFIED
+        case "duck_music":
+            if "duration_s" not in m or "depth_db" not in m:
+                return QualityVerdict.UNVERIFIED
+            return QualityVerdict.PASS if m["duration_s"] > 0.0 and m["depth_db"] > 0.0 else QualityVerdict.FAIL
+        case "speed_ramp":
+            if "frames" not in m or "source_span_s" not in m:
+                return QualityVerdict.UNVERIFIED
+            return QualityVerdict.PASS if m["frames"] > 0.0 and m["source_span_s"] > 0.0 else QualityVerdict.FAIL
+        case "overlay_pip":
+            if "width" not in m or "height" not in m:
+                return QualityVerdict.UNVERIFIED
+            return QualityVerdict.PASS if m["width"] > 0.0 and m["height"] > 0.0 else QualityVerdict.FAIL
+        case "color_balance":
+            if "clip_low_pct" not in m or "clip_high_pct" not in m:
+                return QualityVerdict.UNVERIFIED
+            return QualityVerdict.PASS
+        case "tonemap_hdr":
+            return QualityVerdict.PASS if m.get("tonemapped") == 1.0 else QualityVerdict.UNVERIFIED
+        case "contact_sheet":
+            if "tiles" not in m or "sheet_width" not in m or "sheet_height" not in m:
+                return QualityVerdict.UNVERIFIED
+            return QualityVerdict.PASS if m["tiles"] >= 1.0 and m["sheet_width"] > 0.0 else QualityVerdict.FAIL
         case "upscale":
             # Size PASS and quality review are separate judgements (DES-63 r6):
             # lanczos reaching the target size never proves face/text quality.

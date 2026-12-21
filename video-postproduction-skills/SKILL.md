@@ -22,4 +22,13 @@ disable-model-invocation: true
 4. 현재 PG와 필수 deliverables가 닫힐 때 로컬 납품한다. master-only/editable, fixture/reported, 가로/세로 branch를 구별한다. global 등록·업로드·게시를 수행하지 않는다.
 
 ## 반환
-원장 revision, 실제 source→native→output 계보, 분야/coverage/fix/render/QA/delivery 별 진행, 열린 조치. 현재 CLI는 `python3 scripts/postproduction.py --help`, 외부 입력은 [schemas](schemas/)를 따른다. 마무리 연산(1080p 업스케일·LUT·음량·대사 정리·보간·납품 인코딩·SSIM/PSNR)은 `python3 scripts/postproduction.py finish <project.json> <spec.json> [--attach <submission.json>]`로 실행하고 증거를 `QualitySubmission.finish_evidence`에 붙인다([04 §5-1](docs/design/04-gates-and-delivery.md), [납품 프리셋](docs/design/07-delivery-profiles.md)). **업스케일 기본 규격:** 프로덕션에서 `draft`/`480p` 등 1080p 미만으로 수령한 클린 테이크를 업스케일할 때는 항상 **1080p**(`16:9` → `1920×1080`, `9:16` → `1080×1920`, 단변 `1080px`)로 진행하며, 타이포그래피·자막 합성 전에 클린 원본을 먼저 업스케일한다(`op="upscale"` 또는 승인 시 원격 `scripts/remote/upscale.py` 기본 `1080p`).
+원장 revision, 실제 source→native→output 계보, 분야/coverage/fix/render/QA/delivery 별 진행, 열린 조치. 현재 CLI는 `python3 scripts/postproduction.py --help`, 외부 입력은 [schemas](schemas/)를 따른다. 마무리·편집 연산(1080p 업스케일·무음 컷 제안·스피드 램프·PiP/분할/컷어웨이·3-way 컬러·HDR 톤맵·LUT·음량·타이밍/사이드체인 덕킹·대사 정리·보간·납품 인코딩·콘택트 시트·SSIM/PSNR)은 `python3 scripts/postproduction.py finish <project.json> <spec.json> [--attach <submission.json>]`로 실행하고 증거를 `QualitySubmission.finish_evidence`에 붙인다([04 §5-1](docs/design/04-gates-and-delivery.md), [납품 프리셋](docs/design/07-delivery-profiles.md), [오픈소스 편집 리서치 통합 02](docs/research/open-source-editing-synthesis-02.md)).
+
+## 표준 후반 실행 순서 (DES-84)
+1. **Probe & Conform** (`color-probe`, VFR→CFR, HDR→SDR `tonemap_hdr`, 짝수 해상도, `48kHz` 스테레오)
+2. **구조적 편집** (`suggest_trims`, `detect_silences`, 트림, `speed_ramp`, J/L `crossfade_join`) → **`assemble_sequence` & `timeline_digest` 잠금**
+3. **색 보정·매칭** (컷별 보정 → `shot_match` → `color_balance` / `apply_lut` → `color_qa`)
+4. **선(先) 1080p 업스케일** (`draft`/`480p`/`720p` 클린 원본 → `op="upscale"` 또는 승인 시 원격 `scripts/remote/upscale.py` 기본 `1080p`, **자막·타이포그래피 burn-in 이전 필수**)
+5. **모션·오버레이·자막** (`overlay_pip` / 알파 ProRes 4444 합성 / `caption_master`)
+6. **오디오 믹스·마스터링** (`dialogue_chain` → `room_tone_fill` → `duck_music` → `verify_stem_sum` → 2패스 `normalize_loudness`)
+7. **납품 인코딩 & 4계층 QA** (`encode_delivery`, `contact_sheet`, `audio_seam_check.py`, `audio_cue_coverage.py`, `non_silent_video_gate.py`, `PG5`/`PG6`, `attribution`)

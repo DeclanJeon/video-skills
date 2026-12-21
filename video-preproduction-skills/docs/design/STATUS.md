@@ -89,3 +89,4 @@
 | 81-previs-multihost-3d-bridge-and-anim3d-production-maturity.md | active | `active` | 있음 |
 | 82-anim2d-production-maturity-mocap-bvh-and-3d-asset-pre-to-pro-wiring.md | active | `active` | 있음 |
 | 83-full-pipeline-qa-remediation-and-cross-stage-contract-hardening.md | active | `active` | 점검 필요 |
+| 84-postproduction-edit-craft-and-open-source-operations-upgrade.md | active | `active` | 있음 |

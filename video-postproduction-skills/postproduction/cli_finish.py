@@ -15,6 +15,11 @@ from postproduction.color import probe_color
 from postproduction.common import Frozen, Nonempty, Pin
 from postproduction.errors import ContractError
 from postproduction.files import confined_path
+from postproduction.edit_ops import (
+    PauseStyle, PipLayout, SafeZonePreset, SilenceReport, TonemapMethod,
+    color_balance_grade, detect_silences, duck_music, overlay_pip,
+    render_contact_sheet, speed_ramp, tonemap_hdr_to_sdr,
+)
 from postproduction.finish_ops import (
     PROFILES, OpResult, TrimReport, apply_lut, assemble_sequence, clean_dialogue, conform_clip, crossfade_join,
     deflicker_clip, dialogue_chain, encode_delivery, export_otio, retime_clip, room_tone_fill, suggest_trims,
@@ -33,7 +38,8 @@ class _Cues(RootModel[tuple[SubCue, ...]]):
 class FinishSpec(Frozen):
     op: Literal["apply_lut", "normalize_loudness", "clean_dialogue", "interpolate_fps", "encode_delivery", "measure_quality", "export_otio",
                 "dialogue_chain", "room_tone_fill", "verify_stem_sum", "conform_clip", "retime_clip",
-                "crossfade_join", "assemble_sequence", "deflicker", "suggest_trims", "shot_match", "color_qa", "caption_master", "upscale"]
+                "crossfade_join", "assemble_sequence", "deflicker", "suggest_trims", "shot_match", "color_qa", "caption_master", "upscale",
+                "detect_silences", "duck_music", "speed_ramp", "overlay_pip", "color_balance", "tonemap_hdr", "contact_sheet"]
     source: Nonempty
     output: Nonempty
     lut: Nonempty | None = None
@@ -71,6 +77,28 @@ class FinishSpec(Frozen):
     allow_upscale: bool = False
     audio_track: int | None = None
     mix_audio: bool = False
+    pause_style: PauseStyle = "youtube"
+    noise_db: float = -38.0
+    protected_ranges: tuple[tuple[float, float], ...] = ()
+    speech_ranges: tuple[tuple[float, float], ...] = ()
+    duck_depth_db: float = 10.0
+    bed_gain_db: float = -6.0
+    ramp_segments: tuple[tuple[float, float, float], ...] = ()
+    pip_layout: PipLayout = "pip_br"
+    start_s: float = 0.0
+    end_s: float | None = None
+    scale_ratio: float = 0.28
+    margin_px: int = 36
+    lift: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    gamma: tuple[float, float, float] = (1.0, 1.0, 1.0)
+    gain: tuple[float, float, float] = (1.0, 1.0, 1.0)
+    contrast: float = 1.0
+    saturation: float = 1.0
+    tonemap_method: TonemapMethod = "hable"
+    cols: int = 3
+    rows: int = 2
+    tile_width: int = 480
+    safe_zone: SafeZonePreset = "none"
 
 
 def _run_op(root: Path, value: FinishSpec) -> OpResult:
@@ -151,7 +179,30 @@ def _run_op(root: Path, value: FinishSpec) -> OpResult:
                 dst,
                 fps=value.fps or 24,
             )
-        case "suggest_trims" | "color_qa":
+        case "duck_music":
+            if value.second is None:
+                raise ContractError("spec", "duck_music requires second (music file)")
+            return duck_music(src, confined_path(root, value.second), dst, speech_ranges=value.speech_ranges,
+                              depth_db=value.duck_depth_db, bed_gain_db=value.bed_gain_db)
+        case "speed_ramp":
+            if value.fps is None or not value.ramp_segments:
+                raise ContractError("spec", "speed_ramp requires fps and ramp_segments")
+            return speed_ramp(src, dst, segments=value.ramp_segments, fps=value.fps)
+        case "overlay_pip":
+            if value.second is None:
+                raise ContractError("spec", "overlay_pip requires second (overlay/B-roll file)")
+            return overlay_pip(src, confined_path(root, value.second), dst, layout=value.pip_layout,
+                               start_s=value.start_s, end_s=value.end_s, scale_ratio=value.scale_ratio,
+                               margin_px=value.margin_px)
+        case "color_balance":
+            return color_balance_grade(src, dst, lift=value.lift, gamma=value.gamma, gain=value.gain,
+                                       contrast=value.contrast, saturation=value.saturation)
+        case "tonemap_hdr":
+            return tonemap_hdr_to_sdr(src, dst, method=value.tonemap_method)
+        case "contact_sheet":
+            return render_contact_sheet(src, dst, cols=value.cols, rows=value.rows,
+                                        tile_width=value.tile_width, safe_zone=value.safe_zone)
+        case "suggest_trims" | "color_qa" | "detect_silences":
             raise ContractError("spec", f"{value.op} returns a report, not an OpResult")
         case "encode_delivery":
             profile = PROFILES.get(value.profile or "")
@@ -202,6 +253,14 @@ def finish(project: Path, spec: Path,
             raise ContractError("spec", "suggest_trims needs fps and returns proposals only (no --attach)")
         report: TrimReport = suggest_trims(confined_path(root, value.source), fps=value.fps)
         emit(report)
+        return
+    if value.op == "detect_silences":
+        if attach is not None or value.fps is None:
+            raise ContractError("spec", "detect_silences needs fps and returns proposals only (no --attach)")
+        s_report: SilenceReport = detect_silences(confined_path(root, value.source), fps=value.fps,
+                                                  style=value.pause_style, noise_db=value.noise_db,
+                                                  protected_ranges=value.protected_ranges)
+        emit(s_report)
         return
     started = time.monotonic()
     result = _run_op(root, value)

@@ -7,7 +7,7 @@
     },
     {
       "path": "SKILL.md",
-      "sha256": "9581224146ab1e7a8125a5455b09c6858b5a146fa38c488e3072a5b54a99a139"
+      "sha256": "aaf066804367eccdb24b9bd451d2474b69e7256912449acc295064b06d8bd842"
     },
     {
       "path": "caption-direction/SKILL.md",
@@ -19,7 +19,7 @@
     },
     {
       "path": "color-finisher/SKILL.md",
-      "sha256": "4b7891733b494284cf3ba43e41bba4ccec024f37b321e0e6d6749166ba95f43b"
+      "sha256": "98e6ba395784a854ef6c659a232a9d0aac75e9657fb746cf6d7ab617fca12cec"
     },
     {
       "path": "docs/acceptance-map.json",
@@ -83,7 +83,7 @@
     },
     {
       "path": "finishing-operator/SKILL.md",
-      "sha256": "656dccf2501cc28c94988bf5756ab69769ec3c54da1e45661b96f4278f045823"
+      "sha256": "89350678fb09938a814f3e3681c17869fee0921fdad992bebfc76cf8ad409f23"
     },
     {
       "path": "manifest.json",
@@ -91,11 +91,11 @@
     },
     {
       "path": "motion-compositor/SKILL.md",
-      "sha256": "e5bddf71155076e80354e1b15a8ebfacd33a77559253ce4ebcf25ae4675e73bb"
+      "sha256": "be84a30771c37e06bf83306253006b9b92c3e81c38d866aa639c53847d5fd9dc"
     },
     {
       "path": "picture-editor/SKILL.md",
-      "sha256": "451f96e888655f80633dc7254e8d804c551a0df602c014d1dfa13f636fbff195"
+      "sha256": "928a2c1cae7c98de80d8a4814eaae9733e7cdc49eb88c23f927a2366e8170dad"
     },
     {
       "path": "postproduction/__init__.py",
@@ -275,7 +275,7 @@
     },
     {
       "path": "postproduction/cli_finish.py",
-      "sha256": "e098bb3d7d7d9329661cd95817eea94b30a88a9bf333daac258f8162e39275f7"
+      "sha256": "0da6d968abc8f09818b8184a9e64a336b470d5b36f8b32f8397194d4c33da12a"
     },
     {
       "path": "postproduction/cli_project.py",
@@ -352,6 +352,10 @@
     {
       "path": "postproduction/edit_models.py",
       "sha256": "7e1303b9c4c7c088016da6a10e8caccc18a67e9f85ddb33e0d7502ed906cc3e9"
+    },
+    {
+      "path": "postproduction/edit_ops.py",
+      "sha256": "b7d04a43b13b246f0b3fcdcfb2599a2b5b46b5ae92684e0dc933b74e702e10a9"
     },
     {
       "path": "postproduction/editable.py",
@@ -503,7 +507,7 @@
     },
     {
       "path": "postproduction/finish_evidence.py",
-      "sha256": "d8fa3d1f22dc89166c2c12d0752bb544823d4477fe87c9b4fb908ebe140e858d"
+      "sha256": "5c44f17affae08b407e79b4e3f228c3cd0569f96774bf606d14c99850f37aef1"
     },
     {
       "path": "postproduction/finish_ops.py",
@@ -699,11 +703,11 @@
     },
     {
       "path": "postproduction-qa/SKILL.md",
-      "sha256": "ea7ee1f8f832d0dd0d8f7e5db5aeee27e76abd74834a4e1053be20c9aa22abd2"
+      "sha256": "c1eeb3d15235c91c5751daa30cec883ed742b47df0da6a057dce27aef39fb3f2"
     },
     {
       "path": "postproduction-supervisor/SKILL.md",
-      "sha256": "f4ce9cbdc603dd805d5e9143005d8aa85d6633cfb6d04c23607d672592fa92e7"
+      "sha256": "cdb8f4513df2ffa0fd7425d3abddb37dc0d61d887594132eb5eb9377a9f3b676"
     },
     {
       "path": "pyproject.toml",
@@ -815,7 +819,7 @@
     },
     {
       "path": "sound-editor-mixer/SKILL.md",
-      "sha256": "4ff0ebf9b80c76ea778dc2a4a6644d746090d700b3b6e64613f5422277a87e68"
+      "sha256": "a3c6bf022ef4f0a36756ecbdd3e956ddc72cde807b3d43e4dc885734c51ab1d1"
     },
     {
       "path": "tests/audio_support.py",
@@ -944,6 +948,10 @@
     {
       "path": "tests/test_dubbing_localize_contract.py",
       "sha256": "3dd1901d6cc5d400d70a6500a62af8a5aecf30fbcf91d77790beb31d38a26d1a"
+    },
+    {
+      "path": "tests/test_edit_ops.py",
+      "sha256": "0c561deccf12cae802b3859bc186a2c4582fbe3fbeb5bcab194f946389eb6665"
     },
     {
       "path": "tests/test_effectcraft.py",

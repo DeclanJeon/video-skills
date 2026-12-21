@@ -169,13 +169,15 @@ def _call_provider(
     api_key: str,
     timeout_s: float,
     opener: Opener,
+    openrouter_model: str | None = None,
+    gemini_model: str | None = None,
 ) -> dict[str, Any]:
     if provider == "openrouter-jev":
-        body = build_openrouter_request(payload)
+        body = build_openrouter_request(payload, model=openrouter_model or OPENROUTER_MODEL)
         endpoint = OPENROUTER_ENDPOINT
         headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
     elif provider == "gemini-decision-2":
-        body = build_gemini_request(payload)
+        body = build_gemini_request(payload, model=gemini_model or GEMINI_MODEL)
         endpoint = GEMINI_ENDPOINT
         headers = {"x-goog-api-key": api_key, "Content-Type": "application/json"}
     else:
@@ -217,6 +219,8 @@ def classify_with_fallback(
     timeout_s: float = 12,
     opener: Opener | None = None,
     env: Mapping[str, str] | None = None,
+    openrouter_model: str | None = None,
+    gemini_model: str | None = None,
 ) -> dict[str, Any]:
     """Try typed decision providers in order, returning rules fallback metadata on failure.
 
@@ -241,7 +245,7 @@ def classify_with_fallback(
             continue
 
         try:
-            result = _call_provider(provider, payload, api_key, timeout_s, opener)
+            result = _call_provider(provider, payload, api_key, timeout_s, opener, openrouter_model, gemini_model)
         except RuntimeError as error:
             attempts.append(_error_attempt(provider, str(error)))
             continue

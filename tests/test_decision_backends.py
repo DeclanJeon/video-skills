@@ -138,3 +138,31 @@ def test_http_error_attempts_do_not_leak_key_or_provider_body():
     assert result["attempts"][0]["provider"] == "gemini-decision-2"
     assert "http_500" in result["attempts"][0]["error"]
     assert secret not in json.dumps(result, ensure_ascii=False)
+
+
+def test_gemini_model_override_reaches_request_body():
+    seen = []
+
+    def fake_opener(req, timeout=0):
+        seen.append(json.loads(req.data.decode("utf-8")))
+        return FakeResponse({"answers": {"content": {"type": "choice", "choice": "none", "probabilities": {"none": 1.0}, "confidence": 1.0}}})
+
+    result = D.classify_with_fallback(
+        payload(), providers=("gemini-decision-2",), opener=fake_opener, env={"GEMINI_API_KEY": "gem-test"}, gemini_model="gemini-decision-1"
+    )
+    assert result["status"] == "ok"
+    assert seen[0]["model"] == "gemini-decision-1"
+
+
+def test_openrouter_model_override_reaches_request_body():
+    seen = []
+
+    def fake_opener(req, timeout=0):
+        seen.append(json.loads(req.data.decode("utf-8")))
+        return FakeResponse({"answers": {"content": {"type": "choice", "choice": "none", "probabilities": {"none": 1.0}, "confidence": 1.0}}})
+
+    result = D.classify_with_fallback(
+        payload(), providers=("openrouter-jev",), opener=fake_opener, env={"OPENROUTER_API_KEY": "or-test"}, openrouter_model="typesafe/jev-1.14"
+    )
+    assert result["status"] == "ok"
+    assert seen[0]["model"] == "typesafe/jev-1.14"

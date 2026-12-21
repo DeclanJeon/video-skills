@@ -378,6 +378,14 @@ def init_bible(project: Path, *, anim_style: str | None = None, force: bool = Fa
     return {"status": "created", "path": str(bible_path), "look_md": str(look_md), "anim_style": pid}
 
 
+def _strip_negative_context(txt: str) -> str:
+    """Strip [B7] negative-lock block and negated clauses before contamination scans (DES-88)."""
+    cleaned = re.sub(r"(?ms)^\s*\[B7\].*?(?=^\s*\[B\d+\]|\Z)", " ", txt)
+    cleaned = re.sub(r"(?im)\b(?:no|without|avoid|exclude|excluding|never)\s+[^.;\n]+", " ", cleaned)
+    cleaned = re.sub(r"[^\n.;]*(?:금지|제외|배제|없음)", " ", cleaned)
+    return cleaned
+
+
 def _check_panel_consistency(panels_dir: Path) -> list[dict[str, str]]:
     """ATD06: compare edge density & mean saturation across storyboard panels when Pillow is available."""
     if not panels_dir.is_dir():
@@ -402,13 +410,14 @@ def _check_panel_consistency(panels_dir: Path) -> list[dict[str, str]]:
         except OSError:
             continue
     out: list[dict[str, str]] = []
-    if len(edges) >= 2 and min(edges) > 1.0:
-        ratio = max(edges) / max(1.0, min(edges))
+    lit_edges = [e for e in edges if e > 1.0]
+    if len(lit_edges) >= 2:
+        ratio = max(lit_edges) / min(lit_edges)
         if ratio > 3.5:
             out.append({
                 "code": "ATD06",
                 "severity": "warning",
-                "message": f"panel stroke-density drift across {len(edges)} panels (max/min edge ratio={ratio:.2f} > 3.5)",
+                "message": f"panel stroke-density drift across {len(lit_edges)} lit panels (max/min edge ratio={ratio:.2f} > 3.5)",
             })
     if len(sats) >= 2:
         sat_span = max(sats) - min(sats)
@@ -441,6 +450,9 @@ def check_project(project: Path, *, stage: str = "p2") -> dict[str, Any]:
             "ko": bd.get("render_style_lock_ko", ""),
             "en": bd.get("render_style_lock_en", ""),
             "line": bd.get("linework_rule", ""),
+            "color_chart": bd.get("color_chart", {}),
+            "lip_flap_rule": bd.get("lip_flap_rule", ""),
+            "impact_frame_policy": bd.get("impact_frame_policy", ""),
         }, ensure_ascii=False)
         m = BRAND_LEAK_RE.search(txt)
         if m:
@@ -458,7 +470,7 @@ def check_project(project: Path, *, stage: str = "p2") -> dict[str, Any]:
     if stage in ("board", "p6") and prompt_dir.is_dir():
         for pf in sorted((*prompt_dir.glob("VPR-*.md"), *prompt_dir.glob("*.compiled.txt"))):
             txt = pf.read_text(encoding="utf-8", errors="ignore")
-            m_c = CONTAM_RE.search(txt)
+            m_c = CONTAM_RE.search(_strip_negative_context(txt))
             if m_c:
                 add("ATD05", "error", f"{pf.name}: live-action/3D CGI contamination detected ({m_c.group(0)!r})")
             m_b = BRAND_LEAK_RE.search(txt)
@@ -468,7 +480,8 @@ def check_project(project: Path, *, stage: str = "p2") -> dict[str, Any]:
     if stage in ("board", "p6") and previs_dir.is_dir():
         for vp in sorted(previs_dir.glob("*/v2v_prompt.txt")):
             txt = vp.read_text(encoding="utf-8", errors="ignore")
-            if "photorealistic subjects" in txt.lower() or CONTAM_RE.search(txt):
+            pos_txt = _strip_negative_context(txt)
+            if "photorealistic subjects" in pos_txt.lower() or CONTAM_RE.search(pos_txt):
                 add("ATD05", "error", f"{vp.relative_to(project).as_posix()}: photorealistic/live-action contamination in R-ANIM-2D previs bundle")
 
     if stage in ("board", "p6"):

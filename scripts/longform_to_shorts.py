@@ -165,13 +165,11 @@ def render(plan_path: Path, out_dir: Path, *, allow_upscale: bool = False,
         finally:
             intermediate.unlink(missing_ok=True)
             reframed.unlink(missing_ok=True)
-        non_silent_ok: bool | None = None
-        if audio_policy not in ("insert_silence", "none"):
-            nsv = check_non_silent(target)
-            non_silent_ok = bool(nsv.get("ok"))
-            if not non_silent_ok:
-                target.unlink(missing_ok=True)
-                raise SystemExit(f"render refused — silent output detected for {cid} (DES-76): {nsv}")
+        nsv = check_non_silent(target)
+        non_silent_ok = bool(nsv.get("ok"))
+        if not non_silent_ok:
+            target.unlink(missing_ok=True)
+            raise SystemExit(f"render refused — silent output detected for {cid} (DES-76 NSV01/NSV02/NSV03): {nsv}")
         rendered.append({"clip_id": cid, "path": target.name, "start": start, "end": end,
                          "duration_s": round(end - start, 3), "sha256": _sha(target),
                          "bytes": target.stat().st_size,

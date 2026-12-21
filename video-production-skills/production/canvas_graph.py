@@ -692,11 +692,19 @@ def transpile_canvas_graph(
                         "run": False,
                     }
                     first_e = next((e for e in in_edges if e.port == "first_frame"), None)
+                    last_e = next((e for e in in_edges if e.port == "last_frame"), None)
                     refs = [e.source for e in sorted(in_edges, key=lambda e: e.slot_index or 999) if e.port in ("reference", "keyframe", "prev_tail", "motion_video")]
-                    if first_e and nt_intent == "generate":
+                    if first_e and not last_e and not refs and nt_intent == "generate":
                         args["startFrameNode"] = first_e.source
-                    elif refs:
-                        args["left"] = cast(JsonValue, refs)
+                    elif first_e or last_e or refs:
+                        if nt_intent == "generate":
+                            args["intent"] = "reference"
+                        ordered_left = [
+                            *(([first_e.source] if first_e else [])),
+                            *(([last_e.source] if last_e else [])),
+                            *refs,
+                        ]
+                        args["left"] = cast(JsonValue, ordered_left)
                     calls.append({"wave": wave_idx, "tool": "create_node", "arguments": args})
                 elif node.kind == "switch":
                     cands = [e.source for e in incoming[nid] if e.port == "candidate"]

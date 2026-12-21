@@ -157,3 +157,41 @@ def test_check_project_reports_misplaced(tmp_path):
                          root=tmp_path)["action"] == "ok"
     bad = check_project(tmp_path / "80_소재" / "right", text="숏폼 쇼츠 하나 제작해줘", root=tmp_path)
     assert bad["action"] == "misplaced" and bad["expected_bucket"] == "20_단편", bad
+
+
+# ── 시리즈/시즌/회차 자동 중첩 ───────────────────────────────────────────────
+
+def test_series_auto_nesting_season_and_episode(tmp_path):
+    req = "12부작 AI 드라마 시리즈 1화 제작해줘"
+    p_bible = create_project("myeonggyeong-12seal-s1", text=req, root=tmp_path)
+    assert p_bible == tmp_path / "10_시리즈" / "myeonggyeong-12seal" / "s1" / "00_season_bible"
+    p_ep03 = create_project("myeonggyeong-12seal-s1-ep03", text=req, root=tmp_path)
+    assert p_ep03 == tmp_path / "10_시리즈" / "myeonggyeong-12seal" / "s1" / "ep03"
+    p_ep02 = create_project("signal-0017-ep2", text=req, root=tmp_path)
+    assert p_ep02 == tmp_path / "10_시리즈" / "signal-0017" / "ep02"
+    rec = json.loads((p_ep03 / "project_home.json").read_text(encoding="utf-8"))
+    assert rec["series_id"] == "myeonggyeong-12seal" and rec["season"] == "s1" and rec["unit"] == "ep03"
+    assert rec["rel_path"] == "myeonggyeong-12seal/s1/ep03"
+    assert check_project(p_ep03, root=tmp_path)["action"] == "ok"
+
+
+def test_series_explicit_flags_and_subpath_and_flat_opt_out(tmp_path):
+    req = "12부작 AI 드라마 시리즈 제작해줘"
+    p_flags = create_project(
+        "ep04", text=req, root=tmp_path,
+        series="myeonggyeong-12seal", season="1", episode="4",
+    )
+    assert p_flags == tmp_path / "10_시리즈" / "myeonggyeong-12seal" / "s1" / "ep04"
+    p_rel = create_project("myeonggyeong-12seal/s1/ep05", text=req, root=tmp_path)
+    assert p_rel == tmp_path / "10_시리즈" / "myeonggyeong-12seal" / "s1" / "ep05"
+    p_flat = create_project("myeonggyeong-12seal-s1-ep06", text=req, root=tmp_path, flat=True)
+    assert p_flat == tmp_path / "10_시리즈" / "myeonggyeong-12seal-s1-ep06"
+
+
+def test_series_nesting_rejects_traversal_and_non_series_slashes(tmp_path):
+    series_req = "12부작 AI 드라마 시리즈 제작해줘"
+    for bad_id in ("../escape", "a/../b", "/abs", "a\\b", "a//b", "a/b/c/d", ".hidden"):
+        with pytest.raises(RegistryError):
+            create_project(bad_id, text=series_req, root=tmp_path)
+    with pytest.raises(RegistryError):
+        create_project("single/nested", text="숏폼 쇼츠 하나 제작해줘", root=tmp_path)

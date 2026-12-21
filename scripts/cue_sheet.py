@@ -13,6 +13,8 @@ is forbidden (`sampled_reference` must be absent or false).
 from __future__ import annotations
 
 import argparse
+import math
+import re
 import json
 import sys
 from pathlib import Path
@@ -42,10 +44,18 @@ def _lint_creative_traits(cue: dict, tag: str, errors: list[str]) -> None:
         missing = [k for k in TRAIT_KEYS if not ref.get(k)]
         if missing:
             errors.append(f"{tag}: reference_profile must define all three traits, missing {missing}")
-    if cue.get("sync_point_s") is not None and not isinstance(cue["sync_point_s"], (int, float)):
-        errors.append(f"{tag}: sync_point_s must be numeric seconds")
-    if cue.get("perceptual_peak_s") is not None and not isinstance(cue["perceptual_peak_s"], (int, float)):
-        errors.append(f"{tag}: perceptual_peak_s must be numeric seconds")
+    if cue.get("sync_point_s") is not None and (
+        isinstance(cue["sync_point_s"], bool)
+        or not isinstance(cue["sync_point_s"], (int, float))
+        or not math.isfinite(float(cue["sync_point_s"]))
+    ):
+        errors.append(f"{tag}: sync_point_s must be finite numeric seconds")
+    if cue.get("perceptual_peak_s") is not None and (
+        isinstance(cue["perceptual_peak_s"], bool)
+        or not isinstance(cue["perceptual_peak_s"], (int, float))
+        or not math.isfinite(float(cue["perceptual_peak_s"]))
+    ):
+        errors.append(f"{tag}: perceptual_peak_s must be finite numeric seconds")
     if cue.get("duck_dialogue") is False and cue.get("under_dialogue"):
         errors.append(f"{tag}: cues under dialogue must preserve it (duck_dialogue != false)")
 
@@ -85,15 +95,24 @@ def lint(path: Path) -> list[str]:
         return errors
 
     if fmt == "cue-sheet-draft/1":
+        seen_stems: set[str] = set()
         for i, cue in enumerate(cues):
             if not isinstance(cue, dict):
                 errors.append(f"cue[{i}]: must be an object")
                 continue
             tag = str(cue.get("cue_id") or cue.get("stem_id") or f"cue[{i}]")
-            if not cue.get("stem_id") or not cue.get("path"):
+            stem_id = str(cue.get("stem_id") or "").strip()
+            if not stem_id or not cue.get("path"):
                 errors.append(f"{tag}: draft cue requires stem_id and path")
+            elif stem_id in seen_stems:
+                errors.append(f"{tag}: duplicate stem_id {stem_id!r}")
+            else:
+                seen_stems.add(stem_id)
             _lint_creative_traits(cue, tag, errors)
         return errors
+
+    if fmt and fmt not in ("post-cuesheet/1", "cue-sheet-draft/1"):
+        return [f"cue-sheet: unsupported format {fmt!r}"]
 
     # Legacy W8-1 cue-sheet.json
     for i, cue in enumerate(cues):

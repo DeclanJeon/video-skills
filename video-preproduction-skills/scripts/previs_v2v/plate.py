@@ -162,6 +162,16 @@ def resolve_engine(engine: str, extras: Path | None = None, *, plateforge_bin: P
             raise PlateRenderUnavailable("FBX mocap requires Blender (--plate-engine blender), which is not installed")
         if (extras_schema.has_fbx_mocap(xdata) or bool(xdata.get("glb_assets"))) and shutil.which("blender"):
             return "blender", None
+        has_bvh = any(
+            isinstance(c, dict) and isinstance(c.get("mocap"), dict) and str(c["mocap"].get("path") or "").lower().endswith(".bvh")
+            for c in (xdata.get("mannequins") or {}).values()
+        )
+        if has_bvh and shutil.which("blender"):
+            try:
+                find_plateforge(plateforge_bin)
+                return "bonedry", None
+            except PlateRenderUnavailable:
+                return "blender", "bonedry unavailable; routing .bvh mocap to blender"
     try:
         find_plateforge(plateforge_bin)
         return "bonedry", None

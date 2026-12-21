@@ -65,6 +65,9 @@ def build_delivery(state: PostState, contract: DeliveryContract, project: Path) 
             mix_mode = "soundcraft_mix"
             if (producer.packet.order.backend, producer.packet.order.domain) == (Tool.FILMCRAFT, Domain.FINISHING):
                 mix_mode = FinishingPlan.model_validate_json(producer.packet.payload).inputs.mix_mode
+            elif (producer.packet.order.backend, producer.packet.order.domain) == (Tool.FFMPEG, Domain.FINISHING):
+                from postproduction.backends.ffmpeg_backend import FfmpegPlan
+                mix_mode = FfmpegPlan.model_validate_json(producer.packet.payload).mix_mode
             if mix_mode == "soundcraft_mix":
                 if len(mixes) != 1:
                     raise ContractError("mix", "one exact real native mix is required by this delivery contract")

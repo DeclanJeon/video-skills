@@ -779,12 +779,12 @@ def _stage_spec(
                 "CK-B bible index_lint passes",
                 "Recurring characters (2+ cuts or series) have 02_assets/characters/<CHR-ID>/gallery.json (canon SHA-256 + golden_anchors + rejected); gallery_check passes (warning mode by default, canon SHA mismatch always error, --strict only after pilot; DES-63 §4.3)",
                 "2-Tier Voice-Lock evaluated against model_facts (custom_audio_clone vs Voice-First Hybrid; without provided reference voice, default to video model native sound)",
-                "Reference voice cloning routes to Fish Audio (Priority 1) for preproduction completion; narration intervals, voice, and source locked in preproduction (Typecast default, Fish Audio if preserving original character voice) for postproduction execution",
+                "Reference voice cloning routes to Fish Audio (Priority 1) for preproduction completion; narration intervals, voice, and source locked in preproduction (Typecast default, Fish Audio if preserving original character voice) for Production Wave 2 AI generation (Postproduction mixes only, DES-77)",
                 "MUS cues marked use_stage='post_only'",
             ],
             "forbidden_shortcuts": [
                 "Selecting audio_path='native' for recurring multi-cut drama speakers when custom_audio_clone=false without pilot",
-                "Scheduling BGM/OST generation inside pre/production",
+                "Scheduling BGM/OST AI generation inside preproduction or postproduction (runs in Production Wave 2, DES-77)",
             ],
         },
         "DNT": {
@@ -1501,9 +1501,11 @@ def _strict_findings(gate: dict[str, Any], stage_gap: list[str], goal_warnings: 
 def _detect_direct_route(project: Path | None, route: str | None) -> str | None:
     if route in (
         "R-BRANDED-SHORTS-EDIT", "R-LONG-TO-SHORTS", "R-DUB-LOCALIZE",
-        "R-CAPTION-ONLY", "R-CODE-MOTION", "R-REMIX-SHORTS",
+        "R-REVIEW", "R-CAPTION-ONLY", "R-CODE-MOTION", "R-REMIX-SHORTS",
     ):
         return route
+    if project is not None and (project / "00_review" / "review-intake-v1.json").is_file():
+        return "R-REVIEW"
     if project is None or (project / "00_intake").is_dir():
         return None
     if (project / "branded-edit-request.json").is_file() or (project / "style_lock.json").is_file():
@@ -1611,6 +1613,36 @@ def _apply_direct_route_spec(spec: dict[str, Any], direct_route: str, project: P
         spec["forbidden_shortcuts"] = [
             *spec["forbidden_shortcuts"],
             "Synthesizing or cloning voice without explicit voice_consent_confirmed",
+        ]
+    elif direct_route == "R-REVIEW":
+        spec["mandatory_read_skills"] = list(dict.fromkeys([
+            *spec["mandatory_read_skills"],
+            "video-preproduction-skills/docs/design/89-video-review-mode-research-and-route-design.md",
+            "references/schemas/review-edl-v1.schema.json",
+            "references/review-caption-profiles/longform-ko-review-hud.json",
+        ]))
+        spec["mandatory_commands"] = [
+            f"python3 scripts/review_mode.py intake --project {project_str} --source <SOURCE_VIDEO> --rights-status fair_use_critique --submode review_critique",
+            f"python3 scripts/review_mode.py script-lint --project {project_str}",
+            f"python3 scripts/review_mode.py align --project {project_str} --vo <VO_WAV>",
+            f"python3 scripts/review_mode.py match-beats --project {project_str}",
+            f"python3 scripts/review_fairuse_lint.py {project_str}/03_edit/review-edl-v1.json --intake {project_str}/00_review/review-intake-v1.json --out {project_str}/04_qa/fairuse-report.json",
+            f"python3 scripts/review_mode.py render --project {project_str}",
+            f"python3 scripts/review_mode.py package --project {project_str}",
+        ]
+        spec["exit_gates"] = [
+            *spec["exit_gates"],
+            "VOICE_LOCKED narration aligned before beat matching (0% ASR typo script lock)",
+            "RFU01-RFU10 fair-use & Content ID safety gate reports 0 BLOCK findings",
+            "Human approved_by recorded on 03_edit/review-edl-v1.json before render",
+            "non_silent_video_gate (NSV01-NSV04) passes and packaging-pack-v1.json emitted",
+        ]
+        spec["forbidden_shortcuts"] = [
+            *spec["forbidden_shortcuts"],
+            "Leaving source OST/BGM unmuted outside explicit DX_QUOTE windows",
+            "Continuous raw source clips exceeding submode RFU01 hard cap without critique hold",
+            "Forced mirror flipping or >20% destructive cropping as Content ID evasion",
+            "Begging for subscribe/like/bell inside the first 30 seconds",
         ]
     elif direct_route == "R-CAPTION-ONLY":
         spec["mandatory_read_skills"] = list(dict.fromkeys([
@@ -2715,6 +2747,10 @@ def _resolve_placeholders(cmd: str, project: Path) -> str:
         (
             str(project / rel)
             for rel in (
+                "05_voice/voice-manifest.json",
+                "04_board/voice-manifest.json",
+                "06_prompt/voice-manifest.json",
+                "05_sheet/voice-manifest.json",
                 "02_bible/voice/voice-manifest.json",
                 "02_assets/voice/voice-manifest.json",
                 "02_bible/voice-manifest.json",

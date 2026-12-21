@@ -141,6 +141,14 @@ def _op_verdict(item: OpResult) -> QualityVerdict:
             return QualityVerdict.PASS if m["cues"] >= 1.0 and m["word_events"] >= m["cues"] else QualityVerdict.FAIL
         case "extract_audio":
             return QualityVerdict.PASS if m.get("extracted") == 1.0 else QualityVerdict.UNVERIFIED
+        case "scale_stem":
+            return QualityVerdict.PASS if m.get("scaled") == 1.0 else QualityVerdict.UNVERIFIED
+        case "caption_sidecar":
+            return (
+                QualityVerdict.PASS
+                if m.get("cues", 0.0) >= 1.0 and m.get("roundtrip_equal") == 1.0
+                else QualityVerdict.FAIL
+            )
         case "render_stem":
             return (
                 QualityVerdict.PASS
@@ -168,6 +176,18 @@ def _op_verdict(item: OpResult) -> QualityVerdict:
             return QualityVerdict.PASS
 
 
+def _inputs_reachable(item: OpResult, reachable: set[str]) -> bool:
+    if item.input_sha256 not in reachable:
+        return False
+    extra = item.details.get("extra_input_sha256s", "")
+    if extra:
+        for h in extra.split(","):
+            hs = h.strip()
+            if hs and hs not in reachable:
+                return False
+    return True
+
+
 def evidence_status(evidence: tuple[OpResult, ...], known: frozenset[str]) -> QualityVerdict:
     """NOT_APPLICABLE when empty; any FAIL wins; unknown lineage or unverified measurement is UNVERIFIED."""
     if not evidence:
@@ -176,9 +196,10 @@ def evidence_status(evidence: tuple[OpResult, ...], known: frozenset[str]) -> Qu
     verdicts: list[QualityVerdict] = []
     for item in evidence:
         verdict = _op_verdict(item)
-        if item.input_sha256 not in reachable and verdict != QualityVerdict.FAIL:
+        if not _inputs_reachable(item, reachable) and verdict != QualityVerdict.FAIL:
             verdict = QualityVerdict.UNVERIFIED
-        reachable.add(item.output_sha256)
+        if verdict == QualityVerdict.PASS:
+            reachable.add(item.output_sha256)
         verdicts.append(verdict)
     if QualityVerdict.FAIL in verdicts:
         return QualityVerdict.FAIL
@@ -223,7 +244,7 @@ def gate_evidence_status(evidence: tuple[OpResult, ...], gate: str, known: froze
     gate_verdicts: list[QualityVerdict] = []
     for item in evidence:
         verdict = _op_verdict(item)
-        if item.input_sha256 not in reachable and verdict != QualityVerdict.FAIL:
+        if not _inputs_reachable(item, reachable) and verdict != QualityVerdict.FAIL:
             verdict = QualityVerdict.UNVERIFIED
         if verdict == QualityVerdict.PASS:
             reachable.add(item.output_sha256)

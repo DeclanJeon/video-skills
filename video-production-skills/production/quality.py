@@ -112,7 +112,9 @@ def _apply_review(state: State, take: Take, review: Review, expected_fingerprint
         if not take.has_audio or not playback.audio_listened:
             raise ContractError("audio", "required audio/listening evidence missing")
         peak_db = measure_audio_peak_db(root, take.asset)
-        if peak_db is not None and peak_db <= -55.0:
+        if peak_db is None:
+            raise ContractError("audio", "required audio stream failed peak decode or has corrupt/non-finite peak (DES-76 NSV02)")
+        if peak_db <= -55.0:
             raise ContractError("audio", f"required audio stream is dead silence ({peak_db:.1f} dBFS <= -55.0 dBFS, DES-76 NSV02)")
     elif take.has_audio and not playback.audio_listened:
         peak_db = measure_audio_peak_db(root, take.asset)

@@ -27,7 +27,7 @@ import direction_brief as db  # noqa: E402
 
 SCHEMA = "look-frames-v1"
 SOURCES = ("choice", "delegated")
-NO_IMAGE_ROUTES = {"R-CAPTION-ONLY", "R-REMIX-SHORTS", "R-CODE-MOTION", "R-BRANDED-SHORTS-EDIT", "R-LONG-TO-SHORTS", "R-DUB-LOCALIZE"}
+NO_IMAGE_ROUTES = {"R-CAPTION-ONLY", "R-REMIX-SHORTS", "R-CODE-MOTION", "R-BRANDED-SHORTS-EDIT", "R-LONG-TO-SHORTS", "R-DUB-LOCALIZE", "R-REVIEW"}
 
 
 def frames_path(project: Path) -> Path:

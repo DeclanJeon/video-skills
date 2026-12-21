@@ -36,9 +36,9 @@ DES-82(`77b078f`) 이후 전수 게이트(`qa/run_gates.py --quick`, `caption-py
 
 ## 승인 기록
 
-| 일자 | 전환 | 근거 | 비고 |
+| 날짜 | 전환 | 승인자 | 근거 |
 |---|---|---|---|
-| 2026-12-21 | `(신규)` → `draft` | 사용자 전수 QA 패치 승인 (`응 진행해`) | DES-82(`77b078f`) 이후 전수 QA 결과 반영 |
-| 2026-12-21 | `draft` → `review` | Wave 1–4 구현 완료 | 통합 회귀 테스트 및 전체 게이트 검증 진행 |
-| 2026-12-21 | `review` → `approved` | user · [2026-12-21-des83-acceptance-report.md](../../../docs/qa/2026-12-21-des83-acceptance-report.md) | 수용 검증 리포트 기준 전 항목 승인 |
-| 2026-12-21 | `approved` → `active` | [2026-12-21-des83-acceptance-report.md](../../../docs/qa/2026-12-21-des83-acceptance-report.md) | DES-82(`77b078f`) 기준선 위 DES-83 패치 적용 |
+| 2026-12-21 | `(신규)` → `draft` | user | 사용자 전수 QA 패치 승인 (`응 진행해`) — DES-82(`77b078f`) 이후 전수 QA 결과 반영 |
+| 2026-12-21 | `draft` → `review` | impl | Wave 1–4 구현 완료 — 통합 회귀 테스트 및 전체 게이트 검증 진행 |
+| 2026-12-21 | `review` → `approved` | user | [2026-12-21-des83-acceptance-report.md](../../../docs/qa/2026-12-21-des83-acceptance-report.md) 수용 검증 리포트 기준 전 항목 승인 |
+| 2026-12-21 | `approved` → `active` | user | [2026-12-21-des83-acceptance-report.md](../../../docs/qa/2026-12-21-des83-acceptance-report.md) DES-82(`77b078f`) 기준선 위 DES-83 패치 적용 |

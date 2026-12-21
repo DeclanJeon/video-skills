@@ -92,6 +92,19 @@ def make_audio_filter(sfx: str, ambience: str, dur: float) -> str:
     return f"anullsrc=r=48000:cl=stereo:d={dur}"
 
 
+def _expand_panels(raw: str, cut_id: str) -> list[str]:
+    out: list[str] = []
+    for part in (raw or "").split(";"):
+        tok = part.strip()
+        if not tok:
+            continue
+        if tok.startswith("P") and tok[1:].isdigit():
+            out.append(f"{cut_id}-{tok}")
+        else:
+            out.append(tok)
+    return out
+
+
 def build_animatic(project_dir: Path, out_name: str, ink_contrast: bool, aspect: str | None = None) -> Path:
     root = project_dir.resolve()
     index_path = root / "04_board" / "index.csv"
@@ -110,29 +123,62 @@ def build_animatic(project_dir: Path, out_name: str, ink_contrast: bool, aspect:
     clip_paths: list[Path] = []
     for row in rows:
         cut_id = row["cut"].strip()
-        panel_id = row["panels"].split(";")[0].strip()
+        panel_ids = _expand_panels(row["panels"], cut_id)
         t_start = float(row["t_start"])
         t_end = float(row["t_end"])
         dur = round(t_end - t_start, 3)
         frames = max(1, int(round(dur * 24)))
-        img_path = panels_dir / f"{panel_id}.png"
-        if not img_path.exists():
-            raise FileNotFoundError(f"Missing panel image: {img_path}")
+        img_paths = [panels_dir / f"{pid}.png" for pid in panel_ids]
+        for img_path in img_paths:
+            if not img_path.exists():
+                raise FileNotFoundError(f"Missing panel image: {img_path}")
         clip_path = tmp_dir / f"{cut_id}.mp4"
-        vf = make_motion_filter(row.get("camera", ""), row.get("transition_out", ""), frames, ink_contrast, aspect)
         af = make_audio_filter(row.get("sfx", ""), row.get("ambience", ""), dur)
-        run([
-            "ffmpeg", "-y",
-            "-loop", "1", "-t", f"{dur:.3f}", "-i", str(img_path),
-            "-f", "lavfi", "-i", af,
-            "-vf", vf,
-            "-t", f"{dur:.3f}",
-            "-r", "24",
-            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "medium", "-crf", "18",
-            "-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "192k",
-            "-shortest",
-            str(clip_path),
-        ])
+        if len(img_paths) == 1:
+            vf = make_motion_filter(row.get("camera", ""), row.get("transition_out", ""), frames, ink_contrast, aspect)
+            run([
+                "ffmpeg", "-y",
+                "-loop", "1", "-t", f"{dur:.3f}", "-i", str(img_paths[0]),
+                "-f", "lavfi", "-i", af,
+                "-vf", vf,
+                "-t", f"{dur:.3f}",
+                "-r", "24",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "medium", "-crf", "18",
+                "-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "192k",
+                "-shortest",
+                str(clip_path),
+            ])
+        else:
+            k = len(img_paths)
+            base_f, rem = divmod(frames, k)
+            sub_frames = [base_f + (1 if i < rem else 0) for i in range(k) if base_f + (1 if i < rem else 0) > 0]
+            sub_paths: list[Path] = []
+            for idx, (img_path, sf) in enumerate(zip(img_paths[:len(sub_frames)], sub_frames)):
+                sub_mp4 = tmp_dir / f"{cut_id}_p{idx:02d}.mp4"
+                sub_dur = round(sf / 24.0, 4)
+                trans = row.get("transition_out", "") if idx == len(sub_frames) - 1 else "cut"
+                vf = make_motion_filter(row.get("camera", ""), trans, sf, ink_contrast, aspect)
+                run([
+                    "ffmpeg", "-y",
+                    "-loop", "1", "-t", f"{sub_dur:.4f}", "-i", str(img_path),
+                    "-vf", vf,
+                    "-t", f"{sub_dur:.4f}", "-frames:v", str(sf), "-r", "24",
+                    "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "medium", "-crf", "18",
+                    str(sub_mp4),
+                ])
+                sub_paths.append(sub_mp4)
+            sub_txt = tmp_dir / f"{cut_id}_subs.txt"
+            sub_txt.write_text("".join(f"file '{p}'\n" for p in sub_paths), encoding="utf-8")
+            run([
+                "ffmpeg", "-y",
+                "-f", "concat", "-safe", "0", "-i", str(sub_txt),
+                "-f", "lavfi", "-i", af,
+                "-t", f"{dur:.3f}", "-frames:v", str(frames), "-r", "24",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "medium", "-crf", "18",
+                "-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "192k",
+                "-shortest",
+                str(clip_path),
+            ])
         clip_paths.append(clip_path)
 
     concat_txt = tmp_dir / "concat.txt"

@@ -171,7 +171,7 @@
     },
     {
       "path": "postproduction/backends/ffmpeg_backend.py",
-      "sha256": "4fdd86d02f5c198019cce1e5c8783d70f2cce53f7af18b7eb91205500dd6ca9d"
+      "sha256": "15dc0cf51fe0d70788f984ce8058383685b8acc5561927c087e3b71641769e49"
     },
     {
       "path": "postproduction/backends/film_models.py",
@@ -223,7 +223,7 @@
     },
     {
       "path": "postproduction/backends/soundcraft.py",
-      "sha256": "12984339057cf03ed341e8754d9880314f45b331f61e8a85a5c9b426aa6241eb"
+      "sha256": "740edcd3440e1bdeb8b449a22eaee4ae15d9273ea898809002f80ee5ff1786b4"
     },
     {
       "path": "postproduction/backends/text_contract.py",
@@ -275,7 +275,7 @@
     },
     {
       "path": "postproduction/cli_finish.py",
-      "sha256": "b113a0ca6ebbd8fba42fe1b18ee70fff05b00b3dde4eeefb5a784e629b69e0d3"
+      "sha256": "bbb96669a16becb07efe26bbfd0b0363f173ee341c13e337096c38ac4babb5d8"
     },
     {
       "path": "postproduction/cli_project.py",
@@ -303,7 +303,7 @@
     },
     {
       "path": "postproduction/color_ops.py",
-      "sha256": "2f78db8dcb780bb9c08c87b90da192562555973b9b3d7a72318d438d6251f386"
+      "sha256": "6791b75a95c935f62cde2a8fd6f44444a949bb45b460f76fc1eb36a385af0a41"
     },
     {
       "path": "postproduction/common.py",
@@ -323,7 +323,7 @@
     },
     {
       "path": "postproduction/delivery.py",
-      "sha256": "b5fb4b7b9c9cb1c4114a9661a58403a8285350a8a57fa33a65639e3dae859114"
+      "sha256": "1a7fc89b703dd55ac4b545b5adbca30d24d3a0363e9268bcfe9873620bc87486"
     },
     {
       "path": "postproduction/delivery_attribution.py",
@@ -355,7 +355,7 @@
     },
     {
       "path": "postproduction/edit_ops.py",
-      "sha256": "5f65f98f94ce50d9fb4196ceda66d3e7ee4875c786bbca31f405ff4dc8a23d96"
+      "sha256": "25fed9733f3afe9cca568ece5f3c533a8fe3ba0f657f521af3e55b7808af2fa7"
     },
     {
       "path": "postproduction/editable.py",
@@ -507,11 +507,11 @@
     },
     {
       "path": "postproduction/finish_evidence.py",
-      "sha256": "5a5fab2fe067dce73c983edf6af7281d95c96d556ca8d906a873cf019c3e1e7d"
+      "sha256": "f18344f3ec4cf9345e82d3278b56b76d37a48b1639efcfabe26eee488ca41e58"
     },
     {
       "path": "postproduction/finish_ops.py",
-      "sha256": "6f3b2da08fa344c528605aff7cb99f15ca923cd19a5b4b7cabbfe3c544ea6646"
+      "sha256": "6c71b28c9702ec333bda2a0510c28854f4e29b675febf51491b4e1faafb08981"
     },
     {
       "path": "postproduction/finishing.py",
@@ -539,7 +539,7 @@
     },
     {
       "path": "postproduction/handoff_compiler.py",
-      "sha256": "d77c120cf7830eef906ad337f4100ee107b343648a3ed2dc57fbef7bd68ac8e0"
+      "sha256": "d5f265f838f5c8ed66b211b38a15e13cb0718318f9b52a66b75addb874758e87"
     },
     {
       "path": "postproduction/hybrid_stills.py",
@@ -595,7 +595,7 @@
     },
     {
       "path": "postproduction/materialization.py",
-      "sha256": "cb04110c11539b16568182f6a7f1c77ef145bcd400ba3403fa79f60fdbd54c56"
+      "sha256": "29ae1a4aaf708d9e58c760632f26ebd1aca701cbcc48b628adf245a573946f2b"
     },
     {
       "path": "postproduction/media.py",
@@ -607,11 +607,11 @@
     },
     {
       "path": "postproduction/motion_inserts.py",
-      "sha256": "1f0b72ca6feb11c47da35dd7ede10be0ceff70dbaa17e57470a3f9fc45741f93"
+      "sha256": "47eb3589e25fd6e92ac18636b7fffa0016a6cb4c9d5bdf416b3e5db26c10019e"
     },
     {
       "path": "postproduction/otio_multitrack.py",
-      "sha256": "9baa6abc61a7637014d7c6d8fd57d391a379f8d206305faecad2343526428383"
+      "sha256": "72d25ae9ce58c87408b1627e5e1f4705a38bb0182db889dc462497094826f15a"
     },
     {
       "path": "postproduction/package_checks.py",
@@ -623,7 +623,7 @@
     },
     {
       "path": "postproduction/pipeline_runner.py",
-      "sha256": "ffcbe92553b531910520935494f65c757a143507a44de04f53ffce8abe18f37e"
+      "sha256": "f80bcc384aa98c7d20cb19b732fc552e67b1be7904461fb714097553181d1bbe"
     },
     {
       "path": "postproduction/probe_models.py",
@@ -643,7 +643,7 @@
     },
     {
       "path": "postproduction/quality.py",
-      "sha256": "05b416fc45d30b2b6e220af94899e208382726eb1a191978f404a96b16777d9a"
+      "sha256": "628292b7fbfc78b43f5003b2736d7d0a86f3ad2f757b3e65efc39f40b34956b3"
     },
     {
       "path": "postproduction/quality_checks.py",
@@ -679,7 +679,7 @@
     },
     {
       "path": "postproduction/speech_align.py",
-      "sha256": "7498fc4d3e79cad2112fdafcd8b43c9d529a41e2dfe7e29522550471810a5c21"
+      "sha256": "69c8717ae453f22e7494b8bde33d79341a56e12c1643986a91aaa3b46f8ffcae"
     },
     {
       "path": "postproduction/state_models.py",
@@ -831,7 +831,7 @@
     },
     {
       "path": "scripts/otio_bridge.py",
-      "sha256": "a9659022af35354678a8bf3a98b626a70de87937824d093d168702ad3089a25d"
+      "sha256": "1dcc3983a57758a29af8114bf725c76b0e9b44bfbccab885fa48f4be871642a0"
     },
     {
       "path": "scripts/postproduction.py",
@@ -976,6 +976,10 @@
     {
       "path": "tests/test_des87_qa_hardening.py",
       "sha256": "99a6a31838c88aa60c5fa3401e636f4d4be2954e9af9c44185c5c08355274644"
+    },
+    {
+      "path": "tests/test_des88_post_mastering_qa.py",
+      "sha256": "2336d53ac44e0aee0315bf80db109f491f5cb9abb3081a545d501d26439db313"
     },
     {
       "path": "tests/test_download_contract.py",

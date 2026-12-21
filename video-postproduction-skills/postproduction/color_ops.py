@@ -270,7 +270,7 @@ def render_color_scopes(
     fc = (
         "[0:v]scale=640:360:force_original_aspect_ratio=decrease:flags=lanczos,"
         + "pad=640:360:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p,split=4[pic][v1][v2][v3];"
-        + "[v1]waveform=mode=column:filter=lowpass:graticule=green:display=parade,scale=640:360:flags=bilinear,setsar=1,format=yuv420p[parade];"
+        + "[v1]format=gbrp,waveform=mode=column:filter=lowpass:graticule=green:display=parade,scale=640:360:flags=bilinear,setsar=1,format=yuv420p[parade];"
         + "[v2]vectorscope=mode=color2:graticule=green,scale=360:360:flags=bilinear,pad=640:360:(ow-iw)/2:0,setsar=1,format=yuv420p[vec];"
         + "[v3]histogram=display_mode=overlay,scale=640:360:flags=bilinear,setsar=1,format=yuv420p[hist];"
         + "[pic][parade]hstack=inputs=2[top];"
@@ -283,7 +283,17 @@ def render_color_scopes(
     ]
     _ = _run(cmd)
     out_w, out_h = _size(dst)
-    px = _pixels(src, 4)
+    sw, sh = 160, 90
+    raw = subprocess.run([
+        ffmpeg, "-hide_banner", "-nostats", "-ss", f"{ts:.4f}", "-i", str(src),
+        "-frames:v", "1", "-vf", f"scale={sw}:{sh}:flags=area,format=rgb24",
+        "-f", "rawvideo", "-",
+    ], capture_output=True, check=False, timeout=60)
+    if raw.returncode == 0 and len(raw.stdout) >= sw * sh * 3:
+        buf = raw.stdout
+        px = [(buf[i], buf[i + 1], buf[i + 2]) for i in range(0, sw * sh * 3, 3)]
+    else:
+        px = _pixels(src, 1)
     st = _stats_from_pixels(px)
     skin_pct = (sum(1 for p in px if _skin_likelihood(p[0] / 255.0, p[1] / 255.0, p[2] / 255.0) > 0.35) / max(1, len(px))) * 100.0
     return _result("color_scopes", src, dst, cmd, {

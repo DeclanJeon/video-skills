@@ -193,11 +193,23 @@ def insert_bounding_box(
 def _animate_stat_title(title: str, progress_u: float) -> str:
     if progress_u >= 0.45:
         return title
-    m = re.search(r"([+-]?)(\d[\d,]*(?:\.\d+)?)(.*)", title)
+    # Prefer metric numbers (%, 배, x, 원, 달러, 만, 억, 조, 점, 건, 명, 개, K, M, B, +) and skip 4-digit years (e.g. 2026년)
+    unit_matches = [
+        m for m in re.finditer(r"([+-]?)(\d[\d,]*(?:\.\d+)?)(?=\s*(?:%|배|[xX]|원|달러|만|억|조|점|건|명|개|[KMB]\b|\+))", title)
+    ]
+    if unit_matches:
+        m = unit_matches[0]
+    else:
+        non_year = [
+            m for m in re.finditer(r"([+-]?)(\d[\d,]*(?:\.\d+)?)", title)
+            if not re.match(r"^(?:19|20)\d{2}\s*년", title[m.start():])
+        ]
+        m = non_year[-1] if non_year else re.search(r"([+-]?)(\d[\d,]*(?:\.\d+)?)", title)
     if m is None:
         return title
     prefix = title[: m.start()]
-    sign, num_raw, suffix = m.group(1), m.group(2), m.group(3)
+    sign, num_raw = m.group(1), m.group(2)
+    suffix = title[m.end():]
     target = float(num_raw.replace(",", ""))
     p = max(0.0, min(1.0, progress_u / 0.45))
     eased = 1.0 - (1.0 - p) ** 3
@@ -210,6 +222,33 @@ def _animate_stat_title(title: str, progress_u: float) -> str:
         iv = int(round(cur))
         formatted = f"{iv:,d}" if has_comma else f"{iv:d}"
     return f"{prefix}{sign}{formatted}{suffix}"
+
+
+def _fit_font_and_lines(draw: ImageDraw.ImageDraw, text: str, base_size: int, max_px: int, *, min_size: int = 16) -> tuple[ImageFont.FreeTypeFont | ImageFont.ImageFont, str]:
+    """Shrink or wrap text so long CJK titles never overflow their card boundary (DES-88)."""
+    size = base_size
+    while size >= min_size:
+        fnt = _load_font(size)
+        if draw.textlength(text, font=fnt) <= max_px:
+            return fnt, text
+        size -= 4
+    fnt = _load_font(min_size)
+    if draw.textlength(text, font=fnt) <= max_px:
+        return fnt, text
+    lines: list[str] = []
+    cur = ""
+    for ch in text:
+        cand = cur + ch
+        if cur and draw.textlength(cand, font=fnt) > max_px:
+            lines.append(cur)
+            cur = ch
+            if len(lines) >= 2:
+                break
+        else:
+            cur = cand
+    if cur and len(lines) < 2:
+        lines.append(cur)
+    return fnt, "\n".join(lines[:2])
 
 
 def _draw_insert_card(
@@ -313,11 +352,32 @@ def _draw_insert_card(
             draw.rounded_rectangle([(tx, iy - int(16 * scale)), (x1 - int(28 * scale), iy + int(18 * scale))], radius=10, fill=(30, 41, 59, ia_bg))
             draw.text((tx + int(16 * scale), iy), msg, fill=(248, 250, 252, ia_fg), font=sub_font, anchor="lm")
     elif archetype == "quote_card":
-        draw.text((tx, y0 + int(76 * scale)), f"“{title}”", fill=fg, font=title_font, anchor="lm")
+        qf, qtxt = _fit_font_and_lines(draw, f"“{title}”", max(18, int(round(44 * scale))), max(80, x1 - tx - int(28 * scale)))
+        draw.multiline_text((tx, y0 + int(76 * scale)), qtxt, fill=fg, font=qf, anchor="lm")
         if subtitle:
             draw.text((tx, y0 + int(146 * scale)), f"— {subtitle}", fill=acc, font=sub_font, anchor="lm")
+    elif archetype == "icon_card":
+        badge_r = max(16, int(28 * scale))
+        bcx, bcy = tx + badge_r, (y0 + y1) // 2
+        draw.ellipse([(bcx - badge_r, bcy - badge_r), (bcx + badge_r, bcy + badge_r)], fill=acc)
+        draw.ellipse([(bcx - badge_r // 2, bcy - badge_r // 2), (bcx + badge_r // 2, bcy + badge_r // 2)], outline=bg, width=max(2, int(3 * scale)))
+        itx = bcx + badge_r + int(18 * scale)
+        tf, ttxt = _fit_font_and_lines(draw, title, max(18, int(round(44 * scale))), max(80, x1 - itx - int(28 * scale)))
+        draw.multiline_text((itx, y0 + int(62 * scale)), ttxt, fill=fg, font=tf, anchor="lm")
+        if subtitle:
+            draw.text((itx, y0 + int(122 * scale)), subtitle, fill=sub_fg, font=sub_font, anchor="lm")
+    elif archetype == "proof_card":
+        tag_h = max(20, int(28 * scale))
+        tag_w = max(84, int(116 * scale))
+        draw.rounded_rectangle([(tx, y0 + int(18 * scale)), (tx + tag_w, y0 + int(18 * scale) + tag_h)], radius=6, fill=acc)
+        draw.text((tx + tag_w // 2, y0 + int(18 * scale) + tag_h // 2), "VERIFIED", fill=bg, font=_load_font(max(11, int(16 * scale))), anchor="mm")
+        tf, ttxt = _fit_font_and_lines(draw, title, max(18, int(round(44 * scale))), max(80, x1 - tx - int(28 * scale)))
+        draw.multiline_text((tx, y0 + int(82 * scale)), ttxt, fill=fg, font=tf, anchor="lm")
+        if subtitle:
+            draw.text((tx, y0 + int(138 * scale)), subtitle, fill=sub_fg, font=sub_font, anchor="lm")
     else:
-        draw.text((tx, y0 + int(62 * scale)), title, fill=fg, font=title_font, anchor="lm")
+        tf, ttxt = _fit_font_and_lines(draw, title, max(18, int(round(44 * scale))), max(80, x1 - tx - int(28 * scale)))
+        draw.multiline_text((tx, y0 + int(62 * scale)), ttxt, fill=fg, font=tf, anchor="lm")
         if subtitle:
             draw.text((tx, y0 + int(122 * scale)), subtitle, fill=sub_fg, font=sub_font, anchor="lm")
     return base
@@ -351,6 +411,7 @@ def render_motion_insert(
     accent_hex: str = "#38bdf8",
     anchor: InsertAnchor = "auto",
     allow_short_hold: bool = False,
+    source_sha256: str | None = None,
     ffmpeg: str = "ffmpeg",
 ) -> OpResult:
     """Render an eased straight-alpha ProRes 4444 `.mov` motion-insert plate (or `.png` preview)."""
@@ -378,7 +439,7 @@ def render_motion_insert(
         img.save(dst, "PNG")
         digest = sha256_file(dst)
         return OpResult(
-            op="render_insert", input_sha256=digest, output_sha256=digest,
+            op="render_insert", input_sha256=source_sha256 or digest, output_sha256=digest,
             command=("pillow", archetype),
             measurements={"width": float(out_w), "height": float(out_h), "frames": 1.0, "duration_s": round(eff_dur, 4)},
             details={"archetype": archetype, "alpha": "straight_rgba", "anchor": anchor},
@@ -390,7 +451,7 @@ def render_motion_insert(
         tdir = Path(tmpdir)
         for i in range(frames):
             t_s = i / fps
-            progress_u = i / denom
+            progress_u = min(1.0, t_s / 0.85) if eff_dur > 1.8 else (i / denom)
             alpha_f, slide_f = _ease_progress(t_s, eff_dur)
             frame = _draw_insert_card(
                 archetype, title=title, subtitle=subtitle, items=items,
@@ -407,7 +468,7 @@ def render_motion_insert(
         _ = _run(cmd)
     out_sha = sha256_file(dst)
     return OpResult(
-        op="render_insert", input_sha256=out_sha, output_sha256=out_sha,
+        op="render_insert", input_sha256=source_sha256 or out_sha, output_sha256=out_sha,
         command=tuple(cmd),
         measurements={
             "width": float(out_w), "height": float(out_h),

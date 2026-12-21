@@ -57,6 +57,17 @@ PROFILES: dict[str, dict[str, float]] = {
         "max_panel_bypass_ratio": 0.40,
         "min_jl_ratio": 0.25,
     },
+    "action_drama": {
+        "max_asl_s": 2.6,
+        "min_short_ratio": 0.45,
+        "short_threshold_s": 2.0,
+        "warn_long_ratio": 0.12,
+        "max_long_ratio": 0.20,
+        "long_threshold_s": 5.0,
+        "min_cv": 0.30,
+        "max_panel_bypass_ratio": 0.65,
+        "min_jl_ratio": 0.20,
+    },
     "pov_mastery": {
         "min_asl_s": 3.5,
         "max_asl_s": 6.0,

@@ -1,0 +1,53 @@
+{
+  "name": "shorts-ko-review-impact",
+  "format_kind": "shorts",
+  "region": "kr",
+  "archetype": "리뷰 쇼츠 반투명 밀착 박스 + 2색 키워드 팝",
+  "canvas": [
+    1080,
+    1920
+  ],
+  "band_center_y": 0.72,
+  "band_range": [
+    0.66,
+    0.785
+  ],
+  "font_px": 68,
+  "font_style_hint": "산세리프 ExtraBold (800) — 모바일 고가독성",
+  "outline_px": 3,
+  "shadow_px": 2,
+  "backing_mode": "tight_scrim",
+  "backing_color": "#0A0C12",
+  "backing_opacity": 0.72,
+  "alignment": "center",
+  "max_chars_per_line": 16,
+  "max_chars_per_page": 30,
+  "max_lines": 2,
+  "cps_silent": [
+    6.0,
+    14.0
+  ],
+  "cps_vo": [
+    5.0,
+    24.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 2,
+  "fade_in_ms": 60,
+  "margin_side_px": 84,
+  "face_avoid_y": [
+    360,
+    1020
+  ],
+  "punctuation_policy": "keep",
+  "palette": {
+    "base": "#FFFFFF",
+    "accent": "#FFD83B",
+    "backing": "#0A0C12",
+    "outline": "#000000",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": "상단 훅 배지 y 11-18% / 우하단 안전영역 회피",
+  "source": "DES-89 Flucto 실측 REF-11 덕양소(밀착 반투명 스크림 박스) + 세로 안전영역 결합 [INF]",
+  "verified": true
+}

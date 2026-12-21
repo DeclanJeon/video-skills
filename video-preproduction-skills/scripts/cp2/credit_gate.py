@@ -95,11 +95,23 @@ def read_live_provider_balance(
     return None, None
 
 
+def _count_video_gens(root: Path) -> int:
+    """Count planned video GEN packets including previs_v2v PV-<cut> entries (DES-88)."""
+    gmf = _json(root / "generation-manifest-v1.json")
+    if isinstance(gmf, dict) and isinstance(gmf.get("gens"), list) and gmf["gens"]:
+        return len(gmf["gens"])
+    prompt_dir = root / "06_prompt"
+    vpr_count = len(list(prompt_dir.rglob("VPR*.md"))) if prompt_dir.is_dir() else 0
+    previs_dir = root / "04_board" / "previs"
+    pv_count = len(list(previs_dir.glob("*/v2v_prompt.txt"))) if previs_dir.is_dir() else 0
+    return vpr_count + pv_count
+
+
 def build_bundle_summary(project: Path | str) -> dict:
     """Unified multimodal Phase 2 credit summary (video GENs + VO + music MPR + SFX SPR)."""
     root = Path(project).resolve()
     prompt_dir = root / "06_prompt"
-    gen_count = len(list(prompt_dir.glob("VPR-*.md"))) if prompt_dir.is_dir() else 0
+    gen_count = _count_video_gens(root)
     nar_doc = _json(prompt_dir / "narration-plan-v1.json") if prompt_dir.is_dir() else None
     vo_segments = len((nar_doc or {}).get("segments") or []) if isinstance(nar_doc, dict) else 0
     mpr_count = len(list(prompt_dir.glob("MPR-*.map.json"))) if prompt_dir.is_dir() else 0
@@ -267,7 +279,7 @@ def build_report(project: Path | str, *, gate: str = "AP-VID", model: str | None
         }
         count = len(aud_refs) or cuts
     else:
-        gens = len(list((project / "06_prompt").rglob("VPR*.md"))) if (project / "06_prompt").is_dir() else 0
+        gens = _count_video_gens(project)
         count = gens or cuts
     if model is None:
         ref = header.get("model_facts_ref")
@@ -434,11 +446,14 @@ def build_report(project: Path | str, *, gate: str = "AP-VID", model: str | None
         _history = time_history
         _max_active = max_active
         if _history is None:
-            # On-demand aggregation from this project's production journal:
-            # ledger.json production.attempts (no separate DB).
-            _ledger = _json(project / "ledger.json") or {}
-            _attempts = ((_ledger.get("production") or {}).get("attempts")
-                         if isinstance(_ledger, dict) else None)
+            # On-demand aggregation from isolated production-ledger.json (fallback legacy ledger.json).
+            _prod_ledger = _json(project / "production-ledger.json") or {}
+            _attempts = ((_prod_ledger.get("production") or {}).get("attempts")
+                         if isinstance(_prod_ledger, dict) else None)
+            if not isinstance(_attempts, list):
+                _ledger = _json(project / "ledger.json") or {}
+                _attempts = ((_ledger.get("production") or {}).get("attempts")
+                             if isinstance(_ledger, dict) else None)
             if isinstance(_attempts, list):
                 _history = _attempts
                 if _max_active is None and _attempts:

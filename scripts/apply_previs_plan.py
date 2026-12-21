@@ -86,10 +86,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--project", type=Path, required=True)
     ap.add_argument("--host")
     ap.add_argument("--apply", action="store_true", help="write the board (default: dry run)")
+    ap.add_argument("--require-written", action="store_true", help="refuse --apply unless previs-plan-v1.json exists on disk")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     from index_lint import lint_project  # noqa: PLC0415
-    result = apply(a.project, host=a.host, write=a.apply, lint=lambda p: lint_project(p, "board"))
+    result = apply(a.project, host=a.host, write=a.apply, lint=lambda p: lint_project(p, "board"), require_written=a.require_written)
     print(json.dumps(result, indent=1, ensure_ascii=False) if a.json else
           f"{'applied' if result['applied'] else 'dry-run'}: {len(result['changes'])} change(s), {len(result['skipped'])} skipped"
           + (f"\nERROR: {result['error']}" if result.get("error") else ""))

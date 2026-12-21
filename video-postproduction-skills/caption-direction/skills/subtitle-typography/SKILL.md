@@ -1,6 +1,7 @@
 ---
 name: subtitle-typography
 description: Use when selecting an exact caption font, preserving Korean phrase spacing, protecting semantic spans, wrapping lines, or checking animated text bounds.
+disable-model-invocation: true
 ---
 
 # Subtitle typography — reference module

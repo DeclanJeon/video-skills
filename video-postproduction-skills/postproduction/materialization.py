@@ -92,12 +92,15 @@ def verify_artifact_current(state: PostState, artifact: ArtifactRef, project: Pa
         or artifact.input_fingerprint != job.packet.input_fingerprint
         or work_fingerprint(state,job.packet.order) != artifact.input_fingerprint):
         raise ContractError("revision", "artifact is not bound to current consumed work and known job")
-    if job.packet.order.domain==Domain.FINISHING:
+    if job.packet.order.domain == Domain.FINISHING and job.packet.order.backend == Tool.FILMCRAFT:
         from postproduction.finishing_admission import verify_finishing_packet
         # Same contract as fresh raw dispatch; historical success cannot grandfather mismatched work.
-        _ = verify_finishing_packet(state,job.packet,project)
+        _ = verify_finishing_packet(state, job.packet, project)
     else:
-        verify_work_inputs(state,job.packet.order,project)
+        verify_work_inputs(state, job.packet.order, project)
+        if job.packet.order.domain == Domain.FINISHING and job.packet.order.backend == Tool.FFMPEG:
+            from postproduction.backends.ffmpeg_backend import FfmpegPlan
+            _ = FfmpegPlan.model_validate_json(job.packet.payload)
     for pin in (artifact.pin,artifact.proof,*artifact.related):
         _ = verified_file(project.parent,pin)
     proof_path = verified_file(project.parent,artifact.proof)

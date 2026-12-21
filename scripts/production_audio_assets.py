@@ -128,6 +128,10 @@ def plan_audio_assets(project: Path) -> dict[str, Any]:
                 voice_sha = c_ev.get("sha256")
         backend = str(seg.get("backend") or ("fish-audio" if (cid and voice_ref) else "typecast"))
         mode = str(seg.get("mode") or ("voice_clone" if backend == "fish-audio" else "tts"))
+        if backend == "fish-audio" and voice_ref and not voice_sha:
+            ref_path = (root / str(voice_ref)) if not Path(str(voice_ref)).is_absolute() else Path(str(voice_ref))
+            if ref_path.is_file() and ref_path.resolve().is_relative_to(root):
+                voice_sha = _sha256_file(ref_path)
         fallback_reason: str | None = None
         if backend == "fish-audio" and not voice_sha:
             backend = "typecast"
@@ -165,7 +169,7 @@ def plan_audio_assets(project: Path) -> dict[str, Any]:
         scr_path = root / "01_story" / "SCR.md"
         if scr_path.is_file():
             for ln in scr_path.read_text(encoding="utf-8", errors="ignore").splitlines():
-                m_d = re.match(r"^\s*(?:[-*]\s+)?(D\d{3}):\s*(.+?)\s*$", ln)
+                m_d = re.match(r"^\s*(?:[-*]\s+)?((?:E\d+-)?D\d{2,4}):\s*(.+?)\s*$", ln)
                 if m_d:
                     raw_val = m_d.group(2).strip()
                     if ":" in raw_val:
@@ -179,7 +183,7 @@ def plan_audio_assets(project: Path) -> dict[str, Any]:
                 cap = (row.get("cut_audio_path") or "").strip().lower()
                 if rmode != "previs_v2v" and cap != "separate":
                     continue
-                dids = re.findall(r"D\d{3}", row.get("dialogue") or "")
+                dids = re.findall(r"\b(?:E\d+-)?D\d{2,4}\b", row.get("dialogue") or "")
                 for did in dids:
                     if did in covered_dids:
                         continue
@@ -230,7 +234,7 @@ def plan_audio_assets(project: Path) -> dict[str, Any]:
             dur_obj = brief.get("target_duration_s") if isinstance(brief.get("target_duration_s"), dict) else {}
             dur_val = dur_obj.get("value")
             if dur_val is None and isinstance(default_runtime, (int, float)) and default_runtime > 0:
-                music_route.set_duration(mpr_path, float(default_runtime), "index.csv", source_prefix="pre:board")
+                # DES-88: never mutate frozen preproduction MPR-*.map.json during plan(); keep resolved duration in memory
                 dur_val = float(default_runtime)
             provs = brief.get("providers") if isinstance(brief.get("providers"), dict) else {}
             pref_prov = (
@@ -351,7 +355,18 @@ def prepare_audio_assets(project: Path, *, approval_statement: str | None = None
             except music_route.RouteError as exc:
                 errors.append(f"AP-MUS: {exc}")
         try:
-            pkt = music_route.prepare_call(root, root / mj["mpr_path"], provider=str(mj.get("provider") or "auto"))
+            mpr_call_path = root / mj["mpr_path"]
+            mpr_doc = _read_json(mpr_call_path) or {}
+            dur_obj = mpr_doc.get("target_duration_s") if isinstance(mpr_doc.get("target_duration_s"), dict) else {}
+            if dur_obj.get("value") is None and isinstance(mj.get("target_duration_s"), (int, float)) and mj["target_duration_s"] > 0:
+                res_dir = root / STEMS_DIR_REL / "mpr_resolved"
+                res_dir.mkdir(parents=True, exist_ok=True)
+                res_mpr = res_dir / mpr_call_path.name
+                mpr_copy = dict(mpr_doc)
+                mpr_copy["target_duration_s"] = {"value": float(mj["target_duration_s"]), "source": "pre:board:index.csv"}
+                res_mpr.write_text(json.dumps(mpr_copy, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                mpr_call_path = res_mpr
+            pkt = music_route.prepare_call(root, mpr_call_path, provider=str(mj.get("provider") or "auto"))
             prepared["music"].append(f"music/{str(pkt['mus_id']).split('@', 1)[0]}.call.json")
         except music_route.RouteError as exc:
             errors.append(f"{mj.get('job_id')}: {exc}")
@@ -414,6 +429,7 @@ def record_audio_stem(
     tmp_dst = out_dir / f".{safe_id}.tmp.wav"
     cmd = [
         ffmpeg, "-hide_banner", "-v", "error", "-y", "-i", str(src), "-vn",
+        "-af", "alimiter=limit=0.891:level=false:attack=2:release=50",
         "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(tmp_dst),
     ]
     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=False)
@@ -492,6 +508,19 @@ def verify_audio_assets(project: Path, *, min_peak_db: float = DEFAULT_MIN_PEAK_
             continue
         if pk is None or pk <= min_peak_db:
             problems.append(f"{sid}: NSV02 silent audio stem (peak={pk} dBFS)")
+        elif pk >= 0.0:
+            problems.append(f"{sid}: clipping audio stem (peak={pk:.2f} dBFS >= 0.0 dBFS)")
+    plan_path = root / STEMS_DIR_REL / "production-audio-manifest-v1.json"
+    if plan_path.is_file():
+        p_doc = _read_json(plan_path) or {}
+        expected_ids: list[str] = []
+        for bucket in ("voice_jobs", "music_jobs", "sfx_jobs"):
+            for item in p_doc.get(bucket) or []:
+                if isinstance(item, dict) and item.get("job_id"):
+                    expected_ids.append(str(item["job_id"]))
+        for jid in expected_ids:
+            if jid not in stems_map:
+                problems.append(f"{jid}: missing planned Wave 2 stem")
     return {"ok": not problems, "stems_checked": len(stems_map), "problems": problems}
 
 

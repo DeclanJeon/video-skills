@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -356,11 +357,12 @@ for idx, sub in enumerate(DATA["subjects"]):
                             break
             except Exception:
                 bvh_ft = None
+            before_actions = set(bpy.data.actions)
             bpy.ops.import_anim.bvh(filepath=mc_path, global_scale=g_scale, axis_forward=fwd_axis, axis_up=up_axis, update_scene_fps=False, update_scene_duration=False)
             if bvh_ft and bvh_ft > 0:
                 t_scale = fps * bvh_ft
                 if abs(t_scale - 1.0) > 0.05:
-                    for _act in bpy.data.actions:
+                    for _act in [a for a in bpy.data.actions if a not in before_actions]:
                         for _fc in getattr(_act, "fcurves", []):
                             for _kp in _fc.keyframe_points:
                                 _kp.co.x *= t_scale
@@ -488,7 +490,17 @@ def render_blender_plate(
     if shot is None:
         raise ValueError(f"shot {shot_id!r} not found in {spec_path}")
     fps = int(spec.get("fps") or 24)
-    res_w, res_h = (int(x) for x in (spec.get("resolution") or [1280, 720]))
+    default_res = [1280, 720]
+    asp = str(spec.get("aspect") or "").strip()
+    if asp == "9:16":
+        default_res = [720, 1280]
+    elif asp == "1:1":
+        default_res = [1080, 1080]
+    elif asp == "4:3":
+        default_res = [1280, 960]
+    elif asp == "3:4":
+        default_res = [960, 1280]
+    res_w, res_h = (int(x) for x in (spec.get("resolution") or default_res))
     frames_n = int(shot.get("duration_frames") or fps)
     out_mp4 = Path(out_mp4)
     out_mp4.parent.mkdir(parents=True, exist_ok=True)
@@ -533,6 +545,8 @@ def render_blender_plate(
         "frames": actual.frames,
         "width": actual.width,
         "height": actual.height,
+        "w": actual.width,
+        "h": actual.height,
         "has_audio": actual.has_audio,
         "findings": findings,
         "bn11": bn11,
@@ -613,7 +627,12 @@ def import_external_plate(
     src_mp4 = Path(src_mp4)
     if not src_mp4.is_file():
         raise FileNotFoundError(f"source plate not found: {src_mp4}")
-    cd = Path(project) / "04_board" / "previs" / cut
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", cut) or cut in (".", ".."):
+        raise ValueError(f"invalid cut id for plate import: {cut!r}")
+    proj_root = Path(project).resolve()
+    cd = proj_root / "04_board" / "previs" / cut
+    if not cd.resolve().is_relative_to(proj_root):
+        raise ValueError(f"cut path escapes project root: {cut!r}")
     cd.mkdir(parents=True, exist_ok=True)
     dst = cd / f"plate_{cut}.mp4"
     if strip_audio:
@@ -640,6 +659,8 @@ def import_external_plate(
         "frames": actual.frames,
         "width": actual.width,
         "height": actual.height,
+        "w": actual.width,
+        "h": actual.height,
         "has_audio": actual.has_audio,
         "bn11": bn11,
     }

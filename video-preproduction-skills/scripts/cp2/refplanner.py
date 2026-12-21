@@ -233,7 +233,27 @@ def plan_references(gen: str, rows: list[dict], catalog: dict, caps: dict, *, vp
     if video_assets and video_cap > 0 and len(video_assets) > video_cap:
         raise PlanError(f'{gen}: {len(video_assets)} motion video references exceed the video cap of {video_cap}')
 
-    free = image_cap - len(required) - max(0, reserve)
+    action_priority = bool(catalog.get('action_keyframe_priority')) or any(
+        str(r.get('segment') or '').strip() == 'action' or str(r.get('action_pack') or '').strip()
+        for r in rows
+    )
+    eff_reserve = max(0, reserve)
+    if action_priority and image_cap >= 4 and panel_assets:
+        if image_cap - len(required) - eff_reserve < 2:
+            eff_reserve = 0
+            notes.append('action_keyframe_priority: reserve=0 to fit >=2 sequential action pose panels')
+        if image_cap - len(required) < 2:
+            loc_idx = next(
+                (i for i, a in enumerate(required) if a.get('role') in ('location_ref', 'set_ref')),
+                None,
+            )
+            if loc_idx is not None:
+                demoted = required.pop(loc_idx)
+                notes.append(
+                    f"action_keyframe_priority: location_ref ({demoted.get('asset')}) deferred to baked action pose panels"
+                )
+
+    free = image_cap - len(required) - eff_reserve
     if slot_chars_budget is not None:
         free = min(free, max(0, slot_chars_budget // SLOT_LINE_CHARS - len(required) - len(audio_assets) - len(video_assets)))
     if max_panels is not None:

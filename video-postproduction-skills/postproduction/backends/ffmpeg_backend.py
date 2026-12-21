@@ -72,6 +72,7 @@ class FfmpegPlan(Frozen):
     captions_rel: str | None = None
     mix_rel: str | None = None
     mix_mode: Literal["soundcraft_mix", "native_picture_audio", "silent_master"] = "native_picture_audio"
+    capability: CapabilitySnapshot | None = None
 
 
 def _sha256_bytes(data: bytes) -> str:
@@ -222,6 +223,7 @@ class FfmpegNativeBackend:
             captions_rel=captions_rel,
             mix_rel=mix_rel,
             mix_mode=mix_mode,
+            capability=capability,
         )
         return RequestPacket(
             order=order,
@@ -235,7 +237,7 @@ class FfmpegNativeBackend:
         for idx, seg in enumerate(plan.segments):
             src_path = confined_path(root, seg.path)
             if not src_path.is_file():
-                continue
+                raise ContractError("missing_media", f"ffmpeg segment source missing: {seg.path}")
             seg_len = max(1, seg.source_end - seg.source_start)
             trimmed = work / f"trim_{idx:03d}.mov"
             conf = work / f"conf_{idx:03d}.mov"
@@ -292,17 +294,7 @@ class FfmpegNativeBackend:
                 if existing_sources:
                     stage_media = existing_sources[0]
                 else:
-                    synth = work / "synthetic.mp4"
-                    s_cmd = [
-                        str(self.binary), "-hide_banner", "-nostats", "-y",
-                        "-f", "lavfi", "-i", f"color=c=black:s={min(320, plan.width)}x{min(180, plan.height)}:r={plan.fps}:d=1",
-                        "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-shortest",
-                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(synth),
-                    ]
-                    s_proc = subprocess.run(s_cmd, capture_output=True, text=True, timeout=60, check=False)
-                    if s_proc.returncode != 0:
-                        raise ContractError("execution", f"ffmpeg synthetic fallback failed: {s_proc.stderr[-200:]}")
-                    stage_media = synth
+                    raise ContractError("missing_media", "ffmpeg execution requires existing source media (no synthetic fallback)")
 
             if plan.domain == Domain.COLOR and plan.lut_rel is not None:
                 lut_path = confined_path(root, plan.lut_rel)
@@ -335,7 +327,9 @@ class FfmpegNativeBackend:
                     "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", "-an",
                     "-movflags", "+faststart", str(out_file),
                 ]
-            elif plan.domain == Domain.FINISHING and plan.mix_mode == "soundcraft_mix" and plan.mix_rel is not None:
+            elif plan.domain == Domain.FINISHING and plan.mix_mode == "soundcraft_mix":
+                if plan.mix_rel is None or not confined_path(root, plan.mix_rel).is_file():
+                    raise ContractError("audio", "soundcraft_mix requires an existing mix artifact")
                 mix_path = confined_path(root, plan.mix_rel)
                 cmd = [
                     str(self.binary), "-hide_banner", "-nostats", "-y",

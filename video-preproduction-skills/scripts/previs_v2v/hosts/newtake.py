@@ -80,7 +80,22 @@ class NewtakeAdapter:
         return problems
 
     def resolve_model(self, run: Runner, req: MotionTransferRequest) -> str:
-        return "newtake-video-default"
+        explicit = getattr(req, "model", None)
+        if isinstance(explicit, str) and explicit.strip():
+            return explicit.strip()
+        if run is not None:
+            try:
+                rc, out, _ = run(["newtake-models"])
+                if rc == 0 and out:
+                    data = json.loads(out)
+                    if isinstance(data, dict) and isinstance(data.get("models"), list) and data["models"]:
+                        first = data["models"][0]
+                        mid = first.get("id") or first.get("model") if isinstance(first, dict) else None
+                        if isinstance(mid, str) and mid.strip():
+                            return mid.strip()
+            except Exception:  # noqa: BLE001
+                pass
+        return "seedance-2.0"
 
     def credits(self, run: Runner) -> int | None:
         return None
@@ -90,19 +105,24 @@ class NewtakeAdapter:
 
     def prepare(self, req: MotionTransferRequest, *, model: str, max_credits: int | None, out_file: Path) -> PreparedCall:
         dur_s = max(3, int(round(float(req.duration_s))))
+        params_obj: dict[str, Any] = {
+            "aspectRatio": req.aspect,
+            "duration": dur_s,
+        }
+        if req.resolution is not None:
+            params_obj["resolution"] = req.resolution
         args: dict[str, Any] = {
             "name": out_file.stem,
             "nodeType": "video",
             "model": model,
             "prompt": req.prompt,
             "idempotencyKey": _idempotency_key(out_file.stem, model, req.prompt),
-            "params": {
-                "aspectRatio": req.aspect,
-                "duration": dur_s,
-                "resolution": req.resolution,
-            },
+            "params": params_obj,
             "run": False,
         }
+        project_id = getattr(req, "project_id", None)
+        if isinstance(project_id, str) and project_id.strip():
+            args["projectId"] = project_id.strip()
         if req.mode == "video_edit":
             args["intent"] = "edit"
             left = [str(r) for r in (req.motion_source, *req.reference_images) if r is not None]

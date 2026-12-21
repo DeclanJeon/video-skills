@@ -260,30 +260,164 @@ def _slug(value: str) -> str:
     return s or "new"
 
 
+def _safe_segment(segment: str) -> str:
+    seg = (segment or "").strip()
+    if not seg or seg in {".", ".."} or "/" in seg or "\\" in seg or seg.startswith("."):
+        raise RegistryError(f"project_id로 쓸 수 없습니다: {segment!r}")
+    return seg
+
+
 def _safe_project_id(project_id: str) -> str:
-    pid = (project_id or "").strip()
-    if not pid or pid in {".", ".."} or "/" in pid or "\\" in pid or pid.startswith("."):
+    return _safe_segment(project_id)
+
+
+def _normalize_season(value: str) -> str:
+    v = _safe_segment(value).lower()
+    m = re.fullmatch(r"s?0*([1-9]\d*)", v)
+    return f"s{int(m.group(1))}" if m else v
+
+
+def _normalize_episode(value: str) -> str:
+    v = _safe_segment(value).lower()
+    if v in {"00_season_bible", "season_bible", "bible", "master"}:
+        return "00_season_bible"
+    m = re.fullmatch(r"(?:ep)?0*([1-9]\d*)(?:-(v\d+))?", v)
+    if m:
+        ep = f"ep{int(m.group(1)):02d}"
+        return f"{ep}-{m.group(2)}" if m.group(2) else ep
+    return v
+
+
+def resolve_project_subpath(
+    project_id: str,
+    bucket: str,
+    *,
+    series: str | None = None,
+    season: str | None = None,
+    episode: str | None = None,
+    flat: bool = False,
+) -> tuple[str, Path, dict]:
+    """Resolve safe relative subpath inside bucket, automatically nesting `10_시리즈`.
+
+    Returns `(leaf_id, rel_subpath, meta)` where `meta` contains optional
+    `series_id`, `season`, `unit`, and `rel_path`.
+    """
+    raw = (project_id or "").strip()
+    if not raw or "\\" in raw or raw.startswith("/") or raw.endswith("/") or "//" in raw:
         raise RegistryError(f"project_id로 쓸 수 없습니다: {project_id!r}")
-    return pid
+
+    parts = raw.split("/")
+    for seg in parts:
+        _safe_segment(seg)
+
+    # Non-series buckets remain strictly single-segment
+    if bucket != "10_시리즈":
+        if len(parts) != 1:
+            raise RegistryError(f"project_id로 쓸 수 없습니다: {project_id!r}")
+        return parts[0], Path(parts[0]), {}
+
+    if flat:
+        if len(parts) != 1:
+            raise RegistryError(f"--flat에는 단일 project_id만 허용합니다: {project_id!r}")
+        return parts[0], Path(parts[0]), {}
+
+    # 1. Explicit --series / --season / --episode flags
+    if series or season or episode:
+        if not series:
+            raise RegistryError("--season 또는 --episode를 쓸 때는 --series가 필요합니다.")
+        sid = _safe_segment(series)
+        if season and episode:
+            s = _normalize_season(season)
+            u = _normalize_episode(episode)
+            rel = Path(sid) / s / u
+            meta = {"series_id": sid, "season": s, "unit": u, "rel_path": rel.as_posix()}
+            return f"{sid}-{s}-{u}", rel, meta
+        if season:
+            s = _normalize_season(season)
+            u = "00_season_bible"
+            rel = Path(sid) / s / u
+            meta = {"series_id": sid, "season": s, "unit": u, "rel_path": rel.as_posix()}
+            return f"{sid}-{s}", rel, meta
+        if episode:
+            u = _normalize_episode(episode)
+            rel = Path(sid) / u
+            meta = {"series_id": sid, "unit": u, "rel_path": rel.as_posix()}
+            return f"{sid}-{u}", rel, meta
+        rel = Path(sid)
+        return sid, rel, {"series_id": sid, "rel_path": rel.as_posix()}
+
+    # 2. Bounded explicit relative subpath in 10_시리즈 (1..3 segments)
+    if len(parts) > 1:
+        if len(parts) > 3:
+            raise RegistryError(f"시리즈 하위 경로는 최대 3단계까지 허용합니다: {project_id!r}")
+        rel = Path(*parts)
+        meta: dict[str, str] = {"series_id": parts[0], "rel_path": rel.as_posix()}
+        if len(parts) == 3:
+            meta["season"] = parts[1]
+            meta["unit"] = parts[2]
+        elif len(parts) == 2:
+            meta["unit"] = parts[1]
+        return "-".join(parts), rel, meta
+
+    # 3. Automatic decomposition of flat `<series>-s<N>[-ep<NN>[-vK]]` IDs inside 10_시리즈
+    pid = parts[0]
+    m_se = re.fullmatch(r"(.+?)-s0*([1-9]\d*)-ep0*([1-9]\d*)(?:-(v\d+))?", pid, flags=re.IGNORECASE)
+    if m_se:
+        sid = _safe_segment(m_se.group(1))
+        s = f"s{int(m_se.group(2))}"
+        ep = f"ep{int(m_se.group(3)):02d}"
+        u = f"{ep}-{m_se.group(4).lower()}" if m_se.group(4) else ep
+        rel = Path(sid) / s / u
+        return pid, rel, {"series_id": sid, "season": s, "unit": u, "rel_path": rel.as_posix()}
+
+    m_sp = re.fullmatch(r"(.+?)-s0*([1-9]\d*)-(pilot(?:-v\d+)?)", pid, flags=re.IGNORECASE)
+    if m_sp:
+        sid = _safe_segment(m_sp.group(1))
+        s = f"s{int(m_sp.group(2))}"
+        u = m_sp.group(3).lower()
+        rel = Path(sid) / s / u
+        return pid, rel, {"series_id": sid, "season": s, "unit": u, "rel_path": rel.as_posix()}
+
+    m_s = re.fullmatch(r"(.+?)-s0*([1-9]\d*)(?:-(?:bible|master))?", pid, flags=re.IGNORECASE)
+    if m_s:
+        sid = _safe_segment(m_s.group(1))
+        s = f"s{int(m_s.group(2))}"
+        u = "00_season_bible"
+        rel = Path(sid) / s / u
+        return pid, rel, {"series_id": sid, "season": s, "unit": u, "rel_path": rel.as_posix()}
+
+    m_ep = re.fullmatch(r"(.+?)-ep0*([1-9]\d*)(?:-(v\d+))?", pid, flags=re.IGNORECASE)
+    if m_ep:
+        sid = _safe_segment(m_ep.group(1))
+        ep = f"ep{int(m_ep.group(2)):02d}"
+        u = f"{ep}-{m_ep.group(3).lower()}" if m_ep.group(3) else ep
+        rel = Path(sid) / u
+        return pid, rel, {"series_id": sid, "unit": u, "rel_path": rel.as_posix()}
+
+    return pid, Path(pid), {}
 
 
 # ── 생성·검사 ───────────────────────────────────────────────────────────────
 
 def create_project(project_id: str, text: str | None = None, gpr: dict | None = None,
                    scope: str = "full", root=None, registry: dict | None = None,
-                   genre: str | None = None) -> Path:
-    pid = _safe_project_id(project_id)
+                   genre: str | None = None, *, series: str | None = None,
+                   season: str | None = None, episode: str | None = None,
+                   flat: bool = False) -> Path:
     registry = registry or load_registry(root)
     plan = classify(text=text, gpr=gpr, scope=scope, root=root, registry=registry, genre=genre)
     if plan["action"] == "new_bucket":
         raise RegistryError(f"새 장르입니다. 먼저 add-bucket으로 {plan['proposal']['id']}를 등록하세요.")
     if plan["action"] != "create":
         raise RegistryError(f"프로젝트를 만들 수 없는 요청입니다: {plan['reason']}")
-    target = Path(plan["target"]) / pid
+    pid, rel_subpath, meta = resolve_project_subpath(
+        project_id, plan["bucket"], series=series, season=season, episode=episode, flat=flat,
+    )
+    target = Path(plan["target"]) / rel_subpath
     target.mkdir(parents=True, exist_ok=True)
     record = target / "project_home.json"
     if not record.is_file():
-        record.write_text(json.dumps({
+        payload = {
             "project_id": pid,
             "bucket": plan["bucket"],
             "request": text,
@@ -293,7 +427,9 @@ def create_project(project_id: str, text: str | None = None, gpr: dict | None = 
             "reason": plan["reason"],
             "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "doc": registry.get("doc"),
-        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        }
+        payload.update(meta)
+        record.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return target
 
 
@@ -314,8 +450,9 @@ def check_project(project: str | os.PathLike, text: str | None = None, gpr: dict
         if expected and expected == actual:
             return {"action": "ok", "actual_bucket": actual, "expected_bucket": expected}
         if expected:
+            rel_dest = saved.get("rel_path") or path.name
             return {"action": "misplaced", "actual_bucket": actual, "expected_bucket": expected,
-                    "target": str(Path(registry["root_default"]).expanduser() / expected / path.name),
+                    "target": str(Path(registry["root_default"]).expanduser() / expected / rel_dest),
                     "reason": f"기록된 버킷은 {expected}입니다. 폴더를 옮겼다면 기록도 같이 갱신해야 합니다."}
     plan = classify(text=text, gpr=gpr, scope=scope, root=root, registry=registry, genre=genre)
     if plan["action"] != "create":
@@ -344,6 +481,10 @@ def main(argv=None) -> int:
     cr.add_argument("--id", required=True); cr.add_argument("--request"); cr.add_argument("--gpr", type=Path)
     cr.add_argument("--scope", default="full", choices=["full", "pre"]); cr.add_argument("--root", type=Path)
     cr.add_argument("--genre", help="S0가 이름 못 붙인 새 장르 값")
+    cr.add_argument("--series", help="시리즈 ID (10_시리즈 하위 묶음 폴더)")
+    cr.add_argument("--season", help="시즌 (예: s1 또는 1)")
+    cr.add_argument("--episode", help="에피소드 (예: ep03, 3, 또는 00_season_bible)")
+    cr.add_argument("--flat", action="store_true", help="10_시리즈 자동 중첩 없이 평면 생성")
 
     ch = sub.add_parser("check", help="기존 프로젝트가 제 버킷에 있는지 검사")
     ch.add_argument("--project", type=Path, required=True)
@@ -369,7 +510,8 @@ def main(argv=None) -> int:
             return 2 if out["action"] == "new_bucket" else 0
         if a.cmd == "create":
             gpr = json.loads(a.gpr.read_text(encoding="utf-8")) if a.gpr else None
-            print(create_project(a.id, text=a.request, gpr=gpr, scope=a.scope, root=a.root, genre=a.genre))
+            print(create_project(a.id, text=a.request, gpr=gpr, scope=a.scope, root=a.root, genre=a.genre,
+                                 series=a.series, season=a.season, episode=a.episode, flat=a.flat))
             return 0
         if a.cmd == "check":
             gpr = json.loads(a.gpr.read_text(encoding="utf-8")) if a.gpr else None

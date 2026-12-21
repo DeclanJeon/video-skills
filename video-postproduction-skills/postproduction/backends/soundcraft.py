@@ -1,6 +1,7 @@
 """Actual private SoundCraft session/cues/faders/bounce with independent complete waveform verification."""
 from dataclasses import dataclass
 import hashlib
+import json
 from pathlib import Path
 from uuid import uuid4
 
@@ -154,7 +155,10 @@ class SoundCraftBackend:
         if first.returncode or first.timed_out:
             return receipt
         imported = imports(first.stdout)
-        _ = bus_groups(plan, imported)
+        groups = bus_groups(plan, imported)
+        _ = (plan.workspace / "bus_groups.json").write_text(
+            json.dumps({k: list(v) for k, v in groups.items()}, sort_keys=True) + "\n", encoding="utf-8",
+        )
         vid_audio_track = video_audio_track(first.stdout)
         _, receipt = self.stage(job, plan, NativeStage(2, mix_argv(plan, imported, video_audio_track_id=vid_audio_track)))
         return receipt

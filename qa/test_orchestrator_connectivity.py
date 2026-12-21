@@ -41,6 +41,7 @@ def test_all_registry_routes_are_linked_in_skill_md_and_genre_profile() -> None:
         "R-BRANDED-SHORTS-EDIT",
         "R-LONG-TO-SHORTS",
         "R-DUB-LOCALIZE",
+        "R-REVIEW",
         "R-CAPTION-ONLY",
         "R-CODE-MOTION",
         "R-REMIX-SHORTS",

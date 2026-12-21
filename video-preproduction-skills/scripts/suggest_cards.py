@@ -35,6 +35,7 @@ CONTENT_AXES = ("subgenre", "genre", "content_kind", "era", "story_nature")
 NOOP_ROUTES = {
     "R-CAPTION-ONLY", "R-REMIX-SHORTS", "R-CODE-MOTION",
     "R-BRANDED-SHORTS-EDIT", "R-LONG-TO-SHORTS", "R-DUB-LOCALIZE",
+    "R-REVIEW",
 }
 LEN_PREF = {"youtube_shorts": "shorts", "ig_reels": "shorts", "tiktok": "shorts", "youtube_longform": "long"}
 # 매체가 확정된 route: 모순 축만 하드 제외하고 나머지는 슬롯 분리+라벨로 투명화한다(8회차 P0, Gemini 반박).

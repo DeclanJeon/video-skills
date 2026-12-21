@@ -102,6 +102,16 @@ def build_video_command(
 
 
 def classify(result: dict, stderr: str = "", returncode: int = 0) -> str:
+    err_code = str(result.get("errorCode") or "").strip()
+    if result.get("ok") is False or err_code:
+        text = (json.dumps(result, ensure_ascii=False) + " " + stderr).lower()
+        if any(k in text for k in ("credit-ceiling", "credit ceiling", "insufficient credit", "credit_cap", "credit_exceeded", "credit")):
+            return "credit_cap"
+        if any(k in text for k in ("auth", "login", "unauthorized", "sign in")):
+            return "auth"
+        if any(k in text for k in ("rate limit", "too many requests", "429")):
+            return "cooldown"
+        return "other"
     if returncode == 0 and result.get("status") in ("ok", "succeeded", "completed", None) and not result.get("error"):
         return "ok"
     text = (json.dumps(result, ensure_ascii=False) + " " + stderr).lower()
@@ -212,12 +222,14 @@ class DreaminaAdapter:
                 if cmd[i] == "--ref" and cmd[i + 1].startswith("uri:"):
                     local_p = Path(cmd[i + 1][4:])
                     if local_p.is_file():
-                        up_rc, up_out, _ = runner(["dreamina-canvas", "resource", "upload", str(local_p), "--format", "json"])
+                        up_rc, up_out, up_err = runner(["dreamina-canvas", "resource", "upload", str(local_p), "--format", "json"])
+                        res_id = None
                         if up_rc == 0 and up_out:
                             up_data = _unwrap_envelope(_parse_json(up_out))
                             res_id = up_data.get("resourceId") or up_data.get("id")
-                            if res_id:
-                                cmd[i + 1] = f"res:{res_id}"
+                        if up_rc != 0 or not res_id:
+                            return SubmitResult("FAIL", 1, {"error": "resource_upload_failed", "file": str(local_p), "detail": (up_err or up_out)[-200:]})
+                        cmd[i + 1] = f"res:{res_id}"
                 i += 1
         if "--dry-run" not in cmd and "--run" not in cmd:
             cmd.extend(["--run", "--wait"])
@@ -231,7 +243,9 @@ class DreaminaAdapter:
             if out_path and not out_path.exists():
                 dl_id = unwrapped.get("outputResourceId") or unwrapped.get("resourceId") or raw_result.get("resourceId")
                 if dl_id:
-                    runner(["dreamina-canvas", "resource", "download", str(dl_id), "--output", str(out_path)])
+                    dl_rc, _, dl_err = runner(["dreamina-canvas", "resource", "download", str(dl_id), "--output", str(out_path)])
+                    if dl_rc != 0 or not out_path.is_file():
+                        return SubmitResult("FAIL", 1, {**raw_result, "error": "resource_download_failed", "detail": (dl_err or "")[-200:]})
             return SubmitResult("ok", 1, raw_result)
         block_map = {"credit_cap": "credit_cap", "auth": "user_action", "cooldown": "cooldown"}
         if kind in block_map:

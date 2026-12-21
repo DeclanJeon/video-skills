@@ -34,6 +34,7 @@ EMPHASIS = {"R-ANIM-2D": ["character-designer", "performance-director", "film-ed
             "R-BRANDED-SHORTS-EDIT": ["film-editor", "sound-designer", "motion-compositor", "color-finisher"],
             "R-LONG-TO-SHORTS": ["film-editor", "sound-designer", "story-writer", "motion-compositor"],
             "R-DUB-LOCALIZE": ["sound-designer", "film-editor", "production-qa"],
+            "R-REVIEW": ["story-writer", "film-editor", "sound-designer", "caption-editor"],
             "R-CAPTION-ONLY": ["caption-editor", "caption-direction"],
             "R-REMIX-SHORTS": ["film-editor", "sound-designer", "caption-editor"]}
 GENRE_EMPHASIS = {"horror": ["lighting-director", "sound-designer"], "action": ["cinematographer", "film-editor"], "fantasy": ["production-designer", "vfx-supervisor"],
@@ -274,6 +275,23 @@ def build(text: str) -> dict:
         notes.append("narration_hint")
     if re.search(r"웹툰\s*(?:사연\s*)?쇼츠", reqn):
         notes.append("webtoon_shorts_hint")
+    # DES-89: Movie / Anime Review Edit Mode (`R-REVIEW`). Keep `movie_recap` ("영화 요약") on R-NARRATION/R-LIVE cards.
+    _ck_vals = set(axes.get("content_kind", {}).get("values", []))
+    _ai_gen_override = bool(re.search(r"숏\s*드라마|웹\s*드라마|마이크로\s*드라마|광고|뮤직\s*비디오|뮤비|\bmv\b", reqn))
+    _review_explicit = bool(_ck_vals & {"movie_review", "anime_review"}) or bool(
+        re.search(
+            r"(?:영화|애니|애니메이션|드라마|극장판|작품).{0,20}(?:리뷰|결말\s*해석|떡밥\s*(?:해석|분석)|복선\s*회수|비평)|리뷰\s*(?:모드|영상\s*편집|편집)|movie\s+review|anime\s+review|ending\s+explained",
+            reqn,
+        )
+    )
+    if _review_explicit and not _ai_gen_override and not re.search(r"리뷰\s*(?:말고|빼고|제외)", reqn):
+        notes.append("review_edit")
+        if bool(set(axes.get("platform", {}).get("values", [])) & VERTICAL) or "vertical_hint" in notes or (secs is not None and secs <= 95):
+            notes.append("review_submode:review_shorts")
+        elif re.search(r"결말\s*포함|줄거리|요약|리캡|recap|사이다", reqn):
+            notes.append("review_submode:review_summary")
+        else:
+            notes.append("review_submode:review_critique")
     # 3a) 국가명과 문화권 별칭의 국가가 다르면 국가명을 따른다("일본 … 청춘 드라마"가 한국 청춘물로 가지 않게)
     country_of = lambda v: ("한국" if v.startswith(("kr_", "k_")) else "일본" if v.startswith("jp_") else "중국" if v.startswith("cn_") else
                             "미국" if v.startswith("us_") else "태국" if v.startswith(("th_", "thai")) else None)
@@ -308,7 +326,10 @@ def build(text: str) -> dict:
         alts = ["comic", "anim_2d", "live_action"]
         axes["medium_family"] = {"values": [h["value"]], "source": "inferred", "confidence": 0.4, "evidence": [f"{h['alias']} + 느낌/스타일"], "alternatives": [a for a in alts if a != h["value"]]}
     elif generic_anim:
-        axes["medium_family"] = {"values": ["anim_2d"], "source": "inferred", "confidence": 0.5, "evidence": ["애니메이션(2D/3D 미지정)"], "alternatives": ["anim_3d"]}
+        if "review_edit" in notes:
+            axes["medium_family"] = {"values": ["anim_2d"], "source": "derived", "confidence": 0.8, "evidence": ["리뷰 대상 매체: 애니메이션"], "alternatives": []}
+        else:
+            axes["medium_family"] = {"values": ["anim_2d"], "source": "inferred", "confidence": 0.5, "evidence": ["애니메이션(2D/3D 미지정)"], "alternatives": ["anim_3d"]}
     # 6) 파생·기본값
     for v in axes.get("anim_style", {}).get("values", []):
         if "medium_family" not in axes and v in ANIM_STYLE_MEDIUM:
@@ -395,7 +416,7 @@ NATIVE_VERTICAL_ROUTES = {
     "R-WEBTOON-SHORTS", "R-MOTION-COMIC", "R-ANIMATIC", "R-STILLS",
     "R-NARRATION", "R-CODE-MOTION", "R-REMIX-SHORTS",
     "R-BRANDED-SHORTS-EDIT", "R-LONG-TO-SHORTS", "R-DUB-LOCALIZE",
-    "R-CAPTION-ONLY",
+    "R-REVIEW", "R-CAPTION-ONLY",
 }
 LETTERBOX_NOTICE = "delivery: 16:9로 생성하고 9:16 캔버스에 레터박스로 납품합니다(세로 네이티브가 필요하면 말씀해 주세요)"
 
@@ -484,6 +505,7 @@ def route_of(g: dict, medium: str | None = None) -> str:
     if "branded_shorts_edit" in notes: return "R-BRANDED-SHORTS-EDIT"   # 기존 클립 재편집은 caption-only보다 먼저다
     if "longform_to_shorts" in notes: return "R-LONG-TO-SHORTS"
     if "caption_only" in notes: return "R-CAPTION-ONLY"   # 명시적 완성 영상+자막은 다른 경로보다 먼저다
+    if "review_edit" in notes: return "R-REVIEW"          # DES-89: 영화·애니 리뷰/해석 편집은 AI 생성보다 먼저다
     if "remix_shorts" in notes: return "R-REMIX-SHORTS"
     if "hybrid" in notes: return "R-HYBRID"
     if "code_motion" in notes: return "R-CODE-MOTION"

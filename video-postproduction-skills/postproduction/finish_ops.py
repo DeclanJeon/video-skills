@@ -766,12 +766,16 @@ def dialogue_chain(src: Path, dst: Path, *, target_lufs: float = -16.0, true_pea
     """
     _require_file(src)
     before = _measure(src, ffmpeg, target_lufs, true_peak, 11.0)
+    if before.get("input_i") in ("-inf", "inf", "nan", None):
+        raise ContractError("loudness", f"cannot polish silent or non-finite dialogue audio (input_i={before.get('input_i')})")
     shape = (f"highpass=f={highpass_hz},deesser=i=0.6:m=0.5:f=0.5,"
              "equalizer=f=3000:t=q:w=1.2:g=2,acompressor=threshold=-18dB:ratio=3:attack=10:release=120:makeup=1")
     mid = dst.with_name(dst.stem + ".shape.wav")
     try:
         _ = _run([ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), "-af", shape, "-c:a", "pcm_f32le", str(mid)])
         shaped = _measure(mid, ffmpeg, target_lufs, true_peak, 11.0)
+        if shaped.get("input_i") in ("-inf", "inf", "nan", None):
+            raise ContractError("loudness", f"cannot polish silent or non-finite shaped dialogue audio (input_i={shaped.get('input_i')})")
         gain = target_lufs - float(shaped["input_i"])
         limit = 10 ** ((true_peak - 0.3) / 20)  # 0.3 dB margin for inter-sample peaks after resampling back
         rate = _sample_rate(src)

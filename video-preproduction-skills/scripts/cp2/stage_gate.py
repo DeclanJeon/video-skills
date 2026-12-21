@@ -49,6 +49,7 @@ ROUTE_SKIPS: dict[str, tuple[str, ...]] = {
     "R-BRANDED-SHORTS-EDIT": PRE_STAGES,
     "R-LONG-TO-SHORTS": PRE_STAGES,
     "R-DUB-LOCALIZE": PRE_STAGES,
+    "R-REVIEW": PRE_STAGES,
 }
 
 # artifact id prefix -> stage (B5 registration lock). QAR handled separately.
@@ -349,6 +350,59 @@ def _timeline_findings(project: Path) -> list[str]:
     return problems
 
 
+VOICE_MANIFEST_CANDIDATES = (
+    "05_voice/voice-manifest.json",
+    "04_board/voice-manifest.json",
+    "06_prompt/voice-manifest.json",
+    "05_sheet/voice-manifest.json",
+    "02_bible/voice/voice-manifest.json",
+    "02_assets/voice/voice-manifest.json",
+    "02_bible/voice-manifest.json",
+    "02_assets/voice-manifest.json",
+)
+
+
+def _check_anim_bible_gate(project: Path, stage: str, ctx: dict, found: list[str], missing: list[str], problems: list[str], rel: Callable[[Path], str]) -> None:
+    proj_route = _route(project)
+    if proj_route not in ("R-ANIM-2D", "R-ANIM-3D") or stage not in ("P2", "P4", "P6"):
+        return
+    gate_strict = ctx.get("gate_strict") if isinstance(ctx, dict) else None
+    if gate_strict is None:
+        gate_strict = LedgerView.load(project).gate_strict
+    scripts_dir = str(Path(__file__).resolve().parents[1])
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    chk_stage = {"P2": "p2", "P4": "board", "P6": "p6"}[stage]
+    if proj_route == "R-ANIM-2D":
+        bpath = project / "02_bible/ANIM2D_BIBLE.json"
+        if not bpath.is_file() and not gate_strict:
+            return
+        import anim2d_bible  # noqa: PLC0415
+        if bpath.is_file():
+            found.append(rel(bpath))
+        else:
+            missing.append("ANIM2D_BIBLE.json")
+        res = anim2d_bible.check_project(project, stage=chk_stage)
+        miss_code = "ATD01"
+    else:
+        bpath = project / "02_bible/LOOKDEV.json"
+        if not bpath.is_file() and not gate_strict:
+            return
+        import anim3d_lookdev  # noqa: PLC0415
+        if bpath.is_file():
+            found.append(rel(bpath))
+        else:
+            missing.append("LOOKDEV.json")
+        res = anim3d_lookdev.check_project(project, stage=chk_stage)
+        miss_code = "LKD01"
+    for f in res.get("findings") or []:
+        if f.get("severity") != "error":
+            continue
+        if f.get("code") == miss_code and not bpath.is_file():
+            continue
+        problems.append(f"{f['code']}: {f['message']}")
+
+
 def _stage_artifacts(project: Path, stage: str, ctx: dict) -> tuple[list[str], list[str], list[str]]:
     """Return (found files, missing names, problems) for a non-gate stage."""
     found: list[str] = []
@@ -419,6 +473,7 @@ def _stage_artifacts(project: Path, stage: str, ctx: dict) -> tuple[list[str], l
                 for e in entries:
                     if not isinstance(e, dict) or not e.get("ref"):
                         problems.append(f"bible inventory entry unassigned: {e.get('entity') if isinstance(e, dict) else e}")
+        _check_anim_bible_gate(project, stage, ctx, found, missing, problems, rel)
     elif stage == "DNT":
         dnt = _first(project, ("conti", "bible", "story", "brief"), "DNT*.md")
         if need("DNT", [dnt] if dnt else []):
@@ -432,15 +487,17 @@ def _stage_artifacts(project: Path, stage: str, ctx: dict) -> tuple[list[str], l
         ok_hdr = need("04_board/index-header.json", [p for p in [project / "04_board/index-header.json"] if p.is_file()])
         if ok_csv and ok_hdr:
             problems.extend(_timeline_findings(project))
+        _check_anim_bible_gate(project, stage, ctx, found, missing, problems, rel)
     elif stage == "P5":
         need("sheet images", _files(project, "sheet", "*", recursive=True))
     elif stage == "P5B_VOICE":
-        cands = [project / d / "voice-manifest.json" for d in ("04_board", "05_voice", "06_prompt", "05_sheet")]
+        cands = [project / rel_p for rel_p in VOICE_MANIFEST_CANDIDATES]
         need("voice-manifest.json", [p for p in cands if p.is_file()])
     elif stage == "P6":
         gen_evidence = [p for p in _files(project, "prompt", "GEN*.md", recursive=True)] or _batch_generation_plan(project)
         need("GEN", gen_evidence)
         need("VPR", _files(project, "prompt", "VPR*.md", recursive=True))
+        _check_anim_bible_gate(project, stage, ctx, found, missing, problems, rel)
     elif stage == "ANIM":
         anim = animatic_gate.evaluate(project, route=_route(project))
         found.extend(list(anim.get("found") or []))

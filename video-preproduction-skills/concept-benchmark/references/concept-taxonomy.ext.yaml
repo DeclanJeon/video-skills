@@ -196,6 +196,8 @@ new_axes:
   - id: creator_type
     items:
     - id: movie_recap
+    - id: movie_review
+    - id: anime_review
     - id: storytime
     - id: video_essay
     - id: reaction

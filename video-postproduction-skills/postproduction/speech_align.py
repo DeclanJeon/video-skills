@@ -160,18 +160,62 @@ def align_script_to_speech(
 
     min_f = math.ceil(float(MIN_SECONDS) * fps)
     max_f = int(float(MAX_SECONDS) * fps)
-    cues: list[SubCue] = []
-    prev_end_f = 0
-    for idx, (ln, (ts, te)) in enumerate(zip(clean_lines, raw_spans)):
-        sf = max(prev_end_f, min(total_frames - 1, round(ts * fps)))
-        ef = max(sf + 1, min(total_frames, round(te * fps)))
-        if ef - sf < min_f:
-            next_limit = total_frames if idx == len(clean_lines) - 1 else min(total_frames, round(raw_spans[idx + 1][0] * fps))
-            ef = max(ef, min(max(next_limit, sf + 1), sf + min_f))
-        if ef - sf > max_f:
-            ef = sf + max_f
-        cues.append(SubCue(start_frame=sf, end_frame=ef, text=ln))
-        prev_end_f = ef
+    if total_frames < min_f:
+        raise ContractError("alignment", f"clip duration ({total_frames}f) is shorter than MIN_SECONDS ({min_f}f)")
+
+    def _allocate(lines_seq: list[str]) -> list[SubCue]:
+        ws = [max(1, len(re.sub(r"\s+", "", ln))) for ln in lines_seq]
+        tot_w = float(sum(ws))
+        spans: list[tuple[float, float]] = []
+        p_act = 0.0
+        acc = 0.0
+        for idx_l, wt in enumerate(ws):
+            acc += wt
+            if idx_l == len(ws) - 1:
+                e_act = total_active
+            else:
+                t_act = total_active * (acc / tot_w)
+                e_act = t_act
+                tol = max(0.25, (total_active * (wt / tot_w)) * 0.25)
+                for cum_end, _wall_end in island_cum_ends:
+                    if abs(cum_end - t_act) <= tol and cum_end > p_act + 0.15:
+                        e_act = cum_end
+                        break
+            ts0 = _cum_time_to_wall(p_act, islands)
+            te0 = _cum_time_to_wall(e_act, islands)
+            spans.append((ts0, max(ts0 + 0.2, te0)))
+            p_act = e_act
+        out_cues: list[SubCue] = []
+        prev_ef = 0
+        for idx_l, (ln, (ts0, te0)) in enumerate(zip(lines_seq, spans)):
+            sf = max(prev_ef, min(total_frames - 1, round(ts0 * fps)))
+            ef = max(sf + 1, min(total_frames, round(te0 * fps)))
+            if ef - sf < min_f:
+                next_lim = total_frames if idx_l == len(lines_seq) - 1 else min(total_frames, round(spans[idx_l + 1][0] * fps))
+                ef = max(ef, min(max(next_lim, sf + 1), sf + min_f))
+            if ef - sf > max_f:
+                ef = sf + max_f
+            out_cues.append(SubCue(start_frame=sf, end_frame=ef, text=ln))
+            prev_ef = ef
+        return out_cues
+
+    work_lines = list(clean_lines)
+    cues = _allocate(work_lines)
+    while len(work_lines) > 1 and any((c.end_frame - c.start_frame) < min_f for c in cues):
+        short_idx = min(range(len(cues)), key=lambda k: cues[k].end_frame - cues[k].start_frame)
+        pair_i = short_idx if short_idx < len(work_lines) - 1 else short_idx - 1
+        merged = f"{work_lines[pair_i]} {work_lines[pair_i + 1]}".strip()
+        try:
+            _ = wrap_text(merged, language=language)
+        except ContractError:
+            raise ContractError(
+                "alignment",
+                f"lines exceed readable MIN_SECONDS budget ({min_f}f at {fps}fps) and cannot wrap cleanly",
+            ) from None
+        work_lines[pair_i : pair_i + 2] = [merged]
+        cues = _allocate(work_lines)
+    if any((c.end_frame - c.start_frame) < min_f for c in cues):
+        raise ContractError("alignment", f"lines exceed readable MIN_SECONDS budget ({min_f}f at {fps}fps)")
     return tuple(cues)
 
 
@@ -200,6 +244,7 @@ def export_active_word_ass(
     fps: int = 30,
     highlight_hex: str = "#38BDF8",
     base_hex: str = "#FFFFFF",
+    source_sha256: str | None = None,
 ) -> OpResult:
     """Export word-by-word active-highlight ASS v4.00+ subtitles preserving exact cue windows."""
     if dst.suffix.lower() != ".ass":
@@ -265,7 +310,7 @@ def export_active_word_ass(
     digest = sha256_file(dst)
     return OpResult(
         op="export_active_ass",
-        input_sha256=digest,
+        input_sha256=source_sha256 or digest,
         output_sha256=digest,
         command=("ass-active-word", dst.name),
         measurements={

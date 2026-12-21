@@ -88,8 +88,11 @@
 | 80-directing-camera-continuity-and-previs-integrity.md | active | `active` | 있음 |
 | 81-previs-multihost-3d-bridge-and-anim3d-production-maturity.md | active | `active` | 있음 |
 | 82-anim2d-production-maturity-mocap-bvh-and-3d-asset-pre-to-pro-wiring.md | active | `active` | 있음 |
-| 83-full-pipeline-qa-remediation-and-cross-stage-contract-hardening.md | active | `active` | 점검 필요 |
+| 83-full-pipeline-qa-remediation-and-cross-stage-contract-hardening.md | active | `active` | 있음 |
 | 84-postproduction-edit-craft-and-open-source-operations-upgrade.md | active | `active` | 있음 |
 | 85-stage-boundary-purification-and-postproduction-engine-completion.md | active | `active` | 있음 |
 | 86-postproduction-mastering-completeness-and-handoff-compiler.md | active | `active` | 있음 |
 | 87-full-pipeline-qa-lineage-seam-and-direct-edit-hardening.md | active | `active` | 있음 |
+| 88-e2e-seam-mastering-and-multihost-qa-remediation.md | active | `active` | 있음 |
+| 89-video-review-mode-research-and-route-design.md | active | `active` | 있음 |
+| 90-action-frame-pack-and-microcut-choreography.md | active | `active` | 있음 |

@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://video-skills.local/schemas/review-edl-v1.schema.json",
+  "title": "review-edl-v1",
+  "description": "Movie and anime review edit decision list with Content ID / fair-use safety metadata (DES-89).",
+  "type": "object",
+  "required": [
+    "version",
+    "route",
+    "submode",
+    "media_kind",
+    "rights_status",
+    "spoiler_policy",
+    "approval_state",
+    "canvas",
+    "fps",
+    "duration_s",
+    "audio_plan",
+    "caption_profile",
+    "events"
+  ],
+  "properties": {
+    "version": { "const": 1 },
+    "route": { "const": "R-REVIEW" },
+    "submode": { "enum": ["review_critique", "review_summary", "review_shorts"] },
+    "media_kind": { "enum": ["live_film", "anime", "mixed"] },
+    "rights_status": { "enum": ["licensed", "press_kit", "fair_use_critique", "unverified"] },
+    "license_evidence_sha256": { "type": ["string", "null"] },
+    "spoiler_policy": { "enum": ["none", "partial_split", "full_spoiler"] },
+    "approval_state": { "enum": ["proposal", "approved", "rejected"] },
+    "approved_by": { "type": ["string", "null"] },
+    "approved_at": { "type": ["string", "null"] },
+    "canvas": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": 240 },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "fps": { "type": "number", "minimum": 12, "maximum": 60 },
+    "duration_s": { "type": "number", "exclusiveMinimum": 0 },
+    "vo_locked": { "type": "boolean" },
+    "vo_sha256": { "type": ["string", "null"] },
+    "vo_segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "start_s", "end_s", "text"],
+        "properties": {
+          "id": { "type": "string" },
+          "start_s": { "type": "number", "minimum": 0 },
+          "end_s": { "type": "number", "minimum": 0 },
+          "text": { "type": "string" },
+          "emph": { "type": "array", "items": { "type": "string" } },
+          "chapter": { "type": ["string", "null"] },
+          "kind": { "enum": ["vo", "dx_quote"] }
+        }
+      }
+    },
+    "audio_plan": {
+      "type": "object",
+      "required": ["target_lufs", "true_peak_dbtp", "bgm_duck_db"],
+      "properties": {
+        "vo_path": { "type": ["string", "null"] },
+        "bgm_path": { "type": ["string", "null"] },
+        "target_lufs": { "type": "number" },
+        "true_peak_dbtp": { "type": "number" },
+        "bgm_duck_db": { "type": "number" },
+        "bgm_pause_db": { "type": "number" },
+        "lra_target_lu": { "type": "number" }
+      }
+    },
+    "caption_profile": { "type": "string" },
+    "hud": {
+      "type": "object",
+      "properties": {
+        "work_label": { "type": ["string", "null"] },
+        "show_chapter": { "type": "boolean" },
+        "show_shot_counter": { "type": "boolean" },
+        "letterbox_hud": { "type": "boolean" }
+      }
+    },
+    "attribution": {
+      "type": "object",
+      "properties": {
+        "copyright_holder": { "type": ["string", "null"] },
+        "onscreen_credit": { "type": ["string", "null"] },
+        "description_notice": { "type": ["string", "null"] },
+        "takedown_contact": { "type": ["string", "null"] }
+      }
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["event_id", "kind", "tl_start_s", "tl_end_s"],
+        "properties": {
+          "event_id": { "type": "string" },
+          "kind": {
+            "enum": [
+              "source_clip",
+              "dx_quote",
+              "chapter_card",
+              "still_ken_burns",
+              "blur_poster",
+              "freeze_callout",
+              "grid_montage",
+              "citation_card"
+            ]
+          },
+          "tl_start_s": { "type": "number", "minimum": 0 },
+          "tl_end_s": { "type": "number", "minimum": 0 },
+          "source_id": { "type": ["string", "null"] },
+          "source_path": { "type": ["string", "null"] },
+          "src_in_s": { "type": ["number", "null"], "minimum": 0 },
+          "src_out_s": { "type": ["number", "null"], "minimum": 0 },
+          "mute_source_audio": { "type": "boolean" },
+          "vocal_band_filter": { "type": "boolean" },
+          "vo_paused": { "type": "boolean" },
+          "analysis_hold_reason": { "type": ["string", "null"] },
+          "mirror_flip": { "type": "boolean" },
+          "crop_loss_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+          "speed": { "type": "number", "exclusiveMinimum": 0 },
+          "label": { "type": ["string", "null"] },
+          "body_text": { "type": ["string", "null"] },
+          "chapter": { "type": ["string", "null"] },
+          "quote_text": { "type": ["string", "null"] },
+          "callout_note": { "type": ["string", "null"] },
+          "still_path": { "type": ["string", "null"] },
+          "grid_paths": { "type": "array", "items": { "type": "string" } },
+          "shot_number": { "type": ["integer", "null"] },
+          "transition_in": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}

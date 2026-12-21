@@ -491,7 +491,11 @@ def _load_ledger_pins(project: Path) -> tuple[dict[str, dict[str, Any]], dict[st
         if rel_path:
             pins_by_path[rel_path] = meta
         if str(aid).startswith('REF-') and rel_path and (project / rel_path).is_file():
-            refs[str(aid)] = {'asset': pin_str, 'path': rel_path, 'version': ver}
+            eff_sha = sha
+            if not eff_sha:
+                import hashlib  # noqa: PLC0415
+                eff_sha = hashlib.sha256((project / rel_path).read_bytes()).hexdigest()
+            refs[str(aid)] = {'asset': pin_str, 'path': rel_path, 'version': ver, 'sha256': eff_sha}
     return pins_by_id, pins_by_path, refs
 
 

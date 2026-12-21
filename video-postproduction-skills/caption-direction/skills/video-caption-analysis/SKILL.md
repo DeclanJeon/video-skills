@@ -1,6 +1,7 @@
 ---
 name: video-caption-analysis
 description: Use when inspecting footage for caption placement, local background contrast or motion, semantic annotations, or uncertainty in speech alignment.
+disable-model-invocation: true
 ---
 
 # Video-caption analysis — reference module

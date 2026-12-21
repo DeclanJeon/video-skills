@@ -1,6 +1,7 @@
 ---
 name: subtitle-color-design
 description: Use when choosing caption palette roles, responding to changing background contrast, inheriting channel colors, or reviewing explicit color overrides.
+disable-model-invocation: true
 ---
 
 # Subtitle color design — reference module

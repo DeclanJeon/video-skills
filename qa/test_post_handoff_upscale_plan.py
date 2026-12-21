@@ -97,7 +97,7 @@ def test_scaffold_profile_derived_from_direction_brief(tmp_path):
         encoding="utf-8")
     created = p2p.scaffold_post_inputs(tmp_path)
     profile = json.loads(Path(created["delivery_profile"]).read_text(encoding="utf-8"))
-    assert (profile["width"], profile["height"], profile["fps"]) == (1080, 1920, 30)
+    assert (profile["width"], profile["height"], profile["fps"]) == (1080, 1920, {"num": 30, "den": 1})
 
 
 def test_draft_authority_rejected_in_projection(tmp_path):

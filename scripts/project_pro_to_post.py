@@ -42,6 +42,49 @@ _STEM_ROLE_MAP = {
 }
 
 
+def _to_clock_rate(fps: object) -> dict[str, int] | None:
+    """Convert scalar/float/dict fps into strict DeliveryProfile ClockRate dict (DES-88)."""
+    if isinstance(fps, dict):
+        num, den = fps.get("num"), fps.get("den")
+        if isinstance(num, int) and not isinstance(num, bool) and isinstance(den, int) and not isinstance(den, bool) and num > 0 and den > 0:
+            return {"num": num, "den": den}
+        return None
+    if isinstance(fps, bool) or not isinstance(fps, (int, float)):
+        return None
+    val = float(fps)
+    if val <= 0:
+        return None
+    for known_f, pair in ((23.976, (24000, 1001)), (29.97, (30000, 1001)), (59.94, (60000, 1001))):
+        if abs(val - known_f) < 0.005:
+            return {"num": pair[0], "den": pair[1]}
+    if val.is_integer():
+        return {"num": int(val), "den": 1}
+    from fractions import Fraction  # noqa: PLC0415
+    fr = Fraction(str(val)).limit_denominator(10001)
+    return {"num": fr.numerator, "den": fr.denominator}
+
+
+def _is_valid_fps(fps: object) -> bool:
+    return _to_clock_rate(fps) is not None
+
+
+def _reject_symlink_escape(project: Path, cand: Path) -> bool:
+    """Return True if cand escapes project root or traverses a symlink inside project."""
+    root_res = project.resolve()
+    try:
+        cand.resolve().relative_to(root_res)
+    except ValueError:
+        return True
+    cur = cand
+    while cur != cur.parent:
+        if cur == project or cur == root_res:
+            break
+        if cur.is_symlink():
+            return True
+        cur = cur.parent
+    return False
+
+
 def _probe_audio_meta(audio_path: Path) -> tuple[int, int, int]:
     """Return (sample_rate, channels, sample_count) using wave/ffprobe with safe positive defaults."""
     if audio_path.is_file() and audio_path.suffix.lower() == ".wav":
@@ -58,18 +101,23 @@ def _probe_audio_meta(audio_path: Path) -> tuple[int, int, int]:
             proc = subprocess.run(
                 [
                     "ffprobe", "-v", "error", "-select_streams", "a:0",
-                    "-show_entries", "stream=sample_rate,channels,duration",
+                    "-show_entries", "stream=sample_rate,channels,duration:format=duration",
                     "-of", "json", str(audio_path),
                 ],
                 capture_output=True, text=True, timeout=5, check=False,
             )
             if proc.returncode == 0 and proc.stdout.strip():
-                streams = (json.loads(proc.stdout) or {}).get("streams") or []
+                probe_doc = json.loads(proc.stdout) or {}
+                streams = probe_doc.get("streams") or []
+                fmt_dur = (probe_doc.get("format") or {}).get("duration")
                 if streams:
                     st = streams[0]
                     sr = max(1, int(float(st.get("sample_rate") or 48000)))
                     ch = max(1, int(st.get("channels") or 2))
-                    dur = float(st.get("duration") or 1.0)
+                    raw_dur = st.get("duration")
+                    if raw_dur in (None, "", "N/A"):
+                        raw_dur = fmt_dur
+                    dur = float(raw_dur or 1.0)
                     sc = max(1, int(round(sr * max(0.01, dur))))
                     return sr, ch, sc
         except Exception:  # noqa: BLE001
@@ -140,9 +188,11 @@ def _resolve_upstream_and_stems(
             asset = take.get("asset") if isinstance(take.get("asset"), dict) else {}
             aid = str(asset.get("id") or "")
             apath = str(asset.get("path") or "")
-            if aid in req_assets and aid not in seen_up and apath and (project / apath).is_file():
-                seen_up.add(aid)
-                upstream.append(_pin(project, project / apath, aid, version=str(asset.get("version") or "1")))
+            if aid in req_assets and aid not in seen_up and apath:
+                up_cand = project / apath
+                if up_cand.is_file() and not _reject_symlink_escape(project, up_cand):
+                    seen_up.add(aid)
+                    upstream.append(_pin(project, up_cand, aid, version=str(asset.get("version") or "1")))
         for clip in (prod.get("batch") or {}).get("clips") or []:
             if not isinstance(clip, dict):
                 continue
@@ -151,9 +201,11 @@ def _resolve_upstream_and_stems(
                     continue
                 aid = str(asset.get("id") or "")
                 apath = str(asset.get("path") or "")
-                if aid in req_assets and aid not in seen_up and apath and (project / apath).is_file():
-                    seen_up.add(aid)
-                    upstream.append(_pin(project, project / apath, aid, version=str(asset.get("version") or "1")))
+                if aid in req_assets and aid not in seen_up and apath:
+                    up_cand = project / apath
+                    if up_cand.is_file() and not _reject_symlink_escape(project, up_cand):
+                        seen_up.add(aid)
+                        upstream.append(_pin(project, up_cand, aid, version=str(asset.get("version") or "1")))
 
     req_stems = {str(x) for x in (brief_data.get("required_stems") or []) if x}
     if req_stems:
@@ -421,7 +473,7 @@ def scaffold_post_inputs(
             "id": f"profile-{project_id}",
             "width": canvas[0] if canvas else None,
             "height": canvas[1] if canvas else None,
-            "fps": (int(fps) if fps and float(fps).is_integer() else fps),
+            "fps": _to_clock_rate(fps),
             "sample_rate": 48000,
             "channels": 2,
             "container": "mp4",
@@ -473,7 +525,7 @@ def project_pro_to_post(
         warnings.append("delivery-profile.json is a scaffold draft (status=draft_unapproved); a human must approve/replace it")
     if profile_data and not (isinstance(profile_data.get("width"), (int, float)) and isinstance(profile_data.get("height"), (int, float))):
         warnings.append("delivery-profile canvas unknown (width/height null); choose a delivery canvas instead of assuming 1920x1080")
-    if profile_data and not isinstance(profile_data.get("fps"), (int, float)):
+    if profile_data and not _is_valid_fps(profile_data.get("fps")):
         warnings.append("delivery-profile fps unknown (null); choose fps instead of assuming 24")
     authority_rejected = bool(authority_data) and (
         authority_data.get("status") == "draft_unapproved"
@@ -832,14 +884,49 @@ def project_pro_to_post(
     return (0 if not missing else 1), result
 
 
+def apply_stems_patch(project: Path, *, approved_by: str) -> dict[str, Any]:
+    """Merge 09_delivery/edit-authority.stems-patch.json into edit-authority.json upon explicit approval (DES-88)."""
+    root = project.resolve()
+    if not approved_by.strip():
+        raise ValueError("apply_stems_patch requires non-empty --approved-by")
+    patch_path = root / "09_delivery" / "edit-authority.stems-patch.json"
+    auth_path = root / "09_delivery" / "edit-authority.json"
+    if not patch_path.is_file():
+        return {"ok": False, "error": "missing edit-authority.stems-patch.json"}
+    if not auth_path.is_file():
+        return {"ok": False, "error": "missing edit-authority.json"}
+    patch = _read_json(patch_path) or {}
+    auth = _read_json(auth_path) or {}
+    existing = list(auth.get("allowed_pins") or [])
+    seen = {json.dumps(x, sort_keys=True) for x in existing}
+    added = 0
+    for pin in patch.get("add_allowed_pins") or patch.get("allowed_pins") or []:
+        key = json.dumps(pin, sort_keys=True)
+        if key not in seen:
+            existing.append(pin)
+            seen.add(key)
+            added += 1
+    auth["allowed_pins"] = existing
+    auth["stems_patch_approved_by"] = approved_by.strip()
+    auth_path.write_text(json.dumps(auth, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {"ok": True, "added_pins": added, "authority_path": str(auth_path)}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", type=Path, required=True, help="Project directory")
     parser.add_argument("--out", type=Path, default=None, help="Output IntakeRequest JSON path")
     parser.add_argument("--draft", action="store_true", help="Write draft JSON even if post handoff pins are missing")
     parser.add_argument("--scaffold-missing", action="store_true", help="Scaffold draft edit-brief/delivery-profile JSONs (never edit-authority)")
+    parser.add_argument("--apply-stems-patch", action="store_true", help="Merge edit-authority.stems-patch.json into edit-authority.json")
+    parser.add_argument("--approved-by", default="", help="Approver name required with --apply-stems-patch")
     parser.add_argument("--json", action="store_true", dest="as_json")
     args = parser.parse_args(argv)
+
+    if args.apply_stems_patch:
+        res = apply_stems_patch(args.project, approved_by=args.approved_by)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0 if res.get("ok") else 1
 
     code, payload = project_pro_to_post(
         args.project,

@@ -387,7 +387,7 @@ def render_branded(
     out_mp4 = renders_dir / f"{mode}-r{rev}.mp4"
     cmd.extend(["-filter_complex", ";".join(filter_parts), "-map", f"[{cur_label}]"])
     if map_audio_label:
-        cmd.extend(["-map", map_audio_label, "-c:a", "aac", "-b:a", a_br])
+        cmd.extend(["-map", map_audio_label, "-c:a", "aac", "-b:a", a_br, "-ar", "48000", "-ac", "2"])
     else:
         cmd.append("-an")
 
@@ -401,13 +401,11 @@ def render_branded(
     if done.returncode != 0 or not out_mp4.is_file():
         raise RuntimeError(f"ffmpeg {mode} render failed: {done.stderr[-400:]}")
 
-    non_silent_ok: bool | None = None
-    if map_audio_label:
-        nsv = _post_bridge.check_non_silent(out_mp4)
-        non_silent_ok = bool(nsv.get("ok"))
-        if not non_silent_ok:
-            out_mp4.unlink(missing_ok=True)
-            raise RuntimeError(f"branded_shorts render produced silent audio (DES-76): {nsv}")
+    nsv = _post_bridge.check_non_silent(out_mp4)
+    non_silent_ok = bool(nsv.get("ok"))
+    if not non_silent_ok:
+        out_mp4.unlink(missing_ok=True)
+        raise RuntimeError(f"branded_shorts render produced silent audio (DES-76 NSV01/NSV02): {nsv}")
 
     out_meta = probe_video_meta(out_mp4)
     receipt = {

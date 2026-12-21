@@ -384,3 +384,9 @@ ATD03,ATD,character-designer,video-preproduction-skills/scripts/anim2d_bible.py,
 ATD04,ATD,performance-director,video-preproduction-skills/scripts/anim2d_bible.py,error,lint,active,false,R-ANIM-2D missing timing_default or lip_flap_rule
 ATD05,ATD,video-prompt-engineer,video-preproduction-skills/scripts/anim2d_bible.py,error,lint,active,false,R-ANIM-2D live-action or 3D CGI shader contamination in VPR prompt
 ATD06,ATD,production-qa,video-preproduction-skills/scripts/anim2d_bible.py,warning,lint,active,false,R-ANIM-2D panel stroke-density or saturation drift across storyboard panels
+RSL00,RSL,DES-89,scripts/review_mode.py,error,lint,active,false,review script has no segments
+RSL01,RSL,DES-89,scripts/review_mode.py,warning,lint,active,false,opening line starts with greeting instead of cold-open hook
+RSL02,RSL,DES-89,scripts/review_mode.py,error,lint,active,false,early subscribe/like/bell begging inside opening segment
+RSL03,RSL,DES-89,scripts/review_mode.py,error,lint,active,false,dx_quote estimated duration exceeds submode limit
+RSL04,RSL,DES-89,scripts/review_mode.py,warning,lint,active,false,Korean narration pace exceeds 9.0 syl/s
+RSL05,RSL,DES-89,scripts/review_mode.py,warning,lint,active,false,full_spoiler script missing early spoiler warning

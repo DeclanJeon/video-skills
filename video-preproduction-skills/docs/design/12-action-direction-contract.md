@@ -55,3 +55,6 @@
 
 ## 9. 복제 금지
 레퍼런스의 인물·의상 문구·고유 개그·로고·대사·음악은 옮기지 않는다. 옮기는 것은 메커니즘(콜-리스폰스, 인서트 운반, 깊이 레이어, 2템포, 위치 유지, 연속 테이크)이다.
+
+## 10. 고밀도 `8 / 16 / 32-프레임` 액션 팩 연동 (`DES-90`)
+추격·격투·기갑(메카) 결전처럼 단일 패널(`P1`)로 박진감을 담기 어려운 시퀀스는 [DES-90](90-action-frame-pack-and-microcut-choreography.md)의 **`8 / 16 / 32-프레임` 연속 키프레임 팩**으로 분해한다. 각 팩은 `python3 scripts/action_frame_pack.py lint --pack <json> --project <ROOT>`(`AFP01..AFP08`)로 검증하고, `export-shots`로 이 계약의 `action_shots.csv`를, `export-edl`로 `24fps` `8f/16f/32f` 충격 편집·앞단 `8f` 중복 동작 트림용 `action-impact-edl-v1` JSON을 산출한다.

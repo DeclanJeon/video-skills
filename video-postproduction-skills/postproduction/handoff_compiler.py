@@ -8,6 +8,9 @@ optional speech-aligned `cues.json` without invented creative assets or silent f
 from __future__ import annotations
 
 import json
+import re
+import subprocess
+import tempfile
 from pathlib import Path
 from typing import cast
 
@@ -108,6 +111,8 @@ def compile_handoff_to_pipeline(
         raise ContractError("handoff", "Handoff contains no accepted clip selections")
 
     root = root.absolute()
+    h_rel = handoff_path.relative_to(root).as_posix() if handoff_path.is_absolute() and handoff_path.is_relative_to(root) else handoff_path.as_posix()
+    handoff_path = confined_path(root, h_rel)
     safe_out_dir = _confine_output_dir(root, output_dir)
     safe_out_dir.mkdir(parents=True, exist_ok=True)
     handles_by_clip = {cid: head for cid, head, _tail in handoff.handles}
@@ -122,6 +127,10 @@ def compile_handoff_to_pipeline(
         rel = sel.take.asset.path
         clip_rels.append(rel)
         clip_start_s[sel.take.clip_id] = cursor_s
+        for key_src in (sel.take.clip_id, take_path.stem):
+            m_cut = re.search(r"S\d+-C\d+", key_src)
+            if m_cut:
+                _ = clip_start_s.setdefault(m_cut.group(0), cursor_s)
         head_h = max(0, handles_by_clip.get(sel.take.clip_id, 0))
         sr = sel.take.source_range
         take_fps = float(sel.take.fps) if sel.take.fps > 0 else float(fps)
@@ -130,9 +139,11 @@ def compile_handoff_to_pipeline(
             remove_ranges.append((0.0, round(sr.start / take_fps, 6)))
         if sr.end < sel.take.frame_count:
             remove_ranges.append((round(sr.end / take_fps, 6), round(sel.take.frame_count / take_fps, 6)))
-        if head_h > 0 or remove_ranges:
+        # DES-88: never double-trim head handles; remove_ranges already strips 0..sr.start
+        eff_head_h = 0 if sr.start > 0 else head_h
+        if eff_head_h > 0 or remove_ranges:
             clip_edits[str(idx)] = ClipEditStep(
-                handle_in_frames=head_h,
+                handle_in_frames=eff_head_h,
                 remove_ranges=tuple(remove_ranges),
             )
         frames = max(1, sr.end - sr.start)
@@ -160,12 +171,17 @@ def compile_handoff_to_pipeline(
             ts = seg.get("t_start")
             if not isinstance(ts, (int, float)):
                 continue
-            for key in ("stem_id", "unit_id", "id", "cut"):
+            for key in ("stem_id", "unit_id", "id", "dialogue_id", "cut"):
                 val = seg.get(key)
                 if isinstance(val, str) and val.strip():
-                    nar_offsets[val.strip()] = max(0.0, float(ts))
+                    vs = val.strip()
+                    nar_offsets[vs] = max(0.0, float(ts))
+                    if key == "dialogue_id":
+                        nar_offsets[f"VO-{vs}"] = max(0.0, float(ts))
+                        nar_offsets[f"DX-{vs}"] = max(0.0, float(ts))
 
     music_rel: str | None = None
+    dialogue_cues: list[TimedAudioEvent] = []
     narration_cues: list[TimedAudioEvent] = []
     sfx_cues: list[TimedAudioEvent] = []
     seen_audio_paths: set[str] = set()
@@ -200,7 +216,7 @@ def compile_handoff_to_pipeline(
             continue
         stem_file = confined_path(root, rel)
         if not stem_file.is_file():
-            continue
+            raise ContractError("stem", f"Wave 2 stem file missing on disk for {sid}: {rel}")
         expected_sha = str(info.get("sha256") or "").strip().lower()
         if expected_sha and sha256_file(stem_file) != expected_sha:
             raise ContractError("stem", f"Wave 2 stem SHA-256 mismatch for {sid}: {rel}")
@@ -208,14 +224,27 @@ def compile_handoff_to_pipeline(
         raw_start = info.get("start_s")
         start_at = float(raw_start) if isinstance(raw_start, (int, float)) else 0.0
         if start_at == 0.0:
-            for key in (str(info.get("stem_id") or sid), str(info.get("unit_id") or ""), str(info.get("cut") or ""), str(info.get("shot_id") or "")):
+            did_val = str(info.get("dialogue_id") or "")
+            for key in (
+                str(info.get("stem_id") or sid),
+                str(info.get("unit_id") or ""),
+                did_val,
+                f"VO-{did_val}" if did_val else "",
+                f"DX-{did_val}" if did_val else "",
+                str(info.get("cut") or ""),
+                str(info.get("shot_id") or ""),
+            ):
                 if key and key in nar_offsets:
                     start_at = nar_offsets[key]
                     break
                 if key and key in clip_start_s:
                     start_at = clip_start_s[key]
                     break
-        if role in ("VO", "NARRATION", "VOICEOVER"):
+        if role in ("DX", "DIALOGUE"):
+            dialogue_cues.append(TimedAudioEvent(media=rel, start_s=round(max(0.0, start_at), 4), gain_db=0.0))
+            seen_audio_paths.add(rel)
+            wave2_count += 1
+        elif role in ("VO", "NARRATION", "VOICEOVER"):
             narration_cues.append(TimedAudioEvent(media=rel, start_s=round(max(0.0, start_at), 4), gain_db=0.0))
             seen_audio_paths.add(rel)
             wave2_count += 1
@@ -229,15 +258,15 @@ def compile_handoff_to_pipeline(
             seen_audio_paths.add(rel)
             wave2_count += 1
 
-    # Non-silent handoff guard (DES-76)
+    # Non-silent handoff guard (DES-76 / DES-88): applies across native, separate, and hybrid modes
     silent_exempt = {e.clip_id for e in handoff.clip_audio_paths if e.audio_path == "silent"}
-    has_post_audio = bool(music_rel or narration_cues or sfx_cues)
-    if handoff.audio_path == "native" and not has_post_audio:
+    has_post_audio = bool(music_rel or dialogue_cues or narration_cues or sfx_cues)
+    if not has_post_audio:
         for sel in handoff.selections:
             if sel.take.clip_id not in silent_exempt and not sel.take.has_audio:
                 raise ContractError(
                     "audio",
-                    f"native handoff clip {sel.take.clip_id!r} lacks audio stream with no post stems (DES-76)",
+                    f"{handoff.audio_path} handoff clip {sel.take.clip_id!r} lacks audio stream with no post stems (DES-76)",
                 )
 
     profile_id = _resolve_profile(handoff, platform)
@@ -253,28 +282,47 @@ def compile_handoff_to_pipeline(
     cues_out_str: str | None = None
     if script_lines:
         aligned_all: list[SubCue] = []
-        if len(clip_rels) == 1:
-            aligned_all.extend(align_script_to_speech(confined_path(root, clip_rels[0]), script_lines, fps=fps, ffmpeg=ffmpeg))
-        else:
-            # Distribute script lines proportionally across clips and offset frames by clip start
-            n_clips = len(clip_rels)
-            n_lines = len(script_lines)
-            for c_idx, rel in enumerate(clip_rels):
-                lo = (c_idx * n_lines) // n_clips
-                hi = ((c_idx + 1) * n_lines) // n_clips
-                chunk = script_lines[lo:hi]
-                if not chunk:
-                    continue
-                sel = handoff.selections[c_idx]
-                offset_f = max(0, round(clip_start_s[sel.take.clip_id] * fps))
-                local_cues = align_script_to_speech(confined_path(root, rel), chunk, fps=fps, ffmpeg=ffmpeg)
-                for lc in local_cues:
-                    aligned_all.append(SubCue(
-                        start_frame=lc.start_frame + offset_f,
-                        end_frame=lc.end_frame + offset_f,
-                        text=lc.text,
-                        speaker=lc.speaker,
-                    ))
+        with tempfile.TemporaryDirectory() as td_align:
+            t_align = Path(td_align)
+
+            def _clip_audio_for_align(c_idx: int, rel_p: str) -> Path:
+                src_p = confined_path(root, rel_p)
+                sel_c = handoff.selections[c_idx]
+                sr_c = sel_c.take.source_range
+                tfps = float(sel_c.take.fps) if sel_c.take.fps > 0 else float(fps)
+                if sr_c.start > 0 or sr_c.end < sel_c.take.frame_count:
+                    tw = t_align / f"trim_{c_idx:02d}.wav"
+                    t0 = sr_c.start / tfps
+                    t1 = sr_c.end / tfps
+                    pr = subprocess.run([
+                        ffmpeg, "-hide_banner", "-v", "error", "-y", "-i", str(src_p),
+                        "-ss", f"{t0:.6f}", "-to", f"{t1:.6f}", "-vn", "-ar", "48000", "-ac", "2", str(tw),
+                    ], capture_output=True, text=True, check=False)
+                    if pr.returncode == 0 and tw.is_file():
+                        return tw
+                return src_p
+
+            if len(clip_rels) == 1:
+                aligned_all.extend(align_script_to_speech(_clip_audio_for_align(0, clip_rels[0]), script_lines, fps=fps, ffmpeg=ffmpeg))
+            else:
+                n_clips = len(clip_rels)
+                n_lines = len(script_lines)
+                for c_idx, rel in enumerate(clip_rels):
+                    lo = (c_idx * n_lines) // n_clips
+                    hi = ((c_idx + 1) * n_lines) // n_clips
+                    chunk = script_lines[lo:hi]
+                    if not chunk:
+                        continue
+                    sel = handoff.selections[c_idx]
+                    offset_f = max(0, round(clip_start_s[sel.take.clip_id] * fps))
+                    local_cues = align_script_to_speech(_clip_audio_for_align(c_idx, rel), chunk, fps=fps, ffmpeg=ffmpeg)
+                    for lc in local_cues:
+                        aligned_all.append(SubCue(
+                            start_frame=lc.start_frame + offset_f,
+                            end_frame=lc.end_frame + offset_f,
+                            text=lc.text,
+                            speaker=lc.speaker,
+                        ))
         cues_path = safe_out_dir / "cues.json"
         _ = cues_path.write_text(
             json.dumps([c.model_dump(mode="json") for c in aligned_all], ensure_ascii=False, indent=2) + "\n",
@@ -284,6 +332,7 @@ def compile_handoff_to_pipeline(
         cues_rel = cues_path.relative_to(root).as_posix()
 
     eff_output_rel = output_rel or f"{work_dir_rel}/master_{handoff.batch_id}.mp4"
+    confined_path(root, eff_output_rel).parent.mkdir(parents=True, exist_ok=True)
     stems_rel = f"{work_dir_rel}/stems" if export_stems else None
     edl_rel = f"{work_dir_rel}/master_{handoff.batch_id}.edl"
     fcpxml_rel = f"{work_dir_rel}/master_{handoff.batch_id}.fcpxml"
@@ -300,6 +349,7 @@ def compile_handoff_to_pipeline(
         upscale_1080p=True,
         cues_json=cues_rel,
         polish_dialogue=polish_dialogue,
+        dialogue_cues=tuple(dialogue_cues),
         narration_cues=tuple(narration_cues),
         sfx_cues=tuple(sfx_cues),
         music=music_rel,
@@ -326,6 +376,6 @@ def compile_handoff_to_pipeline(
         multitrack_spec_path=str(mt_path),
         cues_path=cues_out_str,
         clip_count=len(clip_rels),
-        deferred_cue_count=len(narration_cues) + len(sfx_cues) + (1 if music_rel else 0),
+        deferred_cue_count=len(dialogue_cues) + len(narration_cues) + len(sfx_cues) + (1 if music_rel else 0),
         wave2_stem_count=wave2_count,
     )

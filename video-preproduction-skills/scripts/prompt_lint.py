@@ -23,9 +23,9 @@ BANS = (
     r'\b(?:no|without) watermarks?\b|워터마크\s*(?:금지|없음)',
 )
 _REF_BGM_EXCLUSION = re.compile(
-    r'Use\s+[^.\n]+?\s+only\s+for\s+(?![^.\n]*\b(?:bgm|ost|soundtrack|score)\b)[^.\n]+?\.\s*'
+    r'Use\s+[^.\n]+?\s+only\s+for\s+(?![^.\n]*\b(?:bgm|ost|soundtrack|score|music|symphony|orchestra\w*|melody)\b)[^.\n]+?\.\s*'
     r'Do\s+not\s+copy\s+its\s+[^.\n]*\b(?:bgm|ost|music|score|soundtrack)\b[^.\n]*\.'
-    r'|[^.\n]+?(?:은|는)\s+(?![^.\n]*(?:배경\s*음악|\bbgm\b|\bost\b|\bscore\b))[^.\n]+?에만\s+쓰고\s+'
+    r'|[^.\n]+?(?:은|는)\s+(?![^.\n]*(?:배경\s*음악|\bbgm\b|\bost\b|\bscore\b|음악|심포니|오케스트라|선율))[^.\n]+?에만\s+쓰고\s+'
     r'[^.\n]*?(?:\bbgm\b|\bost\b|배경\s*음악|음악)[^.\n]*?(?:은|는)\s+복사하지\s+않는다\.',
     re.I,
 )

@@ -20,6 +20,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "video-postproduction-skills"))
 
 from postproduction.dubbing_localize import validate_localization_plan  # noqa: E402
@@ -149,7 +151,7 @@ def align_units(units_path: Path, wav_dir: Path, out_path: Path) -> Record:
 # ---------- mix ----------
 
 def mix_voiceover(original: Path, wav_dir: Path, alignment_path: Path, out_path: Path, *,
-                  bed_volume: float = 0.18, require_approved: bool = False) -> Record:
+                  bed_volume: float = 0.50, require_approved: bool = False) -> Record:
     alignment = _read_json(alignment_path)
     measured = [p for p in alignment["placements"] if p.get("status") == "measured"]  # type: ignore[index]
     units = [p for p in measured if (p.get("placement") or {}).get("approved") is True] if require_approved else measured
@@ -158,7 +160,18 @@ def mix_voiceover(original: Path, wav_dir: Path, alignment_path: Path, out_path:
             raise SystemExit("measured units exist but none have placement.approved=true")
         raise SystemExit("no measured units to mix — synthesize the dubbing audio first")
     inputs = ["-i", str(original)]
-    filters = [f"[0:a]volume={bed_volume}[bed]"]
+    # DES-88: speech-timed -6 dB bed ducking instead of crushing non-speech bed to 0.18
+    duck_terms: list[str] = []
+    for unit in units:
+        s0 = max(0.0, float(unit["placement"]["start_s"]) - 0.12)
+        dur_u = float(unit.get("measured_duration_s") or unit.get("slot_duration_s") or 1.0)
+        s1 = s0 + max(0.2, dur_u) + 0.24
+        duck_terms.append(f"between(t,{s0:.3f},{s1:.3f})")
+    if duck_terms:
+        expr = f"if({'+'.join(duck_terms)},{bed_volume:.3f},1.0)"
+        filters = [f"[0:a]aresample=48000,aformat=channel_layouts=stereo,volume='{expr}':eval=frame[bed]"]
+    else:
+        filters = [f"[0:a]aresample=48000,aformat=channel_layouts=stereo,volume={bed_volume:.3f}[bed]"]
     mix_inputs = ["[bed]"]
     for index, unit in enumerate(units):
         wav = wav_dir / str(unit["wav"])
@@ -166,12 +179,12 @@ def mix_voiceover(original: Path, wav_dir: Path, alignment_path: Path, out_path:
             raise SystemExit(f"dub wav missing: {wav}")
         inputs += ["-i", str(wav)]
         delay_ms = int(float(unit["placement"]["start_s"]) * 1000)
-        filters.append(f"[{index + 1}:a]aresample=48000,adelay={delay_ms}|{delay_ms}[v{index}]")
+        filters.append(f"[{index + 1}:a]aresample=48000,aformat=channel_layouts=stereo,adelay={delay_ms}|{delay_ms}[v{index}]")
         mix_inputs.append(f"[v{index}]")
     filters.append("".join(mix_inputs) + f"amix=inputs={len(mix_inputs)}:normalize=0,alimiter=limit=0.95[out]")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     done = _run(["ffmpeg", "-y", *inputs, "-filter_complex", ";".join(filters),
-                 "-map", "0:v", "-map", "[out]", "-c:v", "copy", "-c:a", "aac", "-shortest", str(out_path)])
+                 "-map", "0:v", "-map", "[out]", "-c:v", "copy", "-c:a", "aac", "-ar", "48000", "-ac", "2", "-shortest", str(out_path)])
     if done.returncode != 0 or not out_path.is_file():
         raise SystemExit(f"mix failed: {done.stderr[-400:]}")
     nsv = _post_bridge.check_non_silent(out_path)

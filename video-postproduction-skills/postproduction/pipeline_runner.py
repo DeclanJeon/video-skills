@@ -43,6 +43,7 @@ from postproduction.finish_ops import (
     OpResult,
     _duration,  # pyright: ignore[reportPrivateUsage]
     _has_audio,  # pyright: ignore[reportPrivateUsage]
+    _measure,  # pyright: ignore[reportPrivateUsage]
     _run,  # pyright: ignore[reportPrivateUsage]
     _size,  # pyright: ignore[reportPrivateUsage]
     assemble_sequence,
@@ -69,7 +70,7 @@ from postproduction.otio_multitrack import (
     export_otio_multitrack,
 )
 from postproduction.speech_align import detect_insert_caption_collisions, extract_speech_ranges
-from postproduction.subtitles import SubCue
+from postproduction.subtitles import SubCue, lint_subtitles, parse_srt, render_srt
 
 TransitionKind = Literal[
     "hard_cut", "dissolve", "dip_black", "dip_white", "flash", "whip_left", "whip_right", "scale_punch_in"
@@ -156,6 +157,7 @@ class PostPipelineSpec(Frozen):
     polish_dialogue: bool = False
     room_tone: Nonempty | None = None
     room_tone_gaps: tuple[tuple[float, float], ...] = ()
+    dialogue_cues: tuple[TimedAudioEvent, ...] = ()
     narration_cues: tuple[TimedAudioEvent, ...] = ()
     sfx_cues: tuple[TimedAudioEvent, ...] = ()
     music: Nonempty | None = None
@@ -202,6 +204,7 @@ def _extract_wav(src: Path, dst: Path, ffmpeg: str = "ffmpeg") -> OpResult:
 
 def _mux_audio(video: Path, audio: Path, dst: Path, ffmpeg: str = "ffmpeg") -> OpResult:
     in_sha = sha256_file(video)
+    aud_sha = sha256_file(audio)
     cmd = [
         ffmpeg, "-hide_banner", "-nostats", "-y",
         "-i", str(video), "-i", str(audio),
@@ -213,6 +216,37 @@ def _mux_audio(video: Path, audio: Path, dst: Path, ffmpeg: str = "ffmpeg") -> O
     return OpResult(
         op="mux_audio", input_sha256=in_sha, output_sha256=sha256_file(dst),
         command=tuple(cmd), measurements={"muxed": 1.0},
+        details={"extra_input_sha256s": aud_sha},
+    )
+
+
+def _audio_is_non_silent(audio: Path, *, min_peak_db: float = -55.0, ffmpeg: str = "ffmpeg") -> bool:
+    import re  # noqa: PLC0415
+    import subprocess  # noqa: PLC0415
+    proc = subprocess.run(
+        [ffmpeg, "-hide_banner", "-nostats", "-i", str(audio), "-af", "volumedetect", "-f", "null", "-"],
+        capture_output=True, text=True, timeout=60, check=False,
+    )
+    m = re.search(r"max_volume:\s*(-?[0-9.]+|-?inf|nan)\s*dB", proc.stderr + proc.stdout, re.I)
+    if not m:
+        return False
+    raw = m.group(1).lower()
+    if raw in ("-inf", "inf", "nan", "+inf"):
+        return False
+    return float(raw) > min_peak_db
+
+
+def _scale_stem(src: Path, dst: Path, gain_db: float, ffmpeg: str = "ffmpeg") -> OpResult:
+    in_sha = sha256_file(src)
+    cmd = [
+        ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src),
+        "-af", f"volume={gain_db:.6f}dB",
+        "-c:a", "pcm_s24le", "-ar", "48000", "-ac", "2", str(dst),
+    ]
+    _ = _run(cmd)
+    return OpResult(
+        op="scale_stem", input_sha256=in_sha, output_sha256=sha256_file(dst),
+        command=tuple(cmd), measurements={"scaled": 1.0, "gain_db": round(gain_db, 4)},
     )
 
 
@@ -280,9 +314,12 @@ def _sum_stems(stems: tuple[Path, ...], dst: Path, *, sample_rate: int = 48000, 
             "-c:a", "pcm_f32le", "-ar", str(sample_rate), "-ac", "2", str(dst),
         ]
     _ = _run(cmd)
+    extra_shas = [sha256_file(sp) for sp in stems[1:]]
+    details = {"extra_input_sha256s": ",".join(extra_shas)} if extra_shas else {}
     return OpResult(
         op="sum_stems", input_sha256=sha256_file(stems[0]), output_sha256=sha256_file(dst),
         command=tuple(cmd), measurements={"stems": float(len(stems))},
+        details=details,
     )
 
 
@@ -322,12 +359,13 @@ def run_post_pipeline(root: Path, spec: PostPipelineSpec, *, ffmpeg: str = "ffmp
     seq_w = profile.width or 1920
     seq_h = profile.height or 1080
 
-    # 1. Per-clip edits + 10-bit ProRes 422 HQ conform
-    prepared: list[Path] = []
+    # 1. Per-clip edits + 10-bit ProRes 422 HQ conform (keep draft canvas if Stage 5 upscale_1080p will run)
+    edited_clips: list[tuple[int, str, Path, ClipEditStep | None, int]] = []
     clip_handles: list[int] = []
-    v1_clips: list[NleClip] = []
     for idx, rel in enumerate(spec.clips):
-        cur = confined_path(root, rel)
+        orig_cur = confined_path(root, rel)
+        orig_frames = max(1, round(_duration(orig_cur) * spec.fps))
+        cur = orig_cur
         edit = spec.clip_edits.get(rel) or spec.clip_edits.get(str(idx))
         clip_handles.append(edit.handle_in_frames if edit is not None else 0)
         if edit is not None:
@@ -357,11 +395,38 @@ def run_post_pipeline(root: Path, spec: PostPipelineSpec, *, ffmpeg: str = "ffmp
                 ))
                 cur = r_out
                 stages.append(f"speed_ramp:{idx}")
+        edited_clips.append((idx, rel, cur, edit, orig_frames))
 
+    sizes = [_size(ec[2]) for ec in edited_clips]
+    max_w = max(w for w, _ in sizes)
+    max_h = max(h for _, h in sizes)
+    if (
+        spec.upscale_1080p
+        and profile.width is not None
+        and profile.height is not None
+        and (max_w < profile.width and max_h < profile.height)
+    ):
+        conform_h = max(2, min(profile.height - 2, (max_h // 2) * 2))
+        conform_w = max(2, min(profile.width - 2, (round(conform_h * seq_w / seq_h) // 2) * 2))
+    else:
+        conform_w, conform_h = seq_w, seq_h
+
+    prepared: list[Path] = []
+    v1_clips: list[NleClip] = []
+    for idx, rel, cur, edit, orig_frames in edited_clips:
         frames = max(1, round(_duration(cur) * spec.fps))
-        v1_clips.append(NleClip(name=Path(rel).stem, media=rel, media_frames=frames, start_frame=0, frames=frames))
+        in_frame = (
+            round(edit.remove_ranges[0][1] * spec.fps)
+            if edit is not None and edit.remove_ranges and edit.remove_ranges[0][0] <= 1e-4
+            else 0
+        )
+        v1_clips.append(NleClip(
+            name=Path(rel).stem, media=rel,
+            media_frames=max(orig_frames, in_frame + frames),
+            start_frame=in_frame, frames=frames,
+        ))
         conf = work / f"c{idx:02d}_conf.mov"
-        evidence.append(conform_clip(cur, conf, width=seq_w, height=seq_h, fps=spec.fps, ffmpeg=ffmpeg))
+        evidence.append(conform_clip(cur, conf, width=conform_w, height=conform_h, fps=spec.fps, ffmpeg=ffmpeg))
         prepared.append(conf)
     stages.append("conform")
 
@@ -437,7 +502,37 @@ def run_post_pipeline(root: Path, spec: PostPipelineSpec, *, ffmpeg: str = "ffmp
                 ))
     stages.append("assemble")
 
-    # 3b. B-roll cutaway / PiP overlays (V2)
+    # 4. Shared color balance look + optional diagnostic scopes PNG
+    if spec.color_balance is not None:
+        cb_out = work / "graded.mov"
+        evidence.append(color_balance_grade(
+            cur_vid, cb_out,
+            lift=spec.color_balance.lift, gamma=spec.color_balance.gamma, gain=spec.color_balance.gain,
+            contrast=spec.color_balance.contrast, saturation=spec.color_balance.saturation, ffmpeg=ffmpeg,
+        ))
+        cur_vid = cb_out
+        stages.append("color_balance")
+
+    scopes_rel: str | None = None
+    if spec.scopes_png is not None:
+        scopes_path = confined_path(root, spec.scopes_png)
+        scopes_path.parent.mkdir(parents=True, exist_ok=True)
+        evidence.append(render_color_scopes(cur_vid, scopes_path, ffmpeg=ffmpeg))
+        scopes_rel = spec.scopes_png
+        stages.append("color_scopes")
+
+    # 5. Clean 1080p upscale BEFORE B-roll overlays, inserts, and captions (DES-88)
+    if spec.upscale_1080p and profile.width is not None and profile.height is not None:
+        cur_w, cur_h = _size(cur_vid)
+        if cur_w < profile.width or cur_h < profile.height:
+            up_out = work / "upscaled_1080p.mov"
+            evidence.append(upscale_video(
+                cur_vid, up_out, canvas_width=profile.width, canvas_height=profile.height, ffmpeg=ffmpeg,
+            ))
+            cur_vid = up_out
+            stages.append("upscale_1080p")
+
+    # 5b. B-roll cutaway / PiP overlays (V2) after A-roll grade & clean 1080p upscale
     v2_clips: list[NleClip] = []
     main_dur_f = max(1, round(_duration(cur_vid) * spec.fps))
     for b_idx, br in enumerate(spec.broll_overlays):
@@ -463,36 +558,6 @@ def run_post_pipeline(root: Path, spec: PostPipelineSpec, *, ffmpeg: str = "ffmp
         ))
         cur_vid = br_out
         stages.append(f"broll:{b_idx}")
-
-    # 4. Shared color balance look + optional diagnostic scopes PNG
-    if spec.color_balance is not None:
-        cb_out = work / "graded.mov"
-        evidence.append(color_balance_grade(
-            cur_vid, cb_out,
-            lift=spec.color_balance.lift, gamma=spec.color_balance.gamma, gain=spec.color_balance.gain,
-            contrast=spec.color_balance.contrast, saturation=spec.color_balance.saturation, ffmpeg=ffmpeg,
-        ))
-        cur_vid = cb_out
-        stages.append("color_balance")
-
-    scopes_rel: str | None = None
-    if spec.scopes_png is not None:
-        scopes_path = confined_path(root, spec.scopes_png)
-        scopes_path.parent.mkdir(parents=True, exist_ok=True)
-        evidence.append(render_color_scopes(cur_vid, scopes_path, ffmpeg=ffmpeg))
-        scopes_rel = spec.scopes_png
-        stages.append("color_scopes")
-
-    # 5. Clean 1080p upscale BEFORE overlays and captions (skip no-op when already >= canvas)
-    if spec.upscale_1080p and profile.width is not None and profile.height is not None:
-        cur_w, cur_h = _size(cur_vid)
-        if cur_w < profile.width or cur_h < profile.height:
-            up_out = work / "upscaled_1080p.mov"
-            evidence.append(upscale_video(
-                cur_vid, up_out, canvas_width=profile.width, canvas_height=profile.height, ffmpeg=ffmpeg,
-            ))
-            cur_vid = up_out
-            stages.append("upscale_1080p")
 
     # Load cues once if present (for collision guard + captions)
     loaded_cues: tuple[SubCue, ...] = ()
@@ -535,31 +600,44 @@ def run_post_pipeline(root: Path, spec: PostPipelineSpec, *, ffmpeg: str = "ffmp
         cur_vid = ins_out
         stages.append(f"insert:{ins.archetype}")
 
-    # 7. Captions (after upscale & inserts!) — caption_master exports format=h264 (.mp4).
-    # When burn_captions is False, keep the 10-bit ProRes master untouched and publish only the .srt sidecar.
+    # 7. Captions (after upscale & inserts!)
+    # When burn_captions is False, write pure-Python .srt sidecar and keep 10-bit ProRes untouched (zero FilmCraft hop).
     if spec.cues_json is not None:
-        cap_out = work / "captioned.mp4"
-        cap_rep = caption_master(cur_vid, loaded_cues, cap_out, fps=spec.fps, sidecar="srt", burn=spec.burn_captions)
-        evidence.append(OpResult(
-            op="caption_master", input_sha256=cap_rep.input_sha256, output_sha256=cap_rep.output_sha256,
-            command=cap_rep.command, measurements=cap_rep.measurements,
-        ))
         if spec.burn_captions:
+            cap_out = work / "captioned.mp4"
+            cap_rep = caption_master(cur_vid, loaded_cues, cap_out, fps=spec.fps, sidecar="srt", burn=True)
+            evidence.append(OpResult(
+                op="caption_master", input_sha256=cap_rep.input_sha256, output_sha256=cap_rep.output_sha256,
+                command=cap_rep.command, measurements=cap_rep.measurements,
+            ))
             cur_vid = cap_out
         else:
-            side_src = cap_out.with_suffix(".srt")
-            if side_src.is_file():
-                _ = side_src.replace(out_path.with_suffix(".srt"))
+            issues = lint_subtitles(loaded_cues, fps=spec.fps)
+            if issues:
+                raise ContractError("subtitle", f"subtitle lint failed: {issues[0].kind} ({issues[0].detail})")
+            srt_text = render_srt(loaded_cues, fps=spec.fps)
+            parsed_back = parse_srt(srt_text, fps=spec.fps)
+            rt_ok = 1.0 if len(parsed_back) == len(loaded_cues) else 0.0
+            srt_dst = out_path.with_suffix(".srt")
+            _ = srt_dst.write_text(srt_text, encoding="utf-8")
+            evidence.append(OpResult(
+                op="caption_sidecar",
+                input_sha256=sha256_file(confined_path(root, spec.cues_json)),
+                output_sha256=sha256_file(srt_dst),
+                command=("subtitles.render_srt", srt_dst.name),
+                measurements={"cues": float(len(loaded_cues)), "roundtrip_equal": rt_ok},
+            ))
         stages.append("captions")
 
-    # 8. Multi-stem audio mastering (DX + VO + FX + ducked MX + verify_stem_sum + 2-pass loudnorm)
+    # 8. Multi-stem audio mastering (DX + VO + FX + ducked MX + linear stem gain sync + verify_stem_sum + loudnorm)
     exported_stems: list[str] = []
     dx_clips: list[NleClip] = []
     vo_clips: list[NleClip] = []
     fx_clips: list[NleClip] = []
     mx_clips: list[NleClip] = []
     use_multistem = bool(
-        spec.narration_cues
+        spec.dialogue_cues
+        or spec.narration_cues
         or spec.sfx_cues
         or spec.export_stems_dir is not None
         or spec.polish_dialogue
@@ -574,76 +652,134 @@ def run_post_pipeline(root: Path, spec: PostPipelineSpec, *, ffmpeg: str = "ffmp
         dx_wav = stems_dir / "DX.wav"
         evidence.append(_extract_wav(cur_vid, dx_wav, ffmpeg=ffmpeg))
 
+        if spec.dialogue_cues:
+            dx_ext_wav = work / "dx_wave2.wav"
+            evidence.append(_render_timed_stem(root, spec.dialogue_cues, dx_ext_wav, duration_s=vid_dur, ffmpeg=ffmpeg))
+            if _audio_is_non_silent(dx_wav, ffmpeg=ffmpeg):
+                dx_mixed = work / "dx_mixed.wav"
+                evidence.append(_sum_stems((dx_wav, dx_ext_wav), dx_mixed, ffmpeg=ffmpeg))
+                dx_wav = dx_mixed
+            else:
+                dx_wav = dx_ext_wav
+            stages.append("dx_wave2_stem")
+
         if spec.room_tone is not None and spec.room_tone_gaps:
             rt_out = work / "dx_roomtone.wav"
             evidence.append(room_tone_fill(
                 dx_wav, confined_path(root, spec.room_tone), rt_out, gaps=spec.room_tone_gaps, ffmpeg=ffmpeg,
             ))
-            _ = rt_out.replace(dx_wav)
+            dx_wav = rt_out
             stages.append("room_tone_fill")
-        if spec.polish_dialogue:
+        if spec.polish_dialogue and _audio_is_non_silent(dx_wav, ffmpeg=ffmpeg):
             pol_out = work / "dx_polish.wav"
             evidence.append(dialogue_chain(dx_wav, pol_out, ffmpeg=ffmpeg))
-            _ = pol_out.replace(dx_wav)
+            dx_wav = pol_out
             stages.append("dialogue_chain")
 
         if use_multistem:
             active_stems: list[Path] = [dx_wav]
-            dx_rel = (dx_wav.relative_to(root).as_posix() if dx_wav.is_relative_to(root) else str(dx_wav))
-            exported_stems.append(dx_rel)
-            dx_clips.append(NleClip(name="DX_STEM", media=dx_rel, media_frames=total_f, start_frame=0, frames=total_f))
-
+            dx_rel_out = stems_dir / "DX.wav"
             speech_pool: list[tuple[float, float]] = list(spec.speech_ranges)
-            if spec.auto_extract_speech_ranges and not spec.speech_ranges:
+            if spec.auto_extract_speech_ranges and not spec.speech_ranges and _audio_is_non_silent(dx_wav, ffmpeg=ffmpeg):
                 speech_pool.extend(extract_speech_ranges(dx_wav, ffmpeg=ffmpeg))
 
             if spec.narration_cues:
-                vo_wav = stems_dir / "VO.wav"
+                vo_wav = work / "vo_raw.wav"
                 evidence.append(_render_timed_stem(root, spec.narration_cues, vo_wav, duration_s=vid_dur, ffmpeg=ffmpeg))
-                if spec.polish_dialogue:
+                if spec.polish_dialogue and _audio_is_non_silent(vo_wav, ffmpeg=ffmpeg):
                     vo_pol = work / "vo_polish.wav"
                     evidence.append(dialogue_chain(vo_wav, vo_pol, ffmpeg=ffmpeg))
-                    _ = vo_pol.replace(vo_wav)
-                if spec.auto_extract_speech_ranges and not spec.speech_ranges:
+                    vo_wav = vo_pol
+                if spec.auto_extract_speech_ranges and not spec.speech_ranges and _audio_is_non_silent(vo_wav, ffmpeg=ffmpeg):
                     speech_pool.extend(extract_speech_ranges(vo_wav, ffmpeg=ffmpeg))
                 active_stems.append(vo_wav)
-                vo_rel = (vo_wav.relative_to(root).as_posix() if vo_wav.is_relative_to(root) else str(vo_wav))
-                exported_stems.append(vo_rel)
-                vo_clips.append(NleClip(name="VO_STEM", media=vo_rel, media_frames=total_f, start_frame=0, frames=total_f))
+                vo_rel_out = stems_dir / "VO.wav"
                 stages.append("vo_stem")
+            else:
+                vo_rel_out = None
 
             if spec.sfx_cues:
-                fx_wav = stems_dir / "FX.wav"
+                fx_wav = work / "fx_raw.wav"
                 evidence.append(_render_timed_stem(root, spec.sfx_cues, fx_wav, duration_s=vid_dur, ffmpeg=ffmpeg))
                 active_stems.append(fx_wav)
-                fx_rel = (fx_wav.relative_to(root).as_posix() if fx_wav.is_relative_to(root) else str(fx_wav))
-                exported_stems.append(fx_rel)
-                fx_clips.append(NleClip(name="FX_STEM", media=fx_rel, media_frames=total_f, start_frame=0, frames=total_f))
+                fx_rel_out = stems_dir / "FX.wav"
                 stages.append("fx_stem")
+            else:
+                fx_rel_out = None
 
             eff_speech = _merge_speech_intervals(speech_pool)
             if spec.music is not None:
-                mx_wav = stems_dir / "MX.wav"
+                mx_wav = work / "mx_raw.wav"
                 evidence.append(render_ducked_music_stem(
                     confined_path(root, spec.music), mx_wav,
                     duration_s=vid_dur, speech_ranges=eff_speech,
                     depth_db=spec.duck_depth_db, bed_gain_db=spec.bed_gain_db, ffmpeg=ffmpeg,
                 ))
                 active_stems.append(mx_wav)
-                mx_rel = (mx_wav.relative_to(root).as_posix() if mx_wav.is_relative_to(root) else str(mx_wav))
-                exported_stems.append(mx_rel)
-                mx_clips.append(NleClip(name="MX_STEM", media=mx_rel, media_frames=total_f, start_frame=0, frames=total_f))
+                mx_rel_out = stems_dir / "MX.wav"
                 stages.append("mx_stem")
+            else:
+                mx_rel_out = None
+
+            # DES-88: apply identical static linear gain across delivered stems BEFORE summing so delivered stems sum to delivered master (<= -40 dB)
+            gain_db = 0.0
+            if spec.normalize_lufs is not None:
+                pre_sum = work / "stems_presum.wav"
+                evidence.append(_sum_stems(tuple(active_stems), pre_sum, ffmpeg=ffmpeg))
+                pre_m = _measure(pre_sum, ffmpeg, spec.normalize_lufs, spec.true_peak_dbtp, 11.0)
+                if pre_m.get("input_i") not in ("-inf", "inf", "nan", None) and pre_m.get("input_tp") not in ("-inf", "inf", "nan", None):
+                    gain_db = min(
+                        spec.normalize_lufs - float(pre_m["input_i"]),
+                        (spec.true_peak_dbtp - 0.2) - float(pre_m["input_tp"]),
+                    )
+
+            stem_targets: list[tuple[str, Path, Path]] = [("DX", active_stems[0], dx_rel_out)]
+            a_idx = 1
+            if vo_rel_out is not None:
+                stem_targets.append(("VO", active_stems[a_idx], vo_rel_out))
+                a_idx += 1
+            if fx_rel_out is not None:
+                stem_targets.append(("FX", active_stems[a_idx], fx_rel_out))
+                a_idx += 1
+            if mx_rel_out is not None:
+                stem_targets.append(("MX", active_stems[a_idx], mx_rel_out))
+                a_idx += 1
+
+            final_stems: list[Path] = []
+            for label, src_st, dst_st in stem_targets:
+                if abs(gain_db) > 0.05 or src_st.resolve() != dst_st.resolve():
+                    tmp_st = work / f"{label.lower()}_final.wav"
+                    evidence.append(_scale_stem(src_st, tmp_st, gain_db, ffmpeg=ffmpeg))
+                    _ = tmp_st.replace(dst_st)
+                final_stems.append(dst_st)
+                rel_st = dst_st.relative_to(root).as_posix() if dst_st.is_relative_to(root) else str(dst_st)
+                exported_stems.append(rel_st)
+                clip_obj = NleClip(name=f"{label}_STEM", media=rel_st, media_frames=total_f, start_frame=0, frames=total_f)
+                if label == "DX":
+                    dx_clips.append(clip_obj)
+                elif label == "VO":
+                    vo_clips.append(clip_obj)
+                elif label == "FX":
+                    fx_clips.append(clip_obj)
+                else:
+                    mx_clips.append(clip_obj)
 
             sum_wav = work / "stems_sum.wav"
-            evidence.append(_sum_stems(tuple(active_stems), sum_wav, ffmpeg=ffmpeg))
-            evidence.append(verify_stem_sum(tuple(active_stems), sum_wav, ffmpeg=ffmpeg))
+            evidence.append(_sum_stems(tuple(final_stems), sum_wav, ffmpeg=ffmpeg))
+            evidence.append(verify_stem_sum(tuple(final_stems), sum_wav, ffmpeg=ffmpeg))
             stages.append("verify_stem_sum")
             cur_aud = sum_wav
+            if spec.normalize_lufs is not None:
+                norm_out = work / "audio_norm.wav"
+                evidence.append(normalize_loudness(
+                    cur_aud, norm_out, target_lufs=spec.normalize_lufs, true_peak=spec.true_peak_dbtp, ffmpeg=ffmpeg,
+                ))
+                cur_aud = norm_out
+                stages.append("loudnorm")
         else:
             cur_aud = dx_wav
             eff_speech = spec.speech_ranges
-            if spec.auto_extract_speech_ranges and not eff_speech:
+            if spec.auto_extract_speech_ranges and not eff_speech and _audio_is_non_silent(dx_wav, ffmpeg=ffmpeg):
                 eff_speech = extract_speech_ranges(dx_wav, ffmpeg=ffmpeg)
             if spec.music is not None:
                 duck_out = work / "audio_ducked.wav"
@@ -654,14 +790,13 @@ def run_post_pipeline(root: Path, spec: PostPipelineSpec, *, ffmpeg: str = "ffmp
                 ))
                 cur_aud = duck_out
                 stages.append("duck_music")
-
-        if spec.normalize_lufs is not None:
-            norm_out = work / "audio_norm.wav"
-            evidence.append(normalize_loudness(
-                cur_aud, norm_out, target_lufs=spec.normalize_lufs, true_peak=spec.true_peak_dbtp, ffmpeg=ffmpeg,
-            ))
-            cur_aud = norm_out
-            stages.append("loudnorm")
+            if spec.normalize_lufs is not None:
+                norm_out = work / "audio_norm.wav"
+                evidence.append(normalize_loudness(
+                    cur_aud, norm_out, target_lufs=spec.normalize_lufs, true_peak=spec.true_peak_dbtp, ffmpeg=ffmpeg,
+                ))
+                cur_aud = norm_out
+                stages.append("loudnorm")
         mux_out = work / "muxed.mov"
         evidence.append(_mux_audio(cur_vid, cur_aud, mux_out, ffmpeg=ffmpeg))
         cur_vid = mux_out
@@ -745,7 +880,7 @@ def run_post_pipeline(root: Path, spec: PostPipelineSpec, *, ffmpeg: str = "ffmp
         if spec.fcpxml_output is not None:
             fx_path = confined_path(root, spec.fcpxml_output)
             fx_path.parent.mkdir(parents=True, exist_ok=True)
-            evidence.append(export_fcpxml(mt_spec_path, fx_path, width=seq_w, height=seq_h))
+            evidence.append(export_fcpxml(mt_spec_path, fx_path, width=seq_w, height=seq_h, project_root=root))
             fcpxml_rel = spec.fcpxml_output
             stages.append("fcpxml")
         if spec.otio_output is not None:

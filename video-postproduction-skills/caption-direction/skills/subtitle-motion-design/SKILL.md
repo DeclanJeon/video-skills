@@ -1,6 +1,7 @@
 ---
 name: subtitle-motion-design
 description: Use when assigning caption fade, slide, wipe, bounce, shake, karaoke color, underline or blur focus, or explanatory comparison, arrow, step, counter and progress graphics.
+disable-model-invocation: true
 ---
 
 # Subtitle motion design — reference module

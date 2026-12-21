@@ -361,7 +361,7 @@ def _expand_bezier_segments(
     duration: float,
     fps: int,
 ) -> list[tuple[float, float, float, int]]:
-    """Subdivide piecewise ramp segments into smooth cubic-Hermite velocity spans with exact frame sum."""
+    """Subdivide piecewise ramp segments into smooth cubic-Hermite velocity spans with frame-matched speeds (DES-88)."""
     out: list[tuple[float, float, float, int]] = []
     n = len(segments)
     for idx, (sa, sb, pct) in enumerate(segments):
@@ -373,26 +373,34 @@ def _expand_bezier_segments(
         if (abs(prev_pct - pct) < 1e-3 and abs(next_pct - pct) < 1e-3) or target_frames < 3:
             out.append((sa, eff_end, pct, target_frames))
             continue
+        steps = 3
         p0 = 0.5 * (prev_pct + pct)
         p2 = 0.5 * (pct + next_pct)
         sub_pcts = (
-            max(25.0, min(400.0, p0 + (pct - p0) * _smoothstep(0.5))),
-            pct,
-            max(25.0, min(400.0, pct + (p2 - pct) * _smoothstep(0.5))),
+            max(25.0, min(400.0, p0 + (pct - p0) * _smoothstep(0.25))),
+            max(25.0, min(400.0, pct)),
+            max(25.0, min(400.0, pct + (p2 - pct) * _smoothstep(0.75))),
         )
-        t_step = span / 3.0
+        t_step = span / steps
         raw_frames = [max(1.0, (t_step / (sp / 100.0)) * fps) for sp in sub_pcts]
         raw_sum = sum(raw_frames)
         int_frames = [max(1, round(rf * target_frames / raw_sum)) for rf in raw_frames]
         drift = target_frames - sum(int_frames)
         int_frames[1] = max(1, int_frames[1] + drift)
         while sum(int_frames) > target_frames:
-            big_i = max(range(3), key=lambda k: int_frames[k])
+            big_i = max(range(steps), key=lambda k: int_frames[k])
             if int_frames[big_i] <= 1:
                 break
             int_frames[big_i] -= 1
-        for k in range(3):
-            out.append((sa + k * t_step, eff_end if k == 2 else sa + (k + 1) * t_step, sub_pcts[k], int_frames[k]))
+        while sum(int_frames) < target_frames:
+            sm_i = min(range(steps), key=lambda k: int_frames[k])
+            int_frames[sm_i] += 1
+        for k in range(steps):
+            sub_start = sa + k * t_step
+            sub_end = eff_end if k == steps - 1 else sa + (k + 1) * t_step
+            sub_span = max(1e-6, sub_end - sub_start)
+            eff_pct = max(25.0, min(400.0, (sub_span * fps / int_frames[k]) * 100.0))
+            out.append((sub_start, sub_end, eff_pct, int_frames[k]))
     return out
 
 
@@ -455,7 +463,7 @@ def speed_ramp(
         )
         v_parts.append(
             f"[0:v:0]trim=start={start_s:.6f}:end={eff_end:.6f},setpts=(PTS-STARTPTS)/{factor:.6f}"
-            + f"{smooth_f},fps={fps},trim=end_frame={seg_frames},setpts=PTS-STARTPTS[v{idx}]"
+            + f"{smooth_f},fps={fps},tpad=stop_mode=clone:stop_duration=0.2,trim=end_frame={seg_frames},setpts=PTS-STARTPTS[v{idx}]"
         )
         if has_aud:
             a_parts.append(
@@ -614,6 +622,8 @@ def color_balance_grade(
     if not 0.2 <= contrast <= 2.5 or not 0.0 <= saturation <= 2.5:
         raise ContractError("spec", "contrast must be 0.2..2.5 and saturation must be 0.0..2.5")
 
+    if size < 2:
+        raise ContractError("spec", f"color_balance LUT size must be >= 2, got {size}")
     before = color_stats(src)
     rows = ['TITLE "color_balance"', f"LUT_3D_SIZE {size}"]
     denom = float(size - 1)
@@ -625,13 +635,18 @@ def color_balance_grade(
                     math.pow(min(1.0, max(0.0, vals[c] * gain[c] + lift[c] * (1.0 - vals[c]))), 1.0 / gamma[c])
                     for c in range(3)
                 ]
+                if abs(contrast - 1.0) > 1e-4:
+                    out = [min(1.0, max(0.0, (v - 0.5) * contrast + 0.5)) for v in out]
+                if abs(saturation - 1.0) > 1e-4:
+                    luma = 0.2126 * out[0] + 0.7152 * out[1] + 0.0722 * out[2]
+                    out = [min(1.0, max(0.0, luma + (v - luma) * saturation)) for v in out]
                 rows.append(f"{out[0]:.6f} {out[1]:.6f} {out[2]:.6f}")
 
     codec = intermediate_video_codec(dst, crf=16)
     with tempfile.TemporaryDirectory() as tmpdir:
         cube = Path(tmpdir) / "grade.cube"
         _ = cube.write_text("\n".join(rows) + "\n", encoding="utf-8")
-        vf = f"lut3d=file={cube}:interp=tetrahedral,eq=contrast={contrast:.4f}:saturation={saturation:.4f},{_BT709}"
+        vf = f"lut3d=file={cube}:interp=tetrahedral,format={intermediate_pix_fmt(dst)},{_BT709}"
         cmd = [
             ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), "-vf", vf,
             *codec,
@@ -950,15 +965,20 @@ def smart_reframe_vertical(
     target_h: int = 1920,
     samples: int = 10,
     smoothing: float = 0.80,
+    allow_silent: bool = False,
     ffmpeg: str = "ffmpeg",
 ) -> OpResult:
     """Subject-tracked landscape-to-vertical reframe with smoothed virtual camera pan."""
     _require_file(src)
+    if target_w >= target_h:
+        raise ContractError("spec", f"smart_reframe_vertical requires portrait target (target_h > target_w), got {target_w}x{target_h}")
     if not (0.0 <= smoothing < 1.0):
         raise ContractError("spec", "smoothing must be within [0.0, 1.0)")
     src_w, src_h = _size(src)
     if src_w <= src_h:
         raise ContractError("spec", f"smart_reframe_vertical requires landscape source, got {src_w}x{src_h}")
+    if not allow_silent and not _has_audio(src):
+        raise ContractError("audio", "NSV01: smart_reframe_vertical requires a non-silent audio stream")
     duration = _duration(src)
     crop_h = _even(float(src_h))
     crop_w = _even(min(float(src_w), float(src_h) * target_w / target_h))

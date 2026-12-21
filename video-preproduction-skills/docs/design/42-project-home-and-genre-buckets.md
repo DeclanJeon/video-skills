@@ -68,12 +68,15 @@
 ```bash
 python3 scripts/project_home.py classify --request "<요청 문장>" --json   # 어디로 갈지
 python3 scripts/project_home.py create --id 2026-12-07-xxx --request "<요청 문장>"
+python3 scripts/project_home.py create --id myeonggyeong-12seal-s1-ep03 --request "<시리즈 3화 요청>"
+# → <Media_Studio>/10_시리즈/myeonggyeong-12seal/s1/ep03 (자동 중첩; --series/--season/--episode 명시 또는 --flat opt-out)
 python3 scripts/project_home.py check  --project <ROOT> --request "<요청 문장>"   # 제자리 확인
 ```
 
-- `create`는 `project_home.json`(버킷·규칙·route·생성시각)을 프로젝트 루트에 남긴다. 이 파일 하나로 "왜 이 폴더에 있는지"가 남는다.
+- `10_시리즈`는 작품·시즌·회차가 흩어지지 않도록 `<series_id>/s<N>/{00_season_bible, ep01, ep02, ...}` 계층으로 자동 분류한다(`-s<N>` → `s<N>/00_season_bible`, `-s<N>-ep<NN>` → `s<N>/ep<NN>`, `-ep<NN>` → `ep<NN>`).
+- `create`는 `project_home.json`(버킷·규칙·route·생성시각, 중첩 시 `series_id`·`season`·`unit`·`rel_path` 포함)을 프로젝트 루트에 남긴다. 이 파일 하나로 "왜 이 폴더에 있는지"가 남는다.
 - `create`는 같은 `--id`로 다시 불러도 폴더와 기록을 덮어쓰지 않는다(재개 요청이 안전하다).
-- `--id`에 `/`, `\`, `..`, 선행 `.`은 허용하지 않는다(`RegistryError`).
+- `..`, 선행/후행/중복 `/`, `\`, 선행 `.` 세그먼트는 허용하지 않는다(`RegistryError`). 비-시리즈 버킷은 단일 세그먼트만 허용하며, `10_시리즈`의 상대 하위 경로는 최대 3단계까지 허용한다.
 - `check`가 `misplaced`를 내면 목적지를 보고하고, 사용자 승인 후 옮긴 뒤 **절대경로를 치환**한다(경로 치환은 컨테이너 이동 + 이름 변경이 겹치면 1패스로 끝나지 않는다 → 2패스).
 
 ## 7. 금지

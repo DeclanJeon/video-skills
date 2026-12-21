@@ -8,6 +8,7 @@ allowed_routes:
   - R-BRANDED-SHORTS-EDIT
   - R-LONG-TO-SHORTS
   - R-CODE-MOTION
+  - R-REVIEW
 allowed_overlays:
   - O-AD
 excluded_routes:

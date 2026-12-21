@@ -50,7 +50,7 @@ class FinishSpec(Frozen):
                 "camera_zoom_fix", "apply_trims", "hybrid_still_clip", "render_insert", "composite_insert", "export_otio_multitrack", "export_edl",
                 "smart_reframe", "color_scopes", "export_active_ass", "export_fcpxml"]
     source: Nonempty
-    output: Nonempty
+    output: Nonempty | None = None
     lut: Nonempty | None = None
     profile: Nonempty | None = None
     fps: int | None = None
@@ -73,6 +73,8 @@ class FinishSpec(Frozen):
     interpolation: Literal["blend", "mci", "none"] = "blend"
     overlap_frames: int = 0
     audio_lead_frames: int = 0
+    b_handle_in_frames: int = 0
+    join_transition: Literal["fade", "dip_black", "dip_white", "flash", "whip_left", "whip_right"] = "fade"
     clips: tuple[Nonempty, ...] = ()
     max_delta_e: float = 8.0
     max_clip_pct: float = 5.0
@@ -131,6 +133,8 @@ class FinishSpec(Frozen):
 
 
 def _run_op(root: Path, value: FinishSpec) -> OpResult:
+    if value.output is None:
+        raise ContractError("spec", f"{value.op} requires output")
     src, dst = confined_path(root, value.source), confined_path(root, value.output)
     if value.op == "measure_quality":
         result = measure_quality(src, dst)  # output names the existing encoded file under test
@@ -180,7 +184,8 @@ def _run_op(root: Path, value: FinishSpec) -> OpResult:
             if value.second is None or value.fps is None:
                 raise ContractError("spec", "crossfade_join requires second and fps")
             return crossfade_join(src, confined_path(root, value.second), dst, overlap_frames=value.overlap_frames,
-                                  fps=value.fps, audio_lead_frames=value.audio_lead_frames)
+                                  fps=value.fps, audio_lead_frames=value.audio_lead_frames,
+                                  b_handle_in_frames=value.b_handle_in_frames, transition=value.join_transition)
         case "shot_match":
             if value.second is None or value.lut is None:
                 raise ContractError("spec", "shot_match requires second (reference) and lut (new .cube path)")
@@ -264,17 +269,18 @@ def _run_op(root: Path, value: FinishSpec) -> OpResult:
         case "export_edl":
             return export_edl(src, dst)
         case "export_fcpxml":
-            return export_fcpxml(src, dst, width=value.width or 1920, height=value.height or 1080)
+            return export_fcpxml(src, dst, width=value.width or 1920, height=value.height or 1080, project_root=root)
         case "smart_reframe":
             return smart_reframe_vertical(src, dst, target_w=value.width or 1080, target_h=value.height or 1920,
                                           smoothing=value.smoothing)
         case "color_scopes":
             return render_color_scopes(src, dst, sample_time_s=value.sample_time_s)
         case "export_active_ass":
+            from postproduction.finish_ops import sha256_file
             cues = _Cues.model_validate_json(src.read_bytes()).root
             return export_active_word_ass(cues, dst, width=value.width or 1080, height=value.height or 1920,
                                           fps=value.fps or 30, highlight_hex=value.highlight_hex,
-                                          base_hex=value.base_hex)
+                                          base_hex=value.base_hex, source_sha256=sha256_file(src))
         case "suggest_trims" | "color_qa" | "detect_silences":
             raise ContractError("spec", f"{value.op} returns a report, not an OpResult")
         case "encode_delivery":
@@ -375,7 +381,8 @@ def compile_handoff_cmd(
     platform: Annotated[str | None, typer.Option(help="Optional vertical platform override")] = None,
 ) -> None:
     root = project.absolute().parent
-    h_path = handoff if handoff.is_absolute() else root / handoff
+    h_rel = handoff.relative_to(root).as_posix() if handoff.is_absolute() and handoff.is_relative_to(root) else handoff.as_posix()
+    h_path = confined_path(root, h_rel)
     dest = confined_path(root, out_dir)
     emit(compile_handoff_to_pipeline(root, h_path, output_dir=dest, fps=fps, platform=platform))
 

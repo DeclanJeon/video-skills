@@ -1,6 +1,7 @@
 ---
 name: subtitle-visual-qa
 description: Use when checking caption plans, preview frames, animation peaks, native projects, acceptance hashes, or unfinished visual/audio/platform/rights verification.
+disable-model-invocation: true
 ---
 
 # Subtitle visual QA — reference module

@@ -20,6 +20,7 @@ video-skills에 **어떻게 말해야** 원하는 제작 경로가 켜지는지 
 | 완성 영상에 자막만 입히기 | [caption-only](cards/caption-only.md) | `R-CAPTION-ONLY` (DES-34) |
 | 코드 기반 2D 모션그래픽 해설/비교 | [code-motion](cards/code-motion.md) | `R-CODE-MOTION` (DES-30) |
 | 기존 영상 외국어 번역·더빙·로컬라이즈 | [dub-localize](cards/dub-localize.md) | `R-DUB-LOCALIZE` (DES-43) |
+| 영화·애니 리뷰·결말 해석·떡밥 분석 편집 | [video-review](cards/video-review.md) | `R-REVIEW` (DES-89) |
 | 긴 강의·인터뷰에서 하이라이트 쇼츠 여러 개 추출 | [longform-to-shorts](cards/longform-to-shorts.md) | `R-LONG-TO-SHORTS` (DES-42) |
 | 웹툰·정지 일러스트 사연 쇼츠 | [webtoon-shorts](cards/webtoon-shorts.md) | `R-WEBTOON-SHORTS` |
 | 뮤직비디오 | [music-video](cards/music-video.md) | `R-MV` (음악은 프로덕션 Wave 2 `AP-MUS` 승인 후 `ace-music` 1순위) |

@@ -1,0 +1,50 @@
+{
+  "name": "longform-ko-review-dual",
+  "format_kind": "longform",
+  "region": "kr",
+  "archetype": "영화·애니 해석 이중 계층 (하단 내레이션 바 + 화면 내부 원작 대사)",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "band_center_y": 0.925,
+  "band_range": [
+    0.865,
+    0.99
+  ],
+  "font_px": 40,
+  "font_style_hint": "산세리프 Medium/SemiBold (500-600) — 내레이션 트레이 분리",
+  "outline_px": 1,
+  "shadow_px": 0,
+  "backing_mode": "full_bar",
+  "backing_color": "#000000",
+  "backing_opacity": 0.96,
+  "alignment": "center",
+  "max_chars_per_line": 36,
+  "max_chars_per_page": 66,
+  "max_lines": 2,
+  "cps_silent": [
+    5.0,
+    12.0
+  ],
+  "cps_vo": [
+    5.0,
+    22.0
+  ],
+  "default_mode": "vo",
+  "max_emphasis_per_page": 1,
+  "fade_in_ms": 120,
+  "margin_side_px": 140,
+  "face_avoid_y": null,
+  "punctuation_policy": "keep",
+  "palette": {
+    "base": "#F2F4F8",
+    "accent": "#FFD83B",
+    "backing": "#000000",
+    "outline": "#111111",
+    "contrast_min": 4.5
+  },
+  "secondary_zone": "화면 내부 원작 대사/인용 오버레이 (y 74-83%, 52px 흰색+외곽선)",
+  "source": "DES-89 Flucto 실측 REF-14 김러프(하단 검정 내레이션 바 + 인프레임 대사 분리)",
+  "verified": true
+}

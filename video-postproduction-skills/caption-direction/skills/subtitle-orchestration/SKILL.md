@@ -1,6 +1,7 @@
 ---
 name: subtitle-orchestration
 description: Use when creating or revising coordinated video captions, selecting suitable subtitle specialist skills, or continuing a caption-direction session.
+disable-model-invocation: true
 ---
 
 # 자막 오케스트레이션

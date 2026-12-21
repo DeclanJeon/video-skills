@@ -28,7 +28,8 @@ DEFAULT_STYLE = "stylized_family_3d"
 
 BRAND_LEAK_RE = re.compile(
     r"\b(?:pixar|disney|dreamworks|ghibli|arcane|fortnite|unreal\s+engine\s+5)\b"
-    r"|(?<!global\s)\billumination\b"
+    r"|\billumination\s+(?:entertainment|studios?)\b"
+    r"|(?<!global\s)(?<!ambient\s)(?<!rim\s)(?<!indirect\s)(?<!backlit\s)(?<!soft\s)(?<!warm\s)(?<!cool\s)(?<!natural\s)(?<!bounce\s)(?<!key\s)(?<!fill\s)\billumination\b(?=\s+(?:style|look|movie|film|animation|cartoon|character))"
     r"|픽사|디즈니|드림웍스|일루미네이션|지브리",
     re.I,
 )
@@ -37,6 +38,14 @@ LIVE_ACTION_CONTAM_RE = re.compile(
     r"|실사\s*질감|가는\s*필름\s*그레인",
     re.I,
 )
+
+
+def _strip_negative_context(txt: str) -> str:
+    """Strip [B7] negative-lock block and negated clauses before contamination scans (DES-88)."""
+    cleaned = re.sub(r"(?ms)^\s*\[B7\].*?(?=^\s*\[B\d+\]|\Z)", " ", txt)
+    cleaned = re.sub(r"(?im)\b(?:no|without|avoid|exclude|excluding|never)\s+[^.;\n]+", " ", cleaned)
+    cleaned = re.sub(r"[^\n.;]*(?:금지|제외|배제|없음)", " ", cleaned)
+    return cleaned
 
 ANIM3D_PRESETS: dict[str, dict[str, Any]] = {
     "stylized_family_3d": {
@@ -308,6 +317,8 @@ def check_project(project: Path, *, stage: str = "p2") -> dict[str, Any]:
             "ko": ld.get("render_style_lock_ko", ""),
             "en": ld.get("render_style_lock_en", ""),
             "palette": ld.get("palette_rule", ""),
+            "materials": ld.get("materials", {}),
+            "three_point_rig": ld.get("three_point_rig", {}),
         }, ensure_ascii=False)
         m = BRAND_LEAK_RE.search(ld_text)
         if m:
@@ -330,7 +341,7 @@ def check_project(project: Path, *, stage: str = "p2") -> dict[str, Any]:
     if stage in ("board", "p6") and prompt_dir.is_dir():
         for pf in sorted((*prompt_dir.glob("VPR-*.md"), *prompt_dir.glob("*.compiled.txt"))):
             txt = pf.read_text(encoding="utf-8", errors="ignore")
-            m_la = LIVE_ACTION_CONTAM_RE.search(txt)
+            m_la = LIVE_ACTION_CONTAM_RE.search(_strip_negative_context(txt))
             if m_la:
                 add("LKD05", "error", f"{pf.name}: live-action contamination detected ({m_la.group(0)!r})")
             m_br = BRAND_LEAK_RE.search(txt)
@@ -339,10 +350,10 @@ def check_project(project: Path, *, stage: str = "p2") -> dict[str, Any]:
 
     # LKD06: previs_v2v bundle prompt must not use photorealistic stand-in guard in R-ANIM-3D
     previs_dir = project / "04_board" / "previs"
-    if stage in ("p6",) and previs_dir.is_dir():
+    if stage in ("board", "p6") and previs_dir.is_dir():
         for vp in sorted(previs_dir.glob("*/v2v_prompt.txt")):
             txt = vp.read_text(encoding="utf-8", errors="ignore")
-            if "photorealistic subjects" in txt.lower():
+            if "photorealistic subjects" in _strip_negative_context(txt).lower():
                 add("LKD06", "error", f"{vp.relative_to(project).as_posix()}: photorealistic stand-in guard used in R-ANIM-3D bundle")
 
     has_error = any(f["severity"] == "error" for f in findings)

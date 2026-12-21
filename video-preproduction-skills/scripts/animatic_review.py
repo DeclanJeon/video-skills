@@ -326,6 +326,7 @@ def build_project(project: Path, *, fps: Any = None, no_audio: bool = True, ink_
             "input_sha256": cut_input_sha(input_fields),
             "input_fields": input_fields,
             "first_panel": str(panel_paths[panel_ids[0]]),
+            "panel_files": [str(panel_paths[pid]) for pid in panel_ids],
         }
         cuts_out.append(cut_rec)
         render_plan.append(cut_rec)
@@ -368,18 +369,59 @@ def build_project(project: Path, *, fps: Any = None, no_audio: bool = True, ink_
     for cut in render_plan:
         clip = tmp_dir / f"{cut['cut'].replace('/', '_')}.mp4"
         dur = float(Fraction(cut["frames"], 1) / fps_f)
-        vf = make_motion_filter(cut["camera"] + (" " + cut["input_fields"]["motion"]["text"] if cut["input_fields"]["motion"]["text"] else ""),
-                                cut["transition_out"], cut["frames"], ink_contrast, aspect, fps=fps_val)
+        panel_files = cut.get("panel_files") or [cut["first_panel"]]
+        motion_cam = cut["camera"] + (" " + cut["input_fields"]["motion"]["text"] if cut["input_fields"]["motion"]["text"] else "")
         try:
-            _run([
-                "ffmpeg", "-y",
-                "-loop", "1", "-framerate", f"{fps_val:g}", "-i", cut["first_panel"],
-                "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
-                "-vf", vf, "-t", f"{dur:.6f}", "-frames:v", str(cut["frames"]), "-r", f"{fps_val:g}",
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast", "-crf", "20",
-                "-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "128k", "-shortest",
-                str(clip),
-            ])
+            if len(panel_files) == 1:
+                vf = make_motion_filter(motion_cam, cut["transition_out"], cut["frames"], ink_contrast, aspect, fps=fps_val)
+                _run([
+                    "ffmpeg", "-y",
+                    "-loop", "1", "-framerate", f"{fps_val:g}", "-i", panel_files[0],
+                    "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
+                    "-vf", vf, "-t", f"{dur:.6f}", "-frames:v", str(cut["frames"]), "-r", f"{fps_val:g}",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast", "-crf", "20",
+                    "-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "128k", "-shortest",
+                    str(clip),
+                ])
+            else:
+                k = len(panel_files)
+                total_f = cut["frames"]
+                base_f, rem = divmod(total_f, k)
+                sub_frames: list[int] = []
+                for idx in range(k):
+                    sf = base_f + (1 if idx < rem else 0)
+                    if sf > 0:
+                        sub_frames.append(sf)
+                # Use at most total_f panels if a cut is shorter than K frames
+                active_files = panel_files[:len(sub_frames)]
+                sub_paths: list[Path] = []
+                for idx, (pf, sf) in enumerate(zip(active_files, sub_frames)):
+                    sub_mp4 = tmp_dir / f"{cut['cut'].replace('/', '_')}_p{idx:02d}.mp4"
+                    sub_dur = float(Fraction(sf, 1) / fps_f)
+                    trans = cut["transition_out"] if idx == len(active_files) - 1 else "cut"
+                    vf = make_motion_filter(motion_cam, trans, sf, ink_contrast, aspect, fps=fps_val)
+                    _run([
+                        "ffmpeg", "-y",
+                        "-loop", "1", "-framerate", f"{fps_val:g}", "-i", pf,
+                        "-vf", vf, "-t", f"{sub_dur:.6f}", "-frames:v", str(sf), "-r", f"{fps_val:g}",
+                        "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast", "-crf", "20",
+                        str(sub_mp4),
+                    ])
+                    sub_paths.append(sub_mp4)
+                sub_list = tmp_dir / f"{cut['cut'].replace('/', '_')}_subs.txt"
+                sub_list.write_text("".join(f"file '{p.name}'\n" for p in sub_paths), encoding="utf-8")
+                _run([
+                    "ffmpeg", "-y",
+                    "-f", "concat", "-safe", "0", "-i", str(sub_list),
+                    "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
+                    "-t", f"{dur:.6f}", "-frames:v", str(cut["frames"]), "-r", f"{fps_val:g}",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast", "-crf", "20",
+                    "-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "128k", "-shortest",
+                    str(clip),
+                ])
+                for sp in sub_paths:
+                    sp.unlink(missing_ok=True)
+                sub_list.unlink(missing_ok=True)
             got = _probe_frames(clip)
         except Exception as exc:
             shutil.rmtree(tmp_dir, ignore_errors=True)
@@ -403,6 +445,7 @@ def build_project(project: Path, *, fps: Any = None, no_audio: bool = True, ink_
     concat_txt.unlink(missing_ok=True)
     for cut in render_plan:
         cut.pop("first_panel", None)
+        cut.pop("panel_files", None)
     build: dict[str, Any] = {
         "schema": SCHEMA_BUILD,
         "version": version,

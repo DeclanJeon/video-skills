@@ -82,6 +82,8 @@ def evaluate_submission(state: PostState, report: QualitySubmission, project: Pa
         *(a.pin.sha256 for a in state.artifacts),
         *(s.asset.sha256 for s in state.intake.request.stems),
         *(p.sha256 for p in state.intake.request.upstream),
+        *(c.pin.sha256 for c in state.intake.request.post_deferred_cues if c.pin is not None),
+        *(s.asset.sha256 for s in state.post_stems),
     })
     pg3 = combine(check_status(report,("composite","color","sound","captions"),root),
                   gate_evidence_status(report.finish_evidence,"PG3",known))

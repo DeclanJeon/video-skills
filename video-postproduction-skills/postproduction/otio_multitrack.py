@@ -170,6 +170,13 @@ def export_otio_multitrack(spec_path: Path, dst: Path, *, python: Path | None = 
     again = MultiTrackSpec.model_validate_json(read_out)
     if len(again.tracks) != len(spec.tracks) or sum(len(t.clips) for t in again.tracks) != sum(len(t.clips) for t in spec.tracks):
         raise ContractError("roundtrip", "re-imported multitrack .otio track/clip counts differ from input")
+    for orig_t, re_t in zip(spec.tracks, again.tracks):
+        for orig_c, re_c in zip(orig_t.clips, re_t.clips):
+            if orig_c.record_in_frame is not None and re_c.record_in_frame != orig_c.record_in_frame:
+                raise ContractError(
+                    "roundtrip",
+                    f"re-imported .otio clip {orig_c.name!r} record_in_frame drifted ({re_c.record_in_frame} != {orig_c.record_in_frame})",
+                )
     return _result("export_otio_multitrack", spec_path, dst, export_cmd, {
         "tracks": float(len(spec.tracks)),
         "clips": float(sum(len(t.clips) for t in spec.tracks)),
@@ -211,6 +218,7 @@ def export_fcpxml(
     *,
     width: int = 1920,
     height: int = 1080,
+    project_root: Path | None = None,
 ) -> OpResult:
     """Export a pure-Python FCPXML v1.10 multi-track timeline and verify XML roundtrip counts."""
     _require_file(spec_path)
@@ -243,16 +251,35 @@ def export_fcpxml(
             rid = f"r{res_idx}"
             res_idx += 1
             asset_ids[key] = rid
-            media_uri = clip.media if "://" in clip.media else Path(clip.media).resolve().as_uri()
-            asset = ET.SubElement(resources, "asset", {
-                "id": rid,
-                "name": clip.name,
-                "start": "0s",
-                "duration": _rational(clip.media_frames, spec.fps),
-                "hasVideo": "1" if track.kind == "video" else "0",
-                "hasAudio": "1",
-                "format": "r1",
-            })
+            base_root = project_root if project_root is not None else spec_path.parent
+            if "://" in clip.media:
+                media_uri = clip.media
+            else:
+                mp = Path(clip.media)
+                media_uri = (mp if mp.is_absolute() else (base_root / mp)).resolve().as_uri()
+            if track.kind == "audio":
+                asset_attrs = {
+                    "id": rid,
+                    "name": clip.name,
+                    "start": "0s",
+                    "duration": _rational(clip.media_frames, spec.fps),
+                    "hasVideo": "0",
+                    "hasAudio": "1",
+                    "audioSources": "1",
+                    "audioChannels": "2",
+                    "audioRate": "48000",
+                }
+            else:
+                asset_attrs = {
+                    "id": rid,
+                    "name": clip.name,
+                    "start": "0s",
+                    "duration": _rational(clip.media_frames, spec.fps),
+                    "hasVideo": "1",
+                    "hasAudio": "1",
+                    "format": "r1",
+                }
+            asset = ET.SubElement(resources, "asset", asset_attrs)
             _ = ET.SubElement(asset, "media-rep", {"kind": "original-media", "src": media_uri})
 
     primary_idx = next((i for i, t in enumerate(spec.tracks) if t.kind == "video"), 0)
@@ -280,6 +307,14 @@ def export_fcpxml(
     p_cursor = 0
     for idx, clip in enumerate(primary.clips):
         rec_in = clip.record_in_frame if clip.record_in_frame is not None else p_cursor
+        if rec_in > p_cursor:
+            gap_el = ET.SubElement(spine, "gap", {
+                "name": "Gap",
+                "offset": _rational(p_cursor, spec.fps),
+                "start": "0s",
+                "duration": _rational(rec_in - p_cursor, spec.fps),
+            })
+            primary_nodes.append((p_cursor, rec_in, 0, gap_el))
         el = ET.SubElement(spine, "asset-clip", {
             "ref": asset_ids[(clip.media, primary.kind)],
             "name": clip.name,
@@ -292,15 +327,40 @@ def export_fcpxml(
         tr = trans_by_idx.get(idx)
         if tr is not None:
             tr_dur = tr.in_offset_frames + tr.out_offset_frames
-            tr_off = max(0, rec_in + clip.frames - tr.in_offset_frames)
+            next_rec = (
+                primary.clips[idx + 1].record_in_frame
+                if idx + 1 < len(primary.clips) and primary.clips[idx + 1].record_in_frame is not None
+                else None
+            )
+            if next_rec is not None and next_rec < rec_in + clip.frames:
+                tr_off = max(0, next_rec)
+            else:
+                tr_off = max(0, rec_in + clip.frames - tr.in_offset_frames)
             _ = ET.SubElement(spine, "transition", {
                 "name": tr.name,
                 "offset": _rational(tr_off, spec.fps),
                 "duration": _rational(tr_dur, spec.fps),
             })
-        p_cursor = rec_in + clip.frames
+        p_cursor = max(p_cursor, rec_in + clip.frames)
 
-    # Secondary video/audio lanes attached onto the first overlapping primary clip using parent-local offsets (FCPXML v1.10)
+    def _ensure_host(target_frame: int) -> tuple[ET.Element, int]:
+        nonlocal p_cursor
+        for p_in, p_out, p_src_start, p_el in primary_nodes:
+            if p_in <= target_frame < p_out:
+                return p_el, p_src_start + (target_frame - p_in)
+        gap_start = max(p_cursor, target_frame)
+        gap_end = gap_start + max(1, spec.fps)
+        gap_el = ET.SubElement(spine, "gap", {
+            "name": "Gap",
+            "offset": _rational(p_cursor, spec.fps),
+            "start": "0s",
+            "duration": _rational(gap_end - p_cursor, spec.fps),
+        })
+        primary_nodes.append((p_cursor, gap_end, 0, gap_el))
+        p_cursor = gap_end
+        return gap_el, target_frame - (gap_end - max(1, spec.fps) if target_frame >= gap_start else 0)
+
+    # Secondary video/audio lanes attached onto overlapping primary clip/gap using parent-local offsets (FCPXML v1.10)
     video_lane = 1
     audio_lane = -1
     for t_idx, track in enumerate(spec.tracks):
@@ -314,13 +374,7 @@ def export_fcpxml(
         s_cursor = 0
         for clip in track.clips:
             rec_in = clip.record_in_frame if clip.record_in_frame is not None else s_cursor
-            host = spine
-            local_offset = rec_in
-            for p_in, p_out, p_src_start, p_el in primary_nodes:
-                if p_in <= rec_in < p_out:
-                    host = p_el
-                    local_offset = p_src_start + (rec_in - p_in)
-                    break
+            host, local_offset = _ensure_host(rec_in)
             _ = ET.SubElement(host, "asset-clip", {
                 "ref": asset_ids[(clip.media, track.kind)],
                 "name": clip.name,
@@ -333,18 +387,13 @@ def export_fcpxml(
             s_cursor = rec_in + clip.frames
 
     for marker in spec.markers:
-        host = spine
-        local_start = marker.frame
-        for p_in, p_out, p_src_start, p_el in primary_nodes:
-            if p_in <= marker.frame < p_out:
-                host = p_el
-                local_start = p_src_start + (marker.frame - p_in)
-                break
+        host, local_start = _ensure_host(marker.frame)
+        note_txt = f"[{marker.color}] {marker.comment}".strip() if marker.color else marker.comment
         _ = ET.SubElement(host, "marker", {
             "start": _rational(local_start, spec.fps),
             "duration": _rational(1, spec.fps),
             "value": marker.name,
-            "note": marker.comment,
+            "note": note_txt,
         })
 
     ET.indent(fcpxml, space="  ")

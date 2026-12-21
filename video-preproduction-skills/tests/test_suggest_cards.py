@@ -130,9 +130,11 @@ def test_no_route_matching_card_is_transparent_fallback():
 
 
 def test_brief_carries_guardrail_footer_and_score_meta():
-    c = S.suggest("2D 애니메이션 단편 만들어줘")["cards"][0]
-    assert "승인" in c["guardrail_footer"] and "초안 경로" in c["guardrail_footer"]
-    assert c["score_meta"]["verified_at"] == "2026-12" and c["score_meta"]["status"] in ("verified", "unverified")
+    c_2d = S.suggest("2D 애니메이션 단편 만들어줘")["cards"][0]
+    assert "승인" in c_2d["guardrail_footer"] and "초안 경로" not in c_2d["guardrail_footer"]
+    assert c_2d["score_meta"]["verified_at"] == "2026-12" and c_2d["score_meta"]["status"] in ("verified", "unverified")
+    footer_draft = S.guardrail_footer({"route": "R-MOTION-COMIC"})
+    assert "승인" in footer_draft and "초안 경로" in footer_draft
 
 
 def test_record_selection_is_non_identifying_with_rank(tmp_path):

@@ -24,6 +24,8 @@
 | `SET-nn` | 세트/건물 | production-designer | P2 | — |
 | `ENV-nn` | 환경(시간대·날씨·계절) | production-designer | P2 | — |
 | `PRP-nn` | 소품/도구 | production-designer | P2 | `#state-a` |
+| `MDL-nn` | 3D 모델 에셋(`.glb`/`.blend`, DES-82) | production-designer / character-designer | P2 | `previs_v2v` `glb_assets`·Blender `P4`/`P6` 자동 연결 |
+| `MOC-nn` | 스켈레톤 모션캡쳐 클립(`.bvh`/`.fbx`/`.glb`, DES-82) | cinematographer / performance-director | P3 | `BoneDry`/`Blender` 리타깃·`M4` 분류 |
 | `SND` | 사운드 바이블·큐 사용/확보 상태 | sound-designer | P2–납품 | `VOC-nn`, `AMB-nn`, `SFX-nn`, `MUS-nn`(`post_only`); 현재 소스·권리·리뷰 핀 |
 | `MSC-nn` | 음악 스코어 맵(music score map, 씬/컷/타임라인 진입·퇴장·싱크·native/post 실행 의도, [DES-59](59-music-score-map-and-score-audit.md)) | sound-designer | P2–P7 | `MUS-nn` 큐, `native_clauses`/`post_deferred_cues`/`mpr_briefs` 컴파일 |
 | `SOM-nn` | 비음악 sonic motif(캐릭터/장소/사물에 반복 결속된 소리, 예: 권위의 지팡이 타격) — **SND `## sonic-dramaturgy` 블록 내부의 식별자이며 별도 파일이 아니다** ([DES-68](68-sonic-dramaturgy-and-listening-qa-contract.md)) | sound-designer | P2–납품 | `SND` 블록 내 정의, 컷 카드 `motif_refs`로 참조 |

@@ -158,6 +158,7 @@ def plan_references(gen: str, rows: list[dict], catalog: dict, caps: dict, *, vp
         raise PlanError(f'{gen}: no board rows')
     rows = sorted(rows, key=lambda r: window(r))
     image_cap, audio_cap = int(caps.get('images', 0)), int(caps.get('audio', 0))
+    video_cap = int(caps.get('videos', 0))
     assets = [a for a in catalog.get('assets', []) if isinstance(a, dict)]
     by_subject: dict[str, list[dict]] = {}
     for a in assets:
@@ -207,6 +208,26 @@ def plan_references(gen: str, rows: list[dict], catalog: dict, caps: dict, *, vp
     if len(audio_assets) > audio_cap:
         raise PlanError(f'{gen}: {len(audio_assets)} native speakers exceed the audio cap of {audio_cap}; '
                         'split the take so that each GEN has at most that many voices')
+
+    motion_keys: list[str] = []
+    for row in rows:
+        for col in ('motion_ref', 'mocap'):
+            for mv in parts(row.get(col)):
+                bm = base(mv)
+                if bm and bm not in motion_keys:
+                    motion_keys.append(bm)
+    video_assets: list[dict] = []
+    for key in motion_keys:
+        match = next(
+            (a for a in assets if base(a.get('asset')) == key and (a.get('kind') == 'video' or a.get('role') in ('motion_ref', 'camera_motion'))),
+            None,
+        )
+        if match is not None:
+            video_assets.append(match)
+        else:
+            notes.append(f'{key}: motion_ref without a video asset in the catalog')
+    if video_assets and video_cap > 0 and len(video_assets) > video_cap:
+        raise PlanError(f'{gen}: {len(video_assets)} motion video references exceed the video cap of {video_cap}')
 
     free = image_cap - len(required) - max(0, reserve)
     if slot_chars_budget is not None:
@@ -290,6 +311,10 @@ def plan_references(gen: str, rows: list[dict], catalog: dict, caps: dict, *, vp
     for a in audio_assets:
         audio_slot += 1
         elements.append(_element(a) | {'slot_index': audio_slot})
+    video_slot = 0
+    for a in video_assets:
+        video_slot += 1
+        elements.append(_element(a) | {'slot_index': video_slot})
 
     used = {base(a.get('subject')) for a in required + audio_assets}
     used |= set(chars) | set(locations)
@@ -308,16 +333,17 @@ def plan_references(gen: str, rows: list[dict], catalog: dict, caps: dict, *, vp
             notes.append(f"{el.get('element')}: no rights_ref (rights-ledger pin) recorded for upload asset {el.get('asset')}")
         if el.get('role') in ('identity_ref', 'voice_sample', 'speech_video') and el.get('consent_status') != 'granted':
             notes.append(f"{el.get('element')}: {el.get('role')} without granted consent (consent_status={el.get('consent_status')!r}); confirm consent before upload")
-    uploads = [dict(slot_index=el['slot_index'], kind='audio' if el['role'] == 'voice_sample' else 'image',
+    uploads = [dict(slot_index=el['slot_index'],
+                    kind='audio' if el['role'] == 'voice_sample' else ('video' if el['role'] in ('motion_ref', 'camera_motion', 'speech_video') else 'image'),
                     asset=el['asset'], role=el['role'],
                     path=next((a.get('path') for a in assets if a.get('asset') == el['asset']),
                               (panel_assets.get(el.get('panel', ''), {}) or {}).get('path')))
                for el in elements if el.get('delivery') == 'reference']
     return dict(
         gen=gen, vpr=vpr, model=model, mode=mode,
-        slot_budget=dict(images=len(required) + len(panel_elements), videos=0, audio=len(audio_assets)),
+        slot_budget=dict(images=len(required) + len(panel_elements), videos=len(video_assets), audio=len(audio_assets)),
         elements=elements, panel_plan=panel_plan, uploads=uploads,
-        planner=dict(version=PLANNER_VERSION, caps=dict(images=image_cap, audio=audio_cap), reserve=reserve,
+        planner=dict(version=PLANNER_VERSION, caps=dict(images=image_cap, audio=audio_cap, **({'videos': video_cap} if 'videos' in caps else {})), reserve=reserve,
                      required_images=len(required), panel_slots=len(panel_elements), notes=notes))
 
 
@@ -326,9 +352,9 @@ def file_sha256(path: Path) -> str:
 
 
 def upload_order(plan: dict, project: Path | None = None) -> list[dict]:
-    """The upload sequence for the submitter: images then audio, each in slot order, with file hashes."""
+    """The upload sequence for the submitter: images, videos, then audio, each in slot order, with file hashes."""
     rows = []
-    for kind in ('image', 'audio'):
+    for kind in ('image', 'video', 'audio'):
         for item in sorted((u for u in plan.get('uploads', []) if u.get('kind') == kind), key=lambda u: u['slot_index']):
             row = dict(item)
             if project is not None and item.get('path'):

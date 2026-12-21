@@ -49,7 +49,6 @@ EXIT_STRICT = 3
 
 MEDIUM_CONTRACT_ROUTES = {
     "R-MOTION-COMIC": "video-preproduction-skills/docs/design/25-motion-comic-contract.md",
-    "R-ANIM-2D": "video-preproduction-skills/docs/design/26-anim-2d-contract.md",
 }
 
 
@@ -1847,6 +1846,12 @@ def build_bridge_payload(
         _ld_cmd = f"python3 video-preproduction-skills/scripts/anim3d_lookdev.py check --project {_proj_arg} --stage {_ld_stage} --json"
         if _ld_cmd not in spec["mandatory_commands"]:
             spec["mandatory_commands"] = [*spec["mandatory_commands"], _ld_cmd]
+    elif route == "R-ANIM-2D" and resolved_stage in ("P2", "P3", "P4", "P6", "QA4"):
+        _bd_stage = {"P2": "p2", "P3": "p3", "P4": "board", "P6": "p6", "QA4": "p6"}[resolved_stage]
+        _proj_arg = str(project) if project is not None else "<ROOT>"
+        _bd_cmd = f"python3 video-preproduction-skills/scripts/anim2d_bible.py check --project {_proj_arg} --stage {_bd_stage} --json"
+        if _bd_cmd not in spec["mandatory_commands"]:
+            spec["mandatory_commands"] = [*spec["mandatory_commands"], _bd_cmd]
 
     return {
         "stage": resolved_stage,

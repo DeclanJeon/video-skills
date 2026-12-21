@@ -697,6 +697,7 @@ def _harvest_sources(project: Path) -> dict[str, Any]:
 
     look_txt = (bible_dir / 'LOOK.md').read_text(encoding='utf-8', errors='ignore') if (bible_dir / 'LOOK.md').is_file() else ''
     lookdev = _read_json(bible_dir / 'LOOKDEV.json') if (bible_dir / 'LOOKDEV.json').is_file() else None
+    anim2d_bible = _read_json(bible_dir / 'ANIM2D_BIBLE.json') if (bible_dir / 'ANIM2D_BIBLE.json').is_file() else None
     dnt_txt = (bible_dir / 'DNT.md').read_text(encoding='utf-8', errors='ignore') if (bible_dir / 'DNT.md').is_file() else ''
     wld_txt = (bible_dir / 'WLD.md').read_text(encoding='utf-8', errors='ignore') if (bible_dir / 'WLD.md').is_file() else ''
     snd_txt = (bible_dir / 'SND.md').read_text(encoding='utf-8', errors='ignore') if (bible_dir / 'SND.md').is_file() else ''
@@ -739,6 +740,7 @@ def _harvest_sources(project: Path) -> dict[str, Any]:
         'locations': locations,
         'look': _extract_md_section(look_txt, 'anchor') or conti['look'] or _strip_internal_ids(look_txt[:240]),
         'lookdev': lookdev if isinstance(lookdev, dict) else None,
+        'anim2d_bible': anim2d_bible if isinstance(anim2d_bible, dict) else None,
         'dnt': _extract_dnt_intent(dnt_txt) or conti['dnt'] or _strip_internal_ids(dnt_txt[:240]),
         'wld_forbidden': _extract_md_section(wld_txt, 'forbidden'),
         'snd_summary': _strip_internal_ids(_extract_md_section(snd_txt, 'ambience')[:180]),
@@ -771,8 +773,9 @@ def _render_fixed_blocks(sources: dict[str, Any], aspect: str, audio_path: str, 
     mf_vals = [str(v) for v in ((axes.get('medium_family') or {}).get('values') or [])]
     st_vals = [str(v) for v in ((axes.get('anim_style') or {}).get('values') or [])]
     lookdev = sources.get('lookdev') if isinstance(sources.get('lookdev'), dict) else None
+    anim2d_bible = sources.get('anim2d_bible') if isinstance(sources.get('anim2d_bible'), dict) else None
     is_anim_3d = route == 'R-ANIM-3D' or 'anim_3d' in mf_vals or (lookdev is not None and lookdev.get('schema') == 'anim3d-lookdev/1')
-    is_anim_2d = (not is_anim_3d) and (route == 'R-ANIM-2D' or 'anim_2d' in mf_vals)
+    is_anim_2d = (not is_anim_3d) and (route == 'R-ANIM-2D' or 'anim_2d' in mf_vals or (anim2d_bible is not None and anim2d_bible.get('schema') == 'anim2d-bible/1'))
     orient = 'vertical ' if aspect.strip() in ('9:16', '4:5', '3:4', '2:3') else ('square ' if aspect.strip() == '1:1' else ('widescreen ' if aspect.strip() in ('16:9', '2.39:1', '21:9', '1.85:1') else ''))
     if is_anim_3d:
         style_lock = ''
@@ -795,11 +798,34 @@ def _render_fixed_blocks(sources: dict[str, Any], aspect: str, audio_path: str, 
             b1 = f'{aspect} {style_lock} 24fps 부드러운 3D 키프레임 모션, 일관된 3점 조명 리그와 셰이더 재질을 유지한다. {look or "전 컷 동일한 3D 모델·재질·팔레트를 유지한다."}'
             b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or '감정은 호흡, 시선, 자세와 구체적인 물리 행동으로 전달한다.'
     elif is_anim_2d:
+        style_lock_2d = ''
+        timing_2d = 'on twos'
+        if anim2d_bible:
+            style_lock_2d = str(anim2d_bible.get('render_style_lock_en' if is_en else 'render_style_lock_ko') or '').strip()
+            timing_2d = str(anim2d_bible.get('timing_default') or 'on twos').replace('_', ' ')
+        if not style_lock_2d:
+            try:
+                import anim2d_bible as _a2d  # noqa: PLC0415
+                pid_2d, pr_2d = _a2d.resolve_preset(st_vals[0] if st_vals else None)
+                style_lock_2d = pr_2d['render_style_lock_en' if is_en else 'render_style_lock_ko']
+                timing_2d = str(pr_2d.get('timing_default') or timing_2d).replace('_', ' ')
+            except Exception:
+                style_lock_2d = (
+                    'Classic theatrical 2D hand-drawn cel animation, crisp consistent ink linework, cohesive cel shading.'
+                    if is_en else
+                    '일관된 선화와 셀 채색·팔레트의 클래식 2D 애니메이션.'
+                )
+        has_dialogue_2d = any(
+            str(r.get('has_speech') or '').lower() == 'true' or bool(_dialogue_ids(r))
+            for r in (sources.get('board_rows') or [])
+        )
+        lip_note_en = ' 2D lip-sync: use clean 3-shape mouth flaps without 3D facial morphing.' if has_dialogue_2d else ''
+        lip_note_ko = ' 2D 대사 발화는 깔끔한 3단계 입 모양 플랩으로 표현하며 과도한 입체 립모핑을 하지 않는다.' if has_dialogue_2d else ''
         if is_en:
-            b1 = f'{aspect} {orient}2D hand-drawn animation, crisp consistent linework, cohesive cel shading and palette, smooth 24fps character timing. {look or "Coherent lighting and palette throughout."}'
+            b1 = f'{aspect} {orient}{style_lock_2d} Stepped 2D timing ({timing_2d}).{lip_note_en} {look or "Coherent linework and palette throughout."}'
             b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or 'Advance emotion through breath, gaze, posture, and concrete physical action.'
         else:
-            b1 = f'{aspect} 2D 애니메이션, 일관된 선화와 셀 채색·팔레트, 부드러운 24fps 작화 타이밍. {look or "전 컷 동일한 색감과 조명을 유지한다."}'
+            b1 = f'{aspect} {style_lock_2d} 리미티드 2D 타이밍({timing_2d}).{lip_note_ko} {look or "전 컷 동일한 선화와 팔레트를 유지한다."}'
             b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or '감정은 호흡, 시선, 자세와 구체적인 물리 행동으로 전달한다.'
     elif is_en:
         b1 = f'{aspect} {orient}cinematic live-action, 24fps natural motion blur, fine film grain, realistic skin texture. {look or "Coherent lighting and palette throughout."}'
@@ -1240,6 +1266,28 @@ def _resolve_gen_refplan(
                     kind='audio',
                 )
                 break
+
+    # 2c. DES-82 Board motion_ref / mocap preview video references
+    seen_motion_ids: set[str] = set()
+    for row in rows:
+        for col in ('motion_ref', 'mocap'):
+            for mv in _split_list(row.get(col)):
+                bm = _base_id(mv)
+                if not bm or bm in seen_motion_ids:
+                    continue
+                seen_motion_ids.add(bm)
+                cand_ids = [bm, f'REF-{bm}', f'REF-{bm}-preview']
+                picked_m = next((rid for rid in cand_ids if rid in ledger_refs), None)
+                if picked_m:
+                    _push_ref(
+                        picked_m,
+                        _design_pin(pins_by_id, bm),
+                        'reference motion video' if is_en else '참조 동작 영상',
+                        'motion_ref',
+                        ['camera_motion', 'pose', 'tempo'],
+                        ['identity', 'face', 'costume', 'background', 'audio_voice', 'bgm'],
+                        kind='video',
+                    )
 
     # 3. Record delivery decisions for every remaining board material (RP1/RP2/RP4)
     needed_materials: list[str] = []

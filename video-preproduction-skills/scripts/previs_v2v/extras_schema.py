@@ -44,9 +44,75 @@ def _clip_spec_errors(clip: dict, *, rig: str, where: str) -> list[str]:
     return errors
 
 
+MOCAP_FORMATS = (".bvh", ".glb", ".fbx")
+MOCAP_KEYS = frozenset({"path", "format", "up", "scale", "foot_lock", "denoise", "loop_blend", "clip_index", "pin"})
+_SAFE_PATH_BAD = ('"', "'", "\n", "\r", ";", "|")
+
+
+def _validate_mocap(mocap: object, where: str) -> list[str]:
+    if not isinstance(mocap, dict):
+        return [f"{where}: mocap must be an object"]
+    errs: list[str] = []
+    unknown = set(mocap) - MOCAP_KEYS
+    if unknown:
+        errs.append(f"{where}: unknown mocap keys {sorted(unknown)}")
+    path = mocap.get("path")
+    if not isinstance(path, str) or not path.strip():
+        errs.append(f"{where}: mocap.path required")
+    else:
+        if ".." in path.replace("\\", "/").split("/") or any(ch in path for ch in _SAFE_PATH_BAD):
+            errs.append(f"{where}: mocap.path contains unsafe traversal or control characters")
+        ext = path.strip().lower().rsplit(".", 1)
+        fmt = f".{ext[1]}" if len(ext) == 2 else ""
+        if fmt not in MOCAP_FORMATS:
+            errs.append(f"{where}: mocap.path extension {fmt!r} must be one of {MOCAP_FORMATS}")
+    if "up" in mocap and str(mocap["up"]).lower() not in ("y", "z"):
+        errs.append(f"{where}: mocap.up must be 'y' or 'z'")
+    if "scale" in mocap and (not isinstance(mocap["scale"], (int, float)) or isinstance(mocap["scale"], bool) or mocap["scale"] <= 0):
+        errs.append(f"{where}: mocap.scale must be a positive number")
+    if "denoise" in mocap and (not isinstance(mocap["denoise"], int) or isinstance(mocap["denoise"], bool) or not (0 <= mocap["denoise"] <= 12)):
+        errs.append(f"{where}: mocap.denoise must be int 0..12")
+    if "clip_index" in mocap and (not isinstance(mocap["clip_index"], int) or isinstance(mocap["clip_index"], bool) or mocap["clip_index"] < 0):
+        errs.append(f"{where}: mocap.clip_index must be int >= 0")
+    for bk in ("foot_lock", "loop_blend"):
+        if bk in mocap and not isinstance(mocap[bk], bool):
+            errs.append(f"{where}: mocap.{bk} must be boolean")
+    return errs
+
+
+def has_skeletal_3d(extras: dict | None) -> bool:
+    """True if extras references skeletal mocap (.bvh/.fbx/.glb) or external GLB assets."""
+    if not isinstance(extras, dict):
+        return False
+    if isinstance(extras.get("glb_assets"), dict) and bool(extras["glb_assets"]):
+        return True
+    mq = extras.get("mannequins") or {}
+    return isinstance(mq, dict) and any(isinstance(c, dict) and "mocap" in c for c in mq.values())
+
+
+def has_fbx_mocap(extras: dict | None) -> bool:
+    if not isinstance(extras, dict):
+        return False
+    mq = extras.get("mannequins") or {}
+    if not isinstance(mq, dict):
+        return False
+    for c in mq.values():
+        if isinstance(c, dict) and isinstance(c.get("mocap"), dict):
+            p = str(c["mocap"].get("path") or "").lower()
+            if p.endswith(".fbx"):
+                return True
+    return False
+
+
 def validate_extras(extras: dict) -> list[str]:
     """Validate the mannequin sidecar (v1 keys pass through untouched). Returns error strings."""
     errors: list[str] = []
+    if isinstance((extras or {}).get("glb_assets"), dict):
+        for sid, val in extras["glb_assets"].items():
+            if not isinstance(val, str) or not val.strip() or ".." in val.replace("\\", "/").split("/"):
+                errors.append(f"glb_assets.{sid}: invalid asset path or MDL pin {val!r}")
+    elif "glb_assets" in (extras or {}) and extras["glb_assets"] is not None:
+        errors.append("glb_assets must be an object")
     mannequins = (extras or {}).get("mannequins") or {}
     if not isinstance(mannequins, dict):
         return ["mannequins must be an object"]
@@ -58,6 +124,8 @@ def validate_extras(extras: dict) -> list[str]:
         if rig not in RIG_KINDS:
             errors.append(f"{sid}: rig must be one of {RIG_KINDS}")
             continue
+        if "mocap" in cfg:
+            errors.extend(_validate_mocap(cfg["mocap"], f"{sid}.mocap"))
         if "motion_clip" in cfg:
             if not isinstance(cfg["motion_clip"], dict):
                 errors.append(f"{sid}: motion_clip must be an object")
@@ -100,9 +168,11 @@ def validate_extras(extras: dict) -> list[str]:
 
 
 def is_complex_motion(cfg: dict) -> bool:
-    """DES-46 §6 M4 markers: anything the Three.js stick mannequin cannot express."""
+    """DES-46 §6 / DES-82 M4 markers: anything the Three.js stick mannequin cannot express."""
     if not isinstance(cfg, dict):
         return False
+    if "mocap" in cfg:
+        return True
     if cfg.get("rig") == "quadruped":
         return True
     if cfg.get("upper_layer") or cfg.get("equip"):

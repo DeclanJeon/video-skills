@@ -40,7 +40,7 @@ LEN_PREF = {"youtube_shorts": "shorts", "ig_reels": "shorts", "tiktok": "shorts"
 # 매체가 확정된 route: 모순 축만 하드 제외하고 나머지는 슬롯 분리+라벨로 투명화한다(8회차 P0, Gemini 반박).
 MEDIUM_ROUTES = {"R-ANIM-2D", "R-ANIM-3D", "R-MOTION-COMIC", "R-MV", "R-NARRATION", "R-STILLS", "R-WEBTOON-SHORTS", "R-ANIMATIC"}
 ROUTE_FAMILY = {"R-MV": "mv", "R-NARRATION": "doc"}
-DRAFT_ROUTES = {"R-ANIM-2D", "R-MOTION-COMIC", "R-NARRATION", "R-STILLS", "R-WEBTOON-SHORTS", "R-REMIX-SHORTS"}
+DRAFT_ROUTES = {"R-MOTION-COMIC", "R-NARRATION", "R-STILLS", "R-WEBTOON-SHORTS", "R-REMIX-SHORTS"}
 SCORE_META = {"source": "YouTube 검색 표본", "verified_at": "2026-12", "confidence": "상대 비교용", "status": "verified"}
 
 

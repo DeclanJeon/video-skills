@@ -55,7 +55,8 @@ ROUTE_SKIPS: dict[str, tuple[str, ...]] = {
 PREFIX_STAGE = {
     "BRF": "P0", "BMK": "P0", "BOR": "P0",
     "SYN": "P1", "PLT": "P1", "SCR": "P1", "STK": "P1", "EPQ": "P1", "HK": "P1",
-    "WLD": "P2", "CHR": "P2", "WRD": "P2", "LOC": "P2", "SET": "P2", "ENV": "P2", "PRP": "P2",
+    "WLD": "P2", "CHR": "P2", "WRD": "P2", "LOC": "P2", "SET": "P2", "ENV": "P2", "PRP": "P2", "MDL": "P2",
+    "MOC": "P3",
     "SND": "P2", "VOC": "P2", "AMB": "P2", "SFX": "P2", "MUS": "P2",
     "DNT": "DNT",
     "DPLAN": "P2",

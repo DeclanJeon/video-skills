@@ -15,7 +15,7 @@ directives:
   phase: P2
   key: anim.model_sheet
   strength: must
-  rule: 주요 캐릭터마다 턴어라운드(정면·측면·후면)와 표정 시트를 P2에서 먼저 확정하고 이후 모든 컷의 기준으로 잠근다.
+  rule: 주요 캐릭터마다 턴어라운드(정면·측면·후면)와 표정 시트를 P2에서 확정하고 02_bible/ANIM2D_BIBLE.json(anim2d_bible.py init/check)으로 색 지정표를 잠근다.
   confidence: I
   evidence:
   - 관행 기반(공개 연출 상식)
@@ -26,7 +26,7 @@ directives:
   phase: P5
   key: prompt.style_lock
   strength: must
-  rule: 모든 이미지·영상 프롬프트 앞에 스타일 줄(선화 굵기·채색 방식·질감)을 고정 문구로 반복한다.
+  rule: 모든 프롬프트([B1]·b2_protected)에 13종 무상표 2D 스타일 락(genre-crosswalk.yaml by_anim_style / ANIM2D_BIBLE.json)을 고정하고 실사·3D CGI 문구를 넣지 않는다.
   confidence: I
   evidence:
   - 관행 기반(공개 연출 상식)

@@ -317,7 +317,6 @@ def test_stage_bridge_has_no_previs_plan_without_a_board(tmp_path: Path) -> None
 
 MEDIUM_CONTRACTS = {
     "R-MOTION-COMIC": "25-motion-comic-contract.md",
-    "R-ANIM-2D": "26-anim-2d-contract.md",
 }
 
 
@@ -342,6 +341,17 @@ def test_anim3d_implemented_route_has_no_medium_gap_and_runs_lookdev_check(tmp_p
         assert payload["route"] == "R-ANIM-3D"
         assert any("27-anim-3d-contract.md" in p for p in payload["mandatory_read_skills"])
         assert any("anim3d_lookdev.py" in c for c in payload["mandatory_commands"])
+
+
+def test_anim2d_implemented_route_has_no_medium_gap_and_runs_bible_check(tmp_path: Path) -> None:
+    fx.build(tmp_path, "P2")
+    (tmp_path / "00_brief/GPR.json").write_text(json.dumps({"ready": True, "route": "R-ANIM-2D"}), encoding="utf-8")
+    for stage in ("P2", "P3", "P6"):
+        payload = stage_bridge.build_bridge_payload(project=tmp_path, stage=stage, goal="final", genre=None)
+        assert payload["medium_gap"] is False
+        assert payload["route"] == "R-ANIM-2D"
+        assert any("26-anim-2d-contract.md" in p for p in payload["mandatory_read_skills"])
+        assert any("anim2d_bible.py" in c for c in payload["mandatory_commands"])
 
 
 @pytest.mark.parametrize(

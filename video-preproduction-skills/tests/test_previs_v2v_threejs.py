@@ -254,7 +254,7 @@ def test_pipeline_preflight_needs_one_plate_engine_not_blender():
             which=lambda n: "/bin/x", find_spec=lambda n: object(), plateforge=plateforge, threejs=three)}
     ready = {"node": True, "deps": True, "chrome": True}
     broken = {"node": True, "deps": False, "chrome": True}
-    assert "blender" not in items(True, ready)
+    assert items(True, ready)["blender"] in ("ok", "optional")  # DES-82: optional engine, never blocks preflight
     assert items(True, broken) == {**items(True, broken), "plateforge": "ok", "threejs": "optional"}
     assert items(False, ready)["threejs"] == "ok" and items(False, ready)["plateforge"] == "optional"
     both_missing = items(False, broken)

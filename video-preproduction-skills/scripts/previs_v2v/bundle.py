@@ -492,8 +492,11 @@ def build_bundle(project: Path, cut: str, *, previs_ref: str, shot_id: str | Non
     if extras is not None:
         for err in _xs.validate_extras(extras):
             add("BN09", f"extras v2: {err}")
-    if motion["class"] == "M4" and meta.get("engine") != "BONEDRY":
-        add("BN10", "M4 complex motion requires plate engine BONEDRY (rerun --stage plate with BoneDry; the Three.js stick mannequin cannot express these clips)")
+    if motion["class"] == "M4":
+        eng_up = str(meta.get("engine") or "").upper()
+        blender_ok = eng_up == "BLENDER" and _xs.has_skeletal_3d(extras)
+        if eng_up != "BONEDRY" and not blender_ok:
+            add("BN10", "M4 complex motion requires plate engine BONEDRY (or BLENDER for skeletal mocap/GLB; the Three.js stick mannequin cannot express these clips)")
     refplan = project / inp["refplan"]
     book = Ledger.load(project)
     candidates, problems = gather_candidates(project, refplan, book)
@@ -702,8 +705,20 @@ def check_bundle(project: Path, cut: str, *, prompt_chars_max: int | None = None
             if (cd / INPUT_NAME).is_file() else [], refs=refs, prompt_chars_max=prompt_chars_max))
     if data["motion"].get("class") == "M3" and not data.get("accepted_risk"):
         add("BN08", "M3 cut without accepted_risk")
-    if data["motion"].get("class") == "M4" and data["motion"].get("plate", {}).get("engine") != "BONEDRY":
-        add("BN10", "M4 bundle references a non-BONEDRY plate")
+    if data["motion"].get("class") == "M4":
+        eng_up = str(data["motion"].get("plate", {}).get("engine") or "").upper()
+        if eng_up != "BONEDRY":
+            extras_ok = False
+            spec_ref = data["motion"].get("plate", {}).get("spec")
+            if spec_ref:
+                xp = project / "04_board" / "previs" / "specs" / f"{spec_ref}.extras.json"
+                if xp.is_file():
+                    try:
+                        extras_ok = _xs.has_skeletal_3d(_json(xp))
+                    except ValueError:
+                        extras_ok = False
+            if not (eng_up == "BLENDER" and extras_ok):
+                add("BN10", "M4 bundle references a non-BONEDRY plate")
     if check_plate_motion or data.get("verify_plate_motion"):
         bn11 = check_plate_motion_bn11(plate, camera_move=str(data["motion"].get("camera_move") or "dolly"))
         if bn11.get("checked") and not bn11.get("passed"):

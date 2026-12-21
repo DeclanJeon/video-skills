@@ -238,6 +238,8 @@ by_subgenre:
 
 by_medium_family:
   anim_2d:
+    lookdev_preset: classic_2d_feature
+    prompt_style_lock: "Classic theatrical 2D hand-drawn cel animation, consistent ink linework, balanced two-tone cel shading, on-twos timing; no live-action footage or 3D CGI shaders."
     color_profile:
       look: anime_vibrant
       max_clip_pct: 6.0
@@ -303,3 +305,59 @@ by_anim_style:
       max_clip_pct: 15.0
       delta_e_max: 8.5
     model_affinity: [kling, openai_sora, runway, bytedance_seedance]
+  shonen_action:
+    lookdev_preset: shonen_action
+    prompt_style_lock: "Dynamic 2D action cel animation with variable-weight ink linework, crisp two-tone hard cel shadows, on-twos timing, and kinetic impact accents."
+    model_affinity: [kling, bytedance_seedance, alibaba_wan, luma]
+  shojo_romance:
+    lookdev_preset: shojo_romance
+    prompt_style_lock: "Delicate 2D romance cel animation with fine colored ink linework, soft pastel gradient cel shading, and luminous airy highlights."
+    model_affinity: [bytedance_seedance, kling, luma, google_veo]
+  iyashikei_soft:
+    lookdev_preset: iyashikei_soft
+    prompt_style_lock: "Calm slice-of-life 2D animation with soft pencil-like linework, translucent watercolor washes, and gentle on-threes timing."
+    model_affinity: [bytedance_seedance, luma, kling, google_veo]
+  hand_painted_pastoral:
+    lookdev_preset: hand_painted_pastoral
+    prompt_style_lock: "Hand-painted pastoral 2D animation pairing lush gouache natural backgrounds with clean matte cel characters and soft organic linework."
+    model_affinity: [bytedance_seedance, kling, luma, alibaba_wan]
+  chibi_sd:
+    lookdev_preset: chibi_sd
+    prompt_style_lock: "Super-deformed chibi 2D animation with rounded two-to-three-head proportions, clean bold uniform outlines, and bright flat pop colors."
+    model_affinity: [bytedance_seedance, kling, luma, alibaba_wan]
+  noir_graphic:
+    lookdev_preset: noir_graphic
+    prompt_style_lock: "Stark graphic noir 2D animation with angular heavy ink-spot blacks, sharp hatched shadows, and a restrained duotone palette."
+    color_profile:
+      look: noir_lowkey
+      max_clip_pct: 16.0
+      delta_e_max: 9.0
+    model_affinity: [kling, runway, bytedance_seedance, openai_sora]
+  korean_webtoon_digital:
+    lookdev_preset: korean_webtoon_digital
+    prompt_style_lock: "Polished Korean digital webtoon-style 2D animation with crisp clean pen linework, smooth airbrushed cel shading, and sharp rim lighting."
+    model_affinity: [bytedance_seedance, kling, luma, alibaba_wan]
+  manga_screentone:
+    lookdev_preset: manga_screentone
+    prompt_style_lock: "Monochrome manga-style 2D animation with crisp G-pen black ink lines, halftone screentone shadow patterns, and focus lines."
+    model_affinity: [kling, bytedance_seedance, runway, alibaba_wan]
+  claymation_look:
+    lookdev_preset: claymation_look
+    prompt_style_lock: "Tactile handcrafted clay stop-motion animation look with matte polymer clay texture, miniature set lighting, and deliberate 12fps stepped timing."
+    model_affinity: [kling, luma, bytedance_seedance, openai_sora]
+  paper_cut_look:
+    lookdev_preset: paper_cut_look
+    prompt_style_lock: "Layered paper-cutout 2D animation with textured matte paper shapes, shallow cast shadows between parallax planes, and stepped 12fps movement."
+    model_affinity: [bytedance_seedance, luma, kling, google_veo]
+  pixel_art:
+    lookdev_preset: pixel_art
+    prompt_style_lock: "Crisp retro 2D pixel art animation with nearest-neighbor sharp pixel grid, limited indexed palette, and stepped 8-to-12fps sprite timing."
+    model_affinity: [kling, bytedance_seedance, luma, alibaba_wan]
+  painted_25d:
+    lookdev_preset: painted_25d
+    prompt_style_lock: "Painterly 2.5D illustrated animation featuring expressive brushwork, matte canvas textures, multi-plane parallax depth, and theatrical lighting."
+    model_affinity: [kling, openai_sora, luma, bytedance_seedance]
+  classic_2d_feature:
+    lookdev_preset: classic_2d_feature
+    prompt_style_lock: "Classic theatrical 2D hand-drawn cel animation with crisp ink outlines, balanced two-tone cel shading, and painted matte backgrounds."
+    model_affinity: [bytedance_seedance, kling, luma, alibaba_wan]

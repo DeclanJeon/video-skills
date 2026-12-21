@@ -11,7 +11,7 @@ from typing import Callable
 
 Runner = Callable[[list], tuple]  # cmd -> (returncode, stdout, stderr)
 MIN_W, MIN_H = 1280, 720
-ENGINES = ("bonedry", "threejs")
+ENGINES = ("bonedry", "threejs", "blender")
 
 
 MIN_CLIP_S = 3.0  # omni-class models accept 3-15 s; shorter plates never passed the host's submit step
@@ -152,6 +152,14 @@ def resolve_engine(engine: str, extras: Path | None = None, *, plateforge_bin: P
         return engine, None
     if engine != "auto":
         raise ValueError(f"unknown engine {engine!r}")
+    if extras and Path(extras).is_file():
+        from previs_v2v import extras_schema
+        try:
+            xdata = json.loads(Path(extras).read_text(encoding="utf-8"))
+        except ValueError:
+            xdata = {}
+        if (extras_schema.has_fbx_mocap(xdata) or bool(xdata.get("glb_assets"))) and shutil.which("blender"):
+            return "blender", None
     try:
         find_plateforge(plateforge_bin)
         return "bonedry", None
@@ -179,6 +187,17 @@ def render_plate(spec_path: Path, out_dir: Path, *, shot_id: str, runner: Runner
         raise ValueError(f"{shot_id}: not a spec shot")
     out_dir = Path(out_dir)
     frames_dir = out_dir / "previs"  # adapter requires a fresh output folder
+    if engine == "blender":
+        from previs_v2v import external_3d  # noqa: PLC0415
+        xdata: dict | None = None
+        if extras and Path(extras).is_file():
+            xdata = json.loads(Path(extras).read_text(encoding="utf-8"))
+        base_dir = Path(extras).parent if (extras and Path(extras).is_file()) else Path(spec_path).parent
+        plate = out_dir / f"plate_{shot_id}.mp4"
+        external_3d.render_blender_plate(
+            spec_path, shot_id, plate, extras=xdata, base_dir=base_dir, runner=runner,
+        )
+        return plate
     if engine == "bonedry":
         cmd = [str(find_plateforge(plateforge_bin)), "--spec", str(spec_path), "--shot", shot_id, "--output", str(frames_dir)]
         if extras:

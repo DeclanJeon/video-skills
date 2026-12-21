@@ -1,6 +1,6 @@
 # 카드: 2D 애니메이션 (`R-ANIM-2D`)
 
-> ⚠️ 초안 경로(status: draft): 전용 실행 계약이 아직 확정되지 않아, 전용 도구 미구현 시 표준 경로로 fallback될 수 있다. 정상 제작 가능 경로로 오인하지 말 것.
+> ✅ 정식 경로(`status: implemented`, DES-26/DES-82): `02_bible/ANIM2D_BIBLE.json` 2D 바이블(`anim2d_bible.py`), 13종 무상표 2D 스타일 락, 리미티드 타이밍·3단계 입 모양 플랩 지시를 사용한다.
 
 **언제 쓰나**: 2D 작화 애니메이션 단편·쇼츠.
 

@@ -277,6 +277,7 @@ def test_genre_crosswalk_prompt_assemble_and_bundle_anim3d_guards() -> None:
 def test_route_registry_and_suggest_cards_promoted() -> None:
     reg = json.loads((ROOT / "references" / "route-registry.json").read_text(encoding="utf-8"))
     assert reg["routes"]["R-ANIM-3D"]["status"] == "implemented"
-    assert reg["routes"]["R-ANIM-2D"]["status"] == "draft"
+    assert reg["routes"]["R-ANIM-2D"]["status"] == "implemented"
     assert reg["routes"]["R-MOTION-COMIC"]["status"] == "draft"
     assert "R-ANIM-3D" not in suggest_cards.DRAFT_ROUTES
+    assert "R-ANIM-2D" not in suggest_cards.DRAFT_ROUTES

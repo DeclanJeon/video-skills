@@ -142,17 +142,54 @@ def prepare_newtake_3d_previs(
     )
 
 
+def _resolve_optional_asset(raw: str | None, base_dir: Path | None) -> str | None:
+    if not raw or not str(raw).strip():
+        return None
+    p = Path(str(raw).strip())
+    if p.is_absolute():
+        return str(p) if p.is_file() else None
+    if base_dir is not None:
+        cand = (base_dir / p).resolve()
+        if cand.is_file():
+            return str(cand)
+    return str(p) if p.is_file() else None
+
+
 def build_blender_plate_script(
     spec: dict[str, Any],
     shot_id: str,
     frames_dir: Path,
     *,
     glb_assets: dict[str, str] | None = None,
+    extras: dict[str, Any] | None = None,
+    base_dir: Path | None = None,
+    only_frames: list[int] | None = None,
 ) -> str:
-    """Return a self-contained Blender 5.x Python script that renders `shot_id` to PNG frames."""
+    """Return a self-contained Blender 5.x Python script that renders `shot_id` to PNG frames.
+
+    Supports optional `.glb` stand-in imports (`glb_assets` / `extras.glb_assets`) and skeletal
+    `.bvh` / `.fbx` motion capture (`extras.mannequins.<ID>.mocap`) with bone-capsule proxies.
+    """
     shot = next((s for s in (spec.get("shots") or []) if s.get("id") == shot_id), None)
     if shot is None:
         raise ValueError(f"shot {shot_id!r} not found in camera spec")
+    merged_glb: dict[str, str] = {}
+    if isinstance((extras or {}).get("glb_assets"), dict):
+        for k, v in extras["glb_assets"].items():
+            resolved = _resolve_optional_asset(str(v), base_dir)
+            if resolved:
+                merged_glb[str(k)] = resolved
+    for k, v in (glb_assets or {}).items():
+        merged_glb[str(k)] = str(v)
+    mocap_map: dict[str, dict[str, Any]] = {}
+    mq = (extras or {}).get("mannequins") if isinstance((extras or {}).get("mannequins"), dict) else {}
+    for sid, cfg in mq.items():
+        if isinstance(cfg, dict) and isinstance(cfg.get("mocap"), dict):
+            m = dict(cfg["mocap"])
+            resolved = _resolve_optional_asset(m.get("path"), base_dir)
+            if resolved:
+                m["resolved_path"] = resolved
+                mocap_map[str(sid)] = m
     payload = {
         "fps": int(spec.get("fps") or 24),
         "resolution": [int(x) for x in (spec.get("resolution") or [1280, 720])],
@@ -160,7 +197,9 @@ def build_blender_plate_script(
         "obstacles": spec.get("obstacles") or [],
         "shot": shot,
         "frames_dir": str(frames_dir),
-        "glb_assets": {str(k): str(v) for k, v in (glb_assets or {}).items()},
+        "glb_assets": merged_glb,
+        "mocap_map": mocap_map,
+        "only_frames": sorted({int(f) for f in only_frames}) if only_frames else None,
     }
     payload_json = json.dumps(payload, ensure_ascii=False)
     return f"""import json, math, os
@@ -230,6 +269,22 @@ def _interp_vec(kfs, f, key="position", default=(0.0, 0.0, 0.0)):
             return va.lerp(vb, t)
     return Vector(kfs[-1].get(key) or default)
 
+def _attach_armature_proxies(arm_obj, rgba, prefix):
+    if arm_obj.type != "ARMATURE":
+        return
+    for bone in arm_obj.data.bones:
+        length = max(0.05, float(bone.length))
+        rad = max(0.025, min(0.075, length * 0.16))
+        bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=rad, depth=length, location=(0.0, length * 0.5, 0.0))
+        prox = bpy.context.active_object
+        prox.name = f"{{prefix}}_{{bone.name}}"
+        prox.color = rgba
+        prox.rotation_euler = (math.pi / 2.0, 0.0, 0.0)
+        prox.parent = arm_obj
+        prox.parent_type = "BONE"
+        prox.parent_bone = bone.name
+        prox.matrix_parent_inverse.identity()
+
 subj_objs = {{}}
 tracks = {{t.get("subject_id"): t.get("keyframes") or [] for t in (shot.get("subject_tracks") or [])}}
 for idx, sub in enumerate(DATA["subjects"]):
@@ -238,7 +293,34 @@ for idx, sub in enumerate(DATA["subjects"]):
     px, py, pz = sub.get("position") or [0.0, 0.0, 0.0]
     rgba = tuple(float(c) for c in (sub.get("color_rgba") or [0.75, 0.35, 0.25, 1.0]))
     glb_path = DATA["glb_assets"].get(sid)
-    if glb_path and os.path.isfile(glb_path):
+    mc_cfg = DATA["mocap_map"].get(sid)
+    if mc_cfg and os.path.isfile(mc_cfg.get("resolved_path", "")):
+        mc_path = mc_cfg["resolved_path"]
+        lower = mc_path.lower()
+        before = set(bpy.data.objects)
+        if lower.endswith(".bvh"):
+            up_axis = "Z" if str(mc_cfg.get("up", "y")).lower() == "z" else "Y"
+            fwd_axis = "-Z" if up_axis == "Y" else "-Y"
+            g_scale = float(mc_cfg.get("scale") or 0.01)
+            bpy.ops.import_anim.bvh(filepath=mc_path, global_scale=g_scale, axis_forward=fwd_axis, axis_up=up_axis, update_scene_fps=False, update_scene_duration=False)
+        elif lower.endswith(".fbx"):
+            bpy.ops.import_scene.fbx(filepath=mc_path)
+        elif lower.endswith(".glb"):
+            bpy.ops.wm.gltf_import(filepath=mc_path)
+        imported = [o for o in bpy.data.objects if o not in before]
+        has_mesh = any(o.type == "MESH" for o in imported)
+        for o in imported:
+            if o.type == "ARMATURE" and not has_mesh:
+                _attach_armature_proxies(o, rgba, sid)
+        root = bpy.data.objects.new(sid, None)
+        bpy.context.collection.objects.link(root)
+        for o in imported:
+            if o.parent is None:
+                o.parent = root
+        root.location = (px, py, pz)
+        obj = root
+        subj_objs[sid] = (obj, sz, True, (px, py, pz))
+    elif glb_path and os.path.isfile(glb_path):
         before = set(bpy.data.objects)
         bpy.ops.wm.gltf_import(filepath=glb_path)
         imported = [o for o in bpy.data.objects if o not in before]
@@ -249,6 +331,7 @@ for idx, sub in enumerate(DATA["subjects"]):
                 o.parent = root
         root.location = (px, py, pz)
         obj = root
+        subj_objs[sid] = (obj, sz, True, (px, py, pz))
     else:
         bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=max(sx, sy) / 2.0, depth=sz, location=(px, py, pz + sz / 2.0))
         obj = bpy.context.active_object
@@ -260,7 +343,7 @@ for idx, sub in enumerate(DATA["subjects"]):
         dot.color = (0.98, 0.98, 0.98, 1.0)
         dot.parent = obj
         dot.location = (0.0, -max(sx, sy) / 2.0, sz * 0.32)
-    subj_objs[sid] = (obj, sz, bool(glb_path and os.path.isfile(glb_path)), (px, py, pz))
+        subj_objs[sid] = (obj, sz, False, (px, py, pz))
 
 # Animate subjects
 for sid, (obj, sz, is_glb, base_pos) in subj_objs.items():
@@ -294,7 +377,13 @@ for f in range(n_frames):
     cam_obj.keyframe_insert(data_path="location", frame=f)
     cam_obj.keyframe_insert(data_path="rotation_euler", frame=f)
 
-bpy.ops.render.render(animation=True)
+if DATA["only_frames"]:
+    for fnum in DATA["only_frames"]:
+        scene.frame_set(fnum)
+        scene.render.filepath = os.path.join(DATA["frames_dir"], f"frame_{{fnum:04d}}.png")
+        bpy.ops.render.render(write_still=True)
+else:
+    bpy.ops.render.render(animation=True)
 """
 
 
@@ -304,6 +393,8 @@ def render_blender_plate(
     out_mp4: Path,
     *,
     glb_assets: dict[str, Path] | None = None,
+    extras: dict[str, Any] | None = None,
+    base_dir: Path | None = None,
     blender_bin: str | None = None,
     max_clip_s: float = 15.0,
     runner: Runner | None = None,
@@ -330,7 +421,7 @@ def render_blender_plate(
         script_path = td_path / "render_plate.py"
         glb_map = {k: str(Path(v).resolve()) for k, v in (glb_assets or {}).items()}
         script_path.write_text(
-            build_blender_plate_script(spec, shot_id, frames_dir, glb_assets=glb_map),
+            build_blender_plate_script(spec, shot_id, frames_dir, glb_assets=glb_map, extras=extras, base_dir=base_dir or Path(spec_path).parent),
             encoding="utf-8",
         )
         rc, out, err = run([exe, "--background", "--python", str(script_path)])
@@ -367,6 +458,59 @@ def render_blender_plate(
         "findings": findings,
         "bn11": bn11,
     }
+
+
+def render_storyboard_stills(
+    spec_path: Path,
+    shot_id: str,
+    out_dir: Path,
+    *,
+    frames: tuple[str, ...] = ("start", "end"),
+    glb_assets: dict[str, Path] | None = None,
+    extras: dict[str, Any] | None = None,
+    base_dir: Path | None = None,
+    blender_bin: str | None = None,
+    runner: Runner | None = None,
+) -> dict[str, Any]:
+    """Render P4 storyboard START/MID/END reference PNGs from 3D camera keyframes + GLB/mocap assets."""
+    run = runner or _default_runner
+    exe = blender_bin or shutil.which("blender")
+    if not exe:
+        raise plate_mod.PlateRenderUnavailable("blender binary not found on PATH")
+    spec = json.loads(Path(spec_path).read_text(encoding="utf-8"))
+    shot = next((s for s in (spec.get("shots") or []) if s.get("id") == shot_id), None)
+    if shot is None:
+        raise ValueError(f"shot {shot_id!r} not found in {spec_path}")
+    n_frames = max(1, int(shot.get("duration_frames") or 24))
+    label_to_idx = {"start": 0, "mid": n_frames // 2, "end": max(0, n_frames - 1)}
+    chosen_idxs = {lbl: label_to_idx[lbl] for lbl in frames if lbl in label_to_idx}
+    if not chosen_idxs:
+        chosen_idxs = {"start": 0, "end": max(0, n_frames - 1)}
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="des82_stills_") as td:
+        td_path = Path(td)
+        script_path = td_path / "render_stills.py"
+        glb_map = {k: str(Path(v).resolve()) for k, v in (glb_assets or {}).items()}
+        script_path.write_text(
+            build_blender_plate_script(
+                spec, shot_id, td_path, glb_assets=glb_map, extras=extras,
+                base_dir=base_dir or Path(spec_path).parent, only_frames=list(chosen_idxs.values()),
+            ),
+            encoding="utf-8",
+        )
+        rc, out, err = run([exe, "--background", "--python", str(script_path)])
+        if rc != 0:
+            raise plate_mod.PlateRenderError(f"blender stills failed (exit {rc}): {(err or out)[-400:]}")
+        written: dict[str, str] = {}
+        for lbl, fidx in chosen_idxs.items():
+            src_png = td_path / f"frame_{fidx:04d}.png"
+            dst_png = out_dir / f"{shot_id}-{lbl.upper()}.png"
+            if not src_png.is_file():
+                raise plate_mod.PlateRenderError(f"missing rendered still frame {src_png.name}")
+            shutil.copy2(src_png, dst_png)
+            written[lbl] = str(dst_png)
+    return {"shot_id": shot_id, "stills": written, "frames": chosen_idxs}
 
 
 def import_external_plate(
@@ -446,7 +590,15 @@ def main(argv: list[str] | None = None) -> int:
     p_b.add_argument("--spec", type=Path, required=True)
     p_b.add_argument("--shot", required=True)
     p_b.add_argument("--out", type=Path, required=True)
+    p_b.add_argument("--extras", type=Path)
     p_b.add_argument("--max-clip-s", type=float, default=15.0)
+
+    p_s = sub.add_parser("render-stills", help="Render P4 storyboard START/MID/END PNGs via headless Blender")
+    p_s.add_argument("--spec", type=Path, required=True)
+    p_s.add_argument("--shot", required=True)
+    p_s.add_argument("--out-dir", type=Path, required=True)
+    p_s.add_argument("--extras", type=Path)
+    p_s.add_argument("--frames", default="start,end")
 
     p_i = sub.add_parser("import-plate", help="Import external 3D MP4 into 04_board/previs/<cut>/plate_<cut>.mp4")
     p_i.add_argument("--project", type=Path, required=True)
@@ -473,9 +625,23 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(call.envelope(), ensure_ascii=False, indent=2))
         return 0
     if args.cmd == "blender-plate":
-        res = render_blender_plate(args.spec, args.shot, args.out, max_clip_s=args.max_clip_s)
+        xdata = json.loads(args.extras.read_text(encoding="utf-8")) if (args.extras and args.extras.is_file()) else None
+        res = render_blender_plate(
+            args.spec, args.shot, args.out, extras=xdata,
+            base_dir=args.extras.parent if args.extras else args.spec.parent,
+            max_clip_s=args.max_clip_s,
+        )
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return 0 if not res["findings"] and res["bn11"].get("passed", True) else 1
+    if args.cmd == "render-stills":
+        xdata = json.loads(args.extras.read_text(encoding="utf-8")) if (args.extras and args.extras.is_file()) else None
+        fr_tup = tuple(x.strip().lower() for x in args.frames.split(",") if x.strip())
+        res = render_storyboard_stills(
+            args.spec, args.shot, args.out_dir, frames=fr_tup, extras=xdata,
+            base_dir=args.extras.parent if args.extras else args.spec.parent,
+        )
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
     if args.cmd == "import-plate":
         res = import_external_plate(
             args.project, args.cut, args.src, source_engine=args.engine,

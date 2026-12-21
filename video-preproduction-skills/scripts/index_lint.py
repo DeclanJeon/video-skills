@@ -29,13 +29,14 @@ PREVIS_REF = re.compile(r'CAM-[0-9]{2}@v[1-9][0-9]*')
 HEADER_SINGLE = 'BRF BOR SYN PLT SCR DNT WLD SND'.split()
 REF_FIELDS = dict(beats='PLT', scene='SCR', speakers_onscreen='CHR', speakers_offscreen='CHR',
                   characters_visible='CHR', wardrobe='WRD', location='LOC SET ENV', props='PRP',
+                  model_3d='MDL', mocap='MOC',
                   camera='CAM', lighting='LGT', look='LOOK', performance='CNT', voice='VOC',
-                  voice_ref='REF', ambience='AMB', sfx='SFX', music='MUS', vfx='VFX',
+                  voice_ref='REF', motion_ref='REF', ambience='AMB', sfx='SFX', music='MUS', vfx='VFX',
                   continuity='CTY CNT', scene_note='DNT', world_rules='WLD', sheet='SHT',
                   audio_prompt='APR', gen='GEN')
 NARRATOR = 'NAR'
 SPEAKER_FIELDS = ('speakers_onscreen', 'speakers_offscreen')
-REQUIRED = (set(REF_FIELDS) - {'world_rules', 'sheet', 'audio_prompt', 'gen', 'voice_ref'}) | {
+REQUIRED = (set(REF_FIELDS) - {'world_rules', 'sheet', 'audio_prompt', 'gen', 'voice_ref', 'motion_ref', 'mocap', 'model_3d'}) | {
     'cut', 't_start', 't_end', 'dialogue', 'transition_in', 'transition_out', 'panels'}
 LINES = re.compile(r'^\s*(?:-\s+)?(D[0-9]{3}):[ \t]*(.+?)\s*$', re.M)
 

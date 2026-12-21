@@ -62,9 +62,12 @@ def classify_intent(intent: dict) -> dict:
     complex_clips = [c for c in (intent.get("complex_motion_clips") or []) if c]
     risks = [r for r in (intent.get("risk") or []) if r in bundle_mod.RISK_TERMS]
     reasons: list[str] = []
-    if complex_clips:
+    if complex_clips or intent.get("mocap"):
         cls = "M4"
-        reasons.append(f"complex motion clips: {', '.join(map(str, complex_clips))}")
+        if complex_clips:
+            reasons.append(f"complex motion clips: {', '.join(map(str, complex_clips))}")
+        if intent.get("mocap"):
+            reasons.append("mocap skeletal clip")
     elif risks or len(subjects) >= 3:
         cls = "M3"
         if risks:

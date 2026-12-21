@@ -139,7 +139,7 @@ struct Character {
     rig_kind: String,
 }
 
-fn build_character(id: &str, cfg: &Value, fps: f64, duration_s: f64) -> Result<Character, String> {
+fn build_character(id: &str, cfg: &Value, fps: f64, duration_s: f64, base_dir: Option<&Path>) -> Result<Character, String> {
     let height = cfg["height"].as_f64().unwrap_or(1.75);
     let rig_kind = cfg.get("rig").and_then(|v| v.as_str()).unwrap_or("biped").to_string();
     // v1 compat: gait:true -> walk_cycle
@@ -216,9 +216,45 @@ fn build_character(id: &str, cfg: &Value, fps: f64, duration_s: f64) -> Result<C
         }
     };
     let mut script = format!("rig = {rig_pipe}\n");
-    let mut step_names: Vec<(String, f64, bool)> = Vec::new(); // (clip name, duration, loops)
+    let mut step_names: Vec<(String, f64, bool)> = Vec::new(); // (clip name, duration, loops) — DES-46 sequence
+    let mocap_cfg = cfg.get("mocap").filter(|v| v.is_object());
     let seq = motion.as_ref().and_then(|m| m.get("sequence")).and_then(|v| v.as_array());
-    if let Some(steps) = seq {
+    if let Some(mc) = mocap_cfg {
+        // DES-82: whitelisted skeletal mocap (.bvh / animated .glb) via load_bvh/load_anim + clean_mocap + retarget
+        if rig_kind != "biped" {
+            return Err("mocap is biped-only in plateforge".into());
+        }
+        let mpath = mc.get("path").and_then(|v| v.as_str()).ok_or("mocap.path required")?;
+        if mpath.contains('"') || mpath.contains('\n') || mpath.contains('\r') || mpath.contains("..") {
+            return Err("mocap.path contains unsafe characters or traversal".into());
+        }
+        let lower = mpath.to_lowercase();
+        let foot_lock = mc.get("foot_lock").and_then(|v| v.as_bool()).unwrap_or(true);
+        let denoise = mc.get("denoise").and_then(|v| v.as_u64()).unwrap_or(2).min(12);
+        let loop_blend = mc.get("loop_blend").and_then(|v| v.as_bool()).unwrap_or(false);
+        clip_loops = loop_blend;
+        let loader_dsl = if lower.ends_with(".bvh") {
+            let up = mc.get("up").and_then(|v| v.as_str()).unwrap_or("y");
+            if up != "y" && up != "z" {
+                return Err(format!("mocap.up must be y|z, got {up:?}"));
+            }
+            let scale_arg = match mc.get("scale").and_then(|v| v.as_f64()) {
+                Some(s) if s > 0.0 => format!(", scale={s}"),
+                Some(_) => return Err("mocap.scale must be > 0".into()),
+                None => String::new(),
+            };
+            format!("load_bvh(path=\"{mpath}\", up=\"{up}\"{scale_arg})")
+        } else if lower.ends_with(".glb") {
+            let clip_idx = mc.get("clip_index").and_then(|v| v.as_u64()).unwrap_or(0);
+            format!("load_anim(path=\"{mpath}\", clip={clip_idx})")
+        } else if lower.ends_with(".fbx") {
+            return Err("FBX mocap requires --plate-engine blender; BoneDry supports .bvh and .glb".into());
+        } else {
+            return Err(format!("unsupported mocap format in {mpath:?} (expected .bvh or .glb)"));
+        };
+        script += &format!("mocap_raw = {loader_dsl} | clean_mocap(denoise={denoise}, foot_lock={foot_lock}, loop_blend={loop_blend})\n");
+        script += &format!("base = rig | retarget(\"mocap_raw\", foot_lock={foot_lock}){cloth_sim}\n");
+    } else if let Some(steps) = seq {
         // clip chaining (DES-46 §9.2c): each step is its own clip; playback stitches them at sample time
         if rig_kind != "biped" {
             return Err("sequence is biped-only for now".into());
@@ -267,7 +303,7 @@ fn build_character(id: &str, cfg: &Value, fps: f64, duration_s: f64) -> Result<C
     let final_clip = "final";
 
     let mut eng = BoneDryEngine::new();
-    eng.eval_script(&script, false, &[], None).map_err(|e| format!("{id}: {e}"))?;
+    eng.eval_script(&script, false, &[], base_dir).map_err(|e| format!("{id}: {e}"))?;
     let rig = eng.store.current.rig.clone().ok_or("no rig built")?;
     // the active clip is whatever the last assignment committed; fetch by name with fallback to active
     let clip = eng.store.current.clips.get(final_clip).cloned()
@@ -330,6 +366,7 @@ fn main() -> Result<(), String> {
 
     let subjects = spec["subjects"].as_array().unwrap();
     let extras: Value = extras_path
+        .as_ref()
         .and_then(|p| fs::read_to_string(p).ok())
         .and_then(|s| serde_json::from_str(&s).ok())
         .unwrap_or(Value::Null);
@@ -347,10 +384,14 @@ fn main() -> Result<(), String> {
     };
 
     let mut chars: Vec<(String, Character)> = Vec::new();
+    let base_dir: Option<&Path> = extras_path
+        .as_deref()
+        .and_then(|p| Path::new(p).parent())
+        .or_else(|| Path::new(&spec_path).parent());
     if let Some(mq) = mannequins {
         for (sid, cfg) in mq {
             if subjects.iter().any(|s| s["id"].as_str() == Some(sid.as_str())) {
-                chars.push((sid.clone(), build_character(sid, cfg, fps, duration_s)?));
+                chars.push((sid.clone(), build_character(sid, cfg, fps, duration_s, base_dir)?));
             }
         }
     }

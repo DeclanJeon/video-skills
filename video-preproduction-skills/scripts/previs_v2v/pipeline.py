@@ -58,6 +58,7 @@ def preflight(*, which=shutil.which, find_spec=importlib.util.find_spec, platefo
                   "detail": "plate fallback + web viewer" if three_ok else
                   "missing " + ", ".join(k for k, ok in threejs.items() if not ok) + " (node, `npm ci` in scripts/previs_v2v/threejs, Chrome)"})
     items.append({"item": "opencv", "status": "ok" if find_spec("cv2") else "missing", "detail": "cv2 (camera match)"})
+    items.append({"item": "blender", "status": "ok" if which("blender") else "optional", "detail": "Blender 5.x headless plate + FBX/BVH/GLB (optional)"})
     items.append({"item": "colab", "status": "ok" if which("colab") else "optional", "detail": "remote render (optional)"})
     return items
 
@@ -161,12 +162,15 @@ def _stage_plate(ctx):
         return _result("plate", "FAIL", "plate validation failed", findings=findings, **extra)
     probed = plate_mod.probe_video(plate, runner=run)
     prior = _json(meta_path) if meta_path.exists() else {}
-    engine = ctx.get("plate_engine_used") or {"BONEDRY": "bonedry", "THREEJS": "threejs"}.get(prior.get("engine"), "bonedry")
-    engine_name = {"bonedry": "BONEDRY", "threejs": "THREEJS"}[engine]
+    engine = ctx.get("plate_engine_used") or {"BONEDRY": "bonedry", "THREEJS": "threejs", "BLENDER": "blender"}.get(prior.get("engine"), "bonedry")
+    engine_name = {"bonedry": "BONEDRY", "threejs": "THREEJS", "blender": "BLENDER"}[engine]
     version_line = "unknown"
     try:
         if engine == "bonedry":
             version_line = "plateforge sha256:" + mf.sha256_file(Path(plate_mod.find_plateforge()))[:16]  # PL01 provenance
+        elif engine == "blender":
+            rc_b, out_b, _ = run(["blender", "--version"])
+            version_line = out_b.strip().splitlines()[0] if rc_b == 0 and out_b.strip() else "blender"
         else:
             version_line = plate_mod.threejs_provenance()
     except Exception:
@@ -548,9 +552,10 @@ def main(argv=None) -> int:
     ap.add_argument("--legacy-no-refs", action="store_true", help="send the plate alone without a motion bundle (DES-35 behaviour)")
     ap.add_argument("--measured-growth", type=float, help="your own measurement of the clip's growth for --stage fix (e.g. 0.09)")
     ap.add_argument("--fallback-reason", help="required for --stage i2v: why previs_v2v was abandoned (PV09)")
-    ap.add_argument("--plate-engine", choices=("auto", "bonedry", "threejs"), default="auto",
-                    help="plate renderer: auto = BoneDry (DES-46), Three.js (DES-50) only when BoneDry is not installed "
-                         "and the cut has no M4 complex motion; the fallback is recorded in plate_meta.json")
+    ap.add_argument("--plate-engine", choices=("auto", "bonedry", "threejs", "blender"), default="auto",
+                    help="plate renderer: auto = BoneDry (DES-46) or Blender when FBX/GLB assets are present (DES-82), "
+                         "Three.js (DES-50) only when BoneDry is not installed and the cut has no M4 complex motion; "
+                         "the fallback is recorded in plate_meta.json")
     ap.add_argument("--no-credit-cap", action="store_true",
                     help="explicit opt-in when the host cannot quote a price (cap cannot be enforced); recorded as max_credits=null")
     ap.add_argument("--host", help="execution host adapter (default: header previs_host, else the registry default)")

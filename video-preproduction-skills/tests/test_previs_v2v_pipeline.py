@@ -131,7 +131,8 @@ def test_preflight_reports_manual_consent_and_missing_tools():
     items = {i["item"]: i for i in pipeline.preflight(which=lambda n: None, find_spec=lambda n: None,
                                                      plateforge=False, threejs=none)}
     assert items["plateforge"]["status"] == items["threejs"]["status"] == "missing"
-    assert items["gflow"]["status"] == items["opencv"]["status"] == "missing" and "blender" not in items
+    assert items["gflow"]["status"] == items["opencv"]["status"] == "missing"
+    assert items["blender"]["status"] == "optional"  # DES-82: Blender is optional headless engine, never required
     assert items["flow_upload_consent"]["status"] == "manual"
     ready = {"node": True, "deps": True, "chrome": True}
     ok = {i["item"]: i for i in pipeline.preflight(which=lambda n: "/bin/x", find_spec=lambda n: object(),

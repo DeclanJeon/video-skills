@@ -68,9 +68,10 @@ def _question_wire_format(question: Mapping[str, Any], provider: str) -> dict[st
 def build_gemini_request(payload: Mapping[str, Any], model: str = GEMINI_MODEL) -> dict[str, Any]:
     """Convert a Jev-shaped payload to the Gemini Decisions API wire format."""
     _validate_payload(payload)
+    state = payload["state"]
     return {
         "model": model,
-        "input": json.dumps(payload["state"], ensure_ascii=False),
+        "input": state if isinstance(state, str) else json.dumps(state, ensure_ascii=False),
         "questions": {
             qid: _question_wire_format(question, "gemini")
             for qid, question in payload["questions"].items()
@@ -172,16 +173,19 @@ def _call_provider(
     openrouter_model: str | None = None,
     gemini_model: str | None = None,
 ) -> dict[str, Any]:
-    if provider == "openrouter-jev":
-        body = build_openrouter_request(payload, model=openrouter_model or OPENROUTER_MODEL)
-        endpoint = OPENROUTER_ENDPOINT
-        headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
-    elif provider == "gemini-decision-2":
-        body = build_gemini_request(payload, model=gemini_model or GEMINI_MODEL)
-        endpoint = GEMINI_ENDPOINT
-        headers = {"x-goog-api-key": api_key, "Content-Type": "application/json"}
-    else:
-        raise ValueError(f"unsupported decision provider: {provider}")
+    try:
+        if provider == "openrouter-jev":
+            body = build_openrouter_request(payload, model=openrouter_model or OPENROUTER_MODEL)
+            endpoint = OPENROUTER_ENDPOINT
+            headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+        elif provider == "gemini-decision-2":
+            body = build_gemini_request(payload, model=gemini_model or GEMINI_MODEL)
+            endpoint = GEMINI_ENDPOINT
+            headers = {"x-goog-api-key": api_key, "Content-Type": "application/json"}
+        else:
+            raise ValueError(f"unsupported decision provider: {provider}")
+    except ValueError:
+        raise RuntimeError("unsupported_question_type") from None
 
     data = json.dumps(body, ensure_ascii=False).encode("utf-8")
     request = Request(endpoint, data=data, headers=headers, method="POST")
@@ -203,6 +207,8 @@ def _call_provider(
         if message.startswith("http_") or message in {"network_error", "timeout", "invalid_json"}:
             raise
         raise RuntimeError("invalid_response") from None
+    except Exception:
+        raise RuntimeError("provider_error") from None
 
     return {
         "status": "ok",

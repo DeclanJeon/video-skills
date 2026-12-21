@@ -166,3 +166,37 @@ def test_openrouter_model_override_reaches_request_body():
     )
     assert result["status"] == "ok"
     assert seen[0]["model"] == "typesafe/jev-1.14"
+
+
+def test_gemini_string_state_is_sent_as_text_not_json_literal():
+    p = {"state": "무서운 이야기를 만들어줘", "questions": payload()["questions"]}
+    body = D.build_gemini_request(p)
+    assert body["input"] == "무서운 이야기를 만들어줘"
+
+
+def test_gemini_unsupported_question_type_falls_back_without_network_or_raise():
+    p = {
+        "state": {"request": "인물을 찾아줘"},
+        "questions": {"person": {"type": "box", "instructions": "인물 위치를 골라라.", "criteria": {}}},
+    }
+
+    def opener_must_not_run(req, timeout=0):
+        raise AssertionError("network must not run for unsupported Gemini question type")
+
+    result = D.classify_with_fallback(
+        p, providers=("gemini-decision-2",), opener=opener_must_not_run, env={"GEMINI_API_KEY": "gem-test"}
+    )
+    assert result["status"] == "fallback"
+    assert result["attempts"][0]["error"] == "unsupported_question_type"
+
+
+def test_unexpected_provider_exception_is_nonblocking_and_normalized():
+    def broken_opener(req, timeout=0):
+        raise RuntimeError("raw provider internals with x-goog-api-key: should-not-propagate")
+
+    result = D.classify_with_fallback(
+        payload(), providers=("gemini-decision-2",), opener=broken_opener, env={"GEMINI_API_KEY": "should-not-propagate"}
+    )
+    assert result["status"] == "fallback"
+    assert result["attempts"][0]["error"] == "provider_error"
+    assert "should-not-propagate" not in json.dumps(result, ensure_ascii=False)

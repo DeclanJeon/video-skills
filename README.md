@@ -85,6 +85,17 @@ cd video-skills
 (cd video-postproduction-skills && python3 scripts/check_package.py --json)
 ```
 
+### 4. 선택형 카드 판단 분류기(로컬 키)
+
+모호한 영상 요청의 카드 추천은 기본적으로 오프라인 규칙 fallback입니다. 사용자가 제공자 키를 설정한 경우에만 호스트 래퍼가 **OpenRouter Jev → Gemini Decision 2 → 규칙 fallback** 순으로 판단합니다. Gemini 키는 저장소에 두지 않고 `GEMINI_API_KEY` 또는 `~/.config/video-skills/gemini-api-key`(권한 `600`)에 둡니다. OpenRouter는 `OPENROUTER_API_KEY`를 사용합니다.
+
+```bash
+python3 scripts/suggest_with_decisions.py "영상 만들어줘" --json
+python3 scripts/decision_classify.py --payload-file payload.json
+```
+
+제공자가 없거나 402·429·네트워크 오류로 실패해도 제작 흐름은 멈추지 않고 규칙 fallback 카드를 유지합니다. 제공자가 설정된 경우 요청 원문이 해당 외부 API로 전송됩니다.
+
 > [!NOTE]
 > Git clone은 에이전트의 전역 스킬 등록, Craft 설치, 공급자 계정 연결 또는 유료 실행 승인이 아닙니다. 실제 native 시험에는 지원되는 기존 CLI·FFmpeg·격리 도구·폰트 등 운영 문서의 환경이 필요합니다. 다른 컴퓨터에서 동일 결과를 보장하지 않습니다.
 

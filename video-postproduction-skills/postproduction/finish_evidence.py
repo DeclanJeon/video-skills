@@ -105,6 +105,40 @@ def _op_verdict(item: OpResult) -> QualityVerdict:
             if "tiles" not in m or "sheet_width" not in m or "sheet_height" not in m:
                 return QualityVerdict.UNVERIFIED
             return QualityVerdict.PASS if m["tiles"] >= 1.0 and m["sheet_width"] > 0.0 else QualityVerdict.FAIL
+        case "camera_zoom_fix":
+            if "scale" not in m or "frames" not in m:
+                return QualityVerdict.UNVERIFIED
+            return QualityVerdict.PASS if m["scale"] >= 0.999 and m["frames"] > 0.0 else QualityVerdict.FAIL
+        case "apply_trims":
+            if "kept_segments" not in m or "frames" not in m:
+                return QualityVerdict.UNVERIFIED
+            return QualityVerdict.PASS if m["kept_segments"] >= 1.0 and m["frames"] > 0.0 else QualityVerdict.FAIL
+        case "hybrid_still_clip":
+            if "frames" not in m or "duration_s" not in m:
+                return QualityVerdict.UNVERIFIED
+            return QualityVerdict.PASS if m["frames"] >= 1.0 and m["duration_s"] > 0.0 else QualityVerdict.FAIL
+        case "render_insert":
+            if "width" not in m or "height" not in m or "frames" not in m:
+                return QualityVerdict.UNVERIFIED
+            return QualityVerdict.PASS if m["frames"] >= 1.0 and m["width"] > 0.0 else QualityVerdict.FAIL
+        case "composite_insert":
+            if "width" not in m or "height" not in m or "duration_s" not in m:
+                return QualityVerdict.UNVERIFIED
+            return QualityVerdict.PASS if m["width"] > 0.0 and m["duration_s"] > 0.0 else QualityVerdict.FAIL
+        case "export_otio_multitrack" | "export_edl" | "export_fcpxml":
+            return QualityVerdict.PASS if m.get("roundtrip_equal") == 1.0 else QualityVerdict.FAIL
+        case "smart_reframe":
+            if "width" not in m or "height" not in m:
+                return QualityVerdict.UNVERIFIED
+            return QualityVerdict.PASS if m["width"] > 0.0 and m["height"] > 0.0 else QualityVerdict.FAIL
+        case "color_scopes":
+            if "width" not in m or "height" not in m or "luma_mean" not in m:
+                return QualityVerdict.UNVERIFIED
+            return QualityVerdict.PASS if m["width"] > 0.0 and m["height"] > 0.0 else QualityVerdict.FAIL
+        case "export_active_ass":
+            if "cues" not in m or "word_events" not in m:
+                return QualityVerdict.UNVERIFIED
+            return QualityVerdict.PASS if m["cues"] >= 1.0 and m["word_events"] >= m["cues"] else QualityVerdict.FAIL
         case "upscale":
             # Size PASS and quality review are separate judgements (DES-63 r6):
             # lanczos reaching the target size never proves face/text quality.
@@ -150,7 +184,7 @@ def combine(gate: QualityVerdict, evidence: QualityVerdict) -> QualityVerdict:
     return gate
 
 
-PG5_OPS = frozenset({"encode_delivery", "measure_quality", "export_otio"})
+PG5_OPS = frozenset({"encode_delivery", "measure_quality", "export_otio", "export_otio_multitrack", "export_edl", "export_fcpxml"})
 
 
 def for_gate(evidence: tuple[OpResult, ...], gate: str) -> tuple[OpResult, ...]:

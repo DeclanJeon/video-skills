@@ -6,10 +6,23 @@ Thresholds are project inputs; the defaults are documented starting points, not 
 import math
 from pathlib import Path
 import subprocess
+from typing import Literal
 
 from postproduction.common import Frozen, Nonempty
 from postproduction.errors import ContractError
-from postproduction.finish_ops import OpResult, _duration, apply_lut, sha256_file  # pyright: ignore[reportPrivateUsage]
+from postproduction.finish_ops import (
+    OpResult,
+    _duration,  # pyright: ignore[reportPrivateUsage]
+    _require_file,  # pyright: ignore[reportPrivateUsage]
+    _result,  # pyright: ignore[reportPrivateUsage]
+    _run,  # pyright: ignore[reportPrivateUsage]
+    _size,  # pyright: ignore[reportPrivateUsage]
+    apply_lut,
+    sha256_file,
+)
+
+MatchMethod = Literal["mean_std", "quantile_skin_safe"]
+_QUANTILES = (0.05, 0.15, 0.25, 0.50, 0.75, 0.85, 0.95)
 
 SAMPLE_W, SAMPLE_H = 64, 36
 
@@ -108,19 +121,175 @@ def write_match_cube(source: ColorStats, reference: ColorStats, cube: Path, *, s
     _ = cube.write_text("\n".join(rows) + "\n")
 
 
-def shot_match(reference: Path, target: Path, dst: Path, cube: Path) -> OpResult:
-    """Generate and apply a matching LUT; fails unless the result is measurably closer to the reference."""
+def _channel_quantiles(px: list[tuple[int, int, int]], channel: int) -> list[float]:
+    vals = sorted(p[channel] / 255.0 for p in px)
+    n = len(vals)
+    if n == 0:
+        return list(_QUANTILES)
+    out: list[float] = []
+    for q in _QUANTILES:
+        pos = q * (n - 1)
+        lo = int(math.floor(pos))
+        hi = min(n - 1, lo + 1)
+        frac = pos - lo
+        out.append(vals[lo] * (1.0 - frac) + vals[hi] * frac)
+    return out
+
+
+def _interp_quantile(v: float, src_q: list[float], ref_q: list[float]) -> float:
+    xs = [0.0, *src_q, 1.0]
+    ys = [0.0, *ref_q, 1.0]
+    for i in range(len(xs) - 1):
+        if v <= xs[i + 1]:
+            span = xs[i + 1] - xs[i]
+            if span <= 1e-5:
+                return ys[i + 1]
+            t = (v - xs[i]) / span
+            return min(1.0, max(0.0, ys[i] + t * (ys[i + 1] - ys[i])))
+    return 1.0
+
+
+def _skin_likelihood(r: float, g: float, b: float) -> float:
+    """Smooth BT.709 YCbCr skin-tone likelihood in [0.0, 1.0]."""
+    r255, g255, b255 = r * 255.0, g * 255.0, b * 255.0
+    y = 0.2126 * r255 + 0.7152 * g255 + 0.0722 * b255
+    cb = 128.0 - 0.168736 * r255 - 0.331264 * g255 + 0.5 * b255
+    cr = 128.0 + 0.5 * r255 - 0.418688 * g255 - 0.081312 * b255
+    if y < 28.0 or y > 245.0:
+        return 0.0
+    # Soft feather around canonical Cb [77..127], Cr [133..173]
+    cb_d = max(0.0, 77.0 - cb, cb - 127.0)
+    cr_d = max(0.0, 133.0 - cr, cr - 173.0)
+    if cb_d >= 16.0 or cr_d >= 16.0:
+        return 0.0
+    w_cb = 1.0 - cb_d / 16.0
+    w_cr = 1.0 - cr_d / 16.0
+    return max(0.0, min(1.0, w_cb * w_cr))
+
+
+def write_quantile_skin_cube(
+    src_px: list[tuple[int, int, int]],
+    ref_px: list[tuple[int, int, int]],
+    cube: Path,
+    *,
+    size: int = 17,
+    skin_protect: float = 0.65,
+) -> None:
+    """Piecewise-linear quantile CDF match with smooth BT.709 skin-tone hue protection."""
+    src_qs = [_channel_quantiles(src_px, c) for c in range(3)]
+    ref_qs = [_channel_quantiles(ref_px, c) for c in range(3)]
+    rows = ['TITLE "shot_match_quantile_skin_safe"', f"LUT_3D_SIZE {size}"]
+    denom = float(size - 1)
+    for b in range(size):
+        for g in range(size):
+            for r in range(size):
+                vals = (r / denom, g / denom, b / denom)
+                mapped = [_interp_quantile(vals[c], src_qs[c], ref_qs[c]) for c in range(3)]
+                w_skin = _skin_likelihood(vals[0], vals[1], vals[2]) * skin_protect
+                if w_skin > 1e-4:
+                    luma_in = max(1e-4, 0.2126 * vals[0] + 0.7152 * vals[1] + 0.0722 * vals[2])
+                    luma_out = 0.2126 * mapped[0] + 0.7152 * mapped[1] + 0.0722 * mapped[2]
+                    luma_scale = luma_out / luma_in
+                    safe = [min(1.0, max(0.0, vals[c] * luma_scale)) for c in range(3)]
+                    out = [mapped[c] * (1.0 - w_skin) + safe[c] * w_skin for c in range(3)]
+                else:
+                    out = mapped
+                rows.append(f"{out[0]:.6f} {out[1]:.6f} {out[2]:.6f}")
+    _ = cube.write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+
+def shot_match(
+    reference: Path,
+    target: Path,
+    dst: Path,
+    cube: Path,
+    *,
+    method: MatchMethod = "quantile_skin_safe",
+) -> OpResult:
+    """Generate and apply a matching LUT; fails unless the result is measurably closer to the reference.
+
+    Uses quantile CDF matching with BT.709 skin-tone protection by default, and automatically falls back
+    to global mean/std transfer if the quantile LUT does not reduce CIE76 ΔE (e.g. flat test charts).
+    """
+    ref_px = _pixels(reference, 8)
+    src_px = _pixels(target, 8)
     ref, before = color_stats(reference), color_stats(target)
-    write_match_cube(before, ref, cube)
-    applied = apply_lut(target, cube, dst)
-    after = color_stats(dst)
-    d0, d1 = delta_e(ref, before), delta_e(ref, after)
+    skin_protected = 0.0
+    if method == "quantile_skin_safe":
+        write_quantile_skin_cube(src_px, ref_px, cube)
+        applied = apply_lut(target, cube, dst)
+        after = color_stats(dst)
+        d0, d1 = delta_e(ref, before), delta_e(ref, after)
+        if d1 < d0 * 0.85:
+            skin_protected = 1.0
+        else:
+            write_match_cube(before, ref, cube)
+            applied = apply_lut(target, cube, dst)
+            after = color_stats(dst)
+            d1 = delta_e(ref, after)
+    else:
+        write_match_cube(before, ref, cube)
+        applied = apply_lut(target, cube, dst)
+        after = color_stats(dst)
+        d0, d1 = delta_e(ref, before), delta_e(ref, after)
     if d1 >= d0:
         raise ContractError("color", f"shot match did not reduce ΔE ({d0:.2f} -> {d1:.2f})")
-    return OpResult(op="shot_match", input_sha256=sha256_file(target), output_sha256=applied.output_sha256,
-                    command=applied.command,
-                    measurements={"delta_e_before": d0, "delta_e_after": d1, "reference_l": ref.lab[0],
-                                  "lut_bytes": float(cube.stat().st_size)})
+    return OpResult(
+        op="shot_match",
+        input_sha256=sha256_file(target),
+        output_sha256=applied.output_sha256,
+        command=applied.command,
+        measurements={
+            "delta_e_before": d0,
+            "delta_e_after": d1,
+            "reference_l": ref.lab[0],
+            "lut_bytes": float(cube.stat().st_size),
+            "skin_protected": skin_protected,
+        },
+    )
+
+
+def render_color_scopes(
+    src: Path,
+    dst: Path,
+    *,
+    sample_time_s: float | None = None,
+    ffmpeg: str = "ffmpeg",
+) -> OpResult:
+    """Render a 1280x720 2x2 broadcast diagnostic scopes sheet (picture, RGB parade, vectorscope, histogram)."""
+    _require_file(src)
+    if dst.suffix.lower() != ".png":
+        raise ContractError("format", "render_color_scopes output must be a .png file")
+    dur = _duration(src)
+    ts = min(max(0.0, sample_time_s if sample_time_s is not None else dur * 0.5), max(0.0, dur - 0.05))
+    fc = (
+        "[0:v]scale=640:360:force_original_aspect_ratio=decrease:flags=lanczos,"
+        + "pad=640:360:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p,split=4[pic][v1][v2][v3];"
+        + "[v1]waveform=mode=column:filter=lowpass:graticule=green:display=parade,scale=640:360:flags=bilinear,setsar=1,format=yuv420p[parade];"
+        + "[v2]vectorscope=mode=color2:graticule=green,scale=360:360:flags=bilinear,pad=640:360:(ow-iw)/2:0,setsar=1,format=yuv420p[vec];"
+        + "[v3]histogram=display_mode=overlay,scale=640:360:flags=bilinear,setsar=1,format=yuv420p[hist];"
+        + "[pic][parade]hstack=inputs=2[top];"
+        + "[vec][hist]hstack=inputs=2[bot];"
+        + "[top][bot]vstack=inputs=2[out]"
+    )
+    cmd = [
+        ffmpeg, "-hide_banner", "-nostats", "-y", "-ss", f"{ts:.4f}", "-i", str(src),
+        "-filter_complex", fc, "-map", "[out]", "-frames:v", "1", str(dst),
+    ]
+    _ = _run(cmd)
+    out_w, out_h = _size(dst)
+    px = _pixels(src, 4)
+    st = color_stats(src, samples=4)
+    skin_pct = (sum(1 for p in px if _skin_likelihood(p[0] / 255.0, p[1] / 255.0, p[2] / 255.0) > 0.35) / max(1, len(px))) * 100.0
+    return _result("color_scopes", src, dst, cmd, {
+        "width": float(out_w),
+        "height": float(out_h),
+        "sample_time_s": round(ts, 4),
+        "clip_low_pct": round(st.clip_low_pct, 3),
+        "clip_high_pct": round(st.clip_high_pct, 3),
+        "luma_mean": round(st.lab[0], 3),
+        "skin_pixel_pct": round(skin_pct, 3),
+    })
 
 
 GENRE_LOOKS: dict[str, tuple[tuple[float, float, float], tuple[float, float, float], float]] = {

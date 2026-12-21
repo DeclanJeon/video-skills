@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Render local still_motion clips (STILL-<cut>.mp4) for DES-16 Tier M hybrid projects."""
+"""Render local still_motion clips (STILL-<cut>.mp4) for DES-16 Tier M hybrid projects.
+
+Legacy compatibility shim (DES-85): canonical P7 non-generative still-motion rendering now lives in
+`video-postproduction-skills/postproduction/hybrid_stills.py` (`postproduction.py finish op="hybrid_still_clip"`).
+"""
 from __future__ import annotations
 
 import argparse

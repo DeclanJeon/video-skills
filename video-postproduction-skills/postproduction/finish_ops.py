@@ -244,9 +244,9 @@ def clean_dialogue(src: Path, dst: Path, *, highpass_hz: int = 80, noise_floor_d
 def interpolate_fps(src: Path, dst: Path, *, fps: int, crf: int = 16, ffmpeg: str = "ffmpeg") -> OpResult:
     """Motion-compensated frame-rate conversion (CPU minterpolate); audio is copied unchanged."""
     _require_file(src)
-    vf = f"minterpolate=fps={fps}:mi_mode=mci:mc_mode=aobmc:vsbmc=1"
+    vf = f"minterpolate=fps={fps}:mi_mode=mci:mc_mode=aobmc:vsbmc=1,format={intermediate_pix_fmt(dst)}"
     cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), "-vf", vf,
-           "-c:v", "libx264", "-crf", str(crf), "-pix_fmt", "yuv420p", "-c:a", "copy", str(dst)]
+           *intermediate_video_codec(dst, crf=crf), "-c:a", "copy", str(dst)]
     _ = _run(cmd)
     return _result("interpolate_fps", src, dst, cmd, {"target_fps": float(fps)})
 
@@ -850,6 +850,18 @@ def _has_audio(path: Path, ffprobe: str = "ffprobe") -> bool:
                       "-of", "csv=p=0", str(path)]).stdout.strip())
 
 
+def intermediate_pix_fmt(dst: Path) -> str:
+    """10-bit 4:2:2 for .mov intermediates (zero multi-gen 8-bit loss); yuv420p otherwise."""
+    return "yuv422p10le" if dst.suffix.lower() == ".mov" else "yuv420p"
+
+
+def intermediate_video_codec(dst: Path, *, crf: int = 14) -> list[str]:
+    """ProRes 422 HQ 10-bit for .mov intermediates; libx264 for .mp4/.mkv."""
+    if dst.suffix.lower() == ".mov":
+        return ["-c:v", "prores_ks", "-profile:v", "3", "-pix_fmt", "yuv422p10le"]
+    return ["-c:v", "libx264", "-crf", str(crf), "-pix_fmt", "yuv420p"]
+
+
 def _audio_codec(dst: Path) -> list[str]:
     """PCM in .mov/.mkv keeps sample-exact length for intermediates; .mp4 gets AAC (adds encoder padding)."""
     return ["-c:a", "pcm_s24le"] if dst.suffix in {".mov", ".mkv"} else ["-c:a", "aac", "-b:a", "192k"]
@@ -868,7 +880,7 @@ def conform_clip(src: Path, dst: Path, *, width: int, height: int, fps: int, sam
         raise ContractError("input", "clip too short to conform")
     samples = target * sample_rate // fps
     vf = (f"fps={fps},scale={width}:{height}:force_original_aspect_ratio=decrease:flags=lanczos,"
-          f"pad={width}:{height}:-1:-1,setsar=1,format=yuv420p")
+          f"pad={width}:{height}:-1:-1,setsar=1,format={intermediate_pix_fmt(dst)}")
     audio = _has_audio(src)
     inputs = ["-i", str(src)]
     if not audio:
@@ -877,7 +889,7 @@ def conform_clip(src: Path, dst: Path, *, width: int, height: int, fps: int, sam
     graph = (f"[0:v:0]{vf}[v];[{a_in}]aresample={sample_rate},aformat=channel_layouts=stereo,"
              f"apad=whole_len={samples},atrim=end_sample={samples}[a]")
     cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", *inputs, "-filter_complex", graph, "-map", "[v]", "-map", "[a]",
-           "-frames:v", str(target), "-c:v", "libx264", "-crf", str(crf), *_audio_codec(dst), str(dst)]
+           "-frames:v", str(target), *intermediate_video_codec(dst, crf=crf), *_audio_codec(dst), str(dst)]
     _ = _run(cmd)
     return _result("conform_clip", src, dst, cmd,
                    {"frames": float(target), "width": float(width), "height": float(height), "fps": float(fps),
@@ -911,11 +923,11 @@ def retime_clip(src: Path, dst: Path, *, speed_percent: float, fps: int,
     samples = target * sample_rate // fps
     smooth = {"blend": f",minterpolate=fps={fps}:mi_mode=blend", "mci": f",minterpolate=fps={fps}:mi_mode=mci",
               "none": ""}[interpolation] if factor < 1 else ""
-    graph = (f"[0:v:0]setpts=PTS/{factor}{smooth},fps={fps}[v];"
+    graph = (f"[0:v:0]setpts=PTS/{factor}{smooth},fps={fps},format={intermediate_pix_fmt(dst)}[v];"
              f"[0:a:0]{_atempo_chain(factor)},aresample={sample_rate},apad=whole_len={samples},"
              f"atrim=end_sample={samples}[a]")
     cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), "-filter_complex", graph, "-map", "[v]",
-           "-map", "[a]", "-frames:v", str(target), "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p",
+           "-map", "[a]", "-frames:v", str(target), *intermediate_video_codec(dst, crf=14),
            *_audio_codec(dst), str(dst)]
     _ = _run(cmd)
     return _result("retime_clip", src, dst, cmd,
@@ -969,8 +981,8 @@ def crossfade_join(a: Path, b: Path, dst: Path, *, overlap_frames: int, fps: int
             f"[aa][bb]acrossfade=d={fade_s / sample_rate:.4f}:c1=qsin:c2=qsin[a]"
         )
         cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(a), "-i", str(b), "-filter_complex",
-               f"{video};{audio}", "-map", "[v]", "-map", "[a]", "-frames:v", str(total), "-c:v", "libx264",
-               "-crf", "14", "-pix_fmt", "yuv420p", *_audio_codec(dst), str(dst)]
+               f"{video};{audio}", "-map", "[v]", "-map", "[a]", "-frames:v", str(total),
+               *intermediate_video_codec(dst, crf=14), *_audio_codec(dst), str(dst)]
         _ = _run(cmd)
         return _result("crossfade_join", a, dst, cmd,
                        {"overlap_frames": float(overlap_frames), "audio_lead_frames": float(lead),
@@ -1000,8 +1012,8 @@ def crossfade_join(a: Path, b: Path, dst: Path, *, overlap_frames: int, fps: int
              f"[1:a]aresample={sample_rate},aformat=channel_layouts=stereo,atrim=start_sample={b_start_skip},apad=whole_len={b_len},"
              f"atrim=end_sample={b_len},afade=t=in:nb_samples={edge}[bb];[aa][bb]concat=n=2:v=0:a=1[a]")
     cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(a), "-i", str(b), "-filter_complex",
-           f"{video};{audio}", "-map", "[v]", "-map", "[a]", "-frames:v", str(total), "-c:v", "libx264",
-           "-crf", "14", "-pix_fmt", "yuv420p", *_audio_codec(dst), str(dst)]
+           f"{video};{audio}", "-map", "[v]", "-map", "[a]", "-frames:v", str(total),
+           *intermediate_video_codec(dst, crf=14), *_audio_codec(dst), str(dst)]
     _ = _run(cmd)
     meas = {"overlap_frames": float(overlap_frames), "audio_lead_frames": float(lead), "frames": float(total)}
     if lead > 0:
@@ -1087,7 +1099,7 @@ def assemble_sequence(
     cmd = [
         ffmpeg, "-hide_banner", "-nostats", "-y", *inputs,
         "-filter_complex", graph, "-map", "[v]", "-map", "[a]",
-        "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", *_audio_codec(dst), str(dst),
+        *intermediate_video_codec(dst, crf=14), *_audio_codec(dst), str(dst),
     ]
     _ = _run(cmd)
     return _result("assemble_sequence", clips[0], dst, cmd, {"clip_count": float(len(clips)), "duration_s": round(cur_dur, 4)})
@@ -1098,8 +1110,8 @@ def deflicker_clip(src: Path, dst: Path, *, size: int = 5, mode: str = "pm", ffm
     _require_file(src)
     cmd = [
         ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src),
-        "-vf", f"deflicker=size={size}:mode={mode}",
-        "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", "-c:a", "copy", str(dst),
+        "-vf", f"deflicker=size={size}:mode={mode},format={intermediate_pix_fmt(dst)}",
+        *intermediate_video_codec(dst, crf=14), "-c:a", "copy", str(dst),
     ]
     _ = _run(cmd)
     return _result("deflicker", src, dst, cmd, {"size": float(size), "flicker_reduced": 1.0})

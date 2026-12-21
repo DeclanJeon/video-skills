@@ -31,6 +31,8 @@ from postproduction.finish_ops import (
     _result,  # pyright: ignore[reportPrivateUsage]
     _run,  # pyright: ignore[reportPrivateUsage]
     _size,  # pyright: ignore[reportPrivateUsage]
+    intermediate_pix_fmt,
+    intermediate_video_codec,
     sha256_file,
 )
 
@@ -38,6 +40,7 @@ PauseStyle = Literal["youtube", "tight", "podcast"]
 PipLayout = Literal["pip_br", "pip_tr", "pip_bl", "pip_tl", "split_v", "split_h", "cutaway"]
 TonemapMethod = Literal["hable", "mobius", "reinhard"]
 SafeZonePreset = Literal["none", "shorts_9x16", "title_safe_16x9"]
+RampCurve = Literal["step", "bezier"]
 
 # (min_pause_s, keep_beat_s, min_cut_s) — [craft-convention] defaults from social-media-skills (MIT)
 PAUSE_STYLES: dict[str, tuple[float, float, float]] = {
@@ -293,16 +296,118 @@ def duck_music(
     })
 
 
+def render_ducked_music_stem(
+    music: Path,
+    dst: Path,
+    *,
+    duration_s: float,
+    speech_ranges: tuple[tuple[float, float], ...] = (),
+    depth_db: float = 10.0,
+    bed_gain_db: float = -6.0,
+    attack_s: float = 0.12,
+    release_s: float = 0.70,
+    merge_gap_s: float = 0.60,
+    sample_rate: int = 48000,
+    ffmpeg: str = "ffmpeg",
+) -> OpResult:
+    """Render a standalone full-length ducked music stem (`MX`) with zero voice baked in."""
+    _require_file(music)
+    if duration_s <= 0 or depth_db <= 0 or attack_s <= 0 or release_s <= 0 or merge_gap_s < 0:
+        raise ContractError("spec", "invalid render_ducked_music_stem parameters")
+    if not _has_audio(music):
+        raise ContractError("audio", "render_ducked_music_stem requires an audio stream in music")
+    eff_merge = max(merge_gap_s, attack_s + release_s)
+    merged = _merge_intervals(speech_ranges, duration_s, eff_merge)
+    samples = max(1, round(duration_s * sample_rate))
+    base_chain = (
+        f"[0:a]aloop=loop=-1:size=2000000000,atrim=duration={duration_s:.6f},"
+        + f"aresample={sample_rate},aformat=channel_layouts=stereo,"
+        + f"volume={bed_gain_db:.2f}dB"
+    )
+    if merged:
+        drop_frac = 1.0 - math.pow(10.0, -depth_db / 20.0)
+        terms = [
+            f"between(t,{max(0.0, a - attack_s):.4f},{min(duration_s, b + release_s):.4f})"
+            + f"*min(1,min((t-{a - attack_s:.4f})/{attack_s:.4f},({b + release_s:.4f}-t)/{release_s:.4f}))"
+            for a, b in merged
+        ]
+        env = "+".join(terms)
+        vol_expr = f"max(0.01,1-{drop_frac:.6f}*min(1,{env}))"
+        graph = f"{base_chain},volume='{vol_expr}':eval=frame,apad=whole_len={samples},atrim=end_sample={samples}[bed]"
+    else:
+        graph = f"{base_chain},apad=whole_len={samples},atrim=end_sample={samples}[bed]"
+    cmd = [
+        ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(music),
+        "-filter_complex", graph, "-map", "[bed]",
+        *_audio_out_codec(dst), "-ar", str(sample_rate), str(dst),
+    ]
+    _ = _run(cmd)
+    return _result("duck_music", music, dst, cmd, {
+        "mode_envelope": 1.0 if merged else 0.0,
+        "merged_regions": float(len(merged)),
+        "depth_db": float(depth_db),
+        "bed_gain_db": float(bed_gain_db),
+        "duration_s": round(duration_s, 4),
+    })
+
+
+def _smoothstep(u: float) -> float:
+    x = max(0.0, min(1.0, u))
+    return x * x * (3.0 - 2.0 * x)
+
+
+def _expand_bezier_segments(
+    segments: tuple[tuple[float, float, float], ...],
+    duration: float,
+    fps: int,
+) -> list[tuple[float, float, float, int]]:
+    """Subdivide piecewise ramp segments into smooth cubic-Hermite velocity spans with exact frame sum."""
+    out: list[tuple[float, float, float, int]] = []
+    n = len(segments)
+    for idx, (sa, sb, pct) in enumerate(segments):
+        eff_end = min(duration, sb)
+        span = eff_end - sa
+        target_frames = max(1, round((span / (pct / 100.0)) * fps))
+        prev_pct = segments[idx - 1][2] if idx > 0 else pct
+        next_pct = segments[idx + 1][2] if idx + 1 < n else pct
+        if (abs(prev_pct - pct) < 1e-3 and abs(next_pct - pct) < 1e-3) or target_frames < 3:
+            out.append((sa, eff_end, pct, target_frames))
+            continue
+        p0 = 0.5 * (prev_pct + pct)
+        p2 = 0.5 * (pct + next_pct)
+        sub_pcts = (
+            max(25.0, min(400.0, p0 + (pct - p0) * _smoothstep(0.5))),
+            pct,
+            max(25.0, min(400.0, pct + (p2 - pct) * _smoothstep(0.5))),
+        )
+        t_step = span / 3.0
+        raw_frames = [max(1.0, (t_step / (sp / 100.0)) * fps) for sp in sub_pcts]
+        raw_sum = sum(raw_frames)
+        int_frames = [max(1, round(rf * target_frames / raw_sum)) for rf in raw_frames]
+        drift = target_frames - sum(int_frames)
+        int_frames[1] = max(1, int_frames[1] + drift)
+        while sum(int_frames) > target_frames:
+            big_i = max(range(3), key=lambda k: int_frames[k])
+            if int_frames[big_i] <= 1:
+                break
+            int_frames[big_i] -= 1
+        for k in range(3):
+            out.append((sa + k * t_step, eff_end if k == 2 else sa + (k + 1) * t_step, sub_pcts[k], int_frames[k]))
+    return out
+
+
 def speed_ramp(
     src: Path,
     dst: Path,
     *,
     segments: tuple[tuple[float, float, float], ...],
     fps: int,
+    curve: RampCurve = "step",
+    optical_flow: bool = False,
     sample_rate: int = 48000,
     ffmpeg: str = "ffmpeg",
 ) -> OpResult:
-    """Piecewise speed ramp (start_s, end_s, speed_percent) with pitch-preserved audio locked to CFR frames."""
+    """Piecewise or smooth Bezier speed ramp (start_s, end_s, speed_percent) locked to CFR frames."""
     _require_file(src)
     if fps <= 0:
         raise ContractError("spec", "fps must be positive")
@@ -319,25 +424,38 @@ def speed_ramp(
             raise ContractError("range", f"speed_ramp percent must be 25..400, got {pct}")
         prev_end = end_s
 
+    expanded: list[tuple[float, float, float, int]]
+    if curve == "bezier" and len(segments) >= 2:
+        expanded = _expand_bezier_segments(segments, duration, fps)
+    else:
+        expanded = [
+            (sa, min(duration, sb), pct, max(1, round(((min(duration, sb) - sa) / (pct / 100.0)) * fps)))
+            for sa, sb, pct in segments
+        ]
+
     has_aud = _has_audio(src)
+    pix_fmt = intermediate_pix_fmt(dst)
     v_parts: list[str] = []
     a_parts: list[str] = []
     v_labels: list[str] = []
     a_labels: list[str] = []
     total_frames = 0
     source_span_s = 0.0
-    for idx, (start_s, end_s, pct) in enumerate(segments):
-        eff_end = min(duration, end_s)
+    for idx, (start_s, eff_end, pct, seg_frames) in enumerate(expanded):
         span = eff_end - start_s
         factor = pct / 100.0
-        seg_frames = max(1, round((span / factor) * fps))
         seg_samples = seg_frames * sample_rate // fps
         seg_out_dur = seg_frames / fps
         declick = min(0.004, seg_out_dur / 4.0)
         fade_out_st = max(0.0, seg_out_dur - declick)
+        smooth_f = (
+            f",minterpolate=fps={fps}:mi_mode=mci:mc_mode=aobmc:vsbmc=1"
+            if (optical_flow and factor < 0.99)
+            else ""
+        )
         v_parts.append(
-            f"[0:v:0]trim=start={start_s:.6f}:end={eff_end:.6f},setpts=(PTS-STARTPTS)/{factor:.6f},"
-            + f"fps={fps},trim=end_frame={seg_frames},setpts=PTS-STARTPTS[v{idx}]"
+            f"[0:v:0]trim=start={start_s:.6f}:end={eff_end:.6f},setpts=(PTS-STARTPTS)/{factor:.6f}"
+            + f"{smooth_f},fps={fps},trim=end_frame={seg_frames},setpts=PTS-STARTPTS[v{idx}]"
         )
         if has_aud:
             a_parts.append(
@@ -356,28 +474,31 @@ def speed_ramp(
         total_frames += seg_frames
         source_span_s += span
 
-    n = len(segments)
+    n = len(expanded)
     graph = ";".join([
         *v_parts,
         *a_parts,
-        f"{''.join(v_labels)}concat=n={n}:v=1:a=0,{_BT709},format=yuv420p[v]",
+        f"{''.join(v_labels)}concat=n={n}:v=1:a=0,{_BT709},format={pix_fmt}[v]",
         f"{''.join(a_labels)}concat=n={n}:v=0:a=1[a]",
     ])
     cmd = [
         ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src),
         "-filter_complex", graph, "-map", "[v]", "-map", "[a]",
         "-frames:v", str(total_frames),
-        "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p",
+        *intermediate_video_codec(dst, crf=14),
         "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
         *_audio_codec(dst), str(dst),
     ]
     _ = _run(cmd)
     return _result("speed_ramp", src, dst, cmd, {
-        "segment_count": float(n),
+        "segment_count": float(len(segments)),
+        "sub_segments": float(n),
         "source_span_s": round(source_span_s, 4),
         "frames": float(total_frames),
         "fps": float(fps),
         "output_duration_s": round(total_frames / fps, 4),
+        "bezier_curve": 1.0 if curve == "bezier" else 0.0,
+        "optical_flow": 1.0 if optical_flow else 0.0,
     })
 
 
@@ -404,6 +525,7 @@ def overlay_pip(
     if start_s < 0.0 or eff_end <= start_s:
         raise ContractError("range", f"invalid overlay window [{start_s}, {eff_end}] for duration {main_dur:.3f}s")
 
+    pix_fmt = intermediate_pix_fmt(dst)
     if layout in ("pip_br", "pip_tr", "pip_bl", "pip_tl"):
         ov_w = _even(main_w * scale_ratio)
         coords = {
@@ -416,7 +538,7 @@ def overlay_pip(
             f"[0:v:0]setsar=1[base];"
             f"[1:v:0]scale={ov_w}:-2:flags=lanczos,setsar=1,setpts=PTS-STARTPTS+{start_s:.6f}/TB[ov];"
             f"[base][ov]overlay={coords}:enable='between(t,{start_s:.6f},{eff_end:.6f})':eof_action=pass,"
-            f"{_BT709},format=yuv420p[v]"
+            f"{_BT709},format={pix_fmt}[v]"
         )
     elif layout == "cutaway":
         graph = (
@@ -424,7 +546,7 @@ def overlay_pip(
             f"[1:v:0]scale={main_w}:{main_h}:force_original_aspect_ratio=decrease:flags=lanczos,"
             f"pad={main_w}:{main_h}:-1:-1,setsar=1,setpts=PTS-STARTPTS+{start_s:.6f}/TB[ov];"
             f"[base][ov]overlay=0:0:enable='between(t,{start_s:.6f},{eff_end:.6f})':eof_action=pass,"
-            f"{_BT709},format=yuv420p[v]"
+            f"{_BT709},format={pix_fmt}[v]"
         )
     elif layout == "split_v":
         half_h = _even(main_h / 2.0)
@@ -433,7 +555,7 @@ def overlay_pip(
             f"crop={main_w}:{half_h},setsar=1[top];"
             f"[1:v:0]scale={main_w}:{half_h}:force_original_aspect_ratio=increase:flags=lanczos,"
             f"crop={main_w}:{half_h},setsar=1[bot];"
-            f"[top][bot]vstack=inputs=2,{_BT709},format=yuv420p[v]"
+            f"[top][bot]vstack=inputs=2,{_BT709},format={pix_fmt}[v]"
         )
     else:
         half_w = _even(main_w / 2.0)
@@ -442,7 +564,7 @@ def overlay_pip(
             f"crop={half_w}:{main_h},setsar=1[lft];"
             f"[1:v:0]scale={half_w}:{main_h}:force_original_aspect_ratio=increase:flags=lanczos,"
             f"crop={half_w}:{main_h},setsar=1[rgt];"
-            f"[lft][rgt]hstack=inputs=2,{_BT709},format=yuv420p[v]"
+            f"[lft][rgt]hstack=inputs=2,{_BT709},format={pix_fmt}[v]"
         )
 
     has_aud = _has_audio(main_src)
@@ -453,7 +575,7 @@ def overlay_pip(
         "-i", str(main_src), "-i", str(overlay_src),
         "-filter_complex", graph, *maps,
         "-t", f"{main_dur:.6f}",
-        "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p",
+        *intermediate_video_codec(dst, crf=14),
         "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
         *audio_args, str(dst),
     ]
@@ -618,3 +740,291 @@ def render_contact_sheet(
         "sheet_height": float(sheet_h),
     })
     return res.model_copy(update={"details": {"safe_zone": safe_zone}})
+
+
+def _probe_fps_float(path: Path, ffprobe: str = "ffprobe") -> float:
+    probe = _probe_streams(path, ffprobe)
+    streams = cast(list[dict[str, object]], probe.get("streams", []))
+    videos = [s for s in streams if s.get("codec_type") == "video"]
+    if not videos:
+        raise ContractError("input", f"no video stream in {path}")
+    raw = str(videos[0].get("avg_frame_rate") or videos[0].get("r_frame_rate") or "24/1")
+    if "/" in raw:
+        num_s, den_s = raw.split("/", 1)
+        num, den = float(num_s), float(den_s)
+        return num / den if den > 0 else 24.0
+    val = float(raw)
+    return val if val > 0 else 24.0
+
+
+def camera_zoom_fix(
+    src: Path,
+    dst: Path,
+    *,
+    scale: float,
+    fps: int | None = None,
+    ffmpeg: str = "ffmpeg",
+) -> OpResult:
+    """Apply progressive post-production zoom shortfall fix (DES-39 §9.4 / DES-85) preserving audio."""
+    _require_file(src)
+    if not 0.999 <= scale <= 2.0:
+        raise ContractError("spec", f"camera_zoom_fix scale must be within 0.999..2.0, got {scale}")
+    width, height = _size(src)
+    duration = _duration(src)
+    eff_fps = fps if fps is not None and fps > 0 else max(1, round(_probe_fps_float(src)))
+    frames = max(2, round(duration * eff_fps))
+    has_aud = _has_audio(src)
+    audio_args = _audio_codec(dst) if has_aud else ["-an"]
+    maps = ["-map", "0:v:0", *(["-map", "0:a:0"] if has_aud else [])]
+
+    if scale <= 1.0 + 1e-6:
+        vf = _BT709
+        zoom_applied = 0.0
+    else:
+        last = max(frames - 1, 1)
+        vf = (
+            f"scale={2 * width}:{2 * height}:flags=lanczos,"
+            + f"zoompan=z='1+({scale:.6f}-1)*on/{last}':x='iw/2-(iw/zoom)/2':y='ih/2-(ih/zoom)/2'"
+            + f":d=1:s={width}x{height}:fps={eff_fps},"
+            + f"scale={width}:{height}:flags=lanczos,{_BT709}"
+        )
+        zoom_applied = 1.0
+
+    cmd = [
+        ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src),
+        "-vf", f"{vf},format={intermediate_pix_fmt(dst)}", *maps,
+        *intermediate_video_codec(dst, crf=14),
+        "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
+        *audio_args, str(dst),
+    ]
+    _ = _run(cmd)
+    out_w, out_h = _size(dst)
+    return _result("camera_zoom_fix", src, dst, cmd, {
+        "scale": round(scale, 4),
+        "zoom_applied": zoom_applied,
+        "frames": float(frames),
+        "width": float(out_w),
+        "height": float(out_h),
+        "has_audio": 1.0 if has_aud else 0.0,
+    })
+
+
+def apply_approved_trims(
+    src: Path,
+    dst: Path,
+    *,
+    remove_ranges: tuple[tuple[float, float], ...],
+    fps: int,
+    protected_ranges: tuple[tuple[float, float], ...] = (),
+    declick_ms: int = 8,
+    sample_rate: int = 48000,
+    ffmpeg: str = "ffmpeg",
+) -> OpResult:
+    """Ripple-cut human-approved ranges while hard-blocking any overlap with protected_speech_ranges."""
+    _require_file(src)
+    if fps <= 0:
+        raise ContractError("spec", "fps must be positive")
+    if not remove_ranges:
+        raise ContractError("spec", "apply_approved_trims requires at least one range to remove")
+    duration = _duration(src)
+    for ra, rb in remove_ranges:
+        if ra < -1e-6 or rb <= ra:
+            raise ContractError("range", f"invalid remove range ({ra}, {rb})")
+        for pa, pb in protected_ranges:
+            if max(ra, pa) < min(rb, pb) - 1e-6:
+                raise ContractError(
+                    "speech_guard",
+                    f"approved trim range ({ra:.3f}, {rb:.3f}) intersects protected_speech_ranges ({pa:.3f}, {pb:.3f})",
+                )
+
+    kept = _subtract_ranges((0.0, duration), remove_ranges)
+    min_seg = 1.0 / fps
+    kept = [(a, b) for a, b in kept if (b - a) >= min_seg]
+    if not kept:
+        raise ContractError("range", "remove_ranges leaves no video frames to keep")
+
+    has_aud = _has_audio(src)
+    fade_s = max(0.002, min(0.02, declick_ms / 1000.0))
+    v_parts: list[str] = []
+    a_parts: list[str] = []
+    v_labels: list[str] = []
+    a_labels: list[str] = []
+    total_frames = 0
+    kept_dur_s = 0.0
+    for idx, (ka, kb) in enumerate(kept):
+        span = kb - ka
+        seg_frames = max(1, round(span * fps))
+        seg_samples = seg_frames * sample_rate // fps
+        seg_out_dur = seg_frames / fps
+        d_fade = min(fade_s, seg_out_dur / 4.0)
+        fade_out_st = max(0.0, seg_out_dur - d_fade)
+        v_parts.append(
+            f"[0:v:0]trim=start={ka:.6f}:end={kb:.6f},setpts=PTS-STARTPTS,"
+            + f"fps={fps},trim=end_frame={seg_frames},setpts=PTS-STARTPTS[v{idx}]"
+        )
+        if has_aud:
+            a_parts.append(
+                f"[0:a:0]atrim=start={ka:.6f}:end={kb:.6f},asetpts=PTS-STARTPTS,"
+                + f"aresample={sample_rate},aformat=channel_layouts=stereo,"
+                + f"apad=whole_len={seg_samples},atrim=end_sample={seg_samples},"
+                + f"afade=t=in:st=0:d={d_fade:.5f},afade=t=out:st={fade_out_st:.5f}:d={d_fade:.5f},"
+                + f"asetpts=PTS-STARTPTS[a{idx}]"
+            )
+        else:
+            a_parts.append(
+                f"anullsrc=r={sample_rate}:cl=stereo,atrim=end_sample={seg_samples},asetpts=PTS-STARTPTS[a{idx}]"
+            )
+        v_labels.append(f"[v{idx}]")
+        a_labels.append(f"[a{idx}]")
+        total_frames += seg_frames
+        kept_dur_s += span
+
+    n = len(kept)
+    pix_fmt = intermediate_pix_fmt(dst)
+    graph = ";".join([
+        *v_parts,
+        *a_parts,
+        f"{''.join(v_labels)}concat=n={n}:v=1:a=0,{_BT709},format={pix_fmt}[v]",
+        f"{''.join(a_labels)}concat=n={n}:v=0:a=1[a]",
+    ])
+    cmd = [
+        ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src),
+        "-filter_complex", graph, "-map", "[v]", "-map", "[a]",
+        "-frames:v", str(total_frames),
+        *intermediate_video_codec(dst, crf=14),
+        "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
+        *_audio_codec(dst), str(dst),
+    ]
+    _ = _run(cmd)
+    return _result("apply_trims", src, dst, cmd, {
+        "removed_segments": float(len(remove_ranges)),
+        "kept_segments": float(n),
+        "saved_s": round(max(0.0, duration - kept_dur_s), 4),
+        "frames": float(total_frames),
+        "fps": float(fps),
+    })
+
+
+def _salience_center_x(rgb: bytes, w: int, h: int) -> float:
+    """Horizontal salience centroid combining edge contrast, skin-chroma weight, and center prior."""
+    col_scores = [0.0] * w
+    for y in range(h):
+        row_off = y * w * 3
+        for x in range(w):
+            i = row_off + x * 3
+            r, g, b = rgb[i], rgb[i + 1], rgb[i + 2]
+            luma = 0.2126 * r + 0.7152 * g + 0.0722 * b
+            edge = 0.0
+            if x + 1 < w:
+                nr, ng, nb = rgb[i + 3], rgb[i + 4], rgb[i + 5]
+                nluma = 0.2126 * nr + 0.7152 * ng + 0.0722 * nb
+                edge = abs(nluma - luma) + 0.35 * (abs(nr - r) + abs(nb - b))
+            cb = 128.0 - 0.168736 * r - 0.331264 * g + 0.5 * b
+            cr = 128.0 + 0.5 * r - 0.418688 * g - 0.081312 * b
+            skin = 18.0 if (77.0 <= cb <= 127.0 and 133.0 <= cr <= 173.0 and luma > 35.0) else 0.0
+            col_scores[x] += edge + skin
+    total = sum(col_scores)
+    if total <= 1e-6:
+        return 0.5
+    weighted = sum(x * s for x, s in enumerate(col_scores)) / (total * max(1, w - 1))
+    return 0.85 * weighted + 0.15 * 0.5
+
+
+def _build_piecewise_x_expr(knots: list[tuple[float, float]]) -> str:
+    """Build an FFmpeg piecewise-linear `crop` x expression with escaped commas."""
+    if len(knots) == 1:
+        return f"{knots[0][1]:.2f}"
+    expr = f"{knots[-1][1]:.2f}"
+    for i in range(len(knots) - 2, -1, -1):
+        t0, x0 = knots[i]
+        t1, x1 = knots[i + 1]
+        dt = max(1e-4, t1 - t0)
+        seg = f"({x0:.2f}+({x1 - x0:.2f})*(t-{t0:.4f})/{dt:.4f})"
+        expr = f"if(lt(t\\,{t1:.4f})\\,{seg}\\,{expr})"
+    return expr
+
+
+def smart_reframe_vertical(
+    src: Path,
+    dst: Path,
+    *,
+    target_w: int = 1080,
+    target_h: int = 1920,
+    samples: int = 10,
+    smoothing: float = 0.80,
+    ffmpeg: str = "ffmpeg",
+) -> OpResult:
+    """Subject-tracked landscape-to-vertical reframe with smoothed virtual camera pan."""
+    _require_file(src)
+    if not (0.0 <= smoothing < 1.0):
+        raise ContractError("spec", "smoothing must be within [0.0, 1.0)")
+    src_w, src_h = _size(src)
+    if src_w <= src_h:
+        raise ContractError("spec", f"smart_reframe_vertical requires landscape source, got {src_w}x{src_h}")
+    duration = _duration(src)
+    crop_h = _even(float(src_h))
+    crop_w = _even(min(float(src_w), float(src_h) * target_w / target_h))
+    max_x = max(0.0, float(src_w - crop_w))
+
+    sw, sh = 160, 90
+    n_samp = max(2, samples)
+    centers: list[float] = []
+    times: list[float] = []
+    for k in range(n_samp):
+        ts = min(max(0.0, duration - 0.04), duration * k / max(1, n_samp - 1))
+        raw = subprocess.run([
+            ffmpeg, "-hide_banner", "-nostats", "-ss", f"{ts:.4f}", "-i", str(src),
+            "-frames:v", "1", "-vf", f"scale={sw}:{sh}:flags=area,format=rgb24",
+            "-f", "rawvideo", "-",
+        ], capture_output=True, check=False, timeout=60)
+        cx = _salience_center_x(raw.stdout, sw, sh) if (raw.returncode == 0 and len(raw.stdout) >= sw * sh * 3) else 0.5
+        centers.append(cx)
+        times.append(ts)
+
+    # Forward-backward exponential smoothing
+    fwd = [centers[0]]
+    for c in centers[1:]:
+        fwd.append(smoothing * fwd[-1] + (1.0 - smoothing) * c)
+    bwd = [fwd[-1]]
+    for c in reversed(fwd[:-1]):
+        bwd.append(smoothing * bwd[-1] + (1.0 - smoothing) * c)
+    smoothed = list(reversed(bwd))
+
+    xs: list[float] = []
+    max_speed_px_s = 0.25 * src_w
+    for idx, c in enumerate(smoothed):
+        raw_x = max(0.0, min(max_x, c * src_w - crop_w / 2.0))
+        if idx > 0:
+            dt = max(1e-3, times[idx] - times[idx - 1])
+            cap = max_speed_px_s * dt
+            raw_x = max(xs[-1] - cap, min(xs[-1] + cap, raw_x))
+        xs.append(max(0.0, min(max_x, raw_x)))
+
+    knots = list(zip(times, xs))
+    x_expr = _build_piecewise_x_expr(knots)
+    pix_fmt = intermediate_pix_fmt(dst)
+    has_aud = _has_audio(src)
+    maps = ["-map", "0:v:0", *(["-map", "0:a:0"] if has_aud else [])]
+    audio_args = _audio_codec(dst) if has_aud else ["-an"]
+    vf = (
+        f"crop=w={crop_w}:h={crop_h}:x='{x_expr}':y=0,"
+        + f"scale={target_w}:{target_h}:flags=lanczos,setsar=1,{_BT709},format={pix_fmt}"
+    )
+    cmd = [
+        ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src),
+        "-vf", vf, *maps,
+        *intermediate_video_codec(dst, crf=14),
+        "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
+        *audio_args, str(dst),
+    ]
+    _ = _run(cmd)
+    out_w, out_h = _size(dst)
+    pan_span = round(max(xs) - min(xs), 2) if xs else 0.0
+    return _result("smart_reframe", src, dst, cmd, {
+        "width": float(out_w),
+        "height": float(out_h),
+        "crop_w": float(crop_w),
+        "crop_h": float(crop_h),
+        "pan_span_px": pan_span,
+        "has_audio": 1.0 if has_aud else 0.0,
+    })

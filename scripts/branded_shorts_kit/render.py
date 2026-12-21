@@ -17,6 +17,7 @@ if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
 
 from motion_kit import forced_captions  # noqa: E402
+import post_engine_bridge as _post_bridge  # noqa: E402,F401  (DES-85 canonical post bridge)
 from . import refuse  # noqa: E402
 from .forensics import probe_video_meta  # noqa: E402
 from .edit_pipeline import validate_pipeline  # noqa: E402

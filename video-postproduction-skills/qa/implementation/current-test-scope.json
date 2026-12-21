@@ -7,7 +7,7 @@
     },
     {
       "path": "SKILL.md",
-      "sha256": "aaf066804367eccdb24b9bd451d2474b69e7256912449acc295064b06d8bd842"
+      "sha256": "153a8777835a558535dd09c87e9e5e077189a2c255ca70944e7056125bc4f5d2"
     },
     {
       "path": "caption-direction/SKILL.md",
@@ -19,7 +19,7 @@
     },
     {
       "path": "color-finisher/SKILL.md",
-      "sha256": "98e6ba395784a854ef6c659a232a9d0aac75e9657fb746cf6d7ab617fca12cec"
+      "sha256": "6048afa9187d322d927be3c12949275b84c5f9e52a959e0f21c328d8af2ef678"
     },
     {
       "path": "docs/acceptance-map.json",
@@ -83,7 +83,7 @@
     },
     {
       "path": "finishing-operator/SKILL.md",
-      "sha256": "89350678fb09938a814f3e3681c17869fee0921fdad992bebfc76cf8ad409f23"
+      "sha256": "6483af446008ce55ea0911510d54a1594571f9ffbbf27b85f48c3fba6eb4d3a0"
     },
     {
       "path": "manifest.json",
@@ -91,11 +91,11 @@
     },
     {
       "path": "motion-compositor/SKILL.md",
-      "sha256": "be84a30771c37e06bf83306253006b9b92c3e81c38d866aa639c53847d5fd9dc"
+      "sha256": "0e69af2b06df9daee16aa943dfee5b107a05cefc9f28a3d60ceda6768aefcb09"
     },
     {
       "path": "picture-editor/SKILL.md",
-      "sha256": "928a2c1cae7c98de80d8a4814eaae9733e7cdc49eb88c23f927a2366e8170dad"
+      "sha256": "3893a8c50b5451a376494db4b807d4aa34f5b9403508c9bd9a7f3c4b991c29f3"
     },
     {
       "path": "postproduction/__init__.py",
@@ -171,7 +171,7 @@
     },
     {
       "path": "postproduction/backends/ffmpeg_backend.py",
-      "sha256": "e0ca12ddec2deba2daf70a279760054dd39dd59907e5a88383bd49c620bfdc7c"
+      "sha256": "df81da4a7a595a2e25d1533ca85145c51758cf9eeaa1151ef98c2a13daecd1d4"
     },
     {
       "path": "postproduction/backends/film_models.py",
@@ -275,7 +275,7 @@
     },
     {
       "path": "postproduction/cli_finish.py",
-      "sha256": "0da6d968abc8f09818b8184a9e64a336b470d5b36f8b32f8397194d4c33da12a"
+      "sha256": "98b1b140b47cf381064caeb8d19a317eaa89ee00b082f2f7496a0935283f4786"
     },
     {
       "path": "postproduction/cli_project.py",
@@ -303,7 +303,7 @@
     },
     {
       "path": "postproduction/color_ops.py",
-      "sha256": "039b06bc5e1e08f5b16d301027af0ebf3f21fb1b7ce82a52bc8fbfae5ec5d674"
+      "sha256": "e7acd4366fb6aa69d00e5c5d7a44cd9749f101ed4dc494df041b4a20549a9300"
     },
     {
       "path": "postproduction/common.py",
@@ -355,7 +355,7 @@
     },
     {
       "path": "postproduction/edit_ops.py",
-      "sha256": "b7d04a43b13b246f0b3fcdcfb2599a2b5b46b5ae92684e0dc933b74e702e10a9"
+      "sha256": "fa86adfdaa219cdcb1cff5507f00ecc6b1b2d7760e7ea0723b71e5183dc8dbbb"
     },
     {
       "path": "postproduction/editable.py",
@@ -507,11 +507,11 @@
     },
     {
       "path": "postproduction/finish_evidence.py",
-      "sha256": "5c44f17affae08b407e79b4e3f228c3cd0569f96774bf606d14c99850f37aef1"
+      "sha256": "ecd6955f241be4cb9cdb1f6cbed6df87155577eb41fa8c78b32f11abc900de66"
     },
     {
       "path": "postproduction/finish_ops.py",
-      "sha256": "398932ea9b107a2620c8d7f24faef4cccc9ec8d01db5cbf0446afbb8ec07e743"
+      "sha256": "e42f1b25a410ac03be5161d1b58bbb40418f3e09ccecb1f4a8ca80cff4b2347a"
     },
     {
       "path": "postproduction/finishing.py",
@@ -536,6 +536,14 @@
     {
       "path": "postproduction/grade_intent.py",
       "sha256": "d87e275ec4eea8d5cb9c1122a1d2ff1b55af7f3290c09b9964e30712e9255ffe"
+    },
+    {
+      "path": "postproduction/handoff_compiler.py",
+      "sha256": "0776e58c000a91154989a269b8d13136c5c5668b0204edf46b9b2ceaa26a8625"
+    },
+    {
+      "path": "postproduction/hybrid_stills.py",
+      "sha256": "726d71e34aee6aa8c55a4215601413b38e54942feb7ad2346c7f837093d358e4"
     },
     {
       "path": "postproduction/intake.py",
@@ -598,12 +606,24 @@
       "sha256": "83df5c66f18224d2445122cf247b8cb13d6922b8e79d393bb007caee260636bc"
     },
     {
+      "path": "postproduction/motion_inserts.py",
+      "sha256": "3f5e39f8a968f79285268eae4cb5b7323ecb919f93e9c4fed84c6704403e0295"
+    },
+    {
+      "path": "postproduction/otio_multitrack.py",
+      "sha256": "8307c3489cf85ae14bc3b20c12f9bb5b97d0b23a71e8a41efba21dd883f426cf"
+    },
+    {
       "path": "postproduction/package_checks.py",
       "sha256": "ddf60b9999b36fb713206199605a37d92bc1ff5d0b55f3705f0822a0bf00ec54"
     },
     {
       "path": "postproduction/package_models.py",
       "sha256": "60b377bd044c628e0130789ea15c38e39f7e14f2d83bea03694d3918a9010a1b"
+    },
+    {
+      "path": "postproduction/pipeline_runner.py",
+      "sha256": "861cf0bfa919a2e60ef58009eaec98945093b4145a83fbe1be868eed8024aa85"
     },
     {
       "path": "postproduction/probe_models.py",
@@ -656,6 +676,10 @@
     {
       "path": "postproduction/source_scope.py",
       "sha256": "f6797eb0056b855f0109aad5352bba15d207f626d127c4ce0fa05c360da72b31"
+    },
+    {
+      "path": "postproduction/speech_align.py",
+      "sha256": "a4c5fa76d1b216f5a99ed79e286fc22a7f60a63c25573ebfafbbab45494f7bd7"
     },
     {
       "path": "postproduction/state_models.py",
@@ -807,7 +831,7 @@
     },
     {
       "path": "scripts/otio_bridge.py",
-      "sha256": "756417ef5bcea15ddd8e73f717363f4fd20c5e07f70844c763025bff27185bce"
+      "sha256": "a9659022af35354678a8bf3a98b626a70de87937824d093d168702ad3089a25d"
     },
     {
       "path": "scripts/postproduction.py",
@@ -819,7 +843,7 @@
     },
     {
       "path": "sound-editor-mixer/SKILL.md",
-      "sha256": "a3c6bf022ef4f0a36756ecbdd3e956ddc72cde807b3d43e4dc885734c51ab1d1"
+      "sha256": "490297767cbee69cec2397bb1312198ede033b88af658607d984cc7db7b10b69"
     },
     {
       "path": "tests/audio_support.py",
@@ -940,6 +964,14 @@
     {
       "path": "tests/test_dependency_lineage.py",
       "sha256": "4ae02b6118c6944e025845ae2ef55c8c1ed67592c8af629d6472519dd1616ff5"
+    },
+    {
+      "path": "tests/test_des85_post_engine.py",
+      "sha256": "d8ab4c34a025d2da1d754b93b5d7ee1d88cbded4d9aecce2fa6ffded792a7952"
+    },
+    {
+      "path": "tests/test_des86_mastering_completeness.py",
+      "sha256": "517de75a4340df90bfd5bd721c82060dcc6e42a2021eae117b8076eee2840b9d"
     },
     {
       "path": "tests/test_download_contract.py",

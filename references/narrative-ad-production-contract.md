@@ -35,8 +35,8 @@ shot_table:              # 샷 사이즈·렌즈·아이라인 방향 (대사 �
 2. **voice_gate.py** — f0 autocorrelation 측정
    - 첫 승인 대사 컷을 레퍼런스로 고정, 이후 컷 ±12% 게이트
    - 레퍼런스는 캐릭터별로 유지 (voice_spec.f0_target_hz와 교차 확인)
-3. **color_grade.py** — meanY/온도/채도 측정 + eq/colorbalance 필터 생성
-   - 포스트에서 컷별 측정 → color_script 타겟으로 보정 → 전체 통일 curves 적용
+3. **color_grade.py** (`P7` 포스트프로덕션 전용, DES-85) — meanY/온도/채도 측정 + eq/colorbalance 필터 생성
+   - `GEN`/`QA5` 프로덕션 단계에서는 실행하지 않으며(`face_gate`/`voice_gate`만 수행), `P7`(`color-finisher`)에서 `color_ops.shot_match`/`color_qa`와 함께 컷별 측정 → color_script 타겟으로 보정 → 전체 통일 curves 적용
 
 ## 생성 규칙
 

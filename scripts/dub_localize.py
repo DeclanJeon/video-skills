@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "video-postproduction-skills"))
 
 from postproduction.dubbing_localize import validate_localization_plan  # noqa: E402
+import post_engine_bridge as _post_bridge  # noqa: E402,F401  (DES-85 canonical post bridge)
 
 Record = dict[str, object]
 ATEMPO_CAP = 1.3  # beyond this, retiming sounds wrong — split/trim must be proposed instead

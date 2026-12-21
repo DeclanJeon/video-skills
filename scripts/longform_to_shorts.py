@@ -25,6 +25,7 @@ sys.path.insert(0, str(ROOT / "video-postproduction-skills"))
 from backends import analysis  # noqa: E402
 from postproduction import longform_shorts as lfs  # noqa: E402
 from postproduction.finish_ops import PROFILES, encode_delivery  # noqa: E402
+import post_engine_bridge as _post_bridge  # noqa: E402,F401  (DES-85 canonical post bridge)
 
 Record = dict[str, object]
 

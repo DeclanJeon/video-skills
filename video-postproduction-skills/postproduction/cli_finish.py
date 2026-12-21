@@ -16,17 +16,24 @@ from postproduction.common import Frozen, Nonempty, Pin
 from postproduction.errors import ContractError
 from postproduction.files import confined_path
 from postproduction.edit_ops import (
-    PauseStyle, PipLayout, SafeZonePreset, SilenceReport, TonemapMethod,
+    PauseStyle, PipLayout, RampCurve, SafeZonePreset, SilenceReport, TonemapMethod,
+    apply_approved_trims, camera_zoom_fix,
     color_balance_grade, detect_silences, duck_music, overlay_pip,
-    render_contact_sheet, speed_ramp, tonemap_hdr_to_sdr,
+    render_contact_sheet, smart_reframe_vertical, speed_ramp, tonemap_hdr_to_sdr,
 )
+from postproduction.handoff_compiler import compile_handoff_to_pipeline
+from postproduction.hybrid_stills import StillMotionKind, render_hybrid_still_clip
+from postproduction.motion_inserts import InsertAnchor, InsertArchetype, composite_motion_insert, render_motion_insert
+from postproduction.otio_multitrack import export_edl, export_fcpxml, export_otio_multitrack
+from postproduction.pipeline_runner import PostPipelineSpec, run_post_pipeline
+from postproduction.speech_align import export_active_word_ass
 from postproduction.finish_ops import (
     PROFILES, OpResult, TrimReport, apply_lut, assemble_sequence, clean_dialogue, conform_clip, crossfade_join,
     deflicker_clip, dialogue_chain, encode_delivery, export_otio, retime_clip, room_tone_fill, suggest_trims,
     upscale_video, verify_stem_sum, interpolate_fps, measure_quality, normalize_loudness, verify_quality,
 )
 from postproduction.caption_master import caption_master
-from postproduction.color_ops import color_qa, shot_match
+from postproduction.color_ops import color_qa, render_color_scopes, shot_match
 from postproduction.quality_models import QualitySubmission
 from postproduction.subtitles import SubCue
 
@@ -39,7 +46,9 @@ class FinishSpec(Frozen):
     op: Literal["apply_lut", "normalize_loudness", "clean_dialogue", "interpolate_fps", "encode_delivery", "measure_quality", "export_otio",
                 "dialogue_chain", "room_tone_fill", "verify_stem_sum", "conform_clip", "retime_clip",
                 "crossfade_join", "assemble_sequence", "deflicker", "suggest_trims", "shot_match", "color_qa", "caption_master", "upscale",
-                "detect_silences", "duck_music", "speed_ramp", "overlay_pip", "color_balance", "tonemap_hdr", "contact_sheet"]
+                "detect_silences", "duck_music", "speed_ramp", "overlay_pip", "color_balance", "tonemap_hdr", "contact_sheet",
+                "camera_zoom_fix", "apply_trims", "hybrid_still_clip", "render_insert", "composite_insert", "export_otio_multitrack", "export_edl",
+                "smart_reframe", "color_scopes", "export_active_ass", "export_fcpxml"]
     source: Nonempty
     output: Nonempty
     lut: Nonempty | None = None
@@ -99,6 +108,26 @@ class FinishSpec(Frozen):
     rows: int = 2
     tile_width: int = 480
     safe_zone: SafeZonePreset = "none"
+    zoom_scale: float | None = None
+    remove_ranges: tuple[tuple[float, float], ...] = ()
+    declick_ms: int = 8
+    duration_s: float | None = None
+    still_motion: StillMotionKind = "push_in"
+    ambient_bed: Nonempty | None = None
+    ink_contrast: bool = False
+    archetype: InsertArchetype = "keyword"
+    anchor: InsertAnchor = "auto"
+    title: str = ""
+    subtitle: str = ""
+    items: tuple[str, ...] = ()
+    accent_hex: str = "#38bdf8"
+    allow_short_hold: bool = False
+    ramp_curve: RampCurve = "step"
+    ramp_optical_flow: bool = False
+    sample_time_s: float | None = None
+    highlight_hex: str = "#38BDF8"
+    base_hex: str = "#FFFFFF"
+    smoothing: float = 0.80
 
 
 def _run_op(root: Path, value: FinishSpec) -> OpResult:
@@ -187,7 +216,8 @@ def _run_op(root: Path, value: FinishSpec) -> OpResult:
         case "speed_ramp":
             if value.fps is None or not value.ramp_segments:
                 raise ContractError("spec", "speed_ramp requires fps and ramp_segments")
-            return speed_ramp(src, dst, segments=value.ramp_segments, fps=value.fps)
+            return speed_ramp(src, dst, segments=value.ramp_segments, fps=value.fps,
+                              curve=value.ramp_curve, optical_flow=value.ramp_optical_flow)
         case "overlay_pip":
             if value.second is None:
                 raise ContractError("spec", "overlay_pip requires second (overlay/B-roll file)")
@@ -202,6 +232,49 @@ def _run_op(root: Path, value: FinishSpec) -> OpResult:
         case "contact_sheet":
             return render_contact_sheet(src, dst, cols=value.cols, rows=value.rows,
                                         tile_width=value.tile_width, safe_zone=value.safe_zone)
+        case "camera_zoom_fix":
+            if value.zoom_scale is None:
+                raise ContractError("spec", "camera_zoom_fix requires zoom_scale")
+            return camera_zoom_fix(src, dst, scale=value.zoom_scale, fps=value.fps)
+        case "apply_trims":
+            if value.fps is None or not value.remove_ranges:
+                raise ContractError("spec", "apply_trims requires fps and remove_ranges")
+            return apply_approved_trims(src, dst, remove_ranges=value.remove_ranges, fps=value.fps,
+                                        protected_ranges=value.protected_ranges, declick_ms=value.declick_ms)
+        case "hybrid_still_clip":
+            if value.duration_s is None:
+                raise ContractError("spec", "hybrid_still_clip requires duration_s")
+            bed = confined_path(root, value.ambient_bed) if value.ambient_bed is not None else None
+            return render_hybrid_still_clip(src, dst, duration_s=value.duration_s, fps=value.fps or 24,
+                                            width=value.width or 1920, height=value.height or 1080,
+                                            motion=value.still_motion, ambient_bed=bed, ink_contrast=value.ink_contrast)
+        case "render_insert":
+            return render_motion_insert(dst, archetype=value.archetype, title=value.title, subtitle=value.subtitle,
+                                        items=value.items, width=value.width or 1080, height=value.height or 1920,
+                                        fps=value.fps or 30, duration_s=value.duration_s,
+                                        accent_hex=value.accent_hex, anchor=value.anchor,
+                                        allow_short_hold=value.allow_short_hold)
+        case "composite_insert":
+            return composite_motion_insert(src, dst, archetype=value.archetype, title=value.title, subtitle=value.subtitle,
+                                           items=value.items, start_s=value.start_s, duration_s=value.duration_s,
+                                           accent_hex=value.accent_hex, anchor=value.anchor,
+                                           allow_short_hold=value.allow_short_hold)
+        case "export_otio_multitrack":
+            return export_otio_multitrack(src, dst)
+        case "export_edl":
+            return export_edl(src, dst)
+        case "export_fcpxml":
+            return export_fcpxml(src, dst, width=value.width or 1920, height=value.height or 1080)
+        case "smart_reframe":
+            return smart_reframe_vertical(src, dst, target_w=value.width or 1080, target_h=value.height or 1920,
+                                          smoothing=value.smoothing)
+        case "color_scopes":
+            return render_color_scopes(src, dst, sample_time_s=value.sample_time_s)
+        case "export_active_ass":
+            cues = _Cues.model_validate_json(src.read_bytes()).root
+            return export_active_word_ass(cues, dst, width=value.width or 1080, height=value.height or 1920,
+                                          fps=value.fps or 30, highlight_hex=value.highlight_hex,
+                                          base_hex=value.base_hex)
         case "suggest_trims" | "color_qa" | "detect_silences":
             raise ContractError("spec", f"{value.op} returns a report, not an OpResult")
         case "encode_delivery":
@@ -278,6 +351,32 @@ def color_probe(project: Path, pin_file: Path) -> None:
     emit(probe_color(root, input_model(pin_file, root, Pin)))
 
 
+def run_pipeline_cmd(project: Path, spec: Path,
+                     attach: Annotated[Path | None, typer.Option(help="QualitySubmission JSON to append all stage evidence to")] = None) -> None:
+    root = project.absolute().parent
+    value = input_model(spec, root, PostPipelineSpec)
+    report = run_post_pipeline(root, value)
+    if attach is not None:
+        for ev in report.evidence:
+            _attach(root, attach, ev)
+    emit(report)
+
+
+def compile_handoff_cmd(
+    project: Path,
+    handoff: Path,
+    out_dir: Annotated[str, typer.Option("--out-dir", help="Project-relative directory for compiled specs")],
+    fps: Annotated[int, typer.Option(help="Sequence frame rate")] = 24,
+    platform: Annotated[str | None, typer.Option(help="Optional vertical platform override")] = None,
+) -> None:
+    root = project.absolute().parent
+    h_path = handoff if handoff.is_absolute() else root / handoff
+    dest = confined_path(root, out_dir)
+    emit(compile_handoff_to_pipeline(root, h_path, output_dir=dest, fps=fps, platform=platform))
+
+
 def register(app: typer.Typer) -> None:
     _ = app.command("finish")(finish)
+    _ = app.command("run-pipeline")(run_pipeline_cmd)
+    _ = app.command("compile-handoff")(compile_handoff_cmd)
     _ = app.command("color-probe")(color_probe)

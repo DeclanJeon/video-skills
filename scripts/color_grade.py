@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""color_grade.py — 컷별 측정 → 씬 타겟 보정 → 통일 필름 커브.
+"""color_grade.py — P7 포스트프로덕션 전용 컷별 측정 → 씬 타겟 보정 → 통일 필름 커브(DES-85).
+
+Note: 색보정 필터 생성·적용은 포스트프로덕션(`P7`, `color-finisher`) 전담이다.
+`GEN`/`QA5` 프로덕션 단계에서는 실행하지 않는다.
 
 1) measure: 컷/프레임의 meanY, 온도(R-B), 채도를 측정
 2) grade:   측정값을 타겟으로 보정하는 ffmpeg 필터 문자열 생성

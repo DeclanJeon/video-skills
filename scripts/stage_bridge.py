@@ -1688,14 +1688,23 @@ def build_bridge_payload(
 
     if direct_route:
         _apply_direct_route_spec(spec, direct_route, project, project_str)
-    if is_ad and resolved_stage in ("GEN", "P7"):
+    if is_ad and resolved_stage == "GEN":
         spec["mandatory_read_skills"] = list(dict.fromkeys([
             *spec["mandatory_read_skills"],
             "references/narrative-ad-production-contract.md",
         ]))
         spec["exit_gates"] = [
             *spec["exit_gates"],
-            "Narrative-ad QA: face_gate.py, voice_gate.py, and color_grade.py checks pass",
+            "Narrative-ad production QA: face_gate.py and voice_gate.py checks pass (color grading runs in P7)",
+        ]
+    elif is_ad and resolved_stage == "P7":
+        spec["mandatory_read_skills"] = list(dict.fromkeys([
+            *spec["mandatory_read_skills"],
+            "references/narrative-ad-production-contract.md",
+        ]))
+        spec["exit_gates"] = [
+            *spec["exit_gates"],
+            "Narrative-ad post color QA: color_ops.shot_match / color_qa (and scripts/color_grade.py target balance) pass",
         ]
 
     if goal == "pre" and resolved_stage == "QA4":
@@ -1731,15 +1740,23 @@ def build_bridge_payload(
         spec["exit_gates"] = [*spec["exit_gates"], "motion bundle checks BN01-BN08 pass for every previs_v2v cut"]
     if resolved_stage == "GEN" and previs_cuts and project is not None:
         spec["mandatory_commands"] = [*spec["mandatory_commands"], *(
-            cmd for cut in previs_cuts for cmd in (
-                f"python3 {pre}/scripts/previs_v2v/pipeline.py --project {project_str} --cut {cut} --stage v2v --json",
-                # DES-39 9.4: the generated clip's push-in is measured and the shortfall added in post (free, exact)
-                f"python3 {pre}/scripts/previs_v2v/pipeline.py --project {project_str} --cut {cut} --stage fix --measured-growth <MEASURED_GROWTH> --json",
-            ))]
+            f"python3 {pre}/scripts/previs_v2v/pipeline.py --project {project_str} --cut {cut} --stage v2v --json"
+            for cut in previs_cuts)]
         spec["exit_gates"] = [*spec["exit_gates"],
                               "previs_v2v cuts: v2v ran only after the user approved the credit estimate; camera QA PASS backed by a visual evidence file (DES-35 PV07) and appearance/leak checks (DES-39 §9)"]
         spec["forbidden_shortcuts"] = [*spec["forbidden_shortcuts"],
-                                       "Auto-accepting the Flow upload consent dialog or declaring PASS from automatic metrics alone"]
+                                       "Auto-accepting the Flow upload consent dialog or declaring PASS from automatic metrics alone",
+                                       "Applying post-zoom rescale (--stage fix), stripping audio, or color grading inside GEN (moved to P7 Postproduction, DES-85)"]
+    if resolved_stage == "P7" and previs_cuts and project is not None:
+        post_dir = "video-postproduction-skills"
+        spec["mandatory_commands"] = [*spec["mandatory_commands"], *(
+            f"python3 {post_dir}/scripts/postproduction.py finish {project_str}/production-ledger.json <CAMERA_ZOOM_FIX_SPEC_JSON>  # DES-85 camera_zoom_fix for {cut} (04_board/previs/{cut}/camera_fix.json)"
+            for cut in previs_cuts)]
+    hybrid_still_cuts = [r["cut"] for r in rows if (r.get("render_mode") or "").strip() == "still_motion"]
+    if resolved_stage == "P7" and hybrid_still_cuts and project is not None:
+        post_dir = "video-postproduction-skills"
+        spec["mandatory_commands"] = [*spec["mandatory_commands"],
+                                      f"python3 {post_dir}/scripts/postproduction.py finish {project_str}/production-ledger.json <HYBRID_STILL_SPEC_JSON>  # DES-85 hybrid_still_clip ({len(hybrid_still_cuts)} cut(s))"]
 
     if inspection and resolved_stage in ("P2", "P6", "P7") and inspection["score_audit"].get("status") != "absent":
         score_files = [item["path"] for item in inspection["score_audit"].get("files", [])]

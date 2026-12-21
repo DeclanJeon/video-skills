@@ -62,10 +62,10 @@ flowchart TD
 | **QA-A** | 가편집본 검수 게이트 | `production-qa` | `review-sheet.png`·`frames/*.png`·렌더 MP4 | `QAR-A` | PASS·`build_sha256`/`review_sha256` 일치 |
 | **P6 프로덕션** | 타임라인별 영상 프롬프트 | `video-prompt-engineer` | SHT, STB, 전 바이블, 선택 모델 | `GEN` 생성 작업 묶음, `VPR` 프롬프트 + 사이드카(`split_from`, `voice_references`) | `prompt_lint`(`L1`–`L28`) 및 `prompt_batch` 통과 |
 | **QA4** | 제출 전 검수 | `production-qa` | VPR, 사이드카, STB, 실제 `generation_input` 오디오(`AMB`/`SFX`/`AP-AUD` 승인 `VOC`/음성참조)의 현재 핀·권리·청취·모드 근거 | `QAR-4` | 해당 제출 PASS; 별도 소스 포함 납품 완료는 §2.1 대조 (`post_only` `MUS` 제외) |
-| **생성** | 실제 영상 생성 | `production-director`가 공급자 어댑터 호출 | VPR, REF, `AP-VID` 승인 | `TAK` 테이크 파일 | 모든 GEN에 테이크 ≥1 (`native` `pilot_required` 시 파일럿 `pilot_result` PASS 선행) |
-| **QA5** | 테이크 검수·채택 | `production-qa` (+ `performance-director`, `cinematographer` 자문) | TAK, STB, VPR | `QAR-5`, 채택 구간 | 모든 컷에 채택 구간 (`unwanted_bgm` 연속 2회 시 `separate` 자동 fallback) |
-| **P7 포스트** | 편집·믹스·BGM/OST·자막·색 | 별도 포스트프로덕션 실행자; sound-designer는 SND/`post_deferred_cues` 인계 | 채택 구간, SND, CNT, `post_deferred_cues`, 실제 소스·권리·`CueSheet` | `EDL`, `CueSheet`, 믹스, 자막, 출력본 | 실제 포스트 연결·수령과 출력/검수 근거; 프리 소스 납품만으로 완료 아님 |
-| **QA-F** | 최종 재생 검수 | `production-qa` | 출력본 | `QAR-F` | PASS 후 사용자 승인 |
+| **생성** | 실제 영상 생성 (Wave 1 영상 + 보이스 추출 → Wave 2 AI 오디오) | `production-supervisor`가 공급자 어댑터 호출 | VPR, REF, `AP-VID` 승인 | `TAK` 테이크 파일 | 모든 GEN에 테이크 ≥1 (`native` `pilot_required` 시 파일럿 `pilot_result` PASS 선행) |
+| **QA5** | 테이크 검수·채택 | `production-supervisor` (`take-reviewer`, `continuity-reviewer`) | TAK, STB, VPR | `QAR-5`, 채택 구간 | 모든 컷에 채택 구간 (`unwanted_bgm` 연속 2회 시 `separate` 자동 fallback) |
+| **P7 포스트** | 편집·모션·색·믹스·자막·업스케일 (`DES-85` 순수 비생성) | `postproduction-supervisor` | 채택 구간, SND, CNT, `post_deferred_cues`, 실제 소스·권리·`CueSheet` | `EDL`, `CueSheet`, 믹스, 자막, 출력본 | 실제 포스트 연결·수령과 출력/검수 근거; 프리 소스 납품만으로 완료 아님 |
+| **QA-F** | 최종 재생·청취 검수 | `postproduction-qa` | 출력본 | `QAR-F` / `PG5`·`PG6` | PASS 후 사용자 승인 |
 
 **CK-B(바이블 점검)** 는 게이트가 아닌 자동 점검이다. 감독은 각본의 고유 대상(화자·장소·소품·의상 변화)을 목록화한 후 [인덱스 검사 규약](../../production-ledger/references/ledger-schema.md#단계별-인덱스-검사)에 따라 `index_lint --stage bible`을 호출한다. 미배정 항목은 해당 부서에 재배정한다. 자동 검사는 목록 자체의 누락을 판단하지 않는다.
 

@@ -14,6 +14,7 @@ from conftest import require
 from support import fixture
 
 needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg absent")
+needs_fc = pytest.mark.skipif(shutil.which("filmcraft-cli") is None, reason="FilmCraft CLI absent")
 
 
 def _sha(p: Path) -> str:
@@ -192,6 +193,7 @@ def test_handoff_compiler_confinement_wave2_and_source_range_trims(tmp_path):
 
 
 @needs_ffmpeg
+@needs_fc
 def test_pipeline_multistem_vo_track_and_sidecar_keeps_10bit_master(tmp_path):
     run_fn = require("pipeline_runner", "run_post_pipeline")
     spec_cls = require("pipeline_runner", "PostPipelineSpec")

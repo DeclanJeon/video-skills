@@ -40,13 +40,13 @@ def test_preflight_previs_v2v_mode_requires_a_plate_engine_gflow_opencv(monkeypa
 
     preflight = _patch_engines(monkeypatch, plateforge=False, threejs=False)
     real_which = preflight.shutil.which
-    monkeypatch.setattr(preflight.shutil, "which", lambda n: None if n in ("gflow", "colab") else real_which(n))
+    monkeypatch.setattr(preflight.shutil, "which", lambda n: None if n in ("gflow", "dreamina-canvas", "colab", "blender") else real_which(n))
     real_find = importlib.util.find_spec
     monkeypatch.setattr(importlib.util, "find_spec", lambda n, *a, **k: None if n == "cv2" else real_find(n, *a, **k))
     res = check_environment("previs_v2v")
-    assert set(res["required"]) == {"python3", "ffmpeg", "ffprobe", "plate_engine", "gflow", "opencv"}
-    assert "blender" not in res["checks"] and "blender" not in res["required"]
-    assert all(res["checks"][k]["status"] == "missing" for k in ("plate_engine", "gflow", "opencv"))
+    assert set(res["required"]) == {"python3", "ffmpeg", "ffprobe", "plate_engine", "previs_host", "opencv"}
+    assert "blender" in res["checks"] and "blender" not in res["required"]
+    assert all(res["checks"][k]["status"] == "missing" for k in ("plate_engine", "previs_host", "opencv"))
     assert res["checks"]["colab"]["status"] == "missing" and "colab" not in res["required"]
     assert res["ok"] is False
 

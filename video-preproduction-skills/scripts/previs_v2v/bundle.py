@@ -525,6 +525,15 @@ def build_bundle(project: Path, cut: str, *, previs_ref: str, shot_id: str | Non
                 style_lock = style_lock or str(ld.get("render_style_lock_en") or "").strip() or None
         except ValueError:
             pass
+    a2d_path = project / "02_bible" / "ANIM2D_BIBLE.json"
+    if not medium_family and a2d_path.is_file():
+        try:
+            a2d = _json(a2d_path)
+            if isinstance(a2d, dict) and a2d.get("schema") == "anim2d-bible/1":
+                medium_family = "anim_2d"
+                style_lock = style_lock or str(a2d.get("render_style_lock_en") or "").strip() or None
+        except ValueError:
+            pass
     gpr_path = project / "00_brief" / "GPR.json"
     if not medium_family and gpr_path.is_file():
         try:
@@ -533,6 +542,8 @@ def build_bundle(project: Path, cut: str, *, previs_ref: str, shot_id: str | Non
                 mf_vals = ((gpr.get("axes") or {}).get("medium_family") or {}).get("values") or []
                 if gpr.get("route") == "R-ANIM-3D" or "anim_3d" in mf_vals:
                     medium_family = "anim_3d"
+                elif gpr.get("route") == "R-ANIM-2D" or "anim_2d" in mf_vals:
+                    medium_family = "anim_2d"
         except ValueError:
             pass
     prompt = compile_prompt(motion=motion_block, subjects=inp.get("subjects") or [], refs=refs, dropped=dropped,
@@ -570,6 +581,11 @@ PIN_PILL_ANIM3D_GUARDS = (
     "Use the reference plate video strictly for camera path, framing, timing, and subject placement/facing.",
     "Rebuild every striped pin/pill stand-in and grey blockout shape into fully shaded 3D animated subjects, stylized 3D wardrobe, and coherent 3D environment geometry matching the lookdev style; never leave stripes, grey clay blocks, or white facing dots in the output.",
     "Take character model sheets, shader materials, three-point lighting rig, and palette strictly from dedicated reference images and lookdev style locks.",
+)
+PIN_PILL_ANIM2D_GUARDS = (
+    "Use the reference plate video strictly for camera path, framing, timing, and subject placement/facing.",
+    "Rebuild every striped pin/pill stand-in and grey blockout shape into hand-drawn 2D animated characters, clean ink linework, cel shading, and painted 2D backgrounds matching the 2D animation bible; never leave stripes, grey clay blocks, 3D shading, or white facing dots in the output.",
+    "Take character sheets, linework weight, color chart, and palette strictly from dedicated reference images and 2D animation style locks.",
 )
 
 
@@ -635,8 +651,14 @@ def build_realism_guard_block(standin_mode: str, *, medium_family: str | None = 
     """Return DES-63 §3.3 3-line stand-in guard block (DES-81: 3D-animated variant for anim_3d)."""
     if standin_mode not in ("pin", "pill"):
         return ""
-    if (medium_family or "").strip().lower() == "anim_3d":
+    mf_low = (medium_family or "").strip().lower()
+    if mf_low == "anim_3d":
         lines = list(PIN_PILL_ANIM3D_GUARDS)
+        if style_lock and style_lock.strip():
+            lines.append(f"Render style lock: {style_lock.strip().rstrip('.')}.")
+        return "\n".join(lines)
+    if mf_low == "anim_2d":
+        lines = list(PIN_PILL_ANIM2D_GUARDS)
         if style_lock and style_lock.strip():
             lines.append(f"Render style lock: {style_lock.strip().rstrip('.')}.")
         return "\n".join(lines)

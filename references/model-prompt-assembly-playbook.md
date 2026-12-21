@@ -36,7 +36,7 @@ VPR-nn.<model>.compiled.txt + VPR-nn.<model>.payload.json
 
 ## 3. 하우스 정책 가드 (가이드와 충돌 시 우선 적용)
 
-1. **BGM/OST 생성 금지 (`L21`) · 나레이션 분리 (`DES-76`)**: 영상 모델 프롬프트에는 비다이제틱 음악 지시를 넣지 않고 `no BGM` / `no background music/score`를 유지하며, `NAR`(나레이션) 대사는 `06_prompt/narration-plan-v1.json`으로 분리해 포스트프로덕션에서 합성한다. 단, **참조 음악이 주어지면** `music_rhythm_ref`(`excludes: [bgm]`) 및 BPM·비트 싱크 리듬 지시로 프롬프트 템포를 맞춘다.
+1. **BGM/OST 생성 금지 (`L21`) · 나레이션 분리 (`DES-76`)**: 영상 모델 프롬프트에는 비다이제틱 음악 지시를 넣지 않고 `no BGM` / `no background music/score`를 유지하며, `NAR`(나레이션) 대사는 `06_prompt/narration-plan-v1.json`으로 분리해 **프로덕션 Wave 2**(`scripts/production_audio_assets.py`)에서 AI 합성하고, 포스트프로덕션은 `48kHz` 믹싱·덕킹만 담당한다(DES-77). 단, **참조 음악이 주어지면** `music_rhythm_ref`(`excludes: [bgm]`) 및 BPM·비트 싱크 리듬 지시로 프롬프트 템포를 맞춘다.
 2. **자막 생성 금지 (`L7`)**: `【3일 뒤】` 같은 화면 자막 지시를 영상 모델에 넣지 않고 `no subtitles`를 강제한다. 자막은 포스트(`libass`)에서 정본으로 합성한다.
 3. **30초 이상 영상 분할 (`DES-07 §4`)**: 모델 단일 생성 상한(`Seedance 2.6` = `20s`, `2.5` = `15s`, `Veo` = `8s`, `Kling` = `10s`)을 넘는 작품은 `prompt_assemble.py`로 대사 경계(`Dnnn`)가 잘리지 않게 복수 `GEN`으로 분할한다.
 4. **캐릭터시트 자체 노출 차단**: `attach: character_sheet` 또는 `sheet` 역할 참조는 `character sheet grid, multiple poses, text labels` (`캐릭터시트 분할 격자, 다중 포즈, 이름표 글자`)를 자동으로 제외 목록에 붙인다.

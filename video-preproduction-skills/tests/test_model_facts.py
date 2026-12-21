@@ -78,10 +78,10 @@ def _w2_registry(quanta=None, pricing=None, verified_at="2026-11-20"):
 
 def test_original_submission_gate_still_works():
     registry = _w2_registry()
-    allowed, reasons = model_facts.submission_gate(registry)
+    allowed, reasons = model_facts.submission_gate(registry, today=D)
     assert allowed and not reasons
     registry["facts"]["aspects"]["status"] = "unverified"
-    allowed, reasons = model_facts.submission_gate(registry)
+    allowed, reasons = model_facts.submission_gate(registry, today=D)
     assert not allowed and reasons
 
 
@@ -97,30 +97,30 @@ def test_check_file_reports_blocking_and_expiry(tmp_path):
 
 def test_quanta_violations_with_allowed_list():
     registry = _w2_registry(quanta={"allowed": [5, 10], "rounding": "ceil"})
-    assert model_facts.quanta_violations(registry, [5.0, 10.0]) == []
-    problems = model_facts.quanta_violations(registry, [6.2])
+    assert model_facts.quanta_violations(registry, [5.0, 10.0], today=D) == []
+    problems = model_facts.quanta_violations(registry, [6.2], today=D)
     assert len(problems) == 1 and problems[0]["duration_s"] == 6.2
 
 
 def test_quanta_violations_with_unit_multiple():
     registry = _w2_registry(quanta={"unit_s": 4, "rounding": "ceil"})
-    assert model_facts.quanta_violations(registry, [8.0]) == []
-    assert len(model_facts.quanta_violations(registry, [6.0])) == 1
+    assert model_facts.quanta_violations(registry, [8.0], today=D) == []
+    assert len(model_facts.quanta_violations(registry, [6.0], today=D)) == 1
 
 
 def test_quanta_unverified_is_not_enforced():
     registry = _w2_registry()
-    assert model_facts.quanta_violations(registry, [6.2]) == []
+    assert model_facts.quanta_violations(registry, [6.2], today=D) == []
 
 
 def test_estimate_credits_combines_base_per_second_and_resolution():
     pricing = {"credits_per_clip": 10, "per_second": 0.5,
                "resolution_multiplier": {"480p": 0.5, "1080p": 1.5}}
     registry = _w2_registry(pricing=pricing)
-    assert model_facts.estimate_credits(registry, duration_s=10.0) == 15.0          # 10 + 0.5*10
-    assert model_facts.estimate_credits(registry, duration_s=10.0, resolution="1080p") == 22.5
-    assert model_facts.estimate_credits(registry, duration_s=10.0, resolution="480p") == 7.5
+    assert model_facts.estimate_credits(registry, duration_s=10.0, today=D) == 15.0          # 10 + 0.5*10
+    assert model_facts.estimate_credits(registry, duration_s=10.0, resolution="1080p", today=D) == 22.5
+    assert model_facts.estimate_credits(registry, duration_s=10.0, resolution="480p", today=D) == 7.5
 
 
 def test_estimate_credits_none_when_unverified():
-    assert model_facts.estimate_credits(_w2_registry(), duration_s=10.0) is None
+    assert model_facts.estimate_credits(_w2_registry(), duration_s=10.0, today=D) is None

@@ -10,7 +10,7 @@ from postproduction.backends.film_native import NativeStage, digest_file, metada
 from postproduction.backends.process import IsolatedProcess, ProcessResult, SandboxScope
 from postproduction.backends.sound_models import SoundEvidence, SoundPlan, SoundRecipe, effective_cue_length
 from postproduction.backends.sound_native import (
-    REQUIRED, SUPPORTED_FPS, import_argv, imports, mix_argv, runner, summary, video_audio_track,
+    REQUIRED, SUPPORTED_FPS, bus_groups, import_argv, imports, mix_argv, runner, summary, video_audio_track,
 )
 from postproduction.backends.sound_readback import check_session, compare_waveform
 from postproduction.clock import map_frame
@@ -154,6 +154,7 @@ class SoundCraftBackend:
         if first.returncode or first.timed_out:
             return receipt
         imported = imports(first.stdout)
+        _ = bus_groups(plan, imported)
         vid_audio_track = video_audio_track(first.stdout)
         _, receipt = self.stage(job, plan, NativeStage(2, mix_argv(plan, imported, video_audio_track_id=vid_audio_track)))
         return receipt

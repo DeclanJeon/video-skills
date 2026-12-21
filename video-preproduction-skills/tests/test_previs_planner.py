@@ -95,13 +95,16 @@ def test_unknown_host_is_unsupported_and_suggests_available_hosts(tmp_path):
     project = make_project(tmp_path)
     intent(project, **MOVE)
     got = verdict(project, host="mystery")
-    assert got["verdict"] == "unsupported" and got["alternatives"] == ["gflow"]
+    assert got["verdict"] == "unsupported" and got["alternatives"] == ["gflow", "dreamina", "newtake"]
 
 
 def test_alternative_host_is_suggested_when_another_host_can_run_it(tmp_path):
     project = make_project(tmp_path, aspect="1:1")
     intent(project, **MOVE)
-    assert verdict(project, host="gflow")["alternatives"] == []      # gflow itself is the only available host and also fails
+    assert verdict(project, host="gflow")["alternatives"] == ["dreamina", "newtake"]
+    project_none = make_project(tmp_path / "none", aspect="2:1")
+    intent(project_none, **MOVE)
+    assert verdict(project_none, host="gflow")["alternatives"] == []
 
 
 def test_verified_model_facts_without_video_edit_slot_is_unsupported(tmp_path):

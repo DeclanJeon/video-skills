@@ -69,15 +69,23 @@ def build(project: Path, cut: str) -> dict:
     dialogue = _DIALOGUE.findall(row.get("dialogue") or "")
     cut_audio = (row.get("cut_audio_path") or "").strip()
     cut_audio = cut_audio if cut_audio in ("separate", "silent") else "separate"   # generated audio is always stripped
-    shot = {"cut": cut, "cut_audio_path": cut_audio, "has_speech": bool(dialogue), "t": [0, duration],
-            "segments": [{"seg": f"{cut}.b1", "t": [0, duration], "dialogue": dialogue, "speaker": "", "onscreen": True}]
-            if dialogue else []}
+    shot: dict = {"cut": cut, "cut_audio_path": cut_audio, "has_speech": bool(dialogue), "t": [0, duration],
+                  "segments": [{"seg": f"{cut}.b1", "t": [0, duration], "dialogue": dialogue, "speaker": "", "onscreen": True}]
+                  if dialogue else []}
+    if cut_audio == "silent":
+        basis = (row.get("silent_basis") or "").strip()
+        if basis:
+            shot["silent_basis"] = basis
+        else:
+            shot["cut_audio_path"] = "separate"
     side_refs: list[dict] = []
     elements: list[dict] = []
     uploads: list[dict] = []
     vid_idx = 1
     img_idx = 0
     aud_idx = 0
+    plate_imports = ["camera_motion", "composition", "pose"]
+    plate_excludes = ["identity", "costume", "face"]
     elements.append({
         "element": "previs plate",
         "design": f"CAM@{data['motion']['plate'].get('spec', '')}",
@@ -85,23 +93,36 @@ def build(project: Path, cut: str) -> dict:
         "asset": plate_asset,
         "role": PLATE_ROLE,
         "slot_index": vid_idx,
-        "imports": ["camera_motion", "composition", "pose"],
-        "excludes": ["identity", "costume", "face"],
+        "imports": plate_imports,
+        "excludes": plate_excludes,
     })
-    uploads.append({"asset": plate_asset, "path": plate_rec["path"], "role": PLATE_ROLE, "slot_index": vid_idx})
-    side_refs.append({"asset": plate_asset, "role": PLATE_ROLE, "attach": "prev_tail_video", "slot_index": vid_idx})
+    uploads.append({"asset": plate_asset, "kind": "video", "path": plate_rec["path"], "role": PLATE_ROLE, "slot_index": vid_idx})
+    side_refs.append({
+        "ref": plate_asset,
+        "asset": plate_asset,
+        "role": PLATE_ROLE,
+        "slot_index": vid_idx,
+        "imports": plate_imports,
+        "excludes": plate_excludes,
+    })
+    delivered_panel_assets: dict[str, str] = {}
     for ref in data["refs"]:
         r_role = str(ref.get("role") or "identity_ref")
         if r_role in ("voice_sample", "audio_ref", "music_rhythm_ref"):
             aud_idx += 1
             sidx = aud_idx
+            r_kind = "audio"
         elif r_role in ("camera_motion", "motion_ref", "speech_video"):
             vid_idx += 1
             sidx = vid_idx
+            r_kind = "video"
         else:
             img_idx += 1
             sidx = img_idx
+            r_kind = "image"
         r_asset = ref["asset"]
+        r_imports = ref.get("imports", [])
+        r_excludes = ref.get("excludes", [])
         elements.append({
             "element": r_role,
             "design": ref.get("subject") or "",
@@ -109,14 +130,30 @@ def build(project: Path, cut: str) -> dict:
             "asset": r_asset,
             "role": r_role,
             "slot_index": sidx,
-            "imports": ref.get("imports", []),
-            "excludes": ref.get("excludes", []),
+            "imports": r_imports,
+            "excludes": r_excludes,
         })
+        if r_role in ("start_continuity", "storyboard_ref", "first_frame", "last_frame", "keyframe_ref"):
+            panel_key = str(ref.get("panel") or "").strip()
+            if panel_key:
+                delivered_panel_assets[panel_key] = r_asset
         r_rec = book.resolve(r_asset)
-        uploads.append({"asset": r_asset, "path": r_rec["path"] if r_rec else "", "role": r_role, "slot_index": sidx})
-        side_refs.append({"asset": r_asset, "role": r_role, "slot_index": sidx})
+        uploads.append({"asset": r_asset, "kind": r_kind, "path": r_rec["path"] if r_rec else "", "role": r_role, "slot_index": sidx})
+        side_refs.append({
+            "ref": r_asset,
+            "asset": r_asset,
+            "role": r_role,
+            "slot_index": sidx,
+            "imports": r_imports,
+            "excludes": r_excludes,
+        })
     raw_panels = [p.strip() for p in (row.get("panels") or "").split(";") if p.strip() and not p.strip().lower().startswith(("none", "n/a", "-"))]
-    panel_plan = [{"panel": p, "role": "composition"} for p in raw_panels]
+    panel_plan = [
+        {"panel": p, "decision": "reference", "asset": delivered_panel_assets[p], "reason": "delivered in previs motion bundle"}
+        if p in delivered_panel_assets
+        else {"panel": p, "decision": "not_applicable", "reason": "framing locked by previs_v2v plate and motion bundle"}
+        for p in raw_panels
+    ]
     side = {"gen": gen_id(cut), "audio_path": "separate", "hybrid_strategy": None, "shots": [shot], "references": side_refs,
             "duration_s": duration, "generation_mode": "video_edit", "previs_bundle": f"04_board/previs/{cut}/{bundle_mod.BUNDLE_NAME}",
             "motion_class": data["motion"].get("class")}

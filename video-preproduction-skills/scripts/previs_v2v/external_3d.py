@@ -142,10 +142,45 @@ def prepare_newtake_3d_previs(
     )
 
 
+def _resolve_ledger_pin(raw: str, base_dir: Path | None) -> str | None:
+    import re  # noqa: PLC0415
+    if not re.match(r"^(?:MDL|MOC|REF)-[A-Za-z0-9_-]+(?:@v\d+)?$", raw):
+        return None
+    if base_dir is None:
+        return None
+    cur = Path(base_dir).resolve()
+    ledger_root: Path | None = None
+    for _ in range(5):
+        if (cur / "ledger.json").is_file():
+            ledger_root = cur
+            break
+        if cur.parent == cur:
+            break
+        cur = cur.parent
+    if ledger_root is None:
+        return None
+    try:
+        from cp2.ledger import Ledger  # noqa: PLC0415
+        book = Ledger.load(ledger_root)
+        aid = raw.split("@", 1)[0]
+        rec = book.resolve(raw) if "@v" in raw else ((book.artifacts.get(aid) or [None])[-1])
+        if isinstance(rec, dict) and rec.get("status") == "current" and rec.get("path"):
+            p = (ledger_root / rec["path"]).resolve()
+            if p.is_file():
+                return str(p)
+    except Exception:
+        return None
+    return None
+
+
 def _resolve_optional_asset(raw: str | None, base_dir: Path | None) -> str | None:
     if not raw or not str(raw).strip():
         return None
-    p = Path(str(raw).strip())
+    text = str(raw).strip()
+    pin_hit = _resolve_ledger_pin(text, base_dir)
+    if pin_hit:
+        return pin_hit
+    p = Path(text)
     if p.is_absolute():
         return str(p) if p.is_file() else None
     if base_dir is not None:
@@ -190,9 +225,19 @@ def build_blender_plate_script(
             if resolved:
                 m["resolved_path"] = resolved
                 mocap_map[str(sid)] = m
+    default_res = [1280, 720]
+    asp = str(spec.get("aspect") or "").strip()
+    if asp == "9:16":
+        default_res = [720, 1280]
+    elif asp == "1:1":
+        default_res = [1080, 1080]
+    elif asp == "4:3":
+        default_res = [1280, 960]
+    elif asp == "3:4":
+        default_res = [960, 1280]
     payload = {
         "fps": int(spec.get("fps") or 24),
-        "resolution": [int(x) for x in (spec.get("resolution") or [1280, 720])],
+        "resolution": [int(x) for x in (spec.get("resolution") or default_res)],
         "subjects": spec.get("subjects") or [],
         "obstacles": spec.get("obstacles") or [],
         "shot": shot,
@@ -302,7 +347,25 @@ for idx, sub in enumerate(DATA["subjects"]):
             up_axis = "Z" if str(mc_cfg.get("up", "y")).lower() == "z" else "Y"
             fwd_axis = "-Z" if up_axis == "Y" else "-Y"
             g_scale = float(mc_cfg.get("scale") or 0.01)
+            bvh_ft = None
+            try:
+                with open(mc_path, "r", encoding="utf-8", errors="ignore") as _bf:
+                    for _ln in _bf:
+                        if _ln.strip().lower().startswith("frame time:"):
+                            bvh_ft = float(_ln.split(":", 1)[1].strip())
+                            break
+            except Exception:
+                bvh_ft = None
             bpy.ops.import_anim.bvh(filepath=mc_path, global_scale=g_scale, axis_forward=fwd_axis, axis_up=up_axis, update_scene_fps=False, update_scene_duration=False)
+            if bvh_ft and bvh_ft > 0:
+                t_scale = fps * bvh_ft
+                if abs(t_scale - 1.0) > 0.05:
+                    for _act in bpy.data.actions:
+                        for _fc in getattr(_act, "fcurves", []):
+                            for _kp in _fc.keyframe_points:
+                                _kp.co.x *= t_scale
+                                _kp.handle_left.x *= t_scale
+                                _kp.handle_right.x *= t_scale
         elif lower.endswith(".fbx"):
             bpy.ops.import_scene.fbx(filepath=mc_path)
         elif lower.endswith(".glb"):
@@ -319,7 +382,7 @@ for idx, sub in enumerate(DATA["subjects"]):
                 o.parent = root
         root.location = (px, py, pz)
         obj = root
-        subj_objs[sid] = (obj, sz, True, (px, py, pz))
+        subj_objs[sid] = (obj, sz, True, (px, py, pz), float(sub.get("facing_deg") or 0.0))
     elif glb_path and os.path.isfile(glb_path):
         before = set(bpy.data.objects)
         bpy.ops.wm.gltf_import(filepath=glb_path)
@@ -331,7 +394,7 @@ for idx, sub in enumerate(DATA["subjects"]):
                 o.parent = root
         root.location = (px, py, pz)
         obj = root
-        subj_objs[sid] = (obj, sz, True, (px, py, pz))
+        subj_objs[sid] = (obj, sz, True, (px, py, pz), float(sub.get("facing_deg") or 0.0))
     else:
         bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=max(sx, sy) / 2.0, depth=sz, location=(px, py, pz + sz / 2.0))
         obj = bpy.context.active_object
@@ -343,10 +406,12 @@ for idx, sub in enumerate(DATA["subjects"]):
         dot.color = (0.98, 0.98, 0.98, 1.0)
         dot.parent = obj
         dot.location = (0.0, -max(sx, sy) / 2.0, sz * 0.32)
-        subj_objs[sid] = (obj, sz, False, (px, py, pz))
+        facing_deg = float(sub.get("facing_deg") or 0.0)
+        obj.rotation_euler = (0.0, 0.0, math.radians(facing_deg))
+        subj_objs[sid] = (obj, sz, False, (px, py, pz), facing_deg)
 
 # Animate subjects
-for sid, (obj, sz, is_glb, base_pos) in subj_objs.items():
+for sid, (obj, sz, is_glb, base_pos, base_facing) in subj_objs.items():
     kfs = tracks.get(sid)
     if not kfs:
         continue
@@ -354,6 +419,20 @@ for sid, (obj, sz, is_glb, base_pos) in subj_objs.items():
         pos = _interp_vec(kfs, f, "position", base_pos)
         obj.location = (pos.x, pos.y, pos.z if is_glb else pos.z + sz / 2.0)
         obj.keyframe_insert(data_path="location", frame=f)
+        if any("facing_deg" in k for k in kfs):
+            _fk = sorted(kfs, key=lambda k: k.get("frame", 0))
+            _fd = float(_fk[0].get("facing_deg") or base_facing)
+            for _a, _b in zip(_fk, _fk[1:]):
+                if _a.get("frame", 0) <= f <= _b.get("frame", 0):
+                    _fa, _fb = _a.get("frame", 0), _b.get("frame", 0)
+                    _t = 0.0 if _fb == _fa else (f - _fa) / float(_fb - _fa)
+                    _fd = float(_a.get("facing_deg") or base_facing) * (1.0 - _t) + float(_b.get("facing_deg") or base_facing) * _t
+                    break
+            else:
+                if f > _fk[-1].get("frame", 0):
+                    _fd = float(_fk[-1].get("facing_deg") or base_facing)
+            obj.rotation_euler = (0.0, 0.0, math.radians(_fd))
+            obj.keyframe_insert(data_path="rotation_euler", frame=f)
 
 # Camera
 cam_cfg = shot.get("camera") or {{}}
@@ -503,14 +582,18 @@ def render_storyboard_stills(
         if rc != 0:
             raise plate_mod.PlateRenderError(f"blender stills failed (exit {rc}): {(err or out)[-400:]}")
         written: dict[str, str] = {}
-        for lbl, fidx in chosen_idxs.items():
+        canonical: dict[str, str] = {}
+        for p_idx, (lbl, fidx) in enumerate(chosen_idxs.items(), 1):
             src_png = td_path / f"frame_{fidx:04d}.png"
             dst_png = out_dir / f"{shot_id}-{lbl.upper()}.png"
+            canon_png = out_dir / f"{shot_id}-P{p_idx}.png"
             if not src_png.is_file():
                 raise plate_mod.PlateRenderError(f"missing rendered still frame {src_png.name}")
             shutil.copy2(src_png, dst_png)
+            shutil.copy2(src_png, canon_png)
             written[lbl] = str(dst_png)
-    return {"shot_id": shot_id, "stills": written, "frames": chosen_idxs}
+            canonical[f"P{p_idx}"] = str(canon_png)
+    return {"shot_id": shot_id, "stills": written, "canonical_panels": canonical, "frames": chosen_idxs}
 
 
 def import_external_plate(

@@ -189,11 +189,12 @@ CHUNK_S = 1.5
 
 
 def stem_z_any(mix: np.ndarray, stem: np.ndarray, at_s: float) -> tuple[float, float]:
-    """Short stems are matched whole. A long stem (a bed that spans the mix) leaves no room to slide, so three
-    1.5 s chunks (start, middle, end) are matched at their own offsets and the median is used."""
-    if len(stem) / SR <= LONG_STEM_S:
+    """Short stems are matched whole when the mix leaves enough room to slide. A long stem (or a stem
+    spanning nearly the entire short mix) uses three sub-chunks so `rest` stays populated."""
+    min_slide = int(SEARCH_S * SR) + 20
+    if len(stem) / SR <= LONG_STEM_S and (len(mix) - len(stem)) >= min_slide:
         return stem_z(mix, stem, at_s)
-    n = int(CHUNK_S * SR)
+    n = min(int(CHUNK_S * SR), max(1, len(stem) // 2))
     starts = sorted({0, max((len(stem) - n) // 2, 0), max(len(stem) - n, 0)})
     results = [stem_z(mix, stem[st:st + n], at_s + st / SR) for st in starts]
     return float(np.median([r[0] for r in results])), float(np.median([r[1] for r in results]))

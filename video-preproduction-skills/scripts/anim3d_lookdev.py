@@ -325,17 +325,17 @@ def check_project(project: Path, *, stage: str = "p2") -> dict[str, Any]:
         if missing_mats:
             add("LKD04", "error", f"LOOKDEV.json materials missing: {', '.join(missing_mats)}")
 
-    # LKD05: Live-action contamination check in assembled VPR prompts
+    # LKD05: Live-action contamination check in assembled VPR & compiled prompts
     prompt_dir = project / "06_prompt"
     if stage in ("board", "p6") and prompt_dir.is_dir():
-        for vpr in sorted(prompt_dir.glob("VPR-*.md")):
-            txt = vpr.read_text(encoding="utf-8", errors="ignore")
+        for pf in sorted((*prompt_dir.glob("VPR-*.md"), *prompt_dir.glob("*.compiled.txt"))):
+            txt = pf.read_text(encoding="utf-8", errors="ignore")
             m_la = LIVE_ACTION_CONTAM_RE.search(txt)
             if m_la:
-                add("LKD05", "error", f"{vpr.name}: live-action contamination detected ({m_la.group(0)!r})")
+                add("LKD05", "error", f"{pf.name}: live-action contamination detected ({m_la.group(0)!r})")
             m_br = BRAND_LEAK_RE.search(txt)
             if m_br:
-                add("LKD02", "warning", f"{vpr.name}: studio/IP brand name detected ({m_br.group(0)!r})")
+                add("LKD02", "warning", f"{pf.name}: studio/IP brand name detected ({m_br.group(0)!r})")
 
     # LKD06: previs_v2v bundle prompt must not use photorealistic stand-in guard in R-ANIM-3D
     previs_dir = project / "04_board" / "previs"

@@ -42,7 +42,7 @@ _FRAME_ROLE_LABELS_KO = {
     'last_frame': '끝 프레임',
     'keyframe_ref': '키프레임',
 }
-_VIDEO_ROLES = frozenset({'prev_tail_video', 'prev_ref', 'speech_video', 'video_ref'})
+_VIDEO_ROLES = frozenset({'prev_tail_video', 'prev_ref', 'speech_video', 'video_ref', 'motion_ref', 'camera_motion'})
 _AUDIO_ROLES = frozenset({'voice_sample', 'audio_ref', 'audio_ambience_ref', 'music_rhythm_ref', 'bgm_ref'})
 
 

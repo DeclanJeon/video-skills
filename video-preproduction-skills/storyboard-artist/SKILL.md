@@ -31,7 +31,7 @@ disable-model-invocation: true
 
 감정/연출 인계가 있는 컷은 DES-58 선택 열을 ID로 채운다: `emotion_id`는 통합 감정 축, `sg_rule`·`sound_rule`·`light_color_rule`·`makeup_rule`·`extras_rule`·`transition_rule`·`hook_rule`은 각 부서 매트릭스 ID다. 긴 연출 문장을 인덱스에 반복하지 말고 ID를 남긴다. 비트 문장에서 감정 ID를 골라야 하면 `python3 scripts/direction_matrix.py suggest-emotion --query '<비트 문장>' --json`을 사용하고, 부서 인계가 없고 통합 감정만 정해졌으면 `python3 scripts/direction_matrix.py match-emotion --emotion-id EMO-nn --json`으로 기본 연결을 확인한다. `emotion_blend`(함께 섞이는 감정 ID)·`arc_shape`(`rise|fall|wave|plateau|snap`, 씬당 하나)는 선택 열이다. 실제 컷 한 줄은 `python3 scripts/direction_matrix.py compile-cut --row-json '<JSON>' --json`으로 검사한다. 감정 기본값과 다른 부서 규칙을 고르면 경고로 남으므로 조정 근거를 비고에 적는다. `hook_rule`을 쓰는 컷은 DES-17의 `hook_type`(H1–H5)과 같은 유형이어야 한다.
 
-음악 지도가 있는 프로젝트에서는 DES-59 선택 열을 ID/모드로만 남긴다: `score_ref`는 `MSC-nn@vN`, `native_music_mode`는 `none`/`diegetic`/`texture_experiment`, `post_music_mode`는 `none`/`stock`/`gemflow`/`existing`/`stock_or_gemflow`다. 컷별 긴 음악 문장·진입/퇴장·템포를 인덱스에 반복하지 않는다. 상세 타이밍은 `MSC-nn.map.json`이 소유하고, 보드 값과 스코어 맵이 다르면 어느 한쪽을 임의로 고치지 말고 sound-designer 재확인 요청으로 남긴다([DES-59](../docs/design/59-music-score-map-and-score-audit.md)).
+음악 지도가 있는 프로젝트에서는 DES-59 선택 열을 ID/모드로만 남긴다: `score_ref`는 `MSC-nn@vN`, `native_music_mode`는 `none`/`diegetic`/`texture_experiment`, `post_music_mode`는 `none`/`stock`/`ace_music`/`dreamina_music`/`gemflow`/`existing`/`stock_or_gemflow`다. 컷별 긴 음악 문장·진입/퇴장·템포를 인덱스에 반복하지 않는다. 상세 타이밍은 `MSC-nn.map.json`이 소유하고, 보드 값과 스코어 맵이 다르면 어느 한쪽을 임의로 고치지 말고 sound-designer 재확인 요청으로 남긴다([DES-59](../docs/design/59-music-score-map-and-score-audit.md)).
 
 [아티팩트 계약](../docs/design/03-artifact-index.md)에 따라 컷당 시작/정점/끝 중 필요한 패널을 고른다. `index.csv`는 반드시 원컷 ID(`Snn-Cnn`)만 유지하며(GEN 분할은 `VPR-nn.map.json` `split_from`에 둠), 컷별 인덱스에 대사 원문, 정본 핀, 필요 시 선택 열 `voice_ref`(`REF-CHR-*-voice`/`speech-video`/`REF-NAR-voice`)를 담고 `index-header.json`에 `audio_path`(`native`/`separate`/`hybrid`), `hybrid_strategy`, `model_facts_ref`를 기록한다. 음향 헤더 `SND`는 컷의 `voice`(`VOC`)나 `ambience`(`AMB`)를 대체하지 않으며 `MUS`는 `post_only`로 유지한다. 각각 실제 등록 핀을 쓰고, 미제공 핀은 납품의 `missing_inputs`에 남긴다. 정본 파일이 있으면 `index_lint --stage board`(`IX08`–`IX11` 포함)로 값의 형식·접두사·대상까지 검사한다. CSV 열 개수 일치만으로 통과 처리하지 않는다. 이미지가 제공되면 패널 ID와 실제 파일을 대조한 뒤 `python3 scripts/assemble_sheet.py --index INDEX --images DIR --out SHEET.png`로 조립한다. 납품이 9:16 등 세로면 `--cell-aspect 9:16`으로 셀을 납품 화면비에 맞추고, `--captions id,hold,aspect,scale`로 타이밍·해상도 정보를 시트에 남긴다. `SHT-01.cells.json`의 `warnings`(1.5배 초과 업스케일, 표시 폭 240px 미만)를 확인하고, 경고가 있으면 `upscale_warning`으로 콜시트에 올린 뒤 가독성 QA를 요청한다. `--strict`는 경고가 있을 때 시트를 남기지 않고 실패한다. 출력과 셀 매핑 파일을 열어 확인한다. 미생성·결함 패널은 사유를 남긴다.
 
@@ -44,7 +44,7 @@ disable-model-invocation: true
 
 **키프레임 계획 소비(DES-47):** 타깃 호스트·모델이 `flf2v`(첫·끝 프레임)를 지원하는 경우 P4/P5 전에 `python3 ../../scripts/paradigm_router.py plan --project <ROOT> --preprod --write`로 `06_prompt/keyframe-plan-v1.json`을 생성해 확인한다. 같은 장소의 연속 체이닝 컷은 다음 컷 오프닝 패널을 끝 프레임으로 공유(`shared_next_panel`, `Cut N Out == Cut N+1 In`)해 추가 패널을 아끼고, 비연속 `flf2v` 컷은 `p5_additional_panels_needed` 목록의 `Snn-Cnn-END` 도착 패널을 같은 화면비로 생성한다.
 
-**선택 보드 열(DES-73):** 템플릿 헤더는 그대로 두고 필요할 때만 `cut_motive`(컷 사유)·`match_on`(매치 컷·시선 유도 컷의 일치 요소)·`flash_plan`(`none|reduced|accepted`)·`shot_size` 열을 더한다. 검사기는 열이 있을 때만 읽는다.
+**선택 보드 열(DES-73/DES-82):** 템플릿 헤더는 그대로 두고 필요할 때만 `cut_motive`(컷 사유)·`match_on`(매치 컷·시선 유도 컷의 일치 요소)·`flash_plan`(`none|reduced|accepted`)·`shot_size`·`motion_ref`(`REF-*` 동작 영상)·`mocap`(`MOC-nn@vN` 스켈레톤 모캡)·`model_3d`(`MDL-nn@vN` 3D 에셋) 열을 더한다. 검사기는 열이 있을 때만 읽는다.
 
 **연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.storyboard-artist`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
 
@@ -53,7 +53,7 @@ disable-model-invocation: true
 - 비트별 샷 크기·카메라·전환을 보드 컬럼에 고정했는가? → DES-57/58, `index-template.csv`
 - `emotion_id`·`sg_rule`·`sound_rule`·`light_color_rule`을 ID로 채웠는가? → DES-58, DES-66 `dept_packets`
 - `DPLAN@v1` 핀과 `beats` 참조(`Bnn`)가 보드 행과 일치하는가? → DES-66 §2.5, `plan_check.py`
-- `R-ANIM-3D` 공간 의존 컷은 `scripts/previs_v2v/external_3d.py`(`blender-plate`/`import-plate`) 또는 `BoneDry`/`Three.js` 플레이트 프레임을 패널 기준으로 삼았는가? → DES-27, DES-81
+- `R-ANIM-3D` 공간 의존 컷은 `scripts/previs_v2v/external_3d.py`(`blender-plate`/`render-stills`/`import-plate`) 또는 `--plate-engine blender`/`BoneDry`/`Three.js` 플레이트 프레임을 패널 기준으로 삼았는가? `R-ANIM-2D` 패널은 `ATD06` 선밀도·채도 일관성 검사를 통과했는가? → DES-26, DES-27, DES-81, DES-82
 
 ## 산출물
 

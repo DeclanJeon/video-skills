@@ -176,16 +176,17 @@ def test_wave1_tts_mcp_guards_and_alignment_dedup(tmp_path: Path) -> None:
             "approval": {"statement": "yes"},
         })
 
-    # ElevenLabs SFX rejected explicitly (no mounted SFX MCP tool)
-    with pytest.raises(ValueError, match="no SFX generation tool"):
-        tts_backend.prepare_sfx_call(tmp_path, {
-            "format": "sfx-job/1",
-            "job_id": "S1",
-            "backend": "elevenlabs",
-            "prompt": "rain",
-            "duration_s": 2.0,
-            "approval": {"statement": "yes"},
-        })
+    # ElevenLabs SFX emits verified creative_generate_in_flow MCP envelope (DES-83)
+    sfx_el = tts_backend.prepare_sfx_call(tmp_path, {
+        "format": "sfx-job/1",
+        "job_id": "S1",
+        "backend": "elevenlabs",
+        "prompt": "rain",
+        "duration_s": 2.0,
+        "approval": {"statement": "yes"},
+    })
+    assert sfx_el["mcp_tool"] == "creative_generate_in_flow"
+    assert sfx_el["mcp_arguments"]["node_type"] == "sfx"
 
     # Invalid override_backend rejected
     with pytest.raises(ValueError, match="unsupported override_backend"):

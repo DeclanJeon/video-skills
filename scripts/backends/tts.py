@@ -268,10 +268,8 @@ def prepare_sfx_call(project: Path, sfx_job: Record) -> Record:
     if sfx_job.get("format") != "sfx-job/1":
         errors.append("sfx_job.format must be sfx-job/1")
     backend = sfx_job.get("backend")
-    if backend == "elevenlabs":
-        errors.append("mounted elevenlabs MCP has no SFX generation tool; use fish-audio-sfx")
-    elif backend not in ("fish-audio-sfx", "fish-audio"):
-        errors.append("sfx_job.backend must be fish-audio-sfx")
+    if backend not in ("fish-audio-sfx", "fish-audio", "elevenlabs"):
+        errors.append("sfx_job.backend must be fish-audio-sfx or elevenlabs")
     if not str(sfx_job.get("prompt") or "").strip():
         errors.append("sfx_job.prompt must be non-empty")
     dur = sfx_job.get("duration_s")
@@ -285,8 +283,18 @@ def prepare_sfx_call(project: Path, sfx_job: Record) -> Record:
     if errors:
         raise ValueError("; ".join(errors))
     normalized = dict(sfx_job)
-    normalized["backend"] = "fish-audio-sfx"
-    normalized["mcp_tool"] = "generate_sound_effect"
+    if backend == "elevenlabs":
+        normalized["backend"] = "elevenlabs"
+        normalized["mcp_tool"] = "creative_generate_in_flow"
+        normalized["mcp_arguments"] = {
+            "node_type": "sfx",
+            "model_id": str(sfx_job.get("model_id") or "eleven_text_to_sound_v3"),
+            "prompt": str(sfx_job["prompt"]).strip(),
+            "duration_seconds": float(dur),
+        }
+    else:
+        normalized["backend"] = "fish-audio-sfx"
+        normalized["mcp_tool"] = "generate_sound_effect"
     return _write_call_packet(project, "sfx", str(normalized["job_id"]), normalized)
 
 

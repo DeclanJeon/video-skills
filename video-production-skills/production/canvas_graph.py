@@ -205,9 +205,38 @@ def build_canvas_graph(
     batch = _read_json_dict(b_path)
     if not batch:
         raise ContractError("canvas_port", f"batch manifest not found or empty: {b_path}")
+    host_aliases = {"gflow": "gemflow_flow", "dreamina": "dreamina_canvas", "newtake": "newtake_canvas", "elevenlabs": "elevenlabs_flow"}
+    host = host_aliases.get(host.lower(), host)
     resolved_model = target_model or _str_val(batch, "target_model", "generic")
     project_id = _str_val(batch, "batch_id", root.name)
     packets = _as_dict_list(batch.get("packets"))
+    if not packets and batch.get("gens"):
+        # Support generation-manifest-v1.json (`gens` with `map_path`/`refplan_path`/`compiled_path`)
+        for g in _as_dict_list(batch.get("gens")):
+            packets.append({
+                "gen": _str_val(g, "gen"),
+                "map": _str_val(g, "map_path") or _str_val(g, "map"),
+                "refplan": _str_val(g, "refplan_path") or _str_val(g, "refplan"),
+                "compiled_txt": _str_val(g, "compiled_path") or _str_val(g, "compiled_txt"),
+            })
+    else:
+        # Also include standalone PV-<cut> previs_v2v sidecars not listed in 06_prompt/batch.json
+        seen_gens = {_str_val(p, "gen") for p in packets}
+        previs_root = root / "04_board" / "previs"
+        if previs_root.is_dir():
+            for gm in sorted(previs_root.glob("*/gen-map.json")):
+                gm_doc = _read_json_dict(gm)
+                gid = _str_val(gm_doc, "gen")
+                if gid and gid not in seen_gens:
+                    rp_cand = gm.with_name("gen-refplan.json")
+                    pr_cand = gm.with_name("v2v_prompt.txt")
+                    packets.append({
+                        "gen": gid,
+                        "map": gm.relative_to(root).as_posix(),
+                        "refplan": rp_cand.relative_to(root).as_posix() if rp_cand.is_file() else "",
+                        "compiled_txt": pr_cand.relative_to(root).as_posix() if pr_cand.is_file() else "",
+                    })
+                    seen_gens.add(gid)
 
     ledger_doc = _read_json_dict(root / "ledger.json")
     artifacts_raw = ledger_doc.get("artifacts")
@@ -616,64 +645,95 @@ def transpile_canvas_graph(
         return {"format": "dreamina-canvas-plan/1", "host": graph.host, "target_model": graph.target_model, "steps": steps}
 
     if graph.host == "newtake_canvas":
-        calls: list[JsonValue] = [{"tool": "create_director_studio", "arguments": {"title": graph.project_id}}]
+        calls: list[JsonValue] = [{
+            "tool": "create_director_studio",
+            "arguments": {
+                "generationType": "video",
+                "request": {"title": graph.project_id},
+                "idempotencyKey": f"studio-{graph.project_id}",
+            },
+        }]
         for wave_idx, wave in enumerate(graph.execution_waves, 1):
             for nid in wave:
                 node = by_id[nid]
                 if node.kind in ("asset", "keyframe"):
+                    nt_type = "audio" if node.modality == "audio" else ("video" if node.modality == "video" else "image")
                     calls.append({
                         "wave": wave_idx,
                         "tool": "create_node",
                         "arguments": {
-                            "node_id": nid,
-                            "kind": node.kind,
-                            "modality": node.modality,
-                            "title": node.title,
-                            "path": _str_val(node.params, "path"),
+                            "name": node.title or nid,
+                            "nodeType": nt_type,
+                            "idempotencyKey": f"node-{nid}",
+                            "data": {"url": [_str_val(node.params, "path")]} if _str_val(node.params, "path") else {},
+                            "x": node.layout.x,
+                            "y": node.layout.y,
                         },
                     })
                 elif node.kind == "video_gen":
-                    nt_mode = "frames2video" if node.paradigm in ("i2v", "flf2v") else ("text2video" if node.paradigm == "t2v" else "mixed2video")
+                    nt_intent = "edit" if node.paradigm == "video_edit" else ("generate" if node.paradigm in ("i2v", "flf2v", "t2v") else "reference")
                     in_edges = incoming[nid]
                     raw_nt_dur = node.params.get("duration_s", 5)
                     nt_dur_num = float(raw_nt_dur) if isinstance(raw_nt_dur, (int, float)) else 5.0
                     nt_req_dur = max(3, int(round(nt_dur_num)))
                     args: dict[str, JsonValue] = {
-                        "node_id": nid,
-                        "mode": nt_mode,
+                        "name": node.title or nid,
+                        "nodeType": "video",
+                        "idempotencyKey": f"node-{nid}",
+                        "intent": nt_intent,
                         "model": graph.target_model,
                         "prompt": _str_val(node.params, "prompt"),
-                        "duration_s": nt_req_dur,
-                        "aspect_ratio": _str_val(node.params, "aspect", "9:16"),
+                        "params": {
+                            "duration": nt_req_dur,
+                            "aspectRatio": _str_val(node.params, "aspect", "9:16"),
+                        },
+                        "x": node.layout.x,
+                        "y": node.layout.y,
+                        "run": False,
                     }
-                    if nt_req_dur != nt_dur_num:
-                        args["edit_duration_s"] = nt_dur_num
                     first_e = next((e for e in in_edges if e.port == "first_frame"), None)
-                    last_e = next((e for e in in_edges if e.port == "last_frame"), None)
                     refs = [e.source for e in sorted(in_edges, key=lambda e: e.slot_index or 999) if e.port in ("reference", "keyframe", "prev_tail", "motion_video")]
-                    if first_e:
-                        args["start_frame_node"] = first_e.source
-                    if last_e:
-                        args["end_frame_node"] = last_e.source
-                    if refs:
-                        args["reference_nodes"] = cast(JsonValue, refs)
+                    if first_e and nt_intent == "generate":
+                        args["startFrameNode"] = first_e.source
+                    elif refs:
+                        args["left"] = cast(JsonValue, refs)
                     calls.append({"wave": wave_idx, "tool": "create_node", "arguments": args})
                 elif node.kind == "switch":
                     cands = [e.source for e in incoming[nid] if e.port == "candidate"]
-                    calls.append({"wave": wave_idx, "tool": "create_switch", "arguments": {"switch_id": nid, "candidates": cast(JsonValue, cands)}})
+                    if cands:
+                        calls.append({
+                            "wave": wave_idx,
+                            "tool": "create_switch",
+                            "arguments": {
+                                "request": {"switchId": nid},
+                                "videoNodeId": cands[0],
+                                "imageNodeIds": cast(JsonValue, cands[1:]),
+                                "idempotencyKey": f"sw-{nid}",
+                            },
+                        })
         calls.append({"tool": "validate_director_studio_request", "arguments": {"project": graph.project_id}})
         calls.append({"tool": "run_director_studio", "arguments": {"project": graph.project_id}})
         return {"format": "newtake-director-studio-plan/1", "host": graph.host, "target_model": graph.target_model, "calls": calls}
 
     if graph.host == "elevenlabs_flow":
         el_calls: list[JsonValue] = [{"tool": "creative_create_flow", "arguments": {"name": graph.project_id}}]
+        el_model = graph.target_model if graph.target_model in ("bytedance-seedance-v2.6", "bytedance-seedance-v2.5", "kling-3-pro", "veo-3.1-generate-001", "wan-2.6") else "bytedance-seedance-v2.6"
         for wave_idx, wave in enumerate(graph.execution_waves, 1):
             for nid in wave:
                 node = by_id[nid]
                 if node.kind in ("asset", "keyframe"):
                     el_calls.append({"wave": wave_idx, "tool": "creative_add_flow_asset_node", "arguments": {"id": nid, "path": _str_val(node.params, "path")}})
                 elif node.kind == "video_gen":
-                    el_calls.append({"wave": wave_idx, "tool": "creative_add_flow_node", "arguments": {"id": nid, "node_type": f"video_{node.paradigm or 't2v'}", "prompt": _str_val(node.params, "prompt")}})
+                    el_args: dict[str, JsonValue] = {
+                        "node_type": "video-generation",
+                        "model_id": el_model,
+                        "label": node.title or nid,
+                        "prompt": _str_val(node.params, "prompt"),
+                    }
+                    src_ids = [e.source for e in incoming[nid]]
+                    if src_ids:
+                        el_args["connect_from"] = cast(JsonValue, src_ids)
+                    el_calls.append({"wave": wave_idx, "tool": "creative_add_flow_node", "arguments": el_args})
                     for e in incoming[nid]:
                         el_calls.append({"wave": wave_idx, "tool": "creative_connect_flow_nodes", "arguments": {"source": e.source, "target": nid, "port": e.port}})
         el_calls.append({"tool": "creative_run_flow_nodes", "arguments": {"nodes": cast(JsonValue, [n.id for n in graph.nodes if n.kind == "video_gen"])}})

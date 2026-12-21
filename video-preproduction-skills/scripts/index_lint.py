@@ -189,7 +189,7 @@ def lint_project(project: Path, stage: str) -> list[dict]:
             resolve(screenplay, 'bible.screenplay', 'SCR')
         for entry in data['entries']:
             entity, kind = entry['entity'], entry['kind']
-            if kind not in {'CHR', 'LOC', 'SET', 'ENV', 'PRP', 'WRD', 'VOC'}:
+            if kind not in {'CHR', 'LOC', 'SET', 'ENV', 'PRP', 'WRD', 'VOC', 'MDL', 'MOC'}:
                 add('IX02', entity, f'invalid bible kind: {kind}')
             elif not entry.get('ref'):
                 add('IX01', entity, 'screenplay entity lacks an assigned bible reference')

@@ -2,7 +2,7 @@
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 
 from postproduction.audio_models import StemAsset
 from postproduction.backends.base import CapabilitySnapshot
@@ -29,6 +29,14 @@ class SoundCue(Frozen):
     fade_out_samples: Frame = 0
     gain_envelope: tuple[GainKeyframe, ...] = ()
     loop: bool = False
+
+    @field_validator("bus", mode="before")
+    @classmethod
+    def _normalize_bus(cls, value: object) -> object:
+        if isinstance(value, str):
+            up = value.strip().upper()
+            return {"VO": "DX", "AMBIENCE": "AMB", "AMBIENT": "AMB"}.get(up, up)
+        return value
 
 
 class SoundRecipe(Frozen):

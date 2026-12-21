@@ -28,7 +28,8 @@ LOCKED_PREFIXES = ('CHR', 'LOC', 'SET')  # DES-28 D2 sheet lock + recurring face
 RECURRING_PROP_CUTS = 2  # a PRP that appears in this many board cuts is a continuity prop: locked like a hero prop
 TEXT_BLOCKS = tuple(f'B{i}' for i in range(1, 7))
 MATERIAL_COLUMNS = ('characters_visible', 'wardrobe', 'location', 'props', 'lighting',
-                    'voice', 'voice_ref', 'ambience', 'sfx')
+                    'voice', 'voice_ref', 'ambience', 'sfx', 'motion_ref')
+_NON_VIDEO_3D_EXTS = ('.bvh', '.fbx', '.glb', '.gltf', '.blend', '.obj')
 ROLE_MODALITY = {
     'identity_ref': 'images', 'location_ref': 'images', 'prop_state': 'images', 'style_ref': 'images',
     'costume_ref': 'images', 'set_ref': 'images', 'env_ref': 'images', 'storyboard_ref': 'images',
@@ -156,8 +157,16 @@ def check_refplan(plan: dict, side: dict, rows: list[dict], *, project: Path | N
     for mus in sorted(music):
         if mus not in designs:
             add('RP1', f'{mus}: music listed on the board must appear as not_applicable (post_only)')
+    previs_3d_refs: set[str] = set()
+    for row in rows:
+        if row.get('cut') not in cuts:
+            continue
+        for col in ('mocap', 'model_3d'):
+            for part in (row.get(col) or '').split(';'):
+                if part.strip() and not is_none(part.strip()) and part.strip() != 'TBD':
+                    previs_3d_refs.add(base(part))
     for key, el in designs.items():
-        if key not in needed and key not in music and el['delivery'] != 'not_applicable' and el.get('role') != 'storyboard_ref':
+        if key not in needed and key not in music and key not in previs_3d_refs and el['delivery'] != 'not_applicable' and el.get('role') != 'storyboard_ref':
             add('RP1', f'{key}: not used by these cuts', 'warning')
 
     # RP2 canonical sentence for text_anchor
@@ -385,8 +394,11 @@ def _upload_order(plan: dict, elements: list[dict], project: Path | None, add) -
             add('RP9', f'{knd} slots must be numbered 1..{len(numbers)} without gaps, got {numbers}')
     if project is not None:
         for item in uploads:
-            if isinstance(item, dict) and item.get('path') and not (project / item['path']).is_file():
-                add('RP9', f'{item.get("asset")}: upload file {item["path"]} does not exist')
+            if isinstance(item, dict) and item.get('path'):
+                if item.get('kind') == 'video' and str(item['path']).lower().endswith(_NON_VIDEO_3D_EXTS):
+                    add('RP9', f"{item.get('asset')}: non-video 3D/mocap file {item['path']} cannot be uploaded as a video reference")
+                if not (project / item['path']).is_file():
+                    add('RP9', f'{item.get("asset")}: upload file {item["path"]} does not exist')
 
 
 def main(argv: list[str] | None = None) -> int:

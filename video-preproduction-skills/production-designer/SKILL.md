@@ -36,6 +36,7 @@ SCR·WLD와 촬영 제약.
 - 장소별 실용광원을 배치했는가? → DES-66 `color_light_notes`, `production-designer/references/environment-extras-matrix.csv`
 - 캐릭터 접근 공간(좁은 복도·창가·문간)을 확보했는가? → DES-66, `environment-extras-matrix.csv`
 - 전경 깊이 요소를 배치했는가? → DES-66, DES-58
+- `R-ANIM-3D`/`R-ANIM-2D` 프로젝트는 3D 모델 에셋(`MDL-nn@vN`, `.glb`/`.blend`)과 `02_bible/LOOKDEV.json`(`LKD04` 환경 재질) 또는 `02_bible/ANIM2D_BIBLE.json`(`ATD03` 팔레트)에 맞췄는가? → DES-26, DES-27, DES-81, DES-82
 
 ## 산출물
 

@@ -46,7 +46,8 @@ _SKIP_RENDER_MODES = frozenset({'still_motion', 'previs_v2v'})
 _EMPTY_PAREN_RE = re.compile(r'\(\s*[~·,\-–—/]*\s*\)')
 _NON_DIALOGUE_QUOTE_TRANS = str.maketrans({'"': "'", '“': "'", '”': "'", '「': "'", '」': "'"})
 _LCUT_RE = re.compile(r'lcut:(D\d+)>([A-Za-z0-9_-]+)', re.I)
-_MATERIAL_COLS = ('characters_visible', 'wardrobe', 'location', 'props', 'lighting', 'voice', 'voice_ref', 'ambience', 'sfx', 'music')
+_MATERIAL_COLS = ('characters_visible', 'wardrobe', 'location', 'props', 'lighting', 'voice', 'voice_ref', 'ambience', 'sfx', 'music', 'motion_ref')
+_NON_VIDEO_3D_EXTS = ('.bvh', '.fbx', '.glb', '.gltf', '.blend', '.obj')
 _NAR_SPEAKER_RE = re.compile(r'^(?:nar|narrator|vo|voiceover|내레이션|나레이션|해설)(?:\b|\s*\(|$)', re.I)
 
 
@@ -567,6 +568,7 @@ def group_cuts_into_gens(
     max_duration_s: float = 15.0,
     max_images: int = 6,
     max_audio: int = 2,
+    max_videos: int = 2,
     screenplay_lines: dict[str, dict[str, Any]] | None = None,
     cut_decisions: dict[str, dict[str, Any]] | None = None,
     max_cuts_per_r2v: int = 0,
@@ -646,8 +648,16 @@ def group_cuts_into_gens(
         exceeds_dur = max_duration_s > 0 and cand_dur > max_duration_s + 1e-6
         exceeds_img = max_images > 0 and len(_img_keys(cand)) > max_images
         exceeds_aud = max_audio > 0 and len(_aud_keys(cand)) > max_audio
+        vid_keys = {
+            _base_id(mv)
+            for r in cand
+            for col_v in ('motion_ref', 'mocap')
+            for mv in _split_list(r.get(col_v))
+            if _base_id(mv) and (col_v == 'motion_ref' or not _base_id(mv).startswith('MOC-'))
+        }
+        exceeds_vid = max_videos > 0 and len(vid_keys) > max_videos
 
-        if (isolated_break or paradigm_break or r2v_loc_purity or r2v_cut_cap or exceeds_dur or exceeds_img or exceeds_aud or (scene_break and loc_break)) and not (shared_dialogue and not exceeds_dur):
+        if (isolated_break or paradigm_break or r2v_loc_purity or r2v_cut_cap or exceeds_dur or exceeds_img or exceeds_aud or exceeds_vid or (scene_break and loc_break)) and not (shared_dialogue and not exceeds_dur):
             groups.append(cur)
             cur = [row]
         else:
@@ -779,8 +789,19 @@ def _render_fixed_blocks(sources: dict[str, Any], aspect: str, audio_path: str, 
     orient = 'vertical ' if aspect.strip() in ('9:16', '4:5', '3:4', '2:3') else ('square ' if aspect.strip() == '1:1' else ('widescreen ' if aspect.strip() in ('16:9', '2.39:1', '21:9', '1.85:1') else ''))
     if is_anim_3d:
         style_lock = ''
+        rig_note = ''
+        neg_extra_3d: list[str] = []
         if lookdev:
             style_lock = str(lookdev.get('render_style_lock_en' if is_en else 'render_style_lock_ko') or '').strip()
+            rig = lookdev.get('three_point_rig') if isinstance(lookdev.get('three_point_rig'), dict) else {}
+            mats = lookdev.get('materials') if isinstance(lookdev.get('materials'), dict) else {}
+            rig_bits = [f"{k}: {rig[k]}" for k in ('key', 'fill', 'rim') if str(rig.get(k) or '').strip()]
+            mat_bits = [f"{k}: {mats[k]}" for k in ('skin', 'hair', 'cloth', 'environment') if str(mats.get(k) or '').strip()]
+            if rig_bits:
+                rig_note += (' Three-point lighting: ' if is_en else ' 3점 조명: ') + '; '.join(rig_bits) + '.'
+            if mat_bits:
+                rig_note += (' Shader materials: ' if is_en else ' 셰이더 재질: ') + '; '.join(mat_bits[:2]) + '.'
+            neg_extra_3d = [str(x).strip() for x in (lookdev.get('negative_locks') or []) if str(x).strip()]
         if not style_lock:
             try:
                 import anim3d_lookdev as _a3d  # noqa: PLC0415
@@ -791,30 +812,49 @@ def _render_fixed_blocks(sources: dict[str, Any], aspect: str, audio_path: str, 
                     if is_en else
                     '일관된 3점 조명 리그와 PBR/스타일라이즈 셰이더 재질의 3D CGI 애니메이션.'
                 )
+        look_3d = look
+        if look_3d and ((is_en and _HANGUL_RE.search(look_3d)) or look_3d.strip() in style_lock or style_lock.strip() in look_3d):
+            look_3d = ''
         if is_en:
-            b1 = f'{aspect} {orient}{style_lock} 24fps smooth 3D keyframe motion, coherent three-point lighting rig and consistent shader materials. {look or "Maintain consistent 3D models, materials, and palette throughout."}'
+            b1 = f'{aspect} {orient}{style_lock} 24fps smooth 3D keyframe motion, coherent three-point lighting rig and consistent shader materials.{rig_note} {look_3d or "Maintain consistent 3D models, materials, and palette throughout."}'.strip()
             b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or 'Advance emotion through breath, gaze, posture, and concrete physical action.'
         else:
-            b1 = f'{aspect} {style_lock} 24fps 부드러운 3D 키프레임 모션, 일관된 3점 조명 리그와 셰이더 재질을 유지한다. {look or "전 컷 동일한 3D 모델·재질·팔레트를 유지한다."}'
+            b1 = f'{aspect} {style_lock} 24fps 부드러운 3D 키프레임 모션, 일관된 3점 조명 리그와 셰이더 재질을 유지한다.{rig_note} {look_3d or "전 컷 동일한 3D 모델·재질·팔레트를 유지한다."}'.strip()
             b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or '감정은 호흡, 시선, 자세와 구체적인 물리 행동으로 전달한다.'
+        extra_b7_locks = neg_extra_3d
     elif is_anim_2d:
         style_lock_2d = ''
         timing_2d = 'on twos'
+        line_note_2d = ''
+        neg_extra_2d: list[str] = []
         if anim2d_bible:
             style_lock_2d = str(anim2d_bible.get('render_style_lock_en' if is_en else 'render_style_lock_ko') or '').strip()
             timing_2d = str(anim2d_bible.get('timing_default') or 'on twos').replace('_', ' ')
+            lw = str(anim2d_bible.get('linework_rule') or '').strip()
+            cc = anim2d_bible.get('color_chart') if isinstance(anim2d_bible.get('color_chart'), dict) else {}
+            if lw:
+                line_note_2d += (f' Linework: {lw}.' if is_en else f' 선화: {lw}.')
+            sh_t = str(cc.get('shadow_tint') or '').strip()
+            if sh_t:
+                line_note_2d += (f' Shadow tint: {sh_t}.' if is_en else f' 음영 톤: {sh_t}.')
+            neg_extra_2d = [str(x).strip() for x in (anim2d_bible.get('negative_locks') or []) if str(x).strip()]
         if not style_lock_2d:
             try:
                 import anim2d_bible as _a2d  # noqa: PLC0415
                 pid_2d, pr_2d = _a2d.resolve_preset(st_vals[0] if st_vals else None)
                 style_lock_2d = pr_2d['render_style_lock_en' if is_en else 'render_style_lock_ko']
                 timing_2d = str(pr_2d.get('timing_default') or timing_2d).replace('_', ' ')
+                if not neg_extra_2d:
+                    neg_extra_2d = [str(x).strip() for x in (pr_2d.get('negative_locks') or []) if str(x).strip()]
             except Exception:
                 style_lock_2d = (
                     'Classic theatrical 2D hand-drawn cel animation, crisp consistent ink linework, cohesive cel shading.'
                     if is_en else
                     '일관된 선화와 셀 채색·팔레트의 클래식 2D 애니메이션.'
                 )
+        look_2d = look
+        if look_2d and ((is_en and _HANGUL_RE.search(look_2d)) or look_2d.strip() in style_lock_2d or style_lock_2d.strip() in look_2d):
+            look_2d = ''
         has_dialogue_2d = any(
             str(r.get('has_speech') or '').lower() == 'true' or bool(_dialogue_ids(r))
             for r in (sources.get('board_rows') or [])
@@ -822,17 +862,20 @@ def _render_fixed_blocks(sources: dict[str, Any], aspect: str, audio_path: str, 
         lip_note_en = ' 2D lip-sync: use clean 3-shape mouth flaps without 3D facial morphing.' if has_dialogue_2d else ''
         lip_note_ko = ' 2D 대사 발화는 깔끔한 3단계 입 모양 플랩으로 표현하며 과도한 입체 립모핑을 하지 않는다.' if has_dialogue_2d else ''
         if is_en:
-            b1 = f'{aspect} {orient}{style_lock_2d} Stepped 2D timing ({timing_2d}).{lip_note_en} {look or "Coherent linework and palette throughout."}'
+            b1 = f'{aspect} {orient}{style_lock_2d} Stepped 2D timing ({timing_2d}).{line_note_2d}{lip_note_en} {look_2d or "Coherent linework and palette throughout."}'.strip()
             b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or 'Advance emotion through breath, gaze, posture, and concrete physical action.'
         else:
-            b1 = f'{aspect} {style_lock_2d} 리미티드 2D 타이밍({timing_2d}).{lip_note_ko} {look or "전 컷 동일한 선화와 팔레트를 유지한다."}'
+            b1 = f'{aspect} {style_lock_2d} 리미티드 2D 타이밍({timing_2d}).{line_note_2d}{lip_note_ko} {look_2d or "전 컷 동일한 선화와 팔레트를 유지한다."}'.strip()
             b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or '감정은 호흡, 시선, 자세와 구체적인 물리 행동으로 전달한다.'
+        extra_b7_locks = neg_extra_2d
     elif is_en:
         b1 = f'{aspect} {orient}cinematic live-action, 24fps natural motion blur, fine film grain, realistic skin texture. {look or "Coherent lighting and palette throughout."}'
         b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or 'Advance emotion through breath, gaze, posture, and concrete physical action.'
+        extra_b7_locks = []
     else:
         b1 = f'{aspect} 시네마틱 실사 질감, 24fps 자연스러운 모션 블러와 가는 필름 그레인. {look or "전 컷 동일한 색감과 조명을 유지한다."}'
         b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or '감정은 호흡, 시선, 자세와 구체적인 물리 행동으로 전달한다.'
+        extra_b7_locks = []
 
     # Keep B3 invariant across all GENs (L5 baseline) and include canonical CHR + WRD sentences verbatim (RP2/RP7)
     wrd_by_chr: dict[str, list[str]] = {}
@@ -895,6 +938,11 @@ def _render_fixed_blocks(sources: dict[str, Any], aspect: str, audio_path: str, 
         b7 = 'No subtitles, no captions, no readable text, no watermark, no logo. 자막 금지, 글자 금지, 워터마크 금지, 인물 추가 금지, 의상 변화 금지, 소품 복제 금지, 억지 미소·카메라 응시 금지.'
         if audio_path == 'silent':
             b7 += ' SILENT, no audio.'
+    if extra_b7_locks:
+        low_b7 = b7.lower()
+        add_locks = [x for x in extra_b7_locks if x.lower() not in low_b7]
+        if add_locks:
+            b7 = (b7.rstrip('.') + '. No ' + ', no '.join(add_locks) + '.').strip()
     if forb:
         b7 = f'{b7} {forb}'.strip()
     return {'B1': b1, 'B2': b2_base, 'B3': b3, 'B4': b4, 'B6': b6, 'B7': b7}
@@ -1267,8 +1315,9 @@ def _resolve_gen_refplan(
                 )
                 break
 
-    # 2c. DES-82 Board motion_ref / mocap preview video references
+    # 2c. DES-82 Board motion_ref / mocap preview video references (never upload .bvh/.fbx/.glb directly!)
     seen_motion_ids: set[str] = set()
+    motion_video_count = 0
     for row in rows:
         for col in ('motion_ref', 'mocap'):
             for mv in _split_list(row.get(col)):
@@ -1277,12 +1326,22 @@ def _resolve_gen_refplan(
                     continue
                 seen_motion_ids.add(bm)
                 cand_ids = [bm, f'REF-{bm}', f'REF-{bm}-preview']
-                picked_m = next((rid for rid in cand_ids if rid in ledger_refs), None)
+                picked_m = next(
+                    (rid for rid in cand_ids
+                     if rid in ledger_refs and not str(ledger_refs[rid].get('path') or '').lower().endswith(_NON_VIDEO_3D_EXTS)),
+                    None,
+                )
                 if picked_m:
+                    motion_video_count += 1
+                    m_label = (
+                        'reference motion video' if is_en else '참조 동작 영상'
+                    ) if motion_video_count == 1 else (
+                        f'reference motion video {motion_video_count}' if is_en else f'참조 동작 영상 {motion_video_count}'
+                    )
                     _push_ref(
                         picked_m,
                         _design_pin(pins_by_id, bm),
-                        'reference motion video' if is_en else '참조 동작 영상',
+                        m_label,
                         'motion_ref',
                         ['camera_motion', 'pose', 'tempo'],
                         ['identity', 'face', 'costume', 'background', 'audio_voice', 'bgm'],
@@ -1484,7 +1543,8 @@ def _build_gen_packet(
             if not r_ref or r_role in ('first_frame', 'last_frame', 'keyframe_ref'):
                 continue
             is_aud = r_role in _CANVAS_AUDIO_ROLES
-            if gen_mode in ('flf2v', 'i2v') and not is_aud:
+            is_vid = r_role in ('motion_ref', 'camera_motion', 'speech_video', 'prev_tail_video', 'prev_ref')
+            if gen_mode in ('flf2v', 'i2v') and not is_aud and not is_vid:
                 continue
             if r_ref not in a_map:
                 a_map[r_ref] = f'asset_{len(a_map) + 1:02d}'
@@ -2053,10 +2113,18 @@ def assemble_project_prompts(
                 except (OSError, ValueError, KeyError, ImportError) as exc:
                     non_silent_warnings.append(f'DES-80: direction_compile.attach failed for {side.get("gen")}: {exc}')
             if model_profile is not None:
+                _genre_ctx = None
+                if isinstance(sources.get('gpr'), dict) and sources['gpr']:
+                    try:
+                        from genre_crosswalk import resolve_genre_context as _rgc  # noqa: PLC0415
+                        _genre_ctx = _rgc(sources['gpr'])
+                    except (ImportError, ValueError):
+                        _genre_ctx = None
                 compiled = compile_for_model(
                     vpr_text, side, model_profile=model_profile,
                     refplan=refplan, target_model=resolved_model,
                     model_facts=model_facts_doc,
+                    genre_context=_genre_ctx,
                 )
                 safe_model = resolved_model.replace('/', '_')
                 c_txt = dest / f'VPR-{idx:02d}.{safe_model}.compiled.txt'

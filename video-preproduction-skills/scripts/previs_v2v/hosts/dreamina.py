@@ -35,6 +35,12 @@ def _load_endpoint(project: Path | None) -> tuple[dict, str]:
     return dict(DEFAULT_ENDPOINT), "adapter_defaults"
 
 
+def _unwrap_envelope(data: dict) -> dict:
+    """Support both dreamina-canvas v2 envelope (`{schemaVersion:2, ok:true, data:{...}}`) and legacy flat dicts."""
+    inner = data.get("data")
+    return inner if isinstance(inner, dict) else data
+
+
 def _parse_json(stdout: str) -> dict:
     try:
         data = json.loads(stdout)
@@ -149,8 +155,9 @@ class DreaminaAdapter:
         rc, out, _ = run(["dreamina-canvas", "model", "ls", "--type", "video", "--format", "json"])
         if rc != 0:
             raise NoModelError("dreamina-canvas model ls failed")
-        data = _parse_json(out)
-        models = data.get("models") or data.get("items") or []
+        raw = _parse_json(out)
+        data = _unwrap_envelope(raw)
+        models = data.get("models") or data.get("items") or raw.get("models") or raw.get("items") or []
         want_mode = "m2v" if req.mode == "video_edit" else "first_last_frame"
         for m in models:
             if not isinstance(m, dict):
@@ -163,14 +170,17 @@ class DreaminaAdapter:
         raise NoModelError(f"no dreamina video model supports mode={want_mode}")
 
     def credits(self, run: Runner) -> int | None:
-        rc, out, _ = run(["dreamina-canvas", "briefing", "--format", "json"])
-        if rc != 0:
-            return None
-        data = _parse_json(out)
-        for key in ("credits", "remaining_credits", "balance"):
-            val = data.get(key)
-            if isinstance(val, (int, float)):
-                return int(val)
+        for cmd in (["dreamina-canvas", "auth", "account", "--format", "json"], ["dreamina-canvas", "briefing", "--format", "json"]):
+            rc, out, _ = run(cmd)
+            if rc != 0:
+                continue
+            raw = _parse_json(out)
+            data = _unwrap_envelope(raw)
+            for src in (data, raw):
+                for key in ("credits", "remaining_credits", "balance", "availableCredits"):
+                    val = src.get(key)
+                    if isinstance(val, (int, float)):
+                        return int(val)
         return None
 
     def version(self, run: Runner) -> str:
@@ -195,17 +205,38 @@ class DreaminaAdapter:
 
     def submit(self, call: PreparedCall, *, runner: Runner, sleeper: Callable[[float], None]) -> SubmitResult:
         cmd = list(call.command)
+        if "--dry-run" not in cmd:
+            # Upload local existing --ref uri:<path> files to resource IDs when the runner supports it
+            i = 0
+            while i < len(cmd) - 1:
+                if cmd[i] == "--ref" and cmd[i + 1].startswith("uri:"):
+                    local_p = Path(cmd[i + 1][4:])
+                    if local_p.is_file():
+                        up_rc, up_out, _ = runner(["dreamina-canvas", "resource", "upload", str(local_p), "--format", "json"])
+                        if up_rc == 0 and up_out:
+                            up_data = _unwrap_envelope(_parse_json(up_out))
+                            res_id = up_data.get("resourceId") or up_data.get("id")
+                            if res_id:
+                                cmd[i + 1] = f"res:{res_id}"
+                i += 1
         if "--dry-run" not in cmd and "--run" not in cmd:
             cmd.extend(["--run", "--wait"])
         rc, stdout, stderr = runner(cmd)
-        result = _scrub(_parse_json(stdout))
-        kind = classify(result, stderr, returncode=rc)
+        raw_result = _scrub(_parse_json(stdout))
+        unwrapped = _unwrap_envelope(raw_result)
+        kind = classify(raw_result, stderr, returncode=rc)
         if kind == "ok":
-            return SubmitResult("ok", 1, result)
+            out_file_str = str(call.arguments.get("out_file") or "").strip()
+            out_path = Path(out_file_str) if out_file_str else None
+            if out_path and not out_path.exists():
+                dl_id = unwrapped.get("outputResourceId") or unwrapped.get("resourceId") or raw_result.get("resourceId")
+                if dl_id:
+                    runner(["dreamina-canvas", "resource", "download", str(dl_id), "--output", str(out_path)])
+            return SubmitResult("ok", 1, raw_result)
         block_map = {"credit_cap": "credit_cap", "auth": "user_action", "cooldown": "cooldown"}
         if kind in block_map:
-            return SubmitResult("BLOCKED", 1, result, block_map[kind])
-        return SubmitResult("FAIL", 1, result)
+            return SubmitResult("BLOCKED", 1, raw_result, block_map[kind])
+        return SubmitResult("FAIL", 1, raw_result)
 
     def recovery_hint(self, result: SubmitResult) -> str | None:
         if result.blocked == "user_action":

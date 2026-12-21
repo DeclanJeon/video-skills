@@ -23,7 +23,8 @@
 |---|---|---|---|---|
 | **Flucto CLI** | 유튜브·SNS 짜집기 쇼츠/롱폼 소재 수집 | 공개 영상 검색, MP4 다운로드, 자막(`.srt`/`.md`) 추출 | `flucto --version` | https://github.com/DeclanJeon/flucto |
 | **OpenAI Whisper (`openai-whisper`)** | TTS 나레이션·발화 오디오 기반 쇼츠/롱폼 | 발화 단어별 0.01초 단위 타임스탬프 추출 (`word_timestamps=True`) 및 자막·SFX 1:1 싱크 | `python3 -c "import whisper; print(whisper.__file__)"` | `pip install -U openai-whisper` / https://github.com/openai/whisper |
-| **gflow CLI** | `previs_v2v` 기본 실행 호스트(어댑터 `previs_v2v/hosts/gflow.py`, 다른 호스트는 같은 계약의 어댑터로 추가 — DES-60), 이미지 폴백(선택) | Google Flow V2V(`gflow video edit`) 및 codex-imagen 한도 소진 시 Nano Banana 최신 폴백(`gflow image gen`, 버전은 `scripts/resolve_flow_image_model.py`가 라이브 카탈로그에서 판정). 업로드 동의는 사용자가 gflow 프로필 Chrome에서 수락. 프로필은 한 번에 한 프로세스만 쓸 수 있다(`profile-locked`면 다른 gflow 작업 종료 후 재시도) | `gflow --version` | https://github.com/ffroliva/gflow-cli |
+| **gflow / dreamina-canvas / newtake MCP** | `previs_v2v` 멀티호스트 실행(`previs_v2v/hosts/{gflow,dreamina,newtake}.py`, DES-60/DES-81) | `gflow video edit`, `dreamina-canvas node create video/model3d`, `mcp:newtake/create_node`·`run_3d_previs`. 업로드 동의는 사용자가 각 호스트 프로필에서 수락 | `gflow --version` / `dreamina-canvas --version` | https://github.com/ffroliva/gflow-cli |
+| **BoneDry (`plateforge`) / Three.js / Blender 5.x** | `previs_v2v` 3D 플레이트 엔진(`--plate-engine bonedry|threejs|blender`) | `BoneDry`: 기본 엔진(`.bvh`/`.glb` 모캡). `Three.js`: 폴백+웹 뷰어. `Blender`: `.fbx`/`.bvh`/`.glb` 플레이트 및 `render-stills` | `blender --version` | `scripts/previs_v2v/build_plateforge.sh` |
 | **OpenCV (`cv2`)** | `previs_v2v` | 카메라 일치 자동 보조 측정 | `python3 -c "import cv2; print(cv2.__version__)"` | `pip install opencv-python-headless` |
 
 ## 3. 선택 연동 리소스 (나레이션 · 오픈소스 음향)
@@ -34,7 +35,7 @@
 
 ## 4. 원커맨드 사전 점검 스니펫
 
-에이전트는 새 환경에서 작업을 시작할 때 먼저 [preflight.py](../scripts/preflight.py)로 누락 여부와 `ffmpeg` GPL 인코더(`libx264`) 경로를 한 번에 점검한다(`core` | `remix` | `tts` | `post` | `all`):
+에이전트는 새 환경에서 작업을 시작할 때 먼저 [preflight.py](../scripts/preflight.py)로 누락 여부와 `ffmpeg` GPL 인코더(`libx264`) 경로를 한 번에 점검한다(`core` | `caption` | `remix` | `tts` | `post` | `previs_v2v` | `all`):
 
 ```bash
 python3 scripts/preflight.py --mode core --json

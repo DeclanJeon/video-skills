@@ -778,22 +778,23 @@ def project_pro_to_post(
                         "role": s["role"],
                         "asset": s["asset"],
                         "license_evidence": s["independence_evidence"],
-                        "content_id_status": "unknown",
+                        "content_id_status": "unknown" if s["role"] == "MX" else "clear",
                         "rights_status": "unverified",
                     }
                     for s in ungranted
                 ],
             }
+            if "ungranted_wave2_stems" not in missing:
+                missing.append("ungranted_wave2_stems")
             warnings.append(
                 f"{len(ungranted)} auto-packed Wave 2 stem(s) are not yet pinned in edit-authority.json; "
                 "review 09_delivery/edit-authority.stems-patch.json before running intake"
             )
-            if not missing or allow_draft:
-                deliv_dir = project / "09_delivery"
-                deliv_dir.mkdir(parents=True, exist_ok=True)
-                (deliv_dir / "edit-authority.stems-patch.json").write_text(
-                    json.dumps(stem_authority_patch, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-                )
+            deliv_dir = project / "09_delivery"
+            deliv_dir.mkdir(parents=True, exist_ok=True)
+            (deliv_dir / "edit-authority.stems-patch.json").write_text(
+                json.dumps(stem_authority_patch, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
 
     upscale_required = bool(upscale_plan["required"])
 

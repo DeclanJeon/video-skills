@@ -210,6 +210,7 @@ def plan_references(gen: str, rows: list[dict], catalog: dict, caps: dict, *, vp
                         'split the take so that each GEN has at most that many voices')
 
     motion_keys: list[str] = []
+    _non_video_3d_exts = ('.bvh', '.fbx', '.glb', '.gltf', '.blend', '.obj')
     for row in rows:
         for col in ('motion_ref', 'mocap'):
             for mv in parts(row.get(col)):
@@ -219,19 +220,22 @@ def plan_references(gen: str, rows: list[dict], catalog: dict, caps: dict, *, vp
     video_assets: list[dict] = []
     for key in motion_keys:
         match = next(
-            (a for a in assets if base(a.get('asset')) == key and (a.get('kind') == 'video' or a.get('role') in ('motion_ref', 'camera_motion'))),
+            (a for a in assets
+             if base(a.get('asset')) == key
+             and (a.get('kind') == 'video' or a.get('role') in ('motion_ref', 'camera_motion'))
+             and not str(a.get('path') or '').lower().endswith(_non_video_3d_exts)),
             None,
         )
         if match is not None:
             video_assets.append(match)
-        else:
+        elif not key.startswith('MOC-'):
             notes.append(f'{key}: motion_ref without a video asset in the catalog')
     if video_assets and video_cap > 0 and len(video_assets) > video_cap:
         raise PlanError(f'{gen}: {len(video_assets)} motion video references exceed the video cap of {video_cap}')
 
     free = image_cap - len(required) - max(0, reserve)
     if slot_chars_budget is not None:
-        free = min(free, max(0, slot_chars_budget // SLOT_LINE_CHARS - len(required) - len(audio_assets)))
+        free = min(free, max(0, slot_chars_budget // SLOT_LINE_CHARS - len(required) - len(audio_assets) - len(video_assets)))
     if max_panels is not None:
         free = min(free, max_panels)
     free = max(0, free)

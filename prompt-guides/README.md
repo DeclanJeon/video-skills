@@ -22,7 +22,7 @@ video-skills에 **어떻게 말해야** 원하는 제작 경로가 켜지는지 
 | 기존 영상 외국어 번역·더빙·로컬라이즈 | [dub-localize](cards/dub-localize.md) | `R-DUB-LOCALIZE` (DES-43) |
 | 긴 강의·인터뷰에서 하이라이트 쇼츠 여러 개 추출 | [longform-to-shorts](cards/longform-to-shorts.md) | `R-LONG-TO-SHORTS` (DES-42) |
 | 웹툰·정지 일러스트 사연 쇼츠 | [webtoon-shorts](cards/webtoon-shorts.md) | `R-WEBTOON-SHORTS` |
-| 뮤직비디오 | [music-video](cards/music-video.md) | `R-MV` (음악은 AP-MUS 승인 후 gemflow 전담) |
+| 뮤직비디오 | [music-video](cards/music-video.md) | `R-MV` (음악은 프로덕션 Wave 2 `AP-MUS` 승인 후 `ace-music` 1순위) |
 | 이야기부터 정하기 (피치 카드·대본 진단·각본만) | [story-first](cards/story-first.md) | 경로는 그대로(`R-LIVE` 등), S0b에서 피치 카드·종료점 `script` (DES-71) |
 | 나레이션 중심 영상 | [narration](cards/narration.md) | `R-NARRATION` (초안 경로) |
 | 스틸 이미지 전용 조립 | [stills](cards/stills.md) | `R-STILLS` (초안 경로) |

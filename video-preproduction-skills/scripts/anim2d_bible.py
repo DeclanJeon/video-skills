@@ -456,17 +456,32 @@ def check_project(project: Path, *, stage: str = "p2") -> dict[str, Any]:
 
     prompt_dir = project / "06_prompt"
     if stage in ("board", "p6") and prompt_dir.is_dir():
-        for vpr in sorted(prompt_dir.glob("VPR-*.md")):
-            txt = vpr.read_text(encoding="utf-8", errors="ignore")
+        for pf in sorted((*prompt_dir.glob("VPR-*.md"), *prompt_dir.glob("*.compiled.txt"))):
+            txt = pf.read_text(encoding="utf-8", errors="ignore")
             m_c = CONTAM_RE.search(txt)
             if m_c:
-                add("ATD05", "error", f"{vpr.name}: live-action/3D CGI contamination detected ({m_c.group(0)!r})")
+                add("ATD05", "error", f"{pf.name}: live-action/3D CGI contamination detected ({m_c.group(0)!r})")
             m_b = BRAND_LEAK_RE.search(txt)
             if m_b:
-                add("ATD02", "warning", f"{vpr.name}: studio/artist IP name detected ({m_b.group(0)!r})")
+                add("ATD02", "warning", f"{pf.name}: studio/artist IP name detected ({m_b.group(0)!r})")
+    previs_dir = project / "04_board" / "previs"
+    if stage in ("board", "p6") and previs_dir.is_dir():
+        for vp in sorted(previs_dir.glob("*/v2v_prompt.txt")):
+            txt = vp.read_text(encoding="utf-8", errors="ignore")
+            if "photorealistic subjects" in txt.lower() or CONTAM_RE.search(txt):
+                add("ATD05", "error", f"{vp.relative_to(project).as_posix()}: photorealistic/live-action contamination in R-ANIM-2D previs bundle")
 
     if stage in ("board", "p6"):
-        findings.extend(_check_panel_consistency(project / "04_board" / "panels"))
+        panel_candidates = [
+            project / "05_sheet" / "panels",
+            project / "05_panels",
+            project / "04_board" / "panels",
+        ]
+        chosen_panels = next(
+            (d for d in panel_candidates if d.is_dir() and len(list(d.glob("*.png"))) >= 2),
+            project / "05_sheet" / "panels",
+        )
+        findings.extend(_check_panel_consistency(chosen_panels))
 
     has_error = any(f["severity"] == "error" for f in findings)
     return {

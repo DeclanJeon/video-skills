@@ -81,7 +81,12 @@ def strip_bible_meta(b3: str) -> str:
     return re.sub(r'[ \t]{2,}', ' ', cleaned).strip()
 # trim_scene keeps these sentences; the final fit keeps only hard prohibitions (_HARD_RULE) whole
 SOUND_RULE = re.compile(r'\b(?:no|never|not|only|music|score|bgm)\b|배경음악|음악.*(?:금지|없음|제외)|무음|자막.*(?:금지|없음)', re.I)
-SCENE_RULE = re.compile(r'\b(?:no|never|not|only|always|keeps?|stays?)\b|유지|금지|항상', re.I)
+SCENE_RULE = re.compile(
+    r'\b(?:no|never|not|only|always|keeps?|stays?|maintain|coherent|consistent|stepped|on\s+twos|on\s+threes|'
+    r'lip-sync|mouth\s+flaps|three-point|shader|linework|without)\b'
+    r'|유지|금지|항상|타이밍|입\s*모양|선화|셰이더|3점\s*조명|하지\s*않는다',
+    re.I,
+)
 _HARD_RULE = re.compile(r"\b(?:no|never|not|without|nobody|nothing)\b|n't\b|\b(?:music|score|bgm)\b|배경음악|음악.*(?:금지|없음|제외)|무음|자막.*(?:금지|없음)", re.I)
 
 

@@ -53,6 +53,9 @@ CUT_REF_COLS = (
     "vfx",
     "sheet",
     "voice_ref",
+    "motion_ref",
+    "mocap",
+    "model_3d",
 )
 
 
@@ -427,7 +430,21 @@ def project_pre_to_pro(
         # Other cut-level assets
         shot_asset_ids: list[str] = []
         for col in CUT_REF_COLS:
-            aids = _resolve_pin_map(ledger_path, book, _split_refs(row.get(col)), assets, artifacts)
+            col_refs = _split_refs(row.get(col))
+            if col in ("motion_ref", "mocap", "model_3d"):
+                # Guard optional DES-82 columns when a cell holds a raw file path or unregistered token
+                resolvable: list[str] = []
+                for cr in col_refs:
+                    if "@" not in cr:
+                        continue
+                    try:
+                        if book.resolve(_bare_pin(cr)) is None:
+                            continue
+                    except Exception:
+                        continue
+                    resolvable.append(cr)
+                col_refs = resolvable
+            aids = _resolve_pin_map(ledger_path, book, col_refs, assets, artifacts)
             for aid in aids:
                 if col == "voice_ref" and aid.startswith("REF-CHR-"):
                     continue

@@ -127,9 +127,15 @@ def plan_audio_assets(project: Path) -> dict[str, Any]:
                 voice_ref = c_ev.get("canonical_wav")
                 voice_sha = c_ev.get("sha256")
         backend = str(seg.get("backend") or ("fish-audio" if (cid and voice_ref) else "typecast"))
+        mode = str(seg.get("mode") or ("voice_clone" if backend == "fish-audio" else "tts"))
+        fallback_reason: str | None = None
+        if backend == "fish-audio" and not voice_sha:
+            backend = "typecast"
+            mode = "tts"
+            fallback_reason = "missing_or_unready_voice_clone_ref"
         raw_did = str(seg.get("dialogue_id") or idx).strip()
         job_id = _safe_stem_id(f"VO-{raw_did}")
-        voice_jobs.append({
+        vj: dict[str, Any] = {
             "job_id": job_id,
             "role": "VO",
             "cut": seg.get("cut"),
@@ -140,12 +146,79 @@ def plan_audio_assets(project: Path) -> dict[str, Any]:
             "t_start": seg.get("t_start"),
             "t_end": seg.get("t_end"),
             "backend": backend,
-            "mode": seg.get("mode") or ("voice_clone" if backend == "fish-audio" else "tts"),
+            "mode": mode,
             "voice_ref": voice_ref,
             "voice_ref_sha256": voice_sha,
             "execution_stage": "production",
             "mix_stage": "postproduction",
-        })
+        }
+        if fallback_reason:
+            vj["fallback_reason"] = fallback_reason
+        voice_jobs.append(vj)
+
+    # DES-83: Include character dialogue lines on previs_v2v / separate cuts not yet covered by narration-plan-v1.json
+    covered_dids = {str(vj.get("dialogue_id")) for vj in voice_jobs if vj.get("dialogue_id")}
+    board_path = root / "04_board" / "index.csv"
+    if board_path.is_file():
+        import csv  # noqa: PLC0415
+        scr_lines: dict[str, tuple[str, str]] = {}
+        scr_path = root / "01_story" / "SCR.md"
+        if scr_path.is_file():
+            for ln in scr_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+                m_d = re.match(r"^\s*(?:[-*]\s+)?(D\d{3}):\s*(.+?)\s*$", ln)
+                if m_d:
+                    raw_val = m_d.group(2).strip()
+                    if ":" in raw_val:
+                        sp_part, txt_part = raw_val.split(":", 1)
+                        scr_lines[m_d.group(1)] = (sp_part.strip(), txt_part.strip())
+                    else:
+                        scr_lines[m_d.group(1)] = ("", raw_val)
+        with board_path.open(newline="", encoding="utf-8-sig") as bf:
+            for row in csv.DictReader(bf):
+                rmode = (row.get("render_mode") or "").strip().lower()
+                cap = (row.get("cut_audio_path") or "").strip().lower()
+                if rmode != "previs_v2v" and cap != "separate":
+                    continue
+                dids = re.findall(r"D\d{3}", row.get("dialogue") or "")
+                for did in dids:
+                    if did in covered_dids:
+                        continue
+                    sp_raw, txt_raw = scr_lines.get(did, ("", ""))
+                    if not txt_raw:
+                        dt_raw = (row.get("dialogue_text") or "").strip()
+                        if dt_raw.startswith("{"):
+                            try:
+                                dt_map = json.loads(dt_raw)
+                                if isinstance(dt_map, dict) and dt_map.get(did):
+                                    txt_raw = str(dt_map[did])
+                            except ValueError:
+                                pass
+                    if not txt_raw:
+                        continue
+                    m_c = re.search(r"(CHR-\d+)", sp_raw or (row.get("speakers_onscreen") or "") or (row.get("characters_visible") or ""))
+                    cid_p = m_c.group(1) if m_c else None
+                    c_ev = ev_chars.get(cid_p) if cid_p and isinstance(ev_chars.get(cid_p), dict) else None
+                    v_ref = c_ev.get("canonical_wav") if (c_ev and c_ev.get("ready_for_fish_audio_clone") is True) else None
+                    v_sha = c_ev.get("sha256") if v_ref else None
+                    bk = "fish-audio" if (v_ref and v_sha) else "typecast"
+                    covered_dids.add(did)
+                    voice_jobs.append({
+                        "job_id": _safe_stem_id(f"DX-{did}"),
+                        "role": "DX",
+                        "cut": (row.get("cut") or "").strip(),
+                        "dialogue_id": did,
+                        "speaker": sp_raw or cid_p or "SPEAKER",
+                        "character_voice_id": cid_p,
+                        "text": txt_raw,
+                        "t_start": row.get("t_start"),
+                        "t_end": row.get("t_end"),
+                        "backend": bk,
+                        "mode": "voice_clone" if bk == "fish-audio" else "tts",
+                        "voice_ref": v_ref,
+                        "voice_ref_sha256": v_sha,
+                        "execution_stage": "production",
+                        "mix_stage": "postproduction",
+                    })
 
     music_jobs: list[dict[str, Any]] = []
     default_runtime = header.get("runtime_s")
@@ -156,7 +229,7 @@ def plan_audio_assets(project: Path) -> dict[str, Any]:
                 continue
             dur_obj = brief.get("target_duration_s") if isinstance(brief.get("target_duration_s"), dict) else {}
             dur_val = dur_obj.get("value")
-            if (dur_val is None) and isinstance(default_runtime, (int, float)) and default_runtime > 0:
+            if dur_val is None and isinstance(default_runtime, (int, float)) and default_runtime > 0:
                 music_route.set_duration(mpr_path, float(default_runtime), "index.csv", source_prefix="pre:board")
                 dur_val = float(default_runtime)
             provs = brief.get("providers") if isinstance(brief.get("providers"), dict) else {}

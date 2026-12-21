@@ -191,7 +191,8 @@ def run(media: Path, boundaries_s: list[float], *, strict: bool = False, band_di
     drones = find_drones(media, min_share=drone_share)
     warn = bool(seams["jump_count"] or drones)
     verdict = "WARN" if warn else seams["verdict"]
-    return {**seams, "drone_suspects": drones, "verdict": verdict, "strict": strict,
+    failed_seams = int(seams["jump_count"]) + len(drones) + (1 if seams.get("out_of_range_s") else 0)
+    return {**seams, "drone_suspects": drones, "failed_seams": failed_seams, "verdict": verdict, "strict": strict,
             "grade": "warn", "note": "WARN is a listening prompt, not a proof; PASS does not replace listening."}
 
 

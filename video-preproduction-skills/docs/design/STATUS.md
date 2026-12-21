@@ -29,8 +29,8 @@
 | 21-genre-reference-corpus-pipeline.md | draft | `draft-r1` | 있음 |
 | 22-voice-music-vfx-design-contract.md | review | `review` | 있음 |
 | 25-motion-comic-contract.md | draft | `draft` | 있음 |
-| 26-anim-2d-contract.md | draft | `draft` | 있음 |
-| 27-anim-3d-contract.md | draft | `draft` | 있음 |
+| 26-anim-2d-contract.md | active | `active` | 있음 |
+| 27-anim-3d-contract.md | active | `active` | 있음 |
 | 28-generation-output-constraints.md | active | `active` | 있음 |
 | 29-thumbnail-corpus-and-archetype-contract.md | draft | `draft-r1` | 있음 |
 | 30-rhythm-dual-format-and-motion-sfx-contract.md | draft | `draft-r1` | 있음 |
@@ -82,3 +82,10 @@
 | 74-flash-safety-and-early-risk-register.md | active | `active` | 있음 |
 | 75-composition-animation-references-and-design-governance.md | active | `active` | 있음 |
 | 76-native-audio-default-voice-extraction-and-non-silent-video-contract.md | active | `active` | 있음 |
+| 77-multimodal-ai-production-consolidation-and-pure-post-boundary.md | active | `active` | 있음 |
+| 78-sound-design-end-to-end-integrity-and-mcp-alignment.md | active | `active` | 있음 |
+| 79-cuesheet-unification-soundcraft-multifps-and-doc-sync.md | active | `active` | 있음 |
+| 80-directing-camera-continuity-and-previs-integrity.md | active | `active` | 있음 |
+| 81-previs-multihost-3d-bridge-and-anim3d-production-maturity.md | active | `active` | 있음 |
+| 82-anim2d-production-maturity-mocap-bvh-and-3d-asset-pre-to-pro-wiring.md | active | `active` | 있음 |
+| 83-full-pipeline-qa-remediation-and-cross-stage-contract-hardening.md | active | `active` | 점검 필요 |

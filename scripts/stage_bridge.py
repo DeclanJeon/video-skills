@@ -571,6 +571,8 @@ def inspect_project(project: Path, *, goal: str = "final", endpoint: str = "full
         detected = "P7"
     elif has_takes:
         detected = "QA5"
+    elif gate["route"] in ("R-ANIMATIC", "R-STILLS", "R-WEBTOON-SHORTS") and gate["pre_complete"]:
+        detected = "P7"
     else:
         detected = "GEN"
 
@@ -1840,18 +1842,36 @@ def build_bridge_payload(
         spec["strict_gate_status"] = "enabled" if strict_enabled else "skipped"
         spec["strict_gate_reason"] = None if strict_enabled else "gate_strict=false"
 
-    if route == "R-ANIM-3D" and resolved_stage in ("P2", "P3", "P4", "P6", "QA4"):
+    _gpr_doc = _read_json(project / "00_brief/GPR.json") if project is not None else None
+    _mf_vals = (((_gpr_doc or {}).get("axes") or {}).get("medium_family") or {}).get("values") or []
+    _is_anim_3d = route == "R-ANIM-3D" or "anim_3d" in _mf_vals
+    _is_anim_2d = (not _is_anim_3d) and (route == "R-ANIM-2D" or "anim_2d" in _mf_vals)
+    if _is_anim_3d and resolved_stage in ("P2", "P3", "P4", "P6", "QA4"):
         _ld_stage = {"P2": "p2", "P3": "p3", "P4": "board", "P6": "p6", "QA4": "p6"}[resolved_stage]
-        _proj_arg = str(project) if project is not None else "<ROOT>"
+        _proj_arg = shlex.quote(str(project)) if project is not None else "<ROOT>"
         _ld_cmd = f"python3 video-preproduction-skills/scripts/anim3d_lookdev.py check --project {_proj_arg} --stage {_ld_stage} --json"
         if _ld_cmd not in spec["mandatory_commands"]:
             spec["mandatory_commands"] = [*spec["mandatory_commands"], _ld_cmd]
-    elif route == "R-ANIM-2D" and resolved_stage in ("P2", "P3", "P4", "P6", "QA4"):
+        if project is not None and resolved_stage in ("P2", "P3", "P4", "P6", "QA4"):
+            import anim3d_lookdev as _a3d  # noqa: PLC0415
+            _ares = _a3d.check_project(project, stage=_ld_stage)
+            for _af in _ares.get("findings") or []:
+                if _af.get("severity") == "error":
+                    strict_findings = sorted(dict.fromkeys([*strict_findings, f"{_af['code']}: {_af['message']}"]))
+    elif _is_anim_2d and resolved_stage in ("P2", "P3", "P4", "P6", "QA4"):
         _bd_stage = {"P2": "p2", "P3": "p3", "P4": "board", "P6": "p6", "QA4": "p6"}[resolved_stage]
-        _proj_arg = str(project) if project is not None else "<ROOT>"
+        _proj_arg = shlex.quote(str(project)) if project is not None else "<ROOT>"
         _bd_cmd = f"python3 video-preproduction-skills/scripts/anim2d_bible.py check --project {_proj_arg} --stage {_bd_stage} --json"
         if _bd_cmd not in spec["mandatory_commands"]:
             spec["mandatory_commands"] = [*spec["mandatory_commands"], _bd_cmd]
+        if project is not None and resolved_stage in ("P2", "P3", "P4", "P6", "QA4"):
+            import anim2d_bible as _a2d  # noqa: PLC0415
+            _bres = _a2d.check_project(project, stage=_bd_stage)
+            for _bf in _bres.get("findings") or []:
+                if _bf.get("severity") == "error":
+                    strict_findings = sorted(dict.fromkeys([*strict_findings, f"{_bf['code']}: {_bf['message']}"]))
+    if gate and gate.get("route") in ("R-ANIMATIC", "R-STILLS", "R-WEBTOON-SHORTS") and resolved_stage == "QA-A":
+        spec["next_stage"] = "P7"
 
     return {
         "stage": resolved_stage,
@@ -2032,6 +2052,13 @@ def build_plan(*, project: Path, goal: str, endpoint: str, genre: str | None) ->
             if not e["required"]:
                 continue
             spec = _with_medium_contract(dict(_stage_spec(st, project_str, is_drama, is_pov_mastery=pov, is_hist_storybook=hist, is_ad=is_ad, rhythm_profile=rhythm_profile, is_serial=_is_serial(project), is_logic=_uses_story_logic(project))), gate["route"])
+            _mf_p = (((_read_json(project / "00_brief/GPR.json") or {}).get("axes") or {}).get("medium_family") or {}).get("values") or []
+            if st in ("P2", "P3", "P4", "P6", "QA4"):
+                _st_arg = {"P2": "p2", "P3": "p3", "P4": "board", "P6": "p6", "QA4": "p6"}[st]
+                if gate["route"] == "R-ANIM-3D" or "anim_3d" in _mf_p:
+                    spec["mandatory_commands"] = [*spec["mandatory_commands"], f"python3 video-preproduction-skills/scripts/anim3d_lookdev.py check --project {project_str} --stage {_st_arg} --json"]
+                elif gate["route"] == "R-ANIM-2D" or "anim_2d" in _mf_p:
+                    spec["mandatory_commands"] = [*spec["mandatory_commands"], f"python3 video-preproduction-skills/scripts/anim2d_bible.py check --project {project_str} --stage {_st_arg} --json"]
             unregistered = [Path(f).stem for f in e["found"] if f"unregistered: {Path(f).stem}" in e["problems"]]
             step = {
                 "stage": st,

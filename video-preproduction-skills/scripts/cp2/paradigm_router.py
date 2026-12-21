@@ -153,6 +153,14 @@ def detect_host_from_probe(
     return 'standard_api'
 
 
+_HOST_ALIASES = {
+    'gflow': 'gemflow_flow',
+    'dreamina': 'dreamina_canvas',
+    'newtake': 'newtake_canvas',
+    'elevenlabs': 'elevenlabs_flow',
+}
+
+
 def resolve_surface(
     target_model: str,
     *,
@@ -168,6 +176,7 @@ def resolve_surface(
     chosen_host = str(host or '').strip()
     if not chosen_host or chosen_host.lower() == 'auto':
         chosen_host = detect_host_from_probe(live_probe, header)
+    chosen_host = _HOST_ALIASES.get(chosen_host.lower(), chosen_host)
     recipe = recipes.get(chosen_host) or recipes.get('standard_api') or {
         'id': 'standard_api',
         'topology': 'flat_call',
@@ -458,9 +467,11 @@ def route_board_paradigms(
             continue
         rm = str(row.get('render_mode') or '').strip().lower()
         if rm in ('still_motion', 'previs_v2v'):
+            p_key = 'video_edit' if rm == 'previs_v2v' else 'still_motion'
             decisions.append({
                 'cut': cut_id,
-                'paradigm': 'video_edit' if rm == 'previs_v2v' else 'still_motion',
+                'paradigm': p_key,
+                'host_mode': (surface.get('paradigm_map') or {}).get(p_key, p_key),
                 'prompt_style': 'skin_and_sync' if rm == 'previs_v2v' else 'still_only',
                 'isolate_packet': True,
                 'reason': f'board render_mode={rm}',

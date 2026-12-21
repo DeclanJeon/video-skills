@@ -23,7 +23,7 @@ MODE_REQUIREMENTS = {
     "remix": ("python3", "ffmpeg", "ffprobe", "pillow", "korean_font", "flucto"),
     "tts": ("python3", "ffmpeg", "ffprobe", "pillow", "korean_font", "whisper"),
     "post": ("python3", "ffmpeg", "ffprobe", "post_craft"),
-    "previs_v2v": ("python3", "ffmpeg", "ffprobe", "plate_engine", "gflow", "opencv"),   # DES-35 컷 단위 3D 프리비즈 → V2V. plate_engine = BoneDry 또는 Three.js 중 하나. colab은 선택(보고만)
+    "previs_v2v": ("python3", "ffmpeg", "ffprobe", "plate_engine", "previs_host", "opencv"),   # DES-35/81/82: plate_engine = BoneDry | Three.js | Blender, previs_host = gflow | dreamina-canvas | newtake_mcp
     "all": ("python3", "ffmpeg", "ffprobe", "libass", "pillow", "korean_font", "flucto", "whisper", "post_craft"),
 }
 
@@ -43,8 +43,10 @@ def _plate_engine_checks() -> dict:
         bonedry = {"status": "missing", "reason": str(exc)}
     needs = plate_mod.threejs_status()
     three = {"status": "ok"} if all(needs.values()) else {"status": "missing", "missing": [k for k, ok in needs.items() if not ok]}
-    usable = [name for name, c in (("bonedry", bonedry), ("threejs", three)) if c["status"] == "ok"]
-    return {"plateforge": bonedry, "threejs": three,
+    blender_bin = shutil.which("blender")
+    blender = {"status": "ok", "path": blender_bin} if blender_bin else {"status": "missing"}
+    usable = [name for name, c in (("bonedry", bonedry), ("threejs", three), ("blender", blender)) if c["status"] == "ok"]
+    return {"plateforge": bonedry, "threejs": three, "blender": blender,
             "plate_engine": {"status": "ok" if usable else "missing", "usable": usable, "default": usable[0] if usable else None}}
 
 
@@ -127,10 +129,17 @@ def check_environment(mode: str = "core") -> dict:
     w_spec = importlib.util.find_spec("whisper")
     checks["whisper"] = {"status": "ok" if w_spec is not None else "missing"}
 
-    # previs_v2v tools (DES-35): gflow + one plate engine required for the mode, colab optional
-    for tool in ("gflow", "colab"):
+    # previs_v2v tools (DES-35/81/82): any supported host + one plate engine required for the mode, colab optional
+    for tool in ("gflow", "dreamina-canvas", "colab"):
         found = shutil.which(tool)
         checks[tool] = {"status": "ok", "path": found} if found else {"status": "missing"}
+    checks["newtake_mcp"] = {"status": "manual", "detail": "dispatch prepared MCP envelope via active host"}
+    usable_hosts = [h for h in ("gflow", "dreamina-canvas") if checks[h]["status"] == "ok"]
+    checks["previs_host"] = {
+        "status": "ok" if usable_hosts else "missing",
+        "usable": usable_hosts,
+        "manual": ["newtake_mcp"],
+    }
     checks.update(_plate_engine_checks())
     checks["opencv"] = {"status": "ok" if importlib.util.find_spec("cv2") is not None else "missing"}
 

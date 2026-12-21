@@ -231,8 +231,8 @@ def compile_prompt(
 
 
 _CONTAINER_ASPECT_RE = re.compile(r'(?:,\s*)?\b(?:16:9|9:16|1:1|4:5|21:9|4k|1080p|720p|480p)\b', re.I)
-# Match standalone duration specs like ", 10s" or "duration: 10s", never decades (1980s) or shot ranges (0-5s)
-_CONTAINER_DUR_RE = re.compile(r'(?<![0-9\(-])(?:,\s*|\bduration\s*:\s*)?\b([1-9]\d?(?:\.\d+)?)\s*(?:s|sec|secs|seconds|초)\b(?!\s*\))', re.I)
+# Match standalone duration specs like ", 10s" or "duration: 10s", never decades (1980s), shot ranges (0-5s), or "on 2s"/"on 3s"
+_CONTAINER_DUR_RE = re.compile(r'(?<![0-9\(-])(?<!\bon\s)(?:,\s*|\bduration\s*:\s*)?\b([1-9]\d?(?:\.\d+)?)\s*(?:s|sec|secs|seconds|초)\b(?!\s*\))', re.I)
 _CAMERA_MOVE_PATTERNS: tuple[tuple[str, str], ...] = (
     (r'\bzoom(?:ing)?\s+in\b', 'Zoom in'),
     (r'\bzoom(?:ing)?\s+out\b', 'Zoom out'),
@@ -427,7 +427,32 @@ def _ensure_tail_controls(b7_text: str, required: tuple[str, ...]) -> str:
     return f'{b7_text.rstrip()} {suffix}'.strip() if b7_text.strip() else suffix
 
 
-def _rewrite_negative_to_positive(b7_text: str) -> list[str]:
+def _keyframe_cast_strip(b3: str, labels: dict[str, str], *, drop_unlabeled: bool = False) -> str:
+    """Strip static physical appearance clauses from B3 when keyframes supply identity/look (FLF2V/Runway I2V)."""
+    if not b3:
+        return ''
+    names = [lab for cid, lab in labels.items() if cid != 'NAR' and lab]
+    head = (
+        re.compile(rf'^({"|".join(re.escape(n) for n in sorted(names, key=len, reverse=True))}):\s*(.*)$', re.I | re.S)
+        if names else None
+    )
+    out: list[str] = []
+    for sent in rs._sentences(b3):
+        if head is not None:
+            m = head.match(sent)
+            if m:
+                clauses = [c.strip() for c in m.group(2).rstrip('.').split(',') if c.strip()]
+                keep = [c for c in clauses if rs._WARDROBE.search(c)]
+                if keep:
+                    out.append(f'{m.group(1)}: {", ".join(keep)}.')
+                continue
+        if drop_unlabeled and not rs.SCENE_RULE.search(sent) and not rs.hard_rule(sent):
+            continue
+        out.append(sent)
+    return ' '.join(out)
+
+
+def _rewrite_negative_to_positive(b7_text: str, *, is_animation: bool = False) -> list[str]:
     cleaned = _clean_text(b7_text)
     if not cleaned:
         return []
@@ -442,7 +467,7 @@ def _rewrite_negative_to_positive(b7_text: str) -> list[str]:
     if 'bgm' in lower or 'background score' in lower or 'background music' in lower:
         notes.append('pure diegetic ambient sound only')
     if 'watermark' in lower or 'logo' in lower:
-        notes.append('clean unobstructed photographic frame')
+        notes.append('clean unobstructed animated frame' if is_animation else 'clean unobstructed photographic frame')
     if 'text' in lower or 'subtitle' in lower or 'caption' in lower or '자막' in lower:
         notes.append('pure visual frame free of burned-in typography')
     if 'morph' in lower or 'distort' in lower:
@@ -452,7 +477,7 @@ def _rewrite_negative_to_positive(b7_text: str) -> list[str]:
     if 'finger' in lower or 'hand' in lower:
         notes.append('natural five-finger hand anatomy')
     if not notes:
-        notes.append('clean natural photographic rendering')
+        notes.append('clean consistent animation rendering' if is_animation else 'clean natural photographic rendering')
     return notes
 
 
@@ -908,14 +933,14 @@ def compile_for_model(
 
     # Paradigm-specific prose shaping (always preserve 180°/axis/eyeline rules across all dialects)
     if paradigm_style == 'transition_bridge' or mode == 'flf2v':
-        b3_raw = rs.cast_essentials(b3_raw, labels) if b3_raw else ''
+        b3_raw = _keyframe_cast_strip(b3_raw, labels, drop_unlabeled=False) if b3_raw else ''
         if b4_raw:
             _axis_re = re.compile(r'\b(?:180(?:-degree)?|axis|eyeline|maintain|keeps?|stays?|always|consistent|continuity|no|never|not|only|screen\s+(?:left|right))\b|축|시선|연속|유지|금지', re.I)
             b4_rules = [s.strip() for s in re.split(r'(?<=[.!?])\s+|\n+', b4_raw.strip()) if s.strip() and _axis_re.search(s)]
             b4_raw = ' '.join(b4_rules) if b4_rules else ''
     elif paradigm_style == 'delta_motion' or mode == 'i2v':
         if side.get('start_frame') or dialect == 'runway':
-            b3_raw = rs.cast_essentials(b3_raw, labels) if b3_raw else ''
+            b3_raw = _keyframe_cast_strip(b3_raw, labels, drop_unlabeled=(dialect == 'runway')) if b3_raw else ''
             b4_raw = rs.trim_scene(b4_raw, rs.SCENE_RULE) if b4_raw else ''
 
     # Inline entity reference binding for Seedance / Kling / Flow / Veo / Omni / Grok / Dreamina node
@@ -957,6 +982,12 @@ def compile_for_model(
             b6_raw = _seedance_format_sfx(b6_raw)
             b7_raw = _ensure_tail_controls(b7_raw, ('no subtitles', 'no BGM'))
 
+    _b1_low = str(blocks.get('B1') or '').lower()
+    _gc_mf = str((genre_context or {}).get('medium_family') or '').lower()
+    _is_anim_compile = (
+        _gc_mf in ('anim_2d', 'anim_3d')
+        or bool(re.search(r'\b(?:2d\s+animation|cel\s+animation|3d\s+cgi|3d\s+animation|stop[-\s]?motion|low[-\s]?poly\s+3d|anime)\b|2d\s*애니|3d\s*애니|셀\s*애니', _b1_low))
+    )
     negative_prompt = ''
     negative_rewrite_notes: list[str] = []
     if neg_mode == 'separate_field':
@@ -965,7 +996,7 @@ def compile_for_model(
         if isinstance(max_neg, int) and max_neg > 0:
             negative_prompt = _cap_negative_prompt(negative_prompt, max_neg)
     elif neg_mode == 'positive_rewrite':
-        negative_rewrite_notes, b7_raw = _rewrite_negative_to_positive(b7_raw), ''
+        negative_rewrite_notes, b7_raw = _rewrite_negative_to_positive(b7_raw, is_animation=_is_anim_compile), ''
 
     ordered_keys = list(model_profile.get('block_order') or [
         'b1_shot', 'b2_intent', 'b3_subject', 'b4_setting', 'references', 'b5_action', 'b6_audio', 'b8_continuity', 'b7_negative'

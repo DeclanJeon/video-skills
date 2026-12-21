@@ -242,11 +242,15 @@ def test_canvas_graph_modes_video_refs_and_comfyui_ports(tmp_path: Path) -> None
     knode = next(v for v in wf["workflow"].values() if v.get("class_type") == "MultiKeyframeToVideo")
     assert "keyframe_1" in knode["inputs"]
 
-    # Newtake emits asset/keyframe create_node calls
+    # Newtake emits schema-valid asset/keyframe create_node calls (DES-83)
     g_nt = canvas_graph.build_canvas_graph(tmp_path, host="newtake_canvas", target_model="seedance-2.6")
     nt_plan = canvas_graph.transpile_canvas_graph(g_nt)
-    asset_calls = [c for c in nt_plan["calls"] if c.get("tool") == "create_node" and c["arguments"].get("kind") in ("asset", "keyframe")]
+    asset_calls = [
+        c for c in nt_plan["calls"]
+        if c.get("tool") == "create_node" and c["arguments"].get("nodeType") in ("image", "video", "audio") and "prompt" not in c["arguments"]
+    ]
     assert len(asset_calls) >= 1
+    assert {"name", "nodeType", "idempotencyKey"} <= set(asset_calls[0]["arguments"].keys())
 
 
 def test_direction_compile_en_locale_and_fields(tmp_path: Path) -> None:

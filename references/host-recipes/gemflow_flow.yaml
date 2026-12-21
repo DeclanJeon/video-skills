@@ -8,6 +8,7 @@ paradigm_map:
   flf2v: flow_animate_start_end
   r2v: flow_ingredients
   video_extend: flow_extend
+  video_edit: video_edit
 binding_syntax: flow_at_mention
 constraints:
   forbid_default_project: true

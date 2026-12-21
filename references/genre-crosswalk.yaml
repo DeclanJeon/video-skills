@@ -305,6 +305,14 @@ by_anim_style:
       max_clip_pct: 15.0
       delta_e_max: 8.5
     model_affinity: [kling, openai_sora, runway, bytedance_seedance]
+  ps1_lowpoly_3d:
+    lookdev_preset: ps1_lowpoly_3d
+    prompt_style_lock: "Retro low-poly 3D animation with crisp faceted geometry, nearest-neighbor low-resolution painted textures, simple vertex lighting, and subtle atmospheric fog; no PBR subsurface scattering or ray-traced pores."
+    color_profile:
+      look: noir_lowkey
+      max_clip_pct: 10.0
+      delta_e_max: 9.0
+    model_affinity: [kling, bytedance_seedance, alibaba_wan, luma]
   shonen_action:
     lookdev_preset: shonen_action
     prompt_style_lock: "Dynamic 2D action cel animation with variable-weight ink linework, crisp two-tone hard cel shadows, on-twos timing, and kinetic impact accents."

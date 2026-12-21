@@ -21,7 +21,7 @@ PRE_ROOT = SCRIPT_DIR.parent
 DEFAULT_MATRIX = PRE_ROOT / "cinematographer" / "references" / "shot-grammar-matrix.yaml"
 DEFAULT_CSV = PRE_ROOT / "cinematographer" / "references" / "shot-grammar-matrix.csv"
 
-VALID_SHOT_SIZES = {"ELS", "EWS", "LS", "WS", "FS", "MFS", "MS", "MCU", "CU", "ECU", "OTS"}
+VALID_SHOT_SIZES = {"ELS", "EWS", "LS", "WS", "FS", "MFS", "MS", "MCU", "CU", "ECU", "OTS", "INSERT"}
 REQUIRED_FIELDS = (
     "rule_id",
     "category",

@@ -28,7 +28,21 @@ def check(project: Path, manifest: Path) -> dict:
         text = local(entry['prompt']).read_text(encoding='utf-8')
         packets.append(side)
         findings.setdefault(side['gen'], []).extend(lint('video', text, side, root))
-    return dict(batch=check_batch(board, packets, plan['runtime_s'], project=root), packets=findings)
+    batch_findings = list(check_batch(board, packets, plan['runtime_s'], project=root))
+    import anim2d_bible  # noqa: PLC0415
+    import anim3d_lookdev  # noqa: PLC0415
+    from cp2 import stage_gate  # noqa: PLC0415
+    lock_on = stage_gate.lock_enabled()
+    for checker, missing_code in ((anim2d_bible.check_project, 'ATD01'), (anim3d_lookdev.check_project, 'LKD01')):
+        res = checker(root, stage='p6')
+        if res.get('status') == 'not_applicable':
+            continue
+        for f in res.get('findings') or []:
+            sev = f.get('severity', 'warning')
+            if f.get('code') == missing_code and not lock_on:
+                sev = 'warning'
+            batch_findings.append({'severity': sev, 'code': f['code'], 'message': f['message']})
+    return dict(batch=batch_findings, packets=findings)
 
 
 def main() -> int:

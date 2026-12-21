@@ -141,9 +141,35 @@ def _stage_plate(ctx):
         try:
             extras = spec.with_name(f"{ctx['previs_ref']}.extras.json")
             extras = extras if extras.is_file() else None
+            # DES-83: merge board mocap/model_3d columns into a temp extras file when not already declared
+            board_row = next((r for r in (ctx.get("rows") or []) if (r.get("cut") or "").strip() == ctx["cut"]), {})
+            b_mocap = (board_row.get("mocap") or "").strip()
+            b_model = (board_row.get("model_3d") or "").strip()
+            temp_extras: Path | None = None
+            if (b_mocap or b_model) and not (extras and extras.is_file()):
+                from previs_v2v import external_3d  # noqa: PLC0415
+                merged: dict = {}
+                spec_doc = _json(spec)
+                s_id = ((spec_doc.get("subjects") or [{}])[0].get("id")) or "S1"
+                if b_mocap:
+                    mc_res = external_3d._resolve_optional_asset(b_mocap.split(";", 1)[0].strip(), ctx["project"])
+                    if mc_res and mc_res.lower().endswith((".bvh", ".fbx", ".glb")):
+                        merged.setdefault("mannequins", {})[s_id] = {"mocap": {"path": mc_res, "retarget": "auto"}}
+                if b_model:
+                    mdl_res = external_3d._resolve_optional_asset(b_model.split(";", 1)[0].strip(), ctx["project"])
+                    if mdl_res and mdl_res.lower().endswith((".glb", ".gltf")):
+                        merged.setdefault("glb_assets", {})[s_id] = mdl_res
+                if merged:
+                    temp_extras = cd / "_board_extras.json"
+                    temp_extras.write_text(json.dumps(merged, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    extras = temp_extras
             engine, fallback_reason = plate_mod.resolve_engine(ctx["plate_engine"], extras)
             ctx["plate_engine_used"], ctx["plate_engine_fallback"] = engine, fallback_reason
-            plate_mod.render_plate(spec, cd, shot_id=ctx["shot_id"], runner=run, engine=engine, extras=extras)
+            try:
+                plate_mod.render_plate(spec, cd, shot_id=ctx["shot_id"], runner=run, engine=engine, extras=extras)
+            finally:
+                if temp_extras and temp_extras.is_file():
+                    temp_extras.unlink(missing_ok=True)
         except plate_mod.PlateRenderUnavailable as exc:
             return _result("plate", "BLOCKED", str(exc), blocked="user_action")
         except (plate_mod.PlateRenderError, ValueError) as exc:
@@ -224,7 +250,7 @@ def _stage_v2v(ctx):
             return _result("v2v", "FAIL", "motion bundle missing: run --stage bundle first (DES-39); --legacy-no-refs sends the plate alone")
         if ctx["prompt"]:
             return _result("v2v", "FAIL", "the prompt comes from the motion bundle; remove --prompt or rebuild the bundle")
-        findings = bundle_mod.check_bundle(ctx["project"], cut)
+        findings = bundle_mod.check_bundle(ctx["project"], cut, check_plate_motion=True)
         if findings:
             return _result("v2v", "FAIL", "motion bundle no longer matches its inputs (bundle_changed)", findings=findings)
         data = _json(bundle_path)

@@ -200,10 +200,10 @@ def quanta_violations(registry, durations, today=None):
     return problems
 
 
-def estimate_credits(registry, *, duration_s, resolution=None):
+def estimate_credits(registry, *, duration_s, resolution=None, today=None):
     """Best-effort per-clip price from verified pricing facts; None when unknown (never invented)."""
     fact = (registry.get('facts') or {}).get('pricing') or {}
-    if effective_status(fact, registry.get('ttl_days', 30)) != 'verified' or not isinstance(fact.get('value'), dict):
+    if effective_status(fact, registry.get('ttl_days', 30), today=today) != 'verified' or not isinstance(fact.get('value'), dict):
         return None
     price = fact['value']
     base = price.get('credits_per_clip')

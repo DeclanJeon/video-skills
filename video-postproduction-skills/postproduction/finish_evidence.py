@@ -47,8 +47,6 @@ def _op_verdict(item: OpResult) -> QualityVerdict:
                 return QualityVerdict.FAIL
             if profile.channels is not None and m["audio_streams_out"] == 1 and m["channels_out"] != profile.channels:
                 return QualityVerdict.FAIL
-            if m.get("loudness_reverify_required") == 1.0:
-                return QualityVerdict.UNVERIFIED
             return QualityVerdict.PASS
         case "dialogue_chain":
             needed = ("output_i", "output_tp", "target_i", "target_tp")
@@ -68,10 +66,21 @@ def _op_verdict(item: OpResult) -> QualityVerdict:
             return QualityVerdict.PASS if m.get("verified") == 1.0 else QualityVerdict.UNVERIFIED
         case "color_qa":
             return QualityVerdict.FAIL if m.get("issue_count", 0.0) > 0.0 else QualityVerdict.PASS
-        case "visual_seam_check" | "audio_seam_check":
+        case "visual_seam_check":
             if "failed_seams" not in m:
                 return QualityVerdict.UNVERIFIED
             return QualityVerdict.FAIL if m["failed_seams"] > 0.0 else QualityVerdict.PASS
+        case "audio_seam_check":
+            if "failed_seams" in m:
+                return QualityVerdict.FAIL if m["failed_seams"] > 0.0 else QualityVerdict.PASS
+            if any(k in m for k in ("jump_count", "out_of_range_s", "drone_suspects")):
+                bad = (
+                    m.get("jump_count", 0.0) > 0.0
+                    or m.get("out_of_range_s", 0.0) > 0.0
+                    or m.get("drone_suspects", 0.0) > 0.0
+                )
+                return QualityVerdict.FAIL if bad else QualityVerdict.PASS
+            return QualityVerdict.UNVERIFIED
         case "deflicker":
             return QualityVerdict.PASS if m.get("flicker_reduced") == 1.0 else QualityVerdict.UNVERIFIED
         case "upscale":

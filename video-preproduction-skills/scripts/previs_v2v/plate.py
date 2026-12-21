@@ -158,6 +158,8 @@ def resolve_engine(engine: str, extras: Path | None = None, *, plateforge_bin: P
             xdata = json.loads(Path(extras).read_text(encoding="utf-8"))
         except ValueError:
             xdata = {}
+        if extras_schema.has_fbx_mocap(xdata) and not shutil.which("blender"):
+            raise PlateRenderUnavailable("FBX mocap requires Blender (--plate-engine blender), which is not installed")
         if (extras_schema.has_fbx_mocap(xdata) or bool(xdata.get("glb_assets"))) and shutil.which("blender"):
             return "blender", None
     try:

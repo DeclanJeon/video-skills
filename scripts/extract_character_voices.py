@@ -297,7 +297,8 @@ def _collect_speech_targets(project: Path, cut_to_clip: dict[str, str]) -> list[
                 if not cut_id:
                     continue
                 cap = (row.get("cut_audio_path") or "native").strip().lower()
-                if cap in ("separate", "silent"):
+                rmode = (row.get("render_mode") or "").strip().lower()
+                if cap in ("separate", "silent") or rmode in ("previs_v2v", "still_motion"):
                     continue
                 d_raw = (row.get("dialogue") or "").strip()
                 dids = re.findall(r"D\d+", d_raw)

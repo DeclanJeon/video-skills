@@ -40,14 +40,15 @@
 | `REF-*` | 기준 이미지 및 소스 참조/증빙 파일 | (작성/실행 결과) | 해당 단계 | 기존 tail 문법 재사용; 예: `REF-CHR-01-voice`/`speech-video`, `REF-NAR-voice`, `REF-*-rights`/`review`, `REF-SOUND-SOURCES/SEARCH`. 이미지가 아닌 증빙·오디오를 이미지 입력으로 자동 전송하지 않음 |
 | `SHT-nn` | 스토리보드 시트 이미지 | storyboard-artist | P5 | — |
 | `GEN-nn` | 생성 작업 묶음 | video-prompt-engineer | P6 | 포함 컷 목록 |
-| `MPR-nn` | 음악 프롬프트 브리프(gemflow 입력으로 컴파일, 포스트 생성, [DES-38](38-music-prompt-and-gemflow-routing.md)) | sound-designer | P6 직후(생성은 포스트) | `MUS-nn`과 1:1, 필요 없으면 `none_reason` |
+| `MPR-nn` | 음악 프롬프트 브리프(`ace-music` 1순위/`dreamina-music`/`gemflow` 폴백 컴파일, 프로덕션 Wave 2 생성, [DES-38](38-music-prompt-and-gemflow-routing.md)·[DES-77](77-multimodal-ai-production-consolidation-and-pure-post-boundary.md)) | sound-designer | P6 직후(생성은 프로 Wave 2) | `MUS-nn`과 1:1, 필요 없으면 `none_reason` |
+| `SPR-nn` | 보강 AI SFX 프롬프트 브리프(프로덕션 Wave 2 `production_audio_assets.py` 생성, [DES-78](78-sound-design-end-to-end-integrity-and-mcp-alignment.md)) | sound-designer | P6 | `SFX-nn` 보강 시 1:1 |
 | `VPR-nn` | 영상 프롬프트 (GEN과 1:1, 재시도 시 버전 증가) | video-prompt-engineer | P6 | 8블록 |
 | `APR-nn` | 오디오 프롬프트 (`separate`/`hybrid` 별도 음성·SFX 경로일 때만, BGM 금지) | sound-designer | P6 | `#voice-Dnnn`, `#sfx` |
 | `TAK-nn-tk` | 테이크 파일 | (실행 결과) | 생성 | `tk` 테이크 번호 |
 | `EDL` | 편집 결정 목록 | film-editor | P7 | — |
 | `RUL-nn` | 감독 판정 기록 | production-director | 전 단계 | — |
 | `THUMB-<장르>` | 장르별 썸네일 아키타입 카드·모바일 QA ([DES-29](29-thumbnail-corpus-and-archetype-contract.md)) | concept-benchmark | P0–납품 | `slot_a/b/c`, `168x94` QA 시트 |
-| `STYLE_BIBLE` | 프로젝트 테마·이징·팔레트 규격 ([DES-30](30-rhythm-dual-format-and-motion-sfx-contract.md)) | production-designer | P2 | `scripts/motion_kit/presets/*.yaml` |
+| `02_bible/LOOKDEV.json` · `02_bible/ANIM2D_BIBLE.json` | 3D 룩데브 바이블([DES-27](27-anim-3d-contract.md)·[DES-81](81-previs-multihost-3d-bridge-and-anim3d-production-maturity.md)) 및 2D 애니 바이블([DES-26](26-anim-2d-contract.md)·[DES-82](82-anim2d-production-maturity-mocap-bvh-and-3d-asset-pre-to-pro-wiring.md)) | production-designer / character-designer | P2 | `LKD01`–`LKD06` / `ATD01`–`ATD06` |
 | `RHYTHM_SHEET` | 반-메트로놈 비트·무음·SFX 밀도 설계도 ([DES-30](30-rhythm-dual-format-and-motion-sfx-contract.md)) | film-editor / sound-designer | P3–P7 | `hit`/`proof`/`expand`/`breath`, `rhythm_linter` |
 | `CALL-…` / `DLV` | 콜시트 / 납품 패킷 ([01 §4](01-pipeline-and-gates.md#4-콜시트와-납품-패킷)) | director / 크루 | 전 단계 | 원장에만 보관, 산출물 아님 |
 
@@ -128,7 +129,8 @@ v1 결정 승계: 프로젝트 산출물은 스킬 저장소 밖에 저장하고
 | `voice` | ● (대사 있을 때) | 목소리 | `VOC-02` |
 | `voice_ref` | ○ (`model_facts` 지원 시 ●) | 물리 음성·발화영상 참조 핀 | `REF-CHR-02-voice@v1` / `REF-CHR-02-speech-video@v1` / `REF-NAR-voice@v1` / `none(이유)` |
 | `ambience` / `sfx` / `music` | ● | SND 큐 핀 또는 `none(사유)` (`MUS`는 전 경로 `post_only`). `none(native 생성 음향에 포함)`처럼 소리 존재를 암시하는 자유문은 기계 판독 불가라 `SD10` — 부수 소리만 있는 비우선 컷은 `none(incidental_unspecified)`, 완전 침묵은 `none(silent_intent)`로 구분한다([DES-68 §2.9](68-sonic-dramaturgy-and-listening-qa-contract.md)) | `AMB-01` / `SFX-01` / `MUS-01@v1(post_only)` 또는 `none(SND rule: no BGM)` |
-| `score_ref` / `native_music_mode` / `post_music_mode` | ○ | DES-59 스코어 맵 참조와 실행 모드. 상세 타이밍은 `MSC`가 소유하고 보드는 조회용 | `MSC-01@v1` / `none` 또는 `diegetic` / `gemflow` |
+| `score_ref` / `native_music_mode` / `post_music_mode` | ○ | DES-59 스코어 맵 참조와 실행 모드. 상세 타이밍은 `MSC`가 소유하고 보드는 조회용 | `MSC-01@v1` / `none` 또는 `diegetic` / `ace_music` |
+| `motion_ref` / `mocap` / `model_3d` | ○ | DES-82 선택 열: `motion_ref`(동작 참조 영상 `REF-*`, `@Video` 슬롯) / `mocap`(`MOC-nn@vN` 스켈레톤 `.bvh`/`.fbx`/`.glb` → `previs_v2v` `M4`) / `model_3d`(`MDL-nn@vN` `.glb`/`.blend` 3D 에셋) | `REF-MOT-01@v1` / `MOC-01@v1` / `MDL-01@v1` |
 | `vfx` | ● | VFX 또는 `none(이유)` | `none(realistic drama)` |
 | `transition_in` / `transition_out` | ● | 전환 | `hardcut` / `hardcut` |
 | `continuity` | ● | 연속성 원장 항목 | `CTY.axis-01;CTY.dist-01` |

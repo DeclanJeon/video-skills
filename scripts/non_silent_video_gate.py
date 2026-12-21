@@ -203,6 +203,67 @@ def _walk_json_mute_flags(obj: Any, target: str, findings: list[dict[str, Any]],
             _walk_json_mute_flags(item, target, findings, f"{path}[{i}]")
 
 
+def _is_user_silent_animatic(root: Path) -> bool:
+    gpr = _read_json(root / "00_brief" / "GPR.json") or {}
+    if gpr.get("route") != "R-ANIMATIC":
+        return False
+    hdr = _read_json(root / "04_board" / "index-header.json") or {}
+    brf = _read_json(root / "00_brief" / "direction-brief.json") or {}
+    return hdr.get("silent_basis") == "user_request" or brf.get("silent_basis") == "user_request"
+
+
+def _exempt_premix_takes(root: Path) -> set[Path]:
+    """Exempt pre-mix 07_takes videos that legitimately await Wave 2 / Post audio bedding."""
+    exempt = _exempt_hybrid_plates(root)
+    takes_dir = root / "07_takes"
+    if not takes_dir.is_dir():
+        return exempt
+    separate_ids: set[str] = set()
+    pstate = _read_json(root / "production-state-v1.json") or {}
+    for clip in ((pstate.get("batch") or {}).get("clips") or []):
+        if isinstance(clip, dict):
+            cid = str(clip.get("id") or "")
+            if cid.startswith("PV-") or str(clip.get("audio_path") or "").lower() == "separate":
+                separate_ids.add(cid)
+            for s in clip.get("shots") or []:
+                if isinstance(s, str):
+                    if cid.startswith("PV-") or str(clip.get("audio_path") or "").lower() == "separate":
+                        separate_ids.add(s)
+    board_path = root / "04_board" / "index.csv"
+    if board_path.is_file():
+        import csv  # noqa: PLC0415
+        try:
+            with board_path.open(newline="", encoding="utf-8-sig") as bf:
+                for row in csv.DictReader(bf):
+                    cut = (row.get("cut") or "").strip()
+                    if not cut:
+                        continue
+                    if (row.get("render_mode") or "").strip().lower() == "previs_v2v" or (row.get("cut_audio_path") or "").strip().lower() == "separate":
+                        separate_ids.add(cut)
+                        separate_ids.add(f"PV-{cut}")
+        except OSError:
+            pass
+    previs_dir = root / "04_board" / "previs"
+    if previs_dir.is_dir():
+        for mf in previs_dir.glob("*/previs-v2v-manifest.json"):
+            mdata = _read_json(mf) or {}
+            if mdata.get("audio_stripped"):
+                cut = mf.parent.name
+                separate_ids.add(cut)
+                separate_ids.add(f"PV-{cut}")
+    for vp in takes_dir.rglob("*"):
+        if not vp.is_file() or vp.suffix.lower() not in VIDEO_EXTS:
+            continue
+        stem_up = vp.stem.upper()
+        name_low = vp.name.lower()
+        if "review" in name_low and ("production-review" in name_low or vp.parent.name == "review"):
+            exempt.add(vp.resolve())
+            continue
+        if stem_up.startswith("PV-") or any(vp.stem.startswith(sid) for sid in separate_ids if sid):
+            exempt.add(vp.resolve())
+    return exempt
+
+
 def check_project(
     project: Path,
     *,
@@ -216,6 +277,19 @@ def check_project(
     findings: list[dict[str, Any]] = []
     videos_checked = 0
     intermediate_plates_skipped: list[str] = []
+
+    if _is_user_silent_animatic(root):
+        return {
+            "ok": True,
+            "project": str(root),
+            "stage": stage,
+            "videos_checked": 0,
+            "intermediate_plates_skipped": [],
+            "exempted_user_silent_animatic": True,
+            "error_count": 0,
+            "warning_count": 0,
+            "findings": [],
+        }
 
     if stage in ("all", "pre"):
         prompt_dir = root / "06_prompt"
@@ -244,8 +318,11 @@ def check_project(
         if stage in ("all", "pro"):
             scan_dirs.append(root / "07_takes")
         if stage in ("all", "post"):
+            # Delivered/final outputs and top-level 08_post renders are strictly checked;
+            # SoundCraft / conform / tmp work subdirs inside 08_post are skipped below.
             scan_dirs.extend([root / "08_post", root / "08_final", root / "09_delivery", root / "09_makingof"])
-        exempt_plates = _exempt_hybrid_plates(root) if stage in ("all", "pro") else set()
+        exempt_plates = _exempt_premix_takes(root) if stage in ("all", "pro") else set()
+        post_root = (root / "08_post").resolve()
         for d in scan_dirs:
             if not d.is_dir():
                 continue
@@ -257,6 +334,12 @@ def check_project(
                 if resolved_vp in exempt_plates and d == (root / "07_takes"):
                     intermediate_plates_skipped.append(resolved_vp.relative_to(root).as_posix())
                     continue
+                if d.resolve() == post_root:
+                    # Skip SoundCraft / work intermediate subdirectories inside 08_post
+                    rel_parts = {part.lower() for part in resolved_vp.relative_to(post_root).parts[:-1]}
+                    if rel_parts & {"work", "tmp", "soundcraft", "picture", "conform", "intermediates"}:
+                        intermediate_plates_skipped.append(resolved_vp.relative_to(root).as_posix())
+                        continue
                 videos_checked += 1
                 res = check_video_file(vp, min_peak_db=min_peak_db, max_silent_gap_s=max_silent_gap_s)
                 if res.get("error"):

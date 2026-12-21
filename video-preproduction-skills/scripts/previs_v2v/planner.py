@@ -105,7 +105,17 @@ def _spec_signal(project: Path, row: dict, header: dict, extra_risk: list | tupl
         shot = next((s for s in spec.get("shots", []) if s.get("id") == row["cut"]), (spec.get("shots") or [{}])[0])
         extras_path = spec_path.with_name(f"{ref}.extras.json")
         risks = list(dict.fromkeys([*extra_risk, *(_bundle_input(project, row["cut"]).get("risk") or [])]))
-        info = bundle_mod.classify_motion(shot, _json(extras_path) if extras_path.is_file() else None,
+        extras_doc = _json(extras_path) if extras_path.is_file() else {}
+        board_mocap = (row.get("mocap") or "").strip()
+        if board_mocap and not any(isinstance(c, dict) and c.get("mocap") for c in (extras_doc.get("mannequins") or {}).values()):
+            from previs_v2v import external_3d  # noqa: PLC0415
+            resolved_mc = external_3d._resolve_optional_asset(board_mocap.split(";", 1)[0].strip(), Path(project))
+            if resolved_mc and resolved_mc.lower().endswith((".bvh", ".fbx", ".glb")):
+                mq = dict(extras_doc.get("mannequins") or {})
+                s_id = ((spec.get("subjects") or [{}])[0].get("id")) or "S1"
+                mq.setdefault(s_id, {})["mocap"] = {"path": resolved_mc, "retarget": "auto"}
+                extras_doc = {**extras_doc, "mannequins": mq}
+        info = bundle_mod.classify_motion(shot, extras_doc or None,
                                           fps=spec.get("fps") or header.get("fps") or 24, risk=risks)
     except (ValueError, KeyError, TypeError):
         return None

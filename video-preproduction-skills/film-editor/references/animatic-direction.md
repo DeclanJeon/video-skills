@@ -42,7 +42,7 @@
    ```bash
    python3 scripts/validate_sequence.py <project.json> <projection.json> --phase edit
    ```
-3. 로컬 프리뷰 조립(`ffmpeg`/`ffprobe` 필요, 미설치 시 자동 설치 금지):
+3. 로컬 프리뷰 조립(`ffmpeg`/`ffprobe` 필요, 미설치 시 자동 설치 금지 — **레거시 v1 호환 전용**, DES-85 이후 정식 P7 편집·출력은 `video-postproduction-skills/scripts/postproduction.py run-pipeline` 사용):
    ```bash
    python3 scripts/render_sequence.py <project.json> <projection.json> --output 08_post/animatic-v01
    ```

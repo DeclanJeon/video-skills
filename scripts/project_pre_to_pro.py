@@ -283,6 +283,7 @@ def project_pre_to_pro(
     characters: dict[str, Character] = {}
     dialogue_to_cuts: dict[str, list[str]] = defaultdict(list)
     cut_records: list[dict] = []
+    projection_warnings: list[str] = []
 
     for row_idx, row in enumerate(rows, start=2):
         cut = row["cut"].strip()
@@ -436,11 +437,15 @@ def project_pre_to_pro(
                 resolvable: list[str] = []
                 for cr in col_refs:
                     if "@" not in cr:
+                        if cr.strip().lower() not in ("", "none"):
+                            projection_warnings.append(f"{cut}.{col}: unpinned token {cr!r} skipped (missing @version)")
                         continue
                     try:
                         if book.resolve(_bare_pin(cr)) is None:
+                            projection_warnings.append(f"{cut}.{col}: pin {cr!r} not found in ledger.json; skipped")
                             continue
-                    except Exception:
+                    except Exception as exc:
+                        projection_warnings.append(f"{cut}.{col}: failed to resolve {cr!r} ({exc}); skipped")
                         continue
                     resolvable.append(cr)
                 col_refs = resolvable
@@ -620,7 +625,8 @@ def project_pre_to_pro(
     narration_plan = {
         "format": "narration-plan/1",
         "design_stage": "preproduction",
-        "execution_stage": "postproduction",
+        "execution_stage": "production",
+        "mix_stage": "postproduction",
         "default_tts_backend": "fish-audio" if preserve_chr_voice else str(nar_cfg.get("backend") or "typecast"),
         "voice_clone_backend": "fish-audio",
         "fallback": "video_model_native",
@@ -629,6 +635,21 @@ def project_pre_to_pro(
         "voice_source": nar_cfg.get("voice_source"),
         "segments": merged_nar_segments,
     }
+
+    optional_compiles: dict[str, str] = {}
+    for rel_opt in (
+        "00_brief/direction-brief.json",
+        "04_board/direction/sonic-dramaturgy-compile.json",
+        "02_bible/ANIM2D_BIBLE.json",
+        "02_bible/LOOKDEV.json",
+    ):
+        opt_p = root / rel_opt
+        if opt_p.is_file():
+            optional_compiles[rel_opt] = sha256_file(opt_p)
+    prompt_dir = root / "06_prompt"
+    if prompt_dir.is_dir():
+        for msc_p in sorted(prompt_dir.glob("MSC-*.compile.json")):
+            optional_compiles[msc_p.relative_to(root).as_posix()] = sha256_file(msc_p)
 
     source_map = {
         "schema_version": 1,
@@ -640,6 +661,8 @@ def project_pre_to_pro(
         "vertical_mode": header.get("vertical_mode") or gpr_delivery.get("vertical_mode"),
         "genre_context": genre_context,
         "narration_plan": narration_plan,
+        "optional_compiles": optional_compiles,
+        "warnings": projection_warnings,
         "source_map_is_not_rights_or_creative_approval": True,
         # DES-37: projects with generation prompts must freeze a manifest before any generation call,
         # even if `generation_manifest.py freeze` is skipped; production prepare then fails with gmf_missing.

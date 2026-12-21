@@ -23,7 +23,7 @@ from postproduction.finish_ops import (
     _run,  # pyright: ignore[reportPrivateUsage]
 )
 
-TrackRole = Literal["V1", "V2", "DX", "FX", "AMB", "MX"]
+TrackRole = Literal["V1", "V2", "DX", "VO", "FX", "AMB", "MX"]
 
 
 class NleClip(Frozen):
@@ -196,6 +196,7 @@ def _rational(frames: int, fps: int) -> str:
 def _fcpxml_role(track_name: TrackRole) -> str:
     return {
         "DX": "dialogue",
+        "VO": "dialogue",
         "FX": "effects",
         "AMB": "effects.ambience",
         "MX": "music",
@@ -275,7 +276,7 @@ def export_fcpxml(
     spine = ET.SubElement(sequence, "spine")
 
     trans_by_idx = {t.after_clip_index: t for t in primary.transitions}
-    primary_nodes: list[tuple[int, int, ET.Element]] = []
+    primary_nodes: list[tuple[int, int, int, ET.Element]] = []
     p_cursor = 0
     for idx, clip in enumerate(primary.clips):
         rec_in = clip.record_in_frame if clip.record_in_frame is not None else p_cursor
@@ -287,7 +288,7 @@ def export_fcpxml(
             "duration": _rational(clip.frames, spec.fps),
             "role": _fcpxml_role(primary.name),
         })
-        primary_nodes.append((rec_in, rec_in + clip.frames, el))
+        primary_nodes.append((rec_in, rec_in + clip.frames, clip.start_frame, el))
         tr = trans_by_idx.get(idx)
         if tr is not None:
             tr_dur = tr.in_offset_frames + tr.out_offset_frames
@@ -299,7 +300,7 @@ def export_fcpxml(
             })
         p_cursor = rec_in + clip.frames
 
-    # Secondary video/audio lanes attached onto the first overlapping primary clip (or spine)
+    # Secondary video/audio lanes attached onto the first overlapping primary clip using parent-local offsets (FCPXML v1.10)
     video_lane = 1
     audio_lane = -1
     for t_idx, track in enumerate(spec.tracks):
@@ -314,15 +315,17 @@ def export_fcpxml(
         for clip in track.clips:
             rec_in = clip.record_in_frame if clip.record_in_frame is not None else s_cursor
             host = spine
-            for p_in, p_out, p_el in primary_nodes:
+            local_offset = rec_in
+            for p_in, p_out, p_src_start, p_el in primary_nodes:
                 if p_in <= rec_in < p_out:
                     host = p_el
+                    local_offset = p_src_start + (rec_in - p_in)
                     break
             _ = ET.SubElement(host, "asset-clip", {
                 "ref": asset_ids[(clip.media, track.kind)],
                 "name": clip.name,
                 "lane": str(lane),
-                "offset": _rational(rec_in, spec.fps),
+                "offset": _rational(local_offset, spec.fps),
                 "start": _rational(clip.start_frame, spec.fps),
                 "duration": _rational(clip.frames, spec.fps),
                 "role": _fcpxml_role(track.name),
@@ -331,12 +334,14 @@ def export_fcpxml(
 
     for marker in spec.markers:
         host = spine
-        for p_in, p_out, p_el in primary_nodes:
+        local_start = marker.frame
+        for p_in, p_out, p_src_start, p_el in primary_nodes:
             if p_in <= marker.frame < p_out:
                 host = p_el
+                local_start = p_src_start + (marker.frame - p_in)
                 break
         _ = ET.SubElement(host, "marker", {
-            "start": _rational(marker.frame, spec.fps),
+            "start": _rational(local_start, spec.fps),
             "duration": _rational(1, spec.fps),
             "value": marker.name,
             "note": marker.comment,
@@ -348,7 +353,7 @@ def export_fcpxml(
 
     summary = parse_fcpxml_summary(dst)
     expected_clips = sum(len(t.clips) for t in spec.tracks)
-    expected_trans = sum(len(t.transitions) for t in spec.tracks if spec.tracks.index(t) == primary_idx)
+    expected_trans = sum(len(t.transitions) for i, t in enumerate(spec.tracks) if i == primary_idx)
     if (
         summary["asset_clips"] != expected_clips
         or summary["transitions"] != expected_trans

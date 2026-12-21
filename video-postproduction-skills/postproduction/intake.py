@@ -57,8 +57,8 @@ def adopt_request(root: Path, request: IntakeRequest, ledger: Path | None = None
             delivery_aspect=handoff.delivery_aspect,
             vertical_mode=handoff.vertical_mode,
         )
-        if actual != handoff or any(before or after for _,before,after in handoff.handles):
-            raise ContractError("handoff", "current handoff differs; exterior handles are not certified")
+        if actual != handoff or any(before < 0 or after < 0 for _, before, after in handoff.handles):
+            raise ContractError("handoff", "current handoff differs; exterior handles must be non-negative")
         if request.audio_path != handoff.audio_path:
             raise ContractError("audio_path", f"request audio_path {request.audio_path!r} != handoff {handoff.audio_path!r}")
         sources = tuple(admit_source(state,selected,root) for selected in handoff.selections)

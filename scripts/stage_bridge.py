@@ -1618,7 +1618,10 @@ def _apply_direct_route_spec(spec: dict[str, Any], direct_route: str, project: P
             "video-preproduction-skills/docs/design/34-caption-only-entry.md",
             "video-postproduction-skills/references/caption-only.md",
         ]))
-        spec["mandatory_commands"] = ["python3 video-postproduction-skills/scripts/postproduction.py caption --help"]
+        spec["mandatory_commands"] = [
+            "python3 video-postproduction-skills/scripts/postproduction.py caption-plan --help",
+            "python3 video-postproduction-skills/scripts/postproduction.py caption-render --help",
+        ]
         spec["forbidden_shortcuts"] = [
             *spec["forbidden_shortcuts"],
             "Requiring fake PostIntake or PostState for caption-only requests",
@@ -1750,7 +1753,7 @@ def build_bridge_payload(
     if resolved_stage == "P7" and previs_cuts and project is not None:
         post_dir = "video-postproduction-skills"
         spec["mandatory_commands"] = [*spec["mandatory_commands"], *(
-            f"python3 {post_dir}/scripts/postproduction.py finish {project_str}/production-ledger.json <CAMERA_ZOOM_FIX_SPEC_JSON>  # DES-85 camera_zoom_fix for {cut} (04_board/previs/{cut}/camera_fix.json)"
+            f"python3 {post_dir}/scripts/postproduction.py finish {project_str}/production-ledger.json <CAMERA_ZOOM_FIX_SPEC_JSON>  # DES-85/87 camera_zoom_fix for {cut} (after read-only previs_v2v --stage measure_fix writes 04_board/previs/{cut}/camera_fix.json)"
             for cut in previs_cuts)]
     hybrid_still_cuts = [r["cut"] for r in rows if (r.get("render_mode") or "").strip() == "still_motion"]
     if resolved_stage == "P7" and hybrid_still_cuts and project is not None:

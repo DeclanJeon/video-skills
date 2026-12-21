@@ -6,6 +6,7 @@ Follows DES-84 choreography rules: reading hold `0.6 + 0.25 * words`, role minim
 MD3 Emphasized entrance (`ease-out`), and MD3 Accelerate exit (~71% of entrance duration).
 Encodes straight-alpha ProRes 4444 (`yuva444p10le`) `.mov` plates and composites with BT.709 tags.
 """
+from functools import lru_cache
 from pathlib import Path
 import re
 import shutil
@@ -96,6 +97,7 @@ def _parse_hex_rgb(hex_color: str) -> tuple[int, int, int]:
         raise ContractError("spec", f"invalid accent_hex: {hex_color!r}") from exc
 
 
+@lru_cache(maxsize=32)
 def _load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     fc = shutil.which("fc-match")
     if fc is not None:

@@ -401,6 +401,14 @@ def render_branded(
     if done.returncode != 0 or not out_mp4.is_file():
         raise RuntimeError(f"ffmpeg {mode} render failed: {done.stderr[-400:]}")
 
+    non_silent_ok: bool | None = None
+    if map_audio_label:
+        nsv = _post_bridge.check_non_silent(out_mp4)
+        non_silent_ok = bool(nsv.get("ok"))
+        if not non_silent_ok:
+            out_mp4.unlink(missing_ok=True)
+            raise RuntimeError(f"branded_shorts render produced silent audio (DES-76): {nsv}")
+
     out_meta = probe_video_meta(out_mp4)
     receipt = {
         "version": 1,
@@ -413,6 +421,7 @@ def render_branded(
         "duration_s": out_meta["duration_s"],
         "style_lock_sha256": style_lock["sha256"],
         "sha256": _sha256(out_mp4),
+        "non_silent_ok": non_silent_ok,
         "applied_overrides": resolved,
         "waiver_reason": waiver_reason if (mode == "master" and allow_skip_proxy) else None,
     }

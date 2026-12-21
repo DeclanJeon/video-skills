@@ -289,9 +289,15 @@ def _run_op(root: Path, value: FinishSpec) -> OpResult:
 
 
 def _attach(root: Path, submission: Path, result: OpResult) -> None:
+    _attach_many(root, submission, (result,))
+
+
+def _attach_many(root: Path, submission: Path, results: tuple[OpResult, ...]) -> None:
+    if not results:
+        return
     path = confined_path(root, submission.as_posix())
     current = QualitySubmission.model_validate_json(path.read_bytes())
-    updated = current.model_copy(update={"finish_evidence": (*current.finish_evidence, result)})
+    updated = current.model_copy(update={"finish_evidence": (*current.finish_evidence, *results)})
     temp = path.with_suffix(path.suffix + ".tmp")
     _ = temp.write_text(QualitySubmission.model_validate(updated.model_dump()).model_dump_json(indent=2, by_alias=True))
     _ = temp.replace(path)
@@ -357,8 +363,7 @@ def run_pipeline_cmd(project: Path, spec: Path,
     value = input_model(spec, root, PostPipelineSpec)
     report = run_post_pipeline(root, value)
     if attach is not None:
-        for ev in report.evidence:
-            _attach(root, attach, ev)
+        _attach_many(root, attach, report.evidence)
     emit(report)
 
 

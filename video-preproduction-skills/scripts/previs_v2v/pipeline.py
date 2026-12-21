@@ -28,7 +28,7 @@ _PREVIS_REF = re.compile(r"CAM-[0-9]{2}@v[1-9][0-9]*")
 
 EXIT_CODES = {"ok": 0, "FAIL": 1, "REVIEW": 2, "BLOCKED": 3}
 STAGES = ("plate", "bundle", "v2v", "qa", "fix", "handoff")
-FALLBACK_STAGES = ("i2v",)   # explicit fallback only: never part of --stage all
+FALLBACK_STAGES = ("i2v", "measure_fix")   # explicit opt-in stages only: never part of --stage all
 AUTO = "auto"          # no explicit cap: none after a user-approved credit estimate, else the legacy 100
 Runner = Callable[[list], tuple]
 
@@ -493,8 +493,35 @@ def _stage_handoff(ctx):
     return _result("handoff", "ok", manifest=str(out.relative_to(ctx["project"])))
 
 
+def _stage_measure_fix(ctx):
+    """Read-only camera shortfall measurement & plan writer (no FFmpeg zoompan render, DES-87)."""
+    from previs_v2v import camera_fix  # noqa: PLC0415
+
+    cd, cut = ctx["cd"], ctx["cut"]
+    if not (cd / f"plate_{ctx['shot_id']}.mp4").exists() or not (cd / f"v2v_{cut}.mp4").exists():
+        return _result("measure_fix", "FAIL", "plate or v2v output missing")
+    spec_path = ctx["board"] / "previs" / "specs" / f"{ctx['previs_ref']}.json"
+    try:
+        spec = _json(spec_path)
+        shot = next((x for x in spec.get("shots", []) if x.get("id") == ctx["shot_id"]), (spec.get("shots") or [{}])[0])
+        target = camera_fix.target_growth_from_spec(shot)
+    except (OSError, ValueError, KeyError, TypeError):
+        target = None
+    if target is None:
+        return _result("measure_fix", "ok", "this cut's camera move is not a push-in or zoom: nothing to fix", plan=None)
+    measured = camera_fix.measure(cd)
+    explicit = ctx.get("measured_growth")
+    plan = {**measured, **camera_fix.plan_fix(
+        target_growth=target,
+        measured_growth=explicit if explicit is not None else measured["clip_growth"],
+        confidence=measured["confidence"], source="user" if explicit is not None else "auto"),
+        "source": f"v2v_{cut}.mp4"}
+    (cd / camera_fix.PlanName).write_text(json.dumps(plan, indent=1, ensure_ascii=False), encoding="utf-8")
+    return _result("measure_fix", "ok", f"measured post scale {plan['scale']} (read-only)", plan=plan)
+
+
 _RUNNERS = {"plate": _stage_plate, "bundle": _stage_bundle, "v2v": _stage_v2v, "qa": _stage_qa, "fix": _stage_fix,
-            "handoff": _stage_handoff, "i2v": _stage_i2v}
+            "handoff": _stage_handoff, "i2v": _stage_i2v, "measure_fix": _stage_measure_fix}
 
 
 def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Callable[[], float] = time.time,
@@ -532,7 +559,7 @@ def run_cut(project: Path, cut: str, *, stage: str, runners: Runners, now: Calla
                sleeper=sleeper, prompt=prompt, visual_evidence=visual_evidence, visual_verdict=visual_verdict,
                parallax=parallax, adds_background=adds_background, max_credits=max_credits, gap_s=gap_s,
                max_clip_s=max_clip_s, legacy_no_refs=legacy_no_refs, measured_growth=measured_growth, fallback_reason=fallback_reason, previs_ref=(rows[0].get("previs_ref") or "").strip(),
-               plate_engine=plate_engine, header=header)
+               plate_engine=plate_engine, header=header, rows=rows)
     try:
         with cut_lock(cd):
             return _run_stages(ctx, stage)

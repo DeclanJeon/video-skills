@@ -85,8 +85,9 @@ def _lab(r: float, g: float, b: float) -> tuple[float, float, float]:
     return 116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)
 
 
-def color_stats(path: Path, *, samples: int = 8) -> ColorStats:
-    px = _pixels(path, samples)
+def _stats_from_pixels(px: list[tuple[int, int, int]]) -> ColorStats:
+    if not px:
+        raise ContractError("measure", "no pixels decoded for color statistics")
     n = len(px)
     mean = tuple(sum(p[c] for p in px) / n / 255 for c in range(3))
     std = tuple(math.sqrt(sum((p[c] / 255 - mean[c]) ** 2 for p in px) / n) for c in range(3))
@@ -96,6 +97,10 @@ def color_stats(path: Path, *, samples: int = 8) -> ColorStats:
     high = sum(1 for p in px if min(p) >= 253) / n * 100
     return ColorStats(mean=(mean[0], mean[1], mean[2]), std=(std[0], std[1], std[2]), lab=(lab[0], lab[1], lab[2]),
                       clip_low_pct=low, clip_high_pct=high, pixels=n)
+
+
+def color_stats(path: Path, *, samples: int = 8) -> ColorStats:
+    return _stats_from_pixels(_pixels(path, samples))
 
 
 def delta_e(a: ColorStats, b: ColorStats) -> float:
@@ -213,7 +218,7 @@ def shot_match(
     """
     ref_px = _pixels(reference, 8)
     src_px = _pixels(target, 8)
-    ref, before = color_stats(reference), color_stats(target)
+    ref, before = _stats_from_pixels(ref_px), _stats_from_pixels(src_px)
     skin_protected = 0.0
     if method == "quantile_skin_safe":
         write_quantile_skin_cube(src_px, ref_px, cube)
@@ -279,7 +284,7 @@ def render_color_scopes(
     _ = _run(cmd)
     out_w, out_h = _size(dst)
     px = _pixels(src, 4)
-    st = color_stats(src, samples=4)
+    st = _stats_from_pixels(px)
     skin_pct = (sum(1 for p in px if _skin_likelihood(p[0] / 255.0, p[1] / 255.0, p[2] / 255.0) > 0.35) / max(1, len(px))) * 100.0
     return _result("color_scopes", src, dst, cmd, {
         "width": float(out_w),

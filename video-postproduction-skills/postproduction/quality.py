@@ -5,6 +5,7 @@ from pydantic import ValidationError
 
 from postproduction.artifact_graph import artifact_closure
 from postproduction.backends.base import CapabilitySnapshot, JobObservation
+from postproduction.backends.ffmpeg_backend import FfmpegPlan
 from postproduction.backends.film_models import FilmPlan
 from postproduction.backends.film_native import digest_file, plan_exports_audio
 from postproduction.clock import map_frame
@@ -18,7 +19,7 @@ from postproduction.files import read_model
 from postproduction.finishing_models import FinishingPlan
 from postproduction.materialization import verify_artifact_current
 from postproduction.loudness import measure_loudness, verify_loudness
-from postproduction.finish_evidence import combine, evidence_status, for_gate
+from postproduction.finish_evidence import combine, gate_evidence_status
 from postproduction.loudness_models import LoudnessMeasurement
 from postproduction.media import probe_video
 from postproduction.probe_models import Projection
@@ -76,15 +77,22 @@ def evaluate_submission(state: PostState, report: QualitySubmission, project: Pa
     except (ContractError,OSError,ValidationError):
         add("PG1",QualityVerdict.FAIL,"current canonical edit map is invalid",True)
     add("PG2",check_status(report,("picture",),root),"final-picture reported acting/event/order/pacing scope")
-    known = frozenset({*(s.asset.sha256 for s in state.intake.sources),*(a.pin.sha256 for a in state.artifacts)})
+    known = frozenset({
+        *(s.asset.sha256 for s in state.intake.sources),
+        *(a.pin.sha256 for a in state.artifacts),
+        *(s.asset.sha256 for s in state.intake.request.stems),
+        *(p.sha256 for p in state.intake.request.upstream),
+    })
     pg3 = combine(check_status(report,("composite","color","sound","captions"),root),
-                  evidence_status(for_gate(report.finish_evidence,"PG3"),known))
+                  gate_evidence_status(report.finish_evidence,"PG3",known))
     add("PG3",pg3,"final combined field results reported, not metadata-only PASS; attached finish evidence can only lower it")
     add("PG4",playback_status(report,(frames,samples),root),"whole exact final file reported playback/listening, not contact sheet or earlier preview")
     loudness: LoudnessMeasurement | None = None
     audio_required = True
     if (job.packet.order.backend, job.packet.order.domain) == (Tool.FILMCRAFT, Domain.FINISHING):
         audio_required = FinishingPlan.model_validate_json(job.packet.payload).inputs.mix_mode != "silent_master"
+    elif (job.packet.order.backend, job.packet.order.domain) == (Tool.FFMPEG, Domain.FINISHING):
+        audio_required = FfmpegPlan.model_validate_json(job.packet.payload).mix_mode != "silent_master"
     elif (job.packet.order.backend, job.packet.order.domain) == (Tool.FILMCRAFT, Domain.PICTURE):
         audio_required = plan_exports_audio(FilmPlan.model_validate_json(job.packet.payload))
     try:
@@ -100,7 +108,7 @@ def evaluate_submission(state: PostState, report: QualitySubmission, project: Pa
         if profile.loudness is not None and audio_required:
             loudness = measure_loudness(root,artifact.pin)
             verify_loudness(loudness,profile.loudness)
-        pg5 = combine(QualityVerdict.PASS,evidence_status(for_gate(report.finish_evidence,"PG5"),known))
+        pg5 = combine(QualityVerdict.PASS,gate_evidence_status(report.finish_evidence,"PG5",known))
         add("PG5",pg5,"actual final decode/current lineage, requested loudness policy and attached delivery evidence",True)
     except (ContractError,OSError,ValidationError):
         add("PG5",QualityVerdict.FAIL,"actual master/source/native proof or final technical validation failed",True)

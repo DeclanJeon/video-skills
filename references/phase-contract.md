@@ -53,8 +53,8 @@ python3 scripts/project_pre_to_pro.py --project <ROOT> --json
    - 일반 작품은 `video-production-skills/production/upstream.py`의 `Project`(`shots[]`, `storyboard.panels[]`, `speech[]`, `audio_cue_ids`, `audio_path`/`hybrid_strategy`/`cut_audio_path`/`has_speech`, `Character`의 `voice_reference`/`speech_video_reference`, `asset_registry`, `artifacts`)로 직렬화하고 `derive_coverage` / `derive_asset_uses` / `export_coverage`를 실행한다.
    - **`MUS-*` 등 `post_only` BGM/OST 큐**는 영상 생성 `modality="audio"` 요구에서 제외하고 `post_deferred_cues`(`deferred_post_cues`)로 분리한다.
    - **L/J-cut 중복 대사**가 있으면 `CoverageEnvelope` 원본을 작성해 교차 컷별 `speech:<cut>:<dialogue>` 키와 원본 `locator`(CSV 행·구간)를 보존한다.
-3. **핀·경로·해시 고정**: `production-input-v1.json`, `production-coverage-v1.json`(`origin.path`는 작품 루트 기준 상대 경로), `production-source-map-v1.json`(원본 CSV/header/SCR/`hybrid-still-manifest.json` 해시 포함, `source_map`은 권리/창작 승인 증거가 아님)을 불변 파일로 저장한다.
-4. **총괄 G0 검증**: 프로 패키지 `python3 scripts/production.py --help` / `coverage --help` 확인 후 기존 `validate`/`ready`/`verify_scope`를 통과해야 `reserve`/`submit`으로 진행한다.
+3. **핀·경로·해시 고정**: `production-input-v1.json`, `production-coverage-v1.json`(`origin.path`는 작품 루트 기준 상대 경로), `production-source-map-v1.json`(원본 CSV/header/SCR/`hybrid-still-manifest.json` 해시 포함; 단 `hybrid_stills` 실물 렌더링 소유권은 P7 포스트, `source_map`은 권리/창작 승인 증거가 아님)을 불변 파일로 저장한다.
+4. **총괄 G0 검증**: 프로 패키지 `python3 scripts/production.py --help` / `python3 scripts/production.py coverage --help` 확인 후 기존 `validate`/`ready`/`verify_scope`를 통과해야 `reserve`/`submit`으로 진행한다.
 
 수동 투영이 필요한 특수 예외에서도 위 1–4 계약(mandatory 자산 closure, `available`/`verified` status, `CoverageEnvelope` `extra=forbid`)은 동일하게 적용되며, `qa/boundary-check.py`가 합성 `Project`·`CoverageEnvelope` 계약을 검증한다.
 
@@ -122,4 +122,4 @@ video-production-skills/docs/operations.md와 video-production-skills/production
 
 ### 컷 단위 `previs_v2v` 경계
 
-`render_mode: previs_v2v` 컷은 다중 컷 GEN 패킷에는 들어가지 않지만(PBG02), 일반 컷처럼 coverage(shot·panel·대사·cue)에 포함되고 `freeze`가 컷마다 단독 GEN `PV-<cut>`(번들 QA4 통과 필수, 없으면 freeze 거부)으로 GMF에 등재하며 production Clip·handoff·post까지 일반 테이크와 같은 체인을 탄다([DES-60](../video-preproduction-skills/docs/design/60-previs-first-class-clip-and-provider-neutral-motion-transfer.md)). 계약·가드·QA·폴백은 [DES-35](../video-preproduction-skills/docs/design/35-previs-v2v-camera-lock-contract.md)를 따르며, 인계 산출물은 컷별 `previs-v2v-manifest.json`(오디오 제거된 클립 + 플레이트·명세 해시 + 카메라 QA 증거)이다. 이미 만들어진 클립의 재사용은 카메라 QA PASS·해시 일치·사람 시각 QA 기록이 모두 있을 때만 `previs_import.evaluate`가 `ready`를 낸다. 오디오는 포스트가 소유한다.
+`render_mode: previs_v2v` 컷은 다중 컷 GEN 패킷에는 들어가지 않지만(PBG02), 일반 컷처럼 coverage(shot·panel·대사·cue)에 포함되고 `freeze`가 컷마다 단독 GEN `PV-<cut>`(번들 QA4 통과 필수, 없으면 freeze 거부)으로 GMF에 등재하며 production Clip·handoff·post까지 일반 테이크와 같은 체인을 탄다([DES-60](../video-preproduction-skills/docs/design/60-previs-first-class-clip-and-provider-neutral-motion-transfer.md)). 계약·가드·QA·폴백은 [DES-35](../video-preproduction-skills/docs/design/35-previs-v2v-camera-lock-contract.md)를 따르며, 인계 산출물은 컷별 `previs-v2v-manifest.json`(레거시 PV `audio_stripped` 기록 + 플레이트·명세 해시 + 카메라 QA 증거)이다. 신규 파이프라인에서는 읽기 전용 `--stage measure_fix`로 `camera_fix.json`만 생성하고, 실제 줌 보정(`camera_zoom_fix`)과 최종 오디오 믹싱은 `P7` 포스트가 소유한다(DES-76/85/87). 이미 만들어진 클립의 재사용은 카메라 QA PASS·해시 일치·사람 시각 QA 기록이 모두 있을 때만 `previs_import.evaluate`가 `ready`를 낸다.

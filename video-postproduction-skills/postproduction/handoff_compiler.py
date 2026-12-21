@@ -1,14 +1,15 @@
-"""Production Handoff -> Postproduction Pipeline Spec auto-compiler (DES-86).
+"""Production Handoff -> Postproduction Pipeline Spec auto-compiler (DES-86 / DES-87).
 
-Converts a verified `production.models.Handoff` record (accepted takes, exterior handles,
-deferred post cues, delivery aspect/vertical mode, optional genre context) into ready-to-run
-`pipeline_spec.json`, `multitrack_spec.json`, and optional aligned `cues.json` without any
-invented creative assets or silent fallbacks.
+Converts a verified `production.models.Handoff` record (accepted takes, source_range trims,
+exterior handles, deferred post cues, Wave 2 generated audio stems, delivery aspect/vertical mode,
+optional genre context) into ready-to-run `pipeline_spec.json`, `multitrack_spec.json`, and
+optional speech-aligned `cues.json` without invented creative assets or silent fallbacks.
 """
 from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import cast
 
 from production.files import verified_file
 from production.models import Handoff
@@ -16,7 +17,7 @@ from production.models import Handoff
 from postproduction.common import Frozen, Nonempty
 from postproduction.errors import ContractError
 from postproduction.files import confined_path
-from postproduction.finish_ops import delivery_profile_ids
+from postproduction.finish_ops import delivery_profile_ids, sha256_file
 from postproduction.otio_multitrack import MultiTrackSpec, NleClip, NleTrack
 from postproduction.pipeline_runner import (
     ClipEditStep,
@@ -25,6 +26,7 @@ from postproduction.pipeline_runner import (
     TimedAudioEvent,
 )
 from postproduction.speech_align import align_script_to_speech
+from postproduction.subtitles import SubCue
 
 
 class CompiledHandoffBundle(Frozen):
@@ -35,6 +37,7 @@ class CompiledHandoffBundle(Frozen):
     cues_path: str | None = None
     clip_count: int
     deferred_cue_count: int
+    wave2_stem_count: int = 0
 
 
 _GENRE_BALANCE_DEFAULTS: dict[str, ColorBalanceStep] = {
@@ -58,6 +61,28 @@ def _resolve_profile(handoff: Handoff, platform: str | None) -> str:
     return "youtube_1080p"
 
 
+def _read_optional_json(path: Path) -> dict[str, object]:
+    if not path.is_file():
+        return {}
+    try:
+        raw = cast(object, json.loads(path.read_text(encoding="utf-8")))
+        return cast(dict[str, object], raw) if isinstance(raw, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def _confine_output_dir(root: Path, output_dir: Path) -> Path:
+    abs_root = root.absolute()
+    abs_out = output_dir if output_dir.is_absolute() else (abs_root / output_dir)
+    try:
+        rel = abs_out.relative_to(abs_root)
+    except ValueError as exc:
+        raise ContractError("path", f"output_dir must stay inside project root: {output_dir}") from exc
+    if not rel.parts:
+        return abs_root
+    return confined_path(abs_root, rel.as_posix())
+
+
 def compile_handoff_to_pipeline(
     root: Path,
     handoff_path: Path,
@@ -72,7 +97,7 @@ def compile_handoff_to_pipeline(
     export_stems: bool = True,
     ffmpeg: str = "ffmpeg",
 ) -> CompiledHandoffBundle:
-    """Validate `Handoff` asset pins and compile declarative postproduction execution specs."""
+    """Validate `Handoff` asset pins, Wave 2 stems, and compile declarative postproduction specs."""
     if not handoff_path.is_file():
         raise ContractError("input", f"handoff JSON missing: {handoff_path}")
     try:
@@ -83,40 +108,137 @@ def compile_handoff_to_pipeline(
         raise ContractError("handoff", "Handoff contains no accepted clip selections")
 
     root = root.absolute()
-    output_dir.mkdir(parents=True, exist_ok=True)
+    safe_out_dir = _confine_output_dir(root, output_dir)
+    safe_out_dir.mkdir(parents=True, exist_ok=True)
     handles_by_clip = {cid: head for cid, head, _tail in handoff.handles}
 
     clip_rels: list[str] = []
     clip_edits: dict[str, ClipEditStep] = {}
     v1_clips: list[NleClip] = []
-    for sel in handoff.selections:
+    clip_start_s: dict[str, float] = {}
+    cursor_s = 0.0
+    for idx, sel in enumerate(handoff.selections):
         take_path = verified_file(root, sel.take.asset)
         rel = sel.take.asset.path
         clip_rels.append(rel)
+        clip_start_s[sel.take.clip_id] = cursor_s
         head_h = max(0, handles_by_clip.get(sel.take.clip_id, 0))
-        if head_h > 0:
-            clip_edits[rel] = ClipEditStep(handle_in_frames=head_h)
-        frames = max(1, sel.take.source_range.end - sel.take.source_range.start)
+        sr = sel.take.source_range
+        take_fps = float(sel.take.fps) if sel.take.fps > 0 else float(fps)
+        remove_ranges: list[tuple[float, float]] = []
+        if sr.start > 0:
+            remove_ranges.append((0.0, round(sr.start / take_fps, 6)))
+        if sr.end < sel.take.frame_count:
+            remove_ranges.append((round(sr.end / take_fps, 6), round(sel.take.frame_count / take_fps, 6)))
+        if head_h > 0 or remove_ranges:
+            clip_edits[str(idx)] = ClipEditStep(
+                handle_in_frames=head_h,
+                remove_ranges=tuple(remove_ranges),
+            )
+        frames = max(1, sr.end - sr.start)
         v1_clips.append(NleClip(
             name=take_path.stem,
             media=rel,
             media_frames=max(frames, sel.take.frame_count),
-            start_frame=sel.take.source_range.start,
+            start_frame=sr.start,
             frames=frames,
+            record_in_frame=max(0, round(cursor_s * fps)),
         ))
+        cursor_s += frames / take_fps
+
+    # Optional shot->time offset lookup from Wave 2 / narration plan
+    nar_doc = _read_optional_json(root / "09_delivery/narration-plan-v1.json")
+    if not nar_doc:
+        nar_doc = _read_optional_json(root / "06_prompt/narration-plan-v1.json")
+    nar_offsets: dict[str, float] = {}
+    raw_segs = nar_doc.get("segments")
+    if isinstance(raw_segs, list):
+        for seg_obj in cast(list[object], raw_segs):
+            if not isinstance(seg_obj, dict):
+                continue
+            seg = cast(dict[str, object], seg_obj)
+            ts = seg.get("t_start")
+            if not isinstance(ts, (int, float)):
+                continue
+            for key in ("stem_id", "unit_id", "id", "cut"):
+                val = seg.get(key)
+                if isinstance(val, str) and val.strip():
+                    nar_offsets[val.strip()] = max(0.0, float(ts))
 
     music_rel: str | None = None
     narration_cues: list[TimedAudioEvent] = []
     sfx_cues: list[TimedAudioEvent] = []
+    seen_audio_paths: set[str] = set()
     for cue in handoff.post_deferred_cues:
         if cue.pin is None:
             continue
         _ = verified_file(root, cue.pin)
+        start_at = 0.0
+        if cue.shot_id and cue.shot_id in clip_start_s:
+            start_at = clip_start_s[cue.shot_id]
+        elif cue.shot_id and cue.shot_id in nar_offsets:
+            start_at = nar_offsets[cue.shot_id]
         if cue.cue_kind in ("bgm", "ost"):
             if music_rel is None:
                 music_rel = cue.pin.path
+                seen_audio_paths.add(cue.pin.path)
         elif cue.cue_kind in ("sfx", "ambience", "diegetic"):
-            sfx_cues.append(TimedAudioEvent(media=cue.pin.path, start_s=0.0, gain_db=0.0))
+            sfx_cues.append(TimedAudioEvent(media=cue.pin.path, start_s=round(start_at, 4), gain_db=0.0))
+            seen_audio_paths.add(cue.pin.path)
+
+    # Auto-discover Wave 2 generated audio stems (DES-77)
+    wave2_count = 0
+    gen_doc = _read_optional_json(root / "07_takes/audio_stems/generated-audio-stems-v1.json")
+    raw_gen_stems = gen_doc.get("stems")
+    gen_stems: dict[str, object] = cast(dict[str, object], raw_gen_stems) if isinstance(raw_gen_stems, dict) else {}
+    for sid, info_obj in sorted(gen_stems.items()):
+        if not isinstance(info_obj, dict):
+            continue
+        info = cast(dict[str, object], info_obj)
+        rel = str(info.get("path") or "").strip()
+        if not rel or rel in seen_audio_paths:
+            continue
+        stem_file = confined_path(root, rel)
+        if not stem_file.is_file():
+            continue
+        expected_sha = str(info.get("sha256") or "").strip().lower()
+        if expected_sha and sha256_file(stem_file) != expected_sha:
+            raise ContractError("stem", f"Wave 2 stem SHA-256 mismatch for {sid}: {rel}")
+        role = str(info.get("role") or "").strip().upper()
+        raw_start = info.get("start_s")
+        start_at = float(raw_start) if isinstance(raw_start, (int, float)) else 0.0
+        if start_at == 0.0:
+            for key in (str(info.get("stem_id") or sid), str(info.get("unit_id") or ""), str(info.get("cut") or ""), str(info.get("shot_id") or "")):
+                if key and key in nar_offsets:
+                    start_at = nar_offsets[key]
+                    break
+                if key and key in clip_start_s:
+                    start_at = clip_start_s[key]
+                    break
+        if role in ("VO", "NARRATION", "VOICEOVER"):
+            narration_cues.append(TimedAudioEvent(media=rel, start_s=round(max(0.0, start_at), 4), gain_db=0.0))
+            seen_audio_paths.add(rel)
+            wave2_count += 1
+        elif role in ("MX", "BGM", "OST", "MUSIC"):
+            if music_rel is None:
+                music_rel = rel
+                seen_audio_paths.add(rel)
+                wave2_count += 1
+        elif role in ("FX", "SFX", "AMBIENCE", "AMB", "FOLEY"):
+            sfx_cues.append(TimedAudioEvent(media=rel, start_s=round(max(0.0, start_at), 4), gain_db=0.0))
+            seen_audio_paths.add(rel)
+            wave2_count += 1
+
+    # Non-silent handoff guard (DES-76)
+    silent_exempt = {e.clip_id for e in handoff.clip_audio_paths if e.audio_path == "silent"}
+    has_post_audio = bool(music_rel or narration_cues or sfx_cues)
+    if handoff.audio_path == "native" and not has_post_audio:
+        for sel in handoff.selections:
+            if sel.take.clip_id not in silent_exempt and not sel.take.has_audio:
+                raise ContractError(
+                    "audio",
+                    f"native handoff clip {sel.take.clip_id!r} lacks audio stream with no post stems (DES-76)",
+                )
 
     profile_id = _resolve_profile(handoff, platform)
     color_step: ColorBalanceStep | None = None
@@ -130,16 +252,36 @@ def compile_handoff_to_pipeline(
     cues_rel: str | None = None
     cues_out_str: str | None = None
     if script_lines:
-        first_media = confined_path(root, clip_rels[0])
-        aligned = align_script_to_speech(first_media, script_lines, fps=fps, ffmpeg=ffmpeg)
-        cues_path = output_dir / "cues.json"
+        aligned_all: list[SubCue] = []
+        if len(clip_rels) == 1:
+            aligned_all.extend(align_script_to_speech(confined_path(root, clip_rels[0]), script_lines, fps=fps, ffmpeg=ffmpeg))
+        else:
+            # Distribute script lines proportionally across clips and offset frames by clip start
+            n_clips = len(clip_rels)
+            n_lines = len(script_lines)
+            for c_idx, rel in enumerate(clip_rels):
+                lo = (c_idx * n_lines) // n_clips
+                hi = ((c_idx + 1) * n_lines) // n_clips
+                chunk = script_lines[lo:hi]
+                if not chunk:
+                    continue
+                sel = handoff.selections[c_idx]
+                offset_f = max(0, round(clip_start_s[sel.take.clip_id] * fps))
+                local_cues = align_script_to_speech(confined_path(root, rel), chunk, fps=fps, ffmpeg=ffmpeg)
+                for lc in local_cues:
+                    aligned_all.append(SubCue(
+                        start_frame=lc.start_frame + offset_f,
+                        end_frame=lc.end_frame + offset_f,
+                        text=lc.text,
+                        speaker=lc.speaker,
+                    ))
+        cues_path = safe_out_dir / "cues.json"
         _ = cues_path.write_text(
-            json.dumps([c.model_dump(mode="json") for c in aligned], ensure_ascii=False, indent=2) + "\n",
+            json.dumps([c.model_dump(mode="json") for c in aligned_all], ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
         cues_out_str = str(cues_path)
-        if cues_path.absolute().is_relative_to(root):
-            cues_rel = cues_path.absolute().relative_to(root).as_posix()
+        cues_rel = cues_path.relative_to(root).as_posix()
 
     eff_output_rel = output_rel or f"{work_dir_rel}/master_{handoff.batch_id}.mp4"
     stems_rel = f"{work_dir_rel}/stems" if export_stems else None
@@ -172,8 +314,8 @@ def compile_handoff_to_pipeline(
         tracks=(NleTrack(name="V1", kind="video", clips=tuple(v1_clips)),),
     )
 
-    p_path = output_dir / "pipeline_spec.json"
-    mt_path = output_dir / "multitrack_spec.json"
+    p_path = safe_out_dir / "pipeline_spec.json"
+    mt_path = safe_out_dir / "multitrack_spec.json"
     _ = p_path.write_text(json.dumps(p_spec.model_dump(mode="json"), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     _ = mt_path.write_text(json.dumps(mt_spec.model_dump(mode="json"), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -185,4 +327,5 @@ def compile_handoff_to_pipeline(
         cues_path=cues_out_str,
         clip_count=len(clip_rels),
         deferred_cue_count=len(narration_cues) + len(sfx_cues) + (1 if music_rel else 0),
+        wave2_stem_count=wave2_count,
     )

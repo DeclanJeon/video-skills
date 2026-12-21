@@ -1,6 +1,6 @@
 # 전환 준비 — 현재 설치 금지
 
-v2는 아직 개발 중이다. WO-13의 종단 평가와 사용자 전환 승인이 모두 있어야 활성 경로 변경, 링크 생성 또는 버전 변경이 가능하다. `cutover_preflight.py`는 읽기 전용이며 종료 0도 설치 승인이 아니다.
+v2는 아직 개발 중이다. WO-13의 종단 평가와 사용자 전환 승인이 모두 있어야 활성 경로 변경, 링크 생성 또는 버전 변경이 가능하다. 아래 점검 명령은 읽기 전용이며 종료 0도 설치 승인이 아니다.
 
 ## 현 상태 확인
 
@@ -8,9 +8,9 @@ v2는 아직 개발 중이다. WO-13의 종단 평가와 사용자 전환 승인
 
 ```sh
 python3 scripts/check_skills.py --json
-python3 scripts/cutover_preflight.py --target "$HOME/.pi/agent/skills" \
-  --equipment codex-imagen --equipment higgsfield-generate --equipment blender-previsualization
 ```
+
+(`cutover_preflight.py`는 v2 전환 시점용 미구현 예정 항목이며 현재 패키지에 포함되지 않는다 — DES-87.)
 
 Codex 대상이라면 실제 등록 경로(기본 후보 `~/.codex/skills/`)를 `--target`에 지정한다. `--equipment`는 사용하려는 장비만 열거한다. 검색 경로의 파일 존재만 검사하며 등록·호출·인증·모델 지원은 검증하지 않는다. 이미 다른 폴더나 끊긴 링크가 같은 이름을 쓰면 이름을 비우거나 덮어쓰지 말고 별도 결정을 받는다.
 

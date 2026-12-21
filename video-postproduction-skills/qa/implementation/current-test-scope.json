@@ -171,7 +171,7 @@
     },
     {
       "path": "postproduction/backends/ffmpeg_backend.py",
-      "sha256": "df81da4a7a595a2e25d1533ca85145c51758cf9eeaa1151ef98c2a13daecd1d4"
+      "sha256": "4fdd86d02f5c198019cce1e5c8783d70f2cce53f7af18b7eb91205500dd6ca9d"
     },
     {
       "path": "postproduction/backends/film_models.py",
@@ -275,7 +275,7 @@
     },
     {
       "path": "postproduction/cli_finish.py",
-      "sha256": "98b1b140b47cf381064caeb8d19a317eaa89ee00b082f2f7496a0935283f4786"
+      "sha256": "b113a0ca6ebbd8fba42fe1b18ee70fff05b00b3dde4eeefb5a784e629b69e0d3"
     },
     {
       "path": "postproduction/cli_project.py",
@@ -303,7 +303,7 @@
     },
     {
       "path": "postproduction/color_ops.py",
-      "sha256": "e7acd4366fb6aa69d00e5c5d7a44cd9749f101ed4dc494df041b4a20549a9300"
+      "sha256": "2f78db8dcb780bb9c08c87b90da192562555973b9b3d7a72318d438d6251f386"
     },
     {
       "path": "postproduction/common.py",
@@ -355,7 +355,7 @@
     },
     {
       "path": "postproduction/edit_ops.py",
-      "sha256": "fa86adfdaa219cdcb1cff5507f00ecc6b1b2d7760e7ea0723b71e5183dc8dbbb"
+      "sha256": "5f65f98f94ce50d9fb4196ceda66d3e7ee4875c786bbca31f405ff4dc8a23d96"
     },
     {
       "path": "postproduction/editable.py",
@@ -507,11 +507,11 @@
     },
     {
       "path": "postproduction/finish_evidence.py",
-      "sha256": "ecd6955f241be4cb9cdb1f6cbed6df87155577eb41fa8c78b32f11abc900de66"
+      "sha256": "5a5fab2fe067dce73c983edf6af7281d95c96d556ca8d906a873cf019c3e1e7d"
     },
     {
       "path": "postproduction/finish_ops.py",
-      "sha256": "e42f1b25a410ac03be5161d1b58bbb40418f3e09ccecb1f4a8ca80cff4b2347a"
+      "sha256": "6f3b2da08fa344c528605aff7cb99f15ca923cd19a5b4b7cabbfe3c544ea6646"
     },
     {
       "path": "postproduction/finishing.py",
@@ -539,15 +539,15 @@
     },
     {
       "path": "postproduction/handoff_compiler.py",
-      "sha256": "0776e58c000a91154989a269b8d13136c5c5668b0204edf46b9b2ceaa26a8625"
+      "sha256": "d77c120cf7830eef906ad337f4100ee107b343648a3ed2dc57fbef7bd68ac8e0"
     },
     {
       "path": "postproduction/hybrid_stills.py",
-      "sha256": "726d71e34aee6aa8c55a4215601413b38e54942feb7ad2346c7f837093d358e4"
+      "sha256": "808ebcea72aa7c1284880e5bfa52c14335e7b63ddcae24e886461e0301ef2f05"
     },
     {
       "path": "postproduction/intake.py",
-      "sha256": "ad4a206a69948dbfd0712536407944806f4d5b6131a794ac7756338bc2b126d3"
+      "sha256": "7c9e66b3b895824ab52daadcfa84831e1c5f0713ea7feeaadaccb98ff28f6643"
     },
     {
       "path": "postproduction/intake_checks.py",
@@ -607,11 +607,11 @@
     },
     {
       "path": "postproduction/motion_inserts.py",
-      "sha256": "3f5e39f8a968f79285268eae4cb5b7323ecb919f93e9c4fed84c6704403e0295"
+      "sha256": "1f0b72ca6feb11c47da35dd7ede10be0ceff70dbaa17e57470a3f9fc45741f93"
     },
     {
       "path": "postproduction/otio_multitrack.py",
-      "sha256": "8307c3489cf85ae14bc3b20c12f9bb5b97d0b23a71e8a41efba21dd883f426cf"
+      "sha256": "9baa6abc61a7637014d7c6d8fd57d391a379f8d206305faecad2343526428383"
     },
     {
       "path": "postproduction/package_checks.py",
@@ -623,7 +623,7 @@
     },
     {
       "path": "postproduction/pipeline_runner.py",
-      "sha256": "861cf0bfa919a2e60ef58009eaec98945093b4145a83fbe1be868eed8024aa85"
+      "sha256": "ffcbe92553b531910520935494f65c757a143507a44de04f53ffce8abe18f37e"
     },
     {
       "path": "postproduction/probe_models.py",
@@ -643,7 +643,7 @@
     },
     {
       "path": "postproduction/quality.py",
-      "sha256": "79127b3e56b0a20cb69c88799110dcbc9c5c3ec2fd42eb6b4ca2e545583ee72d"
+      "sha256": "05b416fc45d30b2b6e220af94899e208382726eb1a191978f404a96b16777d9a"
     },
     {
       "path": "postproduction/quality_checks.py",
@@ -679,7 +679,7 @@
     },
     {
       "path": "postproduction/speech_align.py",
-      "sha256": "a4c5fa76d1b216f5a99ed79e286fc22a7f60a63c25573ebfafbbab45494f7bd7"
+      "sha256": "7498fc4d3e79cad2112fdafcd8b43c9d529a41e2dfe7e29522550471810a5c21"
     },
     {
       "path": "postproduction/state_models.py",
@@ -972,6 +972,10 @@
     {
       "path": "tests/test_des86_mastering_completeness.py",
       "sha256": "517de75a4340df90bfd5bd721c82060dcc6e42a2021eae117b8076eee2840b9d"
+    },
+    {
+      "path": "tests/test_des87_qa_hardening.py",
+      "sha256": "99a6a31838c88aa60c5fa3401e636f4d4be2954e9af9c44185c5c08355274644"
     },
     {
       "path": "tests/test_download_contract.py",

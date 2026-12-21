@@ -92,3 +92,4 @@
 | 84-postproduction-edit-craft-and-open-source-operations-upgrade.md | active | `active` | 있음 |
 | 85-stage-boundary-purification-and-postproduction-engine-completion.md | active | `active` | 있음 |
 | 86-postproduction-mastering-completeness-and-handoff-compiler.md | active | `active` | 있음 |
+| 87-full-pipeline-qa-lineage-seam-and-direct-edit-hardening.md | active | `active` | 있음 |

@@ -139,6 +139,20 @@ def _op_verdict(item: OpResult) -> QualityVerdict:
             if "cues" not in m or "word_events" not in m:
                 return QualityVerdict.UNVERIFIED
             return QualityVerdict.PASS if m["cues"] >= 1.0 and m["word_events"] >= m["cues"] else QualityVerdict.FAIL
+        case "extract_audio":
+            return QualityVerdict.PASS if m.get("extracted") == 1.0 else QualityVerdict.UNVERIFIED
+        case "render_stem":
+            return (
+                QualityVerdict.PASS
+                if m.get("events", 0.0) >= 1.0 and m.get("duration_s", 0.0) > 0.0
+                else QualityVerdict.UNVERIFIED
+            )
+        case "sum_stems":
+            return QualityVerdict.PASS if m.get("stems", 0.0) >= 1.0 else QualityVerdict.UNVERIFIED
+        case "mux_audio":
+            return QualityVerdict.PASS if m.get("muxed") == 1.0 else QualityVerdict.UNVERIFIED
+        case "build_multitrack_spec":
+            return QualityVerdict.PASS if m.get("tracks", 0.0) >= 1.0 else QualityVerdict.UNVERIFIED
         case "upscale":
             # Size PASS and quality review are separate judgements (DES-63 r6):
             # lanczos reaching the target size never proves face/text quality.
@@ -184,9 +198,41 @@ def combine(gate: QualityVerdict, evidence: QualityVerdict) -> QualityVerdict:
     return gate
 
 
-PG5_OPS = frozenset({"encode_delivery", "measure_quality", "export_otio", "export_otio_multitrack", "export_edl", "export_fcpxml"})
+PG5_OPS = frozenset({
+    "encode_delivery", "measure_quality", "export_otio", "export_otio_multitrack",
+    "export_edl", "export_fcpxml", "build_multitrack_spec",
+})
 
 
 def for_gate(evidence: tuple[OpResult, ...], gate: str) -> tuple[OpResult, ...]:
     """PG5 owns delivery/quality/interchange ops; PG3 owns field work (color, sound, retime)."""
     return tuple(e for e in evidence if (e.op in PG5_OPS) == (gate == "PG5"))
+
+
+def gate_evidence_status(evidence: tuple[OpResult, ...], gate: str, known: frozenset[str]) -> QualityVerdict:
+    """Evaluate one gate's ops using full cross-gate SHA-256 lineage (DES-87).
+
+    Unlike `evidence_status(for_gate(...))`, intermediate outputs produced by verified
+    PG3 ops stay reachable for downstream PG5 ops (e.g. `mux_audio` -> `encode_delivery`)
+    and vice versa (`encode_delivery` -> `contact_sheet`), while failed or unverified
+    upstream ops never launder downstream lineage.
+    """
+    if not evidence:
+        return QualityVerdict.NOT_APPLICABLE
+    reachable = set(known)
+    gate_verdicts: list[QualityVerdict] = []
+    for item in evidence:
+        verdict = _op_verdict(item)
+        if item.input_sha256 not in reachable and verdict != QualityVerdict.FAIL:
+            verdict = QualityVerdict.UNVERIFIED
+        if verdict == QualityVerdict.PASS:
+            reachable.add(item.output_sha256)
+        if (item.op in PG5_OPS) == (gate == "PG5"):
+            gate_verdicts.append(verdict)
+    if not gate_verdicts:
+        return QualityVerdict.NOT_APPLICABLE
+    if QualityVerdict.FAIL in gate_verdicts:
+        return QualityVerdict.FAIL
+    if QualityVerdict.UNVERIFIED in gate_verdicts:
+        return QualityVerdict.UNVERIFIED
+    return QualityVerdict.PASS

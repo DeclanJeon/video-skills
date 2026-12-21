@@ -49,9 +49,12 @@ def compute(project: Path, *, host: str | None = None) -> dict:
     return {"plan_sha256": fresh["plan_sha256"], "stale_written_plan": stale, "changes": changes, "skipped": skipped}
 
 
-def apply(project: Path, *, host: str | None = None, write: bool = False, lint=None) -> dict:
+def apply(project: Path, *, host: str | None = None, write: bool = False, lint=None, require_written: bool = False) -> dict:
     project = Path(project)
     result = compute(project, host=host)
+    written_path = project / "04_board" / "previs" / planner.PLAN_NAME
+    if write and require_written and not written_path.is_file():
+        return {**result, "applied": False, "error": "written previs plan missing: run planner with --write and review it before --apply"}
     if result["stale_written_plan"]:
         return {**result, "applied": False, "error": "written previs plan is stale: re-run the planner with --write, review it, then apply"}
     if not result["changes"] or not write:

@@ -37,7 +37,7 @@ def measure_audio_peak_db(root: Path, pin: Pin) -> float | None:
     if raw == "-inf":
         return -120.0
     if raw == "inf":
-        return 0.0  # overflow/corrupt audio must never be mistaken for silence
+        return None  # corrupt/overflowed +inf dBFS peak must never be treated as valid or silent
     return float(raw)
 
 

@@ -215,9 +215,13 @@ def apply_lut(src: Path, lut: Path, dst: Path, *, ffmpeg: str = "ffmpeg") -> OpR
     _require_file(lut)
     if ":" in lut.name or "'" in lut.name or "," in lut.name:
         raise ContractError("input", "LUT filename must not contain filter metacharacters")
-    codec = ["-c:v", "prores_ks", "-profile:v", "3"] if dst.suffix == ".mov" else ["-c:v", "libx264", "-crf", "16"]
-    cmd = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), "-vf",
-           f"lut3d=file={lut}:interp=tetrahedral", *codec, "-c:a", "copy", str(dst)]
+    vf = f"lut3d=file={lut}:interp=tetrahedral,format={intermediate_pix_fmt(dst)},{_BT709}"
+    cmd = [
+        ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), "-vf", vf,
+        *intermediate_video_codec(dst, crf=16),
+        "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
+        "-c:a", "copy", str(dst),
+    ]
     _ = _run(cmd)
     return LutResult(op="apply_lut", input_sha256=sha256_file(src), output_sha256=sha256_file(dst),
                      command=tuple(cmd), lut_sha256=sha256_file(lut),
@@ -335,7 +339,7 @@ def upscale_video(
         out_w, out_h = target_1080p_size(src_w, src_h, target_short_edge=target_short_edge)
 
     vf = f"scale={out_w}:{out_h}:flags=lanczos+accurate_rnd+full_chroma_int,setsar=1,{_BT709}"
-    if dst.suffix == ".mov":
+    if dst.suffix.lower() == ".mov":
         vcodec = ["-c:v", "prores_ks", "-profile:v", "3", "-pix_fmt", "yuv422p10le"]
     else:
         vcodec = ["-c:v", "libx264", "-crf", str(crf), "-preset", "medium", "-pix_fmt", "yuv420p"]
@@ -946,8 +950,12 @@ def crossfade_join(a: Path, b: Path, dst: Path, *, overlap_frames: int, fps: int
     """
     _require_file(a)
     _require_file(b)
+    if not (_has_audio(a) and _has_audio(b)):
+        raise ContractError("audio", "crossfade_join requires audio streams on both clips")
     fa, fb = round(_duration(a) * fps), round(_duration(b) * fps)
     lead = audio_lead_frames
+    if lead > 0 and b_handle_in_frames >= lead and fb - b_handle_in_frames <= overlap_frames:
+        raise ContractError("range", "trimmed B clip after b_handle_in_frames must exceed overlap_frames")
     if not 0 <= overlap_frames < min(fa, fb) or abs(lead) + overlap_frames >= min(fa, fb):
         raise ContractError("range", "overlap/audio lead must be shorter than both clips")
     xfade_map = {

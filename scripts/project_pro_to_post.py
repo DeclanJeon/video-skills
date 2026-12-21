@@ -170,9 +170,11 @@ def _resolve_upstream_and_stems(
                 apath = str(asset.get("path") or ext_stem.get("path") or "")
                 raw_role = str(ext_stem.get("role") or "dialogue").strip()
                 norm_role = _STEM_ROLE_MAP.get(raw_role) or _STEM_ROLE_MAP.get(raw_role.lower()) or "DX"
-                if sid in req_stems and sid not in seen_stems and apath and (project / apath).is_file():
-                    seen_stems.add(sid)
+                if sid in req_stems and sid not in seen_stems and apath:
                     audio_file = project / apath
+                    if audio_file.is_symlink() or not audio_file.resolve().is_relative_to(project.resolve()) or not audio_file.is_file():
+                        continue
+                    seen_stems.add(sid)
                     sr, ch, sc = _probe_audio_meta(audio_file)
                     ev_rel = f".post-intake/stem-independence-{sid}.json"
                     ev_file = project / ev_rel
@@ -558,10 +560,17 @@ def project_pro_to_post(
         if not rel:
             continue
         audio_file = project / rel
-        if not audio_file.is_file():
+        if audio_file.is_symlink() or not audio_file.resolve().is_relative_to(project.resolve()) or not audio_file.is_file():
+            warnings.append(f"Wave 2 stem path missing, symlinked, or outside project root: {rel}")
             continue
         raw_sid = str(info.get("stem_id") or sid)
         stem_id = re.sub(r"[^A-Za-z0-9_.-]+", "_", raw_sid).strip("._") or "stem"
+        expected_sha = str(info.get("sha256") or "").strip().lower()
+        actual_sha = _sha256_file(audio_file)
+        if expected_sha and actual_sha != expected_sha:
+            missing.append(f"wave2_stem_sha_mismatch:{stem_id}")
+            warnings.append(f"Wave 2 stem {stem_id} SHA-256 mismatch ({actual_sha[:12]} != {expected_sha[:12]})")
+            continue
         raw_role = str(info.get("role") or "MIX").strip()
         norm_role = _STEM_ROLE_MAP.get(raw_role) or _STEM_ROLE_MAP.get(raw_role.lower()) or "MIX"
         generated_audio_stems.append({**info, "stem_id": stem_id, "role": norm_role, "path": rel})
@@ -646,7 +655,8 @@ def project_pro_to_post(
             ev_res = ecv.extract_for_project(project)
             if ev_res.get("characters") or ev_res.get("rejected_silent"):
                 extracted_voices = ev_res
-        except Exception:
+        except Exception as exc:
+            warnings.append(f"extract_for_project failed: {exc}")
             extracted_voices = None
 
     assembled_np = _read_json(project / "06_prompt/narration-plan-v1.json")
@@ -705,47 +715,6 @@ def project_pro_to_post(
     }
 
     target = out_path or (project / "post-intake-request-v1.json")
-    if not missing or allow_draft:
-        target.write_text(json.dumps(projected, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        if genre_context is not None:
-            (project / "genre-context-v1.json").write_text(
-                json.dumps(genre_context, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-            )
-        if narration_plan is not None and narration_plan.get("segments"):
-            deliv_dir = project / "09_delivery"
-            deliv_dir.mkdir(parents=True, exist_ok=True)
-            (deliv_dir / "narration-plan-v1.json").write_text(
-                json.dumps(narration_plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-            )
-        mx_stems = [s for s in generated_audio_stems if s.get("role") == "MX"]
-        has_cue_sheet = _first_existing(project, ("09_delivery/cue-sheet.json", "08_post/cue-sheet.json")) is not None
-        if mx_stems and not has_cue_sheet:
-            deliv_dir = project / "09_delivery"
-            deliv_dir.mkdir(parents=True, exist_ok=True)
-            draft_cs = {
-                "format": "cue-sheet-draft/1",
-                "status": "draft_unapproved",
-                "promote_to": "post-cuesheet/1",
-                "promotion_note": "Add project_id, timeline_id, timeline_digest, Pin source/license_evidence, and verify rights/Content ID before intake.",
-                "cues": [
-                    {
-                        "stem_id": s["stem_id"],
-                        "cue_id": s.get("cue_id") or s["stem_id"],
-                        "role": s["role"],
-                        "path": s["path"],
-                        "sha256": s.get("sha256"),
-                        "duration_s": s.get("duration_s"),
-                        "provider": s.get("provider"),
-                        "rights_status": "unverified",
-                        "content_id_status": "unknown",
-                    }
-                    for s in mx_stems
-                ],
-            }
-            (deliv_dir / "cue-sheet.draft.json").write_text(
-                json.dumps(draft_cs, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-            )
-
     stem_authority_patch: dict[str, Any] | None = None
     if generated_audio_stems:
         auth_asset_keys = {
@@ -794,6 +763,47 @@ def project_pro_to_post(
             deliv_dir.mkdir(parents=True, exist_ok=True)
             (deliv_dir / "edit-authority.stems-patch.json").write_text(
                 json.dumps(stem_authority_patch, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
+
+    if not missing or allow_draft:
+        target.write_text(json.dumps(projected, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        if genre_context is not None:
+            (project / "genre-context-v1.json").write_text(
+                json.dumps(genre_context, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
+        if narration_plan is not None and narration_plan.get("segments"):
+            deliv_dir = project / "09_delivery"
+            deliv_dir.mkdir(parents=True, exist_ok=True)
+            (deliv_dir / "narration-plan-v1.json").write_text(
+                json.dumps(narration_plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
+        mx_stems = [s for s in generated_audio_stems if s.get("role") == "MX"]
+        has_cue_sheet = _first_existing(project, ("09_delivery/cue-sheet.json", "08_post/cue-sheet.json")) is not None
+        if mx_stems and not has_cue_sheet:
+            deliv_dir = project / "09_delivery"
+            deliv_dir.mkdir(parents=True, exist_ok=True)
+            draft_cs = {
+                "format": "cue-sheet-draft/1",
+                "status": "draft_unapproved",
+                "promote_to": "post-cuesheet/1",
+                "promotion_note": "Add project_id, timeline_id, timeline_digest, Pin source/license_evidence, and verify rights/Content ID before intake.",
+                "cues": [
+                    {
+                        "stem_id": s["stem_id"],
+                        "cue_id": s.get("cue_id") or s["stem_id"],
+                        "role": s["role"],
+                        "path": s["path"],
+                        "sha256": s.get("sha256"),
+                        "duration_s": s.get("duration_s"),
+                        "provider": s["provider"],
+                        "rights_status": "unverified",
+                        "content_id_status": "unknown",
+                    }
+                    for s in mx_stems
+                ],
+            }
+            (deliv_dir / "cue-sheet.draft.json").write_text(
+                json.dumps(draft_cs, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
             )
 
     upscale_required = bool(upscale_plan["required"])

@@ -15,6 +15,8 @@ from postproduction.finish_ops import (
     _require_file,  # pyright: ignore[reportPrivateUsage]
     _result,  # pyright: ignore[reportPrivateUsage]
     _run,  # pyright: ignore[reportPrivateUsage]
+    intermediate_pix_fmt,
+    intermediate_video_codec,
 )
 
 StillMotionKind = Literal["hold", "push_in", "pull_out", "pan_left", "pan_right"]
@@ -75,7 +77,7 @@ def render_hybrid_still_clip(
         )
 
     grade = ",eq=contrast=1.10:saturation=0.92" if ink_contrast else ""
-    vf = f"{vf_base}{grade},{_BT709},format=yuv420p"
+    vf = f"{vf_base}{grade},{_BT709},format={intermediate_pix_fmt(dst)}"
 
     inputs: list[str] = [ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(panel)]
     if motion == "hold":
@@ -95,7 +97,7 @@ def render_hybrid_still_clip(
         "-vf", vf,
         "-map", "0:v:0", "-map", "1:a:0",
         "-frames:v", str(frames),
-        "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p",
+        *intermediate_video_codec(dst, crf=16),
         "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
         *_audio_codec(dst), "-ar", str(sample_rate), "-ac", "2", "-shortest", str(dst),
     ]

@@ -416,7 +416,7 @@ def speed_ramp(
     duration = _duration(src)
     prev_end = 0.0
     for start_s, end_s, pct in segments:
-        if start_s < -1e-6 or end_s <= start_s or end_s > duration + 0.05:
+        if start_s < -1e-6 or start_s >= duration - 1e-4 or end_s <= start_s or end_s > duration + 0.05:
             raise ContractError("range", f"invalid speed_ramp segment ({start_s}, {end_s}) for duration {duration:.3f}s")
         if start_s < prev_end - 1e-6:
             raise ContractError("range", "speed_ramp segments must be sorted and non-overlapping")
@@ -627,9 +627,7 @@ def color_balance_grade(
                 ]
                 rows.append(f"{out[0]:.6f} {out[1]:.6f} {out[2]:.6f}")
 
-    codec = ["-c:v", "prores_ks", "-profile:v", "3", "-pix_fmt", "yuv422p10le"] if dst.suffix == ".mov" else [
-        "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p"
-    ]
+    codec = intermediate_video_codec(dst, crf=16)
     with tempfile.TemporaryDirectory() as tmpdir:
         cube = Path(tmpdir) / "grade.cube"
         _ = cube.write_text("\n".join(rows) + "\n", encoding="utf-8")
@@ -677,11 +675,11 @@ def tonemap_hdr_to_sdr(
     min_cs = matrix if matrix and matrix != "unknown" else "bt2020nc"
     vf = (
         f"zscale=pin={pin}:tin={transfer}:min={min_cs}:t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,"
-        f"tonemap={method}:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,{_BT709}"
+        f"tonemap={method}:desat=0,zscale=t=bt709:m=bt709:r=tv,format={intermediate_pix_fmt(dst)},{_BT709}"
     )
     cmd = [
         ffmpeg, "-hide_banner", "-nostats", "-y", "-i", str(src), "-vf", vf,
-        "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p",
+        *intermediate_video_codec(dst, crf=16),
         "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
         "-c:a", "copy", str(dst),
     ]

@@ -128,6 +128,8 @@ def align_script_to_speech(
     total_weight = sum(weights)
     dur_s = _duration(src)
     total_frames = max(1, round(dur_s * fps))
+    if len(clean_lines) > total_frames:
+        raise ContractError("alignment", f"more script lines ({len(clean_lines)}) than video frames ({total_frames})")
 
     # Cumulative active-time end points with pause snapping
     island_cum_ends: list[tuple[float, float]] = []
@@ -175,8 +177,8 @@ def align_script_to_speech(
 
 def _hex_to_ass_color(hex_color: str) -> str:
     cleaned = hex_color.strip().lstrip("#")
-    if len(cleaned) != 6:
-        raise ContractError("spec", f"color must be #RRGGBB, got {hex_color!r}")
+    if re.fullmatch(r"[0-9A-Fa-f]{6}", cleaned) is None:
+        raise ContractError("spec", f"color must be #RRGGBB hex, got {hex_color!r}")
     rr, gg, bb = cleaned[0:2].upper(), cleaned[2:4].upper(), cleaned[4:6].upper()
     return f"&H00{bb}{gg}{rr}"
 

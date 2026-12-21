@@ -28,6 +28,8 @@ from postproduction.finish_ops import (
     apply_lut,
     assemble_sequence,
     conform_clip,
+    intermediate_pix_fmt,
+    intermediate_video_codec,
 )
 from postproduction.finishing_models import FinishingRecipe
 from postproduction.job_models import JobPhase, JobReceipt, PostJob
@@ -65,6 +67,7 @@ class FfmpegPlan(Frozen):
     width: Positive = 1920
     height: Positive = 1080
     fps: Positive = 24
+    fps_den: Positive = 1
     lut_rel: str | None = None
     captions_rel: str | None = None
     mix_rel: str | None = None
@@ -133,7 +136,8 @@ class FfmpegNativeBackend:
         profile = state.intake.profile
         width = int(profile.width)
         height = int(profile.height)
-        fps_num = max(1, round(profile.fps.num / profile.fps.den))
+        fps_num = int(profile.fps.num)
+        fps_den = int(profile.fps.den)
         sources = _resolve_source_pins(state, order)
 
         segments: list[FfmpegSegment] = []
@@ -154,8 +158,12 @@ class FfmpegNativeBackend:
                     continue
                 src_s = seg.source_range.start
                 src_e = seg.source_range.end
-                tl_s = map_frame(seg.timeline_range.start, FILM_CLOCK, profile.fps, rounding="exact")
-                tl_e = map_frame(seg.timeline_range.end, FILM_CLOCK, profile.fps, rounding="exact")
+                try:
+                    tl_s = map_frame(seg.timeline_range.start, FILM_CLOCK, profile.fps, rounding="exact")
+                    tl_e = map_frame(seg.timeline_range.end, FILM_CLOCK, profile.fps, rounding="exact")
+                except ContractError:
+                    tl_s = map_frame(seg.timeline_range.start, FILM_CLOCK, profile.fps, rounding="nearest")
+                    tl_e = map_frame(seg.timeline_range.end, FILM_CLOCK, profile.fps, rounding="nearest")
                 overlap = max(0, prev_end_f - tl_s) if segments else 0
                 segments.append(FfmpegSegment(
                     clip_id=seg.source.clip_id,
@@ -209,6 +217,7 @@ class FfmpegNativeBackend:
             width=width,
             height=height,
             fps=fps_num,
+            fps_den=fps_den,
             lut_rel=lut_rel,
             captions_rel=captions_rel,
             mix_rel=mix_rel,
@@ -231,25 +240,27 @@ class FfmpegNativeBackend:
             trimmed = work / f"trim_{idx:03d}.mov"
             conf = work / f"conf_{idx:03d}.mov"
             has_aud = _has_audio(src_path)
-            t_start = seg.source_start / plan.fps
-            t_end = seg.source_end / plan.fps
-            vf = f"trim=start_frame={seg.source_start}:end_frame={seg.source_end},setpts=PTS-STARTPTS"
+            fps_rate = plan.fps / plan.fps_den
+            t_start = seg.source_start / fps_rate
+            t_end = seg.source_end / fps_rate
+            pix_fmt = intermediate_pix_fmt(trimmed)
+            vf = f"trim=start_frame={seg.source_start}:end_frame={seg.source_end},setpts=PTS-STARTPTS,format={pix_fmt}"
             inputs: list[str] = [str(self.binary), "-hide_banner", "-nostats", "-y", "-i", str(src_path)]
             if has_aud:
                 af = f"atrim=start={t_start:.6f}:end={t_end:.6f},asetpts=PTS-STARTPTS"
                 t_cmd = [
                     *inputs, "-vf", vf, "-af", af, "-frames:v", str(seg_len),
-                    "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", "-c:a", "pcm_s24le", str(trimmed),
+                    *intermediate_video_codec(trimmed, crf=14), "-c:a", "pcm_s24le", str(trimmed),
                 ]
             else:
                 t_cmd = [
                     *inputs, "-vf", vf, "-an", "-frames:v", str(seg_len),
-                    "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", str(trimmed),
+                    *intermediate_video_codec(trimmed, crf=14), str(trimmed),
                 ]
             proc = subprocess.run(t_cmd, capture_output=True, text=True, timeout=300, check=False)
             if proc.returncode != 0:
                 raise ContractError("execution", f"ffmpeg segment trim failed: {proc.stderr[-250:]}")
-            _ = conform_clip(trimmed, conf, width=plan.width, height=plan.height, fps=plan.fps, ffmpeg=str(self.binary))
+            _ = conform_clip(trimmed, conf, width=plan.width, height=plan.height, fps=max(1, round(fps_rate)), ffmpeg=str(self.binary))
             conformed.append(conf)
             if idx > 0:
                 transitions.append("dissolve" if seg.overlap_frames > 0 else "hard_cut")
@@ -308,7 +319,8 @@ class FfmpegNativeBackend:
                     flt = f"ass=filename='{esc}'" if cap_path.suffix.lower() == ".ass" else f"subtitles=filename='{esc}'"
                     c_cmd = [
                         str(self.binary), "-hide_banner", "-nostats", "-y", "-i", str(stage_media),
-                        "-vf", f"{flt},{_BT709}", "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p",
+                        "-vf", f"{flt},{_BT709},format={intermediate_pix_fmt(captioned)}",
+                        *intermediate_video_codec(captioned, crf=16),
                         "-c:a", "copy", str(captioned),
                     ]
                     c_proc = subprocess.run(c_cmd, capture_output=True, text=True, timeout=300, check=False)

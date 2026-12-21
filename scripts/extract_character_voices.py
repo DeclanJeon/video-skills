@@ -100,7 +100,7 @@ def _measure_peak_db(path: Path) -> float | None:
     if raw == "-inf":
         return -120.0
     if raw == "inf":
-        return 0.0  # overflowed/corrupt peak must never look like silence
+        return None  # corrupt/overflowed +inf dBFS peak must never be treated as clean silence or valid peak
     return float(raw)
 
 

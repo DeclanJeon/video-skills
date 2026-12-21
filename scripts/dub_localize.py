@@ -174,8 +174,12 @@ def mix_voiceover(original: Path, wav_dir: Path, alignment_path: Path, out_path:
                  "-map", "0:v", "-map", "[out]", "-c:v", "copy", "-c:a", "aac", "-shortest", str(out_path)])
     if done.returncode != 0 or not out_path.is_file():
         raise SystemExit(f"mix failed: {done.stderr[-400:]}")
+    nsv = _post_bridge.check_non_silent(out_path)
+    if not nsv.get("ok"):
+        out_path.unlink(missing_ok=True)
+        raise SystemExit(f"mix produced silent audio (DES-76): {nsv}")
     return {"ok": True, "output": str(out_path), "units_mixed": len(units),
-            "bed_volume": bed_volume, "mixed_at": _now(),
+            "bed_volume": bed_volume, "mixed_at": _now(), "non_silent_ok": True,
             "note": "voiceover-style ducking mix; lip-sync replacement is out of scope (DES-43)"}
 
 

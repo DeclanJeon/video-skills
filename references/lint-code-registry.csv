@@ -372,3 +372,9 @@ NSV02,NSV,DES-76,scripts/non_silent_video_gate.py,error,lint,active,false,export
 NSV03,NSV,DES-76,scripts/non_silent_video_gate.py,error,lint,active,false,prompt payload or finishing config requests mute video output (no audio / silent / silent_master)
 NSV04,NSV,DES-76,scripts/non_silent_video_gate.py,warning,lint,active,false,extended unscripted dead-silence dropout gap inside video audio track
 VPC07,VPC,DES-76,video-preproduction-skills/scripts/prompt_lint.py,error,lint,active,false,non-silent contract violation: prompt or sidecar requests silent/no-audio video output
+LKD01,LKD,lighting-director,video-preproduction-skills/scripts/anim3d_lookdev.py,error,lint,active,false,R-ANIM-3D 02_bible/LOOKDEV.json missing or invalid schema
+LKD02,LKD,video-prompt-engineer,video-preproduction-skills/scripts/anim3d_lookdev.py,error,lint,active,false,R-ANIM-3D studio/IP brand name leaked in lookdev or prompt
+LKD03,LKD,lighting-director,video-preproduction-skills/scripts/anim3d_lookdev.py,error,lint,active,false,R-ANIM-3D three_point_rig missing key/fill/rim
+LKD04,LKD,lighting-director,video-preproduction-skills/scripts/anim3d_lookdev.py,error,lint,active,false,R-ANIM-3D material rules missing skin/hair/cloth/environment
+LKD05,LKD,video-prompt-engineer,video-preproduction-skills/scripts/anim3d_lookdev.py,error,lint,active,false,R-ANIM-3D live-action contamination detected in assembled VPR prompt
+LKD06,LKD,cinematographer,video-preproduction-skills/scripts/anim3d_lookdev.py,error,lint,active,false,R-ANIM-3D previs_v2v bundle prompt uses photorealistic guard instead of 3D animation guard

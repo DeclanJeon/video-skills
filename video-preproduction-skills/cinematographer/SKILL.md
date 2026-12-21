@@ -52,6 +52,7 @@ CNT·LOC 평면·DNT·연기 레이어.
 - 카메라 어휘가 `camera-move-catalog.yaml` 검증 상태를 따르는가(미검증 이동은 `I`)? → `../../references/camera-move-catalog.yaml`, P-14
 - 180도 축과 시선이 유지되는가? → DES-66, DES-58
 - 오버/인서트 타이밍과 눈·입·손 ECU 인서트를 배치했는가? → DES-66 `beats`, DES-58
+- `R-ANIM-3D` 컷은 `previs_v2v`(`BoneDry`/`Three.js`/`scripts/previs_v2v/external_3d.py` Blender·Dreamina `model3d`·Newtake `run_3d_previs`) 및 `scripts/anim3d_lookdev.py`를 통과했는가? → DES-27, DES-81
 
 ## 산출물
 

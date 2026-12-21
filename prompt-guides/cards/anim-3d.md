@@ -1,6 +1,6 @@
 # 카드: 3D 애니메이션 (`R-ANIM-3D`)
 
-> ⚠️ 초안 경로(status: draft): 전용 실행 계약이 아직 확정되지 않아, 전용 도구 미구현 시 표준 경로로 fallback될 수 있다. 정상 제작 가능 경로로 오인하지 말 것.
+> ✅ 정식 경로(`status: implemented`, DES-27/DES-81): `02_bible/LOOKDEV.json` 룩데브 바이블(`anim3d_lookdev.py`), 7종 무상표 3D 렌더 스타일 락, `previs_v2v`(BoneDry/Three.js/Blender `external_3d.py`) 파이프라인을 사용한다.
 
 **언제 쓰나**: 3D 렌더 룩 애니메이션 쇼츠·단편.
 

@@ -10,7 +10,7 @@
     "R-ANIM-3D": {
       "label": "3D 애니메이션",
       "contract_doc": "docs/design/27-anim-3d-contract.md",
-      "status": "draft"
+      "status": "implemented"
     },
     "R-ANIMATIC": {
       "label": "애니매틱",

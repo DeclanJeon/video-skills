@@ -389,7 +389,8 @@ def _seconds(value: float) -> str:
 
 
 def compile_prompt(*, motion: dict, subjects: list[dict], refs: list[dict], dropped: list[dict], appearance: str,
-                   intent_lead: str | None = None, standin_mode: str | None = None) -> str:
+                   intent_lead: str | None = None, standin_mode: str | None = None,
+                   medium_family: str | None = None, style_lock: str | None = None) -> str:
     move = motion["camera_move"]
     size = f", {motion['magnitude_text']}" if motion.get("magnitude_text") else ""
     lines = []
@@ -412,7 +413,7 @@ def compile_prompt(*, motion: dict, subjects: list[dict], refs: list[dict], drop
     anchors = [d["text"] for d in dropped if d.get("text")]
     appearance_text = " ".join(x for x in [appearance.strip().rstrip(".")] + [a.strip().rstrip(".") for a in anchors] if x)
     block_a = f"Appearance and light: {appearance_text}." if appearance_text else ""
-    guard = build_realism_guard_block(standin_mode or "")
+    guard = build_realism_guard_block(standin_mode or "", medium_family=medium_family, style_lock=style_lock)
     # one line: the host-neutral safe form (some hosts' prompt boxes drop line breaks and refuse to submit when the box differs)
     return " ".join(b for b in [block_m, *block_r, block_a, guard, INVARIANTS] if b)
 
@@ -510,8 +511,30 @@ def build_bundle(project: Path, cut: str, *, previs_ref: str, shot_id: str | Non
     intent = shot.get("intent") if isinstance(shot.get("intent"), dict) else None
     intent_lead = intent_prompt_lead(intent)
     standin_mode = (inp.get("standin_mode") or (extras or {}).get("standin_mode") or meta.get("standin_mode") or "").strip() or None
+    medium_family = (inp.get("medium_family") or "").strip() or None
+    style_lock: str | None = (inp.get("style_lock") or "").strip() or None
+    ld_path = project / "02_bible" / "LOOKDEV.json"
+    if not medium_family and ld_path.is_file():
+        try:
+            ld = _json(ld_path)
+            if isinstance(ld, dict) and ld.get("schema") == "anim3d-lookdev/1":
+                medium_family = "anim_3d"
+                style_lock = style_lock or str(ld.get("render_style_lock_en") or "").strip() or None
+        except ValueError:
+            pass
+    gpr_path = project / "00_brief" / "GPR.json"
+    if not medium_family and gpr_path.is_file():
+        try:
+            gpr = _json(gpr_path)
+            if isinstance(gpr, dict):
+                mf_vals = ((gpr.get("axes") or {}).get("medium_family") or {}).get("values") or []
+                if gpr.get("route") == "R-ANIM-3D" or "anim_3d" in mf_vals:
+                    medium_family = "anim_3d"
+        except ValueError:
+            pass
     prompt = compile_prompt(motion=motion_block, subjects=inp.get("subjects") or [], refs=refs, dropped=dropped,
-                            appearance=inp.get("appearance", ""), intent_lead=intent_lead, standin_mode=standin_mode)
+                            appearance=inp.get("appearance", ""), intent_lead=intent_lead, standin_mode=standin_mode,
+                            medium_family=medium_family, style_lock=style_lock)
     findings.extend({"code": f["code"], "message": f["message"]} for f in
                     lint_prompt(prompt, motion=motion_block, subjects=inp.get("subjects") or [], refs=refs,
                                 prompt_chars_max=prompt_chars_max))
@@ -539,6 +562,11 @@ PIN_PILL_REALISM_GUARDS = (
     "Use the reference plate video strictly for camera path, framing, timing, and subject placement/facing.",
     "Rebuild every striped pin/pill stand-in and grey blockout shape into photorealistic subjects, real wardrobe, and natural physical architecture; never leave stripes, clay blocks, or white facing dots in the output.",
     "Take face identity, wardrobe, lighting, and atmosphere strictly from dedicated reference images and text descriptions.",
+)
+PIN_PILL_ANIM3D_GUARDS = (
+    "Use the reference plate video strictly for camera path, framing, timing, and subject placement/facing.",
+    "Rebuild every striped pin/pill stand-in and grey blockout shape into fully shaded 3D animated subjects, stylized 3D wardrobe, and coherent 3D environment geometry matching the lookdev style; never leave stripes, grey clay blocks, or white facing dots in the output.",
+    "Take character model sheets, shader materials, three-point lighting rig, and palette strictly from dedicated reference images and lookdev style locks.",
 )
 
 
@@ -600,10 +628,15 @@ def check_plate_motion_bn11(plate_path: Path, *, camera_move: str = "dolly", min
     }
 
 
-def build_realism_guard_block(standin_mode: str) -> str:
-    """Return DES-63 §3.3 3-line realism guard block for pin/pill stand-ins."""
+def build_realism_guard_block(standin_mode: str, *, medium_family: str | None = None, style_lock: str | None = None) -> str:
+    """Return DES-63 §3.3 3-line stand-in guard block (DES-81: 3D-animated variant for anim_3d)."""
     if standin_mode not in ("pin", "pill"):
         return ""
+    if (medium_family or "").strip().lower() == "anim_3d":
+        lines = list(PIN_PILL_ANIM3D_GUARDS)
+        if style_lock and style_lock.strip():
+            lines.append(f"Render style lock: {style_lock.strip().rstrip('.')}.")
+        return "\n".join(lines)
     return "\n".join(PIN_PILL_REALISM_GUARDS)
 
 

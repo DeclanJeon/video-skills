@@ -15,7 +15,7 @@ directives:
   phase: P3
   key: camera.previs
   strength: should
-  rule: 공간이 중요한 컷은 3D 프리비즈로 카메라 동선을 먼저 확정한다(블렌더 연동).
+  rule: 공간이 중요한 컷은 previs_v2v(BoneDry 기본 / Three.js pill·pin / external_3d.py Blender·Dreamina model3d·Newtake run_3d_previs)로 카메라 동선을 먼저 확정한다.
   confidence: I
   evidence:
   - 관행 기반(공개 연출 상식)
@@ -25,7 +25,7 @@ directives:
   phase: P3
   key: light.rig
   strength: must
-  rule: 키-필-림 기본 리그와 셰이딩 규칙을 룩데브 바이블에 기록하고 컷마다 재사용한다.
+  rule: 키-필-림 기본 리그와 셰이딩 규칙을 02_bible/LOOKDEV.json(anim3d_lookdev.py init/check)과 LOOK.md에 기록하고 컷마다 재사용한다.
   confidence: I
   evidence:
   - 관행 기반(공개 연출 상식)
@@ -36,7 +36,7 @@ directives:
   phase: P5
   key: prompt.style_lock
   strength: must
-  rule: 모든 프롬프트 앞에 렌더 스타일(툰 셰이딩/스타일라이즈 PBR, 재질 질감)을 고정 문구로 반복한다.
+  rule: 모든 프롬프트([B1]·b2_protected)에 무상표 3D 렌더 스타일 락(genre-crosswalk.yaml by_anim_style / LOOKDEV.json)을 고정하고 실사·필름그레인 문구를 넣지 않는다.
   confidence: I
   evidence:
   - 관행 기반(공개 연출 상식)

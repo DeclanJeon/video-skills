@@ -50,7 +50,6 @@ EXIT_STRICT = 3
 MEDIUM_CONTRACT_ROUTES = {
     "R-MOTION-COMIC": "video-preproduction-skills/docs/design/25-motion-comic-contract.md",
     "R-ANIM-2D": "video-preproduction-skills/docs/design/26-anim-2d-contract.md",
-    "R-ANIM-3D": "video-preproduction-skills/docs/design/27-anim-3d-contract.md",
 }
 
 
@@ -1842,6 +1841,13 @@ def build_bridge_payload(
         spec["strict_gate_status"] = "enabled" if strict_enabled else "skipped"
         spec["strict_gate_reason"] = None if strict_enabled else "gate_strict=false"
 
+    if route == "R-ANIM-3D" and resolved_stage in ("P2", "P3", "P4", "P6", "QA4"):
+        _ld_stage = {"P2": "p2", "P3": "p3", "P4": "board", "P6": "p6", "QA4": "p6"}[resolved_stage]
+        _proj_arg = str(project) if project is not None else "<ROOT>"
+        _ld_cmd = f"python3 video-preproduction-skills/scripts/anim3d_lookdev.py check --project {_proj_arg} --stage {_ld_stage} --json"
+        if _ld_cmd not in spec["mandatory_commands"]:
+            spec["mandatory_commands"] = [*spec["mandatory_commands"], _ld_cmd]
+
     return {
         "stage": resolved_stage,
         "goal": goal,
@@ -1850,7 +1856,7 @@ def build_bridge_payload(
         "is_hist_storybook": is_hist_storybook,
         "rhythm_profile": rhythm_profile,
         "route": route,
-        "medium_gap": route in MEDIUM_CONTRACT_ROUTES,
+        "medium_gap": bool((entry or {}).get("status") == "draft"),
         "production_tier": inspection["production_tier"] if inspection else "unknown",
         "recommended_bridge_stage": recommended_bridge_stage,
         "project": str(project) if project is not None else None,

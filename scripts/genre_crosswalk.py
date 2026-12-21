@@ -51,7 +51,7 @@ def resolve_genre_context(gpr: dict[str, Any] | None, *, crosswalk: dict[str, An
 
     axes = gpr.get("axes") or {}
     summary: dict[str, list[str]] = {}
-    for axis_name in ("genre", "format", "subgenre", "medium_family", "culture_style", "visual_aesthetic"):
+    for axis_name in ("genre", "format", "subgenre", "medium_family", "anim_style", "culture_style", "visual_aesthetic"):
         vals = (axes.get(axis_name) or {}).get("values") or []
         if vals:
             summary[axis_name] = [str(v) for v in vals]
@@ -62,7 +62,7 @@ def resolve_genre_context(gpr: dict[str, Any] | None, *, crosswalk: dict[str, An
         ov = sec.get(key)
         if not isinstance(ov, dict):
             return
-        for k in ("rhythm_profile", "prompt_profile", "motion_kit_preset", "caption_genre", "thumbnail_card"):
+        for k in ("rhythm_profile", "prompt_profile", "motion_kit_preset", "caption_genre", "thumbnail_card", "prompt_style_lock", "lookdev_preset"):
             if ov.get(k):
                 ctx[k] = ov[k]
         if isinstance(ov.get("color_profile"), dict):
@@ -80,6 +80,8 @@ def resolve_genre_context(gpr: dict[str, Any] | None, *, crosswalk: dict[str, An
         _apply("by_subgenre", sub)
     for mf in summary.get("medium_family", []):
         _apply("by_medium_family", mf)
+    for st in summary.get("anim_style", []):
+        _apply("by_anim_style", st)
 
     # DES-63 §2.2 & §5.3: Activate 16-layout vertical vocabulary ONLY for 9:16 informational/ad/remix/branded/code-motion routes.
     # NEVER auto-inject into narrative drama routes (R-LIVE, R-HYBRID; DES-18 letterbox_16x9).

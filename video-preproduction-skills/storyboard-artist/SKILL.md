@@ -53,6 +53,7 @@ disable-model-invocation: true
 - 비트별 샷 크기·카메라·전환을 보드 컬럼에 고정했는가? → DES-57/58, `index-template.csv`
 - `emotion_id`·`sg_rule`·`sound_rule`·`light_color_rule`을 ID로 채웠는가? → DES-58, DES-66 `dept_packets`
 - `DPLAN@v1` 핀과 `beats` 참조(`Bnn`)가 보드 행과 일치하는가? → DES-66 §2.5, `plan_check.py`
+- `R-ANIM-3D` 공간 의존 컷은 `scripts/previs_v2v/external_3d.py`(`blender-plate`/`import-plate`) 또는 `BoneDry`/`Three.js` 플레이트 프레임을 패널 기준으로 삼았는가? → DES-27, DES-81
 
 ## 산출물
 

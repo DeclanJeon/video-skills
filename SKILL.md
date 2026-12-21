@@ -64,7 +64,8 @@ AI 1인칭 숙련 POV(`O-POV-MASTERY`) 및 반-광고(`O-ANTI-AD`) 3.5~6.0초 �
 | `R-HYBRID` | 하이브리드 AI 스토리·드라마 (Tier M) |
 | `R-STILLS` · `R-WEBTOON-SHORTS` | 스틸 전용 영상 (웹툰 쇼츠는 선택형 `webtoon-shorts` 경계) |
 | `R-LIVE` · `R-MV` · `R-NARRATION` | 프리/프로/포스트 요청 행 — 감독 표준 경로, 오버레이·강조 부서 적용 |
-| `R-MOTION-COMIC` · `R-ANIM-2D` · `R-ANIM-3D` | 전용 계약 [DES-25](video-preproduction-skills/docs/design/25-motion-comic-contract.md)·[26](video-preproduction-skills/docs/design/26-anim-2d-contract.md)·[27](video-preproduction-skills/docs/design/27-anim-3d-contract.md)가 `draft`(실행 도구 없음): 감독 표준 경로로 진행하되 계약을 읽고 부서 지시에 반영하며, `medium_gap` 경고를 콜시트에 붙이고 사용자에게 알린다 |
+| `R-MOTION-COMIC` · `R-ANIM-2D` | 전용 계약 [DES-25](video-preproduction-skills/docs/design/25-motion-comic-contract.md)·[26](video-preproduction-skills/docs/design/26-anim-2d-contract.md)가 `draft`(실행 도구 없음): 감독 표준 경로로 진행하되 계약을 읽고 부서 지시에 반영하며, `medium_gap` 경고를 콜시트에 붙이고 사용자에게 알린다 |
+| `R-ANIM-3D` | 정식 경로(`implemented`, `medium_gap=false`, [DES-27](video-preproduction-skills/docs/design/27-anim-3d-contract.md)·[DES-81](video-preproduction-skills/docs/design/81-previs-multihost-3d-bridge-and-anim3d-production-maturity.md)): `anim3d_lookdev.py`(`LKD01`–`LKD06`)·`genre-crosswalk.yaml` `by_anim_style`·`prompt_assemble.py` 3D 셰이더 `[B1]`·`PIN_PILL_ANIM3D_GUARDS`·`previs_v2v`(`BoneDry`/`Three.js`/`external_3d.py` Blender·Dreamina `model3d`·Newtake `run_3d_previs`)로 실행한다 |
 
 기존 프로젝트·원장·입력과 사용자 종료점·승인 범위를 먼저 확인한다. 이미 답이 있는 질문과 단계별 “계속할까요?”는 반복하지 않는다. 단일 산출물은 필요한 부서만 읽고 요청하지 않은 프로젝트를 만들지 않는다.
 
@@ -93,7 +94,7 @@ AI 1인칭 숙련 POV(`O-POV-MASTERY`) 및 반-광고(`O-ANTI-AD`) 3.5~6.0초 �
 
 스틸 전용 영상(`still-only`) 경로는 `video-production` 영상 생성 모델을 건너뛰고 승인된 스틸+오디오만으로 로컬 MP4를 조립한다(외부 참조: `storytelling-with-still-images`). 9:16 정지 일러스트 사연 쇼츠 요청에는 선택형 `webtoon-shorts` 프로필 경계(`community-shorts-stills-pipeline`)를 적용하며, 승인 없는 외부 생성(TTS·이미지·LLM)과 자동 업로드·게시·외부 미러링은 금지한다.
 
-**컷 단위 카메라 락 기법(`render_mode: previs_v2v`).** 새 route가 아니라 AI 영상 생성이 있는 경로의 개별 컷에 적용하는 기법이다. 3D 플레이트(BoneDry 기본, 미설치 시 Three.js 폴백) → V2V(Flow)로 카메라와 구도를 고정한다. 플레이트·카메라 확인용 웹 뷰어는 `python3 video-preproduction-skills/scripts/previs_v2v/viewer.py`, 규칙은 [DES-50](video-preproduction-skills/docs/design/50-threejs-plate-fallback-and-viewer.md). 규칙·가드·QA는 [DES-35](video-preproduction-skills/docs/design/35-previs-v2v-camera-lock-contract.md), 정적 이미지·프리비즈 영상·프롬프트를 한 번에 올리는 번들은 [DES-39](video-preproduction-skills/docs/design/39-previs-guided-motion-bundle.md), 실행은 `python3 video-preproduction-skills/scripts/previs_v2v/pipeline.py`, 사전 점검은 `python3 scripts/preflight.py --mode previs_v2v`.
+**컷 단위 카메라 락 기법(`render_mode: previs_v2v`).** 새 route가 아니라 AI 영상 생성이 있는 경로의 개별 컷에 적용하는 기법이다. 3D 플레이트(BoneDry 기본, 미설치 시 Three.js 폴백, 외부/Blender 5.x는 `video-preproduction-skills/scripts/previs_v2v/external_3d.py`) → 멀티호스트 V2V 어댑터(`gflow` / `dreamina` / `newtake`, `video-preproduction-skills/scripts/previs_v2v/hosts/`)로 카메라와 구도를 고정한다. 플레이트·카메라 확인용 웹 뷰어는 `python3 video-preproduction-skills/scripts/previs_v2v/viewer.py`, 규칙은 [DES-50](video-preproduction-skills/docs/design/50-threejs-plate-fallback-and-viewer.md). 규칙·가드·QA는 [DES-35](video-preproduction-skills/docs/design/35-previs-v2v-camera-lock-contract.md), 정적 이미지·프리비즈 영상·프롬프트를 한 번에 올리는 번들은 [DES-39](video-preproduction-skills/docs/design/39-previs-guided-motion-bundle.md), 실행은 `python3 video-preproduction-skills/scripts/previs_v2v/pipeline.py`, 사전 점검은 `python3 scripts/preflight.py --mode previs_v2v`.
 
 ## 단계 경계 — 배정할 때 함께 전달
 

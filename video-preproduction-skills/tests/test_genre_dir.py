@@ -130,7 +130,8 @@ def test_style_era_pulls_era_cards():
 # ───── W4 계약 상태 ─────
 def test_medium_gap_derives_from_contract_status(monkeypatch):
     assert gp.build("2D 애니메이션 판타지 5분")["contract"]["doc"].endswith("26-anim-2d-contract.md")
-    assert gp.build("만화 1분")["medium_gap"] and gp.build("3D 애니메이션 3분")["medium_gap"]
+    assert gp.build("만화 1분")["medium_gap"] and gp.build("2D 애니메이션 판타지 5분")["medium_gap"]
+    assert not gp.build("3D 애니메이션 3분")["medium_gap"]   # DES-81: R-ANIM-3D promoted to implemented
     assert not gp.build("틱톡 15초 로맨스")["medium_gap"]
     monkeypatch.setitem(gp.ROUTE_CONTRACT, "R-ANIM-2D", ("docs/design/26-anim-2d-contract.md", "implemented"))
     assert not gp.build("2D 애니메이션 판타지 5분")["medium_gap"]

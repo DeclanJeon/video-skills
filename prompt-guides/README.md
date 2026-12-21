@@ -27,7 +27,7 @@ video-skills에 **어떻게 말해야** 원하는 제작 경로가 켜지는지 
 | 나레이션 중심 영상 | [narration](cards/narration.md) | `R-NARRATION` (초안 경로) |
 | 스틸 이미지 전용 조립 | [stills](cards/stills.md) | `R-STILLS` (초안 경로) |
 | 2D 애니메이션 | [anim-2d](cards/anim-2d.md) | `R-ANIM-2D` (초안 경로) |
-| 3D 애니메이션 | [anim-3d](cards/anim-3d.md) | `R-ANIM-3D` (초안 경로) |
+| 3D 애니메이션 | [anim-3d](cards/anim-3d.md) | `R-ANIM-3D` (DES-27 정식 경로) |
 | 모션코믹 | [motion-comic](cards/motion-comic.md) | `R-MOTION-COMIC` (초안 경로) |
 
 ### 카탈로그 (619장, 자동 생성·검증)

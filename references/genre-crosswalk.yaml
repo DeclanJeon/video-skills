@@ -244,6 +244,8 @@ by_medium_family:
       delta_e_max: 8.0
     model_affinity: [kling, bytedance_seedance, alibaba_wan, luma]
   anim_3d:
+    lookdev_preset: stylized_family_3d
+    prompt_style_lock: "Stylized 3D CGI animation, coherent three-point lighting rig, consistent PBR/stylized shader materials; no live-action footage or film grain."
     color_profile:
       look: anime_vibrant
       max_clip_pct: 6.0
@@ -251,3 +253,53 @@ by_medium_family:
     model_affinity: [kling, openai_sora, luma, bytedance_seedance]
   comic:
     model_affinity: [kling, bytedance_seedance, alibaba_wan, runway]
+
+by_anim_style:
+  stylized_family_3d:
+    lookdev_preset: stylized_family_3d
+    prompt_style_lock: "Stylized 3D CGI animation with rounded silhouettes, expressive large eyes, soft subsurface scattering, warm key light and cool rim separation."
+    color_profile:
+      look: anime_vibrant
+      max_clip_pct: 5.0
+      delta_e_max: 7.0
+    model_affinity: [bytedance_seedance, kling, luma, openai_sora]
+  cel_shaded_3d:
+    lookdev_preset: cel_shaded_3d
+    prompt_style_lock: "Cel-shaded 3D animation with crisp ink outlines, 2-to-3-step quantized shadow bands, and clean stylized color masses."
+    color_profile:
+      look: anime_vibrant
+      max_clip_pct: 6.0
+      delta_e_max: 7.5
+    model_affinity: [kling, bytedance_seedance, luma, alibaba_wan]
+  anthropomorphic_3d:
+    lookdev_preset: anthropomorphic_3d
+    prompt_style_lock: "Anthropomorphic 3D character animation with soft groomed fur shaders, tactile miniature tailoring, expressive animal facial rigs, and coherent physical PBR lighting."
+    color_profile:
+      look: kdrama_warm
+      max_clip_pct: 5.0
+      delta_e_max: 7.0
+    model_affinity: [bytedance_seedance, kling, luma, google_veo]
+  painterly_3d:
+    lookdev_preset: painterly_3d
+    prompt_style_lock: "Painterly 3D animation combining sculpted 3D forms with visible hand-painted brushstroke textures, soft matte speculars, and atmospheric depth."
+    color_profile:
+      look: anime_vibrant
+      max_clip_pct: 6.0
+      delta_e_max: 8.0
+    model_affinity: [kling, openai_sora, luma, bytedance_seedance]
+  glossy_cgi_xianxia:
+    lookdev_preset: glossy_cgi_xianxia
+    prompt_style_lock: "High-gloss eastern fantasy 3D CGI animation with porcelain stylized skin, flowing multi-layer silk physics, translucent jade materials, and volumetric energy VFX."
+    color_profile:
+      look: cf_crisp
+      max_clip_pct: 7.0
+      delta_e_max: 8.0
+    model_affinity: [kling, bytedance_seedance, alibaba_wan, openai_sora]
+  noir_3d:
+    lookdev_preset: noir_3d
+    prompt_style_lock: "Noir low-key 3D animation with dramatic hard shadows, wet reflective stylized surfaces, volumetric haze, and restrained amber-cyan practical lighting."
+    color_profile:
+      look: noir_lowkey
+      max_clip_pct: 15.0
+      delta_e_max: 8.5
+    model_affinity: [kling, openai_sora, runway, bytedance_seedance]

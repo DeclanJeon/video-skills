@@ -52,3 +52,5 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 `## expression-profile`(선택, 구조화 JSON)에 인물의 감정 조절 방식(`regulation_style`: suppress·reappraise·amplify·mask), 상황별 표시 규칙(`display_context`), 새어 나오는 채널(`tells`), 금지 표정을 적을 수 있다. 감정 행의 표정·동작은 이 프로필로 걸러져 컴파일된다(`scripts/expression_profile.py`, 프로필이 없으면 감정 행 그대로). 블록 검증은 `index_lint --stage bible`(IX19)이 한다. 설계: [DES-61 §4.4](../docs/design/61-direction-realization-loop.md).
 
 CHR 문서에 선택 섹션 `## relations`(`{"relations":[{"with":"CHR-02","initial":"low_under_high","basis":"…"}]}`)를 두면 `index_lint --stage bible`(IX19)이 `initial`이 대인 관계 `power_relation`인지 확인한다.
+
+**3D 애니메이션(`R-ANIM-3D`, DES-27/DES-81):** 캐릭터 모델 시트(비율·표정 범위)의 피부·머리·의상 재질 규칙을 `02_bible/LOOKDEV.json`(`scripts/anim3d_lookdev.py`)의 `materials`·`shader_mode`와 일치시키고 스튜디오 고유명사(`LKD02`)를 쓰지 않는다.

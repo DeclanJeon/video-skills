@@ -696,6 +696,7 @@ def _harvest_sources(project: Path) -> dict[str, Any]:
             locations[lid] = desc
 
     look_txt = (bible_dir / 'LOOK.md').read_text(encoding='utf-8', errors='ignore') if (bible_dir / 'LOOK.md').is_file() else ''
+    lookdev = _read_json(bible_dir / 'LOOKDEV.json') if (bible_dir / 'LOOKDEV.json').is_file() else None
     dnt_txt = (bible_dir / 'DNT.md').read_text(encoding='utf-8', errors='ignore') if (bible_dir / 'DNT.md').is_file() else ''
     wld_txt = (bible_dir / 'WLD.md').read_text(encoding='utf-8', errors='ignore') if (bible_dir / 'WLD.md').is_file() else ''
     snd_txt = (bible_dir / 'SND.md').read_text(encoding='utf-8', errors='ignore') if (bible_dir / 'SND.md').is_file() else ''
@@ -737,6 +738,7 @@ def _harvest_sources(project: Path) -> dict[str, Any]:
         'wardrobes': wardrobes,
         'locations': locations,
         'look': _extract_md_section(look_txt, 'anchor') or conti['look'] or _strip_internal_ids(look_txt[:240]),
+        'lookdev': lookdev if isinstance(lookdev, dict) else None,
         'dnt': _extract_dnt_intent(dnt_txt) or conti['dnt'] or _strip_internal_ids(dnt_txt[:240]),
         'wld_forbidden': _extract_md_section(wld_txt, 'forbidden'),
         'snd_summary': _strip_internal_ids(_extract_md_section(snd_txt, 'ambience')[:180]),
@@ -763,8 +765,43 @@ def _dplan_beat_map(dplan: dict[str, Any]) -> dict[str, dict[str, Any]]:
 def _render_fixed_blocks(sources: dict[str, Any], aspect: str, audio_path: str, prompt_language: str) -> dict[str, str]:
     is_en = prompt_language.startswith('en')
     look = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['look']))
-    if is_en:
-        orient = 'vertical ' if aspect.strip() in ('9:16', '4:5', '3:4', '2:3') else ('square ' if aspect.strip() == '1:1' else ('widescreen ' if aspect.strip() in ('16:9', '2.39:1', '21:9', '1.85:1') else ''))
+    gpr = sources.get('gpr') if isinstance(sources.get('gpr'), dict) else {}
+    route = str(gpr.get('route') or '')
+    axes = gpr.get('axes') if isinstance(gpr.get('axes'), dict) else {}
+    mf_vals = [str(v) for v in ((axes.get('medium_family') or {}).get('values') or [])]
+    st_vals = [str(v) for v in ((axes.get('anim_style') or {}).get('values') or [])]
+    lookdev = sources.get('lookdev') if isinstance(sources.get('lookdev'), dict) else None
+    is_anim_3d = route == 'R-ANIM-3D' or 'anim_3d' in mf_vals or (lookdev is not None and lookdev.get('schema') == 'anim3d-lookdev/1')
+    is_anim_2d = (not is_anim_3d) and (route == 'R-ANIM-2D' or 'anim_2d' in mf_vals)
+    orient = 'vertical ' if aspect.strip() in ('9:16', '4:5', '3:4', '2:3') else ('square ' if aspect.strip() == '1:1' else ('widescreen ' if aspect.strip() in ('16:9', '2.39:1', '21:9', '1.85:1') else ''))
+    if is_anim_3d:
+        style_lock = ''
+        if lookdev:
+            style_lock = str(lookdev.get('render_style_lock_en' if is_en else 'render_style_lock_ko') or '').strip()
+        if not style_lock:
+            try:
+                import anim3d_lookdev as _a3d  # noqa: PLC0415
+                style_lock = _a3d.resolve_style_lock(st_vals[0] if st_vals else None, language='en' if is_en else 'ko')
+            except Exception:
+                style_lock = (
+                    'Stylized 3D CGI animation, coherent three-point lighting rig, consistent PBR/stylized shader materials.'
+                    if is_en else
+                    '일관된 3점 조명 리그와 PBR/스타일라이즈 셰이더 재질의 3D CGI 애니메이션.'
+                )
+        if is_en:
+            b1 = f'{aspect} {orient}{style_lock} 24fps smooth 3D keyframe motion, coherent three-point lighting rig and consistent shader materials. {look or "Maintain consistent 3D models, materials, and palette throughout."}'
+            b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or 'Advance emotion through breath, gaze, posture, and concrete physical action.'
+        else:
+            b1 = f'{aspect} {style_lock} 24fps 부드러운 3D 키프레임 모션, 일관된 3점 조명 리그와 셰이더 재질을 유지한다. {look or "전 컷 동일한 3D 모델·재질·팔레트를 유지한다."}'
+            b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or '감정은 호흡, 시선, 자세와 구체적인 물리 행동으로 전달한다.'
+    elif is_anim_2d:
+        if is_en:
+            b1 = f'{aspect} {orient}2D hand-drawn animation, crisp consistent linework, cohesive cel shading and palette, smooth 24fps character timing. {look or "Coherent lighting and palette throughout."}'
+            b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or 'Advance emotion through breath, gaze, posture, and concrete physical action.'
+        else:
+            b1 = f'{aspect} 2D 애니메이션, 일관된 선화와 셀 채색·팔레트, 부드러운 24fps 작화 타이밍. {look or "전 컷 동일한 색감과 조명을 유지한다."}'
+            b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or '감정은 호흡, 시선, 자세와 구체적인 물리 행동으로 전달한다.'
+    elif is_en:
         b1 = f'{aspect} {orient}cinematic live-action, 24fps natural motion blur, fine film grain, realistic skin texture. {look or "Coherent lighting and palette throughout."}'
         b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or 'Advance emotion through breath, gaze, posture, and concrete physical action.'
     else:

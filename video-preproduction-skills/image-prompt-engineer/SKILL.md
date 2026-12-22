@@ -50,4 +50,4 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 - `O-HIST-STORYBOOK` 활성 시 [DES-33](../docs/design/33-historical-storybook-i2v-contract.md) §2·§5·§7(90% 저채도 수묵담채+서사 포인트 1색, 연속 씬은 동일 장소 마스터 컷을 1순위 참조 `Location-First Reference`로 고정해 타 공간 배경 전이 차단, 서양 기계/건축·마법 반짝이 금지, 읽히는 문서 컷은 빈 한지/목판 생성)를 따른다.
 - 공용 루트 도구: 얼굴 일관성 게이트 `scripts/face_gate.py`, 연출 바이블 `scripts/director_bible.py`.
 
-이미지 프롬프트의 조명·분장·환경 절은 같은 연출 패킷(`direction_compile.py`)의 `light`/`makeup`/`environment` 절을 참고해 쓴다(`lang`이 `en`인 절은 그대로 쓸 수 있음). 패킷이 없으면 기존 방식 그대로다.
+이미지 프롬프트의 조명·분장·환경 절은 같은 연출 패킷(`direction_compile.py`)의 `light`/`makeup`/`environment` 절을 참고해 쓴다(`lang`이 `en`인 절은 그대로 쓸 수 있음). DES-92 패킷이 있으면 `facs_expression`/`facs_expression_en`과 `physical_lock`/`physical_lock_en`도 같은 컷의 필수 연기·물리 상태로 참고한다. 공포·위기·추격 `intensity >= 3` 패널에서 미소, 직접 카메라 응시, 룩북 포즈는 hard negative며, 보호 대상이 있으면 손·주머니·품·시선 중 하나로 보호 행동이 읽히게 쓴다. 패널은 단일 정지 순간이므로 `시작→정점→정착` 전체를 한 장에 넣지 말고 현재 패널 순간의 정점 상태만 쓴다. 패킷이 없으면 기존 방식 그대로다.

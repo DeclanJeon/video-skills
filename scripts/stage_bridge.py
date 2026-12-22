@@ -1396,6 +1396,17 @@ def _direction_gate(project: Path | None) -> dict[str, Any] | None:
         return None
 
 
+def _emotion_action_gate(project: Path | None) -> dict[str, Any] | None:
+    """DES-92: static emotion/action continuity findings. Read-only; strict only under CP2_EMOTION_ACTION=on."""
+    if project is None or not (project / "04_board" / "index.csv").is_file():
+        return None
+    try:
+        import emotion_action_lint  # noqa: PLC0415
+        return emotion_action_lint.evaluate(project)
+    except Exception:  # noqa: BLE001 - a gate problem must not take the bridge down
+        return None
+
+
 def _target_emotion(project: Path | None) -> list[dict[str, Any]] | None:
     """DES-62 E3: findings about the project's target emotion (warnings/info only; None when there is no board)."""
     if project is None or not (project / "04_board" / "index.csv").is_file():
@@ -1869,6 +1880,14 @@ def build_bridge_payload(
             strict_findings = sorted(dict.fromkeys([*strict_findings, *[f"{f['code']}: {f['message']}" for f in errors]]))
         if warns:
             bridge_warnings.append(f"direction: {len(warns)} warning(s) ({sorted({f['code'] for f in warns})}); run direction_gate.py for details")
+    emotion_action_result = _emotion_action_gate(project)
+    if emotion_action_result:
+        errors = [f for f in emotion_action_result["findings"] if f["severity"] == "error"]
+        warns = [f for f in emotion_action_result["findings"] if f["severity"] == "warning"]
+        if errors:
+            strict_findings = sorted(dict.fromkeys([*strict_findings, *[f"{f['code']}: {f['message']}" for f in errors]]))
+        if warns:
+            bridge_warnings.append(f"emotion_action: {len(warns)} warning(s) ({sorted({f['code'] for f in warns})}); run emotion_action_lint.py for details")
     serial_continuity = _serial_continuity(project)
     if serial_continuity:
         for warning in serial_continuity["warnings"]:
@@ -1952,6 +1971,7 @@ def build_bridge_payload(
         "previs_candidates": _previs_candidates(project),   # kept for compatibility; superseded by previs_plan (DES-60)
         "previs_plan": previs_plan,
         "direction_gate": direction_gate_result,
+        "emotion_action": emotion_action_result,
         "serial_continuity": serial_continuity,
         "target_emotion": _target_emotion(project),
         "short_structure": _short_structure(project),

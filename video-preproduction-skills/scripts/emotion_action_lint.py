@@ -262,6 +262,48 @@ def _eal05(rows: list[dict], locks: list[dict], current_mode: str) -> list[dict]
     return findings
 
 
+def _reaction_evidence_text(row: dict) -> str:
+    state = _end_state(row)
+    values = [row.get(key) for key in ("shot_size", "camera_motion", "camera", "performance", "note", "scene_note")]
+    values.extend(state.get(key) for key in ("posture", "gaze", "hands"))
+    return " ".join(str(value or "") for value in values).lower()
+
+
+def _eal06(rows: list[dict], locks: list[dict], current_mode: str) -> list[dict]:
+    findings = []
+    for lock in locks:
+        req = lock.get("reaction_requirement")
+        if not isinstance(req, dict):
+            continue
+        character = str(req.get("character") or "").strip()
+        markers = [str(marker).lower() for marker in req.get("markers") or [] if str(marker).strip()]
+        if not character or not markers:
+            continue
+        try:
+            window = max(2, int(req.get("window") or 3))
+        except (TypeError, ValueError):
+            window = 3
+        matched = [row for row in rows if ead.scene_lock_for_row([lock], row) is not None and _action_like(row)]
+        emitted = False
+        for index in range(0, len(matched) - window + 1):
+            if emitted:
+                break
+            window_rows = matched[index:index + window]
+            def is_reaction(row: dict) -> bool:
+                if not _visible(row, character):
+                    return False
+                evidence = _reaction_evidence_text(row)
+                return any(marker in evidence for marker in markers)
+            if not any(is_reaction(row) for row in window_rows):
+                findings.append(_finding(
+                    "EAL06", window_rows[-1]["cut"],
+                    f"{window} action rows lack a declared {character} OTS/CU reaction beat; alternate impacts with protagonist reaction",
+                    current_mode,
+                ))
+                emitted = True
+    return findings
+
+
 def evaluate(project: Path) -> dict:
     current_mode = mode()
     if current_mode == "off":
@@ -274,6 +316,7 @@ def evaluate(project: Path) -> dict:
     findings += _eal03(rows, locks, current_mode)
     findings += _eal04(rows, current_mode)
     findings += _eal05(rows, locks, current_mode)
+    findings += _eal06(rows, locks, current_mode)
     return {
         "mode": current_mode,
         "findings": findings,

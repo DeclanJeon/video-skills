@@ -135,3 +135,30 @@ def test_ep02_style_none_silent_dialogue_and_join_relation_are_read(tmp_path: Pa
     ]
     report = eal.evaluate(write_project(tmp_path, rows))
     assert "EAL01" in codes(report)
+
+
+def reaction_lock() -> dict:
+    return {
+        "schema": "scene-lock-v1",
+        "locks": [{
+            "scene": "S04",
+            "threat_visibility": "Hound damage remains visible",
+            "reaction_requirement": {"character": "CHR-01", "window": 3, "markers": ["OTS", "CU", "reaction"]},
+            "applies_to": {"segments": ["action"], "cut_ranges": ["S04-C01..S04-C10"]},
+        }],
+    }
+
+
+def test_eal06_action_window_without_declared_protagonist_reaction(tmp_path: Path) -> None:
+    rows = [board_row(f"S04-C0{i}", i * 2, i * 2 + 1.8, characters_visible="CHR-15", emotion_id="EMO-18", note="mecha impact") for i in (1, 2, 3)]
+    report = eal.evaluate(write_project(tmp_path, rows, reaction_lock()))
+    finding = next(f for f in report["findings"] if f["code"] == "EAL06")
+    assert finding["severity"] == "warning"
+
+
+def test_eal06_ots_or_cu_reaction_satisfies_window(tmp_path: Path) -> None:
+    rows = [board_row(f"S04-C0{i}", i * 2, i * 2 + 1.8, characters_visible="CHR-15", emotion_id="EMO-18", note="mecha impact") for i in (1, 2, 3)]
+    rows[1]["characters_visible"] = "CHR-01;CHR-15"
+    rows[1]["note"] = "OTS reaction: Seoyeon scans the impact"
+    report = eal.evaluate(write_project(tmp_path, rows, reaction_lock()))
+    assert "EAL06" not in codes(report)

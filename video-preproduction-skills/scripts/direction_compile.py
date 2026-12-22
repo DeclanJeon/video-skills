@@ -99,12 +99,23 @@ def compile_cut(project: Path, row: dict, indexes: dict, family: dict, cache: di
         packet["emotion"]["note"] = emo["note"]
     clauses = packet["clauses"]
     row_e = emo["row"]
-    sg_id = (row.get("sg_rule") or "").strip() or (row_e or {}).get("sg_rule", "")
+    facs_scope = str(row.get("facs_subject_scope") or "").strip().lower()
+    human_expression_subject = facs_scope not in ("nonhuman", "machine", "creature", "none")
+    explicit_sg_id = (row.get("sg_rule") or "").strip()
+    sg_id = explicit_sg_id or (row_e or {}).get("sg_rule", "")
     sg = indexes["shot"].get(sg_id)
-    if sg and sg.get("ai_prompt_prefix"):
+    if sg and sg.get("ai_prompt_prefix") and (human_expression_subject or explicit_sg_id):
         clauses["camera"] = _clause(sg["ai_prompt_prefix"], sg_id, "", "I", "en", False)
+    elif not human_expression_subject:
+        camera_bits = []
+        if (row.get("shot_size") or "").strip():
+            camera_bits.append(str(row["shot_size"]).strip().upper())
+        if (row.get("camera_motion") or "").strip():
+            camera_bits.append(str(row["camera_motion"]).strip().replace("_", " "))
+        if camera_bits:
+            clauses["camera"] = _clause("camera: " + ", ".join(camera_bits), "board-camera", "", "I", "en", False)
     # expression, filtered through the character profile when one exists
-    if row_e:
+    if row_e and human_expression_subject:
         profile = None
         for cid in _ids(" ".join([row.get("speakers_onscreen", ""), row.get("characters_visible", "")]), "CHR"):
             txt = cache.setdefault(("doc", cid), _doc_text(project, cid))
@@ -142,7 +153,7 @@ def compile_cut(project: Path, row: dict, indexes: dict, family: dict, cache: di
         if row_e.get("intensity"):
             packet["emotion"]["intensity"] = row_e["intensity"]
         facs_row = None
-        for cand in (facs_map or {}).get(emo["id"], []):
+        for cand in ((facs_map or {}).get(emo["id"], []) if human_expression_subject else []):
             try:
                 low = int(cand.get("intensity_min") or 1)
                 high = int(cand.get("intensity_max") or 5)
@@ -220,7 +231,7 @@ def compile_cut(project: Path, row: dict, indexes: dict, family: dict, cache: di
             bits.append("night" if el < -6 else "twilight" if el < 0 else "daytime")
         clauses["environment"] = _clause("environment: " + ", ".join(bits), "ENV state", "", "I", "en", False)
     mk = indexes["makeup"].get((row.get("makeup_rule") or "").strip() or (row_e or {}).get("makeup_rule", ""))
-    if mk and mk.get("prompt_lock"):
+    if mk and mk.get("prompt_lock") and human_expression_subject:
         if packet["never"] is not None and any(r.get("rule") == "character_profile" and r.get("style") in ("suppress", "mask") for r in packet["resolution"]) \
                 and re.search(r"\b(tear|tears|tearful|crying|sob)\w*", mk["prompt_lock"], re.I):
             # D7 pilot F6: a suppress/mask profile asks for restraint but the makeup lock asks for visible tears; the clauses are kept (nothing is silently edited), the conflict is recorded

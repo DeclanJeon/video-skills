@@ -31,7 +31,7 @@ LOCKS = {
 }
 
 
-def write_project(tmp_path: Path) -> Path:
+def write_project(tmp_path: Path, facs_subject_scope: str = "") -> Path:
     project = tmp_path / "proj"
     board = project / "04_board"
     direction = board / "direction"
@@ -39,6 +39,7 @@ def write_project(tmp_path: Path) -> Path:
     fields = [
         "cut", "scene", "segment", "emotion_id", "emotion_tag", "sg_rule", "sound_rule", "light_color_rule",
         "makeup_rule", "extras_rule", "technique_id", "location", "speakers_onscreen", "characters_visible",
+        "facs_subject_scope", "shot_size", "camera_motion",
     ]
     with (board / "index.csv").open("w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=fields)
@@ -49,6 +50,9 @@ def write_project(tmp_path: Path) -> Path:
             "segment": "action",
             "emotion_id": "EMO-05",
             "characters_visible": "CHR-01",
+            "facs_subject_scope": facs_subject_scope,
+            "shot_size": "MS",
+            "camera_motion": "lateral tracking",
         })
     (direction / "scene-locks.json").write_text(json.dumps(LOCKS, ensure_ascii=False, indent=1), encoding="utf-8")
     return project
@@ -94,3 +98,14 @@ def test_off_mode_skips_compile_entrypoint(tmp_path: Path, monkeypatch, capsys) 
     assert dc.main(["compile", "--project", str(project)]) == 0
     assert not (project / "04_board/direction/direction-packet-v1.json").exists()
     assert "skipped" in capsys.readouterr().out
+
+
+def test_nonhuman_subject_scope_omits_human_facial_and_makeup_clauses(tmp_path: Path) -> None:
+    project = write_project(tmp_path, facs_subject_scope="nonhuman")
+    cut = dc.compile_project(project)["cuts"]["S02-C07"]
+    clauses = cut["clauses"]
+    assert cut["emotion"]["id"] == "EMO-05"
+    assert "facs_expression" not in clauses and "facs_expression_en" not in clauses
+    assert "expression" not in clauses and "expression_en" not in clauses
+    assert "makeup" not in clauses
+    assert clauses["camera"]["source_rule"] == "board-camera" and "panicked expression" not in clauses["camera"]["text"]

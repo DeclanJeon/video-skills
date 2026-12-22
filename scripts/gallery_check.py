@@ -46,6 +46,7 @@ SCHEMA = "gallery@v1"
 KST = timezone(timedelta(hours=9))
 DEFAULT_PASS = 0.363   # SFace 권장 동일인 임계값
 DEFAULT_REVIEW = 0.30  # 이 아래는 fail, pass 사이는 육안 review
+REQUIRED_EMOTION_STATES = ("calm", "panic_fear", "tearful_cry", "fierce_resolve")
 
 
 def now_iso() -> str:
@@ -130,6 +131,13 @@ def validate_gallery(gallery: dict[str, Any], gallery_path: Path) -> dict[str, A
             warnings.append(f"{chr_id}: golden anchor not found: {anchor['path']}")
         elif anchor.get("sha256") and sha256_of(f) != str(anchor["sha256"]).lower():
             warnings.append(f"{chr_id}: golden anchor SHA-256 mismatch: {anchor['path']}")
+
+    if gallery.get("recurring"):
+        states = {str(anchor.get("emotion_state") or anchor.get("anchor_state") or "").strip()
+                  for anchor in (anchors or []) if isinstance(anchor, dict)}
+        missing = [state for state in REQUIRED_EMOTION_STATES if state not in states]
+        if missing:
+            warnings.append(f"{chr_id}: recurring emotion anchor coverage missing: {', '.join(missing)}")
 
     prof = threshold_profile(gallery)
     if not (0 < prof["review"] < prof["pass"] <= 1):

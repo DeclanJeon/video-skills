@@ -60,3 +60,17 @@ def test_replacing_reference_invalidates_review(packet):
     before = snapshot(root, spec)
     Image.new('RGB', (10, 10), 'blue').save(file)
     assert snapshot(root, spec) != before
+
+
+def test_emotional_truth_is_required_for_recorded_pass(packet):
+    root, spec = packet
+    digest = snapshot(root, spec)
+    legacy = ('identity', 'continuity', 'framing', 'legibility', 'unwanted_text')
+    spec['review'] = {'snapshot': digest, 'reviewer': 'manual-review-fixture', 'mode': 'inline',
+                      'checks': {key: {'verdict': 'PASS', 'note': 'Legacy axis observation.'} for key in legacy}}
+    assert check(root, spec)['status'] == 'unverified'
+    spec['review']['checks']['emotional_truth'] = {
+        'verdict': 'PASS',
+        'note': 'No opposing smile/lookbook pose; protection action, threat residue, and physiology continuity are readable.',
+    }
+    assert check(root, spec)['status'] == 'recorded_pass'

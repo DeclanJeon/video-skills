@@ -20,8 +20,118 @@ import yaml
 CHAIN_RELATIONS = frozenset({'continuous_action', 'angle_change', 'reaction', 'spatial_move'})
 FLF_TRANSITION_RULES = frozenset({
     'in_camera_seam', 'match_cut', 'match_cut_graphic', 'match_cut_action',
-    'occlusion_transition', 'rack_focus', 'whip_pan',
+    'occlusion_transition', 'rack_focus', 'whip_pan', 'pass_through', 'orbit_reveal',
 })
+
+_ARCHETYPE_DETECT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ('pass_through', re.compile(r'\b(?:pass[\s_-]?through|fly[\s_-]?through|zoom[\s_-]?through|through[\s_-]?(?:door|window|portal|aperture))\b|통과\s*전환|문\s*통과', re.I)),
+    ('whip_pan', re.compile(r'\b(?:whip[\s_-]?pan|swish[\s_-]?pan)\b|휩\s*팬', re.I)),
+    ('rack_focus', re.compile(r'\b(?:rack[\s_-]?focus|focus[\s_-]?pull|depth[\s_-]?shift)\b|래크\s*포커스|초점\s*이동', re.I)),
+    ('orbit_reveal', re.compile(r'\b(?:orbit[\s_-]?reveal|drone[\s_-]?orbit|180[\s_-]?orbit|arc[\s_-]?reveal|\borbit\b)\b|오빗\s*리빌|180도\s*회전', re.I)),
+    ('match_cut_impact', re.compile(r'\b(?:match[\s_-]?cut(?:_(?:action|graphic|impact))?|hard[\s_-]?cut[\s_-]?impact|impact[\s_-]?cut|shoe[\s_-]?impact)\b|매치\s*컷|타격\s*전환', re.I)),
+    ('occlusion_transition', re.compile(r'\b(?:occlusion[\s_-]?transition|foreground[\s_-]?wipe|object[\s_-]?wipe|\bwipe\b|ink[\s_-]?morph)\b|오클루전|차폐\s*전환|와이프\s*전환', re.I)),
+)
+
+
+def infer_transition_archetype(row: dict[str, Any] | None) -> str:
+    """Infer canonical FLF2V transition archetype (DES-91) from a board row."""
+    if not isinstance(row, dict):
+        return 'seamless_bridge'
+    explicit = str(row.get('transition_archetype') or '').strip().lower().replace('-', '_')
+    if explicit:
+        for name, pat in _ARCHETYPE_DETECT_PATTERNS:
+            if explicit == name or pat.search(explicit):
+                return name
+        if explicit in ('seamless', 'seamless_bridge', 'continuous', 'smooth', 'bridge'):
+            return 'seamless_bridge'
+    blob = ' '.join(
+        str(row.get(k) or '')
+        for k in ('transition_rule', 'transition_out', 'transition', 'camera_motion', 'camera', 'notes')
+    )
+    for name, pat in _ARCHETYPE_DETECT_PATTERNS:
+        if pat.search(blob):
+            return name
+    return 'seamless_bridge'
+
+
+def _shot_scale_rank(val: Any) -> int | None:
+    tok = str(val or '').strip().upper().split('/')[0].split()[0] if str(val or '').strip() else ''
+    return _SHOT_SCALE_ORDER.get(tok)
+
+
+def check_flf2v_pair_compatibility(
+    row: dict[str, Any] | None,
+    next_row: dict[str, Any] | None,
+    start_info: dict[str, Any] | None,
+    end_info: dict[str, Any] | None,
+    *,
+    transition_archetype: str = 'seamless_bridge',
+    duration_s: float | None = None,
+) -> dict[str, Any]:
+    """Evaluate visual/temporal compatibility of a start->end FLF2V pair (DES-91)."""
+    issues: list[dict[str, str]] = []
+    scale_a = _shot_scale_rank((row or {}).get('shot_size') or (row or {}).get('panel_scale'))
+    scale_b = _shot_scale_rank((next_row or {}).get('shot_size') or (next_row or {}).get('panel_scale'))
+    scale_delta: int | None = abs(scale_a - scale_b) if (scale_a is not None and scale_b is not None) else None
+    if scale_delta is not None and scale_delta >= 4 and transition_archetype == 'seamless_bridge':
+        issues.append({
+            'code': 'scale_jump',
+            'severity': 'warning',
+            'message': f'FLF2V shot scale jump ({scale_delta} ranks) without explicit whip_pan/pass_through/match_cut_impact/occlusion_transition risks morphing pop',
+        })
+    s_asp = (start_info or {}).get('aspect')
+    e_asp = (end_info or {}).get('aspect')
+    if s_asp and e_asp and not aspects_match(s_asp, e_asp):
+        issues.append({
+            'code': 'aspect_mismatch',
+            'severity': 'error',
+            'message': f'start/end aspect mismatch: {s_asp} vs {e_asp}',
+        })
+    if isinstance(row, dict) and isinstance(next_row, dict):
+        chars_a = {_base_id(c) for c in _split_list(row.get('characters_visible')) if _base_id(c)}
+        chars_b = {_base_id(c) for c in _split_list(next_row.get('characters_visible')) if _base_id(c)}
+        if chars_a and chars_b and len(chars_a ^ chars_b) >= 2 and transition_archetype == 'seamless_bridge':
+            issues.append({
+                'code': 'character_count_mismatch',
+                'severity': 'warning',
+                'message': f'character set changes sharply across seamless FLF2V boundary ({sorted(chars_a)} -> {sorted(chars_b)})',
+            })
+        lgt_a = _base_id(row.get('lighting'))
+        lgt_b = _base_id(next_row.get('lighting'))
+        if lgt_a and lgt_b and lgt_a != lgt_b and transition_archetype == 'seamless_bridge':
+            issues.append({
+                'code': 'lighting_shift_unbridged',
+                'severity': 'warning',
+                'message': f'lighting ID shifts ({lgt_a} -> {lgt_b}) without explicit transition archetype',
+            })
+    dur = duration_s
+    if dur is None and isinstance(row, dict):
+        try:
+            t0 = float(row.get('t_start'))
+            t1 = float(row.get('t_end'))
+            if t1 > t0:
+                dur = t1 - t0
+        except (TypeError, ValueError):
+            dur = None
+    if dur is not None and dur > 0:
+        if dur < 2.0:
+            issues.append({
+                'code': 'duration_too_short',
+                'severity': 'warning',
+                'message': f'FLF2V duration ({dur:.1f}s) < 2.0s may force rushed morphing',
+            })
+        elif dur > 8.0 and not (row or {}).get('mid_beats'):
+            issues.append({
+                'code': 'duration_too_long_unanchored',
+                'severity': 'warning',
+                'message': f'FLF2V duration ({dur:.1f}s) > 8.0s without mid_beats risks floating slow-motion',
+            })
+    return {
+        'compatible': not any(i['severity'] == 'error' for i in issues),
+        'scale_delta': scale_delta,
+        'transition_archetype': transition_archetype,
+        'issues': issues,
+    }
 INSERT_SHOT_SIZES = frozenset({'INSERT'})
 DIEGETIC_EXCEPTIONS = frozenset({'onscreen_text', 'product_detail'})
 _DIEGETIC_CUE_RE = re.compile(
@@ -666,6 +776,26 @@ def route_board_paradigms(
                     for pi, k in enumerate(cut_panels)
                     if k['path'] not in chosen_paths
                 ]
+        if chosen == 'flf2v':
+            t_arch = infer_transition_archetype(row)
+            compat_next = next_row if end_source == 'shared_next_panel' else None
+            compat = check_flf2v_pair_compatibility(
+                row, compat_next, start_info, end_info,
+                transition_archetype=t_arch,
+            )
+            entry['transition_archetype'] = t_arch
+            entry['flf2v_compatibility'] = compat
+            if end_source == 'shared_next_panel' and shared_boundaries and shared_boundaries[-1].get('from_cut') == cut_id:
+                shared_boundaries[-1]['transition_archetype'] = t_arch
+                shared_boundaries[-1]['recommended_head_trim_frames'] = 8
+                shared_boundaries[-1]['compatibility'] = compat
+                entry['next_head_trim_frames'] = 8
+            row_start_state = str(row.get('start_state') or '').strip()
+            row_end_state = str(row.get('end_state') or '').strip()
+            if row_start_state:
+                entry['start_state'] = row_start_state
+            if row_end_state:
+                entry['end_state'] = row_end_state
         if chosen == 'flf2v' and len(cut_panels) >= 3:
             entry['all_keyframe_frames'] = [k['path'] for k in cut_panels]
             entry['sub_packets'] = [
@@ -676,6 +806,8 @@ def route_board_paradigms(
                     'end_frame': cut_panels[pi + 1]['path'],
                     'start_panel_id': cut_panels[pi].get('panel_id'),
                     'end_panel_id': cut_panels[pi + 1].get('panel_id'),
+                    'start_frame_aspect': cut_panels[pi].get('aspect'),
+                    'end_frame_aspect': cut_panels[pi + 1].get('aspect'),
                     'recommended_head_trim_frames': 8 if pi > 0 else 0,
                 }
                 for pi in range(len(cut_panels) - 1)

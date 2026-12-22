@@ -99,6 +99,8 @@ AI 1인칭 숙련 POV(`O-POV-MASTERY`) 및 반-광고(`O-ANTI-AD`) 3.5~6.0초 �
 
 **컷 단위 카메라 락 기법(`render_mode: previs_v2v`).** 새 route가 아니라 AI 영상 생성이 있는 경로의 개별 컷에 적용하는 기법이다. 3D 플레이트(BoneDry 기본, 미설치 시 Three.js 폴백, 외부/Blender 5.x는 `video-preproduction-skills/scripts/previs_v2v/external_3d.py`) → 멀티호스트 V2V 어댑터(`gflow` / `dreamina` / `newtake`, `video-preproduction-skills/scripts/previs_v2v/hosts/`)로 카메라와 구도를 고정한다. 플레이트·카메라 확인용 웹 뷰어는 `python3 video-preproduction-skills/scripts/previs_v2v/viewer.py`, 규칙은 [DES-50](video-preproduction-skills/docs/design/50-threejs-plate-fallback-and-viewer.md). 규칙·가드·QA는 [DES-35](video-preproduction-skills/docs/design/35-previs-v2v-camera-lock-contract.md), 정적 이미지·프리비즈 영상·프롬프트를 한 번에 올리는 번들은 [DES-39](video-preproduction-skills/docs/design/39-previs-guided-motion-bundle.md), 실행은 `python3 video-preproduction-skills/scripts/previs_v2v/pipeline.py`, 사전 점검은 `python3 scripts/preflight.py --mode previs_v2v`.
 
+**컷 단위 FLF2V 브리지 컴파일(`DES-91`).** 첫·끝 프레임(`flf2v`) 및 멀티 키프레임(`keyframe_multi`) 전환 프롬프트는 [FLF2V 전환 아키타입 카탈로그](references/flf2v-transition-archetypes.yaml)(7종: `seamless_bridge`·`pass_through`·`whip_pan`·`rack_focus`·`orbit_reveal`·`match_cut_impact`·`occlusion_transition`)를 정본으로 삼아 오프닝 슬롯 앵커, 3막 시간 분할 브리지, 전환 정점 SFX, 안티모프 가드를 자동 조립·검수(`VPC04`–`VPC09`)한다. 설계는 [DES-91](video-preproduction-skills/docs/design/91-flf2v-bridge-compilation-and-frameatlas-archetypes.md).
+
 ## 단계 경계 — 배정할 때 함께 전달
 
 실행 전 [단계·인계 계약](references/phase-contract.md)을 읽는다. 이 오케스트레이터의 배정 범위가 기존 부서의 넓은 라우팅 설명보다 우선한다.

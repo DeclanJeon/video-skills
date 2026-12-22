@@ -355,6 +355,13 @@ def build_canvas_graph(
             "paradigm_style": _str_val(side, "paradigm_prompt_style"),
             "prompt": prompt_text,
         }
+        # DES-91: Propagate FLF2V transition archetype & boundary trim metadata into canvas graph
+        if _str_val(side, "transition_archetype"):
+            v_params["transition_archetype"] = _str_val(side, "transition_archetype")
+        if isinstance(side.get("recommended_head_trim_frames"), int):
+            v_params["recommended_head_trim_frames"] = side["recommended_head_trim_frames"]
+        if isinstance(side.get("next_head_trim_frames"), int):
+            v_params["next_head_trim_frames"] = side["next_head_trim_frames"]
         nodes.append(CanvasNode(
             id=v_nid,
             kind="video_gen",

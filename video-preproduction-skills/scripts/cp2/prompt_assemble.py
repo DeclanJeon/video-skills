@@ -1867,6 +1867,23 @@ def _build_gen_packet(
         b2_text = f"{b2_text} {' '.join(v_notes)}".strip()
 
     b5_text = '\n\n'.join(shot_blocks)
+    if gen_mode == 'flf2v':
+        _t_arch = str(cdec.get('transition_archetype') or 'seamless_bridge')
+        if is_en:
+            _anchor_line = (
+                f'Transition smoothly from the first frame to the last frame via {_t_arch.replace("_", " ")} motion, '
+                f'settling cleanly onto the exact ending frame.'
+            )
+            _guard_note = 'no black frames, no jump cuts, no unintended cuts, no morphing pop.'
+        else:
+            _anchor_line = (
+                f'시작 프레임에서 출발해 {_t_arch} 궤적을 따라 끝 프레임의 정확한 구도에 자연스럽게 안착한다.'
+            )
+            _guard_note = '블랙 프레임 금지, 점프 컷 금지, 모핑 금지.'
+        if _anchor_line.lower()[:20] not in b5_text.lower():
+            b5_text = f'{_anchor_line}\n\n{b5_text}' if b5_text else _anchor_line
+        if 'no black frames' not in b2_text.lower() and '블랙 프레임 금지' not in b2_text:
+            b2_text = f'{b2_text} {_guard_note}'.strip()
     if last_end_state:
         st_summary = _sanitize_non_dialogue_quotes(_strip_internal_ids(', '.join(f'{k}={v}' for k, v in last_end_state.items() if v)))
         b8_text = (
@@ -1968,6 +1985,47 @@ def _build_gen_packet(
             side['end_frame_source'] = cdec['end_source']
     if cdec.get('keyframe_frames'):
         side['keyframe_frames'] = list(cdec['keyframe_frames'])
+    # DES-91: Preserve FLF2V / keyframe_multi bridge choreography & boundary trim metadata
+    if cdec.get('transition_archetype'):
+        side['transition_archetype'] = str(cdec['transition_archetype'])
+    if isinstance(cdec.get('flf2v_compatibility'), dict):
+        side['flf2v_compatibility'] = dict(cdec['flf2v_compatibility'])
+    if cdec.get('mid_beats'):
+        side['mid_beats'] = list(cdec['mid_beats'])
+    if cdec.get('frame_transitions'):
+        side['frame_transitions'] = list(cdec['frame_transitions'])
+    if cdec.get('sub_packets'):
+        side['sub_packets'] = list(cdec['sub_packets'])
+    if cdec.get('recommended_head_trim_frames') is not None:
+        side['recommended_head_trim_frames'] = int(cdec['recommended_head_trim_frames'])
+    if cdec.get('next_head_trim_frames') is not None:
+        side['next_head_trim_frames'] = int(cdec['next_head_trim_frames'])
+    if cdec.get('pair_index') is not None:
+        side['pair_index'] = int(cdec['pair_index'])
+    if cdec.get('parent_gen'):
+        side['parent_gen'] = str(cdec['parent_gen'])
+    if gen_mode in ('flf2v', 'keyframe_multi'):
+        _s_state = str(cdec.get('start_state') or '').strip()
+        if not _s_state and rows:
+            _r0 = rows[0]
+            _r0_sz = str(_r0.get('shot_size') or _r0.get('panel_scale') or '').strip()
+            _r0_act = _sanitize_non_dialogue_quotes(_strip_internal_ids(str(_r0.get('action') or _r0.get('summary') or '').strip()))
+            _r0_st = str(_r0.get('start_state') or '').strip()
+            _s_state = _r0_st or ', '.join(x for x in (_r0_sz, _r0_act) if x)
+        if _s_state:
+            side['start_state'] = _s_state
+        _e_state = str(cdec.get('end_state') or '').strip()
+        if not _e_state and last_end_state:
+            _e_state = _sanitize_non_dialogue_quotes(_strip_internal_ids(', '.join(f'{k}={v}' for k, v in last_end_state.items() if v)))
+        elif not _e_state and rows:
+            _rl = rows[-1]
+            _rl_sz = str(_rl.get('shot_size') or _rl.get('panel_scale') or '').strip()
+            _rl_act = _sanitize_non_dialogue_quotes(_strip_internal_ids(str(_rl.get('action') or _rl.get('summary') or '').strip()))
+            _e_state = ', '.join(x for x in (_rl_sz, _rl_act) if x)
+        if _e_state:
+            side['end_state'] = _e_state
+        if cdec.get('end_source') == 'shared_next_panel' and 'next_head_trim_frames' not in side:
+            side['next_head_trim_frames'] = 8
     return vpr_text, side, refplan, narration_segments
 
 
@@ -2077,14 +2135,43 @@ def assemble_project_prompts(
             encoding='utf-8',
         )
 
-    all_narration_segments: list[dict[str, Any]] = []
-    for idx, rows in enumerate(groups, 1):
+    # DES-91: Expand multi-panel flf2v_chain sub_packets into executable paired GEN tasks
+    work_items: list[tuple[list[dict[str, Any]], dict[str, Any] | None]] = []
+    for rows in groups:
         first_cut = str(rows[0].get('cut') or '').strip()
+        cdec0 = dec_by_cut.get(first_cut)
+        sub_pkts = cdec0.get('sub_packets') if (isinstance(cdec0, dict) and cdec0.get('paradigm') == 'flf2v' and len(rows) == 1) else None
+        if isinstance(sub_pkts, list) and len(sub_pkts) >= 2:
+            total_dur = max(0.0, float(rows[0].get('t_end') or 0) - float(rows[0].get('t_start') or 0))
+            pair_dur = round(total_dur / len(sub_pkts), 3) if total_dur > 0 else 0.0
+            for sp in sub_pkts:
+                if not isinstance(sp, dict):
+                    continue
+                row_copy = dict(rows[0])
+                if pair_dur > 0:
+                    p0 = float(rows[0].get('t_start') or 0) + (int(sp.get('pair_index', 1)) - 1) * pair_dur
+                    row_copy['t_start'] = f'{p0:.3f}'
+                    row_copy['t_end'] = f'{p0 + pair_dur:.3f}'
+                sub_dec = dict(cdec0)
+                sub_dec.pop('sub_packets', None)
+                sub_dec['start_frame'] = sp.get('start_frame')
+                sub_dec['end_frame'] = sp.get('end_frame')
+                sub_dec['start_frame_aspect'] = sp.get('start_frame_aspect') or cdec0.get('start_frame_aspect')
+                sub_dec['end_frame_aspect'] = sp.get('end_frame_aspect') or cdec0.get('end_frame_aspect')
+                sub_dec['end_source'] = 'end_panel'
+                sub_dec['pair_index'] = int(sp.get('pair_index') or 1)
+                sub_dec['recommended_head_trim_frames'] = int(sp.get('recommended_head_trim_frames') or 0)
+                work_items.append(([row_copy], sub_dec))
+        else:
+            work_items.append((rows, cdec0))
+
+    all_narration_segments: list[dict[str, Any]] = []
+    for idx, (rows, cdec_override) in enumerate(work_items, 1):
         vpr_text, side, refplan, nar_segs = _build_gen_packet(
             idx, rows, sources, fixed,
             aspect=aspect, audio_path=audio_path,
             prompt_language=prompt_language, target_model=resolved_model,
-            surface=surface, cut_decision=dec_by_cut.get(first_cut),
+            surface=surface, cut_decision=cdec_override,
             model_facts=model_facts_doc, node_alloc=node_alloc,
             baseline_pin=baseline_pin,
             non_silent_enforced=non_silent_enforced,
@@ -2102,6 +2189,14 @@ def assemble_project_prompts(
             'vpr_path': str(vpr_path),
             'map_path': str(map_path),
         }
+        if side.get('transition_archetype'):
+            entry['transition_archetype'] = side['transition_archetype']
+        if side.get('recommended_head_trim_frames') is not None:
+            entry['recommended_head_trim_frames'] = side['recommended_head_trim_frames']
+        if side.get('next_head_trim_frames') is not None:
+            entry['next_head_trim_frames'] = side['next_head_trim_frames']
+        if side.get('pair_index') is not None:
+            entry['pair_index'] = side['pair_index']
         if write_files:
             vpr_path.write_text(vpr_text, encoding='utf-8')
             map_path.write_text(json.dumps(side, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
@@ -2150,9 +2245,15 @@ def assemble_project_prompts(
                 entry['compiled_sha256'] = hashlib.sha256(c_txt.read_bytes()).hexdigest()
             rel_vpr = vpr_path.relative_to(project).as_posix() if vpr_path.is_relative_to(project) else str(vpr_path)
             rel_map = map_path.relative_to(project).as_posix() if map_path.is_relative_to(project) else str(map_path)
-            rec = {'gen': side['gen'], 'prompt': rel_vpr, 'map': rel_map}
+            rec: dict[str, Any] = {'gen': side['gen'], 'prompt': rel_vpr, 'map': rel_map}
             if refplan is not None:
                 rec['refplan'] = rp_path.relative_to(project).as_posix() if rp_path.is_relative_to(project) else str(rp_path)
+            if side.get('recommended_head_trim_frames'):
+                rec['recommended_head_trim_frames'] = side['recommended_head_trim_frames']
+            if side.get('next_head_trim_frames'):
+                rec['next_head_trim_frames'] = side['next_head_trim_frames']
+            if side.get('transition_archetype'):
+                rec['transition_archetype'] = side['transition_archetype']
             batch_entries.append(rec)
         packets.append(entry)
 

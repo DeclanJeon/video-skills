@@ -754,13 +754,59 @@ def lint(kind: str, prompt: str, side: dict, project: Path) -> list[dict]:
             if r_role in ('element', 'element_ref') or (r_role in ('first_frame', 'last_frame') and r_attach == 'character_sheet'):
                 add('VPC04', f'flf2v frame slot rejects {r_role}/{r_attach or "element"}', 'error')
         if len(shots) > 1:
-            add('VPC05', f'flf2v packet spans {len(shots)} shots; multi-shot hard cuts between two keyframes risk severe mid-clip morphing', 'warning')
+            t_arch_check = str(side.get('transition_archetype') or '').strip().lower()
+            allowed_multi = {'pass_through', 'whip_pan', 'match_cut_impact', 'occlusion_transition'}
+            if t_arch_check in allowed_multi:
+                add('VPC05', f'flf2v packet spans {len(shots)} shots under explicit {t_arch_check} archetype; verify transition seam timing', 'warning')
+            else:
+                add('VPC05', f'flf2v packet spans {len(shots)} shots without an explicit bridge archetype (pass_through/whip_pan/match_cut_impact/occlusion_transition); severe mid-clip morphing risk', 'warning')
         locs_seen = {
             str(s.get('location') or '').split('@', 1)[0].strip()
             for s in shots if isinstance(s, dict) and str(s.get('location') or '').strip()
         }
         if len(locs_seen) > 1:
-            add('VPC05', f'flf2v packet spans multiple locations ({sorted(locs_seen)}); risks morphing slop', 'warning')
+            t_arch_check = str(side.get('transition_archetype') or '').strip().lower()
+            if t_arch_check in {'pass_through', 'whip_pan', 'match_cut_impact', 'occlusion_transition'}:
+                add('VPC05', f'flf2v spans multiple locations ({sorted(locs_seen)}) via explicit {t_arch_check} archetype; confirm occluder/portal/blur peak', 'warning')
+            else:
+                add('VPC05', f'flf2v packet spans multiple locations ({sorted(locs_seen)}) without bridge archetype; risks morphing slop', 'warning')
+        # DES-91 (VPC08): FLF2V bridge prose anchor, landing beat, and anti-morph guard check
+        b5_txt = str(blocks.get('B5') or '')
+        b7_txt = str(blocks.get('B7') or '')
+        b2_txt = str(blocks.get('B2') or '')
+        has_anchor = bool(re.search(r'(?:@image1|@Image\s*1|\[Image\s*1\]|<<<image_1>>>|first\s+frame|start\s+frame|시작\s*프레임)', b5_txt, re.I)) and bool(
+            re.search(r'(?:@image2|@Image\s*2|\[Image\s*2\]|<<<image_2>>>|last\s+frame|end\s+frame|끝\s*프레임)', b5_txt, re.I)
+        )
+        has_landing = bool(re.search(r'\b(?:settl(?:e|es|ing)|land(?:s|ing)?|arrive|arrival|end\s+state)\b|안착|착지|도착\s*상태', b5_txt, re.I))
+        combined_guard = f'{b2_txt}\n{b5_txt}\n{b7_txt}'
+        has_guard = bool(re.search(
+            r'\b(?:(?:no|zero)\s+black\s+frames|(?:no|zero)\s+jump\s+cuts|no\s+morph(?:ing)?|unbroken\s+continuous|single\s+continuous\s+(?:take|shot))\b|'
+            r'점프\s*컷\s*금지|블랙\s*프레임\s*금지|모핑\s*금지',
+            combined_guard, re.I,
+        ))
+        missing_bridge: list[str] = []
+        if not has_anchor:
+            missing_bridge.append('start/end frame slot anchor')
+        if not has_landing:
+            missing_bridge.append('arrival/landing beat')
+        if not has_guard:
+            missing_bridge.append('anti-morph/continuous-take guard (no black frames, no jump cuts)')
+        if missing_bridge:
+            add('VPC08', f'flf2v prompt missing bridge elements: {", ".join(missing_bridge)}', 'warning')
+        # DES-91 (VPC09): FLF2V tempo-vs-delta & boundary compatibility warnings
+        try:
+            dur_val = float(side.get('duration_s') or 0.0)
+        except (TypeError, ValueError):
+            dur_val = 0.0
+        if 0 < dur_val < 2.0:
+            add('VPC09', f'flf2v duration ({dur_val:.1f}s) < 2.0s risks rushed morphing between keyframes', 'warning')
+        elif dur_val > 8.0 and not (side.get('mid_beats') or side.get('frame_transitions')):
+            add('VPC09', f'flf2v duration ({dur_val:.1f}s) > 8.0s without mid_beats/frame_transitions risks floating slow-motion', 'warning')
+        compat = side.get('flf2v_compatibility')
+        if isinstance(compat, dict):
+            for ci in compat.get('issues') or []:
+                if isinstance(ci, dict) and ci.get('message'):
+                    add('VPC09', f'flf2v compatibility [{ci.get("code", "issue")}]: {ci["message"]}', str(ci.get('severity') or 'warning'))
     target_host = str(side.get('target_host') or '').strip().lower()
     binding_syntax = str(side.get('binding_syntax') or '').strip().lower()
     if target_host == 'dreamina_canvas' or binding_syntax == 'dreamina_node':

@@ -1,0 +1,187 @@
+# FLF2V transition archetypes distilled from curated FrameAtlas references (DES-91)
+# Source snapshot: https://api.frameatlas.ponslink.com (catalogVersion: cb0de52685c7, verified 2026-12-22)
+version: 1
+catalog_source: "https://api.frameatlas.ponslink.com"
+catalog_version: "cb0de52685c7"
+
+default_archetype: seamless_bridge
+default_negative_guards:
+  - "no black frames"
+  - "no jump cuts"
+  - "no unintended cuts"
+  - "no morphing pop"
+
+shared_boundary_rules:
+  recommended_head_trim_frames: 8
+  max_safe_scale_jump_ranks: 3
+  min_duration_s: 2.0
+  max_static_duration_s: 8.0
+
+archetypes:
+  seamless_bridge:
+    aliases: ["seamless", "continuous", "smooth", "interpolate", "bridge", "none", ""]
+    allow_multi_location: false
+    recommended_duration_s: [3.0, 6.0]
+    reference_basis:
+      - "Pool Party Top-Down (Seedance 2.5 FLF2V)"
+      - "Golden Flower Field Drone (Kling O3 FLF2V)"
+      - "Angel Warrior Hero Pose (MiniMax H3 FLF2V)"
+    camera_path_en: "continuous physically motivated camera trajectory connecting start framing to end framing"
+    camera_path_ko: "시작 구도에서 끝 구도까지 물리적으로 이어지는 연속 카메라 궤적"
+    phase_templates_en:
+      departure: "Launch smoothly from the exact first-frame posture, composition, and lighting."
+      midpoint: "Execute the primary physical movement and camera travel in continuous real-time motion while locking subject identity, scale, and light direction."
+      arrival: "Decelerate and settle cleanly onto the exact last-frame pose, framing, and lighting."
+    phase_templates_ko:
+      departure: "첫 프레임의 정확한 자세·구도·조명에서 출발한다."
+      midpoint: "인물 정체성·상대 크기·광원 방향을 고정한 채 연속된 물리 동작과 카메라 이동을 수행한다."
+      arrival: "속도를 부드럽게 줄이며 끝 프레임의 정확한 포즈·프레이밍·조명에 안착한다."
+    peak_sfx_en: "subtle air movement and clothing/footstep foley rising smoothly through the midpoint transition"
+    peak_sfx_ko: "전환 정점을 따라 자연스럽게 고조되는 공기 이동음과 의복·발걸음 폴리"
+    negative_guards:
+      - "no black frames"
+      - "no jump cuts"
+      - "no unintended cuts"
+      - "no morphing pop"
+
+  pass_through:
+    aliases: ["pass_through", "pass-through", "through_portal", "through_door", "fly_through", "zoom_through"]
+    allow_multi_location: true
+    recommended_duration_s: [3.0, 6.0]
+    reference_basis:
+      - "Pass-through objects — Physical Moves (FXI Studio)"
+      - "Six Rooms · shot 01 (Seedance 2.0 FLF2V)"
+    camera_path_en: "forward dolly pass-through gliding physically through an opening, doorway, or foreground aperture"
+    camera_path_ko: "문틀·개구부·전경 틈새를 물리적으로 통과하는 전진 달리 트래킹"
+    phase_templates_en:
+      departure: "Begin accelerating forward from the first frame toward the doorway, window, or foreground aperture."
+      midpoint: "Glide seamlessly through the physical threshold with subtle motion blur and natural exposure adaptation into the destination space."
+      arrival: "Emerge cleanly on the far side and lock precisely onto the last-frame composition and light balance."
+    phase_templates_ko:
+      departure: "첫 프레임에서 출발해 문·창문·전경 틈새를 향해 전진 가속한다."
+      midpoint: "자연스러운 모션 블러와 노출 보정과 함께 물리적 경계를 매끄럽게 통과한다."
+      arrival: "반대편 공간으로 빠져나오며 끝 프레임의 정확한 구도와 광원에 안착한다."
+    peak_sfx_en: "compressed rushing whoosh peaking at threshold pass-through, crossfading into destination ambience"
+    peak_sfx_ko: "경계 통과 정점에서 압축된 통과 후시음과 함께 도착 공간의 앰비언스로 교차페이드"
+    negative_guards:
+      - "no black frames"
+      - "no jump cuts"
+      - "no morphing pop"
+
+  whip_pan:
+    aliases: ["whip_pan", "whip-pan", "swish_pan", "pan_transition"]
+    allow_multi_location: true
+    recommended_duration_s: [2.0, 4.5]
+    reference_basis:
+      - "Whip Pan (Cinematique Camera Transitions)"
+    camera_path_en: "fast motivated horizontal whip pan with directional motion blur bridging start and end scenes"
+    camera_path_ko: "방향성 모션 블러를 동반한 빠른 수평 휩팬 전환"
+    phase_templates_en:
+      departure: "Hold the opening beat briefly in the first frame, then snap the camera horizontally with decisive momentum."
+      midpoint: "Peak directional horizontal motion blur across the frame carries the visual energy seamlessly into the new scene."
+      arrival: "Brake crisply and lock focus directly onto the last frame with zero overshoot or bounce."
+    phase_templates_ko:
+      departure: "첫 프레임의 도입을 짧게 유지한 뒤 강한 추진력으로 카메라를 수평 회전한다."
+      midpoint: "프레임을 가로지르는 방향성 모션 블러 정점을 통해 다음 장면의 공간으로 자연스럽게 연결한다."
+      arrival: "흔들림 없이 급정지하며 끝 프레임 구도에 정확히 초점을 고정한다."
+    peak_sfx_en: "tight high-velocity whip-pan air whoosh synced exactly to the blur peak"
+    peak_sfx_ko: "모션 블러 정점에 정확히 동기화된 날카로운 휩팬 공기 절단음"
+    negative_guards:
+      - "no black frames"
+      - "no jump cuts"
+      - "no unintended dissolve"
+
+  rack_focus:
+    aliases: ["rack_focus", "rack-focus", "focus_pull", "depth_shift"]
+    allow_multi_location: false
+    recommended_duration_s: [2.5, 5.5]
+    reference_basis:
+      - "Rack Focus (Cinematique Optics)"
+    camera_path_en: "locked or subtly breathing camera with a smooth optical focus pull shifting attention from foreground to destination plane"
+    camera_path_ko: "고정 또는 미세 호흡 카메라 위에서 전경·후경 초점면을 부드럽게 이동하는 랙 포커스"
+    phase_templates_en:
+      departure: "Keep the first-frame focal subject crisp while the destination plane sits in natural shallow bokeh."
+      midpoint: "Pull lens focus smoothly and continuously across the depth plane with authentic optical breathing."
+      arrival: "Settle crisp critical focus onto the last-frame subject while the prior focal plane softens into bokeh."
+    phase_templates_ko:
+      departure: "첫 프레임의 초점 대상을 선명하게 유지하고 도착 평면은 자연스러운 아웃포커스로 둔다."
+      midpoint: "렌즈 초점을 깊이 축을 따라 일정한 속도로 부드럽게 이동시킨다."
+      arrival: "끝 프레임 대상에 정확한 초점을 안착시키고 이전 초점면은 보케로 부드럽게 풀어낸다."
+    peak_sfx_en: "subtle room-tone shift and faint mechanical lens-ring whisper as focus crosses midpoint"
+    peak_sfx_ko: "초점이 교차하는 정점에서 미세한 룸톤 변화와 조용한 렌즈 구동 공기음"
+    negative_guards:
+      - "no black frames"
+      - "no jump cuts"
+      - "no morphing pop"
+
+  orbit_reveal:
+    aliases: ["orbit_reveal", "orbit", "arc_reveal", "drone_orbit", "180_orbit"]
+    allow_multi_location: false
+    recommended_duration_s: [3.5, 7.0]
+    reference_basis:
+      - "Ivory Lace Desert Gallop (Seedance 2.5 FLF2V)"
+      - "Golden Flower Field Drone (Kling O3 FLF2V)"
+    camera_path_en: "continuous orbiting drone or gimbal arc curving around the subject to reveal the destination angle"
+    camera_path_ko: "피사체 주위를 호를 그리며 회전해 도착 각도를 드러내는 연속 오빗 무빙"
+    phase_templates_en:
+      departure: "Start orbiting cleanly from the first-frame camera angle while preserving subject screen anchor and lighting."
+      midpoint: "Sweep continuously around the subject through a curved parallax arc, revealing new background geometry naturally."
+      arrival: "Complete the arc and decelerate smoothly into the exact last-frame elevation, angle, and horizon."
+    phase_templates_ko:
+      departure: "첫 프레임의 카메라 각도에서 피사체 위치와 조명을 유지하며 회전을 시작한다."
+      midpoint: "곡선 시차(패럴랙스) 궤적으로 피사체 주위를 돌며 새로운 배경 구조를 자연스럽게 드러낸다."
+      arrival: "호 이동을 마무리하며 끝 프레임의 정확한 고도·각도·수평선에 안착한다."
+    peak_sfx_en: "sweeping stereo wind and ambient parallax shift tracking the midpoint arc"
+    peak_sfx_ko: "회전 정점을 따라 스테레오 방향성이 이동하는 바람·공간 시차음"
+    negative_guards:
+      - "no black frames"
+      - "no jump cuts"
+      - "no morphing pop"
+
+  match_cut_impact:
+    aliases: ["match_cut_impact", "match_cut", "hard_cut_impact", "impact_cut", "action_match", "shoe_impact"]
+    allow_multi_location: true
+    recommended_duration_s: [2.5, 5.0]
+    reference_basis:
+      - "Flying Kick Transition to a Midnight Motorcycle (LearnPrompt Seedance)"
+      - "Seamless Outfit Changes Through a Pixel Field"
+    camera_path_en: "kinetic approach into a crisp physical impact beat that carries momentum directly into the matched end-frame posture"
+    camera_path_ko: "강한 물리 타격·접점 순간의 에너지를 이어받아 대응되는 끝 프레임 자세로 전환"
+    phase_templates_en:
+      departure: "Accelerate decisively from the first-frame stance into the wind-up and strike trajectory with crisp real-time speed."
+      midpoint: "Hit exact physical contact with brief kinetic impact burst, debris/sparks or motion blur carrying momentum across the matched vector."
+      arrival: "Follow through seamlessly and land solidly on the exact last-frame pose and composition."
+    phase_templates_ko:
+      departure: "첫 프레임 자세에서 실제 속도로 예비동작과 타격 궤적에 힘 있게 가속한다."
+      midpoint: "정확한 물리 접촉 순간의 충격파·파편·방향성 모션 블러를 통해 같은 운동 벡터로 장면을 연결한다."
+      arrival: "반동과 후속 동작을 자연스럽게 마무리하며 끝 프레임의 정확한 자세·구도에 착지한다."
+    peak_sfx_en: "punchy crisp impact thud and debris burst locked to the exact midpoint contact frame"
+    peak_sfx_ko: "정확한 접촉 정점 프레임에 맞춘 강한 타격음과 파편·충격음"
+    negative_guards:
+      - "no black frames"
+      - "no morphing pop"
+      - "no slow motion"
+
+  occlusion_transition:
+    aliases: ["occlusion_transition", "occlusion", "wipe", "foreground_wipe", "object_wipe", "ink_morph"]
+    allow_multi_location: true
+    recommended_duration_s: [2.5, 5.5]
+    reference_basis:
+      - "Ink Stroke World Morphing Animation (Seedance 2.0 FLF2V)"
+      - "Nano Banana + Seedance 2.5 High School First Love Film"
+    camera_path_en: "motivated lateral or forward move behind a passing foreground occluder that wipes cleanly into the destination scene"
+    camera_path_ko: "전경을 가로지르는 차폐물 뒤로 매끄럽게 스치며 도착 장면을 여는 오클루전 와이프"
+    phase_templates_en:
+      departure: "Track cleanly from the first frame as a natural foreground occluder enters the frame edge."
+      midpoint: "Let the occluder sweep across the lens cleanly with soft natural motion blur to bridge the visual transition."
+      arrival: "Clear the occluder on the opposite edge, revealing and locking onto the exact last-frame composition and lighting."
+    phase_templates_ko:
+      departure: "첫 프레임에서 자연스러운 전경 차폐물이 화면 가장자리로 진입하는 순간을 따라간다."
+      midpoint: "부드러운 모션 블러와 함께 차폐물이 렌즈 앞을 스치며 전환 경계를 자연스럽게 감춘다."
+      arrival: "반대쪽 가장자리로 차폐물이 빠져나가며 끝 프레임의 정확한 구도와 조명을 드러내고 안착한다."
+    peak_sfx_en: "close-proximity cloth/surface swoosh across the lens wipe transitioning into the next room tone"
+    peak_sfx_ko: "렌즈 앞 차폐물이 지나가는 근접 스침음과 함께 다음 공간의 룸톤으로 전환"
+    negative_guards:
+      - "no black frames"
+      - "no jump cuts"
+      - "no unintended flash"

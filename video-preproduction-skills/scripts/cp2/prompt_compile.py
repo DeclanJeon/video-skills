@@ -11,7 +11,10 @@ import hashlib
 import json
 import math
 import re
+from pathlib import Path
 from typing import Any
+
+import yaml
 
 from cp2 import model_facts as mf_mod
 from cp2.paradigm_router import aspects_match, default_style_for_mode, normalize_paradigm
@@ -424,7 +427,8 @@ def _ensure_tail_controls(b7_text: str, required: tuple[str, ...]) -> str:
     if not missing:
         return b7_text
     suffix = ', '.join(missing)
-    return f'{b7_text.rstrip()} {suffix}'.strip() if b7_text.strip() else suffix
+    head = b7_text.rstrip().rstrip(',')
+    return f'{head}, {suffix}'.strip() if head else suffix
 
 
 def _keyframe_cast_strip(b3: str, labels: dict[str, str], *, drop_unlabeled: bool = False) -> str:
@@ -896,8 +900,59 @@ def resolve_production_quality(
     return params, warnings
 
 
-def _build_keyframe_bridge_block(side: dict[str, Any], paradigm_style: str, is_ko: bool) -> str:
-    """Build detailed timed Start->Mid-beat->End motion-bridge prose for flf2v/keyframe_multi (DES-90)."""
+_FLF2V_ARCHETYPES_CACHE: dict[str, Any] | None = None
+_DEFAULT_FLF2V_GUARDS = ('no black frames', 'no jump cuts', 'no unintended cuts', 'no morphing pop')
+_FRAME_ANCHOR_TOKENS = {
+    'seedance': ('@image1', '@image2'),
+    'kling': ('<<<image_1>>>', '<<<image_2>>>'),
+    'flow_r2v': ('[Image 1]', '[Image 2]'),
+    'veo': ('[Image 1]', '[Image 2]'),
+    'omni': ('[Image 1]', '[Image 2]'),
+    'grok': ('@Image 1', '@Image 2'),
+}
+
+
+def _load_flf2v_archetypes() -> dict[str, Any]:
+    global _FLF2V_ARCHETYPES_CACHE
+    if _FLF2V_ARCHETYPES_CACHE is not None:
+        return _FLF2V_ARCHETYPES_CACHE
+    path = Path(__file__).resolve().parents[3] / 'references' / 'flf2v-transition-archetypes.yaml'
+    if path.is_file():
+        try:
+            loaded = yaml.safe_load(path.read_text(encoding='utf-8'))
+            if isinstance(loaded, dict) and isinstance(loaded.get('archetypes'), dict):
+                _FLF2V_ARCHETYPES_CACHE = loaded
+                return loaded
+        except (OSError, yaml.YAMLError):
+            pass
+    _FLF2V_ARCHETYPES_CACHE = {'default_archetype': 'seamless_bridge', 'default_negative_guards': list(_DEFAULT_FLF2V_GUARDS), 'archetypes': {}}
+    return _FLF2V_ARCHETYPES_CACHE
+
+
+def _resolve_flf2v_archetype(side: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    catalog = _load_flf2v_archetypes()
+    archetypes = catalog.get('archetypes') or {}
+    raw = str(side.get('transition_archetype') or '').strip().lower().replace('-', '_')
+    if raw and raw in archetypes:
+        return raw, archetypes[raw]
+    if raw:
+        for name, cfg in archetypes.items():
+            aliases = [str(a).strip().lower().replace('-', '_') for a in (cfg.get('aliases') or [])]
+            if raw in aliases:
+                return name, cfg
+    default_key = str(catalog.get('default_archetype') or 'seamless_bridge')
+    return default_key, archetypes.get(default_key) or {}
+
+
+def _build_keyframe_bridge_block(
+    side: dict[str, Any],
+    paradigm_style: str,
+    is_ko: bool,
+    *,
+    dialect: str = 'generic',
+    compact: bool = False,
+) -> str:
+    """Build anchored, 3-phase timed Start->Mid-beat->End bridge prose for flf2v/keyframe_multi (DES-90/DES-91)."""
     dur = float(side.get('duration_s') or 0.0)
     start_state = _clean_text(side.get('start_state') or '')
     end_state = _clean_text(side.get('end_state') or '')
@@ -905,30 +960,87 @@ def _build_keyframe_bridge_block(side: dict[str, Any], paradigm_style: str, is_k
     transitions = [t for t in (side.get('frame_transitions') or []) if isinstance(t, dict)]
 
     if paradigm_style == 'transition_bridge':
-        if not (start_state or end_state or mid_beats or transitions):
-            return ''
-        lines: list[str] = ['[시작 프레임 -> 끝 프레임 전환 설계]' if is_ko else '[Start Frame -> End Frame Transition]']
-        if start_state:
-            lines.append(f'시작 상태: {start_state}' if is_ko else f'Start State: {start_state}')
-        for tr in transitions:
-            t0 = tr.get('t_start')
-            t1 = tr.get('t_end')
-            tw = f'{float(t0):.2f}-{float(t1):.2f}s ' if (t0 is not None and t1 is not None) else ''
-            desc = _clean_text(tr.get('motion') or tr.get('action') or '')
-            cam = _clean_text(tr.get('camera_move') or '')
-            cue = _clean_text(tr.get('kinetic_cue') or '')
-            extra = '; '.join(x for x in (f'cam:{cam}' if cam else '', cue) if x)
-            if desc:
-                lines.append(f'{tw}{desc}' + (f' ({extra})' if extra else ''))
-        for mb in mid_beats:
-            lbl = _clean_text(mb.get('label') or mb.get('panel_id') or 'Mid-beat')
-            action = _clean_text(mb.get('action') or mb.get('phase') or '')
-            cue = _clean_text(mb.get('kinetic_cue') or '')
-            parts_mb = [p for p in (action, cue) if p]
-            if parts_mb:
-                lines.append(f'중간 경유({lbl}): ' + ', '.join(parts_mb) if is_ko else f'Mid-beat ({lbl}): ' + ', '.join(parts_mb))
+        arch_name, arch_cfg = _resolve_flf2v_archetype(side)
+        tok_start, tok_end = _FRAME_ANCHOR_TOKENS.get(dialect, ('first frame', 'last frame'))
+        if compact and not transitions and not mid_beats:
+            eff_dur = dur if dur > 0 else 5.0
+            t_a = round(eff_dur * 0.30, 1)
+            t_b = round(eff_dur * 0.70, 1)
+            t_c = round(eff_dur, 1)
+            if side.get('prompt_language') == 'en' or not is_ko:
+                s_part = f' ({start_state})' if start_state else ''
+                e_part = f' ({end_state})' if end_state else ''
+                return (
+                    f'Transition smoothly from the first frame to the last frame via {arch_name.replace("_", " ")}: '
+                    f'[0-{t_a:.1f}s] launch from {tok_start}{s_part}; '
+                    f'[{t_a:.1f}-{t_b:.1f}s] continuous real-time motion locking identity and light; '
+                    f'[{t_b:.1f}-{t_c:.1f}s] settle cleanly onto {tok_end}{e_part}.'
+                )
+            s_part = f' ({start_state})' if start_state else ''
+            e_part = f' ({end_state})' if end_state else ''
+            return (
+                f'시작 프레임에서 끝 프레임으로 {arch_name} 전환: '
+                f'[0-{t_a:.1f}s] {tok_start}{s_part} 출발, '
+                f'[{t_a:.1f}-{t_b:.1f}s] 정체성·광원 고정 연속 이동, '
+                f'[{t_b:.1f}-{t_c:.1f}s] {tok_end}{e_part} 안착.'
+            )
+        if side.get('prompt_language') == 'en' or not is_ko:
+            head = (
+                f'Transition smoothly from the first frame to the last frame ({tok_start} is the opening state; {tok_end} is the exact ending state)'
+                f' via {arch_name.replace("_", " ")} motion.'
+            )
+            lines: list[str] = ['[Start Frame -> End Frame Transition]', head]
+            if start_state:
+                lines.append(f'Start State ({tok_start}): {start_state}')
+        else:
+            head = (
+                f'시작 프레임에서 출발해 물리적 움직임과 카메라 궤적을 따라 끝 프레임에 자연스럽게 안착한다 '
+                f'({tok_start}=출발 상태, {tok_end}=정확한 도착 상태, 전환 방식: {arch_name}).'
+            )
+            lines = ['[시작 프레임 -> 끝 프레임 전환 설계]', head]
+            if start_state:
+                lines.append(f'시작 상태 ({tok_start}): {start_state}')
+
+        if transitions or mid_beats:
+            for tr in transitions:
+                t0 = tr.get('t_start')
+                t1 = tr.get('t_end')
+                tw = f'{float(t0):.2f}-{float(t1):.2f}s ' if (t0 is not None and t1 is not None) else ''
+                desc = _clean_text(tr.get('motion') or tr.get('action') or '')
+                cam = _clean_text(tr.get('camera_move') or '')
+                cue = _clean_text(tr.get('kinetic_cue') or '')
+                extra = '; '.join(x for x in (f'cam:{cam}' if cam else '', cue) if x)
+                if desc:
+                    lines.append(f'{tw}{desc}' + (f' ({extra})' if extra else ''))
+            for mb in mid_beats:
+                lbl = _clean_text(mb.get('label') or mb.get('panel_id') or 'Mid-beat')
+                action = _clean_text(mb.get('action') or mb.get('phase') or '')
+                cue = _clean_text(mb.get('kinetic_cue') or '')
+                parts_mb = [p for p in (action, cue) if p]
+                if parts_mb:
+                    lines.append(f'중간 경유({lbl}): ' + ', '.join(parts_mb) if is_ko else f'Mid-beat ({lbl}): ' + ', '.join(parts_mb))
+        else:
+            # Synthesize clean 3-phase bridge timed to duration_s (0-30% / 30-70% / 70-100%)
+            eff_dur = dur if dur > 0 else 5.0
+            t_a = round(eff_dur * 0.30, 1)
+            t_b = round(eff_dur * 0.70, 1)
+            t_c = round(eff_dur, 1)
+            pt = arch_cfg.get('phase_templates_ko' if is_ko else 'phase_templates_en') or {}
+            if is_ko:
+                lines.append(f'[0.0-{t_a:.1f}s] {pt.get("departure") or "첫 프레임의 정확한 자세·구도·조명에서 출발한다."}')
+                lines.append(f'[{t_a:.1f}-{t_b:.1f}s] {pt.get("midpoint") or "정체성과 광원 방향을 유지한 채 연속적인 물리 변화와 카메라 이동을 수행한다."}')
+                lines.append(f'[{t_b:.1f}-{t_c:.1f}s] {pt.get("arrival") or "속도를 줄이며 끝 프레임의 정확한 구도와 포즈에 안착한다."}')
+            else:
+                lines.append(f'[0.0-{t_a:.1f}s] {pt.get("departure") or "Launch smoothly from the exact first-frame posture, composition, and lighting."}')
+                lines.append(f'[{t_a:.1f}-{t_b:.1f}s] {pt.get("midpoint") or "Execute continuous physical motion while locking identity, scale, and lighting direction."}')
+                lines.append(f'[{t_b:.1f}-{t_c:.1f}s] {pt.get("arrival") or "Decelerate and settle cleanly onto the exact last-frame pose and composition."}')
+
         if end_state:
-            tag = f'도착 상태({dur:.1f}s): ' if (is_ko and dur > 0) else (f'End State ({dur:.1f}s): ' if dur > 0 else ('도착 상태: ' if is_ko else 'End State: '))
+            tag = (
+                f'도착 상태 ({tok_end}, {dur:.1f}s): ' if (is_ko and dur > 0)
+                else (f'End State ({tok_end}, {dur:.1f}s): ' if dur > 0
+                else (f'도착 상태 ({tok_end}): ' if is_ko else f'End State ({tok_end}): '))
+            )
             lines.append(f'{tag}{end_state}')
         return '\n'.join(lines)
 
@@ -1003,11 +1115,16 @@ def compile_for_model(
             b3_raw = re.sub(r'[ \t]{2,}', ' ', b3_raw.replace(ic, '')).strip()
     b4_raw = _clean_text(blocks.get('B4', ''))
 
-    # Paradigm-specific prose shaping (always preserve 180°/axis/eyeline rules across all dialects)
+    # Paradigm-specific prose shaping (always preserve 180°/axis/eyeline + lighting/texture/scale rules across all dialects)
     if paradigm_style == 'transition_bridge' or mode == 'flf2v':
         b3_raw = _keyframe_cast_strip(b3_raw, labels, drop_unlabeled=False) if b3_raw else ''
         if b4_raw:
-            _axis_re = re.compile(r'\b(?:180(?:-degree)?|axis|eyeline|maintain|keeps?|stays?|always|consistent|continuity|no|never|not|only|screen\s+(?:left|right))\b|축|시선|연속|유지|금지', re.I)
+            _axis_re = re.compile(
+                r'\b(?:180(?:-degree)?|axis|eyeline|maintain|keeps?|stays?|always|consistent|continuity|no|never|not|only|screen\s+(?:left|right)|'
+                r'lighting|light\s+direction|color\s+temperature|exposure|texture|material|lens|focal|scale|proportion)\b|'
+                r'축|시선|연속|유지|금지|조명|광원|색온도|노출|질감|재질|렌즈|초점|비율|크기',
+                re.I,
+            )
             b4_rules = [s.strip() for s in re.split(r'(?<=[.!?])\s+|\n+', b4_raw.strip()) if s.strip() and _axis_re.search(s)]
             b4_raw = ' '.join(b4_rules) if b4_rules else ''
     elif paradigm_style == 'delta_motion' or mode == 'i2v':
@@ -1039,12 +1156,29 @@ def compile_for_model(
     if dialect == 'flow_r2v' and b6_raw:
         b6_raw = _structure_veo_audio(b6_raw)
 
+    # DES-91: Sync midpoint transition SFX on FLF2V bridges when native/hybrid audio is active
+    is_flf_bridge = (paradigm_style == 'transition_bridge' or mode == 'flf2v')
+    flf_arch_name, flf_arch_cfg = _resolve_flf2v_archetype(side) if is_flf_bridge else ('', {})
+    if is_flf_bridge and not all_silent and side.get('audio_path') != 'separate' and not mute_dialogue:
+        eff_dur_sfx = float(side.get('duration_s') or 0.0)
+        t_mid = round((eff_dur_sfx if eff_dur_sfx > 0 else 5.0) * 0.5, 1)
+        peak_sfx = str(flf_arch_cfg.get('peak_sfx_ko' if is_ko else 'peak_sfx_en') or '').strip()
+        if peak_sfx and not re.search(r'\b(?:midpoint|whoosh|crossfade|transition\s+peak)\b|정점|교차페이드|후시음', b6_raw, re.I):
+            cue_sfx = f'<{peak_sfx}>' if (dialect == 'seedance' and model_profile.get('sfx_syntax') == 'angle_brackets') else peak_sfx
+            tag_sfx = f'전환 정점({t_mid:.1f}s): {cue_sfx}' if is_ko else f'Transition peak ({t_mid:.1f}s): {cue_sfx}'
+            b6_raw = f'{b6_raw} {tag_sfx}'.strip() if b6_raw else tag_sfx
+
     neg_mode = str(model_profile.get('negative_prompt_mode') or 'inline_block')
     b7_raw = _clean_text(blocks.get('B7', ''))
     if sonic_negs:
         for sn in sonic_negs:
             if sn.lower() not in b7_raw.lower():
                 b7_raw = f'{b7_raw}, {sn}'.strip(', ') if b7_raw else sn
+
+    if is_flf_bridge:
+        flf_guards = tuple(str(g) for g in (flf_arch_cfg.get('negative_guards') or _DEFAULT_FLF2V_GUARDS) if g)
+        if flf_guards:
+            b7_raw = _ensure_tail_controls(b7_raw, flf_guards)
 
     if dialect == 'seedance' and model_profile.get('sfx_syntax') == 'angle_brackets':
         if all_silent and not side.get('non_silent_enforced'):
@@ -1069,6 +1203,10 @@ def compile_for_model(
             negative_prompt = _cap_negative_prompt(negative_prompt, max_neg)
     elif neg_mode == 'positive_rewrite':
         negative_rewrite_notes, b7_raw = _rewrite_negative_to_positive(b7_raw, is_animation=_is_anim_compile), ''
+        if is_flf_bridge:
+            pos_guard = 'single unbroken continuous shot with zero black frames, jump cuts, or morphing pop'
+            if not any('black frames' in n.lower() for n in negative_rewrite_notes):
+                negative_rewrite_notes.append(pos_guard)
 
     ordered_keys = list(model_profile.get('block_order') or [
         'b1_shot', 'b2_intent', 'b3_subject', 'b4_setting', 'references', 'b5_action', 'b6_audio', 'b8_continuity', 'b7_negative'
@@ -1112,7 +1250,10 @@ def compile_for_model(
         b1 = _clean_text(blocks.get('B1', ''))
         b3, b4, b6, b8 = b3_raw, b4_raw, b6_raw, _clean_text(blocks.get('B8', ''))
         if paradigm_style == 'transition_bridge' and b5_text:
-            bridge = _build_keyframe_bridge_block(side, paradigm_style, is_ko)
+            bridge = _build_keyframe_bridge_block(
+                side, paradigm_style, is_ko, dialect=dialect,
+                compact=rs.has(level, 'compact_refs') or rs.has(level, 'fit_sections'),
+            )
             if bridge:
                 b5_text = f'{bridge}\n{b5_text}'
             elif is_ko:
@@ -1122,7 +1263,7 @@ def compile_for_model(
                 if 'first frame' not in b5_text.lower():
                     b5_text = f'Transition smoothly from the first frame to the last frame through continuous physical motion and camera trajectory. {b5_text}'
         elif paradigm_style == 'keyframe_sequence' and b5_text:
-            bridge = _build_keyframe_bridge_block(side, paradigm_style, is_ko)
+            bridge = _build_keyframe_bridge_block(side, paradigm_style, is_ko, dialect=dialect)
             if bridge and 'keyframe 1' not in b5_text.lower() and '키프레임 1' not in b5_text:
                 b5_text = f'{bridge}\n{b5_text}'
         elif paradigm_style == 'continuation_delta' and b5_text:
@@ -1186,6 +1327,25 @@ def compile_for_model(
             # beats, dialogue) may use the room up to the model's hard limit
             compiled_prompt, b5_raw, smap = assemble(level, fit_chars=max(floor, prompt_limit['chars'] - others),
                                                      caps=caps)
+    if prompt_limit['chars'] and len(compiled_prompt) > prompt_limit['chars']:
+        # Hard-limit safety pass (e.g. Runway 1,000-char API limit): trim descriptive blocks first while preserving anchors/guards
+        over = len(compiled_prompt) - prompt_limit['chars']
+        trim_order = [k for k in ('b4_setting', 'b6_audio', 'b3_subject', 'b2_intent', 'b8_continuity', 'b5_action') if smap.get(k)]
+        smap_hard = dict(smap)
+        for tk in trim_order:
+            if over <= 0:
+                break
+            cur = smap_hard[tk]
+            keep_len = max(40 if tk != 'b5_action' else 160, len(cur) - over - 2)
+            if keep_len < len(cur):
+                smap_hard[tk] = rs.fit_text(cur, keep_len, rs.hard_rule)
+                over = sum(len(smap_hard[k]) for k in ordered_keys if smap_hard.get(k)) + 2 * len([k for k in ordered_keys if smap_hard.get(k)]) + (len('Quality & style: ' + '; '.join(negative_rewrite_notes) + '.') + 2 if negative_rewrite_notes else 0) + 1 - prompt_limit['chars']
+        sections_hard = [smap_hard[k] for k in ordered_keys if smap_hard.get(k)]
+        if negative_rewrite_notes:
+            sections_hard.append('Quality & style: ' + '; '.join(negative_rewrite_notes) + '.')
+        compiled_prompt = '\n\n'.join(sections_hard).strip() + '\n'
+        b5_raw = smap_hard.get('b5_action', b5_raw)
+        smap = smap_hard
     restructure = {
         'level': level, 'steps': list(rs.STEPS[:level]), 'budget_chars': budget,
         'cast_dropped': prep['cast_dropped'], 'unvoiced_lines': prep['unvoiced_lines'],
@@ -1222,6 +1382,12 @@ def compile_for_model(
         provider_params['end_frame'] = side['end_frame']
     if mode == 'keyframe_multi' and side.get('keyframe_frames'):
         provider_params['keyframe_refs'] = list(side['keyframe_frames'])
+    if is_flf_bridge:
+        provider_params['transition_archetype'] = flf_arch_name
+    if side.get('recommended_head_trim_frames') is not None:
+        provider_params['recommended_head_trim_frames'] = int(side['recommended_head_trim_frames'])
+    if side.get('next_head_trim_frames') is not None:
+        provider_params['next_head_trim_frames'] = int(side['next_head_trim_frames'])
 
     # Dialect-specific API payload parameters
     if dialect == 'seedance' and mode == 'flf2v':
@@ -1240,6 +1406,9 @@ def compile_for_model(
         provider_params['mode'] = str(side.get('kling_mode') or 'std')
         if side.get('camera_control') is not None:
             provider_params['camera_control'] = side['camera_control']
+        elif mode == 'flf2v':
+            # DES-91: avoid conflicting auto camera_control when start+end frames already lock trajectory
+            provider_params['camera_control_omitted_reason'] = 'flf2v_frames_lock_trajectory'
         else:
             shot_cams = [str(s.get('camera') or '').strip() for s in (side.get('shots') or []) if isinstance(s, dict) and str(s.get('camera') or '').strip()]
             cam_cue = '; '.join(dict.fromkeys(shot_cams))

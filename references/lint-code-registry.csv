@@ -390,3 +390,5 @@ RSL02,RSL,DES-89,scripts/review_mode.py,error,lint,active,false,early subscribe/
 RSL03,RSL,DES-89,scripts/review_mode.py,error,lint,active,false,dx_quote estimated duration exceeds submode limit
 RSL04,RSL,DES-89,scripts/review_mode.py,warning,lint,active,false,Korean narration pace exceeds 9.0 syl/s
 RSL05,RSL,DES-89,scripts/review_mode.py,warning,lint,active,false,full_spoiler script missing early spoiler warning
+VPC08,VPC,DES-91,video-preproduction-skills/scripts/prompt_lint.py,warning,lint,active,false,"flf2v prompt missing opening start/end frame anchor, arrival/landing beat, or anti-morph/continuous-take guard"
+VPC09,VPC,DES-91,video-preproduction-skills/scripts/prompt_lint.py,warning,lint,active,false,"flf2v tempo-vs-delta or boundary compatibility issue (duration extreme, scale jump, character/lighting shift)"

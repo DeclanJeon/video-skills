@@ -90,6 +90,8 @@
 
 `emotion_action_lint.py`는 이 값이 있는 연속 체인에서 감소하면 `EAL04`를 낸다. 값이 없는 레거시 컷은 추정하지 않는다.
 
+피사체 종속성은 보드 선택 컬럼 `facs_subject_scope`로 선언한다. 값은 `human|mixed|nonhuman`이며 빈 값은 레거시 호환을 위해 `human`으로 간주한다. `nonhuman` 컷에서는 인간 얼굴 근육·눈물·메이크업 규칙을 생성 프롬프트에 넣지 않고, 감정 matrix가 암묵적으로 선택한 인간형 shot-grammar도 사용하지 않는다. 대신 보드의 중립적 `shot_size`/`camera_motion`만 `board-camera` 절로 전달한다. 사람이 명시적으로 `sg_rule`을 고정한 경우는 사람 판단으로 간주해 유지한다. `mixed` 컷은 인간 리액션 소유자를 `characters_visible` 앞쪽에 둔다. 현재 컴파일러는 종속 캐릭터 ontology를 추론하지 않으므로, richer species schema가 들어오기 전까지 이 ordering과 scope 선언이 계약이다.
+
 ### Module C — 서브텍스트·파트너 보호 물리 잠금 (`Attachment & Action-Verb Lock`)
 
 감정은 얼굴 표정만이 아니라 물리적 행동·저항·보호 대상으로 고정한다. 씬 단위 잠금은 프로젝트 로컬 정본 `04_board/direction/scene-locks.json`에 둔다.
@@ -108,6 +110,7 @@
       "resistance": "추격 속도와 벽·상자·비탈이 자유로운 파쿠르를 방해한다.",
       "forbidden_motion": ["parkour flourish", "open fluttering hoodie", "both arms spread wide", "direct camera gaze", "smile"],
       "threat_visibility": "위협 실루엣·그림자·파편 중 하나가 같은 프레임 또는 직접 원인 컷에 남는다",
+      "reaction_requirement": {"character": "CHR-01", "window": 3, "markers": ["OTS", "CU", "reaction", "guard"]},
       "applies_to": {"segments": ["action", "crisis"], "cut_ranges": ["S02-C07..S02-C20", "S03-C01..S03-C14"]}
     }
   ]
@@ -123,7 +126,7 @@
 1. **연속 궤적 통합**: 대사 없는 추격/도주 체인에서 `1.5초` 미만 컷이 3개 이상 연속되고 같은 씬·같은 공간·같은 인물을 `continuous_action/spatial_move/reaction`으로 잇는 경우 `EAL01`을 낸다. 기본 해결책은 `2.0~3.5초` 연속 트래킹 샷으로 묶는 것이다.
 2. **콜-리스폰스 3박자**: `[위협의 공격] → [주인공의 겁먹은 얼굴 + 보호 행동 + 위협 잔존 증거] → [물리적 결과]`가 연결돼야 한다. 위협이 2개 연속 컷에서 완전히 증발하면 `EAL05` 경고/차단 후보다.
 3. **상태 브리지**: 연속 체인 컷 `N`의 `end_state`는 컷 `N+1`의 시작 자세·손 위치·지퍼·보호 행동과 모순되지 않아야 한다. 명시적 `join_exception`이 없는 리셋은 차단 후보다.
-4. **리액션 의무**: 기갑/액션 클라이맥스도 타격만 나열하지 않고 주인공 `OTS/CU` 긴장 리액션을 일정 비율 이상 유지한다. 수치는 장르 프로필이 정하며 초기값은 액션 3컷당 1개 이상이다.
+4. **리액션 의무**: 기갑/액션 클라이맥스도 타격만 나열하지 않고 주인공 `OTS/CU` 긴장 리액션을 일정 비율 이상 유지한다. 씬 잠금의 `reaction_requirement`가 대상 인물·window·marker를 선언하고, 연속 액션 window 안에 선언된 리액션 증거가 없으면 `EAL06` 경고를 낸다. 초기값은 액션 3컷당 1개 이상이다.
 
 ## 4. 엔진 통합 지점
 
@@ -138,6 +141,7 @@
 | `EAL03` | error in `on` | 씬 잠금의 `protected_partner`가 요구 visibility/보호 행동 없이 누락 |
 | `EAL04` | error in `on` | 생리 래칫 수치가 연속 체인에서 근거 없이 감소 |
 | `EAL05` | warning | 위협 잔존 증거가 연속 액션 체인에서 장시간 증발 |
+| `EAL06` | warning | `reaction_requirement` window 안에 선언된 주인공 OTS/CU/보호 리액션 증거가 없음 |
 
 `EAL02`를 위해 `direction_matrix.py`의 자연어 감정 제안은 `박진감`, `절박`, `추격`, `오열` 등 한국어 현장 태그 동의어를 보강한다. 정확한 `emotion_id`가 없는 컷은 자동으로 실패시키지 않고 `approximated`를 표시하되, strict 모드의 위기/액션 컷은 사람이 ID를 확정해야 한다.
 
@@ -149,6 +153,7 @@
   - `clauses.physical_lock`, `clauses.physical_lock_en`
   - `never[]`에 FACS/잠금 negative constraints 병합
   - `emotion.family`, `emotion.intensity`, `emotion.facs_rule` 메타데이터
+  - `facs_subject_scope=nonhuman`에서는 인간형 `expression/facs/makeup` 절과 감정 matrix 암묵 카메라를 억제하고 중립적 `board-camera` 절을 사용한다
 - `render_for_cuts()` 우선순위는 `camera > facs/expression > physical_lock > light > environment > makeup > extras` 순으로 조정한다. 기존 `expression` 절은 유지하고 FACS가 이를 더 구체화한다.
 - 출력은 여전히 파생 데이터이며 사람이 쓴 VPR 원문을 직접 수정하지 않는다. 사이드카 첨부·GMF 해시 경계는 DES-61/37 그대로다.
 
@@ -193,7 +198,7 @@ QA3 검수 축에 여섯 번째 필수 항목 `emotional_truth`를 추가한다.
 1. **보드 메타데이터 복구**
    - `S01~S05` 96컷의 `emotion_tag`를 사람 검토 후 정확한 `emotion_id`로 확정한다.
    - 추격/위기 구간은 `EMO-05`, `EMO-18`, `EMO-09`, `EMO-11`, `EMO-04` 등을 기계 근사가 아니라 컷별 의도로 배정한다.
-   - `makeup_rule`, `sound_rule`, `light_color_rule`은 감정 행의 기본 연결값을 채우고 필요한 예외만 기록한다.
+   - `makeup_rule`, `sound_rule`, `light_color_rule`은 감정 행의 기본 연결값을 채우고 필요한 예외만 기록한다. `facs_subject_scope`는 인간/혼합/비인간 피사체를 명시해 기계·야수 컷에 인간 FACS가 새지 않게 한다.
 2. **씬 잠금 작성**
    - `04_board/direction/scene-locks.json`에 `S02~S03` 서연+제로 보호 잠금과 `S04` 은랑자 전투/서연 리액션 잠금을 작성한다.
    - 후드 지퍼, 왼손 보호, 파쿠르 금지, 제로 concealed 허용 여부, 하운드 잔존 증거를 명시한다.
@@ -235,7 +240,7 @@ QA3 검수 축에 여섯 번째 필수 항목 `emotional_truth`를 추가한다.
 1. `emotion-facs-map.csv`가 `direction_matrix` 검증을 통과하고 최소 `EMO-04/05/09/11/18/25`를 커버한다.
 2. `direction_compile` 테스트가 FACS 절·물리 잠금 절·negative 병합·inputs digest stale을 증명한다.
 3. `refplanner` 테스트가 `panic_fear` 앵커를 기본 calm 앵커보다 우선 선택하고, 메타데이터 없는 카탈로그에서는 기존 결과를 유지함을 증명한다.
-4. `emotion_action_lint` 테스트가 `EAL01..EAL05` 각각의 양성/음성 fixture를 증명한다.
+4. `emotion_action_lint` 테스트가 `EAL01..EAL06` 각각의 양성/음성 fixture를 증명하고, `gallery_check`가 반복 인물의 4종 감정 앵커 커버리지를 warning/strict로 구분함을 증명한다.
 5. `check_sheet_evidence` 테스트가 `emotional_truth` 누락 시 `recorded_pass` 불가, 포함 시 통과를 증명한다.
 6. `python3 qa/run_gates.py --quick`가 통과한다. 실패가 있으면 원인과 기존 실패 여부를 구분해 보고한다.
 
@@ -255,9 +260,9 @@ QA3 검수 축에 여섯 번째 필수 항목 `emotional_truth`를 추가한다.
 
 ### 2026-12-22 엔진 검증 메모
 
-- DES-92 직접 영향 테스트는 통과했다: preproduction 대상 묶음 **86 passed**, root `test_des92_stage_bridge_surface.py` **2 passed**, 최종 `test_emotion_action_lint.py` **10 passed**.
-- `python3 qa/run_gates.py --quick`는 무관한 외부 ffmpeg 부하로 후반부 게이트가 `Resource temporarily unavailable`로 시작조차 못해 clean pass를 얻지 못했다. `pre-pytest`의 4개 previs/V2V 실패와 root의 orphan script/`plateforge` 실패는 DES-92 이전 baseline에서 이미 존재했다.
-- 따라서 설계 상태는 `draft`를 유지한다. `review` 전이는 quiet host에서 quick gate를 재측정하고 EP02 파일럿 결과를 확인한 뒤 판단한다.
+- DES-92 직접 영향 테스트는 통과했다: preproduction 대상 묶음 **91 passed**, root/gallery/direction 대상 묶음 **44 passed**.
+- quiet host에서 `python3 qa/run_gates.py --quick`를 재측정해 **15/17**을 확인했다. `prod`/type/docs/package/render-evidence 계열은 모두 통과했고, 실패는 preexisting previs/V2V 4건과 root orphan script/`plateforge` 2건이다. DES-92가 의도적으로 추가한 메타데이터/negative 절을 legacy 테스트가 고정하지 않았던 계약 드리프트 3건과 파일럿에서 발견한 species/camera leakage·리액션 비율 공백은 커밋 `e038843`으로 해소했다. 이후 `EAL06` 마커가 `CU`/`OTS`를 부분문자열로 오탐하던 문제를 커밋 `02ce1f6`에서 토큰 경계 매칭으로 수정하고 회귀 테스트 2건으로 고정했다.
+- 따라서 설계 상태는 아직 `draft`를 유지한다. 엔진 회귀는 해소됐지만 EP02의 실제 패널/애니매틱/QA3 `emotional_truth` 재검수가 끝나지 않았기 때문이다. QA3 probe는 `qa/QA3-spec.json`(sha256 `d580d44a9da9666e3b2b1995e110b0bcd2cc28bcb38b4f200edeecd568b37f44`)에 `emotional_truth: FAIL`·`blocked`로 기록됐고, 지적 패널은 `S02-C10-P1`, `S02-C13-P1`, `S03-C14-P1`, `S04-C22-P1`이다.
 - EP02 적용 전 실제 스키마 호환 결함 두 건(`--json` 플래그, `none(silent_action)`/`join_relation` 해석)을 수정했고 회귀 테스트로 고정했다.
 - FACS 맵의 `SRC-EKMAN-FACS` 인용은 원문 미열람 상태라 제거하고, 내부 DES-61 가설+열람된 craft source 근거로 낮췄다.
 
@@ -269,7 +274,7 @@ EP02(`/home/declan/Documents/Media_Studio/10_시리즈/myeonggyeong-12seal/s1/ep
 - `sound_rule`, `light_color_rule`, `makeup_rule`은 정확한 감정 행의 matrix 기본값으로 96/96컷 채워졌다.
 - `S02~S03` 서연+제로 보호 잠금, 위협 잔존 잠금, `S04` 서연 리액션/전투 위협 잠금이 `04_board/direction/scene-locks.json`에 작성됐다.
 - 서연이 보이는 보호 구간 22컷의 `end_state.hands`에 왼손/주머니 보호와 오른손 제한을 명시했다. 특히 `S03-C04`는 제로 추락 직후 받쳐 보호하는 손 상태로 정리했다.
-- strict 린트(`CP2_EMOTION_ACTION=on`)는 exit 0이다. `EAL02/EAL03`은 0건이고 남은 6건은 재편이 필요한 `EAL01` microcut 경고다.
-- 재컴파일된 direction packet은 exact emotion 96/96, 관련 인물 컷 27개의 `physical_lock` 절을 포함한다. 대표 검증 컷은 `S02-C10`, `S03-C14`, `S04-C22`다.
+- strict 린트(`CP2_EMOTION_ACTION=on`)는 exit 0이다. `EAL02/EAL03/EAL04/EAL05`는 0건이고 남은 7건은 재편이 필요한 `EAL01` microcut 경고 6건과 `EAL06` 리액션 비율 경고 1건(`S04-C12`)이다.
+- `facs_subject_scope`는 96/96컷에 채워졌다(`human` 29, `mixed` 19, `nonhuman` 48). 재컴파일된 direction packet은 exact emotion 96/96, 관련 인물 컷 27개의 `physical_lock` 절, human/mixed 범위 48개의 `makeup` 절을 포함한다. machine-only 컷은 인간 FACS/메이크업 없이 중립적 `board-camera` 절을 받는다. 대표 검증 컷은 `S02-C07`, `S02-C10`, `S03-C14`, `S04-C13`, `S04-C22`다.
 - 파일럿 중 실제 EP02 포맷 호환 결함 두 가지를 발견해 엔진에 회귀 테스트와 함께 반영했다: `dialogue=none(silent_action)` 해석, `join_relation` 읽기. 또한 scene-lock JSON은 설계 정본대로 `cut_ranges: ["S02-C07..S02-C20"]` 문자열과 `forbidden_motion` 배열을 사용해야 한다.
-- 후속 리빌드 단위·교체 패널·필요 앵커·게이트는 EP02 `qa/des92-ep02-rebuild-plan.json`에 기록됐다. 유료 생성은 여전히 중지 상태다.
+- 후속 리빌드 단위·교체 패널·필요 앵커·게이트는 EP02 `qa/des92-ep02-rebuild-plan.json`에 기록됐다. 파일럿 시점 해시는 board `526bafffddd69f8cd491508ac05234db68ed6b9174f1dc77f6c1d0476f53a561`, scene-locks `022f3963c0dbe0a3462d36c5c6b85c0d7bb2aa711a6ab4fc7f37811fa1b7a8dc`, direction packet `a974a75e01d822b5a36110b2b06a05cc1380068805b77105e34cddf9315478c1`, rebuild plan `de40e1d4c2b9821633576d49e20bfce76a7b040f8e627c1c7f210567c4b2d3c4`다. 유료 생성은 여전히 중지 상태다.

@@ -120,6 +120,68 @@ def test_handles_when_extra_source_frames_not_reviewed(seed, tmp_path):
     assert result.handles[0] == ("C1",0,0)
 
 
+def test_delivery_rejects_animatic_artifact_leak(seed, tmp_path):
+    import hashlib
+    state = all_selected(seed, tmp_path)
+    anim_file = tmp_path / "06_animatic" / "v01" / "animatic.mp4"
+    anim_file.parent.mkdir(parents=True, exist_ok=True)
+    anim_file.write_bytes(b"fake-animatic-video")
+    digest = hashlib.sha256(anim_file.read_bytes()).hexdigest()
+    first = state.selections[0]
+    leaked = first.model_copy(update={
+        "take": first.take.model_copy(update={
+            "asset": Pin(id="anim-leak", version="1", path="06_animatic/v01/animatic.mp4", sha256=digest),
+        }),
+    })
+    state = state.model_copy(update={"selections": (leaked, *state.selections[1:])})
+    state = state.model_copy(update={"join_reviews": joins_for(state)})
+    with pytest.raises(ContractError, match="approved production takes only"):
+        require("handoff", "build_handoff")(state, flow_for(state), "receiver", "rights", tmp_path)
+
+
+@pytest.mark.parametrize(
+    "rel_path",
+    [
+        "06_Animatic/v01/clip.mp4",
+        r"06_animatic\v01\clip.mp4",
+        "07_takes/animatic.mp4",
+        "07_takes/silent_animatic.mp4",
+    ],
+)
+def test_delivery_rejects_normalized_animatic_asset_paths(seed, tmp_path, rel_path):
+    import hashlib
+    state = all_selected(seed, tmp_path)
+    anim_file = tmp_path / rel_path
+    anim_file.parent.mkdir(parents=True, exist_ok=True)
+    anim_file.write_bytes(b"fake-animatic-video")
+    digest = hashlib.sha256(anim_file.read_bytes()).hexdigest()
+    first = state.selections[0]
+    leaked = first.model_copy(update={
+        "take": first.take.model_copy(update={
+            "asset": Pin(id="anim-leak", version="1", path=rel_path, sha256=digest),
+        }),
+    })
+    state = state.model_copy(update={"selections": (leaked, *state.selections[1:])})
+    state = state.model_copy(update={"join_reviews": joins_for(state)})
+    with pytest.raises(ContractError, match="approved production takes only") as exc_info:
+        require("handoff", "build_handoff")(state, flow_for(state), "receiver", "rights", tmp_path)
+    assert exc_info.value.code == "animatic_leak"
+
+
+def test_delivery_rejects_animatic_external_audio_stem(seed, tmp_path):
+    state = all_selected(seed, tmp_path)
+    first = state.selections[0]
+    stem = Pin(id="anim-stem", version="1", path="06_animatic/v01/animatic_audio.wav", sha256="c" * 64)
+    leaked = first.model_copy(update={
+        "take": first.take.model_copy(update={"external_audio_stems": (stem,)}),
+    })
+    state = state.model_copy(update={"selections": (leaked, *state.selections[1:])})
+    state = state.model_copy(update={"join_reviews": joins_for(state)})
+    with pytest.raises(ContractError, match="approved production takes only") as exc_info:
+        require("handoff", "build_handoff")(state, flow_for(state), "receiver", "rights", tmp_path)
+    assert exc_info.value.code == "animatic_leak"
+
+
 def test_time_elision_when_prop_change_is_approved(seed,tmp_path):
     # Given: approved edit jumps in time and a prop changes from empty hand to held.
     plan=seed.batch.joins[0].model_copy(update={"relation":"time_elision","allowed_changes":("prop:empty->held",)})

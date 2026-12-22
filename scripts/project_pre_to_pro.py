@@ -292,7 +292,24 @@ def project_pre_to_pro(
         )
         t_start = float(row["t_start"])
         t_end = float(row["t_end"])
-        if render_mode == "still_motion" and header.get("production_tier") in ("hybrid_still_i2v", "silent_animatic"):
+        if render_mode == "still_motion":
+            raw_tier = header.get("production_tier")
+            prod_tier = (raw_tier.strip().lower() if isinstance(raw_tier, str) else "") or "studio_full"
+            if prod_tier not in ("hybrid_still_i2v", "silent_animatic"):
+                return 2, {
+                    "ok": False,
+                    "blockers": [
+                        {
+                            "code": "IX12",
+                            "target": f"{cut}.render_mode",
+                            "message": (
+                                f"production_tier='{prod_tier}' forbids still_motion cut '{cut}': "
+                                "still_motion cuts are rejected outside hybrid_still_i2v/silent_animatic "
+                                "(use R-STILLS/R-WEBTOON-SHORTS for still-based storytelling, or explicit hybrid_still_i2v tier)"
+                            ),
+                        }
+                    ],
+                }
             non_packet_cuts.append({"cut": cut, "render_mode": render_mode, "still_motion_clip": still_clips.get(cut)})
             cut_records.append({
                 "cut": cut,

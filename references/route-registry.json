@@ -13,7 +13,7 @@
       "status": "implemented"
     },
     "R-ANIMATIC": {
-      "label": "애니매틱",
+      "label": "무성 콘티/스틸 애니매틱 (프리 가편집 규격·opt-in)",
       "contract_doc": "docs/design/15-silent-animatic-contract.md",
       "status": "implemented"
     },
@@ -63,12 +63,12 @@
       "status": "draft"
     },
     "R-STILLS": {
-      "label": "스틸 영상",
+      "label": "스틸 영상 (이미지 기반 스토리텔링)",
       "contract_doc": "docs/design/54-stills-route-contract.md",
       "status": "draft"
     },
     "R-WEBTOON-SHORTS": {
-      "label": "웹툰 쇼츠",
+      "label": "웹툰 쇼츠 (이미지 기반 세로 스토리텔링)",
       "contract_doc": "docs/design/55-webtoon-shorts-route-contract.md",
       "status": "draft"
     },

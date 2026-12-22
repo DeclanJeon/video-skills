@@ -61,9 +61,9 @@ AI 1인칭 숙련 POV(`O-POV-MASTERY`) 및 반-광고(`O-ANTI-AD`) 3.5~6.0초 �
 | `R-DUB-LOCALIZE` | 기존 영상의 번역·더빙·로컬라이제이션 (`DES-43`) |
 | `R-REVIEW` | 영화·애니 리뷰·해석·비평 편집 (`DES-89`, `RFU01`–`RFU10` 공정 이용/Content ID 안전 게이트) |
 | `R-CODE-MOTION` | 코드 기반 2D 모션그래픽 롱폼/쇼츠 (`Remotion`·프로시저럴 엔진 + 롱폼 인물 브리지) |
-| `R-ANIMATIC` | 무성 애니매틱 / 스틸 애니매틱 |
-| `R-HYBRID` | 하이브리드 AI 스토리·드라마 (Tier M) |
-| `R-STILLS` · `R-WEBTOON-SHORTS` | 스틸 전용 영상 (웹툰 쇼츠는 선택형 `webtoon-shorts` 경계) |
+| `R-ANIMATIC` | 무성 콘티/스틸 애니매틱 (프리 가편집 규격·opt-in 전용; 드라마·MV·실사 등 `studio_full` 최종 영상 장르 아님) |
+| `R-HYBRID` | 하이브리드 AI 스토리·드라마 (Tier M, 비용 절감 opt-in) |
+| `R-STILLS` · `R-WEBTOON-SHORTS` | 이미지 기반 스토리텔링·썰 스틸 전용 영상 (웹툰 쇼츠는 선택형 `webtoon-shorts` 경계) |
 | `R-LIVE` · `R-MV` · `R-NARRATION` | 프리/프로/포스트 요청 행 — 감독 표준 경로, 오버레이·강조 부서 적용 |
 | `R-MOTION-COMIC` | 전용 계약 [DES-25](video-preproduction-skills/docs/design/25-motion-comic-contract.md)가 `draft`(실행 도구 없음): 감독 표준 경로로 진행하되 계약을 읽고 부서 지시에 반영하며, `medium_gap` 경고를 콜시트에 붙이고 사용자에게 알린다 |
 | `R-ANIM-2D` | 정식 경로(`implemented`, `medium_gap=false`, [DES-26](video-preproduction-skills/docs/design/26-anim-2d-contract.md)·[DES-82](video-preproduction-skills/docs/design/82-anim2d-production-maturity-mocap-bvh-and-3d-asset-pre-to-pro-wiring.md)): `anim2d_bible.py`(`ATD01`–`ATD06`)·`genre-crosswalk.yaml` 13종 `by_anim_style`·`prompt_assemble.py` 2D 선화/타이밍/3단계 입모양 플랩·보드 `motion_ref` 비디오 슬롯 결속으로 실행한다 |

@@ -1,6 +1,6 @@
 """Coverage, exact join revisions and whole-flow evidence gate local post handoff."""
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from production.files import verified_file
 import hashlib
 import json
@@ -9,6 +9,13 @@ from production.contracts import fingerprint, selection_for, usable, validate_st
 from production.models import (
     AudioPath, ClipAudioPath, ContractError, CutAudioPath, DeferredCue, FlowReview, Handoff, JoinReview, Selection, State, Verdict,
 )
+
+_ANIMATIC_FILENAMES: frozenset[str] = frozenset({"animatic.mp4", "silent_animatic.mp4"})
+
+
+def _is_animatic_path(raw: str) -> bool:
+    normalized = PurePosixPath(raw.replace("\\", "/").lower())
+    return "06_animatic" in normalized.parts or normalized.name in _ANIMATIC_FILENAMES
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,6 +99,17 @@ def build_handoff(
             raise ContractError("coverage", f"unfulfilled required source {clip.id}")
         _ = verified_file(root, selection.take.asset)
         _ = verified_file(root, selection.approval.evidence)
+        if _is_animatic_path(selection.take.asset.path):
+            raise ContractError(
+                "animatic_leak",
+                f"cut {clip.id} selects preproduction animatic artifact '{selection.take.asset.path}'; final production handoff must contain approved production takes only",
+            )
+        for stem in selection.take.external_audio_stems:
+            if _is_animatic_path(stem.path):
+                raise ContractError(
+                    "animatic_leak",
+                    f"cut {clip.id} references preproduction animatic audio stem '{stem.path}'; final production handoff must contain approved production takes only",
+                )
         selections.append(selection)
     if {rid for s in selections for rid in s.review.fulfilled} != {r.id for r in state.batch.coverage}:
         raise ContractError("coverage", "required coverage is incomplete")

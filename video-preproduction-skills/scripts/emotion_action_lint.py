@@ -269,6 +269,24 @@ def _reaction_evidence_text(row: dict) -> str:
     return " ".join(str(value or "") for value in values).lower()
 
 
+def _marker_matches(evidence: str, markers: list[str]) -> bool:
+    for marker in markers:
+        # ASCII markers like "CU" must match as whole tokens so "MCU"/"circuit"/"continuous"
+        # do not satisfy the reaction requirement.
+        if re.fullmatch(r"[a-z0-9_]+", marker):
+            if re.search(rf"(?<![a-z0-9]){re.escape(marker)}(?![a-z0-9])", evidence):
+                return True
+        elif marker in evidence:
+            return True
+    return False
+
+
+def _is_reaction_row(row: dict, character: str, markers: list[str]) -> bool:
+    if not _visible(row, character):
+        return False
+    return _marker_matches(_reaction_evidence_text(row), markers)
+
+
 def _eal06(rows: list[dict], locks: list[dict], current_mode: str) -> list[dict]:
     findings = []
     for lock in locks:
@@ -289,12 +307,7 @@ def _eal06(rows: list[dict], locks: list[dict], current_mode: str) -> list[dict]
             if emitted:
                 break
             window_rows = matched[index:index + window]
-            def is_reaction(row: dict) -> bool:
-                if not _visible(row, character):
-                    return False
-                evidence = _reaction_evidence_text(row)
-                return any(marker in evidence for marker in markers)
-            if not any(is_reaction(row) for row in window_rows):
+            if not any(_is_reaction_row(row, character, markers) for row in window_rows):
                 findings.append(_finding(
                     "EAL06", window_rows[-1]["cut"],
                     f"{window} action rows lack a declared {character} OTS/CU reaction beat; alternate impacts with protagonist reaction",

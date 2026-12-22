@@ -162,3 +162,17 @@ def test_eal06_ots_or_cu_reaction_satisfies_window(tmp_path: Path) -> None:
     rows[1]["note"] = "OTS reaction: Seoyeon scans the impact"
     report = eal.evaluate(write_project(tmp_path, rows, reaction_lock()))
     assert "EAL06" not in codes(report)
+
+
+def test_eal06_marker_match_respects_token_boundaries(tmp_path: Path) -> None:
+    # Legacy EP02 rows can carry words like "continuous" or "MCU" that contain a marker as a substring.
+    rows = [board_row(f"S04-C0{i}", i * 2, i * 2 + 1.8, characters_visible="CHR-01;CHR-15", emotion_id="EMO-18", note="continuous circuit scan") for i in (1, 2, 3)]
+    report = eal.evaluate(write_project(tmp_path, rows, reaction_lock()))
+    assert "EAL06" in codes(report)
+
+
+def test_eal06_exact_marker_token_still_counts(tmp_path: Path) -> None:
+    rows = [board_row(f"S04-C0{i}", i * 2, i * 2 + 1.8, characters_visible="CHR-01;CHR-15", emotion_id="EMO-18", note="MCU shot") for i in (1, 2, 3)]
+    rows[1]["note"] = "CU reaction"
+    report = eal.evaluate(write_project(tmp_path, rows, reaction_lock()))
+    assert "EAL06" not in codes(report)

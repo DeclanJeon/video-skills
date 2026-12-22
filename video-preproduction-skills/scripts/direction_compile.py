@@ -23,12 +23,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import acoustic_profile  # noqa: E402
 import bible_blocks  # noqa: E402
 import direction_matrix as dm  # noqa: E402
+import emotion_action_data as ead  # noqa: E402
 import emotion_pad  # noqa: E402
 import envstate  # noqa: E402
 import expression_profile  # noqa: E402
 
 PACKET = "04_board/direction/direction-packet-v1.json"
-PRIORITY = ("camera", "expression", "expression_en", "light", "light_en", "technique_ko", "technique_en", "environment", "makeup", "extras", "extras_en")   # truncation drops from the end
+PRIORITY = ("camera", "facs_expression", "facs_expression_en", "expression", "expression_en", "physical_lock", "physical_lock_en", "light", "light_en", "technique_ko", "technique_en", "environment", "makeup", "extras", "extras_en")   # truncation drops from the end
 DEFAULT_BUDGET = 600
 NIGHT_TERMS = ("자연광", "창가", "햇빛", "태양")
 
@@ -90,7 +91,7 @@ def _clause(text: str, source_rule: str, evidence: str, confidence: str, lang: s
     return {"text": text, "source_rule": source_rule, "evidence_refs": evidence, "confidence": confidence, "lang": lang, "approximated": approximated}
 
 
-def compile_cut(project: Path, row: dict, indexes: dict, family: dict, cache: dict) -> dict:
+def compile_cut(project: Path, row: dict, indexes: dict, family: dict, cache: dict, facs_map: dict | None = None, scene_locks: list[dict] | None = None) -> dict:
     cut = row["cut"].strip()
     emo = resolve_emotion(row, indexes)
     packet = {"cut": cut, "emotion": {k: emo[k] for k in ("id", "source", "approximated") if k in emo}, "clauses": {}, "never": [], "resolution": []}
@@ -134,6 +135,38 @@ def compile_cut(project: Path, row: dict, indexes: dict, family: dict, cache: di
         packet["never"] += out["never"]
         if out["applied"]:
             packet["resolution"].append({"rule": "character_profile", "field": "expression", "style": out["style"]})
+    if row_e:
+        fam = (family.get(emo["id"]) or {}).get("family")
+        if fam:
+            packet["emotion"]["family"] = fam
+        if row_e.get("intensity"):
+            packet["emotion"]["intensity"] = row_e["intensity"]
+        facs_row = None
+        for cand in (facs_map or {}).get(emo["id"], []):
+            try:
+                low = int(cand.get("intensity_min") or 1)
+                high = int(cand.get("intensity_max") or 5)
+                current = int(row_e.get("intensity") or high)
+            except (TypeError, ValueError):
+                continue
+            if low <= current <= high:
+                facs_row = cand
+                break
+        if facs_row:
+            ko_bits = [facs_row.get("facial_microaction_ko", ""), f"시선: {facs_row.get('gaze_rule', '')}", f"호흡: {facs_row.get('breath_rule', '')}", f"생리: {facs_row.get('physiology_rule', '')}"]
+            en_bits = [f"facial micro-action: {facs_row.get('facial_microaction_en', '')}"]
+            clauses["facs_expression"] = _clause("FACS 표정: " + ". ".join(bit for bit in ko_bits if bit), emo["id"], facs_row.get("evidence_refs", ""), facs_row.get("confidence", "I"), "ko", emo["approximated"])
+            clauses["facs_expression_en"] = _clause("; ".join(bit for bit in en_bits if bit), emo["id"], facs_row.get("evidence_refs", ""), facs_row.get("confidence", "I"), "en", emo["approximated"])
+            packet["emotion"]["facs_rule"] = emo["id"]
+            packet["never"] += [n.strip() for n in (facs_row.get("negative_constraints") or "").split("|") if n.strip()]
+    lock = ead.scene_lock_for_row(scene_locks or [], row)
+    if lock:
+        if lock.get("physical_lock"):
+            clauses["physical_lock"] = _clause(f"물리 잠금: {lock['physical_lock']}", f"scene-lock:{lock.get('scene', '')}", "", "I", "ko", False)
+        if lock.get("physical_lock_en"):
+            clauses["physical_lock_en"] = _clause(f"physical lock: {lock['physical_lock_en']}", f"scene-lock:{lock.get('scene', '')}", "", "I", "en", False)
+        packet["never"] += [str(n).strip() for n in lock.get("forbidden_motion") or [] if str(n).strip()]
+        packet["scene_lock"] = {k: lock[k] for k in ("scene", "protected_partner", "partner_visibility", "threat_visibility") if k in lock}
     # physical state first
     env_state, loc_acoustic = None, None
     for eid in _ids(row.get("location", ""), "ENV"):
@@ -223,6 +256,9 @@ def inputs_digest(project: Path, rows: list[dict]) -> str:
     efm_path = pre / "performance-director/references/emotion-family-map.csv"
     if efm_path.is_file():
         h.update(efm_path.read_bytes())
+    locks_path = project / ead.SCENE_LOCKS
+    if locks_path.is_file():
+        h.update(locks_path.read_bytes())
     for rid in sorted({i for r in rows for col in ("speakers_onscreen", "characters_visible", "location") for i in re.findall(r"(?:CHR|ENV|LOC)-\d+", r.get(col, "") or "")}):
         t = _doc_text(project, rid)
         h.update(rid.encode() + (t or "").encode("utf-8"))
@@ -236,7 +272,9 @@ def compile_project(project: Path) -> dict:
     with (Path(dm.__file__).resolve().parents[1] / "performance-director/references/emotion-family-map.csv").open(newline="", encoding="utf-8") as f:
         family = {r["emotion_id"]: r for r in csv.DictReader(f)}
     cache: dict = {}
-    cuts = {r["cut"].strip(): compile_cut(project, r, indexes, family, cache) for r in rows}
+    facs_map = dm.load_facs_map()
+    scene_locks = ead.load_scene_locks(project)
+    cuts = {r["cut"].strip(): compile_cut(project, r, indexes, family, cache, facs_map, scene_locks) for r in rows}
     return {"format": "direction-packet/1", "inputs_sha256": inputs_digest(project, rows), "dir_layer": "not_consumed", "cuts": cuts}
 
 

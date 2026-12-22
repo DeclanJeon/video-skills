@@ -25,6 +25,16 @@ PANEL_EXCLUDES = ['identity', 'face', 'costume', 'color', 'text']
 SLOT_LINE_CHARS = 85           # one compact "Image N (...): composition only." slot line (the compiler compacts when tight)
 DEFAULT_RESERVE = 1            # image slots left free for a retry or a late fix
 SHOT_RANK = {'ECU': 5, 'CU': 4, 'MCU': 3, 'MS': 2, 'MWS': 2, 'WS': 1, 'EWS': 0, 'OTS': 3, 'INSERT': 4}
+PHASE_BONUS = {
+    'impact_ecu': 2.5,
+    'launch': 1.8,
+    'finisher': 1.8,
+    'recoil': 1.2,
+    'anticipation': 1.2,
+    'lock_on': 1.0,
+    'spatial_move': 0.6,
+    'approach': 0.6,
+}
 
 
 class PlanError(ValueError):
@@ -60,13 +70,14 @@ def _fmt(seconds: float) -> str:
     return f'{seconds:.1f}'.rstrip('0').rstrip('.') if seconds % 1 else str(int(seconds))
 
 
-def panel_scores(rows: list[dict]) -> dict[str, dict[str, Any]]:
+def panel_scores(rows: list[dict], *, frame_phases: dict[str, str] | None = None) -> dict[str, dict[str, Any]]:
     """How much framing information each panel carries for the take (higher = keep first)."""
     total = sum(window(r)[1] - window(r)[0] for r in rows) or 1.0
     seen: set[str] = set()
     scores: dict[str, dict[str, Any]] = {}
     previous_size = None
     last = len(rows) - 1
+    frame_phases = frame_phases or {}
     for index, row in enumerate(rows):
         start, end = window(row)
         size = str(row.get('shot_size') or '').upper().split('/')[0].strip()
@@ -102,9 +113,15 @@ def panel_scores(rows: list[dict]) -> dict[str, dict[str, Any]]:
             score += 0.5
         seen |= chars
         previous_size = size or previous_size
+        row_phase = str(row.get('action_phase') or row.get('phase') or '').strip().lower()
         for panel in panel_ids(row):
-            scores[panel] = dict(cut=row['cut'], score=round(score, 3), t_start=start, t_end=end,
-                                 why=', '.join(reasons) or 'continuity')
+            ph = str(frame_phases.get(panel) or row_phase).strip().lower()
+            p_bonus = PHASE_BONUS.get(ph, 0.0)
+            p_reasons = list(reasons)
+            if p_bonus > 0:
+                p_reasons.append(f'action phase:{ph}')
+            scores[panel] = dict(cut=row['cut'], score=round(score + p_bonus, 3), t_start=start, t_end=end,
+                                 why=', '.join(p_reasons) or 'continuity')
     return scores
 
 
@@ -260,7 +277,7 @@ def plan_references(gen: str, rows: list[dict], catalog: dict, caps: dict, *, vp
         free = min(free, max_panels)
     free = max(0, free)
 
-    scores = panel_scores(rows)
+    scores = panel_scores(rows, frame_phases=catalog.get('frame_phases'))
     panel_assets = panel_assets or {}
     blocked = catalog.get('panel_blocklist', {}) or {}
     candidates = []

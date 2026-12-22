@@ -224,3 +224,91 @@ def test_render_previs_bonedry_biped_and_quadruped(tmp_path: Path) -> None:
     assert (out_dir / "CAM-01_strip.png").is_file()
     # Raw frames cleaned up
     assert not (out_dir / "previs").exists()
+
+
+def test_anchor_keyframes_and_phase_priority_preserve_inflections() -> None:
+    from cp2 import paradigm_router, prompt_compile
+
+    panels = [
+        {"panel_id": "P1", "path": "p1.png", "phase": "anticipation"},
+        {"panel_id": "P2", "path": "p2.png", "phase": "approach"},
+        {"panel_id": "P3", "path": "p3.png", "phase": "impact_ecu"},
+        {"panel_id": "P4", "path": "p4.png", "phase": "spatial_move"},
+        {"panel_id": "P5", "path": "p5.png", "phase": "recoil"},
+        {"panel_id": "P6", "path": "p6.png", "phase": "finisher"},
+    ]
+    anchored = paradigm_router._anchor_keyframes(panels, max_slots=4)
+    assert [p["panel_id"] for p in anchored] == ["P1", "P3", "P5", "P6"]
+
+    rows = [
+        {"cut": "S01-C01", "t_start": "0", "t_end": "1", "shot_size": "MS", "characters_visible": "CHR-01", "camera_motion": "static", "has_speech": "false", "panels": "S01-C01-P1"},
+        {"cut": "S01-C02", "t_start": "1", "t_end": "2", "shot_size": "MS", "characters_visible": "CHR-01", "camera_motion": "static", "has_speech": "false", "panels": "S01-C02-P1"},
+    ]
+    scores = refplanner.panel_scores(rows, frame_phases={"S01-C02-P1": "impact_ecu", "S01-C01-P1": "approach"})
+    assert scores["S01-C02-P1"]["score"] > scores["S01-C01-P1"]["score"]
+
+    # Transition bridge & keyframe sequence text builders emit structured segments + mid_beats
+    flf_txt = prompt_compile._build_keyframe_bridge_block(
+        {
+            "duration_s": 1.5,
+            "start_state": "low sprinter crouch",
+            "end_state": "clean slide past beam",
+            "frame_transitions": [{"t_start": 0.0, "t_end": 1.5, "action": "launch -> recoil", "camera_move": "track_r", "kinetic_cue": "marble dust"}],
+            "mid_beats": [{"panel_id": "P2", "phase": "impact_ecu", "kinetic_cue": "boot spark"}],
+        },
+        "transition_bridge",
+        is_ko=True,
+    )
+    assert "시작 상태" in flf_txt and "중간 경유" in flf_txt and "도착 상태" in flf_txt and "boot spark" in flf_txt
+
+    seq_txt = prompt_compile._build_keyframe_bridge_block(
+        {
+            "keyframe_frames": ["a.png", "b.png", "c.png"],
+            "frame_transitions": [{"from": 1, "to": 2, "t_start": 0.0, "t_end": 0.67, "action": "anticipation -> impact_ecu", "camera_move": "crash_zoom", "kinetic_cue": "ink burst"}],
+            "mid_beats": [{"panel_id": "M1", "phase": "approach", "kinetic_cue": "scarf whip"}],
+        },
+        "keyframe_sequence",
+        is_ko=False,
+    )
+    assert "[K1->K2]" in seq_txt and "Mid-beat (M1)" in seq_txt and "ink burst" in seq_txt
+
+
+def test_compile_packets_flf2v_chain_and_keyframe_multi(tmp_path: Path) -> None:
+    pack = {
+        "id": "PACK-T",
+        "tier": 8,
+        "speed_policy": "no_slow_motion",
+        "frames": [
+            {"cut": "S01-C01", "panel": "S01-C01-P1", "zone": "hall", "shot_size": "ms", "angle": "low", "camera_move": "track", "phase": "anticipation", "hold_frames": 16, "kinetic_cue": "coil"},
+            {"cut": "S01-C01", "panel": "S01-C01-P2", "zone": "hall", "shot_size": "ms", "angle": "side", "camera_move": "whip", "phase": "launch", "hold_frames": 8, "kinetic_cue": "dash"},
+            {"cut": "S01-C01", "panel": "S01-C01-P3", "zone": "hall", "shot_size": "ecu", "angle": "dutch", "camera_move": "zoom", "phase": "impact_ecu", "hold_frames": 8, "kinetic_cue": "spark"},
+            {"cut": "S01-C01", "panel": "S01-C01-P4", "zone": "hall", "shot_size": "cu", "angle": "high", "camera_move": "pull", "phase": "recoil", "hold_frames": 16, "kinetic_cue": "dust"},
+            {"cut": "S01-C01", "panel": "S01-C01-P5", "zone": "hall", "shot_size": "ms", "angle": "eye", "camera_move": "back", "phase": "spatial_move", "hold_frames": 16, "kinetic_cue": "cape"},
+            {"cut": "S01-C01", "panel": "S01-C01-P6", "zone": "hall", "shot_size": "cu", "angle": "low", "camera_move": "push", "phase": "finisher", "hold_frames": 16, "kinetic_cue": "flare"},
+            # Different zone -> must isolate as hard cut (no morphing flf2v!)
+            {"cut": "S01-C02", "panel": "S01-C02-P1", "zone": "roof", "shot_size": "macro", "angle": "eye", "camera_move": "static", "phase": "lock_on", "hold_frames": 8, "kinetic_cue": "click"},
+            {"cut": "S01-C02", "panel": "S01-C02-P2", "zone": "roof", "shot_size": "ws", "angle": "high", "camera_move": "dolly", "phase": "finisher", "hold_frames": 32, "kinetic_cue": "wind"},
+        ],
+    }
+    out_chain = tmp_path / "chain.json"
+    n_chain = afp.compile_packets(24, [pack], out_chain, mode_policy="flf2v_chain", lang="ko")
+    doc_c = json.loads(out_chain.read_text(encoding="utf-8"))
+    # 6-frame continuous hall -> 5 overlapping flf2v pairs; roof macro->ws jumps >=3 ranks -> 2 isolated i2v micro-shots!
+    assert n_chain == 7
+    assert sum(1 for p in doc_c["packets"] if p["mode"] == "flf2v") == 5
+    assert sum(1 for p in doc_c["packets"] if p["mode"] == "i2v" and p["hard_cut_isolated"]) == 2
+    assert doc_c["packets"][1]["recommended_head_trim_frames"] == 8
+
+    out_multi = tmp_path / "multi.json"
+    n_multi = afp.compile_packets(24, [pack], out_multi, mode_policy="keyframe_multi", max_keyframes=4, lang="en")
+    doc_m = json.loads(out_multi.read_text(encoding="utf-8"))
+    first = doc_m["packets"][0]
+    assert first["mode"] == "keyframe_multi"
+    assert len(first["keyframe_frames"]) == 4
+    # First, last, and highest-inflection peaks retained; omitted intermediates folded into mid_beats!
+    assert first["keyframe_frames"][0] == "S01-C01-P1"
+    assert first["keyframe_frames"][-1] == "S01-C01-P6"
+    assert "S01-C01-P3" in first["keyframe_frames"]
+    assert len(first["mid_beats"]) == 2
+    assert "[K1->K2]" in first["prompt_bridge"] and "Mid-beat" in first["prompt_bridge"]
+    assert n_multi == 3

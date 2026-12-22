@@ -457,6 +457,253 @@ def render_previs(
     return results
 
 
+_SHOT_RANK = {
+    "ews": 0, "ws": 1, "fs": 1, "mws": 2, "ms": 2, "mcu": 3, "ots": 3, "cu": 4, "insert": 4, "ecu": 5, "macro": 5,
+}
+_PHASE_PRIO = {
+    "impact_ecu": 5, "finisher": 4, "launch": 4, "recoil": 3,
+    "anticipation": 3, "lock_on": 2, "spatial_move": 1, "approach": 1,
+}
+
+
+def _describe_frame_state(fr: dict[str, Any], fps: int) -> str:
+    bits = [
+        f"{fr.get('shot_size', '').upper()}/{fr.get('angle', '')}",
+        str(fr.get("phase") or ""),
+    ]
+    lw = str(fr.get("lyric_word") or "").strip()
+    if lw:
+        bits.append(f"lyric='{lw}'")
+    cue = str(fr.get("kinetic_cue") or "").strip()
+    if cue:
+        bits.append(cue)
+    return " | ".join(b for b in bits if b)
+
+
+def _select_anchor_indices(group: list[dict[str, Any]], max_keys: int) -> list[int]:
+    if len(group) <= max_keys:
+        return list(range(len(group)))
+    if max_keys <= 2:
+        return [0, len(group) - 1]
+    mid_slots = max_keys - 2
+    targets = [(len(group) - 1) * (j + 1) / (mid_slots + 1) for j in range(mid_slots)]
+    mids = list(range(1, len(group) - 1))
+    ranked = sorted(
+        mids,
+        key=lambda i: (
+            -_PHASE_PRIO.get(str(group[i].get("phase") or "").strip().lower(), 0),
+            min(abs(i - t) for t in targets),
+        ),
+    )
+    return [0] + sorted(ranked[:mid_slots]) + [len(group) - 1]
+
+
+def _is_hard_cut_boundary(prev: dict[str, Any], curr: dict[str, Any]) -> bool:
+    """True when consecutive frames break zone continuity or jump >=4 shot-scale ranks (e.g. macro <-> ws; avoid morphing via flf2v)."""
+    pz, cz = str(prev.get("zone") or "").strip(), str(curr.get("zone") or "").strip()
+    if pz and cz and pz != cz:
+        return True
+    pr = _SHOT_RANK.get(str(prev.get("shot_size") or "").strip().lower())
+    cr = _SHOT_RANK.get(str(curr.get("shot_size") or "").strip().lower())
+    if pr is not None and cr is not None and abs(pr - cr) >= 4:
+        return True
+    return False
+
+
+def compile_packets(
+    fps: int,
+    packs: list[dict[str, Any]],
+    out_json: Path,
+    *,
+    mode_policy: str = "flf2v_chain",
+    max_keyframes: int = 4,
+    lang: str = "ko",
+) -> int:
+    """Compile DES-90 8/16/32-frame packs into generation-ready packets without silently dropping intermediate frames.
+
+    mode_policy:
+      - 'flf2v_chain': continuous zone segments emit overlapping (F_i -> F_{i+1}) flf2v pairs; isolated hard-cut frames emit i2v.
+      - 'keyframe_multi': continuous segments up to max_keyframes (default 4) emit 1 multi-keyframe packet;
+                          longer segments keep first/last + highest-phase inflection peaks and fold omitted intermediates into mid_beats.
+    """
+    is_ko = str(lang).lower().startswith("ko")
+    packets: list[dict[str, Any]] = []
+    pkt_num = 0
+    for pack in packs:
+        pid = str(pack.get("id") or pack.get("pack_id") or "PACK")
+        speed_policy = str(pack.get("speed_policy") or "no_slow_motion")
+        frames = list(pack.get("frames") or [])
+        if not frames:
+            continue
+
+        # 1) Split pack into continuous action spans (hard cuts NEVER merged across flf2v/keyframe_multi!)
+        spans: list[list[dict[str, Any]]] = [[frames[0]]]
+        for fr in frames[1:]:
+            if _is_hard_cut_boundary(spans[-1][-1], fr):
+                spans.append([fr])
+            else:
+                spans[-1].append(fr)
+
+        for si, span in enumerate(spans, 1):
+            zone = str(span[0].get("zone") or "")
+            if len(span) == 1:
+                pkt_num += 1
+                fr = span[0]
+                dur_s = round(int(fr.get("hold_frames") or 8) / float(fps), 3)
+                desc = _describe_frame_state(fr, fps)
+                prompt_bridge = (
+                    f"시작 프레임({fr.get('panel')})에서 출발해 {dur_s:.2f}s 동안 하드컷 임팩트 동작: {desc}. 카메라: {fr.get('camera_move')}. 슬로모션 금지."
+                    if is_ko else
+                    f"Single hard-cut micro-shot from {fr.get('panel')} ({dur_s:.2f}s): {desc}. Camera: {fr.get('camera_move')}. No slow motion."
+                )
+                packets.append({
+                    "packet_id": f"{pid}-PKT{pkt_num:02d}",
+                    "pack_id": pid,
+                    "span_index": si,
+                    "zone": zone,
+                    "mode": "i2v",
+                    "hard_cut_isolated": True,
+                    "speed_policy": speed_policy,
+                    "duration_s": dur_s,
+                    "hold_frames": int(fr.get("hold_frames") or 8),
+                    "start_frame": fr.get("panel"),
+                    "end_frame": None,
+                    "keyframe_frames": [fr.get("panel")],
+                    "mid_beats": [],
+                    "frame_transitions": [],
+                    "recommended_head_trim_frames": 0,
+                    "prompt_bridge": prompt_bridge,
+                })
+                continue
+
+            if mode_policy == "keyframe_multi" and max_keyframes >= 3:
+                anchor_idxs = _select_anchor_indices(span, max_keyframes)
+                anchor_set = set(anchor_idxs)
+                dur_s = round(sum(int(f.get("hold_frames") or 8) for f in span) / float(fps), 3)
+                # Build pairwise timed transitions between anchored keyframes + folded mid_beats
+                transitions: list[dict[str, Any]] = []
+                mid_beats: list[dict[str, Any]] = []
+                elapsed = 0.0
+                cum_times = []
+                for f in span:
+                    cum_times.append(elapsed)
+                    elapsed += int(f.get("hold_frames") or 8) / float(fps)
+                for ai in range(len(anchor_idxs) - 1):
+                    i0, i1 = anchor_idxs[ai], anchor_idxs[ai + 1]
+                    f0, f1 = span[i0], span[i1]
+                    t0 = round(cum_times[i0], 2)
+                    t1 = round(cum_times[i1] + int(f1.get("hold_frames") or 8) / float(fps), 2)
+                    transitions.append({
+                        "from": ai + 1,
+                        "to": ai + 2,
+                        "t_start": t0,
+                        "t_end": t1,
+                        "action": f"{f0.get('phase')} -> {f1.get('phase')}",
+                        "camera_move": f"{f0.get('camera_move')} -> {f1.get('camera_move')}",
+                        "kinetic_cue": str(f1.get("kinetic_cue") or f0.get("kinetic_cue") or ""),
+                    })
+                    for mid_i in range(i0 + 1, i1):
+                        if mid_i not in anchor_set:
+                            mf = span[mid_i]
+                            mid_beats.append({
+                                "panel_id": mf.get("panel"),
+                                "label": f"{mf.get('panel')} ({mf.get('lyric_word') or mf.get('phase')})",
+                                "phase": mf.get("phase"),
+                                "t_approx_s": round(cum_times[mid_i], 2),
+                                "kinetic_cue": mf.get("kinetic_cue"),
+                            })
+                pkt_num += 1
+                kf_panels = [span[i].get("panel") for i in anchor_idxs]
+                lines = [
+                    "[" + " -> ".join(f"{'키프레임' if is_ko else 'Keyframe'} {k+1}({p})" for k, p in enumerate(kf_panels)) + "]"
+                ]
+                for tr in transitions:
+                    lines.append(f"{tr['t_start']:.2f}-{tr['t_end']:.2f}s [K{tr['from']}->K{tr['to']}]: {tr['action']}; cam:{tr['camera_move']}; {tr['kinetic_cue']}")
+                for mb in mid_beats:
+                    lines.append(f"{'중간 경유' if is_ko else 'Mid-beat'}({mb['label']}@{mb['t_approx_s']:.2f}s): {mb['phase']}, {mb['kinetic_cue']}")
+                packets.append({
+                    "packet_id": f"{pid}-PKT{pkt_num:02d}",
+                    "pack_id": pid,
+                    "span_index": si,
+                    "zone": zone,
+                    "mode": "keyframe_multi",
+                    "hard_cut_isolated": False,
+                    "speed_policy": speed_policy,
+                    "duration_s": dur_s,
+                    "start_frame": kf_panels[0],
+                    "end_frame": kf_panels[-1],
+                    "keyframe_frames": kf_panels,
+                    "all_span_frames": [f.get("panel") for f in span],
+                    "mid_beats": mid_beats,
+                    "frame_transitions": transitions,
+                    "recommended_head_trim_frames": 8 if si > 1 else 0,
+                    "prompt_bridge": "\n".join(lines),
+                })
+            else:
+                # Overlap-chained flf2v pairs (F_i -> F_{i+1}) preserving 100% of intermediate poses!
+                for pi in range(len(span) - 1):
+                    pkt_num += 1
+                    f0, f1 = span[pi], span[pi + 1]
+                    hf = int(f0.get("hold_frames") or 8) + int(f1.get("hold_frames") or 8)
+                    dur_s = round(hf / float(fps), 3)
+                    s_state = _describe_frame_state(f0, fps)
+                    e_state = _describe_frame_state(f1, fps)
+                    trans = [{
+                        "t_start": 0.0,
+                        "t_end": dur_s,
+                        "action": f"{f0.get('phase')} -> {f1.get('phase')}",
+                        "camera_move": f"{f0.get('camera_move')} -> {f1.get('camera_move')}",
+                        "kinetic_cue": str(f1.get("kinetic_cue") or f0.get("kinetic_cue") or ""),
+                    }]
+                    if is_ko:
+                        bridge = (
+                            f"[시작 프레임 -> 끝 프레임 전환 설계]\n"
+                            f"시작 상태({f0.get('panel')}): {s_state}\n"
+                            f"0.00-{dur_s:.2f}s 궤적: {trans[0]['action']} (cam:{trans[0]['camera_move']}; {trans[0]['kinetic_cue']})\n"
+                            f"도착 상태({f1.get('panel')}): {e_state}"
+                        )
+                    else:
+                        bridge = (
+                            f"[Start Frame -> End Frame Transition]\n"
+                            f"Start State ({f0.get('panel')}): {s_state}\n"
+                            f"0.00-{dur_s:.2f}s Trajectory: {trans[0]['action']} (cam:{trans[0]['camera_move']}; {trans[0]['kinetic_cue']})\n"
+                            f"End State ({f1.get('panel')}): {e_state}"
+                        )
+                    packets.append({
+                        "packet_id": f"{pid}-PKT{pkt_num:02d}",
+                        "pack_id": pid,
+                        "span_index": si,
+                        "pair_index": pi + 1,
+                        "zone": zone,
+                        "mode": "flf2v",
+                        "hard_cut_isolated": False,
+                        "speed_policy": speed_policy,
+                        "duration_s": dur_s,
+                        "hold_frames": hf,
+                        "start_frame": f0.get("panel"),
+                        "end_frame": f1.get("panel"),
+                        "keyframe_frames": [f0.get("panel"), f1.get("panel")],
+                        "start_state": s_state,
+                        "end_state": e_state,
+                        "mid_beats": [],
+                        "frame_transitions": trans,
+                        "recommended_head_trim_frames": 8 if pi > 0 else 0,
+                        "prompt_bridge": bridge,
+                    })
+
+    doc = {
+        "schema": "action-generation-packets-v1",
+        "fps": fps,
+        "mode_policy": mode_policy,
+        "max_keyframes": max_keyframes,
+        "packet_count": len(packets),
+        "packets": packets,
+    }
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+    out_json.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return len(packets)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -476,6 +723,14 @@ def main(argv: list[str] | None = None) -> int:
     pe.add_argument("--pack", type=Path, required=True)
     pe.add_argument("--out", type=Path, required=True)
     pe.add_argument("--index", type=Path)
+
+    cp = sub.add_parser("compile-packets")
+    cp.add_argument("--pack", type=Path, required=True)
+    cp.add_argument("--out", type=Path, required=True)
+    cp.add_argument("--mode", choices=("flf2v_chain", "keyframe_multi"), default="flf2v_chain")
+    cp.add_argument("--max-keyframes", type=int, default=4)
+    cp.add_argument("--lang", choices=("ko", "en"), default="ko")
+    cp.add_argument("--json", action="store_true")
 
     rp = sub.add_parser("render-previs")
     rp.add_argument("--specs-dir", type=Path, required=True)
@@ -508,6 +763,13 @@ def main(argv: list[str] | None = None) -> int:
         if args.cmd == "export-edl":
             n = export_edl(fps, packs, args.out, board_index=args.index)
             print(f"exported {n} impact EDL entries to {args.out}")
+            return 0
+        if args.cmd == "compile-packets":
+            n = compile_packets(fps, packs, args.out, mode_policy=args.mode, max_keyframes=args.max_keyframes, lang=args.lang)
+            if args.json:
+                print(json.dumps({"ok": True, "packet_count": n, "mode": args.mode, "out": str(args.out)}))
+            else:
+                print(f"compiled {n} generation packets ({args.mode}) to {args.out}")
             return 0
     except (OSError, ValueError, KeyError) as exc:
         print(f"action_frame_pack: {exc}", file=sys.stderr)

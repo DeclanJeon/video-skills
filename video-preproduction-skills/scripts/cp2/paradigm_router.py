@@ -103,6 +103,42 @@ def normalize_paradigm(raw: str | None, *, frame_count: int | None = None) -> st
     return s
 
 
+_PHASE_ANCHOR_PRIORITY = {
+    'impact_ecu': 5,
+    'finisher': 4,
+    'launch': 4,
+    'recoil': 3,
+    'anticipation': 3,
+    'lock_on': 2,
+    'spatial_move': 1,
+    'approach': 1,
+}
+
+
+def _anchor_keyframes(panels: list[dict[str, Any]], *, max_slots: int = 4) -> list[dict[str, Any]]:
+    """Select up to `max_slots` keyframes keeping first, last, and highest-inflection intermediates in order."""
+    if len(panels) <= max_slots:
+        return list(panels)
+    if max_slots <= 1:
+        return [panels[0]]
+    if max_slots == 2:
+        return [panels[0], panels[-1]]
+    mid_slots = max_slots - 2
+    intermediates = list(enumerate(panels[1:-1], start=1))
+    # Prefer panels tagged with high biomechanical phase; otherwise spread evenly across the middle span
+    def _rank(pair: tuple[int, dict[str, Any]]) -> tuple[int, float]:
+        idx, item = pair
+        ph = str(item.get('phase') or '').strip().lower()
+        prio = _PHASE_ANCHOR_PRIORITY.get(ph, 0)
+        # Evenness tie-breaker prefers indices closest to evenly spaced targets
+        targets = [(len(panels) - 1) * (j + 1) / (mid_slots + 1) for j in range(mid_slots)]
+        dist = min(abs(idx - t) for t in targets)
+        return (-prio, dist)
+
+    picked = sorted(sorted(intermediates, key=_rank)[:mid_slots], key=lambda pair: pair[0])
+    return [panels[0]] + [item for _, item in picked] + [panels[-1]]
+
+
 def default_style_for_mode(mode: str | None) -> str:
     """Return the default prompt prose style for a canonical ConditioningParadigm."""
     return PARADIGM_STYLE_MAP.get(normalize_paradigm(mode), 't2v_full')
@@ -514,7 +550,7 @@ def route_board_paradigms(
                     end_source = 'end_panel'
                     additional_panels.append({'cut': cut_id, 'panel_id': f'{cut_id}-END', 'reason': 'explicit flf2v arrival frame'})
                 elif chosen == 'keyframe_multi':
-                    keyframe_frames = cut_panels[:4]
+                    keyframe_frames = _anchor_keyframes(cut_panels, max_slots=4)
             else:
                 fallback_from = target
                 fallback_reason = f'{target} unsupported on {surface.get("host")}/{surface.get("target_model")}'
@@ -525,12 +561,18 @@ def route_board_paradigms(
                 chosen = 'i2v'
                 isolate = True
                 reason = 'diegetic_insert_locked_first_frame'
-            # Rule C: 3+ panels on one cut -> keyframe_multi
+            # Rule C: 3+ panels on one cut -> keyframe_multi (inflection-anchored + mid_beats preserved, never silently sliced)
             elif len(cut_panels) >= 3 and 'keyframe_multi' in effective_set:
                 chosen = 'keyframe_multi'
                 isolate = True
                 reason = 'multi_keyframe_cut_panels'
-                keyframe_frames = cut_panels[:4]
+                keyframe_frames = _anchor_keyframes(cut_panels, max_slots=4)
+            # Rule C2: 3+ panels on a model without keyframe_multi -> overlap-chained flf2v sub_packets (when flf2v supported)
+            elif len(cut_panels) >= 3 and 'flf2v' in effective_set:
+                chosen = 'flf2v'
+                isolate = True
+                end_source = 'end_panel'
+                reason = 'multi_keyframe_flf2v_chain'
             # Rule B: First + Last Frame (flf2v)
             elif 'flf2v' in effective_set and (end_info is not None or _has_major_transition(row, next_row)):
                 if end_info is not None:
@@ -616,6 +658,28 @@ def route_board_paradigms(
         }
         if keyframe_frames:
             entry['keyframe_frames'] = [k['path'] for k in keyframe_frames]
+            if len(cut_panels) > len(keyframe_frames):
+                chosen_paths = {k['path'] for k in keyframe_frames}
+                entry['all_keyframe_frames'] = [k['path'] for k in cut_panels]
+                entry['mid_beats'] = [
+                    {'panel_id': k.get('panel_id'), 'path': k['path'], 'index': pi + 1}
+                    for pi, k in enumerate(cut_panels)
+                    if k['path'] not in chosen_paths
+                ]
+        if chosen == 'flf2v' and len(cut_panels) >= 3:
+            entry['all_keyframe_frames'] = [k['path'] for k in cut_panels]
+            entry['sub_packets'] = [
+                {
+                    'pair_index': pi + 1,
+                    'mode': 'flf2v',
+                    'start_frame': cut_panels[pi]['path'],
+                    'end_frame': cut_panels[pi + 1]['path'],
+                    'start_panel_id': cut_panels[pi].get('panel_id'),
+                    'end_panel_id': cut_panels[pi + 1].get('panel_id'),
+                    'recommended_head_trim_frames': 8 if pi > 0 else 0,
+                }
+                for pi in range(len(cut_panels) - 1)
+            ]
         if fallback_from:
             entry['fallback_from'] = fallback_from
             entry['fallback_reason'] = fallback_reason

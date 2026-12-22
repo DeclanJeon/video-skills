@@ -69,6 +69,17 @@
   - `camera-spatial-1.0` 스펙(`spatial_spec.validate`)과 `<stem>.extras.json`(`extras_schema.validate_extras`)을 검증하고, `plateforge`로 `1280×720` `24fps` 무음 MP4 플레이트, `PV03` 해시 출처 파일(`plate_<shot_id>.meta.json`), 3프레임(`start/mid/end`) 시각 QA 스트립(`<shot_id>_strip.png`)을 생성한다.
 - **보드·프롬프트 결속**: 해당 액션 컷에 `camera=CAM-nn@v1`, `motion_ref=REF-CAM-nn-plate@v1`(`role: "camera_motion"`, `videos` 슬롯 1)을 결속한다(`r2v` 비디오 참조 지원 모델에서는 `Image 1..N` + `Video 1`, `video_edit` 호스트에서는 `previs_v2v` 번들).
 
+## 6. 다중 키프레임 자동 분해 & 구간별 브리지 프롬프팅 (`compile-packets`)
+
+`8 / 16 / 32-프레임` 팩을 단일 생성 호출에 그대로 넣거나 `cut_panels[:4]`로 단순 절단하면 중간 핵심 동작(`impact_ecu`·`recoil`)이 소실되고 하드컷 구간이 억지 모핑된다. 이를 막기 위해 아래 4단계를 정식 배선했다.
+
+1. **하드컷 자동 격리 (`_is_hard_cut_boundary`)**: 인접 프레임의 `zone`이 달라지거나 샷 크기 간격이 `>=4` 랭크(예: `macro ↔ ws`) 점프하면 `flf2v`로 잇지 않고 독립 **`i2v` 마이크로컷**으로 분리한다.
+2. **연속 구간 패킷화 (`action_frame_pack.py compile-packets`)**:
+   - `--mode flf2v_chain`: 연속 액션 스팬을 겹치는 **`flf2v` 쌍(`F_i → F_{i+1}`)**으로 자동 분해하고 `pair_index > 1`에 `recommended_head_trim_frames=8`을 부여한다.
+   - `--mode keyframe_multi --max-keyframes 4`: 첫/끝 프레임 + 생체역학 변곡점(`impact_ecu` > `launch`/`finisher` > `recoil`/`anticipation`) 우선 4장만 앵커링하고, 슬롯에서 빠진 중간 포즈는 버리지 않고 **`mid_beats`** 텍스트 델타로 접어 넣는다.
+3. **구조화 브리지 프롬프트 (`cp2/prompt_compile.py`)**: `flf2v`/`keyframe_multi` 컴파일 시 단순 1줄 프리픽스 대신 `_build_keyframe_bridge_block()`으로 **`Start State` → `t0–t1s [K1->K2] (cam / kinetic_cue)` → `Mid-beat` → `End State`** 블록을 생성한다.
+4. **변곡점 점수 가중 (`cp2/refplanner.py` · `cp2/paradigm_router.py`)**: `panel_scores(..., frame_phases=...)`와 `_anchor_keyframes()`가 제한된 슬롯 안에서 타격·도약·피니셔 프레임을 우선 보존한다.
+
 ## 승인 기록
 
 | 날짜 | 전이 | 승인자 | 근거 | 비고 |

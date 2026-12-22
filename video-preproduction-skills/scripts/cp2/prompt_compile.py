@@ -896,6 +896,78 @@ def resolve_production_quality(
     return params, warnings
 
 
+def _build_keyframe_bridge_block(side: dict[str, Any], paradigm_style: str, is_ko: bool) -> str:
+    """Build detailed timed Start->Mid-beat->End motion-bridge prose for flf2v/keyframe_multi (DES-90)."""
+    dur = float(side.get('duration_s') or 0.0)
+    start_state = _clean_text(side.get('start_state') or '')
+    end_state = _clean_text(side.get('end_state') or '')
+    mid_beats = [m for m in (side.get('mid_beats') or []) if isinstance(m, dict)]
+    transitions = [t for t in (side.get('frame_transitions') or []) if isinstance(t, dict)]
+
+    if paradigm_style == 'transition_bridge':
+        if not (start_state or end_state or mid_beats or transitions):
+            return ''
+        lines: list[str] = ['[시작 프레임 -> 끝 프레임 전환 설계]' if is_ko else '[Start Frame -> End Frame Transition]']
+        if start_state:
+            lines.append(f'시작 상태: {start_state}' if is_ko else f'Start State: {start_state}')
+        for tr in transitions:
+            t0 = tr.get('t_start')
+            t1 = tr.get('t_end')
+            tw = f'{float(t0):.2f}-{float(t1):.2f}s ' if (t0 is not None and t1 is not None) else ''
+            desc = _clean_text(tr.get('motion') or tr.get('action') or '')
+            cam = _clean_text(tr.get('camera_move') or '')
+            cue = _clean_text(tr.get('kinetic_cue') or '')
+            extra = '; '.join(x for x in (f'cam:{cam}' if cam else '', cue) if x)
+            if desc:
+                lines.append(f'{tw}{desc}' + (f' ({extra})' if extra else ''))
+        for mb in mid_beats:
+            lbl = _clean_text(mb.get('label') or mb.get('panel_id') or 'Mid-beat')
+            action = _clean_text(mb.get('action') or mb.get('phase') or '')
+            cue = _clean_text(mb.get('kinetic_cue') or '')
+            parts_mb = [p for p in (action, cue) if p]
+            if parts_mb:
+                lines.append(f'중간 경유({lbl}): ' + ', '.join(parts_mb) if is_ko else f'Mid-beat ({lbl}): ' + ', '.join(parts_mb))
+        if end_state:
+            tag = f'도착 상태({dur:.1f}s): ' if (is_ko and dur > 0) else (f'End State ({dur:.1f}s): ' if dur > 0 else ('도착 상태: ' if is_ko else 'End State: '))
+            lines.append(f'{tag}{end_state}')
+        return '\n'.join(lines)
+
+    if paradigm_style == 'keyframe_sequence':
+        kf_list = side.get('keyframe_frames') or []
+        if not (transitions or mid_beats):
+            if kf_list:
+                if is_ko:
+                    bridges = ' -> '.join(f'키프레임 {i}' for i in range(1, len(kf_list) + 1))
+                    return f'[{bridges}] 순서로 동작을 연결한다.'
+                bridges = ' -> '.join(f'Keyframe {i}' for i in range(1, len(kf_list) + 1))
+                return f'Follow [{bridges}] in continuous order.'
+            return ''
+        lines = []
+        if kf_list:
+            if is_ko:
+                lines.append('[' + ' -> '.join(f'키프레임 {i}' for i in range(1, len(kf_list) + 1)) + '] 구간별 연속 동작:')
+            else:
+                lines.append('[' + ' -> '.join(f'Keyframe {i}' for i in range(1, len(kf_list) + 1)) + '] Segment choreography:')
+        for tr in transitions:
+            frm = tr.get('from', '?')
+            to = tr.get('to', '?')
+            t0 = tr.get('t_start')
+            t1 = tr.get('t_end')
+            tw = f'{float(t0):.2f}-{float(t1):.2f}s ' if (t0 is not None and t1 is not None) else ''
+            desc = _clean_text(tr.get('motion') or tr.get('action') or '')
+            cam = _clean_text(tr.get('camera_move') or '')
+            cue = _clean_text(tr.get('kinetic_cue') or '')
+            details = '; '.join(x for x in (desc, f'cam:{cam}' if cam else '', cue) if x)
+            lines.append(f'{tw}[K{frm}->K{to}]: {details}')
+        for mb in mid_beats:
+            lbl = _clean_text(mb.get('label') or mb.get('panel_id') or 'Mid-beat')
+            parts_mb = [p for p in (_clean_text(mb.get('action') or mb.get('phase') or ''), _clean_text(mb.get('kinetic_cue') or '')) if p]
+            if parts_mb:
+                lines.append(f'중간 경유({lbl}): ' + ', '.join(parts_mb) if is_ko else f'Mid-beat ({lbl}): ' + ', '.join(parts_mb))
+        return '\n'.join(lines)
+    return ''
+
+
 def compile_for_model(
     vpr_text: str,
     side: dict[str, Any],
@@ -1040,21 +1112,19 @@ def compile_for_model(
         b1 = _clean_text(blocks.get('B1', ''))
         b3, b4, b6, b8 = b3_raw, b4_raw, b6_raw, _clean_text(blocks.get('B8', ''))
         if paradigm_style == 'transition_bridge' and b5_text:
-            if is_ko:
+            bridge = _build_keyframe_bridge_block(side, paradigm_style, is_ko)
+            if bridge:
+                b5_text = f'{bridge}\n{b5_text}'
+            elif is_ko:
                 if '시작 프레임' not in b5_text:
                     b5_text = f'시작 프레임에서 출발해 물리적 움직임과 카메라 궤적을 따라 끝 프레임에 자연스럽게 안착한다. {b5_text}'
             else:
                 if 'first frame' not in b5_text.lower():
                     b5_text = f'Transition smoothly from the first frame to the last frame through continuous physical motion and camera trajectory. {b5_text}'
         elif paradigm_style == 'keyframe_sequence' and b5_text:
-            kf_list = side.get('keyframe_frames') or []
-            if kf_list and 'keyframe 1' not in b5_text.lower() and '키프레임 1' not in b5_text:
-                if is_ko:
-                    bridges = ' -> '.join(f'키프레임 {i}' for i in range(1, len(kf_list) + 1))
-                    b5_text = f'[{bridges}] 순서로 동작을 연결한다. {b5_text}'
-                else:
-                    bridges = ' -> '.join(f'Keyframe {i}' for i in range(1, len(kf_list) + 1))
-                    b5_text = f'Follow [{bridges}] in continuous order. {b5_text}'
+            bridge = _build_keyframe_bridge_block(side, paradigm_style, is_ko)
+            if bridge and 'keyframe 1' not in b5_text.lower() and '키프레임 1' not in b5_text:
+                b5_text = f'{bridge}\n{b5_text}'
         elif paradigm_style == 'continuation_delta' and b5_text:
             if 'continue' not in b5_text.lower() and '이어' not in b5_text:
                 b5_text = (

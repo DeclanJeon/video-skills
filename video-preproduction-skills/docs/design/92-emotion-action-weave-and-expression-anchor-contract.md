@@ -260,3 +260,16 @@ QA3 검수 축에 여섯 번째 필수 항목 `emotional_truth`를 추가한다.
 - 따라서 설계 상태는 `draft`를 유지한다. `review` 전이는 quiet host에서 quick gate를 재측정하고 EP02 파일럿 결과를 확인한 뒤 판단한다.
 - EP02 적용 전 실제 스키마 호환 결함 두 건(`--json` 플래그, `none(silent_action)`/`join_relation` 해석)을 수정했고 회귀 테스트로 고정했다.
 - FACS 맵의 `SRC-EKMAN-FACS` 인용은 원문 미열람 상태라 제거하고, 내부 DES-61 가설+열람된 craft source 근거로 낮췄다.
+
+### 2026-12-22 EP02 메타데이터 파일럿 기록
+
+EP02(`/home/declan/Documents/Media_Studio/10_시리즈/myeonggyeong-12seal/s1/ep02`)에 엔진을 비파괴적으로 적용했다. 보드는 `04_board/index.pre-des92-backup.csv`로 먼저 백업했고, 대본 `SCR.md`와 기존 이미지/영상 자산은 수정하지 않았다.
+
+- 정확한 `emotion_id`는 96/96컷에 사람 검토형 dominant emotion으로 채워졌다. 원래 `emotion_tag`는 뉘앙스 감사용으로 유지했다.
+- `sound_rule`, `light_color_rule`, `makeup_rule`은 정확한 감정 행의 matrix 기본값으로 96/96컷 채워졌다.
+- `S02~S03` 서연+제로 보호 잠금, 위협 잔존 잠금, `S04` 서연 리액션/전투 위협 잠금이 `04_board/direction/scene-locks.json`에 작성됐다.
+- 서연이 보이는 보호 구간 22컷의 `end_state.hands`에 왼손/주머니 보호와 오른손 제한을 명시했다. 특히 `S03-C04`는 제로 추락 직후 받쳐 보호하는 손 상태로 정리했다.
+- strict 린트(`CP2_EMOTION_ACTION=on`)는 exit 0이다. `EAL02/EAL03`은 0건이고 남은 6건은 재편이 필요한 `EAL01` microcut 경고다.
+- 재컴파일된 direction packet은 exact emotion 96/96, 관련 인물 컷 27개의 `physical_lock` 절을 포함한다. 대표 검증 컷은 `S02-C10`, `S03-C14`, `S04-C22`다.
+- 파일럿 중 실제 EP02 포맷 호환 결함 두 가지를 발견해 엔진에 회귀 테스트와 함께 반영했다: `dialogue=none(silent_action)` 해석, `join_relation` 읽기. 또한 scene-lock JSON은 설계 정본대로 `cut_ranges: ["S02-C07..S02-C20"]` 문자열과 `forbidden_motion` 배열을 사용해야 한다.
+- 후속 리빌드 단위·교체 패널·필요 앵커·게이트는 EP02 `qa/des92-ep02-rebuild-plan.json`에 기록됐다. 유료 생성은 여전히 중지 상태다.

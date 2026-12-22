@@ -40,7 +40,7 @@
 - Consumes: existing `direction_matrix.load_matrices()`, `validate_matrices()`, `suggest_emotions(query)`
 - Produces: `load_facs_map(root=None) -> dict[str, list[dict[str,str]]]` keyed by `emotion_id`; validation section `facs_map`; synonym-aware `suggest_emotions()`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 `test_emotion_facs_map.py` asserts:
 - CSV exists and validates with required headers: `emotion_id,intensity_min,intensity_max,facs_au,facial_microaction_ko,facial_microaction_en,gaze_rule,breath_rule,physiology_rule,negative_constraints,evidence_refs,confidence`
@@ -49,21 +49,21 @@
 - `suggest_emotions('박진감 넘치는 추격')` returns `EMO-18` as top match
 - `suggest_emotions('절박한 탈출')` returns `EMO-05` or `EMO-18` as top match
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd video-preproduction-skills && python3 -m pytest -q tests/test_emotion_facs_map.py`
 Expected: fail on missing CSV/function/synonyms.
 
-- [ ] **Step 3: Implement the map and validator extension**
+- [x] **Step 3: Implement the map and validator extension**
 
 Create the CSV with concrete microexpressions, gaze/breath/physiology and negatives for required emotions. Extend `MATRIX_SPECS` with `facs_map`; because the file has a different key shape, validate with a small dedicated branch rather than forcing it into the seven legacy matrix sections. Add a conservative static synonym expansion used only inside `_emotion_direct_score`/suggestion scoring.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `cd video-preproduction-skills && python3 -m pytest -q tests/test_emotion_facs_map.py tests/test_direction_matrix.py`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 `git add ... && git commit -m "feat(direction): add FACS emotion map and action-tag synonyms"`
 
@@ -83,7 +83,7 @@ Expected: PASS.
   - `scene_lock_for_row(lock_rows, row) -> dict | None`
   - direction packet cut clauses `facs_expression`, `facs_expression_en`, `physical_lock`, `physical_lock_en`; merged `never`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Use a tmp project with a minimal board row (`cut=S02-C07`, `scene=SCR@v1.S02` or `scene` text containing `S02`, `emotion_id=EMO-05`) and `scene-locks.json` protected-partner lock. Assert compile output:
 - `facs_expression_en` contains `upper eyelids` or the exact EMO-05 English microaction
@@ -92,21 +92,21 @@ Use a tmp project with a minimal board row (`cut=S02-C07`, `scene=SCR@v1.S02` or
 - changing `scene-locks.json` changes `inputs_digest()`
 - `CP2_DIRECTION=off` leaves compile entrypoint skipped as before
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd video-preproduction-skills && python3 -m pytest -q tests/test_direction_compile_emotion_action.py`
 Expected: missing module/clauses.
 
-- [ ] **Step 3: Implement `emotion_action_data.py` and compiler integration**
+- [x] **Step 3: Implement `emotion_action_data.py` and compiler integration**
 
 `emotion_action_data.py` parses scene locks without inventing defaults. `compile_cut()` applies FACS by exact emotion id and intensity range, then applies the first matching scene lock. `inputs_digest()` hashes both repo FACS CSV and project scene-lock file when present. Extend `PRIORITY` so facial/physical clauses survive budget pressure before makeup/extras.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `cd video-preproduction-skills && python3 -m pytest -q tests/test_direction_compile_emotion_action.py tests/test_direction_compile_sonic.py`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 `git commit -m "feat(direction): compile FACS and scene-lock clauses"`
 
@@ -122,7 +122,7 @@ Expected: PASS.
 - Consumes: board rows with `emotion_id`, `emotion_tag`, optional `emotion_family`; catalog assets with optional `emotion_id`, `emotion_family`, `emotion_state`, `anchor_state`
 - Produces: unchanged `plan_references(...) -> dict`, but chosen identity refs carry emotion metadata and `planner.notes` contains `emotion_anchor:<CHR>:<state>`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Assert:
 - Given rows tagged `emotion_id=EMO-05` and two CHR-01 identity refs (`calm` default and `panic_fear` with `emotion_id=EMO-05`), the planner selects the panic asset as the only identity ref
@@ -131,21 +131,21 @@ Assert:
 - A catalog with no emotion metadata picks the same first legacy identity asset as before
 - Mixed exact emotions in one GEN still select the dominant/target emotion and add a split advisory note
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd video-preproduction-skills && python3 -m pytest -q tests/test_refplanner_emotion_anchor.py`
 Expected: calm first selection/no metadata.
 
-- [ ] **Step 3: Implement selection helpers in `refplanner.py`**
+- [x] **Step 3: Implement selection helpers in `refplanner.py`**
 
 Add pure helpers `_row_emotion_target(rows)`, `_identity_score(asset, target)` and `_select_identity_asset(candidates, target)`. Use them only for `identity_ref`; costume/location selection unchanged. Extend `_element()` passthrough keys for emotion metadata. Add notes without changing slot counts.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `cd video-preproduction-skills && python3 -m pytest -q tests/test_refplanner_emotion_anchor.py tests/test_des90_action_frame_pack.py -k 'refplanner or emotion'`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 `git commit -m "feat(refplanner): select emotion-specific identity anchors"`
 
@@ -161,7 +161,7 @@ Expected: PASS.
 - Consumes: `04_board/index.csv`, optional `04_board/direction/scene-locks.json`, direction-matrix suggestions
 - Produces: `evaluate(project: Path) -> dict` with `findings[{code,severity,cut,message}]`; CLI exit 1 only for severity `error` under `CP2_EMOTION_ACTION=on`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Build tmp boards for:
 - `EAL01`: three `<1.5s` silent `continuous_action` action rows in one scene
@@ -171,21 +171,21 @@ Build tmp boards for:
 - `EAL05`: lock has threat visibility but five continuous action rows lack threat/protection evidence tokens
 - negative control: no findings for a calm dialogue scene; no `EAL04` when physiology keys absent
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd video-preproduction-skills && python3 -m pytest -q tests/test_emotion_action_lint.py`
 Expected: module missing.
 
-- [ ] **Step 3: Implement `emotion_action_lint.py`**
+- [x] **Step 3: Implement `emotion_action_lint.py`**
 
 Use only declared fields, never infer hidden visual truth. Parse `end_state` JSON defensively. Treat `scene` values by extracting `S\d{2}`. For concealed partners accept explicit protection tokens in `end_state.hands`, `end_state.props`, `note`, or `scene_note` only when `partner_visibility=concealed_allowed`; otherwise require the partner in `characters_visible`.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `cd video-preproduction-skills && python3 -m pytest -q tests/test_emotion_action_lint.py`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 `git commit -m "feat(qa): add emotion-action continuity linter"`
 
@@ -202,25 +202,25 @@ Expected: PASS.
 - Consumes: existing QA3 spec `review.checks`
 - Produces: `VISUAL_CHECKS` includes `emotional_truth`; `check()` cannot return `recorded_pass` without it
 
-- [ ] **Step 1: Write failing test**
+- [x] **Step 1: Write failing test**
 
 Add a test that a review containing only the five legacy axes stays `unverified`, while adding `emotional_truth` PASS yields `recorded_pass`.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd video-preproduction-skills && python3 -m pytest -q tests/test_sheet_evidence.py`
 Expected: new test fails because five axes currently pass.
 
-- [ ] **Step 3: Implement axis and documentation**
+- [x] **Step 3: Implement axis and documentation**
 
 Add `emotional_truth` to `VISUAL_CHECKS` and document exact human observations from the spec. Update existing fixture loops automatically because they iterate `VISUAL_CHECKS`.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `cd video-preproduction-skills && python3 -m pytest -q tests/test_sheet_evidence.py`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 `git commit -m "feat(qa3): require emotional truth review evidence"`
 
@@ -238,25 +238,25 @@ Expected: PASS.
 - Consumes: Task 4 `emotion_action_lint.evaluate(project)`
 - Produces: stage bridge JSON key `emotion_action` analogous to `direction_gate`; strict findings only in `CP2_EMOTION_ACTION=on`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Call `_emotion_action_gate(project)` or stage bridge on a tmp project with an `EAL02` strict fixture. Assert result has code/severity; with env `on`, strict finding appears; with default warning, only bridge warning appears.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m pytest -q tests/test_des92_stage_bridge_surface.py`
 Expected: helper missing.
 
-- [ ] **Step 3: Implement docs and bridge integration**
+- [x] **Step 3: Implement docs and bridge integration**
 
 Document IPR use of FACS/physical lock clauses and performance-director responsibilities. In `stage_bridge.py`, import defensively like `direction_gate`, add `_emotion_action_gate`, warnings/strict merging, and output key.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `python3 -m pytest -q tests/test_des92_stage_bridge_surface.py`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 `git commit -m "feat(stage): surface emotion-action gate and document IPR use"`
 
@@ -272,19 +272,19 @@ Expected: PASS.
 - Consumes: Tasks 1-6 implementation
 - Produces: verified engine state and evidence for EP02 application
 
-- [ ] **Step 1: Run targeted tests**
+- [x] **Step 1: Run targeted tests**
 
 Run all new/affected tests plus `tests/test_direction_matrix.py`, `tests/test_sheet_evidence.py`, `tests/test_des90_action_frame_pack.py`.
 
-- [ ] **Step 2: Run quick gates**
+- [x] **Step 2: Run quick gates**
 
 Run: `python3 qa/run_gates.py --quick` from the worktree root. Record pre-existing versus introduced failures.
 
-- [ ] **Step 3: Update design status**
+- [x] **Step 3: Update design status**
 
 If quick gates pass, move DES-92 `draft -> review` (not active until EP02 pilot validates it). Add verification rows to the approval table.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 `git commit -m "test(des92): verify emotion-action weave engine"`
 
@@ -301,26 +301,26 @@ If quick gates pass, move DES-92 `draft -> review` (not active until EP02 pilot 
 - Consumes: engine scripts from the worktree (or merged canonical repo if integration is complete)
 - Produces: machine-verifiable EP02 emotional metadata and a concrete list of panels/cuts requiring rebuild
 
-- [ ] **Step 1: Backup and inspect current board**
+- [x] **Step 1: Backup and inspect current board**
 
 Copy `04_board/index.csv` to `04_board/index.pre-des92-backup.csv` (or project-local backup convention) before editing. Do not overwrite EP02 assets.
 
-- [ ] **Step 2: Assign exact emotion metadata**
+- [x] **Step 2: Assign exact emotion metadata**
 
 For action/crisis/dialogue rows, fill exact `emotion_id` and connected `makeup_rule`/`sound_rule`/`light_color_rule` where absent. Use matrix defaults; do not let `박진감` remain unmapped.
 
-- [ ] **Step 3: Write scene locks**
+- [x] **Step 3: Write scene locks**
 
 Write `scene-locks.json` for `S02-S03` Seoyeon+Zero protection and `S04` reaction alternation, using the schema in the spec.
 
-- [ ] **Step 4: Compile and lint EP02**
+- [x] **Step 4: Compile and lint EP02**
 
 Run:
 `CP2_EMOTION_ACTION=on python3 <worktree>/video-preproduction-skills/scripts/emotion_action_lint.py --project <EP02> --json`
 and `direction_compile.py compile --project <EP02>`.
 Expected: `EAL02/EAL03` reduced to zero where metadata can fix them; remaining `EAL01` fragmentation becomes the explicit rebuild list.
 
-- [ ] **Step 5: Produce rebuild plan artifact**
+- [x] **Step 5: Produce rebuild plan artifact**
 
 Write `qa/des92-ep02-rebuild-plan.json` listing:
 - exact microcut chains requiring consolidation
@@ -328,11 +328,20 @@ Write `qa/des92-ep02-rebuild-plan.json` listing:
 - required emotion anchors for CHR-01/CHR-09/CHR-15
 - gates that must be rerun before any paid generation
 
-- [ ] **Step 6: Do not run image/video/music generation**
+- [x] **Step 6: Do not run image/video/music generation**
 
 Stop before external generation and report the exact next approval needed. If the user explicitly approves free/consented image generation later, continue with the panel rebuild and QA3 re-review.
 
 ---
+
+## Execution completion log (2026-12-22)
+
+- Tasks 1-6 implemented and committed through `fb4c70a`; Task 7 verification/documentation committed as `3a232ca`.
+- Task 7 quick-gate caveat: the quick gate did not cleanly pass because of pre-existing previs/orphan/plateforge failures plus host-wide `Resource temporarily unavailable` from unrelated ffmpeg work. DES-92 therefore remains `draft`; see `docs/qa/2026-12-22-des92-emotion-action-acceptance-report.md`.
+- Task 8 EP02 metadata pilot completed without paid generation. EP02 backup: `04_board/index.pre-des92-backup.csv` sha256 `c157cbf69cbb17b3c6e6bc431f9dafc766f5bb36f0d7c87367c0f223b92342f7`. Final board sha256 `6d7a55d77420f23c88374ab92498eca9d14ed6611ff150baf3060b4724ed587c`.
+- EP02 outcomes: exact `emotion_id` 96/96; `sound_rule`, `light_color_rule`, `makeup_rule` 96/96; strict emotion-action lint exit 0 with only six intentional `EAL01` microcut-consolidation warnings; compiled direction packet has exact emotion 96/96 and physical-lock clauses on 27 relevant character rows.
+- EP02 rebuild preparation artifact: `/home/declan/Documents/Media_Studio/10_시리즈/myeonggyeong-12seal/s1/ep02/qa/des92-ep02-rebuild-plan.json` sha256 `bafcbc4d0452ded63aa06d97939cf9c05c8296dbfb1b27508bd784bd3908e5a5`.
+- Paid image/video/music generation remains stopped. The next approval must explicitly cover replacement panel generation scope, refreshed credits, and whether legacy EP02 reference assets may be migrated/generated.
 
 ## Self-review notes
 

@@ -16,7 +16,7 @@ from typing import Any
 import direction_matrix as dm
 import emotion_action_data as ead
 
-CONTINUITY_COLUMNS = ("continuity", "continuity_type", "connection", "link_type", "action_relation")
+CONTINUITY_COLUMNS = ("continuity", "continuity_type", "connection", "link_type", "action_relation", "join_relation")
 CONTINUOUS_TOKENS = ("continuous_action", "spatial_move", "reaction")
 SPEECH_COLUMNS = ("dialogue", "line", "speech", "narration", "voiceover", "subtitle", "대사")
 TEXT_COLUMNS = ("action", "description", "visual_action", "note", "scene_note", "emotion_tag")
@@ -67,7 +67,8 @@ def _duration(row: dict) -> float:
 
 def _meaningful(value: Any) -> bool:
     text = str(value or "").strip()
-    return bool(text) and text.lower() not in ("none", "n/a", "tbd", "-", "없음")
+    lower = text.lower()
+    return bool(text) and lower not in ("none", "n/a", "tbd", "-", "—", "없음") and not lower.startswith("none(")
 
 
 def _continuity_text(row: dict) -> str:
@@ -286,6 +287,7 @@ def evaluate(project: Path) -> dict:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", type=Path, required=True)
+    parser.add_argument("--json", action="store_true", help="output JSON (kept for orchestrator command consistency)")
     args = parser.parse_args(argv)
     report = evaluate(args.project)
     print(json.dumps(report, ensure_ascii=False, indent=1, sort_keys=True))

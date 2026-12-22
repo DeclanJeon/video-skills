@@ -119,3 +119,19 @@ def test_calm_dialogue_scene_has_no_emotion_action_findings(tmp_path: Path) -> N
     rows = [board_row("S01-C01", 0, 4, segment="dialogue", continuity="", has_speech="true", emotion_id="EMO-01")]
     report = eal.evaluate(write_project(tmp_path, rows))
     assert report["findings"] == []
+
+
+def test_cli_accepts_json_flag_and_exits_strictly(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("CP2_EMOTION_ACTION", "on")
+    rows = [board_row("S02-C01", 0, 2.5, emotion_id="", emotion_tag="긴장")]
+    project = write_project(tmp_path, rows)
+    assert eal.main(["--project", str(project), "--json"]) == 1
+
+
+def test_ep02_style_none_silent_dialogue_and_join_relation_are_read(tmp_path: Path) -> None:
+    rows = [
+        board_row(f"S02-C0{i}", i, i + 1.2, continuity="", join_relation="continuous_action", dialogue="none(silent_action)")
+        for i in (1, 2, 3)
+    ]
+    report = eal.evaluate(write_project(tmp_path, rows))
+    assert "EAL01" in codes(report)

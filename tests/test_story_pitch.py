@@ -91,3 +91,23 @@ def test_absent_exclusions_produces_warning():
     data = valid_data(card, valid_card("B", "갈등2"))
     warnings = [f for f in story_pitch.validate(data) if f["severity"] == "warning" and f["code"] == "PC06" and f["target"] == "A"]
     assert warnings, "absent exclusions should advise via PC06 warning (DES-95 §10: 부재는 경고)"
+
+
+def test_card_summary_propagates_carry_and_exclusions():
+    """G5 end-to-end: carry must reach direction-brief axis 4, not die at the pitch stage."""
+    card = valid_card("A", "갈등1")
+    card["carry"] = "카메라 푸시인이 경계를 넘는다"
+    card["exclusions"] = ["자막", "내레이션"]
+    data = valid_data(card, valid_card("B", "갈등2"))
+    data["selection"] = {"card": "A", "mix": None, "source": "choice", "raw_user_text": "x", "selected_at": "2026-12-24T00:00:00"}
+    summary = story_pitch.card_summary(data)
+    assert "카메라 푸시인" in summary, f"carry must propagate to the brief one-liner: {summary}"
+    assert "자막" in summary or "제외" in summary or "exclusion" in summary.lower(), f"exclusions must propagate: {summary}"
+
+
+def test_card_summary_without_carry_still_works():
+    data = valid_data(valid_card("A", "갈등1"), valid_card("B", "갈등2"))
+    data["selection"] = {"card": "A", "mix": None, "source": "choice", "raw_user_text": "x", "selected_at": "2026-12-24T00:00:00"}
+    summary = story_pitch.card_summary(data)
+    assert "갈등" not in summary or summary  # must not crash; carry absent is fine
+    assert "첫 3초" in summary

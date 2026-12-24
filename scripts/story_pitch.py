@@ -193,8 +193,17 @@ def card_summary(data: dict) -> str:
         return (src or base).get(key or name)
 
     ending = field("ending") or {}
-    return (f"{base.get('title', '')}: {field('logline')} · 첫 3초 {field('first_3s')} · "
+    line = (f"{base.get('title', '')}: {field('logline')} · 첫 3초 {field('first_3s')} · "
             f"결말 {ending.get('type', '')}(대가: {ending.get('cost', '')})").strip()
+    # DES-95: carry/exclusions are part of the concept and must travel with it
+    # downstream — a pitch whose carry never reaches the brief is a dead field.
+    carry = str(base.get("carry") or "").strip()
+    if carry:
+        line += f" · 캐리 {carry}"
+    exclusions = base.get("exclusions")
+    if isinstance(exclusions, list) and exclusions:
+        line += f" · 제외: {'·'.join(str(x) for x in exclusions)}"
+    return line
 
 
 def apply_to_brief(project: Path, data: dict) -> dict[str, str]:

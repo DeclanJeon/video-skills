@@ -205,3 +205,27 @@ def test_genjutsu_flash_enforces_its_ten_image_model_card_cap(seed, capability, 
 
     with pytest.raises(ContractError, match="at most 10 reference images"):
         require("executor", "prepare_host_call")(packet)
+
+
+def test_audit_host_call_rejects_top_level_executor_fields_the_model_would_ignore(seed, capability, authority, tmp_path):
+    packet = _prepare_motion(seed, capability, authority, tmp_path, model="fixture-edit", host="fake")
+    envelope = require("executor", "prepare_host_call")(packet)
+    envelope = json.loads(json.dumps(envelope))
+    envelope["run"] = True
+
+    with pytest.raises(ContractError, match="executor"):
+        require("executor", "audit_host_call")(packet, envelope)
+
+
+def test_executor_rejects_unknown_host_profile_keys_instead_of_ignoring_them(seed, capability, authority, tmp_path):
+    packet = _prepare_motion(seed, capability, authority, tmp_path, model="seedance_2_6_flash", host="newtake")
+
+    with pytest.raises(ContractError, match="host_profile"):
+        require("executor", "prepare_host_call")(packet, {"project_id": "wrong-key"})
+
+
+def test_executor_rejects_wrong_type_for_newtake_project_context(seed, capability, authority, tmp_path):
+    packet = _prepare_motion(seed, capability, authority, tmp_path, model="seedance_2_6_flash", host="newtake")
+
+    with pytest.raises(ContractError, match="projectId"):
+        require("executor", "prepare_host_call")(packet, {"projectId": 123})

@@ -85,8 +85,20 @@ def _host_profile(profile: dict[str, JsonValue] | None) -> dict[str, JsonValue]:
 
 
 def _profile_str(profile: dict[str, JsonValue], key: str) -> str:
-    value = profile.get(key)
-    return value if isinstance(value, str) else ""
+    if key not in profile:
+        return ""
+    value = profile[key]
+    if not isinstance(value, str):
+        raise ContractError(key, f"host profile field {key} must be a string")
+    return value
+
+
+_PROFILE_KEYS = {
+    "fake": {"host"},
+    "standard_api": {"host"},
+    "newtake": {"host", "projectId", "projectContext", "resolution"},
+    "higgsfield": {"host", "resolution"},
+}
 
 
 def _simple_envelope(packet: Prepared, *, tool: str) -> dict[str, JsonValue]:
@@ -240,6 +252,12 @@ def prepare_host_call(packet: Prepared, host_profile: dict[str, JsonValue] | Non
     profile_host = _profile_str(profile, "host")
     if profile_host and _canonical_host(profile_host) != host:
         raise ContractError("host", "host profile differs from prepared capability transport")
+    allowed = _PROFILE_KEYS.get(host)
+    if allowed is None:
+        raise ContractError("host", f"unsupported host executor transport: {packet.capability.transport}")
+    unknown = sorted(set(profile) - allowed)
+    if unknown:
+        raise ContractError("host_profile", f"unsupported host profile fields for {host}: {', '.join(unknown)}")
     if host == "fake":
         return _simple_envelope(packet, tool="fake-host/generate")
     if host == "standard_api":
@@ -254,6 +272,9 @@ def prepare_host_call(packet: Prepared, host_profile: dict[str, JsonValue] | Non
 def audit_host_call(packet: Prepared, envelope: JsonValue, host_profile: dict[str, JsonValue] | None = None) -> NativeAudit:
     """Compare a supplied unsubmitted envelope with this packet's deterministic conversion."""
     expected = prepare_host_call(packet, host_profile)
+    required_keys = {"format", "tool", "arguments", "call_sha256", "submitted"}
+    if not isinstance(envelope, dict) or set(envelope) != required_keys:
+        raise ContractError("executor", "host envelope must contain exactly the sequence-generation-call keys")
     call = NativeCall.model_validate(envelope)
     supplied = {
         "format": "sequence-generation-call/1",

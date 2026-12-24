@@ -84,7 +84,7 @@ def test_verify_gmf_detects_drift_in_exact_canonical_compiled_prompt(tmp_path):
     assert any(GEN in problem and "compiled" in problem and "changed" in problem for problem in problems)
 
 
-def test_tampered_canonical_refplan_is_rejected_by_semantic_rp_validation(tmp_path):
+def test_tampered_canonical_refplan_is_rejected_against_bundle_ir(tmp_path):
     _compiled_project(tmp_path)
     refplan_path = tmp_path / f"06_prompt/{GEN}.refplan.json"
     refplan = json.loads(refplan_path.read_text(encoding="utf-8"))
@@ -92,7 +92,42 @@ def test_tampered_canonical_refplan_is_rejected_by_semantic_rp_validation(tmp_pa
     refplan_path.write_text(json.dumps(refplan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (tmp_path / f"04_board/previs/{CUT}/gen-refplan.json").write_bytes(refplan_path.read_bytes())
 
-    with pytest.raises(gen_sidecar.PrevisGenError, match="RP"):
+    with pytest.raises(gen_sidecar.PrevisGenError, match="reference order"):
+        gen_sidecar.build(tmp_path, CUT)
+
+
+def test_semantic_rp_validation_still_rejects_panel_plan_drift(tmp_path):
+    _compiled_project(tmp_path)
+    refplan_path = tmp_path / f"06_prompt/{GEN}.refplan.json"
+    refplan = json.loads(refplan_path.read_text(encoding="utf-8"))
+    refplan["panel_plan"] = []
+    refplan_path.write_text(json.dumps(refplan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (tmp_path / f"04_board/previs/{CUT}/gen-refplan.json").write_bytes(refplan_path.read_bytes())
+
+    with pytest.raises(gen_sidecar.PrevisGenError, match="RP8"):
+        gen_sidecar.build(tmp_path, CUT)
+
+
+def test_consistent_reference_contract_drift_is_rejected_against_bundle_ir(tmp_path):
+    _compiled_project(tmp_path)
+    map_path = tmp_path / f"06_prompt/{GEN}.map.json"
+    refplan_path = tmp_path / f"06_prompt/{GEN}.refplan.json"
+    side = json.loads(map_path.read_text(encoding="utf-8"))
+    refplan = json.loads(refplan_path.read_text(encoding="utf-8"))
+
+    for ref in side["references"]:
+        if ref.get("role") == "camera_motion":
+            ref["imports"] = [item for item in ref["imports"] if item != "composition"]
+    for element in refplan["elements"]:
+        if element.get("role") == "camera_motion":
+            element["imports"] = [item for item in element["imports"] if item != "composition"]
+
+    map_path.write_text(json.dumps(side, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    refplan_path.write_text(json.dumps(refplan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (tmp_path / f"04_board/previs/{CUT}/gen-map.json").write_bytes(map_path.read_bytes())
+    (tmp_path / f"04_board/previs/{CUT}/gen-refplan.json").write_bytes(refplan_path.read_bytes())
+
+    with pytest.raises(gen_sidecar.PrevisGenError, match="reference contract"):
         gen_sidecar.build(tmp_path, CUT)
 
 
@@ -356,4 +391,29 @@ def test_malformed_upload_entries_are_contract_errors_not_crashes(tmp_path):
     (tmp_path / f"04_board/previs/{CUT}/gen-refplan.json").write_bytes(refplan_path.read_bytes())
 
     with pytest.raises(gen_sidecar.PrevisGenError, match="uploads entries"):
+        gen_sidecar.build(tmp_path, CUT)
+
+
+def test_reordered_reference_sequence_is_rejected_at_freeze(tmp_path):
+    _compiled_project(tmp_path)
+    map_path = tmp_path / f"06_prompt/{GEN}.map.json"
+    refplan_path = tmp_path / f"06_prompt/{GEN}.refplan.json"
+    side = json.loads(map_path.read_text(encoding="utf-8"))
+    refplan = json.loads(refplan_path.read_text(encoding="utf-8"))
+
+    def identity_first(rows, key):
+        rows = list(rows)
+        index = next(i for i, row in enumerate(rows) if row.get(key) == "identity_ref")
+        row = rows.pop(index)
+        return [row] + rows
+
+    side["references"] = identity_first(side["references"], "role")
+    refplan["elements"] = identity_first(refplan["elements"], "role")
+    refplan["uploads"] = identity_first(refplan["uploads"], "role")
+    map_path.write_text(json.dumps(side, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    refplan_path.write_text(json.dumps(refplan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (tmp_path / f"04_board/previs/{CUT}/gen-map.json").write_bytes(map_path.read_bytes())
+    (tmp_path / f"04_board/previs/{CUT}/gen-refplan.json").write_bytes(refplan_path.read_bytes())
+
+    with pytest.raises(gen_sidecar.PrevisGenError, match="reference order"):
         gen_sidecar.build(tmp_path, CUT)

@@ -192,6 +192,60 @@ def build(project: Path, cut: str) -> dict:
                         problems.append({"code": "BN01", "message": f"{image_count} image references exceed {cap_source} cap {effective_cap}"})
             except KeyError as exc:
                 problems.append({"code": "BN01", "message": str(exc.args[0])})
+        try:
+            import scene_reference_ir as ir_mod  # noqa: PLC0415
+
+            expected_ir, _ir_warnings, ir_errors, _ir_evidence = ir_mod.build_previs_reference_ir(
+                project, cut, [_board_row(project, cut)]
+            )
+            if ir_errors:
+                problems.append({"code": "BN01", "message": "canonical PV reference order cannot be rederived from the motion bundle: " + "; ".join(ir_errors)})
+            else:
+                expected_order = [str(item.get("asset") or "") for item in expected_ir]
+                actual_rows = {
+                    "sidecar references": list(side.get("references") or []),
+                    "refplan elements": [item for item in refplan.get("elements") or [] if isinstance(item, dict) and item.get("delivery") == "reference"],
+                    "refplan uploads": [item for item in refplan.get("uploads") or [] if isinstance(item, dict)],
+                }
+                actual_orders = {
+                    label: [str(item.get("asset") or "") if isinstance(item, dict) else "" for item in rows]
+                    for label, rows in actual_rows.items()
+                }
+                drifted = [label for label, actual in actual_orders.items() if actual != expected_order]
+                if drifted:
+                    problems.append({"code": "BN01", "message": "canonical PV reference order differs from the motion bundle: " + ", ".join(drifted)})
+                else:
+                    field_maps = {
+                        "sidecar references": (
+                            ("asset", "asset"), ("role", "role"), ("slot_index", "slot_index"), ("label", "label"),
+                            ("design", "design"), ("subject", "subject"), ("path", "path"), ("sha256", "sha256"),
+                            ("imports", "imports"), ("excludes", "excludes"),
+                        ),
+                        "refplan elements": (
+                            ("asset", "asset"), ("role", "role"), ("slot_index", "slot_index"), ("label", "element"),
+                            ("design", "design"), ("imports", "imports"), ("excludes", "excludes"),
+                        ),
+                        "refplan uploads": (
+                            ("asset", "asset"), ("kind", "kind"), ("role", "role"), ("slot_index", "slot_index"), ("path", "path"),
+                        ),
+                    }
+                    mismatches: list[str] = []
+                    for index, expected in enumerate(expected_ir):
+                        asset = str(expected.get("asset") or "")
+                        for label, rows in actual_rows.items():
+                            actual = rows[index] if index < len(rows) and isinstance(rows[index], dict) else {}
+                            wrong = []
+                            for expected_key, actual_key in field_maps[label]:
+                                if actual.get(actual_key) != expected.get(expected_key):
+                                    wrong.append(actual_key)
+                            if label == "sidecar references" and actual.get("ref") != expected.get("asset"):
+                                wrong.append("ref")
+                            if wrong:
+                                mismatches.append(f"{asset} {label}: {', '.join(wrong)}")
+                    if mismatches:
+                        problems.append({"code": "BN01", "message": "canonical PV reference contract differs from the motion bundle: " + "; ".join(mismatches[:4])})
+        except (ImportError, AttributeError, TypeError, ValueError) as exc:
+            problems.append({"code": "BN01", "message": f"canonical PV reference order cannot be validated: {exc}"})
         compiled_rel = f"06_prompt/{gen}.{_artifact_model_name(target_model)}.compiled.txt" if target_model else ""
         if not compiled_rel or not (project / compiled_rel).is_file():
             problems.append({"code": "BN01", "message": "canonical PV exact compiled prompt bytes are missing"})

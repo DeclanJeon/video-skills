@@ -74,9 +74,9 @@ def render_qa_vpr(
         for part in shot.get("parts") or []:
             direction = part.get("direction") or {}
             action_bits = [
-                _clean(direction.get("camera")),
-                _clean(direction.get("action")),
-                _clean(direction.get("performance")),
+                _clean(direction.get("camera")).rstrip(". "),
+                _clean(direction.get("action")).rstrip(". "),
+                _clean(direction.get("performance")).rstrip(". "),
             ]
             sentence = ". ".join(bit for bit in action_bits if bit)
             if sentence:

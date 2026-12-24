@@ -111,6 +111,17 @@ def _board_rows() -> list[dict]:
             join_relation="time_elision" if cut == "S01-C03" else "",
             start_source="panel" if cut == "S01-C03" else "",
             join_exception="",
+            action={
+                "S01-C01": "서연이 벽을 짚고 선다.",
+                "S01-C02": "서연이 골목 끝을 본다.",
+                "S01-C03": "서연이 골목을 빠르게 지나간다.",
+            }[cut],
+            shot_size="MCU",
+            camera_motion={
+                "S01-C01": "slow push in",
+                "S01-C02": "static",
+                "S01-C03": "tracking",
+            }[cut],
         )
         rows.append(row)
     return rows
@@ -150,7 +161,7 @@ def make_fixture(root: Path) -> dict:
         "aspect": "16:9",
         "model": "seedance_2_6_flash",
         "host": "newtake",
-        "gens": {"GEN-01": {"title": "결심", "mood": "긴장", "look": "네온 반사", "sfx": "벽 긁힘", "end_state": "벽 앞 정지", "negative": "미소"}},
+        "gens": {"GEN-01": {"handoff": "하드컷으로 연결된 연속 장면", "space": "네온 골목. 좁은 골목, 젖은 아스팔트, 희미한 네온 반사.", "end": "벽 앞 정지", "ban": "미소"}},
         "cuts": {
             "S01-C01": {"action": "서연이 벽을 짚고 선다.", "performance": "이를 악문다", "sfx": "벽 긁힘", "camera": "MCU 35mm push-in"},
             "S01-C02": {"action": "서연이 골목 끝을 본다.", "performance": "숨을 고른다", "sfx": "발소리", "camera": "MCU 35mm hold"},
@@ -159,8 +170,8 @@ def make_fixture(root: Path) -> dict:
     })
 
     binary_assets = {
-        "05_sheet/REF/REF-CHR-01-canon.png": b"png chr canon",
-        "05_sheet/REF/REF-LOC-02-alley.png": b"png loc alley",
+        "05_sheet/REF/REF-CHR-01-front.png": b"png chr front",
+        "05_sheet/REF/REF-LOC-02.png": b"png loc alley",
         "05_sheet/IMG/S01-C01-P1.png": b"png panel one",
         "05_sheet/IMG/S01-C02-P1.png": b"png panel two",
         "05_sheet/IMG/S01-C03-P1.png": b"png panel three",
@@ -192,8 +203,8 @@ def make_fixture(root: Path) -> dict:
         ("WRD-01b", "02_bible/WRD-01b.md"),
         ("LOC-02", "02_bible/LOC-02.md"),
         ("SHT-01", "05_sheet/SHT-01.md"),
-        ("REF-CHR-01-canon", "05_sheet/REF/REF-CHR-01-canon.png"),
-        ("REF-LOC-02-alley", "05_sheet/REF/REF-LOC-02-alley.png"),
+        ("REF-CHR-01-front", "05_sheet/REF/REF-CHR-01-front.png"),
+        ("REF-LOC-02", "05_sheet/REF/REF-LOC-02.png"),
         ("REF-S01-C01-P1", "05_sheet/IMG/S01-C01-P1.png"),
         ("REF-S01-C02-P1", "05_sheet/IMG/S01-C02-P1.png"),
         ("REF-S01-C03-P1", "05_sheet/IMG/S01-C03-P1.png"),
@@ -228,7 +239,7 @@ def write_previs_bundle(root: Path, artifacts: dict) -> None:
         "No on-screen text or logos, and no audio.\n"
     )
     write_text(cd / "v2v_prompt.txt", prompt_text)
-    canon = current_record(artifacts, "REF-CHR-01-canon")
+    canon = current_record(artifacts, "REF-CHR-01-front")
     write_json(cd / "motion-bundle.json", {
         "format": "motion-bundle/1",
         "cut": "S01-C03",
@@ -248,7 +259,7 @@ def write_previs_bundle(root: Path, artifacts: dict) -> None:
         "refs": [{
             "slot": 1,
             "role": "identity_ref",
-            "asset": "REF-CHR-01-canon@v1",
+            "asset": "REF-CHR-01-front@v1",
             "path": canon["path"],
             "sha256": canon["sha256"],
             "subject": "CHR-01",
@@ -278,7 +289,7 @@ def write_coverage(root: Path, artifacts: dict) -> None:
     requirement("beat:S01-C03:PLT@v1.B01", "S01-C03", "S01-C03-P1")
 
     for cut in CUTS:
-        for artifact in ("CHR-01", "WRD-01b", "LOC-02", "SHT-01", "REF-CHR-01-canon", "REF-LOC-02-alley"):
+        for artifact in ("CHR-01", "WRD-01b", "LOC-02", "SHT-01", "REF-CHR-01-front", "REF-LOC-02"):
             uses.append({"shot": cut, "pin": ledger_pin(artifacts, artifact)})
         panel_artifact = f"REF-{cut}-P1"
         uses.append({"shot": cut, "pin": ledger_pin(artifacts, panel_artifact)})
@@ -308,6 +319,12 @@ def test_scene_emitter_output_freezes_through_real_qa4_and_compiles_to_productio
     write_previs_bundle(root, artifacts)
     write_coverage(root, artifacts)
     batch_path = root / "06_prompt/batch.json"
+    qa_prompt_text = (root / "06_prompt/VPR-01.md").read_text(encoding="utf-8")
+    assert "선다.. 이를" not in qa_prompt_text
+    assert "본다.. 숨을" not in qa_prompt_text
+    assert "네온 골목. 좁은 골목" in qa_prompt_text
+    assert "벽 앞 정지. 금지: 미소" in qa_prompt_text
+
     batch_result = prompt_batch_check.check(root, batch_path)
     flat_findings = batch_result["batch"] + [f for rows in batch_result["packets"].values() for f in rows]
     assert [f for f in flat_findings if f["severity"] in ("error", "unverified")] == []
@@ -353,7 +370,7 @@ def test_scene_emitter_output_freezes_through_real_qa4_and_compiles_to_productio
     assert normal_clip.provider_params["host"] == "newtake"
     assert normal_clip.provider_params["prompt_card"] == "seedance_2_6_flash"
     assert {pin.id for pin in normal_clip.assets} == {
-        "REF-CHR-01-canon", "REF-LOC-02-alley", "REF-S01-C01-P1", "REF-S01-C02-P1",
+        "REF-CHR-01-front", "REF-LOC-02", "REF-S01-C01-P1", "REF-S01-C02-P1",
     }
     previs_clip = state.batch.clips[1]
     assert previs_clip.provider_params["generation_mode"] == "video_edit"

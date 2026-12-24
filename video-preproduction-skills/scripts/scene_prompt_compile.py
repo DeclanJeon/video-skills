@@ -33,7 +33,7 @@ from typing import Any, Iterable
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import model_cards as mc  # noqa: E402
 from scene_generation_units import partition_units  # noqa: E402
-from scene_reference_ir import build_reference_ir  # noqa: E402
+from scene_reference_ir import IMAGE_EXTS, build_reference_ir  # noqa: E402
 from scene_qa_vpr import render_qa_vpr  # noqa: E402
 from scene_production_emit import artifact_model_name, build_batch, build_refplan, build_sidecar, write_fixed_baseline  # noqa: E402
 
@@ -63,7 +63,10 @@ def _title(path: Path, fallback: str) -> str:
 
 def _ref(root: Path, ident: str) -> str | None:
     hits = sorted((root / "05_sheet/REF").glob(f"REF-{ident}[-.]*"))
-    return str(hits[0].relative_to(root)) if hits else None
+    # Rights/consent records share the REF-* namespace but are evidence documents,
+    # not visual reference inputs. Never let them shadow the image asset.
+    images = [path for path in hits if path.suffix.lower() in IMAGE_EXTS]
+    return str(images[0].relative_to(root)) if images else None
 
 
 def _screenplay(root: Path) -> tuple[dict, dict, list[str]]:

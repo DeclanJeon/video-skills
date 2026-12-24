@@ -345,3 +345,15 @@ def test_tampered_audio_reference_is_rejected_by_host_capability_at_freeze(tmp_p
 
     with pytest.raises(gen_sidecar.PrevisGenError, match="audio references exceed host capability cap 0"):
         gen_sidecar.build(tmp_path, CUT)
+
+
+def test_malformed_upload_entries_are_contract_errors_not_crashes(tmp_path):
+    _compiled_project(tmp_path)
+    refplan_path = tmp_path / f"06_prompt/{GEN}.refplan.json"
+    refplan = json.loads(refplan_path.read_text(encoding="utf-8"))
+    refplan["uploads"].append("malformed")
+    refplan_path.write_text(json.dumps(refplan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (tmp_path / f"04_board/previs/{CUT}/gen-refplan.json").write_bytes(refplan_path.read_bytes())
+
+    with pytest.raises(gen_sidecar.PrevisGenError, match="uploads entries"):
+        gen_sidecar.build(tmp_path, CUT)

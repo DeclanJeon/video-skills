@@ -145,8 +145,8 @@ def build(project: Path, cut: str) -> dict:
                         problems.append({"code": "BN01", "message": "unsupported_unverified: host capability has no verified image reference slot cap"})
                     if expected_capability["reference_order_semantics"] == "unknown":
                         problems.append({"code": "BN01", "message": "unsupported_unverified: host reference ordering semantics are unknown"})
-                    video_count = sum(1 for item in refplan.get("uploads") or [] if item.get("kind") == "video")
-                    audio_count = sum(1 for item in refplan.get("uploads") or [] if item.get("kind") == "audio")
+                    video_count = sum(1 for item in refplan.get("uploads") or [] if isinstance(item, dict) and item.get("kind") == "video")
+                    audio_count = sum(1 for item in refplan.get("uploads") or [] if isinstance(item, dict) and item.get("kind") == "audio")
                     if video_count > int(expected_capability["max_video_refs"]):
                         problems.append({"code": "BN01", "message": f"{video_count} video references exceed host capability cap {expected_capability['max_video_refs']}"})
                     if audio_count > int(expected_capability["max_audio_refs"]):
@@ -178,7 +178,7 @@ def build(project: Path, cut: str) -> dict:
                 if not (roles.get("video_references") or {}).get("max"):
                     problems.append({"code": "BN01", "message": f"unsupported_no_video: {target_model} has no video reference slot for a previs plate"})
                 image_cap = (roles.get("image_references") or {}).get("max")
-                image_count = sum(1 for item in refplan.get("uploads") or [] if item.get("kind") == "image")
+                image_count = sum(1 for item in refplan.get("uploads") or [] if isinstance(item, dict) and item.get("kind") == "image")
                 if not image_cap:
                     problems.append({"code": "BN01", "message": f"unsupported_unverified: {target_model} has no verified image reference slot cap for a previs edit"})
                 else:

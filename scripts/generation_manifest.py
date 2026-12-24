@@ -442,7 +442,7 @@ def compile_state(project: Path) -> State:
         )
         neg_prompt: str | None = None
         prov_params: dict = {}
-        for key, value in (("target_model", gen.target_model), ("host", gen.host), ("prompt_card", gen.prompt_card)):
+        for key, value in (("target_model", gen.target_model), ("host", gen.host), ("prompt_card", gen.prompt_card), ("generation_mode", gen.generation_mode)):
             if value:
                 prov_params[key] = value
         if gen.payload_path and (root / gen.payload_path).is_file():

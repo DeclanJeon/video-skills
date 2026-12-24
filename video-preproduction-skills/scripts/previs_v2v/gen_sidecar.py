@@ -107,11 +107,18 @@ def build(project: Path, cut: str) -> dict:
                 if not profile:
                     problems.append({"code": "BN01", "message": f"unsupported_unverified: {usage} previs routing is not verified for family {card['family']}"})
                 provider_host = str(card.get("provider") or "").strip().lower()
-                if host and card.get("host") != host and provider_host and host != provider_host:
+                bound_host = str(card.get("host") or "").strip() or provider_host
+                if not bound_host or host != bound_host:
                     problems.append({"code": "BN01", "message": f"unsupported_unverified: no verified host binding for {target_model} on {host}"})
                 roles = (card.get("spec") or {}).get("roles") or {}
                 if not (roles.get("video_references") or {}).get("max"):
                     problems.append({"code": "BN01", "message": f"unsupported_no_video: {target_model} has no video reference slot for a previs plate"})
+                image_cap = (roles.get("image_references") or {}).get("max")
+                image_count = sum(1 for item in refplan.get("uploads") or [] if item.get("kind") == "image")
+                if not image_cap:
+                    problems.append({"code": "BN01", "message": f"unsupported_unverified: {target_model} has no verified image reference slot cap for a previs edit"})
+                elif image_count > int(image_cap):
+                    problems.append({"code": "BN01", "message": f"{image_count} image references exceed {target_model} cap {image_cap}"})
             except KeyError as exc:
                 problems.append({"code": "BN01", "message": str(exc.args[0])})
         compiled_rel = f"06_prompt/{gen}.{_artifact_model_name(target_model)}.compiled.txt" if target_model else ""

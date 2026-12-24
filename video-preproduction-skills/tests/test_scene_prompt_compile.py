@@ -388,3 +388,29 @@ def test_source_edit_on_a_non_edit_family_is_a_stable_unsupported_error_not_fall
     assert not res["ok"]
     assert any("unsupported_unverified" in error and "source_edit" in error for error in res["errors"])
     assert not list((root / "06_prompt").glob("PV-*"))
+
+
+def test_source_edit_requires_a_verified_image_reference_slot_cap(tmp_path):
+    root = _previs_compile_project(tmp_path)
+    direction = json.loads((root / "06_prompt/scene-direction.json").read_text(encoding="utf-8"))
+    direction["models"]["PV-S01-C03"] = "videoshop_edit"
+    (root / "06_prompt/scene-direction.json").write_text(json.dumps(direction, ensure_ascii=False), encoding="utf-8")
+
+    res = spc.compile_project(root)
+
+    assert not res["ok"]
+    assert any("unsupported_unverified" in error and "image reference" in error for error in res["errors"])
+    assert not list((root / "06_prompt").glob("PV-*"))
+
+
+def test_providerless_edit_model_cannot_use_the_global_host_as_an_implicit_binding(tmp_path):
+    root = _previs_compile_project(tmp_path)
+    direction = json.loads((root / "06_prompt/scene-direction.json").read_text(encoding="utf-8"))
+    direction["models"]["PV-S01-C03"] = "kling3_0_motion_control"
+    (root / "06_prompt/scene-direction.json").write_text(json.dumps(direction, ensure_ascii=False), encoding="utf-8")
+
+    res = spc.compile_project(root)
+
+    assert not res["ok"]
+    assert any("unsupported_unverified" in error and "host binding" in error for error in res["errors"])
+    assert not list((root / "06_prompt").glob("PV-*"))

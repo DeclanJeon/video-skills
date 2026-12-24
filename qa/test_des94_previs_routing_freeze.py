@@ -168,3 +168,40 @@ def test_stale_source_edit_sidecar_is_rejected_after_board_usage_changes(tmp_pat
 
     with pytest.raises(gen_sidecar.PrevisGenError, match="previs_usage"):
         gen_sidecar.build(tmp_path, CUT)
+
+
+def _tamper_target_model(root: Path, model: str, *, host: str = "higgsfield") -> None:
+    sidecar_path = root / f"06_prompt/{GEN}.map.json"
+    sidecar = json.loads(sidecar_path.read_text(encoding="utf-8"))
+    sidecar["target_model"] = model
+    sidecar["target_host"] = host
+    sidecar["host"] = host
+    sidecar["prompt_card"] = model
+    sidecar_path.write_text(json.dumps(sidecar, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (root / f"04_board/previs/{CUT}/gen-map.json").write_bytes(sidecar_path.read_bytes())
+    old_compiled = root / f"06_prompt/{GEN}.hf_mult_motion_control.compiled.txt"
+    (root / f"06_prompt/{GEN}.{model}.compiled.txt").write_bytes(old_compiled.read_bytes())
+
+
+def test_edit_model_without_an_image_reference_slot_cap_is_rejected_at_freeze_bridge(tmp_path):
+    _compiled_project(tmp_path)
+    _tamper_target_model(tmp_path, "videoshop_edit")
+
+    with pytest.raises(gen_sidecar.PrevisGenError, match="image reference"):
+        gen_sidecar.build(tmp_path, CUT)
+
+
+def test_providerless_edit_model_has_no_host_binding_at_freeze_bridge(tmp_path):
+    _compiled_project(tmp_path)
+    _tamper_target_model(tmp_path, "kling3_0_motion_control")
+
+    with pytest.raises(gen_sidecar.PrevisGenError, match="host binding"):
+        gen_sidecar.build(tmp_path, CUT)
+
+
+def test_tampered_lower_image_cap_is_rejected_at_freeze_bridge(tmp_path):
+    _compiled_project(tmp_path)
+    _tamper_target_model(tmp_path, "videoshop_relight")
+
+    with pytest.raises(gen_sidecar.PrevisGenError, match="cap"):
+        gen_sidecar.build(tmp_path, CUT)

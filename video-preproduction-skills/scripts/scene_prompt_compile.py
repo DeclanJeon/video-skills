@@ -373,6 +373,13 @@ def compile_previs_unit(root: Path, unit: dict, direction: dict, families: dict,
     if not (roles.get("video_references") or {}).get("max"):
         errors.append(f"{unit.get('unit_id')}: unsupported_no_video: {card['id']} has no video reference slot for a previs plate")
     image_cap = (roles.get("image_references") or {}).get("max")
+    if not image_cap:
+        errors.append(f"{unit.get('unit_id')}: unsupported_unverified: {card['id']} has no verified image reference slot cap for a previs edit")
+    explicit_host = str(card.get("host") or "").strip()
+    provider_host = str(card.get("provider") or "").strip().lower() if card.get("family") == "edit" else ""
+    bound_host = explicit_host or provider_host
+    if not bound_host:
+        errors.append(f"{unit.get('unit_id')}: unsupported_unverified: no explicit host binding for {card['id']}")
 
     reference_ir, ir_warnings, ir_errors, evidence = build_previs_reference_ir(root, cut, rows)
     warnings += [f"{unit.get('unit_id')}: {w}" for w in ir_warnings]
@@ -467,7 +474,7 @@ def compile_previs_unit(root: Path, unit: dict, direction: dict, families: dict,
             "parts": [{"direction": cd, "dialogue": [], "lead": "",
                        "panels": [p.strip() for p in (row.get("panels") or "").split(";") if p.strip()]}],
             "lines": {}}
-    unit_host = card.get("host") or (str(card.get("provider") or "").lower() if card.get("family") == "edit" else "") or host or direction.get("host") or ""
+    unit_host = bound_host
     clip = {
         "id": unit["gen"], "gen": unit["gen"], "unit_kind": "previs", "previs_cut": cut,
         "model": card["id"], "target_model": card["id"], "prompt_card": card["id"],

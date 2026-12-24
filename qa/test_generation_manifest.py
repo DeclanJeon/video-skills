@@ -150,9 +150,52 @@ def test_freeze_writes_manifest_with_planned_references(project):
     assert gmf.gens[0].vpr_sha256 == sha(project / "06_prompt/VPR-01.md")
 
 
+def test_freeze_rejects_packet_model_override_without_exact_compiled_bytes(project):
+    manifest = single_gen(project)
+    plan = json.loads(manifest.read_text())
+    plan["packets"][0]["target_model"] = "happywan-video-edit"
+    write(manifest, plan)
+    with pytest.raises(GmfError, match="compiled_txt"):
+        freeze_gmf(project, manifest, batch_check=clean_batch)
+    assert not (project / "generation-manifest-v1.json").exists()
+
+
 def test_freeze_latches_production_so_deleting_the_manifest_does_not_unlock(project):
     freeze_gmf(project, single_gen(project), batch_check=clean_batch)
     assert json.loads((project / "production-source-map-v1.json").read_text())["gmf_required"] is True
+
+
+def test_freeze_honors_packet_compiled_bytes_and_model_binding(project):
+    manifest = single_gen(project)
+    compiled = project / "06_prompt/VPR-01.compiled.txt"
+    compiled.write_text("EXACT HOST-SPECIFIC PROMPT\n", encoding="utf-8")
+    expected_compiled_sha = sha(compiled)
+    payload = project / "06_prompt/VPR-01.payload.json"
+    write(payload, {"negative_prompt": "no extra people", "provider_params": {"resolution": "480p"}})
+    expected_payload_sha = sha(payload)
+    plan = json.loads(manifest.read_text())
+    plan["packets"][0].update({
+        "compiled_txt": "06_prompt/VPR-01.compiled.txt",
+        "payload_json": "06_prompt/VPR-01.payload.json",
+        "target_model": "happywan-video-edit",
+        "host": "gflow",
+        "prompt_card": "hf_mult_motion_control",
+    })
+    write(manifest, plan)
+    freeze_gmf(project, manifest, batch_check=clean_batch)
+    frozen = load_gmf(project).gens[0]
+    assert frozen.compiled_path == "06_prompt/VPR-01.compiled.txt"
+    assert frozen.compiled_sha256 == expected_compiled_sha
+    assert frozen.payload_path == "06_prompt/VPR-01.payload.json"
+    assert frozen.payload_sha256 == expected_payload_sha
+    assert frozen.target_model == "happywan-video-edit"
+    assert frozen.host == "gflow" and frozen.prompt_card == "hf_mult_motion_control"
+    state = compile_state(project)
+    clip = state.batch.clips[0]
+    assert clip.prompt.sha256 == expected_compiled_sha
+    assert clip.negative_prompt == "no extra people" and clip.provider_params["resolution"] == "480p"
+    assert clip.provider_params["target_model"] == "happywan-video-edit"
+    assert clip.provider_params["host"] == "gflow" and clip.provider_params["prompt_card"] == "hf_mult_motion_control"
 
 
 @pytest.mark.parametrize("checker", [failing_batch, unverified_batch])

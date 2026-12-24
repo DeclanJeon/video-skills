@@ -81,6 +81,17 @@ def test_freeze_refuses_a_previs_cut_without_bundle(project, monkeypatch):
     assert not (project / "generation-manifest-v1.json").exists()
 
 
+def test_freeze_rejects_a_duplicate_previs_gen_packet(project, monkeypatch):
+    manifest = _prepare_previs(project, monkeypatch)
+    built = gen_sidecar.build(project, CUT)
+    plan = json.loads(manifest.read_text())
+    plan["packets"].append({"map": built["map_path"], "prompt": built["vpr_path"], "refplan": built["refplan_path"]})
+    write(manifest, plan)
+    with pytest.raises(GmfError, match="duplicate GEN"):
+        freeze_gmf(project, manifest, batch_check=clean_batch)
+    assert not (project / "generation-manifest-v1.json").exists()
+
+
 def test_freeze_adds_pv_gen_and_compile_makes_ordered_clips(project, monkeypatch):
     manifest = _prepare_previs(project, monkeypatch)
     freeze_gmf(project, manifest, batch_check=clean_batch)

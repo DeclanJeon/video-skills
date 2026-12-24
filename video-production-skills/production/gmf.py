@@ -37,6 +37,8 @@ class GmfGen(Frozen):
     compiled_path: str | None = None
     compiled_sha256: Digest | None = None
     target_model: str | None = None
+    host: str | None = None
+    prompt_card: str | None = None
     generation_mode: str | None = None
     payload_path: str | None = None
     payload_sha256: Digest | None = None

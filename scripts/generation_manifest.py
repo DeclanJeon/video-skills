@@ -152,8 +152,12 @@ def freeze_gmf(
             model_facts_data = mf_mod.load(fpath)
 
     gens: list[GmfGen] = []
+    automatic_pv = {gen_sidecar.gen_id(row["cut"].strip()) for row in rows
+                    if (row.get("render_mode") or "").strip() == "previs_v2v"}
     for entry in plan["packets"]:
         side = _json(_local(root, entry["map"]))
+        if side.get("gen") in automatic_pv:
+            raise GmfError(f'duplicate GEN {side["gen"]}: previs packets are synthesized from their motion bundle; do not also list them in batch packets')
         prompt = _local(root, entry["prompt"])
         refplan_file = _local(root, _refplan_path(entry))
         refplan = _json(refplan_file)
@@ -178,7 +182,19 @@ def freeze_gmf(
         payload_rel: str | None = None
         payload_digest: str | None = None
         gen_mode: str | None = str(side.get("generation_mode") or refplan.get("mode") or "t2v").lower() if side.get("generation_mode") or refplan.get("mode") else None
-        gen_target_model: str | None = target_model
+        gen_target_model: str | None = str(entry.get("target_model") or target_model) if (entry.get("target_model") or target_model) else None
+        gen_host: str | None = str(entry.get("host") or side.get("target_host")) if (entry.get("host") or side.get("target_host")) else None
+        gen_prompt_card: str | None = str(entry.get("prompt_card") or side.get("prompt_card")) if (entry.get("prompt_card") or side.get("prompt_card")) else None
+        explicit_compiled = entry.get("compiled_txt")
+        if isinstance(explicit_compiled, str) and explicit_compiled.strip():
+            compiled_file = _local(root, explicit_compiled)
+            compiled_rel = compiled_file.relative_to(root).as_posix()
+            compiled_digest = _sha(compiled_file)
+        explicit_payload = entry.get("payload_json")
+        if isinstance(explicit_payload, str) and explicit_payload.strip():
+            payload_file = _local(root, explicit_payload)
+            payload_rel = payload_file.relative_to(root).as_posix()
+            payload_digest = _sha(payload_file)
         adapted = adapter_by_gen.get(str(side.get("gen") or ""))
         if adapted and not target_model:
             c_txt = adapted.get("compiled_txt")
@@ -193,7 +209,9 @@ def freeze_gmf(
                 gen_target_model = str(adapted["target_model"])
             if adapted.get("generation_mode"):
                 gen_mode = str(adapted["generation_mode"])
-        elif model_profile is not None:
+        if not compiled_rel and gen_target_model and gen_target_model != target_model:
+            raise GmfError(f'{side.get("gen")}: packet target_model {gen_target_model} differs from batch model {target_model}; provide exact compiled_txt bytes for this unit')
+        elif model_profile is not None and not compiled_rel:
             m_res = compile_for_model(
                 prompt.read_text(encoding="utf-8"),
                 side,
@@ -223,7 +241,7 @@ def freeze_gmf(
             }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             payload_rel = payload_file.relative_to(root).as_posix()
             payload_digest = _sha(payload_file)
-        elif side.get("prompt_profile") in ("multishot_compact", "action_timeline"):
+        elif side.get("prompt_profile") in ("multishot_compact", "action_timeline") and not compiled_rel:
             compiled_text = compile_prompt(prompt.read_text(encoding="utf-8"), side, refplan=refplan)
             compiled_file = prompt.with_suffix(".compiled.txt")
             compiled_file.write_text(compiled_text, encoding="utf-8")
@@ -236,7 +254,7 @@ def freeze_gmf(
             duration_s=float(side["duration_s"]), audio_path=side.get("audio_path") or "native",
             reference_assets=tuple(assets),
             compiled_path=compiled_rel, compiled_sha256=compiled_digest,
-            target_model=gen_target_model, generation_mode=gen_mode,
+            target_model=gen_target_model, host=gen_host, prompt_card=gen_prompt_card, generation_mode=gen_mode,
             payload_path=payload_rel, payload_sha256=payload_digest))
     gens.extend(_previs_gens(root, rows))
     approved = tuple(sorted({sha for g in gens for _, sha in g.reference_assets}))
@@ -410,13 +428,16 @@ def compile_state(project: Path) -> State:
         )
         neg_prompt: str | None = None
         prov_params: dict = {}
+        for key, value in (("target_model", gen.target_model), ("host", gen.host), ("prompt_card", gen.prompt_card)):
+            if value:
+                prov_params[key] = value
         if gen.payload_path and (root / gen.payload_path).is_file():
             try:
                 p_data = _json(root / gen.payload_path)
                 if p_data.get("negative_prompt"):
                     neg_prompt = str(p_data["negative_prompt"])
                 if isinstance(p_data.get("provider_params"), dict):
-                    prov_params = p_data["provider_params"]
+                    prov_params = {**p_data["provider_params"], **prov_params}
             except (OSError, ValueError):
                 pass
         if side.get("previs_bundle"):

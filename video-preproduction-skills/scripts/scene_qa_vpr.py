@@ -48,8 +48,11 @@ def render_qa_vpr(
     """
     markers = {f"B{i}": f"[B{i}]" for i in range(1, 9)}
 
-    visual_refs = [r for r in reference_ir if r.get("kind") in ("image", "video")]
-    statements = render_reference_statements(visual_refs, "ko")
+    statement_refs = [
+        r for r in reference_ir
+        if r.get("kind") in ("image", "video", "audio") and r.get("role") not in ("voice_sample", "speech_video")
+    ]
+    statements = render_reference_statements(statement_refs, "ko")
 
     canonical: list[str] = []
     for _cid, _label, desc in clip.get("cast") or []:

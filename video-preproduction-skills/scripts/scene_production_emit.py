@@ -9,11 +9,19 @@ provider calls and never registers artifacts in the ledger by itself.
 from __future__ import annotations
 
 import json
+import re
+from collections import Counter
 from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
-IMAGE_VIDEO_KINDS = {"image", "video"}
+from cp2.refplanner import panel_ids
+from index_lint import is_none
+from refplan_check import MATERIAL_COLUMNS, PREDECESSOR_SLOT, ROLE_MODALITY, VOICE_ROLES, base as plan_base
+
+REFERENCE_KINDS = {"image", "video", "audio"}
+UPLOAD_KIND = {"images": "image", "videos": "video", "audio": "audio"}
+CANONICAL_SECTION = {"CHR": "anchor", "WRD": "prompt"}
 
 
 def _sha_file(path: Path) -> str:
@@ -218,14 +226,29 @@ def build_sidecar(
         screenplay = _current_pin(root, "SCR")
 
     references: list[dict[str, Any]] = []
+    voice_references: dict[str, dict[str, Any]] = dict(clip.get("voice_references") or {})
     for item in reference_ir:
-        if item.get("kind") not in IMAGE_VIDEO_KINDS:
+        role = str(item.get("role") or "")
+        if role in VOICE_ROLES:
+            speaker = str(item.get("speaker") or item.get("subject") or "").strip()
+            if speaker:
+                voice_references[speaker] = {
+                    "ref": item["asset"],
+                    "kind": role,
+                    "label": item["label"],
+                    "slot_index": int(item.get("slot_index") or 0),
+                    "imports": list(item.get("imports") or []),
+                    "excludes": list(item.get("excludes") or []),
+                    "sha256": item.get("sha256"),
+                }
+            continue
+        if item.get("kind") not in REFERENCE_KINDS:
             continue
         ref = {
             "ref": item["asset"],
             "asset": item["asset"],
             "label": item["label"],
-            "role": item["role"],
+            "role": role,
             "imports": list(item.get("imports") or []),
             "excludes": list(item.get("excludes") or []),
             "slot_index": int(item.get("slot_index") or 0),
@@ -272,7 +295,7 @@ def build_sidecar(
         "labels": labels,
         "shots": shots,
         "references": references,
-        "voice_references": dict(clip.get("voice_references") or {}),
+        "voice_references": voice_references,
         "diegetic_music": [],
     }
     if screenplay:
@@ -293,6 +316,348 @@ def build_sidecar(
         if isinstance(baseline_data, dict) and baseline_data.get("fixed_block_hash") == side["fixed_block_hash"]:
             side["fixed_block_baseline"] = baseline
     return side
+
+
+def _current_record(root: Path, artifact: str) -> dict[str, Any] | None:
+    versions = _load_artifacts(root).get(artifact) or []
+    current = next((v for v in reversed(versions) if isinstance(v, dict) and v.get("status") == "current"), None)
+    if not current:
+        return None
+    rel = str(current.get("path") or "")
+    path = Path(root) / rel
+    pin = f"{artifact}@v{current.get('version')}"
+    if not rel or not path.is_file():
+        raise ValueError(f"{pin}: registered file missing at {rel or '<missing>'}")
+    if str(current.get("sha256") or "").lower() != _sha_file(path):
+        raise ValueError(f"{pin}: registered bytes differ from {rel}")
+    return current
+
+
+def _design_pin(root: Path, material: str, section: str | None = None) -> str:
+    current = _current_record(root, material)
+    if not current:
+        return material
+    pin = f"{material}@v{current.get('version')}"
+    return f"{pin}#{section}" if section else pin
+
+
+def _squash(text: Any) -> str:
+    return " ".join(str(text or "").split())
+
+
+def _canonical_section(root: Path, artifact: str, section: str) -> str:
+    current = _current_record(root, artifact)
+    if not current:
+        return ""
+    path = Path(root) / str(current.get("path") or "")
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    found = re.findall(rf"^##[ \t]+{re.escape(section)}[ \t]*\n(.*?)(?=^#{{1,2}}[ \t]|\Z)", text, re.M | re.S)
+    return found[0].strip() if len(found) == 1 else ""
+
+
+def _rights_fields(root: Path, design: str, role: str) -> dict[str, Any]:
+    target = plan_base(design)
+    key = f"REF-{target}-rights" if not target.startswith("REF-") else f"{target}-rights"
+    pin = f"{key}@v{(current or {}).get('version')}" if (current := _current_record(root, key)) else None
+    if pin:
+        out = {"rights_ref": pin}
+        if role in ("identity_ref", *VOICE_ROLES):
+            out["consent_status"] = "granted"
+        return out
+    return {}
+
+
+def _part_ids(value: Any) -> list[str]:
+    out: list[str] = []
+    for part in str(value or "").split(";"):
+        part = part.strip()
+        if part and not is_none(part) and part != "TBD":
+            out.append(part)
+    return out
+
+
+def _unit_cuts(sidecar: dict[str, Any]) -> set[str]:
+    return {
+        str(shot.get("split_from") or shot.get("cut"))
+        for shot in sidecar.get("shots") or []
+        if isinstance(shot, dict) and shot.get("cut")
+    }
+
+
+def _ordered_materials(rows: list[dict[str, Any]], cuts: set[str]) -> tuple[list[str], list[str]]:
+    needed: list[str] = []
+    music: list[str] = []
+    for row in rows:
+        if row.get("cut") not in cuts:
+            continue
+        for column in MATERIAL_COLUMNS:
+            for part in _part_ids(row.get(column)):
+                key = plan_base(part)
+                if key not in needed:
+                    needed.append(key)
+        for part in _part_ids(row.get("music")):
+            key = plan_base(part)
+            if key not in music:
+                music.append(key)
+    return needed, music
+
+
+def _plan_base(value: Any) -> str:
+    return plan_base(str(value or ""))
+
+
+def _slot_index(item: dict[str, Any]) -> int:
+    value = item.get("slot_index")
+    if type(value) is not int or value < 1:
+        raise ValueError(f"{item.get('asset') or item.get('artifact') or '<unknown>'}: slot_index must be a positive integer")
+    return value
+
+
+def _is_music_item(item: dict[str, Any]) -> bool:
+    keys = [
+        _plan_base(item.get("design")),
+        _plan_base(item.get("subject")),
+        _plan_base(item.get("artifact")),
+    ]
+    return any(key.startswith("MUS-") or key.startswith("REF-MUS-") for key in keys)
+
+
+def _validate_reference_ir(reference_ir: list[dict[str, Any]]) -> dict[str, int]:
+    counts = {"images": 0, "videos": 0, "audio": 0}
+    slots: dict[str, list[int]] = {"images": [], "videos": [], "audio": []}
+    seen: dict[tuple[str, int], str] = {}
+    for item in reference_ir:
+        name = str(item.get("asset") or item.get("artifact") or "<unknown>")
+        role = str(item.get("role") or "")
+        modality = ROLE_MODALITY.get(role)
+        if modality not in counts:
+            raise ValueError(f"{name}: role {role!r} is outside the controlled reference role vocabulary")
+        expected_kind = UPLOAD_KIND[modality]
+        if item.get("kind") != expected_kind:
+            raise ValueError(f"{name}: kind {item.get('kind')!r} does not match {role} modality {expected_kind!r}")
+        if _is_music_item(item) and (role != "music_rhythm_ref" or "bgm" not in list(item.get("excludes") or [])):
+            raise ValueError(f"{name}: music references are valid only as music_rhythm_ref with bgm excluded")
+        slot = _slot_index(item)
+        key = (modality, slot)
+        if key in seen:
+            raise ValueError(f"{name}: duplicate {modality} slot_index {slot} (already used by {seen[key]})")
+        seen[key] = name
+        slots[modality].append(slot)
+        counts[modality] += 1
+    for modality, values in slots.items():
+        if sorted(values) != list(range(1, len(values) + 1)):
+            raise ValueError(f"{modality} reference slots must be numbered 1..{len(values)} without gaps")
+    return counts
+
+
+def _assert_sidecar_matches_ir(reference_ir: list[dict[str, Any]], sidecar: dict[str, Any]) -> None:
+    ir_plain = [item for item in reference_ir if item.get("role") not in VOICE_ROLES]
+    ir_voice = [item for item in reference_ir if item.get("role") in VOICE_ROLES]
+    side_plain = [
+        ref for ref in sidecar.get("references") or []
+        if isinstance(ref, dict) and ref.get("attach") not in PREDECESSOR_SLOT
+    ]
+    ir_assets = Counter(_plan_base(item.get("asset")) for item in ir_plain)
+    side_assets = Counter(_plan_base(ref.get("ref")) for ref in side_plain)
+    if ir_assets != side_assets:
+        raise ValueError(f"sidecar references do not match reference IR: IR {sorted(ir_assets)} vs sidecar {sorted(side_assets)}")
+    by_asset = {_plan_base(item.get("asset")): item for item in ir_plain}
+    for ref in side_plain:
+        item = by_asset.get(_plan_base(ref.get("ref")))
+        if item is None:
+            continue
+        if (ref.get("role"), list(ref.get("imports") or []), list(ref.get("excludes") or []), ref.get("slot_index")) != (
+            item.get("role"), list(item.get("imports") or []), list(item.get("excludes") or []), item.get("slot_index")
+        ):
+            raise ValueError(f"{item.get('asset')}: role/imports/excludes/slot differ between reference IR and sidecar")
+    ir_voice_assets = Counter(_plan_base(item.get("asset")) for item in ir_voice)
+    side_voice_assets = Counter(
+        _plan_base(binding.get("ref"))
+        for binding in (sidecar.get("voice_references") or {}).values()
+        if isinstance(binding, dict) and binding.get("ref")
+    )
+    if ir_voice_assets != side_voice_assets:
+        raise ValueError("voice_references do not match reference IR voice assets")
+
+
+def _panel_key(item: dict[str, Any], expected: set[str]) -> str | None:
+    candidates = [Path(str(item.get("path") or "")).stem, str(item.get("artifact") or "")]
+    if candidates[-1].startswith("REF-"):
+        candidates.append(candidates[-1][4:])
+    return next((candidate for candidate in candidates if candidate in expected), None)
+
+
+def build_refplan(
+    root: Path,
+    clip: dict[str, Any],
+    reference_ir: list[dict[str, Any]],
+    rows: list[dict[str, Any]],
+    sidecar: dict[str, Any],
+) -> dict[str, Any]:
+    """Build one RP0-RP9 reference plan from the same IR as ``sidecar``.
+
+    The builder never invents a reference. Every board material that is not in
+    the IR receives an explicit text-anchor/model-native/not-applicable row,
+    and every storyboard panel receives a reference/dropped/not-applicable
+    decision. Inconsistent sidecar/IR input is a ``ValueError`` rather than a
+    partial emission.
+    """
+    root = Path(root)
+    if not isinstance(sidecar, dict):
+        raise ValueError("sidecar must be a production sidecar dict")
+    counts = _validate_reference_ir(reference_ir)
+    _assert_sidecar_matches_ir(reference_ir, sidecar)
+
+    elements: list[dict[str, Any]] = []
+    upload_rows: list[dict[str, Any]] = []
+    reference_items: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    for item in reference_ir:
+        role = str(item.get("role") or "")
+        modality = ROLE_MODALITY[role]
+        element = {
+            "element": str(item.get("label") or item.get("asset")),
+            "design": str(item.get("design") or item.get("subject") or item.get("artifact")),
+            "delivery": "reference",
+            "asset": str(item.get("asset")),
+            "role": role,
+            "slot_index": _slot_index(item),
+            "imports": list(item.get("imports") or []),
+            "excludes": list(item.get("excludes") or []),
+            **_rights_fields(root, str(item.get("design") or item.get("artifact")), role),
+        }
+        if item.get("attach"):
+            element["attach"] = item["attach"]
+        elements.append(element)
+        upload_rows.append({
+            "slot_index": _slot_index(item),
+            "kind": UPLOAD_KIND[modality],
+            "asset": str(item.get("asset")),
+            "role": role,
+            "path": str(item.get("path") or ""),
+        })
+        reference_items.append((item, element))
+
+    cuts = _unit_cuts(sidecar)
+    scoped_rows = [row for row in rows if row.get("cut") in cuts]
+    expected_panels: list[str] = []
+    panel_rows: dict[str, dict[str, Any]] = {}
+    for row in scoped_rows:
+        if not str(row.get("panels") or "").strip() or is_none(str(row.get("panels") or "").strip()):
+            continue
+        for panel in panel_ids(row):
+            if panel not in expected_panels:
+                expected_panels.append(panel)
+                panel_rows[panel] = row
+    expected_panel_set = set(expected_panels)
+    panel_items: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {}
+    for item, element in reference_items:
+        panel = _panel_key(item, expected_panel_set)
+        if panel:
+            panel_items[panel] = (item, element)
+            row = panel_rows.get(panel) or {}
+            element.update({
+                "panel": panel,
+                "cut": row.get("cut"),
+                "t_start": float(row.get("t_start") or 0.0),
+                "t_end": float(row.get("t_end") or 0.0),
+            })
+
+    has_motion_plate = any(item.get("role") == "camera_motion" for item in reference_ir)
+    panel_plan: list[dict[str, Any]] = []
+    for panel in expected_panels:
+        row = panel_rows.get(panel) or {}
+        entry: dict[str, Any] = {"panel": panel, "cut": row.get("cut")}
+        if panel in panel_items:
+            item, _element = panel_items[panel]
+            entry.update({
+                "decision": "reference",
+                "asset": item.get("asset"),
+                "reason": "selected in the shared reference IR as a storyboard framing guide",
+            })
+        elif has_motion_plate:
+            entry.update({
+                "decision": "not_applicable",
+                "reason": "camera-motion plate carries the framing and motion guide for this previs unit",
+            })
+        else:
+            entry.update({
+                "decision": "dropped",
+                "reason": "panel file is not selected as a reference asset in this packet",
+            })
+        panel_plan.append(entry)
+
+    needed, music = _ordered_materials(rows, cuts)
+    covered = {_plan_base(element.get("design")) for element in elements}
+    covered |= {_plan_base(element.get("asset")) for element in elements}
+    canonical_text = _squash(" ".join(
+        [str(desc) for _cid, _label, desc in (clip.get("cast") or [])]
+        + [str(lock) for lock in (clip.get("locks") or [])]
+    ))
+    audio_path = str(sidecar.get("audio_path") or "")
+
+    for material in needed:
+        if material in covered:
+            continue
+        prefix = material.split("-", 1)[0]
+        section = CANONICAL_SECTION.get(prefix)
+        delivery = "model_native"
+        reason = "no registered REF asset; described in prompt IR"
+        text_block = None
+        if prefix in CANONICAL_SECTION:
+            canonical = _canonical_section(root, material, section or "")
+            if canonical and _squash(canonical) in canonical_text:
+                delivery = "text_anchor"
+                reason = f"canonical {section} sentence is carried verbatim in B3"
+                text_block = "B3"
+        elif prefix in ("VOC", "AMB", "SFX") or (prefix == "REF" and "voice" in material.lower()):
+            if audio_path in ("separate", "silent"):
+                delivery = "not_applicable"
+                reason = f"audio_path={audio_path}: handled outside video generation"
+            else:
+                reason = "native audio path renders sound cues from B5/B6"
+        elif prefix in ("ENV", "LGT"):
+            reason = "atmosphere/lighting rendered natively from B1/B4/B5 description"
+        element = {
+            "element": material,
+            "design": _design_pin(root, material, section),
+            "delivery": delivery,
+            "reason": reason,
+        }
+        if text_block:
+            element["text_block"] = text_block
+        elements.append(element)
+        covered.add(material)
+
+    for material in music:
+        if material in covered:
+            continue
+        elements.append({
+            "element": material,
+            "design": _design_pin(root, material),
+            "delivery": "not_applicable",
+            "reason": "MUS is post_only and cannot enter generation",
+        })
+        covered.add(material)
+
+    kind_order = {"image": 0, "video": 1, "audio": 2}
+    uploads = sorted(upload_rows, key=lambda item: (kind_order.get(item["kind"], 99), item["slot_index"], item["asset"]))
+    plan: dict[str, Any] = {
+        "schema": "refplan-v1",
+        "gen": sidecar.get("gen") or clip.get("gen"),
+        "vpr": f"{clip.get('id')}@v1",
+        "model": sidecar.get("target_model") or clip.get("target_model") or clip.get("model"),
+        "mode": sidecar.get("generation_mode") or "r2v",
+        "slot_budget": counts,
+        "elements": elements,
+        "uploads": uploads,
+        "planner": {"emitter": "scene_production_emit", "version": 1},
+    }
+    if panel_plan:
+        plan["panel_plan"] = panel_plan
+    return plan
 
 
 def write_fixed_baseline(root: Path, fixed_block_hash: dict[str, str]) -> tuple[Path, str]:

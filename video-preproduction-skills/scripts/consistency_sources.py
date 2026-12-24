@@ -15,19 +15,26 @@ DIALOGUE = re.compile(r"^\s*-\s*(D\d{3,})\s*[:：]\s*(\S.*)$")
 # SYN sections that are about the document, not about the story.
 SYN_META = re.compile(r"피치|비교|대안|입력|핀|메타|참고|레퍼런스|승인|변경|체크|검증|점검|logline_check", re.I)
 # Scene contract heads: intent, not something the screen has to show.
+# header lines that describe the file itself
+SYN_HEADER = re.compile(r"^(?:형식|입력|핀|버전|상태|문서|작성|참고|레퍼런스|플랫폼|길이|분량)[^:：]{0,12}[:：]|^[A-Z]{3}(?:-\d+)?@v")
 SCENE_HEADS = re.compile(r"^(?:[-*]\s*)?(?:목표|장애|전환|meta|goal|obstacle|turn)\s*[:：]", re.I)
 ASSET = re.compile(r"^((?:CHR|WRD|LOC|ENV|PRP|SET)-[0-9A-Za-z_]+)(?:@v\d+)?(?:#[\w.\-]+)?$")
 NO_ASSET = re.compile(r"^(?:none\b.*|n/a|[—\-]|NAR\b.*)?$", re.I)
-# sections after the scenes that describe the document rather than the screen
-SCR_META = re.compile(r"패키징|플랫폼|화면비|가정|확인|제작|가이드|guide|추정|메모|메타|참고|검증|체크|점검|변경|부록|노트|QA|분량|타이밍|주의|승인", re.I)
+# Sections after the scenes that describe the document rather than the screen. Matched on the whole
+# shape of the heading: a meta word somewhere inside ("범인 확인") must not hide a story section.
+SCR_META = re.compile(r"^(?:추정|메모|메타|참고|검증|체크|점검|변경|부록|QA|분량|타이밍|승인|플랫폼|제작 ?노트)"
+                      r"|(?:가이드|메모|노트|추정량|패키징|확인 항목|비고|요약|고지)\s*(?:\([^()]*\))?\s*$", re.I)
+SCR_DATA_FENCES = ("speech-timing", "json", "yaml")
 ASSET_COLUMNS = ("characters_visible", "speakers_onscreen", "wardrobe", "location", "props")
-# Columns that describe what is on screen. Bookkeeping columns (sheet, gen, adopted_take …) are
-# written by later stages and must not invalidate earlier verdicts.
-DOSSIER_COLUMNS = ("beats", "dialogue_text", "characters_visible", "speakers_onscreen", "speakers_offscreen",
-                   "wardrobe", "location", "props", "performance", "emotion_tag", "scene_note", "note",
-                   "cut_motive", "caption_overlay", "end_state", "crop", "panel_scale", "shot_size",
-                   "camera_motion", "vfx", "sfx", "join_relation", "camera", "lighting", "look", "state_in",
-                   "state_out", "makeup_rule", "extras_rule")
+# Everything on a board row is compared except bookkeeping that later stages write; an unknown column
+# is content until proven otherwise.
+BOOKKEEPING_COLUMNS = frozenset((
+    "cut", "sheet", "gen", "adopted_take", "panels", "evidence_refs", "previs_ref", "t_start", "t_end", "episode",
+    "voice_ref", "score_ref", "render_mode", "cut_audio_path", "has_speech", "bridge_strategy", "start_source",
+    "native_music_mode", "post_music_mode", "safe_zone_ok", "flash_plan"))
+# what a storyboard sheet prints or depends on: a change here makes the assembled sheet old
+SHEET_COLUMNS = ("t_start", "t_end", "dialogue", "dialogue_text", "emotion_tag", "performance", "aspect", "crop",
+                 "panel_scale")
 PANEL_DIRS = ("05_sheet/IMG", "05_sheet/images", "05_sheet/images/panels", "05_sheet/panels", "05_panels")
 PIN = re.compile(r"@v\d+")
 # where character sheets and asset reference images live
@@ -69,6 +76,7 @@ class Cut:
     beats: list[str]
     panels: list[str]
     bad_refs: list[str] = field(default_factory=list)
+    voices: list[str] = field(default_factory=list)      # offscreen speakers
 
 
 @dataclass
@@ -82,6 +90,8 @@ class Model:
     missing_docs: list[str] = field(default_factory=list)
     unread: dict[str, list[str]] = field(default_factory=dict)   # document -> content the parser could not place
     ref_images: dict[str, list[Path]] = field(default_factory=dict)
+    loose_refs: list[Path] = field(default_factory=list)          # reference boards that name no asset
+    raw: dict[str, str] = field(default_factory=dict)             # story documents as written
     documents: list[Fragment] = field(default_factory=list)      # world, direction and conti documents
     prompts: list[Fragment] = field(default_factory=list)        # newest revision of each generation prompt
 
@@ -95,6 +105,26 @@ def read(path: Path) -> str:
 
 def rel(root: Path, path: Path) -> str:
     return path.relative_to(root).as_posix()
+
+
+REVISION = re.compile(r"[-_]v(\d+)$")
+
+
+def newest(paths) -> list[Path]:
+    """CHR-01.md, CHR-01-v3.md …: one path per document, the highest revision."""
+    found: dict[tuple[Path, str], tuple[int, str, Path]] = {}
+    for path in paths:
+        stem = path.name.removesuffix(".cells.json") if path.name.endswith(".cells.json") else path.stem
+        match = REVISION.search(stem)
+        key = (path.parent, REVISION.sub("", stem))
+        rank = (int(match.group(1)) if match else 0, path.name, path)
+        if key not in found or rank > found[key]:
+            found[key] = rank
+    return sorted(rank[2] for rank in found.values())
+
+
+def base_name(path: Path) -> str:
+    return REVISION.sub("", path.stem)
 
 
 def story_doc(root: Path, prefix: str) -> Path | None:
@@ -154,6 +184,8 @@ def unread_content(text: str, prefix: str) -> list[str]:
     for line in text.splitlines():
         if line.lstrip().startswith("```"):
             fenced = not fenced
+            if fenced and inside and line.strip().strip("`").strip() not in SCR_DATA_FENCES:
+                problems.append("fenced text inside a scene is not reviewed")
             continue
         heading = None if fenced else HEADING.match(line)
         if heading and SCENE_HEAD.match(line):
@@ -165,8 +197,8 @@ def unread_content(text: str, prefix: str) -> list[str]:
             if orphan:
                 problems.append(f"section outside any scene: {orphan}")
                 orphan = None
-            elif not seen and DIALOGUE.match(line):
-                problems.append("dialogue before the first scene")
+            elif not seen and (DIALOGUE.match(line) or re.match(r"\s*(?:지문|action)\s*[:：]", line, re.I)):
+                problems.append("script content before the first scene")
     return problems
 
 
@@ -220,8 +252,7 @@ def parse_claims(text: str, file: str) -> list[Fragment]:
                 heading = match.group(2)
             continue
         value = clean(line)
-        # text before the first section is the document header (format, input pins)
-        if not heading or SYN_META.search(heading) or not has_text(value) or re.fullmatch(r"[|\-:\s]+", value):
+        if SYN_META.search(heading) or (not heading and SYN_HEADER.match(value)) or not has_text(value) or re.fullmatch(r"[|\-:\s]+", value):
             continue
         texts.append(value)
     return [Fragment(f"SYN-{i:02d}", t, file) for i, t in enumerate(dict.fromkeys(texts), 1)]
@@ -240,6 +271,7 @@ def parse_scenes(text: str, file: str) -> dict[str, Scene]:
     out: dict[str, Scene] = {}
     for sid, head, lines in sections(text, SCENE_HEAD):
         scene = Scene(sid, Fragment(sid, clean(head.lstrip("#")), file))
+        intent: list[str] = []
         for line in content_lines(lines):
             spoken = DIALOGUE.match(line)
             if spoken:
@@ -247,11 +279,12 @@ def parse_scenes(text: str, file: str) -> dict[str, Scene]:
                 continue
             value = clean(line)
             if SCENE_HEADS.match(value):
+                intent.append(value)                 # not a screen action, still part of the script
                 continue
             value = re.sub(r"^(?:지문|action)\s*[:：]\s*", "", value, flags=re.I)
             if has_text(value):
                 scene.atoms.append(Fragment(f"{sid}-A{len(scene.atoms) + 1:02d}", value, file))
-        parts = [scene.head.text, *(a.text for a in scene.atoms), *(f"{k}: {v}" for k, v in scene.dialogue.items())]
+        parts = [scene.head.text, *intent, *(a.text for a in scene.atoms), *(f"{k}: {v}" for k, v in scene.dialogue.items())]
         scene.full = Fragment(sid, "\n".join(parts), file)
         out[sid] = scene
     return out
@@ -273,25 +306,31 @@ def asset_refs(row: dict) -> tuple[list[str], list[str]]:
     return list(dict.fromkeys(found)), bad
 
 
-def asset_doc(root: Path, ref: str) -> Path | None:
+def asset_files(root: Path) -> dict[str, Path]:
+    found: dict[str, Path] = {}
     for folder in ("02_bible", "02_assets", "bible"):
-        base = root / folder
-        if not base.is_dir():
-            continue
-        direct = base / f"{ref}.md"
-        if direct.is_file():
-            return direct
-        nested = sorted(p for p in base.rglob(f"{ref}.md") if ".history" not in p.parts)
-        if nested:
-            return nested[0]
-    return None
+        for path in sorted(newest((root / folder).rglob("*.md")), key=lambda p: (len(p.parts), str(p))):
+            if VISUAL_ASSET.match(base_name(path)) and not any(RETIRED.match(x) for x in path.relative_to(root).parts):
+                found.setdefault(base_name(path), path)
+    return found
+
+
+def combined_assets(root: Path) -> dict[str, tuple[Path, str]]:
+    """Sections of the shared documents (WRD.md, PRP.md …) whose heading names one asset."""
+    found: dict[str, tuple[Path, str]] = {}
+    head = re.compile(r"^#{1,6}\s*((?:CHR|WRD|LOC|ENV|PRP|SET)-[0-9A-Za-z_]+)")
+    for path in newest((root / "02_bible").glob("*.md")):
+        if base_name(path) in ("CHR", "WRD", "LOC", "ENV", "PRP", "SET"):
+            for ref, title, lines in sections(read(path), head):
+                found.setdefault(ref, (path, "\n".join([title, *lines]).strip()))
+    return found
 
 
 def cut_notes(root: Path, cut: str) -> list[str]:
     """Sections and table rows of the conti/board documents that describe this cut."""
     token = re.compile(rf"(?<![\w-]){re.escape(cut)}(?!\d|-C)")
     notes: list[str] = []
-    for path in [*sorted((root / "03_conti").glob("*.md")), *sorted((root / "04_board").glob("*.md"))]:
+    for path in [*newest((root / "03_conti").glob("*.md")), *newest((root / "04_board").glob("*.md"))]:
         collecting, level = False, 0
         for line in read(path).splitlines():
             heading = HEADING.match(line)
@@ -328,8 +367,10 @@ def parse_cuts(root: Path) -> list[Cut]:
         if not cid:
             continue
         lines = []
-        for column in DOSSIER_COLUMNS:
-            value = PIN.sub("", (row.get(column) or "").strip())
+        for column in row:
+            if not column or column.lstrip("\ufeff") in BOOKKEEPING_COLUMNS:
+                continue
+            value = PIN.sub("", str(row.get(column) or "").strip())
             if value and value != "{}" and not re.match(r"none\b|n/a$|—$", value, re.I):
                 lines.append(f"{column}: {value}")
         lines.extend(PIN.sub("", n) for n in cut_notes(root, cid))
@@ -339,21 +380,28 @@ def parse_cuts(root: Path) -> list[Cut]:
             if token:
                 panels.append(f"{cid}-{token}" if re.fullmatch(r"P\d+", token) else token)
         refs, bad = asset_refs(row)
+        voices = [m.group(1) for t in re.split(r"[;,]", re.sub(r"\([^()]*\)?", "", row.get("speakers_offscreen") or ""))
+                  if (m := ASSET.match(t.strip()))]
         out.append(Cut(cid, cid.split("-")[0], row, Fragment(cid, f"{cid}\n" + "\n".join(lines), "04_board/index.csv"),
-                       refs, list(dict.fromkeys(re.findall(r"\bB\d+\b", row.get("beats") or ""))), panels, bad))
+                       refs, list(dict.fromkeys(re.findall(r"\bB\d+\b", row.get("beats") or ""))), panels, bad, voices))
     return out
 
 
 def sheet_cells(root: Path) -> list[tuple[str, dict]]:
     """(sheet name, cell) for every sidecar in the current sheet folder (not archived alternates)."""
     out: list[tuple[str, dict]] = []
-    for sidecar in sorted((root / "05_sheet").glob("*.cells.json")):
+    for sidecar in newest((root / "05_sheet").glob("*.cells.json")):
         try:
             data = json.loads(read(sidecar))
             out.extend((sidecar.name.removesuffix(".cells.json"), cell) for cell in data["cells"])
         except (ValueError, KeyError, TypeError):
             out.append((sidecar.name.removesuffix(".cells.json"), {}))
     return out
+
+
+def sheet_row_hash(row: dict) -> str:
+    text = "\x1f".join((row.get(c) or "").strip() for c in SHEET_COLUMNS)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def sheet_hash(root: Path, name: str) -> str:
@@ -405,11 +453,13 @@ def reference_images(root: Path, ref: str) -> list[Path]:
 
 def newest_prompts(root: Path) -> list[Path]:
     """VPR-01.md, VPR-01-v2.md … : only the highest revision of each VPR/GEN is what gets generated."""
-    newest: dict[str, tuple[int, Path]] = {}
-    for path in sorted((root / "06_prompt").glob("*.md")):
-        match = re.fullmatch(r"((?:VPR|GEN)-\d+)(?:-v(\d+))?", path.stem)
-        if match and int(match.group(2) or 1) >= newest.get(match.group(1), (0, path))[0]:
-            newest[match.group(1)] = (int(match.group(2) or 1), path)
+    newest: dict[tuple[str, str], tuple[int, Path]] = {}
+    for path in sorted((root / "06_prompt").glob("*")):
+        match = re.fullmatch(r"((?:VPR|GEN)-\d+)(?:-v(\d+))?(\.md|\.compiled\.txt)", path.name)
+        if match:
+            key, revision = (match.group(1), match.group(3)), int(match.group(2) or 1)
+            if revision >= newest.get(key, (0, path))[0]:
+                newest[key] = (revision, path)
     return [path for _, path in newest.values()]
 
 
@@ -423,6 +473,7 @@ def load(root: Path | str) -> Model:
             continue
         text, name = read(path), rel(root, path)
         model.unread[prefix] = unread_content(text, prefix)
+        model.raw[prefix] = text
         if prefix == "SYN":
             model.claims = parse_claims(text, name)
         elif prefix == "PLT":
@@ -431,14 +482,23 @@ def load(root: Path | str) -> Model:
             model.scenes = parse_scenes(text, name)
     model.cuts = parse_cuts(root)
     # every asset the project defines, not only the ones the board happens to reference
-    defined = [p.stem for p in sorted((root / "02_bible").glob("*.md")) if VISUAL_ASSET.match(p.stem)]
-    for ref in dict.fromkeys([*(r for cut in model.cuts for r in cut.assets), *defined]):
-        path = asset_doc(root, ref)
-        if path is not None:
-            model.assets[ref] = Fragment(ref, read(path).strip(), rel(root, path))
-            model.ref_images[ref] = reference_images(root, ref)
-    documents = [p for p in sorted((root / "02_bible").glob("*.md")) if not VISUAL_ASSET.match(p.stem)]
-    documents += [*sorted((root / "03_conti").glob("*.md")), *sorted((root / "04_board").glob("*.md"))]
+    files, shared = asset_files(root), combined_assets(root)
+    wanted = [r for cut in model.cuts for r in (*cut.assets, *cut.voices)]
+    for ref in dict.fromkeys([*wanted, *files, *shared]):
+        if ref in files:
+            model.assets[ref] = Fragment(ref, read(files[ref]).strip(), rel(root, files[ref]))
+        elif ref in shared:
+            model.assets[ref] = Fragment(ref, shared[ref][1], rel(root, shared[ref][0]))
+        else:
+            continue
+        model.ref_images[ref] = reference_images(root, ref)
+    matched = {p for paths in model.ref_images.values() for p in paths}
+    for folder in REF_DIRS:
+        if folder.startswith("05_sheet/"):
+            model.loose_refs += [p for p in sorted((root / folder).rglob("*.png")) if p not in matched
+                                 and not any(RETIRED.match(x) for x in p.relative_to(root / folder).parts)]
+    documents = [p for p in newest((root / "02_bible").glob("*.md")) if not VISUAL_ASSET.match(base_name(p))]
+    documents += [*newest((root / "03_conti").glob("*.md")), *newest((root / "04_board").glob("*.md"))]
     for path in documents:
         text = read(path).strip()
         if text:

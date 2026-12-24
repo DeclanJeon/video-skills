@@ -435,7 +435,7 @@ def test_conti_lists_and_camera_columns_reach_the_reviewer(project):
     write(project / "03_conti/CNT.md", "# CNT\n\n- S01-C01: 주인이 칼을 든다\n\n| 시간 | 컷 | 내용 |\n|---|---|---|\n| 0-1 | S01-C02 | 불을 끈다 |\n")
     cuts = sources.load(project).cuts
     assert "칼을 든다" in cuts[0].dossier.text and "불을 끈다" in cuts[1].dossier.text
-    assert "camera" in sources.DOSSIER_COLUMNS and "state_out" in sources.DOSSIER_COLUMNS
+    assert not {"camera", "state_out"} & sources.BOOKKEEPING_COLUMNS
 
 
 def test_leftover_sheet_panel_and_replaced_sheet_image_fail(project):
@@ -513,10 +513,10 @@ def test_replaced_or_broken_character_sheet_reopens_the_gate(project):
     ref = project / "05_sheet/REF/REF-CHR-01-canon.png"
     Image.new("RGB", (512, 512), (0, 255, 0)).save(ref)
     opened = open_ids(project, "images")
-    assert "ref_matches:CHR-01/REF-CHR-01-canon" in opened
+    assert "ref_matches:CHR-01/05_sheet/REF/REF-CHR-01-canon.png" in opened
     assert "panel_identity:S01-C01-P1" in opened        # panels are compared against the sheet
     write(ref, "png")
-    assert "ref_file:CHR-01/REF-CHR-01-canon" in open_ids(project, "images")
+    assert "ref_file:CHR-01/05_sheet/REF/REF-CHR-01-canon.png" in open_ids(project, "images")
 
 
 def test_a_character_without_a_sheet_fails_and_panel_reviews_get_the_sheet(project):
@@ -581,6 +581,171 @@ def test_generation_prompts_that_contradict_the_board_are_checked(project):
     write(project / "06_prompt/VPR-01-v2.md", "용이 화산 위를 난다.\n")
     opened = open_ids(project, "images")
     assert opened == {"prompt_matches:06_prompt/VPR-01-v2.md"}     # only the newest revision
+
+
+# ---- third QA: second independent attack -----------------------------------------------------------
+
+def scr(project, extra):
+    path = project / "01_story/SCR.md"
+    path.write_text(path.read_text(encoding="utf-8") + extra, encoding="utf-8")
+
+
+def test_scene_intent_lines_are_part_of_what_gets_compared(project):
+    scr(project, "\n전환: 건물주가 가게에 불을 지른다\n")
+    assert "불을 지른다" in sources.load(project).scenes["S01"].full.text
+
+
+@pytest.mark.parametrize("extra", ["\n## 에필로그 — 범인 확인\n\n범인은 건물주다.\n", "\n```\n주인이 가게를 태운다.\n```\n"])
+def test_more_silently_dropped_script_content_fails(project, extra):
+    scr(project, extra)
+    assert "story_structure:SCR" in open_ids(project, "story")
+
+
+def test_action_before_the_first_scene_fails(project):
+    path = project / "01_story/SCR.md"
+    path.write_text(path.read_text(encoding="utf-8").replace("# SCR\n", "# SCR\n\n지문: 가게가 불탄다.\n"), encoding="utf-8")
+    assert "story_structure:SCR" in open_ids(project, "story")
+
+
+def test_any_descriptive_board_column_reaches_the_reviewer(project):
+    path = project / "04_board/index.csv"
+    text = path.read_text(encoding="utf-8").splitlines()
+    path.write_text("\n".join([text[0] + ",action,props_state", *(line + ",가게를 태운다,부서짐" for line in text[1:])]) + "\n", encoding="utf-8")
+    dossier = sources.load(project).cuts[0].dossier.text
+    assert "가게를 태운다" in dossier and "부서짐" in dossier
+
+
+def test_reordered_or_retimed_board_makes_the_sheet_stale(project):
+    closed(project)
+    board(project, rows()[::-1])
+    assert "sheet_coverage:order" in open_ids(project, "images")
+    changed = rows()
+    changed[0]["dialogue_text"] = json.dumps({"D001": "바뀐 자막."}, ensure_ascii=False)
+    board(project, changed)
+    assert "sheet_coverage:S01-C01-P1" in open_ids(project, "images")
+
+
+def test_assets_outside_the_bible_folder_root_are_still_tracked(project):
+    write(project / "02_assets/characters/CHR-02/CHR-02.md", "# CHR-02 — 건물주\n\n건물주.\n")
+    assert "asset_used:CHR-02" in open_ids(project, "board")
+
+
+def test_offscreen_speaker_counts_as_used(project):
+    write(project / "02_bible/CHR-02.md", "# CHR-02 — 건물주\n\n목소리만.\n")
+    path = project / "04_board/index.csv"
+    text = path.read_text(encoding="utf-8").splitlines()
+    path.write_text("\n".join([text[0] + ",speakers_offscreen", text[1] + ",CHR-02@v1", text[2] + ",none"]) + "\n", encoding="utf-8")
+    opened = open_ids(project, "board")
+    assert "asset_used:CHR-02" not in opened and "refs_resolve:S01-C01" not in opened
+
+
+def test_declared_unused_asset_is_judged_not_waved_through(project):
+    write(project / "02_bible/PRP-02.md", "# PRP-02 — 우산\n\nunused(삭제된 장면)\n")
+    opened = open_ids(project, "board")
+    assert "asset_used:PRP-02" not in opened and "unused_justified:PRP-02" in opened
+
+
+def test_combined_bible_documents_resolve(project):
+    write(project / "02_bible/WRD.md", "# WRD\n\n## WRD-01a\n\n남색 앞치마.\n")
+    changed = rows()
+    for row in changed:
+        row["wardrobe"] = "WRD-01a@v1"
+    board(project, changed)
+    assert "refs_resolve:S01-C01" not in open_ids(project, "board")
+    assert "남색 앞치마" in sources.load(project).assets["WRD-01a"].text
+
+
+def test_reviews_that_are_malformed_are_rejected_not_crashed(project):
+    packet = gate.make_packet(project, "story", limit=200)
+    canaries = gate.canary_ids(project, packet["packet_id"])
+    def submit(mutate):
+        verdicts = [answer(packet, i, "fail" if i["oid"] in canaries else "pass") for i in packet["items"]]
+        mutate(verdicts)
+        return gate.record(project, packet["packet_id"], {"reviewer_mode": "subagent", "reviewer_id": "r", "verdicts": verdicts})
+    def null_note(v):
+        next(x for x in v if x["oid"] in canaries)["note"] = None
+    def string_evidence(v):
+        next(x for x in v if x["oid"] not in canaries)["evidence"] = ["F001"]
+    for bad in (null_note, string_evidence):
+        with pytest.raises(gate.Rejected):
+            submit(bad)
+
+
+def test_two_reference_images_with_the_same_name_are_both_reviewable(project):
+    from PIL import Image
+
+    for folder, colour in (("CHR-01", (1, 1, 1)), ("CHR-01/cursed", (2, 2, 2))):
+        path = project / f"05_sheet/REF/{folder}/front.png"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        Image.new("RGB", (512, 512), colour).save(path)
+    ids = [o.oid for o in derive(sources.load(project), "images") if o.kind == "ref_matches"]
+    assert len(ids) == len(set(ids)) == 2
+
+
+def test_a_three_letter_action_can_still_pass(project):
+    write(project / "01_story/SCR.md", "# SCR\n\n## S01 세탁소\n\n지문: 암전.\n\n- D001: 못 버틴다니까.\n")
+    assert loop(project, "board")["open"] == []
+
+
+def test_canaries_only_where_an_honest_reviewer_must_fail_them():
+    assert not {"panel_identity", "doc_consistent"} & set(gate.CANARY_KINDS)
+
+
+def test_assembled_reference_boards_and_compiled_prompts_are_checked(project):
+    from PIL import Image
+
+    closed(project)
+    Image.new("RGB", (512, 512), (3, 3, 3)).save(project / "05_sheet/REF/REF-CAST-BOARD-01.png")
+    write(project / "06_prompt/VPR-01.compiled.txt", "a dragon over a volcano")
+    opened = open_ids(project, "images")
+    assert "ref_matches:unassigned/05_sheet/REF/REF-CAST-BOARD-01.png" in opened
+    assert "prompt_matches:06_prompt/VPR-01.compiled.txt" in opened
+
+
+@pytest.mark.parametrize("aspect", ["9:0", "2.39:1", "세로"])
+def test_odd_aspect_values_fail_without_crashing(project, aspect):
+    changed = rows()
+    changed[0]["aspect"] = aspect
+    board(project, changed)
+    panels(project)
+    assert "panel_file:S01-C01-P1" in open_ids(project, "images")
+
+
+def test_accepting_an_unread_section_expires_when_it_is_rewritten(project):
+    scr(project, "\n## 에필로그\n\n첫 번째 결말.\n")
+    gate.accept(project, "story_structure:SCR", "그대로", "story")
+    assert "story_structure:SCR" not in open_ids(project, "story")
+    path = project / "01_story/SCR.md"
+    path.write_text(path.read_text(encoding="utf-8").replace("첫 번째 결말.", "범인은 주인이었다."), encoding="utf-8")
+    assert "story_structure:SCR" in open_ids(project, "story")
+
+
+def test_versioned_file_names_resolve_to_the_newest_revision(project):
+    import shutil
+
+    (project / "02_bible/CHR-01.md").rename(project / "02_bible/CHR-01-v1.md")
+    write(project / "02_bible/CHR-01-v2.md", "# CHR-01 — 주인\n\n두 번째 판.\n")
+    write(project / "02_bible/WLD-v1.md", "# WLD\n\n옛 세계.\n")
+    write(project / "02_bible/WLD-v2.md", "# WLD\n\n새 세계.\n")
+    model = sources.load(project)
+    assert "두 번째 판" in model.assets["CHR-01"].text
+    assert [d.text.split()[-2] for d in model.documents if d.file.startswith("02_bible/WLD")] == ["새"]
+    assert "refs_resolve:S01-C01" not in open_ids(project, "board")
+
+
+def test_only_the_newest_sheet_revision_counts(project):
+    from assemble_sheet import assemble
+
+    panels(project)
+    sheet(project)
+    assemble(project / "04_board/index.csv", project / "05_sheet/images", project / "05_sheet/SHT-01-v2.png",
+             4, 2, "id", "9:16", 320, "", False)
+    assert not any(o.startswith("sheet_coverage") for o in open_ids(project, "images"))
+
+
+def test_synopsis_text_before_any_section_is_reviewed_except_document_metadata(project):
+    write(project / "01_story/SYN.md", "# SYN\n\n- 형식: 9:16 쇼츠\n- 입력 핀: BRF@v1\n- 로그라인: 두 소년이 광장에서 맞붙는다.\n")
+    assert [c.text for c in sources.load(project).claims] == ["로그라인: 두 소년이 광장에서 맞붙는다."]
 
 
 # ---- cli ----------------------------------------------------------------------------------------

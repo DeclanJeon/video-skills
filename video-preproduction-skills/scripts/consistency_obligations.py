@@ -48,6 +48,7 @@ ASK = {
     "cut_refs_complete": "이 컷 서술(claim)에 나오는 인물·의상·장소·소품 중, 컷의 참조 줄(characters_visible/wardrobe/location/props)에서 빠진 에셋(evidence)이 없는가?",
     "doc_consistent": "이 문서(claim: 세계관·연출·콘티)의 서술이 시놉·플롯·대본(evidence)과 모순되는 것이 없는가?",
     "prompt_matches": "이 생성 프롬프트(claim)가 콘티 컷(evidence)과 다른 인물·의상·장소·행동·대사를 지시하지 않는가?",
+    "unused_justified": "이 에셋(claim)은 unused로 선언됐다. 시놉·플롯·대본(evidence)에 이 에셋이 정말 필요 없는가?",
     "ref_matches": "이 캐릭터시트·에셋 참조 이미지가 바이블(claim)의 anchor·서술과 같은가(얼굴 표지·헤어·체형·의상·형태·색)?",
     "entity_facts": "이 에셋(claim)에 대한 서술이 시놉·플롯·대본(evidence)의 언급과 모순되지 않는가?",
     "emotion_fit": "컷의 연기·감정(evidence)이 비트의 감정(claim)에 맞는가? (참고 점수)",
@@ -86,10 +87,7 @@ def story(model: Model) -> list[Obligation]:
                                  ("SCR", model.scenes, "SCR is missing or has no Snn scenes")):
         unread = model.unread.get(prefix) or []
         problem = empty if not items else "; ".join(unread) if unread else None
-        body = [f.text for f in model.claims] if prefix == "SYN" else \
-            [b.fragment.text for b in model.beats.values()] if prefix == "PLT" else \
-            [s.full.text for s in model.scenes.values()]
-        out.append(code("story_structure", prefix, "story", problem, *body))
+        out.append(code("story_structure", prefix, "story", problem, model.raw.get(prefix, "")))
     for bid, beat in model.beats.items():
         unknown = [s for s in beat.scenes if s not in model.scenes]
         problem = "beat names no scene" if not beat.scenes else f"beat names unknown scene {unknown}" if unknown else None
@@ -162,15 +160,19 @@ def board(model: Model) -> list[Obligation]:
             problem = None
         out.append(code("board_coverage", did, "board", problem, spoken.get(did, ""), *shown.get(did, [])))
 
-    used = {r for c in model.cuts for r in c.assets}
+    used = {r for c in model.cuts for r in (*c.assets, *c.voices)}
     if model.cuts:
         out.append(code("asset_used", "bible", "assets", None if model.assets else "the project has no asset bible"))
     for ref in model.assets:
         out.append(judged("entity_facts", ref, "assets", [model.assets[ref]], mentions(model, ref)))
+        declared = bool(re.search(r"unused\s*\(\s*[^)\s][^)]*\)", model.assets[ref].text))
         out.append(code("asset_used", ref, "assets",
-                        None if ref in used or not model.cuts else "asset is defined but no cut references it",
+                        None if ref in used or declared or not model.cuts else "asset is defined but no cut references it",
                         model.assets[ref].text))
     story_text = [*model.claims, *(b.fragment for b in model.beats.values()), *(s.full for s in model.scenes.values())]
+    for ref, asset in model.assets.items():
+        if ref not in used and re.search(r"unused\s*\(", asset.text):
+            out.append(judged("unused_justified", ref, "assets", [asset], story_text))
     for doc in model.documents:
         layer = "assets" if doc.file.startswith("02_bible/") else "board"
         out.append(judged("doc_consistent", doc.file, layer, [doc], story_text))
@@ -182,7 +184,7 @@ def board(model: Model) -> list[Obligation]:
             out.append(judged("action_in_board", atom.id, "board", [atom], [c.dossier for c in cuts]))
         for ref in model.assets:
             if ref.startswith("CHR-"):
-                mine = [c.dossier for c in cuts if ref in c.assets]
+                mine = [c.dossier for c in cuts if ref in c.assets or ref in c.voices]
                 if mine:
                     out.append(judged("persona", f"{ref}@{sid}", "board", [model.assets[ref]], [scene.full, *mine]))
         for before, after in zip(cuts, cuts[1:]):
@@ -215,11 +217,15 @@ def image_problem(path: Path, aspect: str, min_side: int = MIN_PANEL_SIDE) -> st
         return f"unreadable image: {type(error).__name__}"
     if min(width, height) < min_side:
         return f"panel is too small ({width}x{height})"
-    match = re.fullmatch(r"\s*(\d+)\s*:\s*(\d+)\s*", aspect or "")
-    if match:
-        wanted = int(match.group(1)) / int(match.group(2))
-        if abs(width / height - wanted) / wanted > 0.05:
-            return f"aspect {width}x{height} does not match board aspect {aspect}"
+    value = (aspect or "").strip()
+    if not value or value.lower().startswith("none"):
+        return None
+    match = re.search(r"(\d+(?:\.\d+)?)\s*[:x_×/]\s*(\d+(?:\.\d+)?)", value)
+    if not match or not float(match.group(1)) or not float(match.group(2)):
+        return f"board aspect {value!r} cannot be read"
+    wanted = float(match.group(1)) / float(match.group(2))
+    if abs(width / height - wanted) / wanted > 0.05:
+        return f"aspect {width}x{height} does not match board aspect {value}"
     return None
 
 
@@ -241,10 +247,17 @@ def images(model: Model) -> list[Obligation]:
         for path in found:
             sha, name = src.sha256_file(path), src.rel(root, path)
             problem = image_problem(path, "")
-            out.append(code("ref_file", f"{ref}/{path.stem}", "refs", problem, sha))
+            out.append(code("ref_file", f"{ref}/{name}", "refs", problem, sha))
             if readable(path):
                 good.setdefault(ref, []).append((name, sha))
-                out.append(judged("ref_matches", f"{ref}/{path.stem}", "refs", [doc], [], image=name, image_sha=sha))
+                out.append(judged("ref_matches", f"{ref}/{name}", "refs", [doc], [], image=name, image_sha=sha))
+    for path in model.loose_refs:
+        sha, name = src.sha256_file(path), src.rel(root, path)
+        out.append(code("ref_file", f"unassigned/{name}", "refs", image_problem(path, ""), sha))
+        if readable(path) and model.assets:
+            out.append(judged("ref_matches", f"unassigned/{name}", "refs", list(model.assets.values()), [],
+                              image=name, image_sha=sha))
+    rows = {p: c.row for c in model.cuts for p in c.panels}
     for cut in model.cuts:
         if not cut.panels:
             out.append(code("panel_file", cut.id, "images", "cut has no panel"))
@@ -265,6 +278,10 @@ def images(model: Model) -> list[Obligation]:
                             "sheet records no image hash (assembled before DES-96); reassemble" if not listed[0].get("sha256") else
                             "sheet was assembled from a different image; reassemble" if listed[0]["sha256"] != sha else None,
                             sha, *(str(c.get("sha256")) for c in listed)))
+            if len(listed) == 1 and listed[0].get("row_sha256") != src.sheet_row_hash(rows[panel]):
+                out[-1] = code("sheet_coverage", panel, "sheets",
+                               out[-1].problem or "board row changed after the sheet was assembled; reassemble",
+                               sha, str(listed[0].get("row_sha256")), src.sheet_row_hash(rows[panel]))
             if not path or not readable(path):
                 continue                          # nothing to look at; panel_file holds it open
             docs = {p: [model.assets[r] for r in cut.assets if r in model.assets and r.startswith(p)]
@@ -286,6 +303,11 @@ def images(model: Model) -> list[Obligation]:
         if panel not in boarded:
             out.append(code("sheet_coverage", panel, "sheets", "sheet shows a panel the board no longer has",
                             str(cell.get("sha256"))))
+    shown = [str(c.get("panel")) for _, c in cells]
+    wanted = [p for c in model.cuts for p in c.panels]
+    if shown and sorted(shown) == sorted(wanted):
+        out.append(code("sheet_coverage", "order", "sheets",
+                        None if shown == wanted else "sheet order differs from the board; reassemble", *wanted, *shown))
     for name in sorted({name for name, _ in cells}):
         target = root / "05_sheet" / f"{name}.png"
         sha = src.sha256_file(target) if target.is_file() else ""

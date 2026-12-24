@@ -18,6 +18,12 @@ families:
     match: ['^hf_mult_', '^videoshop_', '_video_edit$', '^kling3_0_motion_control$', '^cameo$', '^ad_multiplier', '^flux_3_video_edit$']
     compilable: false
     reason: 원본 영상이 필요한 편집·변환 모델
+    edit_prompt_profile:
+      video_tag: '<<<video_1>>>'
+      image_tag_style: '@Image {n}'
+      source_semantics: edit_source
+      short_form: false
+      verified: false
   workflow:
     match: ['^marketing_studio', '^higgsfield_preset$', '^realtor_', '^intone$']
     compilable: false
@@ -29,6 +35,15 @@ families:
     requires: {roles: [image_references]}
     verified: false
     source: seedance
+    previs_profile:
+      video_tag: '@Video1'
+      image_tag_style: '@Image{n}'
+      camera_text_policy: concise
+      needs_colour_key: true
+      forbidden_words: [Blender, render, mannequin, placeholder]
+      blockout_negative_required: true
+      video_reference_semantics: guided_reference
+      verified: false
     rules:
       - {id: length_words, level: warn, evidence: vendor, check: max_chars, value: 5000}
 
@@ -47,6 +62,15 @@ families:
     requires: {roles: [image_references]}
     verified: false
     source: wan
+    previs_profile:
+      video_tag: '@Video1'
+      image_tag_style: '@Image{n}'
+      camera_text_policy: concise
+      needs_colour_key: true
+      forbidden_words: [Blender, render, mannequin, placeholder]
+      blockout_negative_required: true
+      video_reference_semantics: guided_reference
+      verified: false
     rules:
       - {id: prompt_limit, level: block, evidence: higgsfield, check: max_chars, value: 25000}
 
@@ -64,6 +88,15 @@ families:
     requires: {roles: [image_references]}
     verified: false
     source: wan
+    previs_profile:
+      video_tag: 'Video 1'
+      image_tag_style: 'Image {n}'
+      camera_text_policy: concise
+      needs_colour_key: true
+      forbidden_words: [Blender, render, mannequin, placeholder]
+      blockout_negative_required: true
+      video_reference_semantics: guided_reference
+      verified: false
     rules:
       - {id: prompt_limit, level: block, evidence: vendor, check: max_chars, value: 20000}
 
@@ -90,6 +123,15 @@ families:
     requires: {roles: [image_references]}
     verified: false
     source: kling
+    previs_profile:
+      video_tag: '<<<video_1>>>'
+      image_tag_style: '<<<image_{n}>>>'
+      camera_text_policy: concise
+      needs_colour_key: true
+      forbidden_words: [Blender, render, mannequin, placeholder]
+      blockout_negative_required: true
+      video_reference_semantics: guided_reference
+      verified: false
     rules:
       - {id: prompt_limit, level: warn, evidence: higgsfield, check: max_chars, value: 16000}
 
@@ -106,6 +148,15 @@ families:
     writer: {tag: '@{Type}{n}', dialogue: '"{line}"', sfx: '{text}', header: timed}
     verified: false
     source: kling
+    previs_profile:
+      video_tag: '@Video1'
+      image_tag_style: '@Image{n}'
+      camera_text_policy: concise
+      needs_colour_key: true
+      forbidden_words: [Blender, render, mannequin, placeholder]
+      blockout_negative_required: true
+      video_reference_semantics: guided_reference
+      verified: false
     rules:
       - {id: languages, level: block, evidence: vendor, check: languages, value: [zh, en, ja, ko, es]}
       - {id: shot_count, level: warn, evidence: higgsfield, check: max_shots, value: 5}
@@ -116,6 +167,15 @@ families:
     requires: {roles: [image_references]}
     verified: false
     source: magi-muse
+    previs_profile:
+      video_tag: '@Video1'
+      image_tag_style: '@Image{n}'
+      camera_text_policy: omit_when_video_ref
+      needs_colour_key: true
+      forbidden_words: [Blender, render, mannequin, placeholder]
+      blockout_negative_required: true
+      video_reference_semantics: guided_reference
+      verified: false
     rules:
       - {id: prompt_limit, level: block, evidence: vendor, check: max_chars, value: 15000}
       - {id: dialogue_budget, level: warn, evidence: higgsfield, check: dialogue_budget}
@@ -127,6 +187,15 @@ families:
     requires: {roles: [image_references]}
     verified: false
     source: magi-muse
+    previs_profile:
+      video_tag: '@Video1'
+      image_tag_style: '@Image{n}'
+      camera_text_policy: omit_when_video_ref
+      needs_colour_key: true
+      forbidden_words: [Blender, render, mannequin, placeholder]
+      blockout_negative_required: true
+      video_reference_semantics: guided_reference
+      verified: false
     rules:
       - {id: prompt_limit, level: block, evidence: vendor, check: max_chars, value: 32000}
       - {id: long_clip, level: warn, evidence: creator, check: long_multishot, value: 17}

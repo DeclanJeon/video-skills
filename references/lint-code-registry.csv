@@ -390,5 +390,24 @@ RSL02,RSL,DES-89,scripts/review_mode.py,error,lint,active,false,early subscribe/
 RSL03,RSL,DES-89,scripts/review_mode.py,error,lint,active,false,dx_quote estimated duration exceeds submode limit
 RSL04,RSL,DES-89,scripts/review_mode.py,warning,lint,active,false,Korean narration pace exceeds 9.0 syl/s
 RSL05,RSL,DES-89,scripts/review_mode.py,warning,lint,active,false,full_spoiler script missing early spoiler warning
+RFU00,RFU,DES-89,scripts/review_fairuse_lint.py,error,lint,active,false,unknown submode or empty EDL
+RFU01,RFU,DES-89,scripts/review_fairuse_lint.py,error,lint,active,false,source_clip continuous duration exceeds submode cap
+RFU02,RFU,DES-89,scripts/review_fairuse_lint.py,warning,lint,active,false,rolling 30s raw clip coverage exceeds limit
+RFU03,RFU,DES-89,scripts/review_fairuse_lint.py,error,lint,active,false,source_clip must mute source OST/BGM
+RFU04,RFU,DES-89,scripts/review_fairuse_lint.py,error,lint,active,false,"dx_quote duration, vocal_band_filter, or vo_paused violation"
+RFU05,RFU,DES-89,scripts/review_fairuse_lint.py,warning,lint,active,false,dx_quote cumulative duration ratio exceeds limit
+RFU06,RFU,DES-89,scripts/review_fairuse_lint.py,error,lint,active,false,transformative VO + intercut coverage below minimum
+RFU07,RFU,DES-89,scripts/review_fairuse_lint.py,warning,lint,active,false,intercut diversity below target
+RFU08,RFU,DES-89,scripts/review_fairuse_lint.py,warning,lint,active,false,consecutive chronological source clips risk linear cloning
+RFU09,RFU,DES-89,scripts/review_fairuse_lint.py,error,lint,active,false,rights_status unverified or attribution notice missing
+RFU10,RFU,DES-89,scripts/review_fairuse_lint.py,error,lint,active,false,"anti-slop violation: mirror_flip, >20% crop, or unnatural speed"
+RFU11,RFU,DES-89,scripts/review_fairuse_lint.py,error,lint,active,false,promo_cliffhanger full_spoiler or >85% feature ending tail used
+RFU12,RFU,DES-89,scripts/review_fairuse_lint.py,warning,lint,active,false,metronomic uniform cut durations across 5 consecutive events
+RFU13,RFU,DES-89,scripts/review_fairuse_lint.py,error,lint,active,false,static text cards exceed timeline ratio guard
+RFU14,RFU,DES-89,scripts/review_fairuse_lint.py,error,lint,active,false,back-to-back dx_quote segments (<1.5s apart) reconstruct dialogue
+RSL06,RSL,DES-89,scripts/review_mode.py,warning,lint,active,false,VO segment exceeds 180 Hangul syllables
+RSL07,RSL,DES-89,scripts/review_mode.py,error,lint,active,false,ending reveal phrasing or full_spoiler forbidden when ending_withheld=true
+RSL08,RSL,DES-89,scripts/review_mode.py,warning,lint,active,false,no Korean causal/turn connectors or questions found across script
+RSL09,RSL,DES-89,scripts/review_mode.py,warning,lint,active,false,longform script lacks dx_quote and intercut cues
 VPC08,VPC,DES-91,video-preproduction-skills/scripts/prompt_lint.py,warning,lint,active,false,"flf2v prompt missing opening start/end frame anchor, arrival/landing beat, or anti-morph/continuous-take guard"
 VPC09,VPC,DES-91,video-preproduction-skills/scripts/prompt_lint.py,warning,lint,active,false,"flf2v tempo-vs-delta or boundary compatibility issue (duration extreme, scale jump, character/lighting shift)"

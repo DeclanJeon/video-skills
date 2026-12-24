@@ -23,8 +23,13 @@
     "version": { "const": 1 },
     "route": { "const": "R-REVIEW" },
     "submode": { "enum": ["review_critique", "review_summary", "review_shorts"] },
+    "archetype": {
+      "type": ["string", "null"],
+      "enum": [null, "kr_story_walkthrough", "kr_ending_thesis", "kr_promo_cliffhanger", "kr_concept_explainer", "kr_shorts_hook_loop"]
+    },
+    "clip_only_story": { "type": "boolean" },
     "media_kind": { "enum": ["live_film", "anime", "mixed"] },
-    "rights_status": { "enum": ["licensed", "press_kit", "fair_use_critique", "unverified"] },
+    "rights_status": { "enum": ["licensed", "press_kit", "promo_cliffhanger", "fair_use_critique", "unverified"] },
     "license_evidence_sha256": { "type": ["string", "null"] },
     "spoiler_policy": { "enum": ["none", "partial_split", "full_spoiler"] },
     "approval_state": { "enum": ["proposal", "approved", "rejected"] },
@@ -52,7 +57,12 @@
           "text": { "type": "string" },
           "emph": { "type": "array", "items": { "type": "string" } },
           "chapter": { "type": ["string", "null"] },
-          "kind": { "enum": ["vo", "dx_quote"] }
+          "kind": { "enum": ["vo", "dx_quote"] },
+          "phase": { "type": ["string", "null"], "enum": [null, "hook", "setup", "escalation", "climax", "outro"] },
+          "speaker": { "type": ["string", "null"] },
+          "pause_before_s": { "type": "number", "minimum": 0 },
+          "pause_after_s": { "type": "number", "minimum": 0 },
+          "spoiler_zone": { "type": "boolean" }
         }
       }
     },
@@ -104,6 +114,7 @@
               "still_ken_burns",
               "blur_poster",
               "freeze_callout",
+              "spotlight_freeze",
               "grid_montage",
               "citation_card"
             ]
@@ -111,6 +122,8 @@
           "tl_start_s": { "type": "number", "minimum": 0 },
           "tl_end_s": { "type": "number", "minimum": 0 },
           "source_id": { "type": ["string", "null"] },
+          "scene_id": { "type": ["string", "null"] },
+          "matched_tags": { "type": "array", "items": { "type": "string" } },
           "source_path": { "type": ["string", "null"] },
           "src_in_s": { "type": ["number", "null"], "minimum": 0 },
           "src_out_s": { "type": ["number", "null"], "minimum": 0 },
@@ -129,7 +142,15 @@
           "still_path": { "type": ["string", "null"] },
           "grid_paths": { "type": "array", "items": { "type": "string" } },
           "shot_number": { "type": ["integer", "null"] },
-          "transition_in": { "type": ["string", "null"] }
+          "transition_in": { "type": ["string", "null"] },
+          "phase": { "type": ["string", "null"], "enum": [null, "hook", "setup", "escalation", "climax", "outro"] },
+          "reframe_mode": { "type": ["string", "null"], "enum": [null, "auto", "full", "push_in", "tight_cu"] },
+          "zoom_start": { "type": ["number", "null"], "minimum": 0.5, "maximum": 2.0 },
+          "zoom_end": { "type": ["number", "null"], "minimum": 0.5, "maximum": 2.0 },
+          "audio_lead_s": { "type": "number", "minimum": 0 },
+          "audio_trail_s": { "type": "number", "minimum": 0 },
+          "spoiler_badge": { "type": "boolean" },
+          "speaker": { "type": ["string", "null"] }
         }
       }
     }

@@ -1620,11 +1620,14 @@ def _apply_direct_route_spec(spec: dict[str, Any], direct_route: str, project: P
         spec["mandatory_read_skills"] = list(dict.fromkeys([
             *spec["mandatory_read_skills"],
             "video-preproduction-skills/docs/design/89-video-review-mode-research-and-route-design.md",
+            "references/korean-movie-review-playbook.md",
+            "references/schemas/review-script-v1.schema.json",
             "references/schemas/review-edl-v1.schema.json",
             "references/review-caption-profiles/longform-ko-review-hud.json",
         ]))
         spec["mandatory_commands"] = [
-            f"python3 scripts/review_mode.py intake --project {project_str} --source <SOURCE_VIDEO> --rights-status fair_use_critique --submode review_critique",
+            f"python3 scripts/review_mode.py intake --project {project_str} --source <SOURCE_VIDEO> --rights-status fair_use_critique --submode review_critique --archetype kr_ending_thesis",
+            f"python3 scripts/review_mode.py plan-story --project {project_str} --archetype kr_ending_thesis",
             f"python3 scripts/review_mode.py script-lint --project {project_str}",
             f"python3 scripts/review_mode.py align --project {project_str} --vo <VO_WAV>",
             f"python3 scripts/review_mode.py match-beats --project {project_str}",
@@ -1635,7 +1638,8 @@ def _apply_direct_route_spec(spec: dict[str, Any], direct_route: str, project: P
         spec["exit_gates"] = [
             *spec["exit_gates"],
             "VOICE_LOCKED narration aligned before beat matching (0% ASR typo script lock)",
-            "RFU01-RFU10 fair-use & Content ID safety gate reports 0 BLOCK findings",
+            "RFU01-RFU14 fair-use & Content ID safety gate reports 0 BLOCK findings",
+            "RSL00-RSL09 script lint passes with 0 BLOCK findings",
             "Human approved_by recorded on 03_edit/review-edl-v1.json before render",
             "non_silent_video_gate (NSV01-NSV04) passes and packaging-pack-v1.json emitted",
         ]
@@ -1644,6 +1648,7 @@ def _apply_direct_route_spec(spec: dict[str, Any], direct_route: str, project: P
             "Leaving source OST/BGM unmuted outside explicit DX_QUOTE windows",
             "Continuous raw source clips exceeding submode RFU01 hard cap without critique hold",
             "Forced mirror flipping or >20% destructive cropping as Content ID evasion",
+            "Exposing ending tail (>85%) or full_spoiler phrasing under promo_cliffhanger",
             "Begging for subscribe/like/bell inside the first 30 seconds",
         ]
     elif direct_route == "R-CAPTION-ONLY":

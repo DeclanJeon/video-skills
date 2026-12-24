@@ -286,12 +286,24 @@ def build(text: str) -> dict:
     )
     if _review_explicit and not _ai_gen_override and not re.search(r"리뷰\s*(?:말고|빼고|제외)", reqn):
         notes.append("review_edit")
+        _critique_clue = bool(re.search(r"결말\s*해석|떡밥\s*(?:해석|분석)|복선\s*회수|비평|에세이|해석\s*리뷰|분석\s*리뷰|ending\s+explained", reqn))
+        _promo_clue = bool(re.search(r"무스포|스포\s*없|결말\s*미포함|홍보형|유입형|클리프행어", reqn))
+        _concept_clue = bool(re.search(r"쉽게\s*설명|배경\s*지식|개념|현실\s*비교|역사\s*배경", reqn))
         if bool(set(axes.get("platform", {}).get("values", [])) & VERTICAL) or "vertical_hint" in notes or (secs is not None and secs <= 95):
             notes.append("review_submode:review_shorts")
-        elif re.search(r"결말\s*포함|줄거리|요약|리캡|recap|사이다", reqn):
+            notes.append("review_archetype:kr_shorts_hook_loop")
+        elif _promo_clue:
             notes.append("review_submode:review_summary")
-        else:
+            notes.append("review_archetype:kr_promo_cliffhanger")
+        elif _concept_clue:
             notes.append("review_submode:review_critique")
+            notes.append("review_archetype:kr_concept_explainer")
+        elif _critique_clue:
+            notes.append("review_submode:review_critique")
+            notes.append("review_archetype:kr_ending_thesis")
+        else:
+            notes.append("review_submode:review_summary")
+            notes.append("review_archetype:kr_story_walkthrough")
     # 3a) 국가명과 문화권 별칭의 국가가 다르면 국가명을 따른다("일본 … 청춘 드라마"가 한국 청춘물로 가지 않게)
     country_of = lambda v: ("한국" if v.startswith(("kr_", "k_")) else "일본" if v.startswith("jp_") else "중국" if v.startswith("cn_") else
                             "미국" if v.startswith("us_") else "태국" if v.startswith(("th_", "thai")) else None)

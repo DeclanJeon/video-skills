@@ -14,6 +14,13 @@ description: "Use when video preproduction, production, postproduction, still-on
 4. 등록·진입은 스크립트가 막는다: `ledger.py register`(앞 단계 미완이면 `blocked_by`로 거부), `project_pre_to_pro.py`(프리 미완결이면 `pre_incomplete`로 거부), `project_pro_to_post.py`(프로덕션→포스트 인계 투영). 브릿지를 호출하지 않아도 동일하다([하네스 어댑터](references/harness-adapters.md)).
 5. 프리가 끝나면 생성 전에 `python3 scripts/credit_estimate.py report`로 **예상 크레딧을 사용자에게 알리고**, 사용자가 승인하면(`approve`, 원문 기록) 한도 없이 진행한다. 단가를 모르면 `unknown`과 사유를 알리고 2선택지(1컷 시험 후 확인 권장 / 미상 감수 전체 진행)를 제시해 `acknowledged_unknown`으로 기록한다. 고지는 보고서 `summary_lines`(크레딧 2줄+시간 추정 1줄, 시간은 `approval_basis` 해시 밖 별도 `time_estimate` 블록이며 승인 차단 조건이 아님)와 승인 식별자를 숫자 재계산·의역 없이 원문 인용하고, 잔액 4상태(sufficient/tight/exceeds/balance_unknown)를 함께 알린다. 잔액만 바뀌면 재승인 불필요(basis 해시 바인딩), known→unknown·잔액 악화 전환만 재고지한다. 권리·게시는 별도 게이트다.
 
+## 일관성 루프 게이트 (DES-96) — 시놉·플롯·대본·에셋·콘티·이미지·시트
+
+- `consistency/contract.json`이 있는 프로젝트(`project_home.py create`로 만든 새 프로젝트는 자동)는 **필수 항목 100%** 가 되기 전에 QA1(`story`)·QA2(`board`)·QA3/QA4(`images`)를 통과하지 못한다. 2회차 residual 진행과 QAR waiver는 적용되지 않는다.
+- 루프: `consistency.py check` → `next`가 `fix`면 상류부터 수정, `review`면 `packet` → **독립 검수자** → `record` → 다시 `check`. exit 0까지 묻지 않고 반복하고, exit 3(같은 항목 3회 실패)에서만 사용자에게 묻는다. 절차·검수자 지시문: [consistency-review.md](video-preproduction-skills/production-qa/references/consistency-review.md).
+- 점수는 `consistency/report.md`·`--resume`의 `consistency_line`에 쌓인다. 진행 보고에는 그 숫자를 그대로 인용한다.
+- 기존 프로젝트는 경고만 낸다. 켜려면 `consistency.py init --project <ROOT>`. 계약: [DES-96](video-preproduction-skills/docs/design/96-consistency-loop-gate-contract.md).
+
 ## 접수와 라우팅
 
 사용자가 "어떻게 요청해야 하나"를 물으면 [프롬프트 가이드](prompt-guides/README.md)의 결과 유형별 요청 카드를 안내한다(예시 문장은 `prompt-guides/verify.py`로 라우터와 대조된다).

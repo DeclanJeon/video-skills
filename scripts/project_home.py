@@ -430,7 +430,17 @@ def create_project(project_id: str, text: str | None = None, gpr: dict | None = 
         }
         payload.update(meta)
         record.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        _enable_consistency(target)                       # DES-96: new projects only
     return target
+
+
+def _enable_consistency(target: Path) -> None:
+    scripts = str(Path(__file__).resolve().parents[1] / "video-preproduction-skills/scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    import consistency_gate  # noqa: PLC0415
+
+    consistency_gate.init(target)
 
 
 def check_project(project: str | os.PathLike, text: str | None = None, gpr: dict | None = None,

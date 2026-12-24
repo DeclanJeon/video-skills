@@ -1178,9 +1178,38 @@ def _stage_spec(
         },
     }
     spec = specs[stage]
+    _add_consistency_contract(spec, stage, project_str, pre)
     if stage == "QA1" and is_logic:
         spec["strict_gate_commands"] = [f"python3 {pre}/scripts/story_logic.py check {project_str} --stage full --json"]
     return spec
+
+
+def _add_consistency_contract(spec: dict[str, Any], stage: str, project_str: str, pre: Any) -> None:
+    """DES-96: QA stages of an enforced project must close the consistency loop."""
+    scope = stage_gate.CONSISTENCY_SCOPE.get(stage)
+    if not scope or not (Path(shlex.split(project_str)[0]) / "consistency/contract.json").is_file():
+        return
+    spec["mandatory_commands"] = [f"python3 {pre}/scripts/consistency.py check --project {project_str} --scope {scope}",
+                                  *spec["mandatory_commands"]]
+    spec["mandatory_read_skills"] = [*spec["mandatory_read_skills"], f"{pre}/production-qa/references/consistency-review.md"]
+    spec["exit_gates"] = [*spec["exit_gates"], f"DES-96: consistency.py check --scope {scope} exits 0 (100% of required items)"]
+    spec["forbidden_shortcuts"] = [*spec["forbidden_shortcuts"],
+                                   "Closing a consistency item by residual_risk, waiver or inline self-review"]
+
+
+def _resume_consistency_line(project: Path) -> str | None:
+    """DES-96: score and the next move."""
+    if not (project / "consistency/contract.json").is_file():
+        return None
+    try:
+        import consistency_gate  # noqa: PLC0415
+
+        state = consistency_gate.status(project)
+    except Exception as error:  # noqa: BLE001
+        return f"일관성: 확인 실패({type(error).__name__})"
+    upcoming = state["next"]
+    label = {"done": "완료", "fix": "수정", "review": "독립 검수", "ask_user": "사용자 결정 필요"}[upcoming["action"]]
+    return f"일관성: {state['score']}% ({state['passed']}/{state['total']}) · 다음 {label} {len(upcoming['items'])}건"
 
 
 def _uses_story_logic(project: Path | None) -> bool:
@@ -2657,6 +2686,7 @@ def build_resume(*, project: Path, goal: str = "final", endpoint: str = "full",
         "tone_refs": _tone_refs_badge(project),
         "story_summary_line": _resume_story_line(project, gate),
         "visual_summary_line": _resume_visual_line(project),
+        "consistency_line": _resume_consistency_line(project),
         "stale": gate["stale"],
         "orphaned": gate["orphaned"],
         "unregistered": gate["unregistered"],

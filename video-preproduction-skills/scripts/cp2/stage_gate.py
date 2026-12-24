@@ -713,6 +713,27 @@ def _check_story_logic_season_boundary(project: Path) -> list[str]:
 
 
 # ---------------------------------------------------------------- evaluation
+# DES-96 §8: which consistency scope each QA gate requires.
+CONSISTENCY_SCOPE = {"QA1": "story", "QA2": "board", "QA3": "images", "QA4": "images"}
+
+
+def _consistency_blockers(project: Path, stage: str, stages: dict) -> list[str]:
+    scripts = Path(__file__).resolve().parents[1]
+    if str(scripts) not in sys.path:
+        sys.path.insert(0, str(scripts))
+    try:
+        import consistency_gate  # noqa: PLC0415
+
+        if not consistency_gate.enforced(project):
+            return []
+        scope = CONSISTENCY_SCOPE[stage]
+        if stage == "QA4" and not stages["QA3"]["required"]:
+            scope = "board"                       # route without storyboard sheets
+        return consistency_gate.blockers(project, scope)
+    except Exception as error:  # a checker that cannot run has not passed anything
+        return [f"consistency check failed to run: {type(error).__name__}: {error}"]
+
+
 def evaluate(project: Path | str, *, goal: str = "final", endpoint: str = "full") -> dict:
     project = Path(project).resolve()
     ledger = LedgerView.load(project)
@@ -776,6 +797,12 @@ def evaluate(project: Path | str, *, goal: str = "final", endpoint: str = "full"
             ok = True
         if not entry["required"]:
             ok = True
+        # DES-96: applied after waivers on purpose — neither a waiver nor a residual-risk QAR closes it.
+        if entry["required"] and stage in CONSISTENCY_SCOPE:
+            blocked = _consistency_blockers(project, stage, stages)
+            if blocked:
+                entry["problems"].extend(blocked)
+                ok = False
         entry["exit"] = ok
         stages[stage] = entry
 
@@ -816,6 +843,8 @@ def evaluate(project: Path | str, *, goal: str = "final", endpoint: str = "full"
             warnings.append(f"{qid}: reviewer_mode=inline (not an independent review)")
         if not ledger.exists:
             pass
+    if not (project / "consistency/contract.json").is_file():
+        warnings.append("consistency: not enforced for this project (consistency.py init turns it on, DES-96)")
     if not ledger.exists:
         warnings.append("no_ledger: artifacts judged by file presence only; register them with ledger.py")
     return {

@@ -23,6 +23,8 @@ STB·CHR/WRD/LOOK 핀·패널 인물 목록.
 
 **반복 소품 기준 이미지(필수).** 보드(`04_board/index.csv`)의 `props` 열에 같은 `PRP`가 **2개 이상 컷**에 나오면 그 소품의 기준 이미지(`REF-PRP-nn-…`)를 P5에서 CHR·LOC과 함께 만든다. 장면 속 위치·소유자 변화는 `PRP#상태`에 두고, 이미지는 모양·재질·색·무늬 없음 같은 불변 요소만 고정한다(글자·로고·실제 화폐 느낌 금지). 이 이미지가 없으면 P6 `refplan_check` RP4가 차단한다. 소품을 `model_native`로 넘기는 것은 1회성 소품에만 허용한다.
 
+**캐릭터·공간 레퍼런스 보드(캐릭터 시트 요청 시 필수).** CHR/LOC/ENV 기준 이미지를 만들 때 사용자 검토용 보드는 이미지 모델이 한 번에 그린 합본이 아니라 승인된 개별 이미지를 `python3 scripts/assemble_character_board.py`로 조립한 `REF-CAST-BOARD-nn.png` + `.cells.json`이다. 캐릭터 카드는 머리 없는 `front` 의상 전신 → `back` 전신 → 옷 없는 `face` 헤드 플레이트 순서(같은 폭·틈 없음), 변신/저주 같은 상태는 카드 분리, 공간 카드는 wide 1장과 색·역할 라벨을 쓴다. 세부 규격은 [캐릭터·공간 레퍼런스 보드 레이아웃](references/reference-board-layout.md)을 따른다.
+
 ## 산출물
 
 양식: [IMG](assets/IMG-template.md) · [사이드카](assets/IMG-map-template.json).

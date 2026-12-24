@@ -95,7 +95,7 @@ def test_missing_file_is_unmeasured(tmp_path):
 def test_internal_cuts_detected(tmp_path):
     # two concatenated segments with a hard visual break: black then noise
     black = make_clip(tmp_path, "b.mp4", "color=c=black:size=64x64:rate=10", duration=1)
-    noise = make_clip(tmp_path, "n.mp4", "testsrc2=size=64x64:rate=10:duration=1", duration=1)
+    noise = make_clip(tmp_path, "n.mp4", "testsrc2=size=64x64:rate=10:duration=2.5", duration=2.5)
     concat = tmp_path / "concat.txt"
     concat.write_text(f"file '{black}'\nfile '{noise}'\n")
     joined = tmp_path / "joined.mp4"
@@ -201,3 +201,27 @@ def test_expect_high_satisfied_by_burst(tmp_path):
 def test_expect_low_violated_by_burst(tmp_path):
     out = measure(make_burst_clip(tmp_path), "--expect", "low")
     assert out["mismatch"] is True
+
+
+def make_end_flash_clip(tmp_path: Path) -> Path:
+    """continuous motion, then a flash in the final frames — the clip ENDS inside
+    the event, so no return-to-scene evidence can exist (gemflow clip_A precedent:
+    a climax impact flash occupying the clip's last second)."""
+    frames = [scene_frame(4 + (i % 20)) for i in range(66)]
+    frames += [solid_frame(255) for _ in range(6)]  # flash to end of clip
+    return encode_frames(tmp_path, "endflash.mp4", frames)
+
+
+def test_end_flash_is_unverified_not_cut(tmp_path):
+    # a spike cluster at clip end cannot be verified — no post-event frames exist.
+    # counting it as a cut is a false positive; counting it as transient is a guess.
+    out = measure(make_end_flash_clip(tmp_path))
+    assert out["internal_cuts"] == 0
+    assert out.get("unverified_spikes", 0) > 0
+
+
+def test_mid_clip_real_cut_still_counted_with_end_logic(tmp_path):
+    # regression: mid-clip scene change still counts as a cut even when the
+    # clip continues normally afterwards
+    out = measure(make_real_cut_clip(tmp_path))
+    assert out["internal_cuts"] == 1

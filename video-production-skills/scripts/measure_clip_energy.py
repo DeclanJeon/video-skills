@@ -15,7 +15,8 @@ Metrics:
     energy_cv      coefficient of variation of the curve
     internal_cuts  spikes verified as sustained scene changes (histogram
                    divergence after the event) — flashes and explosive motion
-                   are filtered out as transient_spikes (CR-006)
+                   are filtered out as transient_spikes (CR-006); clusters the
+                   clip ends inside of are unverified_spikes, never guessed
     burst_detected peak/median ratio signals burst-type action the mean
                    hides — never judge motion by the mean alone (CR-005)
     energy_class   low / medium / high against the calibration constants below
@@ -53,6 +54,7 @@ HIST_CUT_THRESHOLD = 0.4  # histogram distance above which a spike is a real cut
 # flashes reads 0.07-0.16 (anime-pilot v2v_D04_r5/D05_r6, testsrc2 motion); a hard
 # scene change reads 2.0. Flashes/bursts are motion-within-scene events and stay low
 # because histograms are position-invariant; cuts replace the scene and diverge.
+VERIFY_WINDOW = 18  # frames (~0.75s at 24fps): flashes run 2-10 frames, so divergence outlasting this window cannot be a flash. Shorter windows also keep mid-clip cuts verifiable in short generated clips.
 BURST_RATIO_MIN = 3.0  # max/median at or above this = spiky, burst-type motion
 BURST_NOISE_FLOOR = 1.0  # but the peak itself must clear this to mean anything
 
@@ -129,23 +131,35 @@ def analyze(path: Path) -> dict:
     internal_cuts = 0
     transient_spikes = 0
     spike_idx = [i for i, d in enumerate(diffs) if d >= cut_threshold]
-    # Cluster neighboring spikes: a flash is an in/out spike PAIR around the same
-    # event, and verifying each spike alone compares the flash frame against the
-    # scene — indistinguishable from a cut. The event as a whole is what must be
-    # judged: compare the frame before the cluster with the frame after it.
-    clusters: list[list[int]] = []
-    for i in spike_idx:
-        if clusters and i - clusters[-1][-1] <= CUT_VERIFY_SETTLE + 1:
-            clusters[-1].append(i)
+    # Events, not spikes — and no calm-detection: a solid-color flash is perfectly
+    # calm INSIDE, so event-end scanning cannot tell flash-interior from real calm.
+    # The direct question instead: does the content after the spike RETURN to the
+    # pre-spike scene? Scan a bounded window for a frame whose histogram matches
+    # the pre-spike frame. Return found = transient (flash/burst). No return in a
+    # full window = sustained change = cut. Window running off the clip end =
+    # unverifiable — no return evidence is not cut evidence.
+    unverified_spikes = 0
+    consumed_until = -1
+    for start in spike_idx:
+        if start <= consumed_until:
+            continue
+        pre = histograms[start]
+        returned = False
+        scan_end = min(start + 2 + VERIFY_WINDOW, len(frames))
+        hit_clip_end = start + 2 + VERIFY_WINDOW > len(frames)
+        for k in range(start + 2, scan_end):
+            if _hist_dist(pre, histograms[k]) < HIST_CUT_THRESHOLD:
+                returned = True
+                consumed_until = k
+                break
+        if returned:
+            transient_spikes += 1
+        elif hit_clip_end:
+            unverified_spikes += 1
+            consumed_until = len(frames)
         else:
-            clusters.append([i])
-    for cluster in clusters:
-        pre = cluster[0]
-        post = min(cluster[-1] + 1 + CUT_VERIFY_SETTLE, len(frames) - 1)
-        if _hist_dist(histograms[pre], histograms[post]) >= HIST_CUT_THRESHOLD:
             internal_cuts += 1
-        else:
-            transient_spikes += len(cluster)
+            consumed_until = scan_end
 
     # CR-005: mean alone hides burst-type action (a 1s dodge roll in a 4s clip
     # averages down to 'low'). Bursts are a separate measured fact.
@@ -175,6 +189,7 @@ def analyze(path: Path) -> dict:
         "energy_cv": round(energy_cv, 3),
         "internal_cuts": internal_cuts,
         "transient_spikes": transient_spikes,
+        "unverified_spikes": unverified_spikes,
         "burst_detected": burst_detected,
         "energy_class": energy_class,
     }

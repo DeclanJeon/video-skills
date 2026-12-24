@@ -140,15 +140,21 @@ def freeze_gmf(
                 genre_ctx = resolved_gctx
         except (OSError, ValueError, ImportError):
             pass
+    unknown_target_model: str | None = None
+    prov: dict | None = None
     if target_model:
         try:
             prov, model_profile = doc_sync.resolve_provider(target_model)
         except KeyError as exc:
-            raise GmfError(str(exc)) from exc
+            # DES-94 packets may carry an exact host-specific model key that is not
+            # part of the older DES-47 provider-doc registry. That is valid only
+            # when the packet also supplies exact compiled bytes; compilation from
+            # a provider prompt profile still requires a registered provider.
+            unknown_target_model = str(exc)
         header = _json(root / "04_board/index-header.json") if (root / "04_board/index-header.json").is_file() else {}
         ref_path = header.get("model_facts_ref") if isinstance(header, dict) else None
         fpath = (root / ref_path) if (isinstance(ref_path, str) and (root / ref_path).is_file()) else (root / "model-facts" / f"{target_model}.json")
-        if not fpath.is_file():
+        if not fpath.is_file() and prov is not None:
             fpath = root / "model-facts" / f"{prov['id']}.json"
         if fpath.is_file():
             model_facts_data = mf_mod.load(fpath)
@@ -243,6 +249,9 @@ def freeze_gmf(
             }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             payload_rel = payload_file.relative_to(root).as_posix()
             payload_digest = _sha(payload_file)
+        elif not compiled_rel and gen_target_model:
+            detail = f" ({unknown_target_model})" if unknown_target_model else ""
+            raise GmfError(f'{side.get("gen")}: target_model {gen_target_model} has no usable provider prompt profile{detail}; provide exact compiled_txt bytes for this unit')
         elif side.get("prompt_profile") in ("multishot_compact", "action_timeline") and not compiled_rel:
             compiled_text = compile_prompt(prompt.read_text(encoding="utf-8"), side, refplan=refplan)
             compiled_file = prompt.with_suffix(".compiled.txt")

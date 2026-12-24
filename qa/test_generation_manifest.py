@@ -171,6 +171,16 @@ def test_freeze_rejects_packet_model_override_without_exact_compiled_bytes(proje
     assert not (project / "generation-manifest-v1.json").exists()
 
 
+def test_freeze_unknown_batch_model_requires_exact_compiled_bytes(project):
+    manifest = single_gen(project)
+    plan = json.loads(manifest.read_text())
+    plan["target_model"] = "host-internal-video-model"
+    write(manifest, plan)
+    with pytest.raises(GmfError, match="exact compiled_txt"):
+        freeze_gmf(project, manifest, batch_check=clean_batch)
+    assert not (project / "generation-manifest-v1.json").exists()
+
+
 def test_freeze_latches_production_so_deleting_the_manifest_does_not_unlock(project):
     freeze_gmf(project, single_gen(project), batch_check=clean_batch)
     assert json.loads((project / "production-source-map-v1.json").read_text())["gmf_required"] is True

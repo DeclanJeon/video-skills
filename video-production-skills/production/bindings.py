@@ -102,6 +102,11 @@ def prepare_request(state: State, clip_id: str, capability: Capability, authorit
     if len({b.native_reference_id for b in bindings}) != len(bindings):
         raise ContractError("binding", "duplicate native selected reference")
     expected_assets = {pin.id: pin for pin in clip.assets}
+    if clip.provider_params.get("previs_bundle") or clip.provider_params.get("previs_usage"):
+        expected_order = tuple(pin.id for pin in clip.assets)
+        design_order = tuple(binding.pin.id for binding in bindings if binding.source_clip is None)
+        if design_order != expected_order:
+            raise ContractError("binding", "previs design asset order differs from the frozen reference plan")
     consumed_assets: set[str] = set()
     consumed_sources: set[tuple[str,str,str]] = set()
     for binding in bindings:

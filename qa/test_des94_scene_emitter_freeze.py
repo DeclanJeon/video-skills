@@ -218,7 +218,10 @@ def make_fixture(root: Path) -> dict:
     plate = root / "04_board/previs/S01-C03/plate_S01-C03.mp4"
     plate.parent.mkdir(parents=True, exist_ok=True)
     plate.write_bytes(b"plate bytes des94")
+    costume = root / "04_board/previs/S01-C03/costume_ref.png"
+    costume.write_bytes(b"png costume des94")
     register_file(artifacts, root, "REF-S01-C03-plate", "04_board/previs/S01-C03/plate_S01-C03.mp4")
+    register_file(artifacts, root, "REF-WRD-01b-costume", "04_board/previs/S01-C03/costume_ref.png")
     write_ledger(root, artifacts)
     return artifacts
 
@@ -234,7 +237,8 @@ def write_previs_bundle(root: Path, artifacts: dict) -> None:
     })
     prompt_text = (
         "Image 1 is the identity reference for Seoyeon. Use it only for identity and face.\n"
-        "Image 2 is the location reference. Use it only for background, lighting and color.\n"
+        "Image 2 is the costume reference. Use it only for the costume.\n"
+        "Image 3 is the location reference. Use it only for background, lighting and color.\n"
         "The camera dollies forward in one continuous movement.\n"
         "The source video is a gray proxy: keep its camera motion, framing, positions and timing exactly, "
         "but replace the gray proxy look with the reference image.\n"
@@ -242,6 +246,7 @@ def write_previs_bundle(root: Path, artifacts: dict) -> None:
     )
     write_text(cd / "v2v_prompt.txt", prompt_text)
     canon = current_record(artifacts, "REF-CHR-01-front")
+    costume = current_record(artifacts, "REF-WRD-01b-costume")
     location = current_record(artifacts, "REF-LOC-02")
     write_json(cd / "motion-bundle.json", {
         "format": "motion-bundle/1",
@@ -270,6 +275,15 @@ def write_previs_bundle(root: Path, artifacts: dict) -> None:
             "excludes": ["costume", "background", "text"],
         }, {
             "slot": 2,
+            "role": "costume_ref",
+            "asset": "REF-WRD-01b-costume@v1",
+            "path": costume["path"],
+            "sha256": costume["sha256"],
+            "subject": "WRD-01b",
+            "imports": ["costume", "material", "color"],
+            "excludes": ["identity", "face", "background", "text"],
+        }, {
+            "slot": 3,
             "role": "location_ref",
             "asset": "REF-LOC-02@v1",
             "path": location["path"],
@@ -306,6 +320,7 @@ def write_coverage(root: Path, artifacts: dict) -> None:
         panel_artifact = f"REF-{cut}-P1"
         uses.append({"shot": cut, "pin": ledger_pin(artifacts, panel_artifact)})
     uses.append({"shot": "S01-C03", "pin": ledger_pin(artifacts, "REF-S01-C03-plate")})
+    uses.append({"shot": "S01-C03", "pin": ledger_pin(artifacts, "REF-WRD-01b-costume")})
     write_json(root / "production-coverage-v1.json", {
         "format": "production-coverage/1",
         "requirements": requirements,

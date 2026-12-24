@@ -34,7 +34,7 @@ def _motion_state(seed, tmp_path: Path, *, model: str, host: str, usage: str = "
     if provider_extra:
         provider_params.update(provider_extra)
     extras = tuple(pin(tmp_path, f"extra-{idx}.txt", f"synthetic extra identity {idx}") for idx in range(extra_images))
-    updates = {"assets": (*clip.assets, plate, *extras), "provider_params": provider_params}
+    updates = {"assets": (plate, *clip.assets, *extras), "provider_params": provider_params}
     if duration_s is not None:
         updates["duration_s"] = duration_s
     clip = clip.model_copy(update=updates)

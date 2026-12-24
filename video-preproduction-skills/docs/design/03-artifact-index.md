@@ -138,6 +138,7 @@ v1 결정 승계: 프로젝트 산출물은 스킬 저장소 밖에 저장하고
 | `start_source` | ● (동상) | 시작 소스: `panel`·`prev_tail`(직전 채택 테이크 끝 프레임)·`prev_ref`(직전 채택 테이크 상태 참조). 체이닝 관계는 `prev_tail`/`prev_ref`가 기본 | `prev_tail` |
 | `end_state` | ● (동상, 모든 컷) | 컷 끝 상태 JSON, 키 5개 모두 비어 있지 않게: `position`·`posture`·`gaze`·`hands`·`props`. 지문 복사 금지(QA2 판단 검사) | `{"position":"frame left","posture":"standing","gaze":"toward lamp","hands":"right on intercom","props":"backpack"}` |
 | `join_exception` | ○ | 체이닝 관계인데 `start_source=panel`일 때의 사유 | `provider has no end-frame input` |
+| `carry` | ○ (체이닝 시 지명) | 선행 컷에서 이 컷으로 넘어와 살아 움직이는 것(운동체·카메라 벡터·빛의 이동). `join_relation`이 체이닝이면 `carry_lint` CRY-01이 지명을 요구한다. 대사가 넘어가는 경계는 `segments`의 `lcut:`이 이미 지명이므로 중복 기재하지 않는다([DES-95](95-craft-rules-ledger-and-promotion-contract.md) §10) | `카메라 푸시인이 경계를 넘는다` |
 | `world_rules` | ○ | 세계관 금지/규칙 | `WLD#forbidden` |
 | `gen` | P6 | 생성 묶음 | `GEN-01` |
 | `panels` | ● | 패널 ID. 첫 항목은 전체 ID(`S01-C02-P1`), 뒤 항목만 같은 컷의 `P2;P3` 축약 가능. 모든 패널은 해당 컷 ID에 속해야 함 | `S01-C02-P1;P2;P3` |

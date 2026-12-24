@@ -9,6 +9,7 @@
 """
 import argparse
 import csv
+from hashlib import sha256
 import json
 from html import escape
 from pathlib import Path
@@ -92,6 +93,7 @@ def assemble(index: Path, images: Path, out: Path, cols: int, rows: int, caption
                     raise ValueError(f'missing PNG: {panel}')
                 lines = [text for text in (_cell_caption(row, panel, name) for name in legend) if text]
                 cells.append(dict(cell=f'cell-{len(cells)+1:02}', panel=panel, image=str(file),
+                                  sha256=sha256(file.read_bytes()).hexdigest(),
                                   caption=' | '.join(lines), captions=lines,
                                   source_aspect=row.get('aspect') or '',
                                   crop=(row.get('crop') or '').strip()))
@@ -170,7 +172,8 @@ def assemble(index: Path, images: Path, out: Path, cols: int, rows: int, caption
             for line, text in enumerate(cell['captions'] or [cell['caption']]):
                 draw.text((x+8, y+cell_h+4 + line*14), text[:45], fill='white')
         sheet.save(target)
-    sidecar.write_text(json.dumps({'sheet': target.name, 'cell_aspect': cell_aspect,
+    sidecar.write_text(json.dumps({'sheet': target.name, 'sheet_sha256': sha256(target.read_bytes()).hexdigest(),
+                                   'cell_aspect': cell_aspect,
                                    'cell_px': [cell_width, cell_h], 'cols': cols, 'rows': rows,
                                    'warnings': data_warnings, 'cells': cells},
                                   ensure_ascii=False, indent=2)+'\n', encoding='utf-8')

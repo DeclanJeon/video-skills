@@ -1,0 +1,110 @@
+rules:
+- id: CR-001
+  statement: 체이닝 관계로 연결된 컷 경계마다, 경계를 넘어 살아남아 움직이는 것(운동체·카메라 벡터·빛의 이동)을 보드에서 지명하라
+  layer: board
+  genre_axes:
+    format: []
+    device: []
+    content_kind: []
+  precedent:
+  - project: external-oss-onetake
+    date: '2026-12-24'
+    type: rejection
+    summary: 리듬 정량 검사를 전부 통과한 시안이 컷 경계를 넘는 운동체가 없어 슬라이드쇼 전환처럼 보인다는 이유로 반려됨 — 정확한 컷들의
+      나열이 영상이 되지 못한 판례
+  self_check: 이 경계를 넘어 살아남아 움직이는 것이 무엇인가? 없으면 슬라이드쇼가 아닌가?
+  status: observed
+  source: M4 (onetake carry 원리)
+- id: CR-002
+  statement: 연속된 컷이 같은 방식으로 끝나지 않게 하라 — 종료 상태의 종류(정지 프레임·운동 중·전환 여백)를 인접 컷과 다르게 배치하라
+  layer: post
+  genre_axes:
+    format: []
+    device: []
+    content_kind: []
+  precedent:
+  - project: external-oss-onetake
+    date: '2026-12-24'
+    type: measurement
+    summary: 외부 도구의 리듬 판정기가 같은 방식 종료의 연속을 단조 신호로 검출한 사례 — 측정 가능한 편집층 규칙으로 정착
+  self_check: 직전 컷과 이번 컷의 끝이 같은 방식인가?
+  status: observed
+  source: M6 (리듬 정량)
+- id: CR-003
+  statement: 컷 프롬프트에 조명을 쓸 때 키 방향을 명시하라 — 밝기·분위기만으로는 방향이 결정되지 않는다
+  layer: prompt
+  genre_axes:
+    format: []
+    device: []
+    content_kind: []
+  precedent:
+  - project: external-oss-rea-video
+    date: '2026-12-24'
+    type: measurement
+    summary: 레퍼런스 역분석 도구가 조명을 키 방향·경연비·색온도·림 4축으로 분해해야 재현이 가능하다는 것을 측정으로 보인 사례
+  self_check: 이 컷의 키 라이트가 어느 방향인지 프롬프트만 읽고 답할 수 있는가?
+  status: observed
+  budget_priority: high
+  source: rea-video 조명 4축 분해
+- id: CR-004
+  statement: 클립 운동 에너지의 기대값은 매체·화풍 단위로 설정하라 — 같은 액션도 회색 마네킹 프리비즈와 채색된 최종 생성물에서는 픽셀
+    변화량이 몇 배로 다르다
+  layer: post
+  genre_axes:
+    format: []
+    device: []
+    content_kind: []
+  precedent:
+  - project: anime-action-pilot-2026-12-08
+    date: '2026-12-24'
+    type: measurement
+    summary: 동일 안무의 플레이트(로우 폴리 마네킹)와 v2v 생성물(셀 애니메 화풍)을 같은 자로 측정 — 에너지가 4.7~5.4배 차이(구르기
+      안무 0.67 대 3.18, 검격 안무 0.29 대 1.57). 스피드라인·임팩트 플래시·고대비 채색이 픽셀 변화량을 키움
+  self_check: 이 기대값은 어느 매체·화풍의 클립에 대해 정해진 것인가?
+  status: observed
+  source: G2 에너지 오라클 실전 검증(2026-12-24)
+- id: CR-005
+  statement: 컷의 운동 판정에 평균 에너지만 쓰지 마라 — 짧은 버스트형 액션은 평균에서는 정적으로 보이고, 최대/중앙 비율과 변동계수가
+    버스트를 드러낸다
+  layer: post
+  genre_axes:
+    format: []
+    device: []
+    content_kind: []
+  precedent:
+  - project: anime-action-pilot-2026-12-08
+    date: '2026-12-24'
+    type: measurement
+    summary: 4초 컷 중 1초의 회피 구르기 버스트가 있는 안무 플레이트가 평균 기준 정적(low)으로 분류됐으나, 최대값은 중앙값의 6배·변동계수
+      0.9로 버스트가 측정상 명확 — 평균 단독 판정의 오분류 판례
+  - project: crl-validation-gemflow-2026-12-25
+    date: '2026-12-25'
+    type: measurement
+    summary: gemflow 생성 3초 검격 클립(clip_A)이 최고 51.2·중앙 6.1의 극단적 버스트 프로파일을 보였고 burst_detected가 정확히 발화
+      — 2번째 프로젝트·다른 생성 파이프라인(omni-1.2-flash)에서 재현. 단 장면 축은 둘 다 셀애니메 액션이라 승격 요건 미충족
+  self_check: 이 컷의 액션은 지속형인가 버스트형인가? 평균이 버스트를 삼키지 않는가?
+  status: observed
+  source: G2 에너지 오라클 실전 검증(2026-12-24)
+- id: CR-006
+  statement: 프레임 차이 기반 내부 컷 검출은 플래시·폭발·고속 액션을 컷으로 오인한다 — 고에너지 스타일 콘텐츠에서는 검출 수치를 컷의
+    증거로 쓰기 전에 스파이크 후 화면이 계속 다른지(진짜 컷) 원래로 돌아오는지(플래시)를 구분하라
+  layer: post
+  genre_axes:
+    format: []
+    device: []
+    content_kind: []
+  precedent:
+  - project: anime-action-pilot-2026-12-08
+    date: '2026-12-24'
+    type: measurement
+    summary: QA 통과 품질의 5초 연속 숏(대기→돌진→베기→목봉 분열, 증거 스트립으로 컷 없음 육안 확인)에서 내부 컷 16개 오검출
+      — 스피드라인·임팩트 플래시·폭발적 동작이 컷 스파이크와 같은 프레임 차이를 만듦
+  - project: crl-validation-gemflow-2026-12-25
+    date: '2026-12-25'
+    type: measurement
+    summary: 임팩트 플래시를 프롬프트에 명시한 생성 클립에서 초기 측정이 컷 2개를 오검출했고(필터 실패를 사전 예측 조항대로 스트립
+      육안 판정), 원인이 클립 끝 경계의 검증 불가 조건임을 실측으로 확정 — 복귀 스캔 방식으로 수정 후 동일 클립에서 cuts 0·transient
+      1로 정확 분류. 파일럿 클립 회귀(r5 컷 16→0·r6 컷 1→0)도 유지. 오라클 개선의 요구사항 명세 역할을 완료
+  self_check: 이 스파이크 뒤의 화면은 계속 다른 장면인가, 같은 장면으로 돌아왔는가?
+  status: observed
+  source: G2 에너지 오라클 실전 검증(2026-12-24)

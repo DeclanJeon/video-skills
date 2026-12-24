@@ -13,7 +13,7 @@ def _digest(tool: str, arguments: dict) -> str:
     return hashlib.sha256(json.dumps({"tool": tool, "arguments": arguments}, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def _motion_state(seed, tmp_path: Path, *, model: str, host: str, usage: str = "source_edit", provider_extra: dict | None = None, duration_s: float | None = None):
+def _motion_state(seed, tmp_path: Path, *, model: str, host: str, usage: str = "source_edit", provider_extra: dict | None = None, duration_s: float | None = None, extra_images: int = 0):
     plate = pin(tmp_path, "plate_C1.mp4", "synthetic plate bytes; not a video")
     clip = seed.batch.clips[0]
     binding_evidence = {
@@ -33,7 +33,8 @@ def _motion_state(seed, tmp_path: Path, *, model: str, host: str, usage: str = "
     }
     if provider_extra:
         provider_params.update(provider_extra)
-    updates = {"assets": (*clip.assets, plate), "provider_params": provider_params}
+    extras = tuple(pin(tmp_path, f"extra-{idx}.txt", f"synthetic extra identity {idx}") for idx in range(extra_images))
+    updates = {"assets": (*clip.assets, plate, *extras), "provider_params": provider_params}
     if duration_s is not None:
         updates["duration_s"] = duration_s
     clip = clip.model_copy(update=updates)
@@ -41,8 +42,8 @@ def _motion_state(seed, tmp_path: Path, *, model: str, host: str, usage: str = "
     return state, plate
 
 
-def _motion_capability(capability, *, model: str, host: str, duration_s: float = 2.0):
-    caps = ModeReferenceCaps(video_edit=ModeReferenceCap(images=4, videos=1))
+def _motion_capability(capability, *, model: str, host: str, duration_s: float = 2.0, image_cap: int = 4):
+    caps = ModeReferenceCaps(video_edit=ModeReferenceCap(images=image_cap, videos=1))
     return capability.model_copy(update={
         "account": f"{host}-account",
         "model": model,
@@ -52,6 +53,7 @@ def _motion_capability(capability, *, model: str, host: str, duration_s: float =
         "roles": ("asset", "camera_motion"),
         "modalities": ("image", "video"),
         "mode_reference_caps": caps,
+        "max_references": image_cap + 1,
         "durations": (duration_s,),
     })
 
@@ -69,18 +71,20 @@ def _motion_authority(state, cap, authority):
 
 
 def _motion_bindings(state, plate, *, video_id: str = "video-ref-1", image_id: str = "image-ref-1"):
-    face = state.batch.clips[0].assets[0]
+    clip = state.batch.clips[0]
+    image_assets = tuple(asset for asset in clip.assets if asset.id != plate.id)
     return (
         Binding(pin=plate, role="camera_motion", modality="video", imports=("camera_motion",),
                 native_asset_id="plate-asset", native_reference_id=video_id, ready=True),
-        Binding(pin=face, role="asset", modality="image", imports=("identity",),
-                native_asset_id="face-asset", native_reference_id=image_id, ready=True),
+        *(Binding(pin=asset, role="asset", modality="image", imports=("identity",),
+                  native_asset_id=f"face-asset-{idx}", native_reference_id=image_id if idx == 0 else f"{image_id}-{idx}", ready=True)
+          for idx, asset in enumerate(image_assets)),
     )
 
 
-def _prepare_motion(seed, capability, authority, tmp_path, *, model: str, host: str, usage: str = "source_edit", video_id: str = "video-ref-1", image_id: str = "image-ref-1", provider_extra: dict | None = None, duration_s: float = 2.0):
-    state, plate = _motion_state(seed, tmp_path, model=model, host=host, usage=usage, provider_extra=provider_extra, duration_s=duration_s)
-    cap = _motion_capability(capability, model=model, host=host, duration_s=duration_s)
+def _prepare_motion(seed, capability, authority, tmp_path, *, model: str, host: str, usage: str = "source_edit", video_id: str = "video-ref-1", image_id: str = "image-ref-1", provider_extra: dict | None = None, duration_s: float = 2.0, extra_images: int = 0, image_cap: int = 4):
+    state, plate = _motion_state(seed, tmp_path, model=model, host=host, usage=usage, provider_extra=provider_extra, duration_s=duration_s, extra_images=extra_images)
+    cap = _motion_capability(capability, model=model, host=host, duration_s=duration_s, image_cap=image_cap)
     auth = _motion_authority(state, cap, authority)
     bindings = _motion_bindings(state, plate, video_id=video_id, image_id=image_id)
     return require("bindings", "prepare_request")(state, "C1", cap, auth, bindings, tmp_path)
@@ -182,4 +186,22 @@ def test_newtake_refuses_fractional_duration_instead_of_rounding(seed, capabilit
     packet = _prepare_motion(seed, capability, authority, tmp_path, model="seedance_2_6_flash", host="newtake", duration_s=2.5)
 
     with pytest.raises(ContractError, match="duration"):
+        require("executor", "prepare_host_call")(packet)
+
+
+def test_higgsfield_executor_rejects_unimplemented_models_fail_closed(seed, capability, authority, tmp_path):
+    packet = _prepare_motion(seed, capability, authority, tmp_path, model="hf_mult_replace_object", host="higgsfield")
+
+    with pytest.raises(ContractError, match="unsupported Higgsfield model"):
+        require("executor", "prepare_host_call")(packet)
+
+
+def test_genjutsu_flash_enforces_its_ten_image_model_card_cap(seed, capability, authority, tmp_path):
+    packet = _prepare_motion(
+        seed, capability, authority, tmp_path,
+        model="hf_mult_motion_control_flash", host="higgsfield",
+        extra_images=10, image_cap=11,
+    )
+
+    with pytest.raises(ContractError, match="at most 10 reference images"):
         require("executor", "prepare_host_call")(packet)

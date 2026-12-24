@@ -161,24 +161,41 @@ def _newtake_envelope(packet: Prepared, profile: dict[str, JsonValue]) -> dict[s
     return _native_call("mcp:newtake/create_node", args)
 
 
+
+# Higgsfield model-card execution facts used at the final fail-closed boundary.
+# `roles` in the MCP call remain `image`/`video`; these caps are the catalog's
+# image/video input groups, not alternate MCP role literals.
+_GENJUTSU_IMAGE_CAPS = {
+    "hf_mult_motion_control": 49,
+    "hf_mult_motion_control_flash": 10,
+}
+
+
 def _confirmed_media_value(value: str) -> bool:
     return re.fullmatch(r"[A-Za-z0-9_-]{8,128}", value) is not None
 
 
 def _higgsfield_envelope(packet: Prepared, profile: dict[str, JsonValue]) -> dict[str, JsonValue]:
+    model = packet.capability.model
+    image_cap = _GENJUTSU_IMAGE_CAPS.get(model)
+    if image_cap is None:
+        raise ContractError("model", f"unsupported Higgsfield model for the offline executor: {model}")
     ids = _reference_ids(packet)
     bad = next((value for value in ids if not _confirmed_media_value(value)), None)
     if bad is not None:
         raise ContractError("media", f"Higgsfield requires confirmed media/job IDs, not local paths or URLs: {bad}")
-    if packet.audio_requested and packet.capability.model.startswith("hf_mult_motion_control"):
+    if packet.audio_requested:
         raise ContractError("audio", "Genjutsu motion-control envelopes do not carry generated-audio approval")
     video_count = sum(1 for binding in packet.bindings if binding.modality == "video")
     image_count = sum(1 for binding in packet.bindings if binding.modality == "image")
-    if packet.capability.model.startswith("hf_mult_motion_control"):
-        if video_count != 1:
-            raise ContractError("media", "Genjutsu motion control requires exactly one driving video")
-        if image_count < 1:
-            raise ContractError("media", "Genjutsu motion control requires at least one reference image")
+    if video_count != 1:
+        raise ContractError("media", "Genjutsu motion control requires exactly one driving video")
+    if image_count < 1:
+        raise ContractError("media", "Genjutsu motion control requires at least one reference image")
+    if image_count > image_cap:
+        raise ContractError("media", f"{model} accepts at most {image_cap} reference images")
+    if any(binding.modality == "audio" for binding in packet.bindings):
+        raise ContractError("media", "Genjutsu motion control does not accept audio reference media")
     medias: list[dict[str, JsonValue]] = []
     for binding in packet.bindings:
         if binding.modality == "video":
@@ -204,7 +221,7 @@ def _higgsfield_envelope(packet: Prepared, profile: dict[str, JsonValue]) -> dic
         "medias": cast(JsonValue, medias),
     }
     if resolution:
-        if packet.capability.model.startswith("hf_mult_motion_control") and resolution not in ("480p", "720p", "1080p"):
+        if resolution not in ("480p", "720p", "1080p"):
             raise ContractError("resolution", "Genjutsu resolution must be 480p, 720p, or 1080p")
         params["resolution"] = resolution
     return _native_call("mcp:higgsfield/generate_video", {"params": cast(JsonValue, params)})

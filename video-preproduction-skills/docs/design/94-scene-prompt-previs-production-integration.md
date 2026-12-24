@@ -910,6 +910,19 @@ legacy가 낸 “submission text drops action” 경고는 이번 fixture에서�
 
 ## 18. 열린 결정
 
+### 18.0 실행 어댑터 결정 기록
+
+2026-12-25 W15 결정: Higgsfield Genjutsu는 별도 prepaid REST adapter나 legacy `previs_v2v` host registration으로 구현하지 않고, production executor의 MCP `generate_video` unsubmitted envelope profile로 구현한다. 이유는 Genjutsu가 Higgsfield MCP의 direct `generate_video` 모델이고, production이 이미 exact Prepared packet과 binding evidence를 소유하기 때문이다.
+
+실행 경계는 다음 순서로만 열린다.
+
+1. `media_upload`가 presigned upload URL을 반환한다.
+2. 클라이언트가 실제 bytes를 URL에 PUT한다.
+3. `media_confirm`이 confirmed media ID를 반환한다.
+4. confirmed media/job ID만 `medias[].value`에 들어간 `generate_video` envelope를 제출한다.
+
+현재 slice는 이 네트워크 순서를 실행하지 않는다. 로컬 프로젝트 경로나 https URL은 Higgsfield media 입력으로 받지 않고 fail-closed로 거부한다. legacy `previs_v2v` host registry에는 upload-confirmation bridge가 없는 동안 Higgsfield를 등록하지 않는다. 즉 이 결정은 Genjutsu envelope을 검증 가능하게 만드는 것이지, 기본 실행 host를 Higgsfield로 확정하는 것은 아니다.
+
 아직 사용자 결정 또는 실측이 필요한 사항이다.
 
 1. **기본 실행 host**: `gflow`가 가장 완성도가 높지만 참조 5장 제한이 있다. Genjutsu를 쓰려면 Higgsfield adapter가 필요하다. Newtake는 MCP dispatch 연결이 필요하다. 어떤 host를 첫 실전 대상으로 할지 결정해야 한다.

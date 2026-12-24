@@ -32,6 +32,7 @@ from typing import Any, Iterable
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import model_cards as mc  # noqa: E402
+import model_bindings as mb  # noqa: E402
 from scene_generation_units import partition_units  # noqa: E402
 from scene_reference_ir import IMAGE_EXTS, build_previs_reference_ir, build_reference_ir  # noqa: E402
 from scene_qa_vpr import render_qa_vpr  # noqa: E402
@@ -378,8 +379,16 @@ def compile_previs_unit(root: Path, unit: dict, direction: dict, families: dict,
     explicit_host = str(card.get("host") or "").strip()
     provider_host = str(card.get("provider") or "").strip().lower() if card.get("family") == "edit" else ""
     bound_host = explicit_host or provider_host
+    binding: dict[str, str] | None = None
     if not bound_host:
         errors.append(f"{unit.get('unit_id')}: unsupported_unverified: no explicit host binding for {card['id']}")
+    else:
+        try:
+            binding = mb.resolve_binding(card["id"], bound_host)
+        except KeyError as exc:
+            errors.append(f"{unit.get('unit_id')}: unsupported_unverified: {exc.args[0]}")
+    if binding is not None and binding["status"] == "unsupported":
+        errors.append(f"{unit.get('unit_id')}: unsupported_unverified: binding for {card['id']} on {bound_host} is marked unsupported")
 
     reference_ir, ir_warnings, ir_errors, evidence = build_previs_reference_ir(root, cut, rows)
     warnings += [f"{unit.get('unit_id')}: {w}" for w in ir_warnings]
@@ -475,10 +484,11 @@ def compile_previs_unit(root: Path, unit: dict, direction: dict, families: dict,
                        "panels": [p.strip() for p in (row.get("panels") or "").split(";") if p.strip()]}],
             "lines": {}}
     unit_host = bound_host
+    target_model = binding["target_model"] if binding else card["id"]
     clip = {
         "id": unit["gen"], "gen": unit["gen"], "unit_kind": "previs", "previs_cut": cut,
-        "model": card["id"], "target_model": card["id"], "prompt_card": card["id"],
-        "host": unit_host,
+        "model": target_model, "target_model": target_model, "prompt_card": card["id"],
+        "host": unit_host, "model_binding": binding,
         "duration_s": duration, "fps": float(fps), "t0": t0,
         "refs": [{"path": r["path"], "id": r["artifact"], "role": r["role"], "text": r["label"]} for r in reference_ir],
         "shots": [shot], "cast": [(c, name(c), _section(bible / f"{c}.md", "anchor")) for c in cast],
@@ -497,6 +507,7 @@ def compile_previs_unit(root: Path, unit: dict, direction: dict, families: dict,
     try:
         sidecar = build_sidecar(root, clip, reference_ir, (qa_prompt, qa_meta), unit)
         sidecar.update({
+            "model_binding": binding,
             "previs_bundle": evidence.get("previs_bundle"),
             "previs_usage": usage,
             "motion_class": evidence.get("motion_class"),

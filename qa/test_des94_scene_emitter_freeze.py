@@ -363,6 +363,13 @@ def test_scene_emitter_output_freezes_through_real_qa4_and_compiles_to_productio
     assert pv_sidecar["target_model"] == "hf_mult_motion_control"
     assert pv_sidecar["target_host"] == "higgsfield"
     assert pv_sidecar["prompt_card"] == "hf_mult_motion_control"
+    assert pv_sidecar["model_binding"] == {
+        "prompt_card": "hf_mult_motion_control",
+        "host": "higgsfield",
+        "target_model": "hf_mult_motion_control",
+        "status": "unverified",
+        "evidence": "references/model-cards/cards/hf_mult_motion_control.json",
+    }
     assert pv_refplan["elements"][0]["role"] == "camera_motion"
     assert pv_refplan["elements"][0]["slot_index"] == 1
     assert pv_refplan["uploads"][0]["kind"] == "video"
@@ -419,6 +426,8 @@ def test_scene_emitter_output_freezes_through_real_qa4_and_compiles_to_productio
     assert previs_clip.provider_params["target_model"] == "hf_mult_motion_control"
     assert previs_clip.provider_params["host"] == "higgsfield"
     assert previs_clip.provider_params["prompt_card"] == "hf_mult_motion_control"
+    assert previs_clip.provider_params["model_binding"]["target_model"] == "hf_mult_motion_control"
+    assert previs_clip.provider_params["model_binding"]["evidence"] == "references/model-cards/cards/hf_mult_motion_control.json"
     assert "REF-S01-C03-plate" in {pin.id for pin in previs_clip.assets}
 
 

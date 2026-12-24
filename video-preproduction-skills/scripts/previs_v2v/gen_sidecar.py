@@ -100,7 +100,23 @@ def build(project: Path, cut: str) -> dict:
         if target_model:
             try:
                 import model_cards as mc  # noqa: PLC0415
+                import model_bindings as mb  # noqa: PLC0415
 
+                binding = side.get("model_binding")
+                if not isinstance(binding, dict):
+                    problems.append({"code": "BN01", "message": "canonical PV sidecar lacks model_binding evidence"})
+                else:
+                    try:
+                        expected_binding = mb.resolve_binding(prompt_card, host)
+                        for key in ("prompt_card", "host", "target_model", "status", "evidence"):
+                            if binding.get(key) != expected_binding.get(key):
+                                problems.append({"code": "BN01", "message": f"canonical PV model_binding {key} differs from references/model-bindings.yaml"})
+                        if binding.get("target_model") != target_model or binding.get("host") != host or binding.get("prompt_card") != prompt_card:
+                            problems.append({"code": "BN01", "message": "canonical PV model_binding does not match target_model/host/prompt_card"})
+                        if binding.get("status") == "unsupported":
+                            problems.append({"code": "BN01", "message": "canonical PV model_binding is marked unsupported"})
+                    except KeyError as exc:
+                        problems.append({"code": "BN01", "message": f"unsupported_unverified: {exc.args[0]}"})
                 card = mc.resolve(target_model, host=host or None)
                 family = mc.load_families().get(card["family"]) or {}
                 profile = family.get("edit_prompt_profile") if usage == "source_edit" else family.get("previs_profile")

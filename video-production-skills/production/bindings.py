@@ -23,6 +23,30 @@ def prepare_request(state: State, clip_id: str, capability: Capability, authorit
         raise ContractError("authority", "missing execution/transfer scope")
     if capability.observed_mode != capability.mode:
         raise ContractError("mode", "observed submit mode does not match approval")
+    provider_params = clip.provider_params
+    if provider_params.get("target_model") and provider_params["target_model"] != capability.model:
+        raise ContractError("target_model", "compiled target_model differs from the approved capability model")
+    if provider_params.get("host") and provider_params["host"] != capability.transport:
+        raise ContractError("host", "compiled host differs from the approved capability transport")
+    if provider_params.get("generation_mode") and provider_params["generation_mode"] != capability.mode:
+        raise ContractError("generation_mode", "compiled generation_mode differs from the approved capability mode")
+    if provider_params.get("previs_usage") and not provider_params.get("generation_mode"):
+        raise ContractError("generation_mode", "previs_usage requires an explicit compiled generation_mode")
+    binding_evidence = provider_params.get("model_binding")
+    if binding_evidence is not None:
+        if not isinstance(binding_evidence, dict):
+            raise ContractError("model_binding", "model_binding evidence must be an object")
+        for key in ("prompt_card", "host", "target_model"):
+            if not binding_evidence.get(key):
+                raise ContractError(key, f"model_binding evidence missing {key}")
+        if binding_evidence["target_model"] != capability.model:
+            raise ContractError("target_model", "model_binding target_model differs from the approved capability model")
+        if binding_evidence["host"] != capability.transport:
+            raise ContractError("host", "model_binding host differs from the approved capability transport")
+        if provider_params.get("prompt_card") != binding_evidence["prompt_card"]:
+            raise ContractError("prompt_card", "model_binding prompt_card differs from provider_params.prompt_card")
+        if binding_evidence.get("status") == "unsupported":
+            raise ContractError("model_binding", "model binding is marked unsupported")
     if clip.provider_params.get("previs_bundle") and clip.provider_params.get("generation_mode") != capability.mode:
         raise ContractError("mode", "previs clip is a motion-transfer request; capability.mode must equal its generation_mode")
     from production.approval import requested_audio

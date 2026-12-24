@@ -115,6 +115,13 @@ def test_tampered_non_edit_target_model_is_rejected_at_freeze_bridge(tmp_path):
     sidecar["target_host"] = "newtake"
     sidecar["host"] = "newtake"
     sidecar["prompt_card"] = "seedance_2_6_flash"
+    sidecar["model_binding"] = {
+        "prompt_card": "seedance_2_6_flash",
+        "host": "newtake",
+        "target_model": "seedance_2_6_flash",
+        "status": "unverified",
+        "evidence": "references/model-cards/hosts.yaml",
+    }
     sidecar_path.write_text(json.dumps(sidecar, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (tmp_path / f"04_board/previs/{CUT}/gen-map.json").write_bytes(sidecar_path.read_bytes())
     old_compiled = tmp_path / f"06_prompt/{GEN}.hf_mult_motion_control.compiled.txt"
@@ -204,4 +211,16 @@ def test_tampered_lower_image_cap_is_rejected_at_freeze_bridge(tmp_path):
     _tamper_target_model(tmp_path, "videoshop_relight")
 
     with pytest.raises(gen_sidecar.PrevisGenError, match="cap"):
+        gen_sidecar.build(tmp_path, CUT)
+
+
+def test_tampered_model_binding_evidence_is_rejected_at_freeze_bridge(tmp_path):
+    _compiled_project(tmp_path)
+    sidecar_path = tmp_path / f"06_prompt/{GEN}.map.json"
+    sidecar = json.loads(sidecar_path.read_text(encoding="utf-8"))
+    sidecar["model_binding"]["target_model"] = "hf_mult_motion_control_flash"
+    sidecar_path.write_text(json.dumps(sidecar, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (tmp_path / f"04_board/previs/{CUT}/gen-map.json").write_bytes(sidecar_path.read_bytes())
+
+    with pytest.raises(gen_sidecar.PrevisGenError, match="model_binding"):
         gen_sidecar.build(tmp_path, CUT)

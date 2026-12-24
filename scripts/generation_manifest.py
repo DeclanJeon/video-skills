@@ -454,6 +454,8 @@ def compile_state(project: Path) -> State:
                     prov_params = {**p_data["provider_params"], **prov_params}
             except (OSError, ValueError):
                 pass
+        if isinstance(side.get("model_binding"), dict):
+            prov_params["model_binding"] = side["model_binding"]
         if side.get("previs_bundle"):
             prov_params = {**prov_params, "generation_mode": "video_edit", "previs_bundle": side["previs_bundle"]}
             if side.get("previs_usage"):

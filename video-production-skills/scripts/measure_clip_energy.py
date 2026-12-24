@@ -13,9 +13,13 @@ Metrics:
     energy_curve   mean-abs-diff per consecutive frame pair (downscaled gray)
     still_ratio    fraction of frame pairs below STILL_DIFF_THRESHOLD
     energy_cv      coefficient of variation of the curve
-    internal_cuts  count of diff spikes above the adaptive cut threshold —
-                   generated clips sometimes insert their own internal cuts
+    internal_cuts  spikes verified as sustained scene changes (histogram
+                   divergence after the event) — flashes and explosive motion
+                   are filtered out as transient_spikes (CR-006)
+    burst_detected peak/median ratio signals burst-type action the mean
+                   hides — never judge motion by the mean alone (CR-005)
     energy_class   low / medium / high against the calibration constants below
+                   (sustained energy; burst-type action can read low here)
 
 Calibration constants are measured, not guessed (2026-12-24, ffmpeg 8.0.1,
 64x64 gray pipe): static color clip mean diff 0.0; testsrc2 motion clip mean
@@ -42,8 +46,30 @@ LOW_ENERGY_MAX = 1.0  # mean energy below this -> class low
 HIGH_ENERGY_MIN = 2.5  # mean energy at/above this -> class high
 CUT_SPIKE_MIN = 15.0  # absolute floor for a cut spike
 CUT_SPIKE_RATIO = 3.0  # or this multiple of the median diff, whichever is higher
+HIST_BINS = 16  # grayscale histogram resolution for cut verification
+CUT_VERIFY_SETTLE = 3  # frames after a spike to test for sustained scene change
+HIST_CUT_THRESHOLD = 0.4  # histogram distance above which a spike is a real cut —
+# measured 2026-12-24 on production clips: continuous same-scene action incl. impact
+# flashes reads 0.07-0.16 (anime-pilot v2v_D04_r5/D05_r6, testsrc2 motion); a hard
+# scene change reads 2.0. Flashes/bursts are motion-within-scene events and stay low
+# because histograms are position-invariant; cuts replace the scene and diverge.
+BURST_RATIO_MIN = 3.0  # max/median at or above this = spiky, burst-type motion
+BURST_NOISE_FLOOR = 1.0  # but the peak itself must clear this to mean anything
 
 EXPECTATIONS = ("low", "medium", "high")
+
+
+def _histogram(frame: bytes, bins: int = HIST_BINS) -> list[float]:
+    h = [0] * bins
+    for px in frame:
+        h[px * bins // 256] += 1
+    n = len(frame)
+    return [c / n for c in h]
+
+
+def _hist_dist(a: list[float], b: list[float]) -> float:
+    """Mean-absolute distance of normalized histograms, 0 (identical) to 2."""
+    return sum(abs(x - y) for x, y in zip(a, b))
 
 
 def decode_frames(path: Path) -> tuple[list[bytes], int]:
@@ -93,7 +119,40 @@ def analyze(path: Path) -> dict:
 
     median_diff = statistics.median(diffs)
     cut_threshold = max(CUT_SPIKE_MIN, median_diff * CUT_SPIKE_RATIO)
-    internal_cuts = sum(1 for d in diffs if d >= cut_threshold)
+
+    # A diff spike is a cut candidate, not a cut. Impact flashes, speed lines and
+    # explosive motion spike exactly like cuts (CR-006 — measured 16 false cuts in
+    # one continuous 5s action take). Verification: compare the frame just before
+    # the spike with the frame after the event settles — a real cut keeps a
+    # divergent histogram, a transient returns to the same scene's histogram.
+    histograms = [_histogram(f) for f in frames]
+    internal_cuts = 0
+    transient_spikes = 0
+    spike_idx = [i for i, d in enumerate(diffs) if d >= cut_threshold]
+    # Cluster neighboring spikes: a flash is an in/out spike PAIR around the same
+    # event, and verifying each spike alone compares the flash frame against the
+    # scene — indistinguishable from a cut. The event as a whole is what must be
+    # judged: compare the frame before the cluster with the frame after it.
+    clusters: list[list[int]] = []
+    for i in spike_idx:
+        if clusters and i - clusters[-1][-1] <= CUT_VERIFY_SETTLE + 1:
+            clusters[-1].append(i)
+        else:
+            clusters.append([i])
+    for cluster in clusters:
+        pre = cluster[0]
+        post = min(cluster[-1] + 1 + CUT_VERIFY_SETTLE, len(frames) - 1)
+        if _hist_dist(histograms[pre], histograms[post]) >= HIST_CUT_THRESHOLD:
+            internal_cuts += 1
+        else:
+            transient_spikes += len(cluster)
+
+    # CR-005: mean alone hides burst-type action (a 1s dodge roll in a 4s clip
+    # averages down to 'low'). Bursts are a separate measured fact.
+    peak = max(diffs)
+    burst_detected = peak >= BURST_NOISE_FLOOR and (
+        median_diff == 0 or peak / median_diff >= BURST_RATIO_MIN
+    )
 
     if mean_energy < LOW_ENERGY_MAX:
         energy_class = "low"
@@ -115,6 +174,8 @@ def analyze(path: Path) -> dict:
         "still_ratio": round(still_ratio, 3),
         "energy_cv": round(energy_cv, 3),
         "internal_cuts": internal_cuts,
+        "transient_spikes": transient_spikes,
+        "burst_detected": burst_detected,
         "energy_class": energy_class,
     }
 
@@ -140,7 +201,12 @@ def main(argv=None) -> int:
         return 3
 
     report["expect"] = args.expect
-    report["mismatch"] = bool(args.expect) and report["energy_class"] != args.expect
+    mismatch = bool(args.expect) and report["energy_class"] != args.expect
+    if args.expect == "high" and report["burst_detected"]:
+        mismatch = False  # burst-type action satisfies an action expectation (CR-005)
+    elif args.expect == "low" and report["burst_detected"]:
+        mismatch = True  # a burst in a planned-static shot is a mismatch either way
+    report["mismatch"] = mismatch
     print(json.dumps(report, ensure_ascii=False, indent=1))
     return 0
 

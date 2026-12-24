@@ -69,17 +69,17 @@ def partition_units(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], l
             units.append(unit)
             continue
 
-        unit = normal_by_gen.get(source_gen)
-        if unit is None:
-            unit = {
+        normal_unit: dict[str, Any] | None = normal_by_gen.get(source_gen)
+        if normal_unit is None:
+            normal_unit = {
                 "unit_id": source_gen,
                 "kind": "normal",
                 "gen": source_gen,
                 "cuts": [],
                 "previs_usage": None,
             }
-            normal_by_gen[source_gen] = unit
-            units.append(unit)
-        unit["cuts"].append(row)
+            normal_by_gen[source_gen] = normal_unit
+            units.append(normal_unit)
+        normal_unit["cuts"].append(row)
 
     return units, []

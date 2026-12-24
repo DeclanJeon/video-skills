@@ -19,7 +19,7 @@ IMAGE_EXTS = {'.png', '.jpg', '.jpeg', '.webp', '.bmp', '.tif', '.tiff'}
 VIDEO_EXTS = {'.mp4', '.mov', '.webm', '.mkv'}
 AUDIO_EXTS = {'.wav', '.mp3', '.m4a', '.aac', '.flac', '.ogg'}
 
-ROLE_CONTRACTS = {
+ROLE_CONTRACTS: dict[str, dict[str, Any]] = {
     'CHR': {
         'role': 'identity_ref',
         'imports': ['identity', 'face', 'material'],
@@ -56,7 +56,7 @@ ROLE_CONTRACTS = {
         'section': None,
     },
 }
-PANEL_CONTRACT = {
+PANEL_CONTRACT: dict[str, Any] = {
     'role': 'storyboard_ref',
     'imports': ['composition', 'camera_motion', 'lighting'],
     'excludes': ['identity', 'face', 'costume', 'color', 'material', 'text'],
@@ -235,8 +235,8 @@ def build_reference_ir(root: Path, clip: dict[str, Any], rows: list[dict[str, An
         rel_path = _rel(str(item.get('path') or ''))
         ident = str(item.get('id') or '').strip()
         meta, error = _resolve(root, rel_path, artifacts)
-        if error:
-            errors.append(error)
+        if error or meta is None:
+            errors.append(error or f'{ident or rel_path}: reference resolution returned no metadata')
             continue
 
         prefix = _prefix(ident)

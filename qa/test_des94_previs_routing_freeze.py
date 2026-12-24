@@ -22,6 +22,7 @@ from previs_v2v import gen_sidecar  # noqa: E402
 from test_des94_scene_emitter_freeze import (  # noqa: E402
     make_fixture,
     register_file,
+    sha,
     write_coverage,
     write_ledger,
     write_previs_bundle,
@@ -269,4 +270,78 @@ def test_tampered_aspect_incompatible_with_host_capability_is_rejected(tmp_path,
     (tmp_path / f"04_board/previs/{CUT}/gen-map.json").write_bytes(sidecar_path.read_bytes())
 
     with pytest.raises(gen_sidecar.PrevisGenError, match="aspect"):
+        gen_sidecar.build(tmp_path, CUT)
+
+
+def _inject_reference_into_canonical_pv(root: Path, artifacts: dict, *, kind: str) -> None:
+    artifact = f"REF-{CUT}-tampered-{kind}"
+    ext = "mp4" if kind == "video" else "mp3"
+    rel = f"05_sheet/{artifact}.{ext}"
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(f"tampered {kind} bytes".encode())
+    register_file(artifacts, root, artifact, rel)
+    write_ledger(root, artifacts)
+
+    role = "motion_ref" if kind == "video" else "audio_ref"
+    slot = 2 if kind == "video" else 1
+    imports = ["camera_motion", "action"] if kind == "video" else ["audio_voice"]
+    excludes = ["identity"] if kind == "video" else ["bgm"]
+    pin = f"{artifact}@v1"
+    digest = sha(path)
+
+    sidecar_path = root / f"06_prompt/{GEN}.map.json"
+    refplan_path = root / f"06_prompt/{GEN}.refplan.json"
+    sidecar = json.loads(sidecar_path.read_text(encoding="utf-8"))
+    refplan = json.loads(refplan_path.read_text(encoding="utf-8"))
+    sidecar["references"].append({
+        "ref": pin,
+        "asset": pin,
+        "label": f"tampered {kind}",
+        "role": role,
+        "imports": imports,
+        "excludes": excludes,
+        "slot_index": slot,
+        "path": rel,
+        "sha256": digest,
+        "design": pin,
+    })
+    refplan["elements"].append({
+        "element": f"tampered {kind}",
+        "design": pin,
+        "delivery": "reference",
+        "asset": pin,
+        "role": role,
+        "slot_index": slot,
+        "imports": imports,
+        "excludes": excludes,
+    })
+    refplan["uploads"].append({
+        "slot_index": slot,
+        "kind": kind,
+        "asset": pin,
+        "role": role,
+        "path": rel,
+    })
+    budget_key = "videos" if kind == "video" else "audio"
+    refplan["slot_budget"][budget_key] += 1
+    sidecar_path.write_text(json.dumps(sidecar, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    refplan_path.write_text(json.dumps(refplan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (root / f"04_board/previs/{CUT}/gen-map.json").write_bytes(sidecar_path.read_bytes())
+    (root / f"04_board/previs/{CUT}/gen-refplan.json").write_bytes(refplan_path.read_bytes())
+
+
+def test_tampered_extra_video_reference_is_rejected_by_host_capability_at_freeze(tmp_path):
+    artifacts = _compiled_project(tmp_path)
+    _inject_reference_into_canonical_pv(tmp_path, artifacts, kind="video")
+
+    with pytest.raises(gen_sidecar.PrevisGenError, match="video references exceed host capability cap 1"):
+        gen_sidecar.build(tmp_path, CUT)
+
+
+def test_tampered_audio_reference_is_rejected_by_host_capability_at_freeze(tmp_path):
+    artifacts = _compiled_project(tmp_path)
+    _inject_reference_into_canonical_pv(tmp_path, artifacts, kind="audio")
+
+    with pytest.raises(gen_sidecar.PrevisGenError, match="audio references exceed host capability cap 0"):
         gen_sidecar.build(tmp_path, CUT)

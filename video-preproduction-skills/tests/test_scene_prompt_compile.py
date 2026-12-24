@@ -490,3 +490,66 @@ def test_previs_sidecar_carries_exact_host_capability_evidence(tmp_path):
     assert capability["max_image_refs"] == 49
     assert capability["reference_order_semantics"] == "modality_namespaces"
     assert capability["verified"] is False
+
+
+def _append_previs_bundle_reference(root: Path, ident: str, filename: str, role: str, imports: list[str], excludes: list[str]) -> None:
+    from cp2.ledger import Ledger
+
+    path = root / "05_sheet" / filename
+    path.write_bytes(ident.encode())
+    book = Ledger.load(root)
+    book.register(ident, path.relative_to(root), 1, [])
+    bundle_path = root / "04_board/previs/S01-C03/motion-bundle.json"
+    data = json.loads(bundle_path.read_text(encoding="utf-8"))
+    slot = len(data["refs"]) + 1
+    data["refs"].append({
+        "role": role,
+        "asset": f"{ident}@v1",
+        "path": path.relative_to(root).as_posix(),
+        "sha256": sha256(path.read_bytes()).hexdigest(),
+        "subject": None,
+        "imports": imports,
+        "excludes": excludes,
+        "slot": slot,
+    })
+    prompt_path = root / "04_board/previs/S01-C03" / data["prompt"]["path"]
+    prompt = prompt_path.read_text(encoding="utf-8") + f"\nImage {slot} is an auxiliary reference: use it only for its declared role.\n"
+    prompt_path.write_text(prompt, encoding="utf-8")
+    data["prompt"]["sha256"] = sha256(prompt.encode("utf-8")).hexdigest()
+    bundle_path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def test_host_capability_video_cap_counts_extra_bundle_video_references(tmp_path):
+    root = _previs_compile_project(tmp_path)
+    _append_previs_bundle_reference(
+        root,
+        "REF-S01-C03-extra-motion",
+        "REF-S01-C03-extra-motion.mp4",
+        "motion_ref",
+        ["camera_motion", "action"],
+        ["identity"],
+    )
+
+    res = spc.compile_project(root)
+
+    assert not res["ok"]
+    assert any("video references exceed host capability cap 1" in error for error in res["errors"])
+    assert not list((root / "06_prompt").glob("PV-*"))
+
+
+def test_host_capability_audio_cap_counts_extra_bundle_audio_references(tmp_path):
+    root = _previs_compile_project(tmp_path)
+    _append_previs_bundle_reference(
+        root,
+        "REF-S01-C03-extra-audio",
+        "REF-S01-C03-extra-audio.mp3",
+        "audio_ref",
+        ["audio_voice"],
+        ["bgm"],
+    )
+
+    res = spc.compile_project(root)
+
+    assert not res["ok"]
+    assert any("audio references exceed host capability cap 0" in error for error in res["errors"])
+    assert not list((root / "06_prompt").glob("PV-*"))

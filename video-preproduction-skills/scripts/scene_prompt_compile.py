@@ -422,6 +422,13 @@ def compile_previs_unit(root: Path, unit: dict, direction: dict, families: dict,
     reference_ir, ir_warnings, ir_errors, evidence = build_previs_reference_ir(root, cut, rows)
     warnings += [f"{unit.get('unit_id')}: {w}" for w in ir_warnings]
     errors += [f"{unit.get('unit_id')}: {e}" for e in ir_errors]
+    if capability is not None and not ir_errors:
+        video_count = sum(1 for item in reference_ir if item.get("kind") == "video")
+        audio_count = sum(1 for item in reference_ir if item.get("kind") == "audio")
+        if video_count > int(capability["max_video_refs"]):
+            errors.append(f"{unit.get('unit_id')}: {video_count} video references exceed host capability cap {capability['max_video_refs']}")
+        if audio_count > int(capability["max_audio_refs"]):
+            errors.append(f"{unit.get('unit_id')}: {audio_count} audio references exceed host capability cap {capability['max_audio_refs']}")
     if errors:
         return None, warnings, errors
 

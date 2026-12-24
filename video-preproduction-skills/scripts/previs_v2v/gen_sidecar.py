@@ -145,6 +145,12 @@ def build(project: Path, cut: str) -> dict:
                         problems.append({"code": "BN01", "message": "unsupported_unverified: host capability has no verified image reference slot cap"})
                     if expected_capability["reference_order_semantics"] == "unknown":
                         problems.append({"code": "BN01", "message": "unsupported_unverified: host reference ordering semantics are unknown"})
+                    video_count = sum(1 for item in refplan.get("uploads") or [] if item.get("kind") == "video")
+                    audio_count = sum(1 for item in refplan.get("uploads") or [] if item.get("kind") == "audio")
+                    if video_count > int(expected_capability["max_video_refs"]):
+                        problems.append({"code": "BN01", "message": f"{video_count} video references exceed host capability cap {expected_capability['max_video_refs']}"})
+                    if audio_count > int(expected_capability["max_audio_refs"]):
+                        problems.append({"code": "BN01", "message": f"{audio_count} audio references exceed host capability cap {expected_capability['max_audio_refs']}"})
                     cap_duration = expected_capability.get("duration") or {}
                     max_source = cap_duration.get("max_source_s")
                     if max_source is not None and duration > float(max_source) + 0.01:

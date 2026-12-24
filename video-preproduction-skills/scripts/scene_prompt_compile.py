@@ -30,6 +30,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import model_cards as mc  # noqa: E402
 from scene_generation_units import partition_units  # noqa: E402
+from scene_reference_ir import build_reference_ir  # noqa: E402
 
 SHORT_CUT_S = 1.0  # 이보다 짧은 컷은 앞 SHOT에 묶는다 (VPC01)
 FIELDS = (("camera", "카메라"), ("action", "행동"), ("performance", "연기"), ("sfx", "SFX"))
@@ -408,6 +409,12 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
                     "space": info.get("space", ""), "ban": info.get("ban", ""),
                     "end": info.get("end", "") if last else "마지막 동작이 다음 클립으로 이어지는 상태",
                     "has_line": any(s["lines"] for s in shots), "cuts": [r["cut"] for r in cuts]}
+            clip["reference_ir"] = []
+            if (root / "ledger.json").is_file():
+                reference_ir, ir_warnings, ir_errors = build_reference_ir(root, clip, cuts)
+                clip["reference_ir"] = reference_ir
+                warnings += [f"{clip_id}: {w}" for w in ir_warnings]
+                errors += [f"{clip_id}: {e}" for e in ir_errors]
             if not any(e.startswith(f"{gen}:") for e in errors):
                 clip["text"] = render(card, family, clip)
                 rule_err, rule_warn = check_rules(card, family, clip, clip["text"])

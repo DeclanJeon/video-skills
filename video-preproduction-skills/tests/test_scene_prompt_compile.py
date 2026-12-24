@@ -108,6 +108,16 @@ def test_previs_cut_is_excluded_from_normal_scene_prompt(tmp_path):
     assert "PV-S01-C02" in res["previs_units"]
 
 
+def test_compiler_with_ledger_rejects_unregistered_reference_files(tmp_path):
+    root = _project(tmp_path)
+    (root / "ledger.json").write_text('{"schema_version":1,"artifacts":{}}', encoding="utf-8")
+
+    res = spc.compile_project(root)
+
+    assert not res["ok"]
+    assert any("not registered" in e for e in res["errors"])
+
+
 def test_assembler_warns_when_compression_drops_cut_action(tmp_path):
     for d in ("01_story", "02_bible", "04_board"):
         (tmp_path / d).mkdir()

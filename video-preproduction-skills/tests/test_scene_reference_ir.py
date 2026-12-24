@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from scene_reference_ir import build_reference_ir
+from scene_reference_ir import build_previs_reference_ir, build_reference_ir
 
 
 def _sha(path: Path) -> str:
@@ -168,3 +168,166 @@ def test_reference_roles_and_unique_human_labels_never_use_internal_ids(tmp_path
     assert all("CHR-" not in x and "S01" not in x for x in labels)
     assert labels[0] != labels[1]
     assert [r["slot_index"] for r in ir] == list(range(1, 7))
+
+
+# ---- DES-94 W08/W10 previs plate + bundle reference IR
+def _previs_spec_shot(cut):
+    return {
+        "id": cut,
+        "duration_frames": 120,
+        "camera": {
+            "keyframes": [
+                {"frame": 0, "position": [0, -5, 1.6], "target": [0, 0, 1], "lens_mm": 35},
+                {"frame": 119, "position": [0, -2, 1.6], "target": [0, 0, 1], "lens_mm": 35},
+            ],
+            "interpolation": "linear",
+            "lens_mm": 35,
+        },
+    }
+
+
+def _write_json(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+
+def _previs_project(root: Path, cut="S01-C03") -> Path:
+    from cp2.ledger import Ledger
+    from previs_v2v import bundle
+
+    board = root / "04_board"
+    cd = board / "previs" / cut
+    (board / "previs/specs").mkdir(parents=True, exist_ok=True)
+    cd.mkdir(parents=True, exist_ok=True)
+    (root / "05_sheet").mkdir(parents=True, exist_ok=True)
+    (root / "06_prompt").mkdir(parents=True, exist_ok=True)
+    (root / "02_bible").mkdir(parents=True, exist_ok=True)
+    _write_json(board / "index-header.json", {"fps": 24, "aspect": "16:9"})
+    (board / "index.csv").write_text(f"cut,render_mode,previs_ref\n{cut},previs_v2v,CAM-03@v2\n", encoding="utf-8")
+    red = [0.85, 0.22, 0.22, 1]
+    spec = {
+        "fps": 24,
+        "resolution": [1280, 720],
+        "subjects": [{"id": "CHR-01", "position": [0, 0, 0], "size_m": [0.5, 0.35, 1.7], "color_rgba": red}],
+        "obstacles": [],
+        "shots": [_previs_spec_shot(cut)],
+    }
+    _write_json(board / "previs/specs/CAM-03@v2.json", spec)
+    _write_json(board / "previs/specs/CAM-03@v2.extras.json", {"mannequins": {"CHR-01": {"facing_deg": 90, "gait": "walk"}}})
+    plate = cd / f"plate_{cut}.mp4"
+    plate.write_bytes(b"plate")
+    _write_json(cd / "plate_meta.json", {
+        "plate_sha256": sha256(plate.read_bytes()).hexdigest(),
+        "engine": "BONEDRY",
+        "spec": "04_board/previs/specs/CAM-03@v2.json",
+        "frames": 120,
+        "fps": 24,
+    })
+
+    book = Ledger.load(root)
+    elements = []
+    for ident, role, subj, imports, excludes in (
+        ("REF-S01-C03-panel", "start_continuity", None, ["composition", "lighting"], ["identity", "costume", "text"]),
+        ("REF-CHR-01-front", "identity_ref", "CHR-01", ["identity", "face"], ["costume", "pose", "background"]),
+        ("REF-LOC-01-view-front", "location_ref", None, ["background", "lighting", "color"], ["identity", "face", "text"]),
+    ):
+        f = root / "05_sheet" / f"{ident}.png"
+        f.write_bytes(ident.encode())
+        book.register(ident, f.relative_to(root), 1, [])
+        elements.append({
+            "element": ident,
+            "design": f"{subj or 'LOC-01'}@v1",
+            "delivery": "reference",
+            "asset": f"{ident}@v1",
+            "role": role,
+            "imports": imports,
+            "excludes": excludes,
+        })
+    bible = root / "02_bible/CHR-01.md"
+    bible.write_text("# CHR-01 — 서연\n\n## anchor\n17세 여고생.\n", encoding="utf-8")
+    book.register("CHR-01", bible.relative_to(root), 1, [])
+    _write_json(root / "06_prompt/VPR-01.refplan.json", {"gen": "GEN-01", "vpr": "VPR-01@v1", "elements": elements})
+    _write_json(cd / "bundle-input.json", {
+        "cut": cut,
+        "gen": "GEN-01",
+        "refplan": "06_prompt/VPR-01.refplan.json",
+        "subjects": [{"id": "CHR-01", "name": "the shopkeeper", "facing": "to the right of the frame", "action": "walks from left to right"}],
+        "appearance": "worn apron, fluorescent light",
+        "risk": [],
+        "accepted_risk": None,
+    })
+    result = bundle.build_bundle(root, cut, previs_ref="CAM-03@v2")
+    assert result["findings"] == [], result
+    book.register(f"REF-{cut}-plate", plate.relative_to(root), 1, [])
+    return root
+
+
+def test_previs_ir_places_the_plate_in_video_slot_one_and_bundle_images_in_local_image_slots(tmp_path):
+    root = _previs_project(tmp_path)
+
+    ir, warnings, errors, evidence = build_previs_reference_ir(root, "S01-C03", [])
+
+    assert errors == []
+    assert [r["role"] for r in ir] == ["camera_motion", "storyboard_ref", "identity_ref", "location_ref"]
+    plate = ir[0]
+    assert plate["kind"] == "video"
+    assert plate["asset"] == "REF-S01-C03-plate@v1"
+    assert plate["slot_index"] == 1
+    assert plate["imports"] == ["camera_motion", "composition", "pose", "action"]
+    assert plate["excludes"] == ["identity", "face", "costume", "color", "lighting", "background", "material", "text"]
+    assert [r["kind"] for r in ir[1:]] == ["image", "image", "image"]
+    assert [r["slot_index"] for r in ir[1:]] == [1, 2, 3]
+    assert evidence["bundle_path"] == "04_board/previs/S01-C03/motion-bundle.json"
+    assert evidence["previs_bundle"] == "04_board/previs/S01-C03/motion-bundle.json"
+    assert evidence["duration_s"] == 5.0
+    assert evidence["motion_class"] == "M2"
+    assert evidence["plate_meta"]["frames"] == 120
+    assert evidence["colour_key"] == [{"subject": "CHR-01", "colour": "red", "shape": "capsule", "rgba": [0.85, 0.22, 0.22, 1]}]
+    identity = next(r for r in ir if r["role"] == "identity_ref")
+    assert identity["colour_key_subject"] == "CHR-01"
+    assert all("colour_key_subject" not in r for r in ir if r is not identity)
+    assert warnings == []
+
+
+def test_previs_ir_reports_missing_bundle_and_failed_bn_checks(tmp_path):
+    ir, _warnings, errors, _evidence = build_previs_reference_ir(tmp_path, "S01-C03", [])
+    assert ir == []
+    assert any("BN01" in e for e in errors)
+
+    root = _previs_project(tmp_path / "project")
+    cd = root / "04_board/previs/S01-C03"
+    (cd / "v2v_prompt.txt").write_text("tampered", encoding="utf-8")
+    ir, _warnings, errors, _evidence = build_previs_reference_ir(root, "S01-C03", [])
+    assert ir == []
+    assert any("BN07" in e for e in errors)
+
+
+def test_previs_ir_rejects_plate_sha_mismatch_and_absent_plate_registration(tmp_path):
+    root = _previs_project(tmp_path / "mismatch")
+    plate = root / "04_board/previs/S01-C03/plate_S01-C03.mp4"
+    plate.write_bytes(b"other")
+    ir, _warnings, errors, _evidence = build_previs_reference_ir(root, "S01-C03", [])
+    assert ir == []
+    assert any("BN02" in e for e in errors)
+
+    root = _previs_project(tmp_path / "unregistered")
+    ledger_path = root / "ledger.json"
+    ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+    ledger["artifacts"].pop("REF-S01-C03-plate")
+    ledger_path.write_text(json.dumps(ledger), encoding="utf-8")
+    ir, _warnings, errors, _evidence = build_previs_reference_ir(root, "S01-C03", [])
+    assert ir == []
+    assert any("plate" in e and "registered" in e for e in errors)
+
+
+def test_previs_ir_rejects_non_current_visual_reference(tmp_path):
+    root = _previs_project(tmp_path)
+    ledger_path = root / "ledger.json"
+    ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+    ledger["artifacts"]["REF-CHR-01-front"][0]["status"] = "superseded"
+    ledger_path.write_text(json.dumps(ledger), encoding="utf-8")
+
+    ir, _warnings, errors, _evidence = build_previs_reference_ir(root, "S01-C03", [])
+
+    assert ir == []
+    assert any("BN03" in e or "current" in e for e in errors)

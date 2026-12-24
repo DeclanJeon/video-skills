@@ -63,6 +63,21 @@ PANEL_CONTRACT: dict[str, Any] = {
     'fallback_label': 'storyboard panel',
     'section': None,
 }
+PLATE_CONTRACT: dict[str, Any] = {
+    'role': 'camera_motion',
+    'imports': ['camera_motion', 'composition', 'pose', 'action'],
+    'excludes': ['identity', 'face', 'costume', 'color', 'lighting', 'background', 'material', 'text'],
+}
+PREVIS_ROLE_LABELS = {
+    'storyboard_ref': 'storyboard panel',
+    'identity_ref': 'character reference',
+    'costume_ref': 'costume reference',
+    'location_ref': 'location reference',
+    'set_ref': 'set reference',
+    'prop_state': 'prop reference',
+    'style_ref': 'style reference',
+    'env_ref': 'environment reference',
+}
 
 
 def _rel(path: str) -> str:
@@ -278,3 +293,132 @@ def build_reference_ir(root: Path, clip: dict[str, Any], rows: list[dict[str, An
         counts[kind] = counts.get(kind, 0) + 1
         ref['slot_index'] = counts[kind]
     return resolved, warnings, []
+
+
+def _previs_label(root: Path, ref: dict[str, Any], role: str, used: set[str]) -> str:
+    subject = str(ref.get('subject') or '').strip()
+    base = _title(root, subject) if subject else ''
+    if not base:
+        base = PREVIS_ROLE_LABELS.get(role, 'reference')
+    return _unique_label(base, used)
+
+
+def _previs_design(artifacts: dict[str, dict[str, Any]], ref: dict[str, Any], meta: dict[str, Any]) -> tuple[str, str | None]:
+    subject = str(ref.get('subject') or '').strip()
+    if not subject:
+        return str(meta.get('asset') or ref.get('asset') or ''), None
+    prefix = _prefix(subject)
+    contract = ROLE_CONTRACTS.get(prefix, {})
+    return _design_pin(artifacts, subject, contract.get('section'))
+
+
+def build_previs_reference_ir(root: Path, cut: str, rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str], list[str], dict]:
+    """Resolve one QA4-clean previs motion bundle into production reference IR.
+
+    The plate is always video slot 1 with the fixed DES-94 camera-motion
+    contract. Bundle image references then receive their own modality-local
+    image slots in bundle order. ``rows`` is part of the compiler-facing API for
+    symmetry with normal units; the QA4 bundle remains the evidence authority.
+    """
+    del rows
+    root = Path(root)
+    bundle_rel = f'04_board/previs/{cut}/motion-bundle.json'
+    evidence: dict[str, Any] = {'bundle_path': bundle_rel, 'previs_bundle': bundle_rel}
+    try:
+        from previs_v2v.bundle import check_bundle  # noqa: PLC0415
+    except ImportError as exc:
+        return [], [], [f'previs bundle checker unavailable: {exc}'], {}
+    try:
+        findings = check_bundle(root, cut)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return [], [], [f'BN01: previs bundle cannot be read: {exc}'], evidence
+    if findings:
+        return [], [], [f"{f.get('code')}: {f.get('message')}" for f in findings], evidence
+
+    cd = root / '04_board' / 'previs' / cut
+    try:
+        data = json.loads((cd / 'motion-bundle.json').read_text(encoding='utf-8'))
+        plate_meta = json.loads((cd / 'plate_meta.json').read_text(encoding='utf-8'))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [], [], [f'BN01: previs bundle evidence is unreadable: {exc}'], evidence
+
+    artifacts = _load_artifacts(root)
+    warnings: list[str] = []
+    errors: list[str] = []
+    resolved: list[dict[str, Any]] = []
+    used_labels: set[str] = set()
+
+    plate_name = str(((data.get('motion') or {}).get('plate') or {}).get('path') or '')
+    plate_rel = _rel(f'04_board/previs/{cut}/{plate_name}')
+    meta, error = _resolve(root, plate_rel, artifacts)
+    expected_artifact = f'REF-{cut}-plate'
+    if error or meta is None:
+        errors.append(error or f'{expected_artifact}: plate resolution returned no metadata')
+    elif meta['artifact'] != expected_artifact:
+        errors.append(f"{meta['artifact']}: plate must be registered as {expected_artifact}")
+    else:
+        resolved.append({
+            **meta,
+            'kind': 'video',
+            'role': PLATE_CONTRACT['role'],
+            'label': _unique_label('previs plate', used_labels),
+            'imports': list(PLATE_CONTRACT['imports']),
+            'excludes': list(PLATE_CONTRACT['excludes']),
+            'design': str(meta.get('asset')),
+            'subject': None,
+            'slot_index': 1,
+        })
+
+    counts = {'video': 1, 'image': 0, 'audio': 0}
+    colour_subjects = {str(entry.get('subject') or '') for entry in (data.get('colour_key') or []) if isinstance(entry, dict)}
+    for ref in data.get('refs') or []:
+        if not isinstance(ref, dict):
+            errors.append('bundle refs must be objects')
+            continue
+        rel_path = _rel(str(ref.get('path') or ''))
+        meta, error = _resolve(root, rel_path, artifacts)
+        if error or meta is None:
+            errors.append(error or f"{ref.get('asset') or rel_path}: reference resolution returned no metadata")
+            continue
+        if str(ref.get('asset') or '') != str(meta.get('asset') or ''):
+            errors.append(f"{ref.get('asset')}: bundle asset pin does not match ledger-current {meta.get('asset')}")
+            continue
+        kind = _kind(rel_path)
+        role = str(ref.get('role') or '').strip()
+        if role == 'start_continuity' and kind == 'image':
+            role = 'storyboard_ref'
+        counts[kind] = counts.get(kind, 0) + 1
+        item = {
+            **meta,
+            'kind': kind,
+            'role': role,
+            'label': _previs_label(root, ref, role, used_labels),
+            'imports': list(ref.get('imports') or []),
+            'excludes': list(ref.get('excludes') or []),
+            'subject': ref.get('subject'),
+            'slot_index': counts[kind],
+        }
+        design, warning = _previs_design(artifacts, ref, meta)
+        item['design'] = design
+        if warning and warning not in warnings:
+            warnings.append(warning)
+        subject = str(ref.get('subject') or '').strip()
+        if subject and subject in colour_subjects:
+            item['colour_key_subject'] = subject
+        resolved.append(item)
+
+    if errors:
+        return [], warnings, errors, evidence
+
+    frames, fps = plate_meta.get('frames'), plate_meta.get('fps')
+    try:
+        duration = round(float(frames) / float(fps), 6) if frames and fps else float((data.get('motion') or {}).get('duration_s') or 0.0)
+    except (TypeError, ValueError, ZeroDivisionError):
+        duration = 0.0
+    evidence.update({
+        'plate_meta': plate_meta,
+        'colour_key': list(data.get('colour_key') or []),
+        'duration_s': duration,
+        'motion_class': (data.get('motion') or {}).get('class'),
+    })
+    return resolved, warnings, [], evidence

@@ -771,3 +771,47 @@ def test_missing_host_binding_is_a_compile_error_not_a_crash_or_partial_write(tm
     assert any("host" in error for error in res["errors"])
     assert not (root / "06_prompt/GEN-01.json").exists()
     assert not list((root / "06_prompt").glob("VPR-*"))
+
+
+def test_previs_camera_motion_ir_feeds_production_sidecar_and_refplan_with_modality_local_slots(tmp_path):
+    reference_ir = [
+        {
+            "artifact": "REF-S01-C01-plate", "asset": "REF-S01-C01-plate@v1", "path": "04_board/previs/S01-C01/plate_S01-C01.mp4",
+            "sha256": "1" * 64, "kind": "video", "role": "camera_motion", "label": "previs plate",
+            "imports": ["camera_motion", "composition", "pose", "action"],
+            "excludes": ["identity", "face", "costume", "color", "lighting", "background", "material", "text"],
+            "design": "REF-S01-C01-plate@v1", "subject": None, "slot_index": 1,
+        },
+        {
+            "artifact": "REF-S01-C01-P1", "asset": "REF-S01-C01-P1@v1", "path": "05_sheet/IMG/S01-C01-P1.png",
+            "sha256": "2" * 64, "kind": "image", "role": "storyboard_ref", "label": "storyboard panel",
+            "imports": ["composition", "lighting"], "excludes": ["identity", "costume", "text"],
+            "design": "SHT-01@v1", "subject": None, "slot_index": 1,
+        },
+        {
+            "artifact": "REF-CHR-01-canon", "asset": "REF-CHR-01-canon@v1", "path": "05_sheet/REF/REF-CHR-01-canon.png",
+            "sha256": "3" * 64, "kind": "image", "role": "identity_ref", "label": "서연",
+            "imports": ["identity", "face"], "excludes": ["costume", "pose", "background"],
+            "design": "CHR-01@v1#anchor", "subject": "CHR-01", "slot_index": 2,
+        },
+    ]
+    clip = {**_clip(), "cuts": ["S01-C01"], "duration_s": 5.0, "generation_mode": "video_edit", "audio_path": "separate"}
+    rows = [{"cut": "S01-C01", "t_start": 0.0, "t_end": 5.0, "characters_visible": "CHR-01@v1", "dialogue_text": "", "panels": "S01-C01-P1"}]
+    unit = {"unit_id": "PV-S01-C01", "kind": "previs", "gen": "PV-S01-C01", "cuts": rows, "previs_usage": "source_edit"}
+    qa_vpr = _qa_vpr(clip, reference_ir, {})
+
+    side = build_sidecar(tmp_path, clip, reference_ir, qa_vpr, unit)
+    plan = build_refplan(tmp_path, clip, reference_ir, rows, side)
+
+    assert side["generation_mode"] == "video_edit"
+    assert side["audio_path"] == "separate"
+    assert side["references"][0]["role"] == "camera_motion"
+    assert side["references"][0]["slot_index"] == 1
+    assert side["references"][1]["role"] == "storyboard_ref"
+    assert side["references"][1]["slot_index"] == 1
+    assert plan["slot_budget"] == {"images": 2, "videos": 1, "audio": 0}
+    plate_element = next(e for e in plan["elements"] if e.get("role") == "camera_motion")
+    assert plate_element["slot_index"] == 1
+    assert plate_element["imports"] == ["camera_motion", "composition", "pose", "action"]
+    panel = next(e for e in plan["panel_plan"] if e["panel"] == "S01-C01-P1")
+    assert panel["decision"] == "reference"

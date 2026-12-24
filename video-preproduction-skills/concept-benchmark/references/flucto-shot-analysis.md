@@ -54,3 +54,19 @@ flucto 라벨 스키마는 `action_lint.py` 어휘에 맞춰져 있다. 값이 �
 ## 5. 한계
 
 컷 안의 움직임은 시트 4–8장의 시간 순서로 추정한 것이다. 접촉 순간의 해부학·손 동작·정확한 카메라 장비는 판정하지 못한다. 중요한 컷은 `--detail`로 다시 보거나 사람이 영상을 직접 본다.
+
+## 6. 조명 4축 역분해 (2026-12-24, 카탈로그 G4)
+
+샷의 조명을 읽을 때는 프로덕션이 조명을 **합성**하는 축과 같은 축으로 **분해**해야 한다 — 그래야 역분석이 생성 제약이 된다(rea-video 유래). 샷 라벨에 `lighting` 객체를 두고 5개 축을 모두 기록한다:
+
+| 축 | 어휘 | 근거 |
+|---|---|---|
+| `key_direction` | front·front_left·front_right·three_quarter_front·side_left·side_right·back·top·low·multi·unclear | 키 방향 없는 조명 지시는 방향이 결정되지 않는다(CR-003) |
+| `shadow_hardness` | hard·medium·medium_hard·soft·soft_pools — **프로덕션 어휘 그대로**(lighting-technique-matrix.csv가 단일 소스) | 같은 어휘로 읽고 써야 분석→생성이 이어진다 |
+| `contrast_ratio` | `N:1` 또는 `N:1-M:1` (추정 범위) | 렘브란트 4:1-8:1 같은 프로덕션 범위와 대응 |
+| `color_temperature` | warm·neutral·cool·mixed·unclear | |
+| `rim` | absent·present·strong·unclear | 인물 분리의 핵심 수단 |
+
+1. 각 축은 `{value, evidence}` 쌍이다. 조명은 눈으로 읽는 것이 바닥이라 `inferred`가 대부분이다 — 측정 가능한 것(예: 색온도 추정)만 `observed`.
+2. `unclear`는 오류가 아니라 **정직한 값**이다. 어중간한 라벨보다 unclear가 낫다 — 표시 없는 추측만이 분석을 오염시킨다. unclear가 많은 샷은 `--detail` 재열람 대상이다.
+3. 검증은 `video-preproduction-skills/scripts/lighting_reverse_check.py`가 LRA-01~LRA-07로 수행한다.

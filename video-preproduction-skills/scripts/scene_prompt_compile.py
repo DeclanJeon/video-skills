@@ -434,6 +434,8 @@ def write_outputs(root: Path, clips: list[dict]) -> None:
         num = gen.split("-", 1)[1]
         keep = {f"{c['id']}{ext}" for c in clips if c["gen"] == gen for ext in (".md", ".map.json", f".{c['model']}.compiled.txt")}
         for path in out_dir.glob(f"VPR-{num}*"):
+            if path.name.endswith(".refplan.json"):
+                continue
             if re.match(rf"VPR-{num}[a-z]?\.", path.name) and path.name not in keep and path.is_file():
                 stale_dir.mkdir(exist_ok=True)
                 shutil.move(path, stale_dir / path.name)

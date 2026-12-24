@@ -75,6 +75,18 @@ def test_stale_payload_is_moved_aside(tmp_path):
     assert (root / "06_prompt/_stale/VPR-01.payload.json").exists()
 
 
+def test_stale_sweep_preserves_production_refplan_and_batch(tmp_path):
+    root = _project(tmp_path)
+    refplan = root / "06_prompt/VPR-01.refplan.json"
+    batch = root / "06_prompt/batch.json"
+    refplan.write_text('{"schema":"refplan-v1"}', encoding="utf-8")
+    batch.write_text('{"packets":[]}', encoding="utf-8")
+    spc.compile_project(root)
+    assert refplan.read_text(encoding="utf-8") == '{"schema":"refplan-v1"}'
+    assert batch.read_text(encoding="utf-8") == '{"packets":[]}'
+    assert not (root / "06_prompt/_stale/VPR-01.refplan.json").exists()
+
+
 def test_assembler_warns_when_compression_drops_cut_action(tmp_path):
     for d in ("01_story", "02_bible", "04_board"):
         (tmp_path / d).mkdir()

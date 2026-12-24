@@ -642,7 +642,7 @@ def build_refplan(
         })
         covered.add(material)
 
-    kind_order = {"image": 0, "video": 1, "audio": 2}
+    kind_order = {"video": 0, "image": 1, "audio": 2} if clip.get("unit_kind") == "previs" else {"image": 0, "video": 1, "audio": 2}
     uploads = sorted(upload_rows, key=lambda item: (kind_order.get(item["kind"], 99), item["slot_index"], item["asset"]))
     plan: dict[str, Any] = {
         "schema": "refplan-v1",

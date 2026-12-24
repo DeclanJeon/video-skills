@@ -89,6 +89,9 @@ def build(project: Path, cut: str) -> dict:
         if abs(float(side.get("duration_s") or 0.0) - duration) > 0.001:
             problems.append({"code": "BN02", "message": "canonical PV duration differs from plate_meta"})
         usage = str(side.get("previs_usage") or "source_edit").strip()
+        board_usage = str((_board_row(project, cut).get("previs_usage") or "source_edit")).strip() or "source_edit"
+        if board_usage != usage:
+            problems.append({"code": "BN01", "message": f"canonical PV previs_usage={usage} is stale for board previs_usage={board_usage}"})
         target_model = str(side.get("target_model") or "").strip()
         host = str(side.get("target_host") or side.get("host") or "").strip()
         prompt_card = str(side.get("prompt_card") or "").strip()

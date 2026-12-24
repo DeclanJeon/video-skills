@@ -1,6 +1,7 @@
 """DES-94 focused freeze bridge tests for canonical PV previs artifacts."""
 from __future__ import annotations
 
+import csv
 import json
 import sys
 from pathlib import Path
@@ -146,4 +147,24 @@ def test_native_generation_audio_in_a_tampered_previs_sidecar_is_rejected(tmp_pa
     (tmp_path / f"04_board/previs/{CUT}/gen-map.json").write_bytes(sidecar_path.read_bytes())
 
     with pytest.raises(gen_sidecar.PrevisGenError, match="audio_path"):
+        gen_sidecar.build(tmp_path, CUT)
+
+
+def test_stale_source_edit_sidecar_is_rejected_after_board_usage_changes(tmp_path):
+    _compiled_project(tmp_path)
+    board_path = tmp_path / "04_board/index.csv"
+    with board_path.open(newline="", encoding="utf-8-sig") as stream:
+        rows = list(csv.DictReader(stream))
+        fields = list(rows[0])
+    if "previs_usage" not in fields:
+        fields.append("previs_usage")
+    for row in rows:
+        if row["cut"] == CUT:
+            row["previs_usage"] = "motion_reference"
+    with board_path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    with pytest.raises(gen_sidecar.PrevisGenError, match="previs_usage"):
         gen_sidecar.build(tmp_path, CUT)

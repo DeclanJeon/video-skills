@@ -365,6 +365,9 @@ def test_scene_emitter_output_freezes_through_real_qa4_and_compiles_to_productio
     assert pv_sidecar["prompt_card"] == "hf_mult_motion_control"
     assert pv_refplan["elements"][0]["role"] == "camera_motion"
     assert pv_refplan["elements"][0]["slot_index"] == 1
+    assert pv_refplan["uploads"][0]["kind"] == "video"
+    assert pv_refplan["uploads"][0]["role"] == "camera_motion"
+    assert pv_refplan["uploads"][0]["slot_index"] == 1
     pv_rp_findings = refplan_check.check_refplan(
         pv_refplan,
         pv_sidecar,

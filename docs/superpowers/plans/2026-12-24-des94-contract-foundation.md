@@ -219,7 +219,7 @@ git commit -m "fix(des-94): resolve production package over CLI shim shadowing"
 **Files:**
 - Modify: only fixes required by failures found during verification.
 
-- [ ] **Step 1: Run focused regression suite**
+- [x] **Step 1: Run focused regression suite**
 
 Run:
 ```bash
@@ -230,16 +230,30 @@ pytest -q qa/test_generation_manifest.py qa/test_previs_pv_gen.py qa/test_w14_re
 ```
 Expected: PASS.
 
-- [ ] **Step 2: Run design status check**
+- [x] **Step 2: Run design status check**
 
 Run: `python3 scripts/design_doc_status_check.py check`
 Expected: `OK: 0 error(s)`.
 
-- [ ] **Step 3: Run quick gate**
+- [x] **Step 3: Run quick gate**
 
 Run: `python3 qa/run_gates.py --quick`
 Expected: PASS or report pre-existing failures by name.
 
-- [ ] **Step 4: Commit any verification fixes**
+- [x] **Step 4: Commit any verification fixes**
 
 Use a focused commit message only if files changed.
+
+
+## Verification record (2026-12-24)
+
+- Focused scene/previs adapter regression: 28 passed.
+- Focused manifest/previs/W14 regression: 34 passed.
+- Broader touched-area regression: 68 passed.
+- `python3 scripts/design_doc_status_check.py check`: OK, 0 errors, legacy_unrecorded=0.
+- `python3 qa/run_gates.py --quick`: 14/17 passed. Failed gates: `pre-pytest`, `root-pytest`, `render-evidence`.
+- The failure names match the pre-change baseline exactly. No new failure was introduced by this slice:
+  - pre-pytest: four previs tests expect `ok`/`FAIL` but receive `BLOCKED` under the current credit/host gate environment.
+  - root-pytest: orphan root scripts (`decision_backends.py`, `decision_classify.py`, `suggest_with_decisions.py`); expired Kling profile TTL; missing vendored `plateforge` binary.
+  - render-evidence: `expired: effectcraft`.
+- Passing gate evidence includes prod pytest 283 passed/1 skipped, basedpyright prod/post 0 errors, genre KB 46 passed, routing/caption/package/prompt-card/md-link/source-registry/catalog/gdk checks.

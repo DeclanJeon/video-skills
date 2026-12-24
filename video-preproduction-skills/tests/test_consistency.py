@@ -748,6 +748,69 @@ def test_synopsis_text_before_any_section_is_reviewed_except_document_metadata(p
     assert [c.text for c in sources.load(project).claims] == ["로그라인: 두 소년이 광장에서 맞붙는다."]
 
 
+# ---- fourth review ---------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("name", ["VPR-01a.md", "VPR-01a.seedance.compiled.txt", "VPR-01.kling.compiled.txt"])
+def test_prompt_names_the_compilers_really_write_are_checked(project, name):
+    closed(project)
+    write(project / "06_prompt" / name, "a dragon flies over a volcano")
+    assert f"prompt_matches:06_prompt/{name}" in open_ids(project, "images")
+
+
+def test_underscore_prompt_revision_replaces_the_old_one(project):
+    write(project / "06_prompt/VPR-01.md", "old")
+    write(project / "06_prompt/VPR-01_v2.md", "new")
+    assert [p.text for p in sources.load(project).prompts] == ["new"]
+
+
+def test_camera_change_makes_the_sheet_stale():
+    assert "camera" in sources.SHEET_COLUMNS
+
+
+def test_subheadings_of_a_rejected_pitch_are_not_claims(project):
+    write(project / "01_story/SYN.md", "# SYN\n\n## 피치 비교\n\n### B안\n\n우주 해적이 화성을 정복한다.\n\n## 로그라인\n\n주인이 버틴다.\n")
+    assert [c.text for c in sources.load(project).claims] == ["주인이 버틴다."]
+
+
+def test_only_the_newest_reference_image_revision_counts(project):
+    from PIL import Image
+
+    for n in (1, 2):
+        path = project / f"05_sheet/REF/REF-CHR-01-canon-v{n}.png"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        Image.new("RGB", (512, 512), (n, n, n)).save(path)
+    assert [p.name for p in sources.load(project).ref_images["CHR-01"]] == ["REF-CHR-01-canon-v2.png"]
+
+
+def test_comment_inside_a_fence_does_not_cut_the_scene_or_the_conti_note(project):
+    scr(project, "\n```yaml\n# 전달 메모\n```\n\n지문: 주인이 가게에 불을 지른다.\n")
+    write(project / "03_conti/CNT.md", "## S01-C01\n\n```yaml\n# Draft handoff\n```\n\n주인이 칼을 든다\n")
+    model = sources.load(project)
+    assert any("불을 지른다" in a.text for a in model.scenes["S01"].atoms)
+    assert "칼을 든다" in model.cuts[0].dossier.text
+
+
+def test_empty_row_aspect_uses_the_header_delivery_aspect(project):
+    write(project / "04_board/index-header.json", json.dumps({"delivery_aspect": "r9_16"}))
+    changed = rows()
+    for row in changed:
+        row["aspect"] = ""
+    board(project, changed)
+    panels(project, size=(640, 360))
+    assert "panel_file:S01-C01-P1" in open_ids(project, "images")
+
+
+def test_group_heading_in_a_combined_bible_is_not_an_asset(project):
+    write(project / "02_bible/WRD.md", "# WRD\n\n## WRD-01 — 주인 의상\n\n### WRD-01a\n\n남색 앞치마.\n")
+    assert [r for r in sources.load(project).assets if r.startswith("WRD")] == ["WRD-01a"]
+
+
+def test_array_verdict_file_is_rejected(project):
+    packet = gate.make_packet(project, "story", limit=200)
+    with pytest.raises(gate.Rejected):
+        gate.record(project, packet["packet_id"], [{"oid": "x"}])
+
+
 # ---- cli ----------------------------------------------------------------------------------------
 
 def test_cli_exit_codes(project, tmp_path, capsys):

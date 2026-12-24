@@ -265,11 +265,12 @@ def images(model: Model) -> list[Obligation]:
             path, problem = src.panel_file(root, panel, cells)
             sha = src.sha256_file(path) if path else ""
             if path:
-                problem = image_problem(path, cut.row.get("aspect") or "")
+                aspect = (cut.row.get("aspect") or "").strip() or model.delivery_aspect
+                problem = image_problem(path, aspect)
                 if not problem and seen.get(sha, cut.id) != cut.id:
                     problem = f"same image bytes as a panel of {seen[sha]}"
                 seen.setdefault(sha, cut.id)
-            out.append(code("panel_file", panel, "images", problem, sha, cut.row.get("aspect") or ""))
+            out.append(code("panel_file", panel, "images", problem, sha, cut.row.get("aspect") or model.delivery_aspect))
 
             listed = [c for _, c in cells if c.get("panel") == panel]
             out.append(code("sheet_coverage", panel, "sheets",

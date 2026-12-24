@@ -34,7 +34,7 @@ BOOKKEEPING_COLUMNS = frozenset((
     "native_music_mode", "post_music_mode", "safe_zone_ok", "flash_plan"))
 # what a storyboard sheet prints or depends on: a change here makes the assembled sheet old
 SHEET_COLUMNS = ("t_start", "t_end", "dialogue", "dialogue_text", "emotion_tag", "performance", "aspect", "crop",
-                 "panel_scale")
+                 "panel_scale", "camera")
 PANEL_DIRS = ("05_sheet/IMG", "05_sheet/images", "05_sheet/images/panels", "05_sheet/panels", "05_panels")
 PIN = re.compile(r"@v\d+")
 # where character sheets and asset reference images live
@@ -90,6 +90,7 @@ class Model:
     missing_docs: list[str] = field(default_factory=list)
     unread: dict[str, list[str]] = field(default_factory=dict)   # document -> content the parser could not place
     ref_images: dict[str, list[Path]] = field(default_factory=dict)
+    delivery_aspect: str = ""                                     # board header, used when a row has none
     loose_refs: list[Path] = field(default_factory=list)          # reference boards that name no asset
     raw: dict[str, str] = field(default_factory=dict)             # story documents as written
     documents: list[Fragment] = field(default_factory=list)      # world, direction and conti documents
@@ -138,14 +139,22 @@ def story_doc(root: Path, prefix: str) -> Path | None:
     return max(found)[2] if found else None
 
 
+def outline(lines):
+    """(line, heading match or None): a "#" line inside a code fence is a comment, not a heading."""
+    fenced = False
+    for line in lines:
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        yield line, None if fenced else HEADING.match(line)
+
+
 def sections(text: str, head: re.Pattern[str]) -> list[tuple[str, str, list[str]]]:
     """(id, heading line, body lines). A section ends at the next heading of the same or higher level."""
     out: list[tuple[str, str, list[str]]] = []
     current: list | None = None
     level = 0
-    for line in text.splitlines():
-        heading = HEADING.match(line)
-        match = head.match(line)
+    for line, heading in outline(text.splitlines()):
+        match = head.match(line) if heading else None
         if match:
             current = [match.group(1), line, []]
             level = len(heading.group(1)) if heading else 0
@@ -230,6 +239,7 @@ def _leaves(value, prefix: str = ""):
 def parse_claims(text: str, file: str) -> list[Fragment]:
     texts: list[str] = []
     heading, fence = "", None
+    stack: list[tuple[int, str]] = []        # ancestors, so "### B안" stays under "## 피치 비교"
     for line in text.splitlines():
         if fence is not None:
             if line.lstrip().startswith("```"):
@@ -248,8 +258,10 @@ def parse_claims(text: str, file: str) -> list[Fragment]:
             continue
         match = HEADING.match(line)
         if match:
-            if len(match.group(1)) >= 2:
-                heading = match.group(2)
+            level = len(match.group(1))
+            if level >= 2:
+                stack = [(n, t) for n, t in stack if n < level] + [(level, match.group(2))]
+                heading = " / ".join(t for _, t in stack)
             continue
         value = clean(line)
         if SYN_META.search(heading) or (not heading and SYN_HEADER.match(value)) or not has_text(value) or re.fullmatch(r"[|\-:\s]+", value):
@@ -321,7 +333,12 @@ def combined_assets(root: Path) -> dict[str, tuple[Path, str]]:
     head = re.compile(r"^#{1,6}\s*((?:CHR|WRD|LOC|ENV|PRP|SET)-[0-9A-Za-z_]+)")
     for path in newest((root / "02_bible").glob("*.md")):
         if base_name(path) in ("CHR", "WRD", "LOC", "ENV", "PRP", "SET"):
-            for ref, title, lines in sections(read(path), head):
+            parts = sections(read(path), head)
+            for ref, title, lines in parts:
+                grouped = any(other != ref and other.startswith(ref) for other, _, _ in parts)
+                own = [x for x in content_lines(lines) if not head.match(x)]
+                if grouped and not own:
+                    continue                                  # "## WRD-01" above "### WRD-01a"
                 found.setdefault(ref, (path, "\n".join([title, *lines]).strip()))
     return found
 
@@ -332,8 +349,7 @@ def cut_notes(root: Path, cut: str) -> list[str]:
     notes: list[str] = []
     for path in [*newest((root / "03_conti").glob("*.md")), *newest((root / "04_board").glob("*.md"))]:
         collecting, level = False, 0
-        for line in read(path).splitlines():
-            heading = HEADING.match(line)
+        for line, heading in outline(read(path).splitlines()):
             if heading:
                 if token.search(line):
                     collecting, level = True, len(heading.group(1))
@@ -448,19 +464,20 @@ def reference_images(root: Path, ref: str) -> list[Path]:
             parts = path.relative_to(base).parts
             if not any(RETIRED.match(p) for p in parts) and any(token.search(p) for p in parts) and path not in found:
                 found.append(path)
-    return found
+    return newest(found)
 
 
 def newest_prompts(root: Path) -> list[Path]:
     """VPR-01.md, VPR-01-v2.md … : only the highest revision of each VPR/GEN is what gets generated."""
-    newest: dict[tuple[str, str], tuple[int, Path]] = {}
-    for path in sorted((root / "06_prompt").glob("*")):
-        match = re.fullmatch(r"((?:VPR|GEN)-\d+)(?:-v(\d+))?(\.md|\.compiled\.txt)", path.name)
+    latest: dict[tuple[str, str], tuple[int, str, Path]] = {}
+    for path in (root / "06_prompt").glob("*"):
+        # VPR-01.md, VPR-01a_v2.md, VPR-01.<model>.compiled.txt
+        match = re.fullmatch(r"((?:VPR|GEN)-\d+[a-z]?)(?:[-_]v(\d+))?(\.md|(?:\.[\w\-]+)?\.compiled\.txt)", path.name)
         if match:
-            key, revision = (match.group(1), match.group(3)), int(match.group(2) or 1)
-            if revision >= newest.get(key, (0, path))[0]:
-                newest[key] = (revision, path)
-    return [path for _, path in newest.values()]
+            key, rank = (match.group(1), match.group(3)), (int(match.group(2) or 1), path.name, path)
+            if key not in latest or rank > latest[key]:
+                latest[key] = rank
+    return sorted(rank[2] for rank in latest.values())
 
 
 def load(root: Path | str) -> Model:
@@ -481,6 +498,13 @@ def load(root: Path | str) -> Model:
         else:
             model.scenes = parse_scenes(text, name)
     model.cuts = parse_cuts(root)
+    try:
+        header = json.loads(read(root / "04_board/index-header.json") or "{}")
+        value = header.get("delivery_aspect") or header.get("aspect") or ""
+        # "dual" deliveries list several canvases; a row must then say which one it is
+        model.delivery_aspect = value if isinstance(value, str) else ""
+    except (ValueError, AttributeError):
+        model.delivery_aspect = ""
     # every asset the project defines, not only the ones the board happens to reference
     files, shared = asset_files(root), combined_assets(root)
     wanted = [r for cut in model.cuts for r in (*cut.assets, *cut.voices)]
@@ -495,8 +519,9 @@ def load(root: Path | str) -> Model:
     matched = {p for paths in model.ref_images.values() for p in paths}
     for folder in REF_DIRS:
         if folder.startswith("05_sheet/"):
-            model.loose_refs += [p for p in sorted((root / folder).rglob("*.png")) if p not in matched
-                                 and not any(RETIRED.match(x) for x in p.relative_to(root / folder).parts)]
+            current = newest(p for p in (root / folder).rglob("*.png")
+                             if not any(RETIRED.match(x) for x in p.relative_to(root / folder).parts))
+            model.loose_refs += [p for p in current if p not in matched]
     documents = [p for p in newest((root / "02_bible").glob("*.md")) if not VISUAL_ASSET.match(base_name(p))]
     documents += [*newest((root / "03_conti").glob("*.md")), *newest((root / "04_board").glob("*.md"))]
     for path in documents:

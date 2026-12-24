@@ -316,6 +316,8 @@ def record(root: Path | str, packet_id: str, submission: dict) -> dict:
     if key.get("void"):
         raise Rejected(f"packet {packet_id} is void after a passed canary; make a new one with a new reviewer")
     packet = json.loads((home(root) / "packets" / f"{Path(packet_id).name}.json").read_text(encoding="utf-8"))
+    if not isinstance(submission, dict) or not isinstance(submission.get("verdicts"), list):
+        raise Rejected('the verdict file must be {"reviewer_mode", "reviewer_id", "verdicts": [...]}')
     mode = submission.get("reviewer_mode")
     if mode not in INDEPENDENT:
         raise Rejected(f"reviewer_mode {mode!r} is not accepted; inline self-review does not count")

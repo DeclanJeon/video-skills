@@ -80,6 +80,8 @@ def validate(data: Any) -> list[dict[str, str]]:
             out.append(_finding("PC06", cid, "no carry: name what survives and moves across cut boundaries (DES-95)", severity="warning"))
         elif not str(c.get("carry") or "").strip():
             out.append(_finding("PC06", cid, "carry is present but empty"))
+        if "exclusions" not in c:
+            out.append(_finding("PC06", cid, "no exclusions: declare what this concept forbids (DES-95)", severity="warning"))
         if "exclusions" in c:
             exc = c.get("exclusions")
             if not (isinstance(exc, list) and all(isinstance(x, str) and x.strip() for x in exc) and exc):

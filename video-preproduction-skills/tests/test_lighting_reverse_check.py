@@ -140,3 +140,12 @@ def test_unclear_is_honest_not_error(tmp_path):
 def test_unreadable_input_exit_2(tmp_path):
     res = run_cli(str(tmp_path / "missing.json"))
     assert res.returncode == 2
+
+
+def test_missing_evidence_label_is_a_finding(tmp_path):
+    lighting = valid_lighting()
+    lighting["key_direction"] = {"value": "side_left"}  # no evidence key
+    p = write_analysis(tmp_path, lighting)
+    res = run_cli(str(p))
+    assert res.returncode != 0
+    assert "LRA-01" in res.stdout + res.stderr

@@ -86,3 +86,18 @@ def test_unreadable_input_reports_unexamined(tmp_path):
     res = run_cli(str(tmp_path / "missing.json"))
     assert res.returncode == 2
     assert "unexamined" in res.stdout + res.stderr or "cannot" in res.stdout + res.stderr
+
+
+def test_missing_links_key_is_unexamined_not_ok(tmp_path):
+    p = tmp_path / "wrong.json"
+    p.write_text(json.dumps({"shots": []}), encoding="utf-8")
+    res = run_cli(str(p))
+    assert res.returncode == 2, "input without a links list is unexaminable, never a pass"
+    assert "ok" not in res.stdout.lower() or "unexamined" in res.stdout + res.stderr
+
+
+def test_links_not_a_list_is_unexamined(tmp_path):
+    p = tmp_path / "bad.json"
+    p.write_text(json.dumps({"links": "nope"}), encoding="utf-8")
+    res = run_cli(str(p))
+    assert res.returncode == 2

@@ -74,6 +74,11 @@ def main(argv=None) -> int:
     if not isinstance(data, dict):
         print("cannot examine: top level must be an object", file=sys.stderr)
         return 2
+    if not isinstance(data.get("links"), list):
+        print("cannot examine: no links list in input — an unexamined sequence is never a pass", file=sys.stderr)
+        if args.json:
+            print(json.dumps({"unexamined": True, "findings": []}, ensure_ascii=False))
+        return 2
 
     findings = lint(data)
     if args.json:

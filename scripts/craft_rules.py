@@ -36,19 +36,27 @@ BUDGET_PRIORITIES = ("high", "medium", "low")
 # are rejected so invented axis names cannot slip in — extend this tuple when
 # DES-19 grows).
 GENRE_AXES = (
+    # DES-19 §2 canonical axis table (verified 2026-12-24 against
+    # 19-genre-taxonomy.md) — extend when DES-19 grows, never invent.
     "format",
-    "device",
-    "content_kind",
-    "medium_family",
+    "culture_style",
+    "era",
     "genre",
     "subgenre",
-    "culture_style",
-    "style_era",
-    "platform",
+    "production_method",
+    "duration",
     "hook",
+    "medium_family",
+    "platform",
+    "length_class",
     "target_orientation",
+    "episode_structure",
+    "style_era",
     "audience_rating",
-    "visual_aesthetic",
+    "locale",
+    "anim_style",
+    "content_kind",
+    "device",
 )
 
 REQUIRED_FIELDS = ("id", "statement", "layer", "precedent", "self_check", "status")

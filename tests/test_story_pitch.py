@@ -83,3 +83,11 @@ def test_cli_validate_exit_zero_with_only_warnings(tmp_path):
         text=True,
     )
     assert res.returncode == 0, f"warnings must not fail validation: {res.stdout} {res.stderr}"
+
+
+def test_absent_exclusions_produces_warning():
+    card = valid_card("A", "갈등1")
+    card["carry"] = "카메라 푸시인"
+    data = valid_data(card, valid_card("B", "갈등2"))
+    warnings = [f for f in story_pitch.validate(data) if f["severity"] == "warning" and f["code"] == "PC06" and f["target"] == "A"]
+    assert warnings, "absent exclusions should advise via PC06 warning (DES-95 §10: 부재는 경고)"

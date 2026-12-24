@@ -80,6 +80,9 @@ def check(data: dict, hardness_vocab: frozenset) -> list[dict]:
         if not isinstance(spec, dict) or "value" not in spec:
             findings.append(_finding("LRA-01", target, f"{axis} must be {{value, evidence}}"))
             continue
+        if "evidence" not in spec:
+            findings.append(_finding("LRA-01", target, f"{axis}.evidence is required — an unlabeled read has no epistemic status"))
+            continue
         value, evidence = spec.get("value"), spec.get("evidence", "inferred")
         if evidence not in EVIDENCE_LABELS:
             findings.append(_finding("LRA-07", target, f"{axis}.evidence must be one of {list(EVIDENCE_LABELS)}"))

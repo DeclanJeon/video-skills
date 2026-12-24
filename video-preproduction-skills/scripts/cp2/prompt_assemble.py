@@ -94,7 +94,7 @@ def _parse_snd_cues(snd_text: str) -> dict[str, str]:
         if not s:
             continue
         if s.startswith('|'):
-            cells = [c.strip() for c in s.strip('|').split('|')]
+            cells = [c.strip().strip('`').strip() for c in s.strip('|').split('|')]
             if all(re.fullmatch(r':?-{2,}:?', c.replace(' ', '')) for c in cells if c):
                 continue
             low_cells = [c.lower() for c in cells]
@@ -253,6 +253,22 @@ def _extract_dnt_intent(text: str) -> str:
     return ' '.join(parts).strip()
 
 
+_PRODUCTION_PREFIX_RE = re.compile(
+    r'^\s*(?:\[[A-Z0-9][^\]]*\]\s*|(?:신규\s*생성|재사용(?:\s*v\d+)?)\s*GEN-\d+\s*:\s*|서사보강[^:]*:\s*|AFP-\d+\s*\([^)]*\)\s*:\s*)+'
+)
+_RULE_ID_RE = re.compile(r'^(?:SND|MSC|LCM|MKP)-', re.I)
+
+
+def _cut_prose(text: Any) -> str:
+    """보드·콘티 메모에서 제작용 접두어(유닛 ID, 재사용 표기)를 뗀다."""
+    return _PRODUCTION_PREFIX_RE.sub('', str(text or '')).strip()
+
+
+def _subject_particle(word: str) -> str:
+    last = word[-1:] if word else ''
+    return '이' if '가' <= last <= '힣' and (ord(last) - 0xAC00) % 28 else '가'
+
+
 def _strip_internal_ids(text: str) -> str:
     cleaned = _ID_RE.sub('', text or '')
     cleaned = _EMPTY_PAREN_RE.sub('', cleaned)
@@ -305,6 +321,8 @@ def _parse_screenplay(scr_path: Path) -> tuple[dict[str, dict[str, Any]], dict[i
 
     cur_cut: int | None = None
     cur_actions: list[str] = []
+    seen_cuts: set[int] = set()
+    repeated_cuts: set[int] = set()
     last_did: str | None = None
     in_dialogue = False
 
@@ -328,6 +346,9 @@ def _parse_screenplay(scr_path: Path) -> tuple[dict[str, dict[str, Any]], dict[i
         if m_cut:
             _flush_cut()
             cur_cut = int(m_cut.group(1))
+            if cur_cut in seen_cuts:
+                repeated_cuts.add(cur_cut)
+            seen_cuts.add(cur_cut)
             cur_actions = []
             last_did = None
             in_dialogue = False
@@ -369,6 +390,8 @@ def _parse_screenplay(scr_path: Path) -> tuple[dict[str, dict[str, Any]], dict[i
             cur_actions.append(s)
 
     _flush_cut()
+    for number in repeated_cuts:
+        cut_actions.pop(number, None)
     return lines_out, cut_actions
 
 
@@ -419,13 +442,16 @@ def _parse_conti_files(project: Path) -> dict[str, Any]:
         raw = cnt_path.read_text(encoding='utf-8', errors='ignore')
         cur: str | None = None
         for ln in raw.splitlines():
-            m = re.match(r'^###\s+(S\d+-C\d+)\s*$', ln.strip())
+            m = re.match(r'^#{2,3}\s+(S\d+-C\d+)\s*$', ln.strip())
             if m:
                 cur = m.group(1)
                 cnt_by_cut[cur] = {}
                 continue
             if cur is None:
                 continue
+            m_body = re.match(r'^\s*-\s*내용\s*:\s*(.+)$', ln)
+            if m_body:
+                cnt_by_cut[cur]['content'] = m_body.group(1).strip()
             m_mv = re.search(r'camera_move\s*:\s*([a-zA-Z0-9_\-\s]+)', ln)
             if m_mv:
                 cnt_by_cut[cur]['camera_move'] = m_mv.group(1).strip()
@@ -749,6 +775,8 @@ def _harvest_sources(project: Path) -> dict[str, Any]:
         'pins_by_path': pins_by_path,
         'scr_lines': scr_lines,
         'scr_cut_actions': scr_cut_actions,
+        'scene_direction': (_read_json(project / '06_prompt/scene-direction.json') or {}).get('cuts') or {},
+        'content_warnings': [],
         'characters': characters,
         'wardrobes': wardrobes,
         'locations': locations,
@@ -1608,19 +1636,32 @@ def _build_gen_packet(
         else:
             cam = (cam_motion or cam_desc or 'static').strip()
         cam_line = f'{size}, {cam}' if cam and cam.lower() not in size.lower() else size
+        direction = (sources.get('scene_direction') or {}).get(cut_id) or {}
+        cam_line = str(direction.get('camera') or cam_line).strip()
 
         m_cnum = re.search(r'C0*(\d+)$', cut_id)
         scr_act = scr_actions.get(int(m_cnum.group(1))) if m_cnum else None
         hint = _strip_internal_ids(str(beat.get('prompt_hint') or ''))
-        action_raw = _sanitize_non_dialogue_quotes(_strip_internal_ids(str(
-            row.get('action')
+        action_src = (
+            direction.get('action')
+            or row.get('action')
             or row.get('summary')
             or row.get('description')
+            or cnt_info.get('content')
             or scr_act
             or cnt_info.get('note')
+            or _cut_prose(row.get('note'))
             or hint
-            or 'Hold posture with subtle breathing.'
-        )))
+        )
+        if not action_src:
+            sources['content_warnings'].append(f'{cut_id}: action missing (placeholder used); add CNT `- 내용:` or 06_prompt/scene-direction.json')
+        action_raw = _sanitize_non_dialogue_quotes(_strip_internal_ids(_cut_prose(action_src) or 'Hold posture with subtle breathing.'))
+        if action_src:
+            sources.setdefault('shot_actions', {})[cut_id] = action_raw
+        performance = str(direction.get('performance') or row.get('emotion_tag') or '').strip()
+        if is_en and _HANGUL_RE.search(performance):
+            performance = ''
+        performance = _sanitize_non_dialogue_quotes(_strip_internal_ids(performance))
 
         axis_line = _sanitize_non_dialogue_quotes(_strip_internal_ids(str(
             axis_by_cut.get(cut_id)
@@ -1662,6 +1703,7 @@ def _build_gen_packet(
             f'Light: {light_line}',
             'Beat 1',
             f'Action: {cam_line}. {action_raw}',
+            *([f'Performance: {performance}'] if performance else []),
             f'Props: {props_raw}',
         ]
         # DES-76: Per-cut native SFX / VFX sound / ambience / breathing / rhythm injection
@@ -1692,12 +1734,14 @@ def _build_gen_packet(
             if not snd_parts:
                 fallback_snd = sources.get('snd_summary') or ('natural ambient room tone and subtle physical movement foley' if is_en else '자연스러운 공간 룸톤과 미세한 물리 동작음')
                 snd_parts.append(fallback_snd)
+            if direction.get('sfx'):
+                snd_parts = [_sanitize_non_dialogue_quotes(str(direction['sfx']))]
             lines.append('Sound: ' + '; '.join(dict.fromkeys(p.strip().rstrip('.') for p in snd_parts if p.strip())))
 
             rhy_parts: list[str] = []
             for rk in ('rhythm', 'tempo', 'sound_rule'):
                 rv = str(row.get(rk) or '').strip()
-                if rv and rv.lower() not in ('none', 'n/a', '-'):
+                if rv and rv.lower() not in ('none', 'n/a', '-') and not _RULE_ID_RE.match(rv):
                     rhy_parts.append(_sanitize_non_dialogue_quotes(_strip_internal_ids(rv)))
             if cut_id in (mus_rhy.get('cut_hints') or {}):
                 rhy_parts.append(mus_rhy['cut_hints'][cut_id])
@@ -1781,7 +1825,7 @@ def _build_gen_packet(
                         lines.append(f'{spk_label}{tone}: "{info["text"]}"')
                     else:
                         tone = f', {delivery}' if delivery else ''
-                        lines.append(f'{spk_label}{tone}가 말한다: "{info["text"]}"')
+                        lines.append(f'{spk_label}{tone}{_subject_particle(tone or spk_label)} 말한다: "{info["text"]}"')
                 else:
                     if is_en:
                         lines.append(f'On-screen characters keep their mouths closed and do not speak; off-screen voice only. {spk_label}: "{info["text"]}"')
@@ -2255,6 +2299,13 @@ def assemble_project_prompts(
             if side.get('transition_archetype'):
                 rec['transition_archetype'] = side['transition_archetype']
             batch_entries.append(rec)
+        if entry.get('compiled_txt'):
+            compiled = Path(entry['compiled_txt']).read_text(encoding='utf-8')
+            lost = [c for c in entry['cuts'] if sources.get('shot_actions', {}).get(c, '')[:24] not in compiled]
+            if lost:
+                sources['content_warnings'].append(
+                    f"{entry['gen']}: submission text drops the action of {len(lost)} cut(s) ({', '.join(lost[:4])}); "
+                    'compile with scene_prompt_compile.py instead')
         packets.append(entry)
 
     narration_plan: dict[str, Any] = {
@@ -2320,7 +2371,7 @@ def assemble_project_prompts(
         'gen_count': len(packets),
         'audio_path': audio_path,
         'non_silent_enforced': non_silent_enforced,
-        'warnings': non_silent_warnings,
+        'warnings': non_silent_warnings + sources['content_warnings'],
         'narration_plan_path': narration_plan_path,
         'narration_segment_count': len(all_narration_segments),
         'paradigm_counts': kf_plan['paradigm_counts'],

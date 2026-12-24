@@ -46,8 +46,8 @@ def load_pitches(path: Path) -> dict[str, Any]:
     return data
 
 
-def _finding(code: str, target: str, message: str) -> dict[str, str]:
-    return {"code": code, "severity": "error", "target": target, "message": message}
+def _finding(code: str, target: str, message: str, severity: str = "error") -> dict[str, str]:
+    return {"code": code, "severity": severity, "target": target, "message": message}
 
 
 def _norm(text: str) -> str:
@@ -73,6 +73,17 @@ def validate(data: Any) -> list[dict[str, str]]:
         flow = c.get("emotion_flow")
         if not (isinstance(flow, list) and len([x for x in flow if str(x).strip()]) >= 2):
             out.append(_finding("PC04", cid, "emotion_flow needs at least 2 steps"))
+        # DES-95 carry contract: absent is advisory (warning), present-but-empty or
+        # wrongly shaped is an error. Cards written before this contract pass clean
+        # except for the warning — warnings never fail validation.
+        if "carry" not in c:
+            out.append(_finding("PC06", cid, "no carry: name what survives and moves across cut boundaries (DES-95)", severity="warning"))
+        elif not str(c.get("carry") or "").strip():
+            out.append(_finding("PC06", cid, "carry is present but empty"))
+        if "exclusions" in c:
+            exc = c.get("exclusions")
+            if not (isinstance(exc, list) and all(isinstance(x, str) and x.strip() for x in exc) and exc):
+                out.append(_finding("PC06", cid, "exclusions must be a non-empty list of strings when present"))
         ending = c.get("ending") if isinstance(c.get("ending"), dict) else {}
         if ending.get("type") not in ENDING_TYPES:
             out.append(_finding("PC04", cid, f"ending.type must be one of {list(ENDING_TYPES)}"))
@@ -293,7 +304,7 @@ def _resolve_path(args: argparse.Namespace) -> Path:
 
 def _print_findings(findings: list[dict], as_json: bool) -> None:
     if as_json:
-        print(json.dumps({"ok": not findings, "findings": findings}, ensure_ascii=False, indent=1))
+        print(json.dumps({"ok": not any(f.get("severity") == "error" for f in findings), "findings": findings}, ensure_ascii=False, indent=1))
     else:
         for f in findings:
             print(f"{f['severity']:5} {f['code']} {f['target']}: {f['message']}")
@@ -344,7 +355,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "validate":
         findings = validate(data)
         _print_findings(findings, args.json)
-        return 1 if findings else 0
+        return 1 if any(f.get("severity") == "error" for f in findings) else 0
     if args.cmd == "select":
         try:
             updated = select(data, args.card, mix=args.mix, source=args.source, raw=args.raw, rule=args.rule)

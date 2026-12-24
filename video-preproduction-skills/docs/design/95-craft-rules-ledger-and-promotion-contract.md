@@ -78,3 +78,11 @@ prompt층 규칙은 컷 프롬프트의 길이 예산을 소비한다. DES-61의
 ## 9. 시드 규칙
 
 초기 시드 3건은 카탈로그 §10의 확정 공백에서 유래했다: CR-001 캐리 지명(board)·CR-002 종료 방식 연속 회피(post)·CR-003 조명 키 방향 명시(prompt). 모두 `observed`로 시작하며, 실제 프로덕션 실측으로만 승격한다.
+
+## 10. 캐리 계약 — 설계 시점의 전방 강제 (카탈로그 G1·G5)
+
+continuity-reviewer는 생성 **후** 전후 컷의 동작 위상·방향·시선을 검증한다(정확성). 캐리 계약은 그 전방 대응이다: 보드를 만들 때 경계를 넘는 것을 **지명**하지 않으면 검증할 것이 애초에 없다. 아무것도 어떤 경계도 넘지 않는 시퀀스는 정확한 컷들의 나열일 뿐 영상이 아니다(CR-001의 판례).
+
+1. **보드 링크 `carry` 필드.** 체이닝 관계(`continuous_action`/`angle_change`/`reaction`/`spatial_move`)로 연결된 인접 컷 경계에는 링크에 `carry` 문자열을 둔다 — 이 경계를 넘어 살아남아 움직이는 것 한 줄(운동체·카메라 벡터·빛의 이동). `time_elision`/`cross_cut`/`flashback`/`intentional_discontinuity`는 의도된 단절이라 면제다. 검사는 `video-preproduction-skills/scripts/carry_lint.py`가 `CRY-01` 경고급으로 수행한다 — 조언이지 차단이 아니다.
+2. **피치 카드 `carry`·`exclusions` 필드.** story-pitches 카드에 `carry`(이 개념에서 경계를 넘는 것)와 `exclusions`(이 개념이 금지하는 것의 목록)를 둘 수 있다. 부재는 `PC06` 경고, 있으나 비었거나 형태가 틀리면 오류다. 경고는 validate 종료 코드를 실패로 바꾸지 않는다 — 이 계약 이전에 쓰인 카드가 깨지지 않는다.
+3. 컷 프롬프트로의 전달은 prompt층이 아니라 board층 자산이다 — 캐리는 생성 모델에 대한 지시가 아니라 컷 배치에 대한 설계 강제다.

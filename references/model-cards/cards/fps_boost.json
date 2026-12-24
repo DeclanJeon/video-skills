@@ -1,0 +1,19 @@
+{
+  "family": "tool",
+  "id": "fps_boost",
+  "name": "FPS Boost",
+  "provider": "",
+  "spec": {
+    "params": [
+      "fps",
+      "variant"
+    ],
+    "roles": {
+      "video_references": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

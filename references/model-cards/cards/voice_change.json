@@ -1,0 +1,20 @@
+{
+  "family": "tool",
+  "id": "voice_change",
+  "name": "voice_change",
+  "provider": "",
+  "spec": {
+    "params": [
+      "folder_id",
+      "voice_id",
+      "voice_type"
+    ],
+    "roles": {
+      "input_video": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

@@ -1,0 +1,12 @@
+[Unit]
+Description=video-skills: Higgsfield video model cards sync (DES-93)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=PI_BIN=@PI_BIN@
+Environment=PATH=@NODE_DIR@:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=@REPO@
+ExecStart=@PYTHON@ scripts/model_sync.py
+TimeoutStartSec=900

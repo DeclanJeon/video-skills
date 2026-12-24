@@ -1,0 +1,51 @@
+{
+  "family": "workflow",
+  "id": "marketing_studio_video",
+  "name": "Marketing Studio",
+  "provider": "Higgsfield",
+  "spec": {
+    "aspect_ratios": [
+      "auto",
+      "21:9",
+      "16:9",
+      "4:3",
+      "1:1",
+      "3:4",
+      "9:16"
+    ],
+    "audio_param": true,
+    "duration": {
+      "max": 15,
+      "min": 12
+    },
+    "params": [
+      "ad_reference_id",
+      "assets",
+      "avatar_ids",
+      "folder_id",
+      "generate_audio",
+      "height",
+      "hook_id",
+      "mode",
+      "product_ids",
+      "resolution",
+      "setting_id",
+      "width"
+    ],
+    "resolutions": [
+      "480p",
+      "720p",
+      "1080p"
+    ],
+    "roles": {
+      "end_image": {
+        "max": 1
+      },
+      "start_image": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

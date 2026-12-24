@@ -1,0 +1,42 @@
+{
+  "family": "workflow",
+  "id": "intone",
+  "name": "Higgsfield Intone",
+  "provider": "Higgsfield",
+  "spec": {
+    "aspect_ratios": [
+      "21:9",
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4"
+    ],
+    "params": [
+      "bitrate_mode",
+      "resolution"
+    ],
+    "resolutions": [
+      "480p",
+      "720p",
+      "1080p"
+    ],
+    "roles": {
+      "audio_references": {
+        "max": 6
+      },
+      "character_images": {
+        "max": 2
+      },
+      "image_references": {
+        "max": 2
+      },
+      "location_image": {},
+      "video": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

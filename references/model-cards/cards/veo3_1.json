@@ -1,0 +1,33 @@
+{
+  "family": "veo",
+  "id": "veo3_1",
+  "name": "Google Veo 3.1",
+  "provider": "Google",
+  "spec": {
+    "aspect_ratios": [
+      "16:9",
+      "9:16"
+    ],
+    "duration": {
+      "max": 8,
+      "min": 4,
+      "options": [
+        4,
+        6,
+        8
+      ]
+    },
+    "params": [
+      "duration",
+      "quality",
+      "variant"
+    ],
+    "roles": {
+      "start_image": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

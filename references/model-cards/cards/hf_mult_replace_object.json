@@ -1,0 +1,26 @@
+{
+  "family": "edit",
+  "id": "hf_mult_replace_object",
+  "name": "Genjutsu",
+  "provider": "Higgsfield",
+  "spec": {
+    "params": [
+      "resolution"
+    ],
+    "resolutions": [
+      "480p",
+      "720p",
+      "1080p"
+    ],
+    "roles": {
+      "image_references": {
+        "max": 30
+      },
+      "video_references": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

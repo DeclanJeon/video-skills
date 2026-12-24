@@ -1,0 +1,19 @@
+{
+  "family": "tool",
+  "id": "sam_3_video",
+  "name": "Remove Background",
+  "provider": "",
+  "spec": {
+    "params": [
+      "apply_mask",
+      "frames_count"
+    ],
+    "roles": {
+      "video_references": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

@@ -1,0 +1,39 @@
+{
+  "family": "wan_legacy",
+  "id": "wan2_6",
+  "name": "Wan 2.6 Video",
+  "provider": "Wan",
+  "spec": {
+    "aspect_ratios": [
+      "16:9",
+      "9:16",
+      "1:1"
+    ],
+    "duration": {
+      "max": 15,
+      "min": 5,
+      "options": [
+        5,
+        10,
+        15
+      ]
+    },
+    "params": [
+      "duration",
+      "quality"
+    ],
+    "roles": {
+      "audio_references": {
+        "max": 1
+      },
+      "image_references": {
+        "max": 1
+      },
+      "video_references": {
+        "max": 3
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

@@ -1,0 +1,50 @@
+{
+  "family": "flux",
+  "id": "flux_3_video",
+  "name": "FLUX 3 Video",
+  "provider": "Black Forest Labs",
+  "spec": {
+    "aspect_ratios": [
+      "auto",
+      "21:9",
+      "2:1",
+      "16:9",
+      "4:3",
+      "1:1",
+      "3:4",
+      "9:16"
+    ],
+    "audio_param": true,
+    "duration": {
+      "max": 20,
+      "min": 5
+    },
+    "params": [
+      "duration",
+      "generate_audio",
+      "resolution"
+    ],
+    "resolutions": [
+      "720p",
+      "1080p",
+      "2k",
+      "4k"
+    ],
+    "roles": {
+      "end_image": {
+        "max": 1
+      },
+      "image_references": {
+        "max": 10
+      },
+      "start_image": {
+        "max": 1
+      },
+      "video_references": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

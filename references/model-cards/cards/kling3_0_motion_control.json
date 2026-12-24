@@ -1,0 +1,26 @@
+{
+  "family": "edit",
+  "id": "kling3_0_motion_control",
+  "name": "Kling 3.0 Motion Control",
+  "provider": "",
+  "spec": {
+    "modes": [
+      "std",
+      "pro"
+    ],
+    "params": [
+      "background_source",
+      "mode"
+    ],
+    "roles": {
+      "image_references": {
+        "max": 1
+      },
+      "video_references": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

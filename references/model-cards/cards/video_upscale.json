@@ -1,0 +1,19 @@
+{
+  "family": "tool",
+  "id": "video_upscale",
+  "name": "Video Upscale",
+  "provider": "",
+  "spec": {
+    "params": [
+      "duration",
+      "folder_id"
+    ],
+    "roles": {
+      "input_video": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

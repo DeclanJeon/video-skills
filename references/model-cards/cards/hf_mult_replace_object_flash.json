@@ -1,0 +1,26 @@
+{
+  "family": "edit",
+  "id": "hf_mult_replace_object_flash",
+  "name": "Genjutsu Lite",
+  "provider": "Higgsfield",
+  "spec": {
+    "params": [
+      "resolution"
+    ],
+    "resolutions": [
+      "720p",
+      "1080p",
+      "4k"
+    ],
+    "roles": {
+      "image_references": {
+        "max": 10
+      },
+      "video_references": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

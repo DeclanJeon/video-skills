@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
-"""씬 프롬프트 컴파일러 (references/scene-prompt-formula.md).
+"""씬 프롬프트 컴파일러 (references/scene-prompt-formula.md, DES-93).
 
-보드·대본·바이블(SSOT)과 `06_prompt/scene-direction.json`(컷별 연출)으로 제출용 프롬프트를 만든다.
-압축하지 않는다. 컷·대사·시간·참조가 하나라도 어긋나면 아무 파일도 쓰지 않는다.
+보드·대본·바이블(SSOT)과 `06_prompt/scene-direction.json`(컷별 연출)으로 모델별 제출 프롬프트를 만든다.
+모델 카드 → 클립 나누기 → 참조 고르기 → 방식별 작성 → 검사. 차단 사유가 하나라도 있으면 아무 파일도 쓰지 않는다.
 
-  scene_prompt_compile.py --project <ROOT> [--model ID] [--json]
+  scene_prompt_compile.py --project <ROOT> [--model ID] [--host newtake] [--json]
 
 scene-direction.json:
-  {"model": "seedance-2.6-flash",
-   "models": {"GEN-05": "happywan"},                       # GEN별 모델(선택)
+  {"model": "seedance_2_6_flash", "host": "newtake",       # 모델 id/별칭: model_cards.py list
+   "models": {"GEN-05": "happy_wan"},                      # GEN별 모델(선택)
+   "resolution": "720p", "aspect": "16:9",                 # 선택, 카드 제원 검사
    "cuts": {"S01-C01": {"camera": "", "action": "", "performance": "", "sfx": ""}},
    "gens": {"GEN-01": {"handoff": "", "space": "", "end": "", "ban": "", "notes": []}},
    "no_lipsync": ["CHR-15"],                               # 입이 없는 화자(선택)
    "extra_cast": {"S01-C01": ["CHR-02", "WRD-01b"]}}       # 보드에 안 적혔지만 화면에 있는 것(선택)
-GEN 묶음은 보드 `gen` 열, 참조는 `05_sheet/REF/REF-<ID>-*.png`와 `05_sheet/IMG/<panel>.png`.
+GEN 묶음은 보드 `gen` 열(모델 길이를 넘으면 01a, 01b…로 나눔), 참조는 `05_sheet/REF/REF-<ID>-*`와 `05_sheet/IMG/<panel>.png`.
 """
 from __future__ import annotations
 
@@ -26,9 +27,13 @@ import shutil
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+import model_cards as mc  # noqa: E402
+
 SHORT_CUT_S = 1.0  # 이보다 짧은 컷은 앞 SHOT에 묶는다 (VPC01)
 FIELDS = (("camera", "카메라"), ("action", "행동"), ("performance", "연기"), ("sfx", "SFX"))
-MAX_IMAGES = (("seedance", 10), ("star-video", 10))
+CAMERA_MOVES = r"push[- ]?in|pull(?: back)?|track|orbit|pan\b|tilt|crane|zoom|whip|dolly"
+VAGUE = r"\b(epic|insane|8k|masterpiece|best quality|dynamic)\b|역동적|멋지게|화려하게"
 
 
 def _ids(value: str | None) -> list[str]:
@@ -65,155 +70,401 @@ def _screenplay(root: Path) -> tuple[dict, dict, list[str]]:
     return timing, meta, ([] if block or not meta else ["SCR.md: speech-timing block missing"])
 
 
-def compile_project(root: Path, model: str | None = None) -> dict:
+def _lines(row: dict) -> dict:
+    return json.loads(row["dialogue_text"]) if (row.get("dialogue_text") or "").strip() else {}
+
+
+# --- 1. 클립 나누기 -------------------------------------------------------
+
+def split_clips(cuts: list[dict], duration: dict) -> tuple[list[list[dict]], list[str]]:
+    """모델 최대 길이에 맞춰 컷 경계에서 나눈다. 같은 대사가 걸친 컷은 떼지 않는다."""
+    blocks: list[list[dict]] = []
+    for row in cuts:
+        if blocks and set(_lines(row)) & set(_lines(blocks[-1][-1])):
+            blocks[-1].append(row)
+        else:
+            blocks.append([row])
+    limit = duration.get("max")
+    if not limit:
+        return [cuts], []
+    span = lambda rows: float(rows[-1]["t_end"]) - float(rows[0]["t_start"])
+    clips, errors = [], []
+    for block in blocks:
+        if span(block) > limit + 0.01:
+            errors.append(f"{block[0]['cut']}: {span(block):.1f}s is longer than the model maximum {limit}s")
+        if clips and span(clips[-1] + block) <= limit + 0.01:
+            clips[-1] += block
+        else:
+            clips.append(list(block))
+    return clips, errors
+
+
+def request_duration(span: float, duration: dict) -> int:
+    need = max(math.ceil(span - 0.01), 1)
+    if duration.get("options"):
+        return next((o for o in duration["options"] if o >= need), duration["options"][-1])
+    return max(need, int(duration.get("min") or 1))
+
+
+# --- 2. 참조 고르기 -------------------------------------------------------
+
+def select_refs(root: Path, cuts: list[dict], cast, wardrobes, locs, props, spec: dict, name):
+    """(참조 목록, 경고, 오류). 우선순위: 인물 → 의상 → 장소 → 소품 → 패널(긴 컷의 P1 먼저)."""
+    wanted, errors, warnings = [], [], []
+    groups = ((cast, "의 얼굴·디자인·비율·재질만 사용. 시트 배경·배치·포즈는 무시"), (wardrobes, " 의상만 사용. 포즈·배경 무시"),
+              (locs, " 공간 구조·조명·색감만 사용. 안의 인물·글자 무시"), (props, " 소품 형태·재질만 사용"))
+    for idents, role_text in groups:
+        for ident in idents:
+            path = _ref(root, ident)
+            if path:
+                wanted.append({"path": path, "id": ident, "text": f"{name(ident)}{role_text}"})
+            elif ident.startswith(("CHR", "LOC")):
+                errors.append(f"reference image missing for {ident}")
+    panels = [(r["cut"], p.strip()) for r in cuts for p in (r.get("panels") or "").split(";") if p.strip()]
+    frames = []
+    for cut_id, panel in panels:
+        path = f"05_sheet/IMG/{panel}.png"
+        if not (root / path).is_file():
+            errors.append(f"panel image missing {path}")
+            continue
+        frames.append({"path": path, "id": panel, "cut": cut_id,
+                       "text": f"{cut_id} 키프레임: 구도·위치·빛만 참고. 그 자세로 정지하지 않음"})
+    roles = spec.get("roles", {})
+    if "image_references" not in roles:
+        if "start_image" in roles and frames:
+            warnings += [f"{w['id']}: 이 모델은 참조 이미지를 받지 않아 글로만 지시" for w in wanted]
+            return [{**frames[0], "role": "start_image", "text": "첫 프레임. 이 구도에서 시작"}], warnings, errors
+        warnings.append("이 모델은 이미지 입력이 없어 모든 참조를 글로만 지시")
+        return [], warnings, errors
+    cap = roles["image_references"].get("max") or spec.get("image_total")
+    if spec.get("image_total") and cap:
+        cap = min(cap, spec["image_total"])
+    if not cap:
+        cap = 4
+        warnings.append("참조 장수 제원이 없어 4장으로 제한")
+    chosen = wanted[:cap]
+    for item in wanted[cap:]:
+        if item["id"].startswith("CHR"):
+            errors.append(f"{item['id']}: 참조 한도 {cap}장에 인물이 다 들어가지 않음")
+        else:
+            warnings.append(f"{item['id']}: 참조 한도 {cap}장 초과로 제외")
+    length = {r["cut"]: float(r["t_end"]) - float(r["t_start"]) for r in cuts}
+    first = sorted((f for f in frames if f["id"].endswith("-P1")), key=lambda f: -length[f["cut"]])
+    picked = (first + [f for f in frames if f not in first])[: max(0, cap - len(chosen))]
+    dropped = len(frames) - len(picked)
+    if dropped:
+        warnings.append(f"키프레임 {dropped}장은 참조 한도로 제외")
+    chosen += [f for f in frames if f in picked]
+    return [{**c, "role": "image_references"} for c in chosen], warnings, errors
+
+
+# --- 3. 방식별 작성기 ------------------------------------------------------
+
+def tag_for(writer: dict, index: int) -> str:
+    style = writer.get("tag")
+    if not style:
+        return f"reference image {index}"
+    n = index - 1 + writer.get("tag_base", 1)
+    return style.format(Type="Image", type="image", TYPE="IMAGE", n=n)
+
+
+def shot_header(writer: dict, i: int, shot: dict) -> str:
+    ids = ", ".join(shot["ids"])
+    kind = writer.get("header", "timed")
+    if kind == "untimed":
+        return f"Shot {i} | {ids}"
+    if kind == "clock":
+        stamp = lambda s: f"{int(s) // 60:02d}:{s % 60:04.1f}"
+        return f"[{stamp(shot['a'])}-{stamp(shot['b'])}] SHOT {i} | {ids}"
+    return f"SHOT {i} | {shot['a']:.1f}–{shot['b']:.1f}s | {ids}"
+
+
+def line_text(writer: dict, did: str, tm: dict, t0: float, speaker: str, speed: str, tone: str, where: str, lang: str) -> str:
+    timing = "" if writer.get("header") == "untimed" else f" [{tm['start'] - t0:.1f}–{tm['end'] - t0:.1f}s]"
+    return f"대사 {did}{timing} {speaker}({speed}, {tone}, {where}, {lang}로 말한다): " + writer["dialogue"].replace("{line}", tm["text"]).replace("{{", "{").replace("}}", "}")
+
+
+def _wrap(template: str, value: str) -> str:
+    return template.replace("{text}", value).replace("{{", "{").replace("}}", "}")
+
+
+def render(card: dict, family: dict, clip: dict) -> str:
+    writer = family["writer"]
+    number = {r["id"]: i for i, r in enumerate(clip["refs"], 1)}
+    ref_lines = [f"{tag_for(writer, i)}: {r['text']}." for i, r in enumerate(clip["refs"], 1)]
+    shots = []
+    for i, shot in enumerate(clip["shots"], 1):
+        body = []
+        for part in shot["parts"]:
+            if part["lead"]:
+                body.append(part["lead"])
+            for key, label in FIELDS:
+                value = part["direction"].get(key, "")
+                body.append(f"{label}: {_wrap(writer['sfx'], value) if key == 'sfx' else value}")
+            body += part["dialogue"]
+            keys = " ".join(f"({tag_for(writer, number[p])})" for p in part["panels"] if p in number)
+            if keys:
+                body.append(f"구도 참고 {keys}")
+        shots.append(shot_header(writer, i, shot) + "\n" + "\n".join(body))
+    lock = []
+    for ident, label, desc in clip["cast"]:
+        lock.append(f"- {label}" + (f" ({tag_for(writer, number[ident])})" if ident in number else "") + f": {desc}")
+    lock += clip["locks"]
+    blocks = [("FORMAT", f"{clip['duration_s']}초, {clip['aspect']}, 24fps, {clip['look']}. SHOT {len(clip['shots'])}개를 하드컷으로 연결(SHOT 안에서는 끊지 않음)."),
+              ("CONTINUITY IN", clip["handoff"])]
+    if ref_lines:
+        blocks.append(("REFERENCE ROLES", "\n".join(ref_lines + ["참조 시트의 격자·다중 포즈·글자는 화면에 나오지 않는다."])))
+    blocks += [("CAST LOCK", "아래 개체만 등장, 복제·추가 인물 금지\n" + "\n".join(lock)),
+               ("SPACE & LIGHT", clip["space"]),
+               ("SHOTS", "\n\n".join(shots)),
+               ("END FRAME", clip["end"]),
+               ("AUDIO", "각 SHOT의 SFX를 화면 동작과 같은 프레임에 맞춘다. " + ("따옴표·괄호로 지정한 대사만 말한다. " if clip["has_line"] else "대사·내레이션 없음. ") + "배경음악 없음(no BGM, no score, no music)."),
+               ("DO NOT", f"{clip['ban']}. 자막·캡션·글자·로고·워터마크, 인물 얼굴 변화, 손가락 기형, 참조 이미지의 분할 화면.")]
+    return "\n\n".join(f"[{title}]\n{body}" for title, body in blocks) + "\n"
+
+
+# --- 4. 검사 -------------------------------------------------------------
+
+def check_rules(card: dict, family: dict, clip: dict, prompt: str) -> tuple[list[str], list[str]]:
+    errors, warnings = [], []
+    lines = {k: v for s in clip["shots"] for k, v in s["lines"].items()}
+    directions = [p["direction"] for s in clip["shots"] for p in s["parts"]]
+    for rule in family.get("rules") or []:
+        check, value, hit = rule["check"], rule.get("value"), ""
+        if check == "max_chars" and len(prompt) > value:
+            hit = f"prompt {len(prompt)} chars > {value}"
+        elif check == "languages" and lines and "ko" not in value:
+            hit = f"languages: 지원 언어 {value}, 대사는 한국어"
+        elif check == "max_shots" and len(clip["shots"]) > value:
+            hit = f"SHOT {len(clip['shots'])}개 > {value}"
+        elif check == "max_subjects" and len(clip["cast"]) > value:
+            hit = f"인물·개체 {len(clip['cast'])} > {value}"
+        elif check == "long_multishot" and len(clip["shots"]) > 1 and clip["duration_s"] > value:
+            hit = f"{clip['duration_s']}s 멀티샷 > {value}s"
+        elif check == "action_heavy" and any(re.search(r"타격|충돌|도약|돌진|punch|fight", d.get("action", "")) for d in directions):
+            hit = "액션 컷: 이 모델은 액션에 약하다는 보고"
+        elif check == "non_english_dialogue" and lines:
+            hit = "영어가 아닌 대사"
+        elif check == "dialogue_budget" and lines:
+            words = sum(len(v.split()) for v in lines.values())
+            budget = 10 if clip["duration_s"] <= 10 else 16 if clip["duration_s"] <= 15 else 40
+            if words > budget:
+                hit = f"대사 {words}어절 > {budget}"
+        elif check == "one_camera_move":
+            many = [d.get("camera", "") for d in directions if len(re.findall(CAMERA_MOVES, d.get("camera", ""), re.I)) > 1]
+            if many:
+                hit = f"카메라 무빙 2개 이상: {many[0]}"
+        elif check == "vague_words":
+            found = [d for d in directions if re.search(VAGUE, f"{d.get('camera', '')} {d.get('action', '')}", re.I)]
+            if found:
+                hit = "모호한 형용 표현"
+        if hit:
+            (errors if rule["level"] == "block" else warnings).append(f"{hit} [{rule['id']}, {rule['evidence']}]")
+    return errors, warnings
+
+
+def verify_sync(clips: list[dict], cut_ids: list[str], timing: dict) -> list[str]:
+    """모든 컷이 정확히 1개 SHOT에, 모든 대사가 1회 원문 그대로 클립 안에 있는가."""
+    errors, seen, said = [], [], {}
+    for clip in clips:
+        for shot in clip["shots"]:
+            seen += shot["cuts"]
+            for did, text in shot["lines"].items():
+                said.setdefault(did, []).append(clip["id"])
+                if text != (timing.get(did) or {}).get("text") or text not in clip["text"]:
+                    errors.append(f"{did}: text does not match SCR.md speech-timing")
+    for cid in cut_ids:
+        if seen.count(cid) != 1:
+            errors.append(f"{cid}: appears {seen.count(cid)} times in prompts")
+    for did in timing:
+        if len(said.get(did, [])) != 1:
+            errors.append(f"{did}: spoken {len(said.get(did, []))} times")
+    return errors
+
+
+def compile_project(root: Path, model: str | None = None, host: str | None = None) -> dict:
     root = Path(root)
     with (root / "04_board/index.csv").open(encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
     direction = json.loads((root / "06_prompt/scene-direction.json").read_text(encoding="utf-8"))
     cuts_dir, gens_dir = direction.get("cuts") or {}, direction.get("gens") or {}
     timing, meta, errors = _screenplay(root)
+    warnings: list[str] = []
+    families = mc.load_families()
     bible = root / "02_bible"
     name = lambda i: _title(bible / f"{i}.md", i)
+    host = host or direction.get("host")
 
     gens: dict[str, list[dict]] = {}
     for r in rows:
         gens.setdefault(r.get("gen", "").split("@")[0], []).append(r)
 
-    outputs, spoken = [], []
-    for gen, cuts in gens.items():
+    clips, spoken, bad_lines = [], [], set()
+    for gen, gen_cuts in gens.items():
         info = gens_dir.get(gen)
         if info is None:
             errors.append(f"{gen}: gens entry missing in scene-direction.json")
             continue
-        use_model = (direction.get("models") or {}).get(gen) or model or direction.get("model") or "generic"
-        t0, t1 = float(cuts[0]["t_start"]), float(cuts[-1]["t_end"])
-        dur = math.ceil(t1 - t0 - 0.01)
-        cast, locs, props, wardrobes = [], [], [], []
-        buckets = {"CHR": cast, "LOC": locs, "PRP": props, "WRD": wardrobes}
-        for r in cuts:
-            found = [i for col in ("characters_visible", "location", "props", "wardrobe") for i in _ids(r.get(col))]
-            for ident in found + (direction.get("extra_cast") or {}).get(r["cut"], []):
-                bucket = buckets.get(ident.split("-")[0])
-                if bucket is not None and ident not in bucket:
-                    bucket.append(ident)
-        refs: list[tuple[str, str]] = []
-        for ident, role in ([(c, "의 얼굴·디자인·비율·재질만 사용. 시트 배경·배치·포즈는 무시") for c in cast]
-                            + [(w, " 의상만 사용. 포즈·배경 무시") for w in wardrobes]
-                            + [(l, " 공간 구조·조명·색감만 사용. 안의 인물·글자 무시") for l in locs]
-                            + [(p, " 소품 형태·재질만 사용") for p in props]):
-            path = _ref(root, ident)
-            if path:
-                refs.append((path, f"{name(ident)}{role}"))
-            elif ident.startswith(("CHR", "LOC")):
-                errors.append(f"{gen}: reference image missing for {ident}")
-        panels = [(r["cut"], p.strip()) for r in cuts for p in (r.get("panels") or "").split(";") if p.strip()]
-        cap = next((n for key, n in MAX_IMAGES if key in use_model), 50)
-        ordered = sorted(panels, key=lambda cp: (not cp[1].endswith("P1"),))[: max(0, cap - len(refs))]
-        for cut_id, panel in [p for p in panels if p in ordered]:
-            path = f"05_sheet/IMG/{panel}.png"
-            if not (root / path).is_file():
-                errors.append(f"{gen}: panel image missing {path}")
-                continue
-            refs.append((path, f"{cut_id} 키프레임: 구도·위치·빛만 참고. 그 자세로 정지하지 않음"))
-        number = {Path(p).stem: i for i, (p, _) in enumerate(refs, 1)}
+        use = (direction.get("models") or {}).get(gen) or model or direction.get("model") or "seedance_2_6"
+        try:
+            card = mc.resolve(use, host=host)
+        except KeyError as exc:
+            errors.append(f"{gen}: {exc.args[0]}")
+            continue
+        family, spec = families[card["family"]], card["spec"]
+        if card["status"] != "active":
+            errors.append(f"{gen}: model {card['id']} is {card['status']} on Higgsfield")
+            continue
+        if not family.get("compilable", True):
+            errors.append(f"{gen}: model {card['id']} cannot compile a scene prompt ({family.get('reason')})")
+            continue
+        for key, options in (("resolution", "resolutions"), ("aspect", "aspect_ratios")):
+            if direction.get(key) and spec.get(options) and direction[key] not in spec[options]:
+                errors.append(f"{gen}: {key} {direction[key]} not supported by {card['id']} ({', '.join(spec[options])})")
+        for flag, message in (("held", "보류된 제원 변경 있음, 이전 제원으로 컴파일"),):
+            if card.get(flag):
+                warnings.append(f"{gen}: {card['id']} {message}: {card[flag]}")
+        if family.get("needs_review"):
+            warnings.append(f"{gen}: {card['id']} has no writer family (generic)")
+        if not family.get("verified", False):
+            warnings.append(f"{card['id']}: {card['family']} 문법은 생성으로 검증되지 않음")
 
-        shots: list[dict] = []
-        for r in cuts:
-            cid = r["cut"]
-            cd = cuts_dir.get(cid) or {}
-            missing = [k for k, _ in FIELDS if not str(cd.get(k) or "").strip()]
-            if missing:
-                errors.append(f"{cid}: scene-direction missing {', '.join(missing)}")
-            a, b = float(r["t_start"]) - t0, float(r["t_end"]) - t0
-            body = [f"{label}: {cd.get(key, '')}" for key, label in FIELDS]
-            dialogue = json.loads(r["dialogue_text"]) if (r.get("dialogue_text") or "").strip() else {}
-            visible = _ids(r.get("characters_visible"))
-            for did, line in dialogue.items():
-                if did in spoken:
-                    body.append(f"대사: 앞 SHOT의 {did}이 끊기지 않고 이어짐")
-                    continue
-                spoken.append(did)
-                tm = timing.get(did)
-                if not tm or tm.get("text") != line:
-                    errors.append(f"{did}: board line does not match SCR.md speech-timing")
-                    continue
-                speaker, speed, tone = meta.get(did, ["", "", ""])
-                on = any(name(c) and name(c) in speaker for c in visible) and not any(
-                    name(c) in speaker for c in _ids(r.get("speakers_offscreen")))
-                start, end = tm["start"] - t0, tm["end"] - t0
-                if end > dur + 0.01:
-                    errors.append(f"{did}: line runs past the end of {gen} ({end:.1f}s > {dur}s)")
-                where = "화면 안, 립싱크" if on else "화면 밖 목소리, 화면 속 누구도 입을 움직이지 않음"
-                if on and any(name(c) in speaker for c in direction.get("no_lipsync") or []):
-                    where = "화면 안 화자, 입은 움직이지 않음"
-                body.append(f'대사 {did} [{start:.1f}–{end:.1f}s] {speaker}({speed}, {tone}, {where}): "{line}"')
-            keys = " ".join(f"(Image {number[p.strip()]})" for p in (r.get("panels") or "").split(";") if p.strip() in number)
-            if keys:
-                body.append(f"구도 참고 {keys}")
-            if shots and b - a < SHORT_CUT_S:
-                shots[-1]["ids"].append(cid)
-                shots[-1]["b"] = b
-                shots[-1]["body"] += [f"이어서({a:.1f}s~) {cid}", *body]
-            else:
-                shots.append({"ids": [cid], "a": a, "b": b, "body": body})
+        parts_of, split_errors = split_clips(gen_cuts, spec.get("duration") or {})
+        errors += [f"{gen}: {e}" for e in split_errors]
+        suffix = (lambda k: "abcdefghijklmnopqrstuvwxyz"[k]) if len(parts_of) > 1 else (lambda k: "")
+        num = gen.split("-", 1)[1]
+        for k, cuts in enumerate(parts_of):
+            clip_id = f"VPR-{num}{suffix(k)}"
+            t0, t1 = float(cuts[0]["t_start"]), float(cuts[-1]["t_end"])
+            dur = request_duration(t1 - t0, spec.get("duration") or {})
+            if dur > math.ceil(t1 - t0 - 0.01):
+                warnings.append(f"{clip_id}: 보드 {t1 - t0:.1f}s를 모델 길이 {dur}s로 생성, 남는 구간은 편집에서 자름")
+            buckets = {"CHR": [], "WRD": [], "LOC": [], "PRP": []}
+            for r in cuts:
+                found = [i for col in ("characters_visible", "location", "props", "wardrobe") for i in _ids(r.get(col))]
+                for ident in found + (direction.get("extra_cast") or {}).get(r["cut"], []):
+                    bucket = buckets.get(ident.split("-")[0])
+                    if bucket is not None and ident not in bucket:
+                        bucket.append(ident)
+            cast, wardrobes = buckets["CHR"], buckets["WRD"]
+            refs, ref_warn, ref_err = select_refs(root, cuts, cast, wardrobes, buckets["LOC"], buckets["PRP"], spec, name)
+            warnings += [f"{clip_id}: {w}" for w in ref_warn]
+            errors += [f"{clip_id}: {e}" for e in ref_err]
 
-        lock = [f"- {name(c)}" + (f" (Image {number[Path(_ref(root, c)).stem]})" if _ref(root, c) else "")
-                + f": {_section(bible / f'{c}.md', 'anchor')}" for c in cast]
-        lock += [f"- 의상: {_section(bible / f'{w}.md', 'prompt') or _section(bible / f'{w}.md', 'anchor')}" for w in wardrobes]
-        lock += [f"- {note}" for note in info.get("notes") or []]
-        has_line = any("대사 D" in x for s in shots for x in s["body"])
-        prompt = "\n".join([
-            "[FORMAT]", f"{dur}초, {direction.get('aspect', '16:9')}, 24fps, {direction.get('look', '실사 영화 톤, 자연 필름 그레인')}. SHOT {len(shots)}개를 하드컷으로 연결(SHOT 안에서는 끊지 않음).",
-            "", "[CONTINUITY IN]", info.get("handoff", ""),
-            "", "[REFERENCE ROLES]", *[f"Image {i}: {role}." for i, (_, role) in enumerate(refs, 1)], "참조 시트의 격자·다중 포즈·글자는 화면에 나오지 않는다.",
-            "", "[CAST LOCK] 아래 개체만 등장, 복제·추가 인물 금지", *lock,
-            "", "[SPACE & LIGHT]", info.get("space", ""),
-            "", "[SHOTS]", "\n\n".join(f"SHOT {i} | {s['a']:.1f}–{s['b']:.1f}s | {', '.join(s['ids'])}\n" + "\n".join(s["body"]) for i, s in enumerate(shots, 1)),
-            "", "[END FRAME]", info.get("end", ""),
-            "", "[AUDIO]", "각 SHOT의 SFX를 화면 동작과 같은 프레임에 맞춘다. " + ("따옴표 대사만 지정 시간에 말한다. " if has_line else "대사·내레이션 없음. ") + "배경음악 없음(no BGM, no score, no music).",
-            "", "[DO NOT]", f"{info.get('ban', '')}. 자막·캡션·글자·로고·워터마크, 인물 얼굴 변화, 손가락 기형, 참조 이미지의 분할 화면.", ""])
-        cap_chars = 5000 if cap == 10 else 25000
-        if len(prompt) > cap_chars:
-            errors.append(f"{gen}: prompt {len(prompt)} chars > {cap_chars}")
-        outputs.append((gen, use_model, dur, t0, cuts, refs, prompt))
+            shots: list[dict] = []
+            for r in cuts:
+                cid = r["cut"]
+                cd = cuts_dir.get(cid) or {}
+                missing = [f for f, _ in FIELDS if not str(cd.get(f) or "").strip()]
+                if missing:
+                    errors.append(f"{cid}: scene-direction missing {', '.join(missing)}")
+                a, b = float(r["t_start"]) - t0, float(r["t_end"]) - t0
+                said_here, dialogue = {}, []
+                visible = _ids(r.get("characters_visible"))
+                for did, line in _lines(r).items():
+                    if did in spoken:
+                        dialogue.append(f"대사: 앞 SHOT의 {did}이 끊기지 않고 이어짐")
+                        continue
+                    spoken.append(did)
+                    tm = timing.get(did)
+                    if not tm or tm.get("text") != line:
+                        bad_lines.add(did)
+                        errors.append(f"{did}: board line does not match SCR.md speech-timing")
+                        continue
+                    if not family.get("audio", True):
+                        errors.append(f"{did}: {card['id']} has no native audio, dialogue cannot be generated")
+                        continue
+                    speaker, speed, tone = meta.get(did, ["", "", ""])
+                    on = any(name(c) and name(c) in speaker for c in visible) and not any(
+                        name(c) in speaker for c in _ids(r.get("speakers_offscreen")))
+                    if tm["end"] - t0 > dur + 0.01:
+                        errors.append(f"{did}: line runs past the end of {clip_id} ({tm['end'] - t0:.1f}s > {dur}s)")
+                    where = "화면 안, 립싱크" if on else "화면 밖 목소리, 화면 속 누구도 입을 움직이지 않음"
+                    if on and any(name(c) in speaker for c in direction.get("no_lipsync") or []):
+                        where = "화면 안 화자, 입은 움직이지 않음"
+                    said_here[did] = line
+                    dialogue.append(line_text(family["writer"], did, tm, t0, speaker, speed, tone, where, "한국어"))
+                part = {"direction": cd, "dialogue": dialogue, "lead": "",
+                        "panels": [p.strip() for p in (r.get("panels") or "").split(";") if p.strip()]}
+                if shots and b - a < SHORT_CUT_S:
+                    part["lead"] = f"이어서({a:.1f}s~) {cid}"
+                    shots[-1]["ids"].append(cid)
+                    shots[-1]["b"] = b
+                    shots[-1]["parts"].append(part)
+                    shots[-1]["lines"].update(said_here)
+                else:
+                    shots.append({"ids": [cid], "a": a, "b": b, "parts": [part], "lines": said_here})
 
-    for did in sorted(set(timing) - set(spoken)):
-        errors.append(f"{did}: in SCR.md but on no board cut")
+            locks = [f"- 의상: {_section(bible / f'{w}.md', 'prompt') or _section(bible / f'{w}.md', 'anchor')}" for w in wardrobes]
+            locks += [f"- {note}" for note in info.get("notes") or []]
+            first, last = k == 0, k == len(parts_of) - 1
+            clip = {"id": clip_id, "gen": gen, "model": card["id"], "duration_s": dur, "t0": t0, "refs": refs, "shots": shots,
+                    "cast": [(c, name(c), _section(bible / f"{c}.md", "anchor")) for c in cast], "locks": locks,
+                    "aspect": direction.get("aspect", "16:9"), "look": direction.get("look", "실사 영화 톤, 자연 필름 그레인"),
+                    "handoff": info.get("handoff", "") if first else f"직전 클립 VPR-{num}{suffix(k - 1)}의 마지막 프레임에서 이어짐",
+                    "space": info.get("space", ""), "ban": info.get("ban", ""),
+                    "end": info.get("end", "") if last else "마지막 동작이 다음 클립으로 이어지는 상태",
+                    "has_line": any(s["lines"] for s in shots), "cuts": [r["cut"] for r in cuts]}
+            if not any(e.startswith(f"{gen}:") for e in errors):
+                clip["text"] = render(card, family, clip)
+                rule_err, rule_warn = check_rules(card, family, clip, clip["text"])
+                errors += [f"{clip_id}: {e}" for e in rule_err]
+                warnings += [f"{clip_id}: {w}" for w in rule_warn]
+                for shot in shots:
+                    shot["cuts"] = shot["ids"]
+                clips.append(clip)
 
-    result = {"ok": not errors, "errors": errors, "gens": [o[0] for o in outputs]}
+    if not errors:
+        errors = verify_sync(clips, [r["cut"] for r in rows], timing)
+    else:
+        for did in sorted(set(timing) - set(spoken) - bad_lines):
+            errors.append(f"{did}: in SCR.md but on no board cut")
+    result = {"ok": not errors, "errors": errors, "warnings": list(dict.fromkeys(warnings)),
+              "gens": list(gens), "clips": [c["id"] for c in clips]}
     if errors:
         return result
-    out_dir = root / "06_prompt"
-    for gen, use_model, dur, t0, cuts, refs, prompt in outputs:
-        num = gen.split("-", 1)[1]
-        for stale in (f"VPR-{num}.payload.json", f"VPR-{num}.refplan.json", f"VPR-{num}.compiled.txt",
-                      f"VPR-{num}.{use_model}.payload.json"):
-            if (out_dir / stale).exists():
-                (out_dir / "_stale").mkdir(exist_ok=True)
-                shutil.move(out_dir / stale, out_dir / "_stale" / stale)
-        head = (f"# {gen} — {cuts[0]['cut']}..{cuts[-1]['cut']}\n\n- 모델 `{use_model}` · `{dur}s`\n\n## 업로드 순서 (Image 번호)\n"
-                + "".join(f"{i}. `{p}`\n" for i, (p, _) in enumerate(refs, 1)) + "\n## 제출 프롬프트\n\n```\n")
-        (out_dir / f"VPR-{num}.md").write_text(head + prompt + "```\n", encoding="utf-8")
-        (out_dir / f"VPR-{num}.{use_model}.compiled.txt").write_text(prompt, encoding="utf-8")
-        (out_dir / f"VPR-{num}.map.json").write_text(json.dumps(
-            {"id": f"VPR-{num}", "gen": gen, "model": use_model, "duration_s": dur, "global_offset_s": t0,
-             "cuts": [r["cut"] for r in cuts], "references": [p for p, _ in refs]}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_outputs(root, clips)
     return result
+
+
+def write_outputs(root: Path, clips: list[dict]) -> None:
+    out_dir = root / "06_prompt"
+    stale_dir = out_dir / "_stale"
+    for gen in {c["gen"] for c in clips}:
+        num = gen.split("-", 1)[1]
+        keep = {f"{c['id']}{ext}" for c in clips if c["gen"] == gen for ext in (".md", ".map.json", f".{c['model']}.compiled.txt")}
+        for path in out_dir.glob(f"VPR-{num}*"):
+            if re.match(rf"VPR-{num}[a-z]?\.", path.name) and path.name not in keep and path.is_file():
+                stale_dir.mkdir(exist_ok=True)
+                shutil.move(path, stale_dir / path.name)
+    for c in clips:
+        head = (f"# {c['gen']} ({c['id']}) — {c['cuts'][0]}..{c['cuts'][-1]}\n\n- 모델 `{c['model']}` · `{c['duration_s']}s`\n\n"
+                "## 업로드 순서\n" + "".join(f"{i}. `{r['path']}` ({r['role']})\n" for i, r in enumerate(c["refs"], 1))
+                + "\n## 제출 프롬프트\n\n```\n")
+        (out_dir / f"{c['id']}.md").write_text(head + c["text"] + "```\n", encoding="utf-8")
+        (out_dir / f"{c['id']}.{c['model']}.compiled.txt").write_text(c["text"], encoding="utf-8")
+        (out_dir / f"{c['id']}.map.json").write_text(json.dumps(
+            {"id": c["id"], "gen": c["gen"], "model": c["model"], "duration_s": c["duration_s"], "global_offset_s": c["t0"],
+             "cuts": c["cuts"], "references": [{"path": r["path"], "role": r["role"]} for r in c["refs"]]},
+            ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project", type=Path, required=True)
     ap.add_argument("--model", default=None)
+    ap.add_argument("--host", default=None)
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
-    res = compile_project(args.project, args.model)
+    res = compile_project(args.project, args.model, args.host)
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:
-        print(f"{'OK' if res['ok'] else 'BLOCKED'}: {len(res['gens'])} GEN")
+        print(f"{'OK' if res['ok'] else 'BLOCKED'}: {len(res['gens'])} GEN, {len(res['clips'])} clip, {len(res['warnings'])} warning")
         for e in res["errors"]:
             print(f"ERROR {e}", file=sys.stderr)
+        for w in res["warnings"]:
+            print(f"WARN {w}", file=sys.stderr)
     return 0 if res["ok"] else 1
 
 

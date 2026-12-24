@@ -1,0 +1,24 @@
+{
+  "family": "tool",
+  "id": "sync_so",
+  "name": "Sync Lipsync 3",
+  "provider": "",
+  "spec": {
+    "params": [
+      "active_speaker_detection",
+      "folder_id",
+      "segments",
+      "sync_mode"
+    ],
+    "roles": {
+      "input_audio": {
+        "max": 1
+      },
+      "input_video": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

@@ -1,0 +1,42 @@
+{
+  "family": "tool",
+  "id": "draw_to_video",
+  "name": "Draw To Video",
+  "provider": "",
+  "spec": {
+    "aspect_ratios": [
+      "auto",
+      "21:9",
+      "16:9",
+      "4:3",
+      "1:1",
+      "3:4",
+      "9:16"
+    ],
+    "audio_param": true,
+    "params": [
+      "duration",
+      "enhancer",
+      "generate_audio",
+      "resolution"
+    ],
+    "resolutions": [
+      "480p",
+      "720p",
+      "1080p"
+    ],
+    "roles": {
+      "image_references": {
+        "max": 1
+      },
+      "ref_image": {
+        "max": 1
+      },
+      "video": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

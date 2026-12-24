@@ -1,0 +1,27 @@
+{
+  "family": "grok",
+  "id": "grok_video",
+  "name": "Grok Video",
+  "provider": "xAI",
+  "spec": {
+    "aspect_ratios": [
+      "16:9",
+      "9:16",
+      "1:1"
+    ],
+    "duration": {
+      "max": 15,
+      "min": 1
+    },
+    "params": [
+      "duration"
+    ],
+    "roles": {
+      "start_image": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

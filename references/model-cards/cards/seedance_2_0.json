@@ -1,0 +1,55 @@
+{
+  "family": "seedance20",
+  "id": "seedance_2_0",
+  "name": "Seedance 2.0",
+  "provider": "Bytedance",
+  "spec": {
+    "aspect_ratios": [
+      "auto",
+      "16:9",
+      "9:16",
+      "4:3",
+      "3:4",
+      "1:1",
+      "21:9"
+    ],
+    "audio_param": true,
+    "duration": {
+      "max": 15,
+      "min": 4
+    },
+    "image_total": 9,
+    "modes": [
+      "std",
+      "fast"
+    ],
+    "params": [
+      "bitrate_mode",
+      "duration",
+      "generate_audio",
+      "genre",
+      "mode",
+      "preset_id",
+      "resolution"
+    ],
+    "resolutions": [
+      "480p",
+      "720p",
+      "1080p",
+      "4k"
+    ],
+    "roles": {
+      "audio_references": {},
+      "end_image": {
+        "max": 1
+      },
+      "image_references": {},
+      "start_image": {
+        "max": 1
+      },
+      "video_references": {}
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

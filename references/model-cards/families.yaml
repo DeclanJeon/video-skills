@@ -1,0 +1,196 @@
+# 방식(family)별 작성 문법과 규칙. 모델 카드는 id를 match(정규식, 위에서부터 첫 일치)로 방식에 연결한다.
+# writer.tag: {Type}=Image/Video/Audio, {type}=image/video/audio, {n}=종류별 번호(tag_base부터). tag 없음 = "reference image N"
+# rules.level: block|warn. evidence: vendor|higgsfield|creator (creator는 block 불가).
+# requires: 카드 제원에 이 기능이 없으면 동기화가 보류한다.
+# verified: false = Higgsfield 경로에서 생성으로 확인하지 않은 문법.
+# source: 조사 보고서 (video-skills-research/higgsfield-2026-12-24/report-<name>.md)
+
+common_rules:
+  - {id: one_camera_move, level: warn, evidence: higgsfield, check: one_camera_move, source: cross}
+  - {id: vague_words, level: warn, evidence: higgsfield, check: vague_words, source: cross}
+
+families:
+  tool:
+    match: ['upscale', '^topaz', '^reframe$', 'deflicker', 'remover', '^sam_', '^depth_', '^fps_boost$', '^draw_to_video$', '^voice_change$', '^dubbing$', '^sync_so$']
+    compilable: false
+    reason: 입력 영상을 처리하는 도구라 씬 프롬프트 대상이 아님
+  edit:
+    match: ['^hf_mult_', '^videoshop_', '_video_edit$', '^kling3_0_motion_control$', '^cameo$', '^ad_multiplier', '^flux_3_video_edit$']
+    compilable: false
+    reason: 원본 영상이 필요한 편집·변환 모델
+  workflow:
+    match: ['^marketing_studio', '^higgsfield_preset$', '^realtor_', '^intone$']
+    compilable: false
+    reason: 전용 워크플로(프리셋·상품·녹음 입력)가 필요함
+
+  seedance25:
+    match: ['^seedance_2_[56]', '^auto$']
+    writer: {tag: '@{Type}{n}', dialogue: '{{{line}}}', sfx: '<{text}>', header: timed}
+    requires: {roles: [image_references]}
+    verified: false
+    source: seedance
+    rules:
+      - {id: length_words, level: warn, evidence: vendor, check: max_chars, value: 5000}
+
+  seedance20:
+    match: ['^seedance_2_0']
+    writer: {tag: '@{Type}{n}', dialogue: '{{{line}}}', sfx: '<{text}>', header: untimed}
+    requires: {roles: [image_references]}
+    verified: false
+    source: seedance
+    rules:
+      - {id: many_subjects, level: warn, evidence: vendor, check: max_subjects, value: 4}
+
+  happy_wan:
+    match: ['^happy_wan']
+    writer: {tag: '@{Type}{n}', dialogue: '"{line}"', sfx: '{{{text}}}', header: timed}
+    requires: {roles: [image_references]}
+    verified: false
+    source: wan
+    rules:
+      - {id: prompt_limit, level: block, evidence: higgsfield, check: max_chars, value: 25000}
+
+  happy_horse:
+    match: ['^happy_horse']
+    writer: {tag: null, dialogue: '"{line}"', sfx: '{text}', header: timed}
+    verified: false
+    source: wan
+    rules:
+      - {id: prompt_limit, level: block, evidence: vendor, check: max_chars, value: 5000}
+
+  wan3:
+    match: ['^wan3']
+    writer: {tag: '{Type} {n}', dialogue: '"{line}"', sfx: '{text}', header: timed}
+    requires: {roles: [image_references]}
+    verified: false
+    source: wan
+    rules:
+      - {id: prompt_limit, level: block, evidence: vendor, check: max_chars, value: 20000}
+
+  wan_legacy:
+    match: ['^wan2_']
+    writer: {tag: null, dialogue: '"{line}"', sfx: '{text}', header: timed}
+    verified: false
+    source: wan
+    rules:
+      - {id: prompt_limit, level: block, evidence: vendor, check: max_chars, value: 5000}
+
+  anime:
+    match: ['^animation_studio']
+    writer: {tag: '<<<{type}_{n}>>>', dialogue: '"{line}"', sfx: '{text}', header: timed}
+    requires: {roles: [image_references]}
+    verified: false
+    source: kling
+    rules:
+      - {id: languages, level: block, evidence: higgsfield, check: languages, value: [ja, en]}
+
+  kling4x:
+    match: ['^kling_4', '^kling4']
+    writer: {tag: '<<<{type}_{n}>>>', dialogue: '"{line}"', sfx: 'Sound: {text}', header: timed}
+    requires: {roles: [image_references]}
+    verified: false
+    source: kling
+    rules:
+      - {id: prompt_limit, level: warn, evidence: higgsfield, check: max_chars, value: 16000}
+
+  kling26:
+    match: ['^kling2_']
+    writer: {tag: null, dialogue: '"{line}"', sfx: '{text}', header: timed}
+    verified: false
+    source: kling
+    rules:
+      - {id: languages, level: block, evidence: vendor, check: languages, value: [zh, en]}
+
+  kling3:
+    match: ['^kling']
+    writer: {tag: '@{Type}{n}', dialogue: '"{line}"', sfx: '{text}', header: timed}
+    verified: false
+    source: kling
+    rules:
+      - {id: languages, level: block, evidence: vendor, check: languages, value: [zh, en, ja, ko, es]}
+      - {id: shot_count, level: warn, evidence: higgsfield, check: max_shots, value: 5}
+
+  magi:
+    match: ['^magi']
+    writer: {tag: '@{Type}{n}', dialogue: '"{line}"', sfx: '{text}', header: timed}
+    requires: {roles: [image_references]}
+    verified: false
+    source: magi-muse
+    rules:
+      - {id: prompt_limit, level: block, evidence: vendor, check: max_chars, value: 15000}
+      - {id: dialogue_budget, level: warn, evidence: higgsfield, check: dialogue_budget}
+      - {id: timecode_risk, level: warn, evidence: creator, check: long_multishot, value: 6}
+
+  muse:
+    match: ['^muse']
+    writer: {tag: '@{Type}{n}', dialogue: '"{line}"', sfx: '{text}', header: timed}
+    requires: {roles: [image_references]}
+    verified: false
+    source: magi-muse
+    rules:
+      - {id: prompt_limit, level: block, evidence: vendor, check: max_chars, value: 32000}
+      - {id: long_clip, level: warn, evidence: creator, check: long_multishot, value: 17}
+      - {id: action_weakness, level: warn, evidence: higgsfield, check: action_heavy}
+
+  cinema:
+    match: ['^cinema']
+    writer: {tag: '@{Type}{n}', dialogue: '"{line}"', sfx: '{text}', header: timed}
+    verified: false
+    source: others
+    rules: []
+
+  veo:
+    match: ['^veo']
+    writer: {tag: null, dialogue: 'says, "{line}"', sfx: 'SFX: {text}', header: clock}
+    verified: false
+    source: others
+    rules: []
+
+  omni:
+    match: ['^gemini_omni']
+    writer: {tag: null, dialogue: '"{line}"', sfx: '{text}', header: timed}
+    verified: false
+    source: others
+    rules:
+      - {id: non_english, level: warn, evidence: vendor, check: non_english_dialogue}
+
+  grok:
+    match: ['^grok']
+    writer: {tag: '<{TYPE}_{n}>', tag_base: 0, dialogue: '"{line}"', sfx: '{text}', header: timed}
+    verified: false
+    source: others
+    rules: []
+
+  flux:
+    match: ['^flux']
+    writer: {tag: '{type} {n}', dialogue: '"{line}"', sfx: '{text}', header: timed}
+    requires: {roles: [image_references]}
+    verified: false
+    source: others
+    rules: []
+
+  h3:
+    match: ['^minimax_h3']
+    writer: {tag: '{Type} {n}', dialogue: '"{line}"', sfx: '{text}', header: timed}
+    requires: {roles: [image_references]}
+    verified: false
+    source: others
+    rules:
+      - {id: prompt_limit, level: block, evidence: vendor, check: max_chars, value: 7000}
+
+  hailuo:
+    match: ['^minimax_hailuo']
+    writer: {tag: null, dialogue: '"{line}"', sfx: '{text}', header: timed}
+    audio: false
+    verified: false
+    source: others
+    rules:
+      - {id: prompt_limit, level: block, evidence: vendor, check: max_chars, value: 2000}
+
+  generic:
+    match: ['.*']
+    writer: {tag: '@{Type}{n}', dialogue: '"{line}"', sfx: '{text}', header: timed}
+    verified: false
+    source: cross
+    needs_review: true
+    rules: []

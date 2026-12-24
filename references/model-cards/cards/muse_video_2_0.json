@@ -1,0 +1,42 @@
+{
+  "family": "muse",
+  "id": "muse_video_2_0",
+  "name": "Muse Video 2.0",
+  "provider": "Meta",
+  "spec": {
+    "aspect_ratios": [
+      "16:9",
+      "9:16",
+      "4:3",
+      "3:4",
+      "1:1",
+      "21:9"
+    ],
+    "duration": {
+      "max": 30,
+      "min": 4
+    },
+    "modes": [
+      "generate",
+      "video_edit",
+      "video_extend"
+    ],
+    "params": [
+      "duration",
+      "mode"
+    ],
+    "roles": {
+      "audio_references": {
+        "max": 5
+      },
+      "image_references": {
+        "max": 20
+      },
+      "video_references": {
+        "max": 5
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

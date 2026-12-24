@@ -1,0 +1,53 @@
+{
+  "family": "kling4x",
+  "id": "kling4_0",
+  "name": "Kling 4.0",
+  "provider": "Kling",
+  "spec": {
+    "aspect_ratios": [
+      "21:9",
+      "16:9",
+      "9:16",
+      "1:1",
+      "auto"
+    ],
+    "duration": {
+      "max": 30,
+      "min": 3
+    },
+    "modes": [
+      "text-to-video",
+      "image-to-video",
+      "reference-to-video",
+      "video-edit"
+    ],
+    "params": [
+      "duration",
+      "dynamic_range",
+      "kling_element_ids",
+      "mode",
+      "resolution"
+    ],
+    "resolutions": [
+      "720p",
+      "1080p",
+      "4k"
+    ],
+    "roles": {
+      "end_image": {
+        "max": 1
+      },
+      "image_references": {
+        "max": 10
+      },
+      "start_image": {
+        "max": 1
+      },
+      "video_references": {
+        "max": 5
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

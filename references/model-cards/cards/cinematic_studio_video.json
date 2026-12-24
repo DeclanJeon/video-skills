@@ -1,0 +1,38 @@
+{
+  "family": "cinema",
+  "id": "cinematic_studio_video",
+  "name": "Cinema Studio Video",
+  "provider": "Higgsfield",
+  "spec": {
+    "aspect_ratios": [
+      "1:1",
+      "4:3",
+      "3:4",
+      "16:9",
+      "9:16"
+    ],
+    "audio_param": true,
+    "duration": {
+      "max": 10,
+      "min": 5,
+      "options": [
+        5,
+        10
+      ]
+    },
+    "params": [
+      "slow_motion",
+      "sound"
+    ],
+    "roles": {
+      "end_image": {
+        "max": 1
+      },
+      "start_image": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

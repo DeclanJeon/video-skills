@@ -1,0 +1,61 @@
+{
+  "family": "edit",
+  "id": "ad_multiplier",
+  "name": "Ad Multiplier",
+  "provider": "Higgsfield",
+  "spec": {
+    "aspect_ratios": [
+      "auto",
+      "21:9",
+      "16:9",
+      "4:3",
+      "1:1",
+      "3:4",
+      "9:16"
+    ],
+    "audio_param": true,
+    "duration": {
+      "max": 30,
+      "min": 4
+    },
+    "image_total": 30,
+    "modes": [
+      "t2v",
+      "omni_reference",
+      "video_edit",
+      "video_extension"
+    ],
+    "params": [
+      "bitrate_mode",
+      "duration",
+      "extension_mode",
+      "generate_audio",
+      "mode",
+      "resolution"
+    ],
+    "resolutions": [
+      "480p",
+      "720p",
+      "1080p"
+    ],
+    "roles": {
+      "audio_references": {
+        "max": 10
+      },
+      "end_image": {
+        "max": 1
+      },
+      "image_references": {
+        "max": 30
+      },
+      "start_image": {
+        "max": 1
+      },
+      "video_references": {
+        "max": 10
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

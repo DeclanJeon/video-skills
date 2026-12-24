@@ -1,0 +1,32 @@
+{
+  "family": "edit",
+  "id": "ad_multiplier_v2",
+  "name": "Ad Multiplier Recreate",
+  "provider": "Higgsfield",
+  "spec": {
+    "modes": [
+      "recreate",
+      "sections"
+    ],
+    "params": [
+      "mode",
+      "resolution",
+      "section"
+    ],
+    "resolutions": [
+      "480p",
+      "720p",
+      "1080p"
+    ],
+    "roles": {
+      "image_references": {
+        "max": 20
+      },
+      "video_references": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

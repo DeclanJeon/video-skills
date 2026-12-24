@@ -1,0 +1,37 @@
+{
+  "family": "veo",
+  "id": "veo3_1_lite",
+  "name": "Google Veo 3.1 Lite",
+  "provider": "Google",
+  "spec": {
+    "aspect_ratios": [
+      "16:9",
+      "9:16",
+      "auto"
+    ],
+    "audio_param": true,
+    "duration": {
+      "max": 8,
+      "min": 4,
+      "options": [
+        4,
+        6,
+        8
+      ]
+    },
+    "params": [
+      "duration",
+      "generate_audio"
+    ],
+    "roles": {
+      "end_image": {
+        "max": 1
+      },
+      "start_image": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

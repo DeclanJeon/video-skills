@@ -1,0 +1,40 @@
+{
+  "family": "kling3",
+  "id": "kling_o3_flf",
+  "name": "Kling 3.0 Omni (Frames)",
+  "provider": "Kling",
+  "spec": {
+    "aspect_ratios": [
+      "16:9",
+      "9:16",
+      "1:1"
+    ],
+    "audio_param": true,
+    "duration": {
+      "max": 15,
+      "min": 3
+    },
+    "modes": [
+      "std",
+      "pro",
+      "4k"
+    ],
+    "params": [
+      "duration",
+      "mode",
+      "multi_prompt",
+      "multi_shots",
+      "sound"
+    ],
+    "roles": {
+      "end_image": {
+        "max": 1
+      },
+      "start_image": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

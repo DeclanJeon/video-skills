@@ -102,6 +102,8 @@ AI 1인칭 숙련 POV(`O-POV-MASTERY`) 및 반-광고(`O-ANTI-AD`) 3.5~6.0초 �
 
 **구절 단위 리뷰 편집(`R-REVIEW`).** 내레이션 구절마다 컷을 나누는 편집은 `scripts/review_phrase_cut.py <beats.json>`을 쓴다. 근거는 [지무비 구조 분석](references/jimuvi-style-analysis-2026-12-23.md)과 [QA 사이클 기록](references/jimuvi-qa-cycles-hope-2026-12-23.md)이다.
 
+**영상 모델 카드(DES-93).** 모델별 길이·참조·규칙은 `references/model-cards/`가 정본이다. `python3 scripts/model_cards.py list|show <model>`로 확인하고, 모델 제원을 기억이나 옛 문서로 판단하지 않는다. 목록은 `scripts/model_sync.py`가 매일 09:00(`automation/install_model_sync.sh`) Higgsfield에서 갱신하며, 변경은 `references/model-cards/CHANGELOG.jsonl`, 보류·차단은 `~/.local/state/video-skills/model-sync/last-run.json`에 남는다. 보류가 있으면 사용자에게 알린다([설계](video-preproduction-skills/docs/design/93-model-cards-and-daily-sync.md)).
+
 **씬 프롬프트 싱크 게이트.** 영상 생성 전에 제출 프롬프트가 컷별 구도·행동·표정·효과음·대사·참조 에셋을 갖추고 대본·보드와 일치해야 한다. 정본은 [씬 프롬프트 공식](references/scene-prompt-formula.md)과 `video-preproduction-skills/scripts/scene_prompt_compile.py --project <ROOT>`(exit 1이면 생성하지 않는다)다.
 
 **컷 단위 FLF2V 브리지 컴파일(`DES-91`).** 첫·끝 프레임(`flf2v`) 및 멀티 키프레임(`keyframe_multi`) 전환 프롬프트는 [FLF2V 전환 아키타입 카탈로그](references/flf2v-transition-archetypes.yaml)(7종: `seamless_bridge`·`pass_through`·`whip_pan`·`rack_focus`·`orbit_reveal`·`match_cut_impact`·`occlusion_transition`)를 정본으로 삼아 오프닝 슬롯 앵커, 3막 시간 분할 브리지, 전환 정점 SFX, 안티모프 가드를 자동 조립·검수(`VPC04`–`VPC09`)한다. 설계는 [DES-91](video-preproduction-skills/docs/design/91-flf2v-bridge-compilation-and-frameatlas-archetypes.md).

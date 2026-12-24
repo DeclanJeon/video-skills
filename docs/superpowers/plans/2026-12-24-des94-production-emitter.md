@@ -1,6 +1,6 @@
 # DES-94 Production Emitter Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Make `scene_prompt_compile.py` emit production-compatible prompt packets for normal generation units without breaking DES-60 previs `PV-<cut>` packets or the QA4/GMF byte-pinning contract.
 
@@ -46,11 +46,11 @@
 - `partition_units(rows) -> tuple[list[dict], list[str]]`
 - Unit keys: `unit_id`, `kind` (`normal`/`previs`), `gen`, `cuts`, `previs_usage`
 
-- [ ] Write failing tests for: normal GEN grouping; `render_mode=previs_v2v` becoming one standalone `PV-<cut>` unit; every board cut exactly once; previs rows excluded from normal GEN prompts; missing/duplicate assignment errors.
-- [ ] Verify tests fail where the current compiler sends previs rows through normal prompt generation.
-- [ ] Implement `partition_units` and integrate it into `compile_project` without changing current boards that have no `render_mode`.
-- [ ] Run scene compiler tests.
-- [ ] Commit.
+- [x] Write failing tests for: normal GEN grouping; `render_mode=previs_v2v` becoming one standalone `PV-<cut>` unit; every board cut exactly once; previs rows excluded from normal GEN prompts; missing/duplicate assignment errors.
+- [x] Verify tests fail where the current compiler sends previs rows through normal prompt generation.
+- [x] Implement `partition_units` and integrate it into `compile_project` without changing current boards that have no `render_mode`.
+- [x] Run scene compiler tests.
+- [x] Commit.
 
 ### Task 2: Ledger-backed reference IR
 
@@ -63,12 +63,12 @@
 - `build_reference_ir(root, clip, rows) -> tuple[list[dict], list[str], list[str]]` returning `(reference_ir, warnings, errors)`.
 - Reference IR keys: `artifact`, `asset` (`artifact@vN`), `path`, `sha256`, `kind`, `role`, `label`, `imports`, `excludes`, `design`, `subject`, `slot_index`.
 
-- [ ] Write failing tests proving a bare `05_sheet/REF/*.png` file is not enough: missing ledger registration, superseded registration, path mismatch, and sha mismatch are compile errors.
-- [ ] Implement ledger-current resolution by registered path first and artifact id second, with ambiguity as an error.
-- [ ] Map CHR/WRD/LOC/PRP/panel references to controlled roles/imports/excludes.
-- [ ] Generate stable human-readable unique labels that never contain internal IDs.
-- [ ] Run focused tests.
-- [ ] Commit.
+- [x] Write failing tests proving a bare `05_sheet/REF/*.png` file is not enough: missing ledger registration, superseded registration, path mismatch, and sha mismatch are compile errors.
+- [x] Implement ledger-current resolution by registered path first and artifact id second, with ambiguity as an error.
+- [x] Map CHR/WRD/LOC/PRP/panel references to controlled roles/imports/excludes.
+- [x] Generate stable human-readable unique labels that never contain internal IDs.
+- [x] Run focused tests.
+- [x] Commit.
 
 ### Task 3: Compact QA VPR renderer
 
@@ -79,14 +79,14 @@
 **Interfaces:**
 - `render_qa_vpr(clip, reference_ir, shots, dialogue) -> tuple[str, dict]` returning prompt text and B-block hash metadata.
 
-- [ ] Write failing golden tests for B1/B2/B3/B5/B6/B7/B8 structure.
-- [ ] B2 must contain exact `render_reference_statements` output for every visual reference.
-- [ ] B3 must contain exact pinned CHR `## anchor` and WRD `## prompt` text where those materials are references/text anchors.
-- [ ] B5 must quote exactly the screenplay-assigned dialogue once and must not contain internal IDs.
-- [ ] B7 must contain caption/text/watermark exclusions matching L7.
-- [ ] Implement the renderer using clip IR, never by reparsing the scene-card prompt.
-- [ ] Run focused tests.
-- [ ] Commit.
+- [x] Write failing golden tests for B1/B2/B3/B5/B6/B7/B8 structure.
+- [x] B2 must contain exact `render_reference_statements` output for every visual reference.
+- [x] B3 must contain exact pinned CHR `## anchor` and WRD `## prompt` text where those materials are references/text anchors.
+- [x] B5 must quote exactly the screenplay-assigned dialogue once and must not contain internal IDs.
+- [x] B7 must contain caption/text/watermark exclusions matching L7.
+- [x] Implement the renderer using clip IR, never by reparsing the scene-card prompt.
+- [x] Run focused tests.
+- [x] Commit.
 
 ### Task 4: Production sidecar emitter
 
@@ -98,13 +98,13 @@
 **Interfaces:**
 - `build_sidecar(root, clip, reference_ir, qa_vpr, unit) -> dict`
 
-- [ ] Write failing tests for production keys: `block_markers`, `shots`, `references`, `voice_references`, `audio_path`, `generation_mode`, `target_model`, `target_host`, `prompt_card`, `duration_s`, `global_offset_s`, `fixed_block_hash`.
-- [ ] Sidecar shots/segments must cover `[0,duration_s]` exactly and carry dialogue IDs/speakers/onscreen booleans compatible with L1/L4.
-- [ ] Load real verified model facts from project model-facts when present; never fabricate verification.
-- [ ] Pin `screenplay` to ledger-current `SCR@vN` when dialogue exists; absence is a compile error for production emission.
-- [ ] Write baseline `GEN-01.json` content but do not register it in the ledger inside the compiler; report the required registration action.
-- [ ] Run focused tests.
-- [ ] Commit.
+- [x] Write failing tests for production keys: `block_markers`, `shots`, `references`, `voice_references`, `audio_path`, `generation_mode`, `target_model`, `target_host`, `prompt_card`, `duration_s`, `global_offset_s`, `fixed_block_hash`.
+- [x] Sidecar shots/segments must cover `[0,duration_s]` exactly and carry dialogue IDs/speakers/onscreen booleans compatible with L1/L4.
+- [x] Load real verified model facts from project model-facts when present; never fabricate verification.
+- [x] Pin `screenplay` to ledger-current `SCR@vN` when dialogue exists; absence is a compile error for production emission.
+- [x] Write baseline `GEN-01.json` content but do not register it in the ledger inside the compiler; report the required registration action.
+- [x] Run focused tests.
+- [x] Commit.
 
 ### Task 5: Refplan emitter from the same IR
 
@@ -115,13 +115,13 @@
 **Interfaces:**
 - `build_refplan(root, clip, reference_ir, rows, sidecar) -> dict`
 
-- [ ] Write failing tests for RP0 structural compliance: role vocabulary, nonempty imports/excludes, modality-specific slot indices, slot budget.
-- [ ] Every board material gets exactly one delivery decision: reference, text anchor, model native, or not applicable.
-- [ ] MUS rows are always `not_applicable` unless explicitly modeled as `music_rhythm_ref` with `bgm` excluded.
-- [ ] Panels get explicit `panel_plan` decisions; dropped panels carry reasons.
-- [ ] Sidecar references and refplan elements are generated from one IR and pass RP6 exactly.
-- [ ] Run `refplan_check.check_refplan` in the test with a real ledger fixture and require zero errors.
-- [ ] Commit.
+- [x] Write failing tests for RP0 structural compliance: role vocabulary, nonempty imports/excludes, modality-specific slot indices, slot budget.
+- [x] Every board material gets exactly one delivery decision: reference, text anchor, model native, or not applicable.
+- [x] MUS rows are always `not_applicable` unless explicitly modeled as `music_rhythm_ref` with `bgm` excluded.
+- [x] Panels get explicit `panel_plan` decisions; dropped panels carry reasons.
+- [x] Sidecar references and refplan elements are generated from one IR and pass RP6 exactly.
+- [x] Run `refplan_check.check_refplan` in the test with a real ledger fixture and require zero errors.
+- [x] Commit.
 
 ### Task 6: Batch writer and stale replacement policy
 
@@ -131,26 +131,26 @@
 - Test: `video-preproduction-skills/tests/test_scene_prompt_compile.py`
 - Test: `video-preproduction-skills/tests/test_scene_production_emit.py`
 
-- [ ] Write failing tests for deterministic `06_prompt/batch.json` entries containing `gen`, `prompt`, `map`, `refplan`, `compiled_txt`, `payload_json` when present, `target_model`, `host`, and `prompt_card`.
-- [ ] Batch entries must use project-relative paths and exact scene-card compiled bytes.
-- [ ] Reject byte/hash mismatch before writing; never overwrite a compiled prompt after hashing.
-- [ ] Only after the complete replacement set is written may legacy same-unit artifacts be swept. `batch.json`, refplans, and foreign GEN artifacts remain protected.
-- [ ] Verify duplicate automatic previs GENs are not emitted into batch packets during the transitional `_previs_gens` phase.
-- [ ] Run focused tests.
-- [ ] Commit.
+- [x] Write failing tests for deterministic `06_prompt/batch.json` entries containing `gen`, `prompt`, `map`, `refplan`, `compiled_txt`, `payload_json` when present, `target_model`, `host`, and `prompt_card`.
+- [x] Batch entries must use project-relative paths and exact scene-card compiled bytes.
+- [x] Reject byte/hash mismatch before writing; never overwrite a compiled prompt after hashing.
+- [x] Only after the complete replacement set is written may legacy same-unit artifacts be swept. `batch.json`, refplans, and foreign GEN artifacts remain protected.
+- [x] Verify duplicate automatic previs GENs are not emitted into batch packets during the transitional `_previs_gens` phase.
+- [x] Run focused tests.
+- [x] Commit.
 
 ### Task 7: QA4/freeze acceptance fixture
 
 **Files:**
 - Test: `qa/test_des94_scene_emitter_freeze.py`
 
-- [ ] Build a real fixture project with ledger-current SCR/CHR/WRD/LOC/REF/model facts/baseline registration.
-- [ ] Run `scene_prompt_compile.compile_project`.
-- [ ] Run real `prompt_batch_check.check` and require no error/unverified findings that the emitter claims to own.
-- [ ] Run real `refplan_check.check_refplan` and require zero errors.
-- [ ] Run `generation_manifest.freeze_gmf` and `compile_state`; assert exact compiled sha, target model/host/card, reference assets, and clip order.
-- [ ] Include one normal GEN plus one previs cut and assert no duplicate PV packet.
-- [ ] Commit.
+- [x] Build a real fixture project with ledger-current SCR/CHR/WRD/LOC/REF/model facts/baseline registration.
+- [x] Run `scene_prompt_compile.compile_project`.
+- [x] Run real `prompt_batch_check.check` and require no error/unverified findings that the emitter claims to own.
+- [x] Run real `refplan_check.check_refplan` and require zero errors.
+- [x] Run `generation_manifest.freeze_gmf` and `compile_state`; assert exact compiled sha, target model/host/card, reference assets, and clip order.
+- [x] Include one normal GEN plus one previs cut and assert no duplicate PV packet.
+- [x] Commit.
 
 ### Task 8: Migration decision gate
 
@@ -158,10 +158,10 @@
 - Modify: `video-preproduction-skills/docs/design/94-scene-prompt-previs-production-integration.md`
 - Modify: implementation plan checkboxes/status only after evidence exists.
 
-- [ ] Compare the acceptance fixture against existing `prompt_assemble` output for equivalent scenes.
-- [ ] Decide whether scene compiler becomes the default production writer for new projects or remains opt-in behind a scene-direction flag.
-- [ ] Record the decision and remaining migration work in DES-94.
-- [ ] Do not remove `prompt_assemble` in this slice.
+- [x] Compare the acceptance fixture against existing `prompt_assemble` output for equivalent scenes.
+- [x] Decide whether scene compiler becomes the default production writer for new projects or remains opt-in behind a scene-direction flag.
+- [x] Record the decision and remaining migration work in DES-94.
+- [x] Do not remove `prompt_assemble` in this slice.
 
 ## Explicit Non-Goals
 
@@ -170,3 +170,17 @@
 - No direct consumer “put this trend video on my character” feature.
 - No verified claim about video-reference semantics without host-specific evidence or pilot output.
 - No removal of the legacy prompt assembler.
+
+
+## Progress evidence
+
+- Task 1: `205c7ff` — board previs rows become standalone `PV-<cut>` generation units.
+- Task 2: `9de2d77` — references resolve only through ledger-current path/artifact/byte pins.
+- Task 3: `eafb318` — compact QA VPR renderer emits auditable B1-B8 blocks.
+- Task 4: `ddf7b81` — production sidecars preserve exact shot/segment/dialogue/model/baseline metadata.
+- Task 5: `d9eddc5` — sidecar/refplan/voice-audio decisions come from one reference IR and satisfy the real RP checker.
+- Task 6: `d36dd89` — deterministic batch writer writes replacement sets before sweeping stale same-unit artifacts.
+- Task 7: `de909cc` — real QA4/freeze/compile-state acceptance fixture passes with `GEN-01` + `PV-S01-C03`.
+- Task 7 hardening during migration comparison: `a7c3eb5` — visual reference selection cannot be shadowed by REF rights evidence, and QA VPR punctuation/space/end fields are regression-tested.
+- Task 8 comparison evidence: `.superpowers/des94-task8-legacy-comparison.log`; reproducible gate: `qa/test_des94_migration_comparison.py`.
+- Task 8 decision: scene compiler remains opt-in in this slice; `prompt_assemble` is not removed. Recorded in DES-94 §14.4.

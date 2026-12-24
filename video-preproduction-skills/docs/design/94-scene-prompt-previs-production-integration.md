@@ -93,6 +93,8 @@
 > **D5. 모델 카드 제원과 실제 의미 검증을 분리한다.** `video_references.max`가 있어도 그 비디오를 카메라/모션 가이드로 따르는지는 `video_reference_semantics`와 `verified` 증거가 있어야 한다. 없으면 추정하지 않고 unsupported/미검증으로 보고한다.
 >
 > **D6. 유료 생성 전에는 QA4 + GMF + 크레딧 승인을 통과해야 한다.** 새 컴파일러가 아무리 좋아도 이 게이트를 우회하지 않는다.
+>
+> **D7. 현재 마이그레이션 slice에서는 opt-in이다.** 장기 정본은 `scene_prompt_compile`이지만, 아직 payload/provider-param 생성, host-specific binding, edit/guided previs profile, keyframe/FLF/sonic/narration parity가 없으므로 기존 프로젝트의 기본 writer를 바꾸지 않는다. opt-in 플래그가 없는 프로젝트는 `prompt_assemble`을 계속 사용한다.
 
 ## 4. 목표 end-to-end 흐름
 
@@ -757,6 +759,47 @@ review/QA → selection → handoff → post intake
 ### 14.3 direct consumer motion transfer와의 구분
 
 이 문서는 “씬을 만들기 위해 프리비즈 plate를 쓰는” 설계다. 사용자가 임의의 트렌드 영상을 올려 “이 모션을 내 캐릭터에 입혀줘”라고 하는 기능은 같은 edit adapter를 재사용할 수 있지만 별도 route가 필요하다. 그 route는 원본 영상의 권리/동의, duration/AR, identity reference, output ownership을 따로 검사해야 한다. 이 문서의 previs 경로가 있다고 해서 그 기능이 자동으로 열리는 것은 아니다.
+
+
+### 14.4 migration decision gate — 2026-12-24 결정
+
+Task 8 비교 fixture는 `qa/test_des94_scene_emitter_freeze.py`의 실제 QA4/freeze fixture를 그대로 사용하고, legacy는 `prompt_assemble.assemble_project_prompts`를 같은 보드·ledger·scene-direction 입력에 대해 실행했다. 비교 결과는 `qa/test_des94_migration_comparison.py`에 회귀 테스트로 고정했다.
+
+| 비교 항목 | DES-94 scene emitter | legacy `prompt_assemble` |
+|---|---|---|
+| QA4 `error/unverified` | 0건 | 4건 (`L6`, `L17`: registered direction source 미기록) |
+| `refplan_check` error | 0건 | 0건 |
+| GMF freeze | 통과 | QA4 미정으로 `GmfError` |
+| normal batch GEN | `GEN-01` | `GEN-01` |
+| visual references | 4개 — identity, location, storyboard panel 2개 | 2개 — identity, location만 |
+| exact compiled bytes | 있음 | 있음 |
+| payload/provider params | 아직 없음 | 있음 |
+| model/host identity | `seedance_2_6_flash` + `newtake` + `prompt_card` 유지 | provider-doc 철자 `seedance-2.6-flash`, host는 `newtake_canvas`, `prompt_card` 없음 |
+| previs 통합 | batch는 중복 없이 normal만 쓰고 freeze가 `PV-<cut>`를 합성 | previs row를 normal prompt에서 제외하지만 production packet 계약은 아직 미통합 |
+| 기능 범위 | scene-direction 중심의 좁은 r2v 경로 | keyframe/FLF/sonic/narration/legacy harvest 범위가 넓음 |
+
+legacy가 낸 “submission text drops action” 경고는 이번 fixture에서는 내용 손실의 직접 증거로 쓰지 않는다. 실제 compiled text에는 action이 남아 있지만 `@imageN` inline binding이 문자열을 가로막아 legacy의 exact-substring 휴리스틱이 오작동한다. 다만 이 경고는 legacy 쪽 self-check가 reference-bound prompt에서 brittle하다는 별도 evidence다.
+
+**결정: 현재 slice에서는 scene compiler를 기본 production writer로 승격하지 않는다. opt-in으로 둔다.**
+
+의미는 다음과 같다.
+
+1. `prompt_assemble`을 이 slice에서 제거하거나 deprecate하지 않는다.
+2. 기존 프로젝트에 `06_prompt/scene-direction.json`이 있다는 이유만으로 writer를 자동 전환하지 않는다.
+3. orchestrator/CLI는 명시적 `production_writer: "scene_prompt_compile"`(또는 동등한 명시 플래그)가 있을 때만 새 emitter를 선택한다.
+4. 플래그가 없거나 새 emitter가 지원하지 않는 paradigm/family/host가 필요하면 legacy `prompt_assemble` 또는 사람 검토 경로를 사용한다.
+5. 새 emitter가 production replacement set을 만들지 못하면 기존 output을 sweep하지 않고 실패한다.
+
+**기본 writer 승격 조건**은 아래가 모두 충족된 때다.
+
+- payload/provider params 또는 executor envelope parity가 있다(W12/W14).
+- `(prompt_card, host) -> target_model` exact binding과 host-specific verified capability table이 있다(W12/W17).
+- edit/guided previs profile과 unsupported 차단이 구현됐다(W06–W11).
+- keyframe/FLF/sonic/narration/CTY/LGT 등 legacy 기능 parity 또는 명시적 unsupported/error 정책이 있다.
+- mixed normal+previs fake-host E2E가 handoff/post까지 통과한다(AT10).
+- 기존 프로젝트용 migration command가 baseline/refplan/ledger를 파괴하지 않음을 검증한다.
+
+그 전까지의 실무 판단은 “scene-direction이 있는 신규 r2v 씬에서는 새 emitter를 우선 검토하되, production 기본값은 바꾸지 않는다”이다.
 
 ## 15. 실패·폴백·재사용 정책
 

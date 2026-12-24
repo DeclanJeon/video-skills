@@ -21,3 +21,9 @@
   target_model: seedance_2_6_flash
   status: unverified
   evidence: references/model-cards/hosts.yaml
+# Offline test double binding used only by deterministic fake-host execution tests.
+- prompt_card: fixture_edit
+  host: fake
+  target_model: fixture-edit
+  status: verified
+  evidence: video-preproduction-skills/scripts/previs_v2v/hosts/fake.py

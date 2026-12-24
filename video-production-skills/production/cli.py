@@ -5,7 +5,7 @@ from pathlib import Path
 from collections.abc import Callable
 from typing import TypeVar, cast
 
-from pydantic import BaseModel, TypeAdapter, ValidationError
+from pydantic import BaseModel, JsonValue, TypeAdapter, ValidationError
 import typer
 
 from production.adapters import export_coverage
@@ -14,6 +14,7 @@ from production.contracts import ready_clips
 from production.credit import require_credit_approval
 from production.draft_ladder import enforce_draft_ladder
 from production.execution import reserve
+from production.executor import prepare_host_call
 from production.handoff import build_handoff, check_join, progress, selection_hash
 from production.models import (
     AttemptId, AudioPath, Authority, Binding, Capability, ClipId, ContractError, FlowReview,
@@ -91,6 +92,16 @@ def _require_video_provider(project: Path) -> None:
     import importlib
     require_selection = cast("Callable[[Path], object]", importlib.import_module("video_providers").require_selection)
     _ = require_selection(project)
+
+
+@app.command("host-call")
+def host_call(packet: Path, host_profile: Path | None = None) -> None:
+    """Print the deterministic unsubmitted host envelope for a Prepared packet."""
+    prepared = load(packet, Prepared)
+    profile: dict[str, JsonValue] | None = None
+    if host_profile is not None:
+        profile = TypeAdapter(dict[str, JsonValue]).validate_json(host_profile.read_bytes())
+    typer.echo(json.dumps(prepare_host_call(prepared, profile), ensure_ascii=False, indent=2))
 
 
 @app.command("reserve")

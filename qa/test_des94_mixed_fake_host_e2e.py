@@ -113,7 +113,7 @@ def _bindings_for(clip, refplan: dict) -> tuple[Binding, ...]:
 
 def _capability(root: Path, clip, bindings: tuple[Binding, ...]) -> Capability:
     host = str(clip.provider_params["host"])
-    mode = str(clip.provider_params.get("generation_mode") or "generation")
+    mode = str(clip.provider_params["generation_mode"])
     needs_audio = host == "newtake"
     return Capability(
         account=f"fixture-{host}-account",
@@ -160,6 +160,20 @@ def _authority(root: Path, state, clip, capability: Capability) -> Authority:
         generation=True,
         evidence=_write_pin(root, f"production-evidence/{clip.id}-authority.txt", "offline approval fixture; not provider consent"),
     )
+
+
+def _envelope_prompt(envelope: dict) -> str:
+    args = envelope["arguments"]
+    if "prompt" in args:
+        return str(args["prompt"])
+    return str(args["params"]["prompt"])
+
+
+def _envelope_reference_ids(envelope: dict) -> list[str]:
+    args = envelope["arguments"]
+    if "left" in args:
+        return [str(item) for item in args["left"]]
+    return [str(item["value"]) for item in args["params"]["medias"]]
 
 
 class FakeHost:
@@ -373,6 +387,11 @@ def test_mixed_normal_and_previs_units_reach_post_intake_through_fake_host(tmp_p
     assert all(envelope["submitted"] is False for envelope in envelopes.values())
     assert envelopes["GEN-01"]["arguments"]["intent"] == "reference"
     assert envelopes["PV-S01-C03"]["arguments"]["params"]["model"] == "hf_mult_motion_control"
+    for clip in state.batch.clips:
+        envelope = envelopes[clip.id]
+        prompt = _envelope_prompt(envelope)
+        assert hashlib.sha256(prompt.encode("utf-8")).hexdigest() == clip.prompt.sha256
+        assert _envelope_reference_ids(envelope) == [f"media-{pin.sha256[:16]}" for pin in clip.assets]
     assert set(command_log) <= {"ffmpeg", "ffprobe"}
 
     previs = next(clip for clip in intake.snapshot.batch.clips if clip.id == "PV-S01-C03")

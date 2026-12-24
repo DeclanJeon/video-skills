@@ -530,7 +530,7 @@ previs unit에서 충돌 규칙은 고정한다.
 4. `plate` 단계는 BoneDry/Blender/Three.js 엔진으로 plate를 렌더링하고 fps/aspect/duration/no-audio/provenance를 검증한다.
 5. plate는 원장에 `REF-<cut>-plate`로 등록된다. 등록 전에는 번들을 만들 수 없다.
 6. `bundle` 단계는 plate sha256, 참조 후보, motion class, prompt, dropped refs, accepted_risk를 `motion-bundle.json`에 고정한다.
-7. QA4(BN01–BN11)가 통과해야만 production emit/freeze로 진행한다.
+7. QA4(BN01–BN12)가 통과해야만 production emit/freeze로 진행한다.
 
 ### 9.2 bundle 입력 자동화
 
@@ -708,7 +708,7 @@ review/QA → selection → handoff → post intake
 | 게이트 | 검사 |
 |---|---|
 | plate 검사 | fps/aspect/duration/no-audio/provenance, PLT01–PLT04 |
-| bundle 검사 | BN01–BN11, plate sha256, refs sha256, prompt lint, accepted risk |
+| bundle 검사 | BN01–BN12, plate sha256, refs sha256, prompt lint, accepted risk |
 | scene compile 검사 | 모델 카드 제원, family rules, 컷/대사 sync, reference caps |
 | RP 검사 | delivery/role/imports/excludes/upload order/원장 해시 |
 | batch 검사 | 모든 보드 컷 정확히 1 unit, previs 컷 누락 없음, mixed audio 정책 |

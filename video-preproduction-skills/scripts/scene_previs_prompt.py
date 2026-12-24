@@ -8,17 +8,17 @@ from __future__ import annotations
 import math
 
 PALETTE = {
-    "red": (1.0, 0.0, 0.0),
-    "blue": (0.0, 0.0, 1.0),
-    "green": (0.0, 1.0, 0.0),
-    "yellow": (1.0, 1.0, 0.0),
-    "magenta": (1.0, 0.0, 1.0),
-    "cyan": (0.0, 1.0, 1.0),
-    "orange": (1.0, 0.5, 0.0),
-    "white": (1.0, 1.0, 1.0),
-    "black": (0.0, 0.0, 0.0),
+    "red": [(1.0, 0.0, 0.0), (0.85, 0.22, 0.22)],
+    "blue": [(0.0, 0.0, 1.0), (0.18, 0.42, 0.85)],
+    "green": [(0.0, 1.0, 0.0), (0.18, 0.68, 0.35)],
+    "yellow": [(1.0, 1.0, 0.0)],
+    "magenta": [(1.0, 0.0, 1.0)],
+    "cyan": [(0.0, 1.0, 1.0)],
+    "orange": [(1.0, 0.5, 0.0), (0.88, 0.62, 0.14)],
+    "white": [(1.0, 1.0, 1.0)],
+    "black": [(0.0, 0.0, 0.0)],
 }
-COLOUR_TOLERANCE = 0.30
+COLOUR_TOLERANCE = 0.36
 
 ROLE_TEXT = {
     "identity_ref": ("identity/face reference", ["identity", "face"], "identity/face"),
@@ -52,9 +52,14 @@ def colour_name(rgba: list[float] | tuple[float, ...]) -> str | None:
     rgb = _rgb(rgba)
     if rgb is None:
         return None
-    best = min(PALETTE.items(), key=lambda item: sum((rgb[i] - item[1][i]) ** 2 for i in range(3)))
-    distance = math.sqrt(sum((rgb[i] - best[1][i]) ** 2 for i in range(3)))
-    return best[0] if distance <= COLOUR_TOLERANCE else None
+    best_name = None
+    best_distance = float("inf")
+    for name, prototypes in PALETTE.items():
+        for prototype in prototypes:
+            distance = math.sqrt(sum((rgb[i] - prototype[i]) ** 2 for i in range(3)))
+            if distance < best_distance:
+                best_name, best_distance = name, distance
+    return best_name if best_distance <= COLOUR_TOLERANCE else None
 
 
 def normalize_colour_key(raw: object) -> tuple[list[dict], list[str]]:
@@ -89,6 +94,59 @@ def normalize_colour_key(raw: object) -> tuple[list[dict], list[str]]:
             continue
         used[colour] = subject
         entries.append({"subject": subject, "colour": colour, "shape": shape, "tag": tag})
+    if errors:
+        return [], errors
+    return entries, []
+
+
+def _neutral_proxy_grey(rgba: object) -> bool:
+    rgb = _rgb(rgba) if isinstance(rgba, (list, tuple)) else None
+    if rgb is None:
+        return False
+    if max(rgb) - min(rgb) > 0.03:
+        return False
+    return colour_name(rgba) not in ("white", "black")
+
+
+def _proxy_shape(subject: str, row: dict) -> str:
+    explicit = str(row.get("shape") or "").strip()
+    if explicit:
+        return explicit
+    return "capsule" if subject.startswith(("CHR-", "WRD-")) else "block"
+
+
+def colour_key_from_spec(spec: dict) -> tuple[list[dict], list[str]]:
+    """Extract named colour mappings from coloured spec subjects/obstacles.
+
+    Neutral greys are ordinary blockout geometry, not a colour key. Non-neutral
+    colours outside the fixed palette are errors rather than silently reused.
+    """
+    rows = []
+    if isinstance(spec, dict):
+        rows.extend(row for row in (spec.get("subjects") or []) if isinstance(row, dict))
+        rows.extend(row for row in (spec.get("obstacles") or []) if isinstance(row, dict))
+    entries: list[dict] = []
+    errors: list[str] = []
+    used: dict[str, str] = {}
+    for row in rows:
+        rgba = row.get("color_rgba")
+        if rgba is None or _neutral_proxy_grey(rgba):
+            continue
+        subject = str(row.get("id") or "").strip()
+        colour = colour_name(rgba)
+        if not subject:
+            errors.append("colour-keyed spec row has no id")
+            continue
+        if colour is None:
+            errors.append(f"{subject} has an unknown colour outside the fixed palette")
+            continue
+        if colour in used:
+            errors.append(f"{used[colour]} and {subject} duplicate colour {colour}")
+            continue
+        used[colour] = subject
+        entries.append({"subject": subject, "colour": colour, "shape": _proxy_shape(subject, row), "rgba": list(rgba)})
+    if len(entries) > 9:
+        errors.append("colour_key supports at most 9 entries; split the plate or use text anchors")
     if errors:
         return [], errors
     return entries, []

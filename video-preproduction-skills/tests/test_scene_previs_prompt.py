@@ -133,6 +133,20 @@ def test_colour_name_rejects_unknown_grey_instead_of_guessing():
     assert colour_name([0.75, 0.75, 0.75, 1]) is None
 
 
+@pytest.mark.parametrize("rgba,expected", [
+    ([0.85, 0.22, 0.22, 1], "red"),
+    ([0.18, 0.42, 0.85, 1], "blue"),
+    ([0.18, 0.68, 0.35, 1], "green"),
+    ([0.88, 0.62, 0.14, 1], "orange"),
+])
+def test_colour_name_accepts_the_existing_pin_palette_swatches(rgba, expected):
+    assert colour_name(rgba) == expected
+
+
+def test_colour_name_rejects_purple_because_it_is_not_a_fixed_palette_colour():
+    assert colour_name([0.5, 0.2, 0.7, 1]) is None
+
+
 def test_normalize_colour_key_names_colours_and_preserves_subject_shape_and_tag():
     entries, errors = normalize_colour_key([
         {"subject": "CHR-01", "rgba": [1, 0, 0, 1], "shape": "capsule", "tag": "@Image1"},

@@ -147,7 +147,10 @@ def test_w15_06_provider_doc_sync_cli_lifecycle(tmp_path: Path):
 
     p_strict_fail = subprocess.run([sys.executable, cli, "check", "--model", "kling-3.0", "--project", str(tmp_path), "--strict", "--json"], capture_output=True, text=True)
     assert p_strict_fail.returncode == 3
-    assert json.loads(p_strict_fail.stdout)["fetch_required"] is True
+    fail_report = json.loads(p_strict_fail.stdout)
+    assert fail_report["fetch_required"] is True
+    # Judge freshness on the day the tracked profile was verified, so the test does not expire with the calendar.
+    as_of = fail_report["verified_at"]
 
     facts_in = tmp_path / "synced.json"
     facts_in.write_text(json.dumps({
@@ -157,11 +160,11 @@ def test_w15_06_provider_doc_sync_cli_lifecycle(tmp_path: Path):
     }), encoding="utf-8")
     p_rec = subprocess.run([
         sys.executable, cli, "record-sync", "--model", "kling-3.0", "--project", str(tmp_path),
-        "--facts-json", str(facts_in), "--source-url", "https://docs.klingai.com/", "--json",
+        "--facts-json", str(facts_in), "--source-url", "https://docs.klingai.com/", "--verified-at", as_of, "--json",
     ], capture_output=True, text=True)
     assert p_rec.returncode == 0, p_rec.stderr
 
-    p_strict_ok = subprocess.run([sys.executable, cli, "check", "--model", "kling-3.0", "--project", str(tmp_path), "--strict", "--json"], capture_output=True, text=True)
+    p_strict_ok = subprocess.run([sys.executable, cli, "check", "--model", "kling-3.0", "--project", str(tmp_path), "--strict", "--today", as_of, "--json"], capture_output=True, text=True)
     assert p_strict_ok.returncode == 0, p_strict_ok.stdout
     assert json.loads(p_strict_ok.stdout)["fetch_required"] is False
 

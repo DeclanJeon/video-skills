@@ -313,6 +313,8 @@ def main(argv: list[str] | None = None) -> int:
     p_check.add_argument("--model", required=True)
     p_check.add_argument("--project", type=Path, default=None)
     p_check.add_argument("--strict", action="store_true")
+    p_check.add_argument("--today", type=datetime.date.fromisoformat, default=None,
+                         help="ISO date to judge freshness against (default: today)")
     p_check.add_argument("--json", action="store_true", dest="as_json")
 
     p_init = sub.add_parser("init-facts", help="Write unverified RR-6 model-facts template")
@@ -368,7 +370,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "check":
         try:
-            rep = build_check_report(args.model, project=args.project, today=now)
+            rep = build_check_report(args.model, project=args.project, today=args.today or now)
         except KeyError as exc:
             print(json.dumps({"error": str(exc)}), file=sys.stderr)
             return 2

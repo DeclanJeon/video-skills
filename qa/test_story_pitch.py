@@ -20,7 +20,7 @@ def card(cid: str, conflict: str, **kw) -> dict:
         "id": cid, "title": "카드 " + cid.replace("PITCH-", ""), "logline": f"{cid}: 막내가 판을 뒤집는다", "first_3s": "보고서를 넘기는 손 클로즈업",
         "emotion_flow": ["억울함", "참음", "통쾌함"], "ending": {"type": "up", "cost": "팀에서 외톨이가 된다"},
         "key_scene": "회의실에서 회의록을 내미는 순간", "message": "증거는 목소리보다 크다", "central_conflict": conflict,
-        "evidence_refs": [],
+        "evidence_refs": [], "carry": "넘겨지는 회의록 종이", "exclusions": ["폭력 묘사"],
     }
     base.update(kw)
     return base

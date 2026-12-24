@@ -150,6 +150,17 @@ def test_freeze_writes_manifest_with_planned_references(project):
     assert gmf.gens[0].vpr_sha256 == sha(project / "06_prompt/VPR-01.md")
 
 
+def test_freeze_uses_batch_default_target_model(project):
+    manifest = single_gen(project)
+    plan = json.loads(manifest.read_text())
+    plan["target_model"] = "kling-3.0"
+    write(manifest, plan)
+    freeze_gmf(project, manifest, batch_check=clean_batch)
+    gmf = load_gmf(project)
+    assert gmf.target_model == "kling-3.0"
+    assert gmf.gens[0].target_model == "kling-3.0"
+
+
 def test_freeze_rejects_packet_model_override_without_exact_compiled_bytes(project):
     manifest = single_gen(project)
     plan = json.loads(manifest.read_text())

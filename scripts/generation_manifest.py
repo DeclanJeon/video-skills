@@ -118,6 +118,8 @@ def freeze_gmf(
                 target_model = str(am["target_model"])
         except (OSError, ValueError):
             pass
+    if not target_model and isinstance(plan.get("target_model"), str) and plan["target_model"].strip():
+        target_model = str(plan["target_model"])
     if not target_model and not adapter_by_gen:
         # No chosen model: still restructure into the generic, widely compatible prompt shape (DES-47).
         header0 = _json(root / "04_board/index-header.json") if (root / "04_board/index-header.json").is_file() else {}

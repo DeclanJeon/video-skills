@@ -480,3 +480,294 @@ def test_camera_motion_plate_makes_panels_not_applicable_and_uses_independent_vi
     assert plan["panel_plan"]
     assert all(p["decision"] == "not_applicable" for p in plan["panel_plan"])
     assert all("camera-motion plate" in p["reason"] for p in plan["panel_plan"])
+
+
+def test_compiler_writes_refplan_and_deterministic_batch_packet_with_project_relative_paths(tmp_path):
+    root = _compiler_project(tmp_path)
+
+    res = spc.compile_project(root)
+
+    assert res["errors"] == []
+    batch_path = root / "06_prompt/batch.json"
+    refplan_path = root / "06_prompt/VPR-01.refplan.json"
+    compiled_path = root / "06_prompt/VPR-01.seedance_2_6_flash.compiled.txt"
+    assert refplan_path.is_file()
+    assert batch_path.is_file()
+    first_batch_bytes = batch_path.read_bytes()
+    batch = json.loads(first_batch_bytes)
+    assert batch["batch_id"] == root.name
+    assert batch["index"] == "04_board/index.csv"
+    assert batch["runtime_s"] == "3.5"
+    assert batch["target_model"] == "seedance_2_6_flash"
+    assert batch["target_host"] == "newtake"
+    assert len(batch["packets"]) == 1
+    packet = batch["packets"][0]
+    assert packet["gen"] == "GEN-01"
+    assert packet["prompt"] == "06_prompt/VPR-01.md"
+    assert packet["map"] == "06_prompt/VPR-01.map.json"
+    assert packet["refplan"] == "06_prompt/VPR-01.refplan.json"
+    assert packet["compiled_txt"] == "06_prompt/VPR-01.seedance_2_6_flash.compiled.txt"
+    assert packet["target_model"] == "seedance_2_6_flash"
+    assert packet["host"] == "newtake"
+    assert packet["prompt_card"] == "seedance_2_6_flash"
+    for key in ("prompt", "map", "refplan", "compiled_txt"):
+        assert not Path(packet[key]).is_absolute()
+        assert (root / packet[key]).is_file()
+    assert packet["compiled_sha256"] == sha256(compiled_path.read_bytes()).hexdigest()
+    assert json.loads(refplan_path.read_text(encoding="utf-8"))["schema"] == "refplan-v1"
+
+    batch_path.write_text('{"packets":[]}\n', encoding="utf-8")
+    assert spc.compile_project(root)["errors"] == []
+    assert batch_path.read_bytes() == first_batch_bytes
+
+
+def test_automatic_previs_gen_is_not_emitted_as_a_batch_packet_during_transition(tmp_path):
+    root = _compiler_project(tmp_path)
+    rows = list(csv.DictReader((root / "04_board/index.csv").open(encoding="utf-8")))
+    fields = list(rows[0]) + ["render_mode"]
+    for row in rows:
+        row["render_mode"] = "previs_v2v" if row["cut"] == "S01-C02" else ""
+    with (root / "04_board/index.csv").open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    res = spc.compile_project(root)
+
+    assert res["errors"] == []
+    batch = json.loads((root / "06_prompt/batch.json").read_text(encoding="utf-8"))
+    assert [packet["gen"] for packet in batch["packets"]] == ["GEN-01"]
+    assert all(not packet["gen"].startswith("PV-") for packet in batch["packets"])
+
+
+def test_stale_sweep_waits_until_complete_replacement_set_and_batch_are_written(tmp_path, monkeypatch):
+    out_dir = tmp_path / "06_prompt"
+    out_dir.mkdir(parents=True)
+    (out_dir / "VPR-01.payload.json").write_text("{}", encoding="utf-8")
+    clip = {
+        "id": "VPR-01", "gen": "GEN-01", "model": "seedance_2_6_flash", "duration_s": 3.0, "t0": 0.0,
+        "cuts": ["S01-C01"], "refs": [], "text": "scene card prompt\n", "qa_prompt": "# QA\n",
+        "production_sidecar": {
+            "gen": "GEN-01", "target_model": "seedance_2_6_flash", "target_host": "newtake",
+            "prompt_card": "seedance_2_6_flash", "duration_s": 3.0, "global_offset_s": 0.0,
+        },
+        "production_refplan": {"schema": "refplan-v1", "gen": "GEN-01"},
+    }
+    real_move = spc.shutil.move
+
+    def move_after_replacement(src, dst):
+        for name in (
+            "VPR-01.md", "VPR-01.map.json", "VPR-01.refplan.json",
+            "VPR-01.seedance_2_6_flash.compiled.txt", "batch.json",
+        ):
+            assert (out_dir / name).is_file(), f"stale sweep started before {name} was written"
+        return real_move(src, dst)
+
+    monkeypatch.setattr(spc.shutil, "move", move_after_replacement)
+
+    spc.write_outputs(tmp_path, [clip])
+
+    assert (out_dir / "_stale/VPR-01.payload.json").is_file()
+
+
+def test_batch_includes_payload_json_only_when_it_is_part_of_the_replacement_set(tmp_path):
+    out_dir = tmp_path / "06_prompt"
+    out_dir.mkdir(parents=True)
+    payload = {"target_model": "seedance_2_6_flash", "prompt": "scene card prompt\n", "provider_params": {}}
+    clip = {
+        "id": "VPR-01", "gen": "GEN-01", "model": "seedance_2_6_flash", "duration_s": 3.0, "t0": 0.0,
+        "cuts": ["S01-C01"], "refs": [], "text": "scene card prompt\n", "qa_prompt": "# QA\n",
+        "production_sidecar": {
+            "gen": "GEN-01", "target_model": "seedance_2_6_flash", "target_host": "newtake",
+            "prompt_card": "seedance_2_6_flash", "duration_s": 3.0, "global_offset_s": 0.0,
+        },
+        "production_refplan": {"schema": "refplan-v1", "gen": "GEN-01"},
+        "payload_json": "06_prompt/VPR-01.seedance_2_6_flash.payload.json",
+        "payload": payload,
+    }
+
+    spc.write_outputs(tmp_path, [clip])
+
+    rel = "06_prompt/VPR-01.seedance_2_6_flash.payload.json"
+    assert json.loads((tmp_path / rel).read_text(encoding="utf-8")) == payload
+    batch = json.loads((out_dir / "batch.json").read_text(encoding="utf-8"))
+    assert batch["packets"][0]["payload_json"] == rel
+
+
+def test_batch_is_not_written_when_compiled_bytes_cannot_be_verified(tmp_path, monkeypatch):
+    out_dir = tmp_path / "06_prompt"
+    out_dir.mkdir(parents=True)
+    clip = {
+        "id": "VPR-01", "gen": "GEN-01", "model": "seedance_2_6_flash", "duration_s": 3.0, "t0": 0.0,
+        "cuts": ["S01-C01"], "refs": [], "text": "scene card prompt\n", "qa_prompt": "# QA\n",
+        "production_sidecar": {
+            "gen": "GEN-01", "target_model": "seedance_2_6_flash", "target_host": "newtake",
+            "prompt_card": "seedance_2_6_flash", "duration_s": 3.0, "global_offset_s": 0.0,
+        },
+        "production_refplan": {"schema": "refplan-v1", "gen": "GEN-01"},
+    }
+    real_replace = spc.os.replace
+
+    def corrupt_compiled_write(src, dst):
+        real_replace(src, dst)
+        if str(dst).endswith(".compiled.txt"):
+            Path(dst).write_bytes(b"corrupted after replace")
+
+    monkeypatch.setattr(spc.os, "replace", corrupt_compiled_write)
+
+    with pytest.raises(ValueError, match="byte/hash mismatch"):
+        spc.write_outputs(tmp_path, [clip])
+    assert not (out_dir / "batch.json").exists()
+
+
+def test_absolute_project_payload_path_is_normalized_before_the_payload_file_exists(tmp_path):
+    out_dir = tmp_path / "06_prompt"
+    out_dir.mkdir(parents=True)
+    payload_path = out_dir / "VPR-01.seedance_2_6_flash.payload.json"
+    clip = {
+        "id": "VPR-01", "gen": "GEN-01", "model": "seedance_2_6_flash", "duration_s": 3.0, "t0": 0.0,
+        "cuts": ["S01-C01"], "refs": [], "text": "scene card prompt\n", "qa_prompt": "# QA\n",
+        "production_sidecar": {
+            "gen": "GEN-01", "target_model": "seedance_2_6_flash", "target_host": "newtake",
+            "prompt_card": "seedance_2_6_flash", "duration_s": 3.0, "global_offset_s": 0.0,
+        },
+        "production_refplan": {"schema": "refplan-v1", "gen": "GEN-01"},
+        "payload_json": str(payload_path),
+        "payload": {"prompt": "scene card prompt\n"},
+    }
+
+    spc.write_outputs(tmp_path, [clip])
+
+    batch = json.loads((out_dir / "batch.json").read_text(encoding="utf-8"))
+    assert batch["packets"][0]["payload_json"] == "06_prompt/VPR-01.seedance_2_6_flash.payload.json"
+    assert payload_path.is_file()
+
+
+def test_production_stale_sweep_preserves_foreign_gen_artifacts(tmp_path):
+    out_dir = tmp_path / "06_prompt"
+    out_dir.mkdir(parents=True)
+    foreign = out_dir / "VPR-02.payload.json"
+    foreign.write_text("{}", encoding="utf-8")
+    clip = {
+        "id": "VPR-01", "gen": "GEN-01", "model": "seedance_2_6_flash", "duration_s": 3.0, "t0": 0.0,
+        "cuts": ["S01-C01"], "refs": [], "text": "scene card prompt\n", "qa_prompt": "# QA\n",
+        "production_sidecar": {
+            "gen": "GEN-01", "target_model": "seedance_2_6_flash", "target_host": "newtake",
+            "prompt_card": "seedance_2_6_flash", "duration_s": 3.0, "global_offset_s": 0.0,
+        },
+        "production_refplan": {"schema": "refplan-v1", "gen": "GEN-01"},
+    }
+
+    spc.write_outputs(tmp_path, [clip])
+
+    assert foreign.read_text(encoding="utf-8") == "{}"
+    assert not (out_dir / "_stale/VPR-02.payload.json").exists()
+
+
+def test_model_slash_is_sanitized_only_in_artifact_filename_not_target_binding(tmp_path):
+    out_dir = tmp_path / "06_prompt"
+    out_dir.mkdir(parents=True)
+    clip = {
+        "id": "VPR-01", "gen": "GEN-01", "model": "provider/model-x", "duration_s": 3.0, "t0": 0.0,
+        "cuts": ["S01-C01"], "refs": [], "text": "scene card prompt\n", "qa_prompt": "# QA\n",
+        "production_sidecar": {
+            "gen": "GEN-01", "target_model": "provider/model-x", "target_host": "newtake",
+            "prompt_card": "model-card-x", "duration_s": 3.0, "global_offset_s": 0.0,
+        },
+        "production_refplan": {"schema": "refplan-v1", "gen": "GEN-01"},
+    }
+
+    spc.write_outputs(tmp_path, [clip])
+
+    compiled = out_dir / "VPR-01.provider_model-x.compiled.txt"
+    assert compiled.is_file()
+    batch = json.loads((out_dir / "batch.json").read_text(encoding="utf-8"))
+    packet = batch["packets"][0]
+    assert packet["compiled_txt"] == "06_prompt/VPR-01.provider_model-x.compiled.txt"
+    assert packet["target_model"] == "provider/model-x"
+    assert packet["prompt_card"] == "model-card-x"
+
+
+def test_previs_only_transition_batch_has_no_duplicate_pv_packet(tmp_path):
+    out_dir = tmp_path / "06_prompt"
+    out_dir.mkdir(parents=True)
+    clip = {
+        "id": "PV-S01-C01", "gen": "PV-S01-C01", "model": "hf_mult_motion_control", "duration_s": 4.0, "t0": 0.0,
+        "cuts": ["S01-C01"], "refs": [], "text": "motion edit prompt\n", "qa_prompt": "# QA\n",
+        "production_sidecar": {
+            "gen": "PV-S01-C01", "target_model": "hf_mult_motion_control", "target_host": "higgsfield",
+            "prompt_card": "hf_mult_motion_control", "duration_s": 4.0, "global_offset_s": 0.0,
+        },
+        "production_refplan": {"schema": "refplan-v1", "gen": "PV-S01-C01"},
+    }
+
+    spc.write_outputs(tmp_path, [clip], automatic_previs_gens={"PV-S01-C01"})
+
+    batch = json.loads((out_dir / "batch.json").read_text(encoding="utf-8"))
+    assert batch["packets"] == []
+    assert batch["target_model"] == "hf_mult_motion_control"
+    assert batch["target_host"] == "higgsfield"
+
+
+def test_payload_path_cannot_escape_the_prompt_directory_with_dotdot(tmp_path):
+    out_dir = tmp_path / "06_prompt"
+    out_dir.mkdir(parents=True)
+    clip = {
+        "id": "VPR-01", "gen": "GEN-01", "model": "seedance_2_6_flash", "duration_s": 3.0, "t0": 0.0,
+        "cuts": ["S01-C01"], "refs": [], "text": "scene card prompt\n", "qa_prompt": "# QA\n",
+        "production_sidecar": {
+            "gen": "GEN-01", "target_model": "seedance_2_6_flash", "target_host": "newtake",
+            "prompt_card": "seedance_2_6_flash", "duration_s": 3.0, "global_offset_s": 0.0,
+        },
+        "production_refplan": {"schema": "refplan-v1", "gen": "GEN-01"},
+        "payload_json": "06_prompt/../evil.payload.json",
+        "payload": {"prompt": "scene card prompt\n"},
+    }
+
+    with pytest.raises(ValueError, match="payload_json"):
+        spc.write_outputs(tmp_path, [clip])
+    assert not (tmp_path / "evil.payload.json").exists()
+    assert not (out_dir / "batch.json").exists()
+
+
+def test_batch_defaults_come_from_first_emitted_packet_not_a_skipped_previs_unit(tmp_path):
+    out_dir = tmp_path / "06_prompt"
+    out_dir.mkdir(parents=True)
+
+    def clip(cid, gen, offset, model, host, audio):
+        return {
+            "id": cid, "gen": gen, "model": model, "duration_s": 3.0, "t0": offset,
+            "cuts": ["S01-C01"], "refs": [], "text": f"{gen} prompt\n", "qa_prompt": "# QA\n",
+            "production_sidecar": {
+                "gen": gen, "target_model": model, "target_host": host, "prompt_card": model,
+                "duration_s": 3.0, "global_offset_s": offset, "audio_path": audio,
+            },
+            "production_refplan": {"schema": "refplan-v1", "gen": gen},
+        }
+
+    clips = [
+        clip("PV-S01-C01", "PV-S01-C01", 0.0, "hf_mult_motion_control", "higgsfield", "separate"),
+        clip("VPR-01", "GEN-01", 4.0, "seedance_2_6_flash", "newtake", "native"),
+    ]
+
+    spc.write_outputs(tmp_path, clips, automatic_previs_gens={"PV-S01-C01"})
+
+    batch = json.loads((out_dir / "batch.json").read_text(encoding="utf-8"))
+    assert [packet["gen"] for packet in batch["packets"]] == ["GEN-01"]
+    assert batch["target_model"] == "seedance_2_6_flash"
+    assert batch["target_host"] == "newtake"
+    assert batch["audio_path"] == "native"
+
+
+def test_missing_host_binding_is_a_compile_error_not_a_crash_or_partial_write(tmp_path):
+    root = _compiler_project(tmp_path)
+    direction = json.loads((root / "06_prompt/scene-direction.json").read_text(encoding="utf-8"))
+    del direction["host"]
+    (root / "06_prompt/scene-direction.json").write_text(json.dumps(direction, ensure_ascii=False), encoding="utf-8")
+
+    res = spc.compile_project(root)
+
+    assert not res["ok"]
+    assert any("host" in error for error in res["errors"])
+    assert not (root / "06_prompt/GEN-01.json").exists()
+    assert not list((root / "06_prompt").glob("VPR-*"))

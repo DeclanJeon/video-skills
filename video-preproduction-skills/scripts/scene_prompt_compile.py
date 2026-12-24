@@ -21,18 +21,21 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import hashlib
 import math
+import os
 import re
 import shutil
 import sys
 from pathlib import Path
+from typing import Any, Iterable
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import model_cards as mc  # noqa: E402
 from scene_generation_units import partition_units  # noqa: E402
 from scene_reference_ir import build_reference_ir  # noqa: E402
 from scene_qa_vpr import render_qa_vpr  # noqa: E402
-from scene_production_emit import build_sidecar, write_fixed_baseline  # noqa: E402
+from scene_production_emit import artifact_model_name, build_batch, build_refplan, build_sidecar, write_fixed_baseline  # noqa: E402
 
 SHORT_CUT_S = 1.0  # 이보다 짧은 컷은 앞 SHOT에 묶는다 (VPC01)
 FIELDS = (("camera", "카메라"), ("action", "행동"), ("performance", "연기"), ("sfx", "SFX"))
@@ -428,6 +431,7 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
                     unit = normal_unit_by_gen.get(gen)
                     try:
                         clip["production_sidecar"] = build_sidecar(root, clip, reference_ir, (qa_prompt, qa_meta), unit or {})
+                        clip["production_refplan"] = build_refplan(root, clip, reference_ir, rows, clip["production_sidecar"])
                     except ValueError as exc:
                         errors.append(f"{clip_id}: {exc}")
                     else:
@@ -452,30 +456,86 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
                 "gens": list(gens), "clips": [c["id"] for c in clips],
                 "units": [u["unit_id"] for u in units], "previs_units": [u["unit_id"] for u in previs_units]}
     production_clips = [c for c in clips if c.get("production_sidecar")]
+    try:
+        write_outputs(root, clips, automatic_previs_gens={u["gen"] for u in previs_units})
+    except ValueError as exc:
+        return {"ok": False, "errors": [str(exc)], "warnings": list(dict.fromkeys(warnings)),
+                "gens": list(gens), "clips": [c["id"] for c in clips],
+                "units": [u["unit_id"] for u in units], "previs_units": [u["unit_id"] for u in previs_units]}
     if production_clips:
         first_hashes = production_clips[0]["production_sidecar"].get("fixed_block_hash") or {}
         if first_hashes:
             _baseline_path, baseline_action = write_fixed_baseline(root, first_hashes)
             if not production_clips[0]["production_sidecar"].get("fixed_block_baseline"):
                 warnings.append(baseline_action)
-    write_outputs(root, clips)
     return {"ok": True, "errors": [], "warnings": list(dict.fromkeys(warnings)),
             "gens": list(gens), "clips": [c["id"] for c in clips],
             "units": [u["unit_id"] for u in units], "previs_units": [u["unit_id"] for u in previs_units]}
 
 
-def write_outputs(root: Path, clips: list[dict]) -> None:
+def _json_bytes(payload: dict[str, Any]) -> bytes:
+    return (json.dumps(payload, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+
+
+def _write_bytes_verified(path: Path, payload: bytes) -> str:
+    """Write exact bytes once and return their digest, rejecting write corruption.
+
+    The digest is calculated from the replacement bytes before the write. The
+    file is verified after one atomic replace; a mismatch raises before callers
+    write batch.json, so a hash can never describe bytes that were later
+    overwritten by this emitter.
+    """
+    digest = hashlib.sha256(payload).hexdigest()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest:
+        return digest
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        tmp.write_bytes(payload)
+        if hashlib.sha256(tmp.read_bytes()).hexdigest() != digest:
+            raise ValueError(f"{path}: byte/hash mismatch before replacement")
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+    if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        raise ValueError(f"{path}: byte/hash mismatch after replacement; batch was not written")
+    return digest
+
+
+def _payload_output(root: Path, clip: dict[str, Any]) -> tuple[Path, bytes] | None:
+    raw = str(clip.get("payload_json") or "").strip().replace("\\", "/")
+    if not raw:
+        return None
+    path = Path(raw)
+    if path.is_absolute():
+        try:
+            raw = path.resolve().relative_to(root.resolve()).as_posix()
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"payload_json must be project-local: {raw}") from exc
+    if (raw.startswith("../") or raw == ".." or raw.startswith("./") or not raw.startswith("06_prompt/")
+            or any(part in ("", ".", "..") for part in raw.split("/"))):
+        raise ValueError(f"payload_json must be a normalized 06_prompt project-relative path: {raw}")
+    if "payload" in clip:
+        payload = _json_bytes(clip["payload"])
+    elif "payload_bytes" in clip:
+        value = clip["payload_bytes"]
+        payload = value if isinstance(value, bytes) else str(value).encode("utf-8")
+    else:
+        raise ValueError(f"{clip.get('id', '<unknown>')}: payload_json is present without emitter-owned payload bytes")
+    return root / raw, payload
+
+
+def write_outputs(root: Path, clips: list[dict[str, Any]], automatic_previs_gens: Iterable[str] | None = None) -> None:
     out_dir = root / "06_prompt"
     stale_dir = out_dir / "_stale"
-    for gen in {c["gen"] for c in clips}:
-        num = gen.split("-", 1)[1]
-        keep = {f"{c['id']}{ext}" for c in clips if c["gen"] == gen for ext in (".md", ".map.json", f".{c['model']}.compiled.txt")}
-        for path in out_dir.glob(f"VPR-{num}*"):
-            if path.name.endswith(".refplan.json"):
-                continue
-            if re.match(rf"VPR-{num}[a-z]?\.", path.name) and path.name not in keep and path.is_file():
-                stale_dir.mkdir(exist_ok=True)
-                shutil.move(path, stale_dir / path.name)
+    production_clips = [c for c in clips if c.get("production_sidecar") or c.get("production_refplan")]
+    batch_doc = None
+    if production_clips:
+        batch_doc = build_batch(root, production_clips, automatic_previs_gens=automatic_previs_gens or ())
+
+    prepared: list[tuple[Path, bytes]] = []
+    written_names: dict[str, set[str]] = {}
     for c in clips:
         if c.get("qa_prompt"):
             prompt_md = c["qa_prompt"]
@@ -484,13 +544,40 @@ def write_outputs(root: Path, clips: list[dict]) -> None:
                     "## 업로드 순서\n" + "".join(f"{i}. `{r['path']}` ({r['role']})\n" for i, r in enumerate(c["refs"], 1))
                     + "\n## 제출 프롬프트\n\n```\n")
             prompt_md = head + c["text"] + "```\n"
-        (out_dir / f"{c['id']}.md").write_text(prompt_md, encoding="utf-8")
-        (out_dir / f"{c['id']}.{c['model']}.compiled.txt").write_text(c["text"], encoding="utf-8")
         map_payload = c.get("production_sidecar") or {
             "id": c["id"], "gen": c["gen"], "model": c["model"], "duration_s": c["duration_s"], "global_offset_s": c["t0"],
             "cuts": c["cuts"], "references": [{"path": r["path"], "role": r["role"]} for r in c["refs"]],
         }
-        (out_dir / f"{c['id']}.map.json").write_text(json.dumps(map_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        outputs = [
+            (out_dir / f"{c['id']}.md", prompt_md.encode("utf-8")),
+            (out_dir / f"{c['id']}.{artifact_model_name(c['model'])}.compiled.txt", c["text"].encode("utf-8")),
+            (out_dir / f"{c['id']}.map.json", _json_bytes(map_payload)),
+        ]
+        if c.get("production_refplan"):
+            outputs.append((out_dir / f"{c['id']}.refplan.json", _json_bytes(c["production_refplan"])))
+        payload_output = _payload_output(root, c)
+        if payload_output is not None:
+            outputs.append(payload_output)
+        prepared.extend(outputs)
+        written_names[c["id"]] = {path.name for path, _payload in outputs if path.parent == out_dir}
+
+    # Write the complete same-unit replacement set first. batch.json is last:
+    # if any byte verification fails, freeze never sees a partially valid batch.
+    for path, payload in prepared:
+        _write_bytes_verified(path, payload)
+    if batch_doc is not None:
+        _write_bytes_verified(out_dir / "batch.json", _json_bytes(batch_doc))
+
+    if batch_doc is not None:
+        for gen in {c["gen"] for c in clips}:
+            num = gen.split("-", 1)[1]
+            keep = set().union(*(written_names.get(c["id"], set()) for c in clips if c["gen"] == gen))
+            for path in out_dir.glob(f"VPR-{num}*"):
+                if path.name.endswith(".refplan.json"):
+                    continue
+                if re.match(rf"VPR-{num}[a-z]?\.", path.name) and path.name not in keep and path.is_file():
+                    stale_dir.mkdir(exist_ok=True)
+                    shutil.move(path, stale_dir / path.name)
 
 
 def main(argv: list[str] | None = None) -> int:

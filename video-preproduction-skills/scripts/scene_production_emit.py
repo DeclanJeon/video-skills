@@ -13,7 +13,7 @@ import re
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 from cp2.refplanner import panel_ids
 from index_lint import is_none
@@ -658,6 +658,138 @@ def build_refplan(
     if panel_plan:
         plan["panel_plan"] = panel_plan
     return plan
+
+
+def artifact_model_name(model: str) -> str:
+    """Filesystem-safe model component for artifact names; never alters the exact binding."""
+    return re.sub(r"[\\/]+", "_", str(model or "").strip())
+
+
+def _compact_seconds(value: Any) -> str:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return str(value or "0").strip() or "0"
+    if number.is_integer():
+        return str(int(number))
+    return f"{number:.3f}".rstrip("0").rstrip(".")
+
+
+def _runtime_seconds(root: Path) -> str:
+    header = Path(root) / "04_board/index-header.json"
+    if header.is_file():
+        try:
+            data = json.loads(header.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            data = {}
+        if data.get("runtime_s") not in (None, ""):
+            return _compact_seconds(data["runtime_s"])
+    index = Path(root) / "04_board/index.csv"
+    end = 0.0
+    if index.is_file():
+        import csv  # noqa: PLC0415
+        with index.open(newline="", encoding="utf-8-sig") as stream:
+            for row in csv.DictReader(stream):
+                try:
+                    end = max(end, float(row.get("t_end") or 0.0))
+                except (TypeError, ValueError):
+                    continue
+    return _compact_seconds(end)
+
+
+def _project_relative(root: Path, value: Any, field: str) -> str:
+    text = str(value or "").strip().replace("\\", "/")
+    if not text:
+        raise ValueError(f"batch packet is missing {field}")
+    path = Path(text)
+    if path.is_absolute():
+        try:
+            text = path.resolve().relative_to(Path(root).resolve()).as_posix()
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"{field} must be project-local: {text}") from exc
+    if text.startswith("../") or text == ".." or text.startswith("./") or any(part in ("", ".", "..") for part in text.split("/")):
+        raise ValueError(f"{field} must be a normalized project-relative path: {text}")
+    return text
+
+
+def build_batch(root: Path, clips: list[dict[str, Any]], *, automatic_previs_gens: Iterable[str] = ()) -> dict[str, Any]:
+    """Build the deterministic freeze input packet list for production clips.
+
+    During the transitional freeze implementation previs ``PV-<cut>`` packets
+    are synthesized from their motion bundles. Those ids are therefore excluded
+    here even if a caller accidentally passes a corresponding clip; emitting
+    both would make freeze reject the batch as a duplicate GEN.
+    """
+    root = Path(root)
+    automatic = {str(gen) for gen in (automatic_previs_gens or [])}
+    packets: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    ordered = sorted(
+        clips,
+        key=lambda c: (
+            float((c.get("production_sidecar") or {}).get("global_offset_s") or c.get("t0") or 0.0),
+            str(c.get("id") or ""),
+        ),
+    )
+    for clip in ordered:
+        side = clip.get("production_sidecar")
+        refplan = clip.get("production_refplan")
+        if not isinstance(side, dict) or not isinstance(refplan, dict):
+            raise ValueError(f"{clip.get('id', '<unknown>')}: incomplete production replacement set (sidecar/refplan missing)")
+        gen = str(side.get("gen") or clip.get("gen") or "").strip()
+        if not gen:
+            raise ValueError(f"{clip.get('id', '<unknown>')}: production sidecar has no gen")
+        clip_id = str(clip.get("id") or "").strip()
+        model = str(side.get("target_model") or clip.get("target_model") or clip.get("model") or "").strip()
+        host = str(side.get("target_host") or side.get("host") or clip.get("host") or "").strip()
+        prompt_card = str(side.get("prompt_card") or clip.get("prompt_card") or model).strip()
+        if not clip_id or not model or not host or not prompt_card:
+            raise ValueError(f"{gen}: target_model, host, prompt_card and clip id are required for batch emission")
+        if gen in automatic:
+            continue
+        if gen in seen:
+            raise ValueError(f"{gen}: duplicate production batch packet")
+        seen.add(gen)
+        text = clip.get("text")
+        if not isinstance(text, str) or not text:
+            raise ValueError(f"{gen}: exact scene-card compiled text is required before batch emission")
+        compiled_rel = f"06_prompt/{clip_id}.{artifact_model_name(model)}.compiled.txt"
+        packet: dict[str, Any] = {
+            "gen": gen,
+            "prompt": f"06_prompt/{clip_id}.md",
+            "map": f"06_prompt/{clip_id}.map.json",
+            "refplan": f"06_prompt/{clip_id}.refplan.json",
+            "compiled_txt": compiled_rel,
+            "compiled_sha256": sha256(text.encode("utf-8")).hexdigest(),
+            "target_model": model,
+            "host": host,
+            "prompt_card": prompt_card,
+        }
+        if clip.get("payload_json"):
+            packet["payload_json"] = _project_relative(root, clip.get("payload_json"), "payload_json")
+        packets.append(packet)
+    first = packets[0] if packets else None
+    if first:
+        first_side = next(
+            (c.get("production_sidecar") or {}) for c in ordered
+            if str((c.get("production_sidecar") or {}).get("gen") or "") == first["gen"]
+        )
+        first_clip = next(c for c in ordered if str((c.get("production_sidecar") or {}).get("gen") or "") == first["gen"])
+    else:
+        first_clip = ordered[0] if ordered else {}
+        first_side = first_clip.get("production_sidecar") or {}
+    first_model = str(first_side.get("target_model") or first_clip.get("target_model") or first_clip.get("model") or "").strip()
+    first_host = str(first_side.get("target_host") or first_side.get("host") or first_clip.get("host") or "").strip()
+    batch: dict[str, Any] = {
+        "batch_id": root.name,
+        "index": "04_board/index.csv",
+        "runtime_s": _runtime_seconds(root),
+        "target_model": first["target_model"] if first else first_model,
+        "target_host": first["host"] if first else first_host,
+        "audio_path": first_side.get("audio_path") or "separate",
+        "packets": packets,
+    }
+    return batch
 
 
 def write_fixed_baseline(root: Path, fixed_block_hash: dict[str, str]) -> tuple[Path, str]:

@@ -67,12 +67,12 @@ def test_missing_direction_and_changed_dialogue_block_writing(tmp_path):
     assert not list((tmp_path / "06_prompt").glob("VPR-*"))
 
 
-def test_stale_payload_is_moved_aside(tmp_path):
+def test_refplan_less_transitional_compile_does_not_sweep_payload(tmp_path):
     root = _project(tmp_path)
     (root / "06_prompt/VPR-01.payload.json").write_text("{}", encoding="utf-8")
     spc.compile_project(root)
-    assert not (root / "06_prompt/VPR-01.payload.json").exists()
-    assert (root / "06_prompt/_stale/VPR-01.payload.json").exists()
+    assert (root / "06_prompt/VPR-01.payload.json").exists()
+    assert not (root / "06_prompt/_stale/VPR-01.payload.json").exists()
 
 
 def test_stale_sweep_preserves_production_refplan_and_batch(tmp_path):

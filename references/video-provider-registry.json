@@ -1,0 +1,198 @@
+{
+ "version": 1,
+ "note": "영상 생성 프로바이더 목록. cli=PATH 실행파일, mcp=MCP 서버 이름(대소문자 무시). 감지는 '설치·등록됨'이며 로그인·잔액은 확인하지 않는다.",
+ "providers": [
+  {
+   "id": "newtake",
+   "label": "Newtake 캔버스",
+   "cli": [],
+   "mcp": [
+    "newtake"
+   ]
+  },
+  {
+   "id": "higgsfield",
+   "label": "Higgsfield",
+   "cli": [
+    "higgsfield"
+   ],
+   "mcp": [
+    "higgsfield"
+   ]
+  },
+  {
+   "id": "dreamina",
+   "label": "Dreamina (즉몽)",
+   "cli": [
+    "dreamina-canvas",
+    "dreamina"
+   ],
+   "mcp": [
+    "dreamina"
+   ]
+  },
+  {
+   "id": "google-flow",
+   "label": "Google Flow / Gemini (gemflow·gflow)",
+   "cli": [
+    "gemflow",
+    "gflow",
+    "flow"
+   ],
+   "mcp": [
+    "gemflow"
+   ]
+  },
+  {
+   "id": "ludyte",
+   "label": "Ludyte",
+   "cli": [],
+   "mcp": [
+    "ludyte"
+   ]
+  },
+  {
+   "id": "openart",
+   "label": "OpenArt",
+   "cli": [],
+   "mcp": [
+    "openart"
+   ]
+  },
+  {
+   "id": "elevenlabs",
+   "label": "ElevenLabs Creative (영상 생성 포함)",
+   "cli": [],
+   "mcp": [
+    "elevenlabs"
+   ]
+  },
+  {
+   "id": "runway",
+   "label": "Runway",
+   "cli": [
+    "runway"
+   ],
+   "mcp": [
+    "runway",
+    "runwayml"
+   ]
+  },
+  {
+   "id": "kling",
+   "label": "Kling",
+   "cli": [
+    "kling"
+   ],
+   "mcp": [
+    "kling"
+   ]
+  },
+  {
+   "id": "fal",
+   "label": "fal.ai",
+   "cli": [
+    "fal"
+   ],
+   "mcp": [
+    "fal",
+    "fal-ai"
+   ]
+  },
+  {
+   "id": "replicate",
+   "label": "Replicate",
+   "cli": [
+    "replicate"
+   ],
+   "mcp": [
+    "replicate"
+   ]
+  },
+  {
+   "id": "pixverse",
+   "label": "PixVerse",
+   "cli": [
+    "pixverse"
+   ],
+   "mcp": [
+    "pixverse"
+   ]
+  },
+  {
+   "id": "runninghub",
+   "label": "RunningHub",
+   "cli": [
+    "runninghub",
+    "rh"
+   ],
+   "mcp": [
+    "runninghub"
+   ]
+  },
+  {
+   "id": "wavespeed",
+   "label": "WaveSpeed",
+   "cli": [
+    "wavespeed"
+   ],
+   "mcp": [
+    "wavespeed"
+   ]
+  },
+  {
+   "id": "heygen",
+   "label": "HeyGen",
+   "cli": [
+    "heygen"
+   ],
+   "mcp": [
+    "heygen"
+   ]
+  },
+  {
+   "id": "luma",
+   "label": "Luma",
+   "cli": [
+    "luma"
+   ],
+   "mcp": [
+    "luma"
+   ]
+  },
+  {
+   "id": "pika",
+   "label": "Pika",
+   "cli": [
+    "pika"
+   ],
+   "mcp": [
+    "pika"
+   ]
+  },
+  {
+   "id": "minimax",
+   "label": "MiniMax / Hailuo",
+   "cli": [
+    "minimax",
+    "mmx"
+   ],
+   "mcp": [
+    "minimax",
+    "hailuo"
+   ]
+  },
+  {
+   "id": "comfyui",
+   "label": "ComfyUI",
+   "cli": [
+    "comfy",
+    "comfy-cli"
+   ],
+   "mcp": [
+    "comfy",
+    "comfyui"
+   ]
+  }
+ ]
+}

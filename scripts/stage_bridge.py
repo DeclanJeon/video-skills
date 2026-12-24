@@ -1051,6 +1051,8 @@ def _stage_spec(
                 f"{pro}/docs/design/02-reference-continuity.md",
             ],
             "mandatory_commands": [
+                "python3 scripts/video_providers.py detect",
+                f"python3 scripts/video_providers.py check --project {project_str}",
                 f"python3 scripts/provider_doc_sync.py check --model <MODEL_ID> --project {project_str} --json",
                 f"python3 scripts/model_prompt_adapter.py compile --project {project_str} --model <MODEL_ID> --json",
                 f"python3 scripts/generation_manifest.py compile-state --project {project_str}",

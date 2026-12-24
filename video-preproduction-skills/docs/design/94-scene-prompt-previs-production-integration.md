@@ -11,16 +11,16 @@
 
 ### 1.1 이미 구현된 것
 
-1. **씬 프롬프트 컴파일러(DES-93)**  
+1. **씬 프롬프트 컴파일러(DES-93)**
    `video-preproduction-skills/scripts/scene_prompt_compile.py`는 보드·`SCR.md`·바이블·`scene-direction.json`과 모델 카드를 읽어 모델별 제출 프롬프트를 만든다. 대사 원문과 컷 커버리지를 검사하고, 출력은 `06_prompt/VPR-<id>.md`, `VPR-<id>.map.json`, `VPR-<id>.<model>.compiled.txt`다.
 
-2. **기존 production 패킷 체계(DES-37 및 `prompt_assemble`)**  
+2. **기존 production 패킷 체계(DES-37 및 `prompt_assemble`)**
    `cp2/prompt_assemble.py`는 `VPR-nn.md` + `VPR-nn.map.json` + `VPR-nn.refplan.json` + `06_prompt/batch.json`을 만들고, `generation_manifest.py freeze`가 이를 GMF로 동결한다. production은 이 계약을 기준으로 prompt/에셋 바이트와 참조 누락을 막는다.
 
-3. **프리비즈 plate → motion bundle → PV GEN(DES-35/39/60)**  
+3. **프리비즈 plate → motion bundle → PV GEN(DES-35/39/60)**
    `previs_v2v`는 plate를 만들고 `motion-bundle.json`/`v2v_prompt.txt`를 검증한 뒤 `gen-map.json`/`gen-refplan.json`을 합성한다. `generation_manifest.py`는 이를 단독 GEN `PV-<cut>`으로 동결하고, production Clip은 `generation_mode: video_edit`와 `previs_bundle`을 받는다.
 
-4. **production 그래프 연결**  
+4. **production 그래프 연결**
    `production/canvas_graph.py`는 `motion_transfer`/`previs_v2v`/`camera_lock` 등을 `video_edit`으로 정규화하고, refplan의 `camera_motion` role을 video modality로 읽어 `motion_video` 포트에 연결한다.
 
 ### 1.2 아직 닫히지 않은 구조 결함

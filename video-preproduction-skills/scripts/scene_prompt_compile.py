@@ -63,8 +63,6 @@ def _title(path: Path, fallback: str) -> str:
 
 def _ref(root: Path, ident: str) -> str | None:
     hits = sorted((root / "05_sheet/REF").glob(f"REF-{ident}[-.]*"))
-    # Rights/consent records share the REF-* namespace but are evidence documents,
-    # not visual reference inputs. Never let them shadow the image asset.
     images = [path for path in hits if path.suffix.lower() in IMAGE_EXTS]
     return str(images[0].relative_to(root)) if images else None
 

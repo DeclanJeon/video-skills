@@ -74,7 +74,6 @@ def test_scene_emitter_and_legacy_prompt_assemble_migration_facts(tmp_path):
 
     legacy_root = tmp_path / "legacy"
     artifacts = make_fixture(legacy_root)
-    # prompt_assemble resolves provider-doc model names, so give it the same facts under that spelling.
     shutil.copyfile(
         legacy_root / "model-facts/seedance_2_6_flash.json",
         legacy_root / "model-facts/seedance-2.6-flash.json",

@@ -31,6 +31,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import model_cards as mc  # noqa: E402
 from scene_generation_units import partition_units  # noqa: E402
 from scene_reference_ir import build_reference_ir  # noqa: E402
+from scene_qa_vpr import render_qa_vpr  # noqa: E402
+from scene_production_emit import build_sidecar, write_fixed_baseline  # noqa: E402
 
 SHORT_CUT_S = 1.0  # 이보다 짧은 컷은 앞 SHOT에 묶는다 (VPC01)
 FIELDS = (("camera", "카메라"), ("action", "행동"), ("performance", "연기"), ("sfx", "SFX"))
@@ -301,6 +303,7 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
     errors += partition_errors
     normal_units = [u for u in units if u["kind"] == "normal"]
     previs_units = [u for u in units if u["kind"] == "previs"]
+    normal_unit_by_gen = {u["gen"]: u for u in normal_units}
     gens: dict[str, list[dict]] = {u["gen"]: u["cuts"] for u in normal_units}
 
     clips, spoken, bad_lines = [], [], set()
@@ -356,6 +359,7 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
             errors += [f"{clip_id}: {e}" for e in ref_err]
 
             shots: list[dict] = []
+            dialogue_meta: dict[str, dict] = {}
             for r in cuts:
                 cid = r["cut"]
                 cd = cuts_dir.get(cid) or {}
@@ -387,6 +391,8 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
                     if on and any(name(c) in speaker for c in direction.get("no_lipsync") or []):
                         where = "화면 안 화자, 입은 움직이지 않음"
                     said_here[did] = line
+                    speaker_id = next((c for c in cast if name(c) and name(c) in speaker), "")
+                    dialogue_meta[did] = {"speaker": speaker, "speaker_id": speaker_id, "onscreen": on}
                     dialogue.append(line_text(family["writer"], did, tm, t0, speaker, speed, tone, where, "한국어"))
                 part = {"direction": cd, "dialogue": dialogue, "lead": "",
                         "panels": [p.strip() for p in (r.get("panels") or "").split(";") if p.strip()]}
@@ -402,7 +408,8 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
             locks = [f"- 의상: {_section(bible / f'{w}.md', 'prompt') or _section(bible / f'{w}.md', 'anchor')}" for w in wardrobes]
             locks += [f"- {note}" for note in info.get("notes") or []]
             first, last = k == 0, k == len(parts_of) - 1
-            clip = {"id": clip_id, "gen": gen, "model": card["id"], "duration_s": dur, "t0": t0, "refs": refs, "shots": shots,
+            clip = {"id": clip_id, "gen": gen, "model": card["id"], "target_model": card["id"], "prompt_card": card["id"],
+                    "host": card.get("host") or host or "", "duration_s": dur, "t0": t0, "refs": refs, "shots": shots,
                     "cast": [(c, name(c), _section(bible / f"{c}.md", "anchor")) for c in cast], "locks": locks,
                     "aspect": direction.get("aspect", "16:9"), "look": direction.get("look", "실사 영화 톤, 자연 필름 그레인"),
                     "handoff": info.get("handoff", "") if first else f"직전 클립 VPR-{num}{suffix(k - 1)}의 마지막 프레임에서 이어짐",
@@ -415,6 +422,16 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
                 clip["reference_ir"] = reference_ir
                 warnings += [f"{clip_id}: {w}" for w in ir_warnings]
                 errors += [f"{clip_id}: {e}" for e in ir_errors]
+                if reference_ir:
+                    qa_prompt, qa_meta = render_qa_vpr(clip, reference_ir, shots, dialogue_meta)
+                    qa_meta = {**qa_meta, "dialogue": dialogue_meta}
+                    unit = normal_unit_by_gen.get(gen)
+                    try:
+                        clip["production_sidecar"] = build_sidecar(root, clip, reference_ir, (qa_prompt, qa_meta), unit or {})
+                    except ValueError as exc:
+                        errors.append(f"{clip_id}: {exc}")
+                    else:
+                        clip["qa_prompt"] = qa_prompt
             if not any(e.startswith(f"{gen}:") for e in errors):
                 clip["text"] = render(card, family, clip)
                 rule_err, rule_warn = check_rules(card, family, clip, clip["text"])
@@ -430,13 +447,21 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
     else:
         for did in sorted(set(timing) - set(spoken) - bad_lines):
             errors.append(f"{did}: in SCR.md but on no board cut")
-    result = {"ok": not errors, "errors": errors, "warnings": list(dict.fromkeys(warnings)),
-              "gens": list(gens), "clips": [c["id"] for c in clips],
-              "units": [u["unit_id"] for u in units], "previs_units": [u["unit_id"] for u in previs_units]}
     if errors:
-        return result
+        return {"ok": False, "errors": errors, "warnings": list(dict.fromkeys(warnings)),
+                "gens": list(gens), "clips": [c["id"] for c in clips],
+                "units": [u["unit_id"] for u in units], "previs_units": [u["unit_id"] for u in previs_units]}
+    production_clips = [c for c in clips if c.get("production_sidecar")]
+    if production_clips:
+        first_hashes = production_clips[0]["production_sidecar"].get("fixed_block_hash") or {}
+        if first_hashes:
+            _baseline_path, baseline_action = write_fixed_baseline(root, first_hashes)
+            if not production_clips[0]["production_sidecar"].get("fixed_block_baseline"):
+                warnings.append(baseline_action)
     write_outputs(root, clips)
-    return result
+    return {"ok": True, "errors": [], "warnings": list(dict.fromkeys(warnings)),
+            "gens": list(gens), "clips": [c["id"] for c in clips],
+            "units": [u["unit_id"] for u in units], "previs_units": [u["unit_id"] for u in previs_units]}
 
 
 def write_outputs(root: Path, clips: list[dict]) -> None:
@@ -452,15 +477,20 @@ def write_outputs(root: Path, clips: list[dict]) -> None:
                 stale_dir.mkdir(exist_ok=True)
                 shutil.move(path, stale_dir / path.name)
     for c in clips:
-        head = (f"# {c['gen']} ({c['id']}) — {c['cuts'][0]}..{c['cuts'][-1]}\n\n- 모델 `{c['model']}` · `{c['duration_s']}s`\n\n"
-                "## 업로드 순서\n" + "".join(f"{i}. `{r['path']}` ({r['role']})\n" for i, r in enumerate(c["refs"], 1))
-                + "\n## 제출 프롬프트\n\n```\n")
-        (out_dir / f"{c['id']}.md").write_text(head + c["text"] + "```\n", encoding="utf-8")
+        if c.get("qa_prompt"):
+            prompt_md = c["qa_prompt"]
+        else:
+            head = (f"# {c['gen']} ({c['id']}) — {c['cuts'][0]}..{c['cuts'][-1]}\n\n- 모델 `{c['model']}` · `{c['duration_s']}s`\n\n"
+                    "## 업로드 순서\n" + "".join(f"{i}. `{r['path']}` ({r['role']})\n" for i, r in enumerate(c["refs"], 1))
+                    + "\n## 제출 프롬프트\n\n```\n")
+            prompt_md = head + c["text"] + "```\n"
+        (out_dir / f"{c['id']}.md").write_text(prompt_md, encoding="utf-8")
         (out_dir / f"{c['id']}.{c['model']}.compiled.txt").write_text(c["text"], encoding="utf-8")
-        (out_dir / f"{c['id']}.map.json").write_text(json.dumps(
-            {"id": c["id"], "gen": c["gen"], "model": c["model"], "duration_s": c["duration_s"], "global_offset_s": c["t0"],
-             "cuts": c["cuts"], "references": [{"path": r["path"], "role": r["role"]} for r in c["refs"]]},
-            ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        map_payload = c.get("production_sidecar") or {
+            "id": c["id"], "gen": c["gen"], "model": c["model"], "duration_s": c["duration_s"], "global_offset_s": c["t0"],
+            "cuts": c["cuts"], "references": [{"path": r["path"], "role": r["role"]} for r in c["refs"]],
+        }
+        (out_dir / f"{c['id']}.map.json").write_text(json.dumps(map_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -144,3 +144,12 @@ def test_wardrobe_text_is_locked_and_mouthless_speaker_gets_no_lipsync(tmp_path)
     text = (root / "06_prompt/VPR-01.seedance_2_6_flash.compiled.txt").read_text(encoding="utf-8")
     assert "연회색 후드집업" in text
     assert "립싱크" not in text and "입은 움직이지 않음" in text
+
+
+def test_legacy_markdown_keeps_human_review_wrapper_without_ledger(tmp_path):
+    root = _project(tmp_path)
+    assert spc.compile_project(root)["errors"] == []
+    text = (root / "06_prompt/VPR-01.md").read_text(encoding="utf-8")
+    assert text.startswith("# GEN-01 (VPR-01)")
+    assert "## 업로드 순서" in text
+    assert "## 제출 프롬프트" in text

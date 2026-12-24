@@ -83,6 +83,16 @@ def _lines(row: dict) -> dict:
     return json.loads(row["dialogue_text"]) if (row.get("dialogue_text") or "").strip() else {}
 
 
+def _post_owned_dialogue(rows: list[dict]) -> set[str]:
+    """Dialogue shared by normal and previs units belongs to post, not generation audio."""
+    owners: dict[str, set[str]] = {}
+    for row in rows:
+        kind = "previs" if (row.get("render_mode") or "").strip() == "previs_v2v" else "normal"
+        for did in _lines(row):
+            owners.setdefault(did, set()).add(kind)
+    return {did for did, kinds in owners.items() if kinds == {"normal", "previs"}}
+
+
 # --- 1. 클립 나누기 -------------------------------------------------------
 
 def split_clips(cuts: list[dict], duration: dict) -> tuple[list[list[dict]], list[str]]:
@@ -313,7 +323,7 @@ def _previs_dialogue_meta(root: Path, row: dict, visible: list[str], cast: list[
         if not tm or tm.get("text") != line:
             errors.append(f"{did}: board line does not match SCR.md speech-timing")
             continue
-        if float(tm.get("start", start)) < start - 0.01 or float(tm.get("end", end)) > end + 0.01:
+        if float(tm.get("end", end)) < start - 0.01 or float(tm.get("start", start)) > end + 0.01:
             errors.append(f"{did}: line timing falls outside previs cut {row.get('cut')}")
         speaker, _speed, _tone = script_meta.get(did, ["", "", ""])
         on = any(name(c) and name(c) in speaker for c in visible) and not any(
@@ -500,6 +510,11 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
     with (root / "04_board/index.csv").open(encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
     direction = json.loads((root / "06_prompt/scene-direction.json").read_text(encoding="utf-8"))
+    post_owned_dialogue = _post_owned_dialogue(rows)
+    if post_owned_dialogue:
+        for row in rows:
+            if set(_lines(row)) & post_owned_dialogue:
+                row["cut_audio_path"] = "separate"
     cuts_dir, gens_dir = direction.get("cuts") or {}, direction.get("gens") or {}
     timing, meta, errors = _screenplay(root)
     warnings: list[str] = []
@@ -579,30 +594,35 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
                 said_here, dialogue = {}, []
                 visible = _ids(r.get("characters_visible"))
                 for did, line in _lines(r).items():
-                    if did in spoken:
+                    post_owned = did in post_owned_dialogue
+                    if did in spoken and not post_owned:
                         dialogue.append(f"대사: 앞 SHOT의 {did}이 끊기지 않고 이어짐")
                         continue
-                    spoken.append(did)
+                    if not post_owned:
+                        spoken.append(did)
                     tm = timing.get(did)
                     if not tm or tm.get("text") != line:
                         bad_lines.add(did)
                         errors.append(f"{did}: board line does not match SCR.md speech-timing")
                         continue
-                    if not family.get("audio", True):
+                    if not post_owned and not family.get("audio", True):
                         errors.append(f"{did}: {card['id']} has no native audio, dialogue cannot be generated")
                         continue
                     speaker, speed, tone = meta.get(did, ["", "", ""])
                     on = any(name(c) and name(c) in speaker for c in visible) and not any(
                         name(c) in speaker for c in _ids(r.get("speakers_offscreen")))
-                    if tm["end"] - t0 > dur + 0.01:
+                    if not post_owned and tm["end"] - t0 > dur + 0.01:
                         errors.append(f"{did}: line runs past the end of {clip_id} ({tm['end'] - t0:.1f}s > {dur}s)")
                     where = "화면 안, 립싱크" if on else "화면 밖 목소리, 화면 속 누구도 입을 움직이지 않음"
                     if on and any(name(c) in speaker for c in direction.get("no_lipsync") or []):
                         where = "화면 안 화자, 입은 움직이지 않음"
-                    said_here[did] = line
                     speaker_id = next((c for c in cast if name(c) and name(c) in speaker), "")
                     dialogue_meta[did] = {"speaker": speaker, "speaker_id": speaker_id, "onscreen": on}
-                    dialogue.append(line_text(family["writer"], did, tm, t0, speaker, speed, tone, where, "한국어"))
+                    if post_owned:
+                        dialogue.append(f"대사 {did}: 생성 오디오로 말하지 않는다. 최종 음성은 후반작업에서 만든다.")
+                    else:
+                        said_here[did] = line
+                        dialogue.append(line_text(family["writer"], did, tm, t0, speaker, speed, tone, where, "한국어"))
                 part = {"direction": cd, "dialogue": dialogue, "lead": "",
                         "panels": [p.strip() for p in (r.get("panels") or "").split(";") if p.strip()]}
                 if shots and b - a < SHORT_CUT_S:

@@ -420,3 +420,42 @@ def test_scene_emitter_output_freezes_through_real_qa4_and_compiles_to_productio
     assert previs_clip.provider_params["host"] == "higgsfield"
     assert previs_clip.provider_params["prompt_card"] == "hf_mult_motion_control"
     assert "REF-S01-C03-plate" in {pin.id for pin in previs_clip.assets}
+
+
+def test_dialogue_spanning_normal_and_previs_is_post_owned_in_every_generation_unit(tmp_path):
+    root = tmp_path
+    artifacts = make_fixture(root)
+    write_previs_bundle(root, artifacts)
+
+    board_path = root / "04_board/index.csv"
+    with board_path.open(newline="", encoding="utf-8-sig") as stream:
+        rows = list(csv.DictReader(stream))
+        fields = list(rows[0])
+    for row in rows:
+        row["dialogue"] = "D001"
+        row["dialogue_text"] = '{"D001":"가자."}'
+        row["speakers_onscreen"] = "CHR-01"
+    with board_path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+    scr_path = root / "01_story/SCR.md"
+    scr_path.write_text(scr_path.read_text(encoding="utf-8").replace('"start":0.5,"end":1.5', '"start":0.5,"end":5.0'), encoding="utf-8")
+    current_record(artifacts, "SCR")["sha256"] = sha(scr_path)
+    write_ledger(root, artifacts)
+
+    res = spc.compile_project(root)
+
+    assert res["errors"] == []
+    normal_compiled = (root / "06_prompt/VPR-01.seedance_2_6_flash.compiled.txt").read_text(encoding="utf-8")
+    assert "가자." not in normal_compiled
+    assert "생성 오디오로 말하지 않는다" in normal_compiled
+    previs_compiled = (root / "06_prompt/PV-S01-C03.hf_mult_motion_control.compiled.txt").read_text(encoding="utf-8")
+    assert "가자." not in previs_compiled
+
+    normal_sidecar = json.loads((root / "06_prompt/VPR-01.map.json").read_text(encoding="utf-8"))
+    previs_sidecar = json.loads((root / "06_prompt/PV-S01-C03.map.json").read_text(encoding="utf-8"))
+    assert all(shot["cut_audio_path"] == "separate" for shot in normal_sidecar["shots"])
+    assert all(shot["cut_audio_path"] == "separate" for shot in previs_sidecar["shots"])
+    assert any("D001" in (segment.get("dialogue") or []) for shot in normal_sidecar["shots"] for segment in shot["segments"])
+    assert any("D001" in (segment.get("dialogue") or []) for shot in previs_sidecar["shots"] for segment in shot["segments"])

@@ -923,12 +923,21 @@ legacy가 낸 “submission text drops action” 경고는 이번 fixture에서�
 
 현재 slice는 이 네트워크 순서를 실행하지 않는다. 로컬 프로젝트 경로나 https URL은 Higgsfield media 입력으로 받지 않고 fail-closed로 거부한다. legacy `previs_v2v` host registry에는 upload-confirmation bridge가 없는 동안 Higgsfield를 등록하지 않는다. 즉 이 결정은 Genjutsu envelope을 검증 가능하게 만드는 것이지, 기본 실행 host를 Higgsfield로 확정하는 것은 아니다.
 
+2026-12-25 W16 결정: Newtake에서 `previs_usage=source_edit`인 motion transfer는 generic `generate_video intent=edit`와 동치로 보지 않는다. 현재 Newtake tool contract에는 dedicated Switch가 별도로 존재한다.
+
+- `validate_switch_request` / `create_switch` / `read_switch` / `run_switch`가 `newtake-switch-h3`, `newtake-switch-sd25` 모델과 `motion_transfer`, `object_warp` 모드를 명시한다.
+- Switch 입력은 정확히 하나의 `videoNodeId`와 ordered `imageNodeIds`다. duration과 aspect ratio는 source metadata에서 파생한다.
+- generic `generate_video intent=edit`는 “source video를 변경한다”는 intent일 뿐, 실행 모드는 gateway와 모델 schema가 고른다. 이 contract만으로 plate의 카메라·타이밍·동선 보존이 보장된다고 해석하지 않는다.
+- `object_warp`는 객체 교체 계약이므로 plate motion transfer 대체재가 아니다.
+
+따라서 Newtake를 motion-transfer host로 선택하면 native Switch adapter가 필요하다. guided generation(`previs_usage=motion_reference`)은 Switch가 아니라 generic `intent=reference` 경로를 유지한다. Switch execution은 `validate_switch_request` → `create_switch(run=false)` 준비 → 사용자 승인/검토 증거 확인 → `run_switch` → durable `task_status` 순서여야 하며, canvas receipt를 생성 완료로 취급하지 않는다. 현재 배포 contract는 new Switch writes가 기본 비활성화라고 명시하므로, 별도 adapter와 admission이 열리기 전까지 Newtake `source_edit`는 실행 가능 host로 보고하지 않는다. 이 slice는 read-only contract 조사만 수행했고 canvas write, upload, generation, credit spend는 실행하지 않았다.
+
 아직 사용자 결정 또는 실측이 필요한 사항이다.
 
 1. **기본 실행 host**: `gflow`가 가장 완성도가 높지만 참조 5장 제한이 있다. Genjutsu를 쓰려면 Higgsfield adapter가 필요하다. Newtake는 MCP dispatch 연결이 필요하다. 어떤 host를 첫 실전 대상으로 할지 결정해야 한다.
 2. **guided native audio 허용 여부**: v1 previs는 generated audio를 버리고 `separate`로 가는 것이 안전하다. Seedance/MAGI 등에서 native speech 검증이 끝나면 opt-in으로 연다.
 3. **Higgsfield Genjutsu 우선인가, guided Seedance 우선인가**: Genjutsu는 움직임 고정에 강해 보이지만 audio/씬 생성 자유도가 낮다. Seedance guided는 씬 프롬프트와 오디오 확장성이 있지만 previs 준수가 미검증이다.
-4. **Newtake native Switch 채택 여부**: generic video edit과 다른 네이티브 motion-transfer 계약이 필요하면 별도 설계/어댑터가 필요하다.
+4. **Newtake native Switch adapter 구현 시기**: `source_edit`에는 native Switch가 필요하다고 결정했다(§18.0). 남은 것은 채택 여부가 아니라 adapter 구현, review evidence, deployment admission을 여는 시점이다.
 5. **장기 스키마 정리**: `video_edit`를 `video_conditioned`와 `video_edit_source`로 분리할지 여부. 당분간은 `previs_usage`로 해결하고, 계약이 안정되면 production mode 자체를 정리할 수 있다.
 
 ## 19. 이 설계가 바꾸지 않는 것

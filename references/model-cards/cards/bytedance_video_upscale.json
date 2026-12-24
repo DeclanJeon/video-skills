@@ -1,0 +1,26 @@
+{
+  "family": "tool",
+  "id": "bytedance_video_upscale",
+  "name": "Bytedance Video Upscale",
+  "provider": "",
+  "spec": {
+    "params": [
+      "fps",
+      "model_version",
+      "preset",
+      "resolution"
+    ],
+    "resolutions": [
+      "1080p",
+      "2k",
+      "4k"
+    ],
+    "roles": {
+      "video_references": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

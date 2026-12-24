@@ -1,0 +1,38 @@
+{
+  "family": "grok",
+  "id": "grok_video_v15_lite",
+  "name": "Grok Imagine Video 1.5 Lite",
+  "provider": "xAI",
+  "spec": {
+    "aspect_ratios": [
+      "auto",
+      "16:9",
+      "9:16",
+      "4:3",
+      "3:4",
+      "1:1",
+      "3:2",
+      "2:3"
+    ],
+    "duration": {
+      "max": 15,
+      "min": 1
+    },
+    "params": [
+      "duration",
+      "resolution"
+    ],
+    "resolutions": [
+      "480p",
+      "720p",
+      "1080p"
+    ],
+    "roles": {
+      "start_image": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

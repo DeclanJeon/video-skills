@@ -1,0 +1,22 @@
+{
+  "family": "edit",
+  "id": "cameo",
+  "name": "Higgsfield Isekai",
+  "provider": "Higgsfield",
+  "spec": {
+    "params": [
+      "preset_id",
+      "slots"
+    ],
+    "roles": {
+      "images": {
+        "max": 10
+      },
+      "input_video": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

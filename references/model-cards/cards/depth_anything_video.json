@@ -1,0 +1,29 @@
+{
+  "family": "tool",
+  "id": "depth_anything_video",
+  "name": "Depth Anything Video",
+  "provider": "Depth Anything",
+  "spec": {
+    "params": [
+      "colormap",
+      "max_frames",
+      "resolution",
+      "side_by_side",
+      "variant"
+    ],
+    "resolutions": [
+      "auto",
+      "360p",
+      "480p",
+      "720p",
+      "1080p"
+    ],
+    "roles": {
+      "video_references": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

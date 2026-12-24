@@ -1,0 +1,51 @@
+{
+  "family": "anime",
+  "id": "animation_studio_video",
+  "name": "Anime Studio",
+  "provider": "Higgsfield",
+  "spec": {
+    "aspect_ratios": [
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4",
+      "21:9"
+    ],
+    "audio_param": true,
+    "duration": {
+      "max": 45,
+      "min": 3
+    },
+    "params": [
+      "batch_size",
+      "direction",
+      "draft_job_id",
+      "duration",
+      "fps",
+      "language",
+      "palette",
+      "resolution",
+      "sound",
+      "style",
+      "tempo"
+    ],
+    "resolutions": [
+      "480p",
+      "1080p"
+    ],
+    "roles": {
+      "end_image": {
+        "max": 1
+      },
+      "image_references": {
+        "max": 10
+      },
+      "start_image": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

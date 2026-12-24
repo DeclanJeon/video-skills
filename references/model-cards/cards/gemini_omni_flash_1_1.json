@@ -1,0 +1,49 @@
+{
+  "family": "omni",
+  "id": "gemini_omni_flash_1_1",
+  "name": "Gemini Omni Flash 1.1",
+  "provider": "Google",
+  "spec": {
+    "aspect_ratios": [
+      "16:9",
+      "9:16"
+    ],
+    "duration": {
+      "max": 10,
+      "min": 3
+    },
+    "modes": [
+      "text-to-video",
+      "image-to-video",
+      "reference-to-video",
+      "edit"
+    ],
+    "params": [
+      "duration",
+      "mode",
+      "resolution"
+    ],
+    "resolutions": [
+      "360p",
+      "720p",
+      "1080p",
+      "4k"
+    ],
+    "roles": {
+      "end_image": {
+        "max": 1
+      },
+      "image_references": {
+        "max": 7
+      },
+      "start_image": {
+        "max": 1
+      },
+      "video_references": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

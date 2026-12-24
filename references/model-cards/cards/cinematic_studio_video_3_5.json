@@ -1,0 +1,52 @@
+{
+  "family": "cinema",
+  "id": "cinematic_studio_video_3_5",
+  "name": "Cinematic Studio Video 3.5",
+  "provider": "",
+  "spec": {
+    "aspect_ratios": [
+      "auto",
+      "21:9",
+      "16:9",
+      "4:3",
+      "1:1",
+      "3:4",
+      "9:16"
+    ],
+    "audio_param": true,
+    "media_total": 15,
+    "params": [
+      "camera_style",
+      "color_grading",
+      "duration",
+      "enhance_prompt",
+      "generate_audio",
+      "genre",
+      "light_scheme",
+      "multi_prompt",
+      "multi_shot_mode",
+      "multi_shots",
+      "prompt_language",
+      "resolution",
+      "style_prompt"
+    ],
+    "resolutions": [
+      "480p",
+      "720p",
+      "1080p"
+    ],
+    "roles": {
+      "audio_references": {},
+      "end_image": {
+        "max": 1
+      },
+      "image_references": {},
+      "start_image": {
+        "max": 1
+      },
+      "video_references": {}
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

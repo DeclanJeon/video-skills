@@ -1,0 +1,31 @@
+{
+  "family": "edit",
+  "id": "videoshop_camera_move",
+  "name": "Editing Room Camera Move",
+  "provider": "Higgsfield",
+  "spec": {
+    "modes": [
+      "move",
+      "angles"
+    ],
+    "params": [
+      "angle",
+      "mode",
+      "move_id",
+      "render",
+      "resolution"
+    ],
+    "resolutions": [
+      "480p",
+      "720p",
+      "1080p"
+    ],
+    "roles": {
+      "video_references": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

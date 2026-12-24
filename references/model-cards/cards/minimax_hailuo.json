@@ -1,0 +1,36 @@
+{
+  "family": "hailuo",
+  "id": "minimax_hailuo",
+  "name": "Minimax Hailuo",
+  "provider": "Hailuo",
+  "spec": {
+    "duration": {
+      "max": 10,
+      "min": 6,
+      "options": [
+        6,
+        10
+      ]
+    },
+    "params": [
+      "duration",
+      "resolution",
+      "variant"
+    ],
+    "resolutions": [
+      "512",
+      "768",
+      "1080"
+    ],
+    "roles": {
+      "end_image": {
+        "max": 1
+      },
+      "start_image": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

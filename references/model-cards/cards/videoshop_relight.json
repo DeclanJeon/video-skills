@@ -1,0 +1,29 @@
+{
+  "family": "edit",
+  "id": "videoshop_relight",
+  "name": "Editing Room Relight",
+  "provider": "Higgsfield",
+  "spec": {
+    "params": [
+      "keys",
+      "nudge",
+      "relight",
+      "resolution"
+    ],
+    "resolutions": [
+      "480p",
+      "720p",
+      "1080p"
+    ],
+    "roles": {
+      "image_references": {
+        "max": 1
+      },
+      "video_references": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

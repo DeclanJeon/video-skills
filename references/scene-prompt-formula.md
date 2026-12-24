@@ -1,14 +1,14 @@
 # 씬 프롬프트 공식 (FrameAtlas 코퍼스 분석)
 
-`P6` 제출문은 아래 도구로 만든다. `prompt_assemble.py`의 8블록 IR은 감사 문서이고, 모델 예산에 맞춰 압축하면 컷 행동이 빠질 수 있다(빠지면 `warnings`에 표시된다).
+`P6` 제출문은 아래 도구로 만든다.
 
 ```bash
-python3 video-preproduction-skills/scripts/scene_prompt_compile.py --project <ROOT>
+python3 video-preproduction-skills/scripts/scene_prompt_compile.py --project <ROOT> [--model ID] [--host newtake]
 ```
 
-입력은 보드 `index.csv`(컷·시간·`gen` 묶음·대사·패널), `SCR.md`의 `meta:`와 `speech-timing`, `02_bible`, `05_sheet`, 그리고 `06_prompt/scene-direction.json`(컷별 `camera`·`action`·`performance`·`sfx`, GEN별 `handoff`·`space`·`end`·`ban`; 형식은 스크립트 상단 설명). 컷 지시 누락, 대사 불일치·클립 밖 대사, 참조 파일 누락, 길이 초과가 하나라도 있으면 아무것도 쓰지 않는다. `prompt_lint.py`(8블록 전용)는 이 산출물을 검사하지 않는다.
+모델 카드(DES-93)를 읽어 **클립 나누기 → 참조 고르기 → 방식별 작성 → 검사** 순서로 처리한다. 태그·대사·효과음 문법과 길이·참조 장수는 모델마다 다르므로 손으로 옮겨 적지 않는다. 입력은 보드 `index.csv`, `SCR.md`의 `meta:`와 `speech-timing`, `02_bible`, `05_sheet`, `06_prompt/scene-direction.json`(형식은 스크립트 상단)이다. `ERROR`(제원·벤더 한도·싱크 위반)가 있으면 아무것도 쓰지 않는다. `WARN`(권장·제작자 경험·미검증 문법)은 읽고 판단한다. `prompt_assemble.py`의 8블록 IR은 감사 문서이며 `prompt_lint.py`는 이 산출물을 검사하지 않는다.
 
-2026-12 EP02에서 조립기의 원인은 세 가지였고 수정했다: 보드 `note`·콘티 `## 컷 / - 내용:` 미인식, 백틱으로 감싼 사운드 ID 누락, 규칙 ID의 리듬 문구 누출.
+아래 순서·필수 요소는 컴파일러의 공통 뼈대다.
 
 ## 근거
 FrameAtlas(`https://frameatlas.ponslink.com/sources/entries.json`, `prompt-only.json`)에서 `publishedAt` 2026-11~12인 4,733개를 정규식으로 구조 분석하고 Seedance 액션·HappyWan 표본 12개를 정독했다. 빈도는 관찰값이며 품질 인과의 증명이 아니다.

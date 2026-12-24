@@ -1,0 +1,20 @@
+{
+  "family": "workflow",
+  "id": "marketing_studio_v2_reference2video",
+  "name": "Marketing Studio Reference Video",
+  "provider": "Higgsfield",
+  "spec": {
+    "params": [
+      "folder_id"
+    ],
+    "roles": {
+      "character_image": {},
+      "input_video": {
+        "max": 1
+      },
+      "product_image": {}
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

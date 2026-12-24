@@ -1,0 +1,20 @@
+{
+  "family": "workflow",
+  "id": "higgsfield_preset",
+  "name": "Higgsfield Preset",
+  "provider": "Higgsfield",
+  "spec": {
+    "aspect_ratios": [
+      "16:9",
+      "9:16",
+      "1:1"
+    ],
+    "params": [
+      "folder_id",
+      "preset_id"
+    ],
+    "roles": {}
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

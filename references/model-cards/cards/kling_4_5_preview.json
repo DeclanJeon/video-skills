@@ -1,0 +1,48 @@
+{
+  "family": "kling4x",
+  "id": "kling_4_5_preview",
+  "name": "Kling 4.5 Preview",
+  "provider": "Kling",
+  "spec": {
+    "aspect_ratios": [
+      "21:9",
+      "16:9",
+      "4:3",
+      "1:1",
+      "3:4",
+      "9:16",
+      "auto"
+    ],
+    "duration": {
+      "max": 45,
+      "min": 3
+    },
+    "params": [
+      "batch_size",
+      "draft",
+      "draft_job_id",
+      "draft_upscale_model",
+      "duration",
+      "folder_id",
+      "prompt_mode",
+      "resolution"
+    ],
+    "resolutions": [
+      "480p",
+      "1080p"
+    ],
+    "roles": {
+      "end_image": {
+        "max": 1
+      },
+      "image_references": {
+        "max": 10
+      },
+      "start_image": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

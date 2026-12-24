@@ -1,0 +1,51 @@
+{
+  "family": "wan3",
+  "id": "wan3_0",
+  "name": "Wan 3.0",
+  "provider": "Wan",
+  "spec": {
+    "aspect_ratios": [
+      "auto",
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4"
+    ],
+    "audio_param": true,
+    "duration": {
+      "max": 30,
+      "min": 1
+    },
+    "params": [
+      "duration",
+      "enable_thinking",
+      "generate_audio",
+      "resolution"
+    ],
+    "resolutions": [
+      "480p",
+      "720p",
+      "1080p"
+    ],
+    "roles": {
+      "audio_references": {
+        "max": 5
+      },
+      "end_image": {
+        "max": 1
+      },
+      "image_references": {
+        "max": 10
+      },
+      "start_image": {
+        "max": 1
+      },
+      "video_references": {
+        "max": 5
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

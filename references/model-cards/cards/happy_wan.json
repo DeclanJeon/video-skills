@@ -1,0 +1,57 @@
+{
+  "family": "happy_wan",
+  "id": "happy_wan",
+  "name": "Happy Wan",
+  "provider": "Falcon",
+  "spec": {
+    "aspect_ratios": [
+      "auto",
+      "21:9",
+      "16:9",
+      "4:3",
+      "1:1",
+      "3:4",
+      "9:16"
+    ],
+    "audio_param": true,
+    "duration": {
+      "max": 45,
+      "min": 2
+    },
+    "modes": [
+      "generate",
+      "video_edit",
+      "video_extend"
+    ],
+    "params": [
+      "duration",
+      "generate_audio",
+      "mode",
+      "resolution"
+    ],
+    "resolutions": [
+      "480p",
+      "720p",
+      "1080p"
+    ],
+    "roles": {
+      "audio_references": {
+        "max": 10
+      },
+      "end_image": {
+        "max": 1
+      },
+      "image_references": {
+        "max": 50
+      },
+      "start_image": {
+        "max": 1
+      },
+      "video_references": {
+        "max": 10
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

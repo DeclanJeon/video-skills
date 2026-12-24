@@ -1,0 +1,33 @@
+{
+  "family": "kling26",
+  "id": "kling2_6",
+  "name": "Kling 2.6 Video",
+  "provider": "Kling",
+  "spec": {
+    "aspect_ratios": [
+      "16:9",
+      "9:16",
+      "1:1"
+    ],
+    "audio_param": true,
+    "duration": {
+      "max": 10,
+      "min": 5,
+      "options": [
+        5,
+        10
+      ]
+    },
+    "params": [
+      "duration",
+      "sound"
+    ],
+    "roles": {
+      "start_image": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

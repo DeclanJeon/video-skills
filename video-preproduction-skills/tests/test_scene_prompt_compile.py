@@ -44,18 +44,18 @@ def _project(tmp_path: Path, *, direction_cuts=("S01-C01", "S01-C02"), line="가
 def test_prompt_carries_formula_sections_dialogue_and_only_present_cast(tmp_path):
     res = spc.compile_project(_project(tmp_path))
     assert res["errors"] == []
-    text = (tmp_path / "06_prompt/VPR-01.seedance-2.6-flash.compiled.txt").read_text(encoding="utf-8")
+    text = (tmp_path / "06_prompt/VPR-01.seedance_2_6_flash.compiled.txt").read_text(encoding="utf-8")
     for section in ("[FORMAT]", "[CONTINUITY IN]", "[REFERENCE ROLES]", "[CAST LOCK]", "[SHOTS]", "[END FRAME]",
                     "[AUDIO]", "[DO NOT]"):
         assert section in text
-    assert '대사 D001 [0.5–2.5s]' in text and '"가자."' in text
+    assert '대사 D001 [0.5–2.5s]' in text and '{가자.}' in text and '한국어로' in text
     assert "만복" not in text
     assert "MCU 35mm push-in" in text and "이를 악문다" in text and "벽 긁힘" in text
 
 
 def test_sub_second_cut_is_merged_into_previous_shot(tmp_path):
     spc.compile_project(_project(tmp_path))
-    text = (tmp_path / "06_prompt/VPR-01.seedance-2.6-flash.compiled.txt").read_text(encoding="utf-8")
+    text = (tmp_path / "06_prompt/VPR-01.seedance_2_6_flash.compiled.txt").read_text(encoding="utf-8")
     assert "SHOT 1 | 0.0–3.5s | S01-C01, S01-C02" in text
     assert "SHOT 2" not in text
 
@@ -98,6 +98,6 @@ def test_wardrobe_text_is_locked_and_mouthless_speaker_gets_no_lipsync(tmp_path)
     d["no_lipsync"] = ["CHR-01"]
     (root / "06_prompt/scene-direction.json").write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
     assert spc.compile_project(root)["errors"] == []
-    text = (root / "06_prompt/VPR-01.seedance-2.6-flash.compiled.txt").read_text(encoding="utf-8")
+    text = (root / "06_prompt/VPR-01.seedance_2_6_flash.compiled.txt").read_text(encoding="utf-8")
     assert "연회색 후드집업" in text
     assert "립싱크" not in text and "입은 움직이지 않음" in text

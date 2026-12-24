@@ -1,0 +1,16 @@
+{
+  "family": "tool",
+  "id": "video_background_remover",
+  "name": "Video Background Remover",
+  "provider": "",
+  "spec": {
+    "params": [],
+    "roles": {
+      "video_references": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

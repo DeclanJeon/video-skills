@@ -1,0 +1,32 @@
+{
+  "family": "kling3",
+  "id": "kling3_0_turbo",
+  "name": "Kling 3.0 Turbo",
+  "provider": "Kling",
+  "spec": {
+    "aspect_ratios": [
+      "16:9",
+      "9:16",
+      "1:1"
+    ],
+    "duration": {
+      "max": 15,
+      "min": 3
+    },
+    "params": [
+      "duration",
+      "resolution"
+    ],
+    "resolutions": [
+      "720p",
+      "1080p"
+    ],
+    "roles": {
+      "start_image": {
+        "max": 1
+      }
+    }
+  },
+  "status": "active",
+  "updated": "2026-12-24T13:57:29+09:00"
+}

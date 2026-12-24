@@ -109,7 +109,7 @@ def request_duration(span: float, duration: dict) -> int:
 # --- 2. 참조 고르기 -------------------------------------------------------
 
 def select_refs(root: Path, cuts: list[dict], cast, wardrobes, locs, props, spec: dict, name):
-    """(참조 목록, 경고, 오류). 우선순위: 인물 → 의상 → 장소 → 소품 → 패널(P1 먼저)."""
+    """(참조 목록, 경고, 오류). 우선순위: 인물 → 의상 → 장소 → 소품 → 패널(긴 컷의 P1 먼저)."""
     wanted, errors, warnings = [], [], []
     groups = ((cast, "의 얼굴·디자인·비율·재질만 사용. 시트 배경·배치·포즈는 무시"), (wardrobes, " 의상만 사용. 포즈·배경 무시"),
               (locs, " 공간 구조·조명·색감만 사용. 안의 인물·글자 무시"), (props, " 소품 형태·재질만 사용"))
@@ -148,7 +148,8 @@ def select_refs(root: Path, cuts: list[dict], cast, wardrobes, locs, props, spec
             errors.append(f"{item['id']}: 참조 한도 {cap}장에 인물이 다 들어가지 않음")
         else:
             warnings.append(f"{item['id']}: 참조 한도 {cap}장 초과로 제외")
-    first = [f for f in frames if f["id"].endswith("-P1")]
+    length = {r["cut"]: float(r["t_end"]) - float(r["t_start"]) for r in cuts}
+    first = sorted((f for f in frames if f["id"].endswith("-P1")), key=lambda f: -length[f["cut"]])
     picked = (first + [f for f in frames if f not in first])[: max(0, cap - len(chosen))]
     dropped = len(frames) - len(picked)
     if dropped:

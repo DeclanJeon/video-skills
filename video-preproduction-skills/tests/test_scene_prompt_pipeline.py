@@ -133,3 +133,14 @@ def test_sync_verifier_catches_a_dropped_cut_and_changed_line():
               "text": "다른 말"}]
     errors = spc.verify_sync(clips, ["S01-C01", "S01-C02"], {"D001": {"text": "가자."}})
     assert any("S01-C02" in e for e in errors) and any("D001" in e for e in errors)
+
+
+def test_panel_slots_go_to_the_longest_cuts(tmp_path):
+    cuts = [{"cut": f"S01-C{i:02d}", "t_start": s, "t_end": e, "panels": f"S01-C{i:02d}-P1"}
+            for i, (s, e) in enumerate([(0, 0.3), (0.3, 2.3), (2.3, 4.3)], 1)]
+    (tmp_path / "05_sheet/IMG").mkdir(parents=True)
+    for c in cuts:
+        (tmp_path / f"05_sheet/IMG/{c['panels']}.png").write_bytes(b"p")
+    spec = {"roles": {"image_references": {"max": 2}}}
+    refs, _, _ = spc.select_refs(tmp_path, cuts, [], [], [], [], spec, str)
+    assert [r["id"] for r in refs] == ["S01-C02-P1", "S01-C03-P1"]

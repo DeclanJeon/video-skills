@@ -28,6 +28,10 @@ def gen_id(cut: str) -> str:
     return f"{GEN_PREFIX}{cut}"
 
 
+def _artifact_model_name(model: str) -> str:
+    return re.sub(r"[\\/]+", "_", str(model or "").strip())
+
+
 def _board_row(project: Path, cut: str) -> dict:
     with (project / "04_board" / "index.csv").open(newline="", encoding="utf-8-sig") as stream:
         row = next((r for r in csv.DictReader(stream) if (r.get("cut") or "").strip() == cut), None)
@@ -64,6 +68,92 @@ def build(project: Path, cut: str) -> dict:
     plate_rec = book.resolve(plate_asset)
     if plate_rec["sha256"] != data["motion"]["plate"]["sha256"]:
         raise PrevisGenError(cut, [{"code": "BN02", "message": "registered plate bytes differ from the bundle plate"}])
+
+    gen = gen_id(cut)
+    canonical_map = project / "06_prompt" / f"{gen}.map.json"
+    canonical_refplan = project / "06_prompt" / f"{gen}.refplan.json"
+    if canonical_map.is_file() or canonical_refplan.is_file():
+        if not canonical_map.is_file() or not canonical_refplan.is_file():
+            raise PrevisGenError(cut, [{"code": "BN01", "message": "canonical PV map/refplan replacement set is incomplete"}])
+        side = json.loads(canonical_map.read_text(encoding="utf-8"))
+        refplan = json.loads(canonical_refplan.read_text(encoding="utf-8"))
+        legacy_map, legacy_refplan = cd / "gen-map.json", cd / "gen-refplan.json"
+        for legacy, canonical in ((legacy_map, canonical_map), (legacy_refplan, canonical_refplan)):
+            if legacy.is_file() and legacy.read_bytes() != canonical.read_bytes():
+                raise PrevisGenError(cut, [{"code": "BN12", "message": f"{legacy.name} differs from the canonical 06_prompt artifact"}])
+        problems = []
+        if side.get("gen") != gen or refplan.get("gen") != gen:
+            problems.append({"code": "BN01", "message": "canonical PV artifacts are for a different GEN"})
+        if side.get("previs_bundle") != f"04_board/previs/{cut}/{bundle_mod.BUNDLE_NAME}":
+            problems.append({"code": "BN01", "message": "canonical PV sidecar points at a different motion bundle"})
+        if abs(float(side.get("duration_s") or 0.0) - duration) > 0.001:
+            problems.append({"code": "BN02", "message": "canonical PV duration differs from plate_meta"})
+        usage = str(side.get("previs_usage") or "source_edit").strip()
+        target_model = str(side.get("target_model") or "").strip()
+        host = str(side.get("target_host") or side.get("host") or "").strip()
+        prompt_card = str(side.get("prompt_card") or "").strip()
+        if not target_model or not host or not prompt_card:
+            problems.append({"code": "BN01", "message": "canonical PV sidecar lacks target_model/host/prompt_card"})
+        if target_model:
+            try:
+                import model_cards as mc  # noqa: PLC0415
+
+                card = mc.resolve(target_model, host=host or None)
+                family = mc.load_families().get(card["family"]) or {}
+                profile = family.get("edit_prompt_profile") if usage == "source_edit" else family.get("previs_profile")
+                if not profile:
+                    problems.append({"code": "BN01", "message": f"unsupported_unverified: {usage} previs routing is not verified for family {card['family']}"})
+                provider_host = str(card.get("provider") or "").strip().lower()
+                if host and card.get("host") != host and provider_host and host != provider_host:
+                    problems.append({"code": "BN01", "message": f"unsupported_unverified: no verified host binding for {target_model} on {host}"})
+                roles = (card.get("spec") or {}).get("roles") or {}
+                if not (roles.get("video_references") or {}).get("max"):
+                    problems.append({"code": "BN01", "message": f"unsupported_no_video: {target_model} has no video reference slot for a previs plate"})
+            except KeyError as exc:
+                problems.append({"code": "BN01", "message": str(exc.args[0])})
+        compiled_rel = f"06_prompt/{gen}.{_artifact_model_name(target_model)}.compiled.txt" if target_model else ""
+        if not compiled_rel or not (project / compiled_rel).is_file():
+            problems.append({"code": "BN01", "message": "canonical PV exact compiled prompt bytes are missing"})
+        vpr_rel = f"06_prompt/{gen}.md"
+        if not (project / vpr_rel).is_file():
+            problems.append({"code": "BN01", "message": "canonical PV QA prompt is missing"})
+        if usage != "source_edit":
+            problems.append({"code": "BN01", "message": f"unsupported_unverified: canonical PV previs_usage={usage}"})
+        if side.get("generation_mode") != "video_edit":
+            problems.append({"code": "BN01", "message": "canonical PV generation_mode must be video_edit"})
+        if side.get("audio_path") != "separate":
+            problems.append({"code": "BN01", "message": "canonical PV audio_path must be separate"})
+        reference_assets: list[tuple[str, str]] = []
+        if not problems:
+            import refplan_check  # noqa: PLC0415
+
+            rp_findings = refplan_check.check_refplan(
+                refplan,
+                side,
+                [_board_row(project, cut)],
+                project=project,
+                prompt=(project / vpr_rel).read_text(encoding="utf-8"),
+            )
+            problems.extend({"code": finding["code"], "message": finding["message"]}
+                            for finding in rp_findings if finding.get("severity") == "error")
+        if not problems:
+            for element in refplan.get("elements") or []:
+                if element.get("delivery") != "reference":
+                    continue
+                rec = book.resolve(str(element.get("asset") or ""))
+                if not rec or rec.get("status") != "current":
+                    problems.append({"code": "BN03", "message": f"{element.get('asset')} is not a current registered asset"})
+                    continue
+                reference_assets.append((str(element.get("asset") or "").split("@", 1)[0], rec["sha256"]))
+        if problems:
+            raise PrevisGenError(cut, problems)
+        for legacy, canonical in ((legacy_map, canonical_map), (legacy_refplan, canonical_refplan)):
+            legacy.write_bytes(canonical.read_bytes())
+        return {"gen": gen, "cut": cut, "duration_s": duration, "audio_path": side.get("audio_path") or "separate",
+                "vpr_path": vpr_rel, "map_path": canonical_map.relative_to(project).as_posix(),
+                "refplan_path": canonical_refplan.relative_to(project).as_posix(),
+                "compiled_path": compiled_rel, "target_model": target_model, "host": host, "prompt_card": prompt_card,
+                "reference_assets": reference_assets}
 
     row = _board_row(project, cut)
     dialogue = _DIALOGUE.findall(row.get("dialogue") or "")

@@ -356,12 +356,12 @@ def compile_previs_unit(root: Path, unit: dict, direction: dict, families: dict,
         return None, warnings, [f"{unit.get('unit_id')}: model family {card['family']} is missing"]
     profile = family.get("edit_prompt_profile") if usage == "source_edit" else family.get("previs_profile")
     if not profile:
-        return None, warnings, [f"{unit.get('unit_id')}: {card['family']} has no verified {usage} previs prompt profile"]
+        return None, warnings, [f"{unit.get('unit_id')}: unsupported_unverified: {usage} previs routing is not verified for family {card['family']}"]
     if card["status"] != "active":
         errors.append(f"{unit.get('unit_id')}: model {card['id']} is {card['status']} on Higgsfield")
     roles = (card.get("spec") or {}).get("roles") or {}
     if not (roles.get("video_references") or {}).get("max"):
-        errors.append(f"{unit.get('unit_id')}: {card['id']} has no video reference slot for a previs plate")
+        errors.append(f"{unit.get('unit_id')}: unsupported_no_video: {card['id']} has no video reference slot for a previs plate")
     image_cap = (roles.get("image_references") or {}).get("max")
 
     reference_ir, ir_warnings, ir_errors, evidence = build_previs_reference_ir(root, cut, rows)
@@ -457,10 +457,11 @@ def compile_previs_unit(root: Path, unit: dict, direction: dict, families: dict,
             "parts": [{"direction": cd, "dialogue": [], "lead": "",
                        "panels": [p.strip() for p in (row.get("panels") or "").split(";") if p.strip()]}],
             "lines": {}}
+    unit_host = card.get("host") or (str(card.get("provider") or "").lower() if card.get("family") == "edit" else "") or host or direction.get("host") or ""
     clip = {
         "id": unit["gen"], "gen": unit["gen"], "unit_kind": "previs", "previs_cut": cut,
         "model": card["id"], "target_model": card["id"], "prompt_card": card["id"],
-        "host": card.get("host") or host or direction.get("host") or "",
+        "host": unit_host,
         "duration_s": duration, "fps": float(fps), "t0": t0,
         "refs": [{"path": r["path"], "id": r["artifact"], "role": r["role"], "text": r["label"]} for r in reference_ir],
         "shots": [shot], "cast": [(c, name(c), _section(bible / f"{c}.md", "anchor")) for c in cast],
@@ -475,6 +476,7 @@ def compile_previs_unit(root: Path, unit: dict, direction: dict, families: dict,
 
     qa_prompt, qa_meta = render_qa_vpr(clip, reference_ir, [shot], {})
     qa_meta = {**qa_meta, "dialogue": dialogue_meta}
+    clip["qa_prompt"] = qa_prompt
     try:
         sidecar = build_sidecar(root, clip, reference_ir, (qa_prompt, qa_meta), unit)
         sidecar.update({

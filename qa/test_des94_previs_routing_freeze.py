@@ -1,0 +1,149 @@
+"""DES-94 focused freeze bridge tests for canonical PV previs artifacts."""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [
+    str(ROOT / "scripts"),
+    str(ROOT / "video-preproduction-skills" / "scripts"),
+    str(ROOT / "video-production-skills"),
+    str(ROOT / "qa"),
+]
+
+import scene_prompt_compile as spc  # noqa: E402
+from generation_manifest import freeze_gmf, verify_gmf  # noqa: E402
+from previs_v2v import gen_sidecar  # noqa: E402
+from test_des94_scene_emitter_freeze import (  # noqa: E402
+    make_fixture,
+    register_file,
+    write_coverage,
+    write_ledger,
+    write_previs_bundle,
+)
+
+CUT = "S01-C03"
+GEN = f"PV-{CUT}"
+
+
+def _compiled_project(root: Path) -> Path:
+    artifacts = make_fixture(root)
+    write_previs_bundle(root, artifacts)
+    result = spc.compile_project(root)
+    assert result["ok"], result
+    register_file(artifacts, root, "GEN-01", "06_prompt/GEN-01.json")
+    write_ledger(root, artifacts)
+    result = spc.compile_project(root)
+    assert result["ok"], result
+    return artifacts
+
+
+def test_canonical_validation_failure_does_not_partially_replace_legacy_copies(tmp_path):
+    _compiled_project(tmp_path)
+    compiled = tmp_path / f"06_prompt/{GEN}.hf_mult_motion_control.compiled.txt"
+    compiled.unlink()
+    legacy_map = tmp_path / f"04_board/previs/{CUT}/gen-map.json"
+    legacy_refplan = tmp_path / f"04_board/previs/{CUT}/gen-refplan.json"
+    legacy_map.unlink()
+    legacy_refplan.unlink()
+
+    with pytest.raises(gen_sidecar.PrevisGenError, match="compiled prompt bytes"):
+        gen_sidecar.build(tmp_path, CUT)
+
+    assert not legacy_map.exists()
+    assert not legacy_refplan.exists()
+
+
+def test_mismatched_legacy_copy_is_refused_without_overwrite(tmp_path):
+    _compiled_project(tmp_path)
+    legacy_map = tmp_path / f"04_board/previs/{CUT}/gen-map.json"
+    legacy_map.write_bytes(b"tampered legacy copy")
+
+    with pytest.raises(gen_sidecar.PrevisGenError, match="differs from the canonical"):
+        gen_sidecar.build(tmp_path, CUT)
+
+    assert legacy_map.read_bytes() == b"tampered legacy copy"
+
+
+def test_verify_gmf_detects_drift_in_exact_canonical_compiled_prompt(tmp_path):
+    artifacts = _compiled_project(tmp_path)
+    write_coverage(tmp_path, artifacts)
+    result = freeze_gmf(tmp_path, tmp_path / "06_prompt/batch.json")
+    assert result["ok"]
+    compiled = tmp_path / f"06_prompt/{GEN}.hf_mult_motion_control.compiled.txt"
+    compiled.write_text(compiled.read_text(encoding="utf-8") + "\n drift\n", encoding="utf-8")
+
+    problems = verify_gmf(tmp_path)
+
+    assert any(GEN in problem and "compiled" in problem and "changed" in problem for problem in problems)
+
+
+def test_tampered_canonical_refplan_is_rejected_by_semantic_rp_validation(tmp_path):
+    _compiled_project(tmp_path)
+    refplan_path = tmp_path / f"06_prompt/{GEN}.refplan.json"
+    refplan = json.loads(refplan_path.read_text(encoding="utf-8"))
+    refplan["elements"] = [element for element in refplan["elements"] if element.get("design") != "LOC-02@v1"]
+    refplan_path.write_text(json.dumps(refplan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (tmp_path / f"04_board/previs/{CUT}/gen-refplan.json").write_bytes(refplan_path.read_bytes())
+
+    with pytest.raises(gen_sidecar.PrevisGenError, match="RP"):
+        gen_sidecar.build(tmp_path, CUT)
+
+
+def test_unverified_guided_usage_in_a_tampered_sidecar_is_rejected(tmp_path):
+    _compiled_project(tmp_path)
+    sidecar_path = tmp_path / f"06_prompt/{GEN}.map.json"
+    sidecar = json.loads(sidecar_path.read_text(encoding="utf-8"))
+    sidecar["previs_usage"] = "motion_reference"
+    sidecar_path.write_text(json.dumps(sidecar, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (tmp_path / f"04_board/previs/{CUT}/gen-map.json").write_bytes(sidecar_path.read_bytes())
+
+    with pytest.raises(gen_sidecar.PrevisGenError, match="unsupported_unverified"):
+        gen_sidecar.build(tmp_path, CUT)
+
+
+def test_tampered_non_edit_target_model_is_rejected_at_freeze_bridge(tmp_path):
+    _compiled_project(tmp_path)
+    sidecar_path = tmp_path / f"06_prompt/{GEN}.map.json"
+    sidecar = json.loads(sidecar_path.read_text(encoding="utf-8"))
+    sidecar["target_model"] = "seedance_2_6_flash"
+    sidecar["target_host"] = "newtake"
+    sidecar["host"] = "newtake"
+    sidecar["prompt_card"] = "seedance_2_6_flash"
+    sidecar_path.write_text(json.dumps(sidecar, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (tmp_path / f"04_board/previs/{CUT}/gen-map.json").write_bytes(sidecar_path.read_bytes())
+    old_compiled = tmp_path / f"06_prompt/{GEN}.hf_mult_motion_control.compiled.txt"
+    new_compiled = tmp_path / f"06_prompt/{GEN}.seedance_2_6_flash.compiled.txt"
+    new_compiled.write_bytes(old_compiled.read_bytes())
+
+    with pytest.raises(gen_sidecar.PrevisGenError, match="unsupported_unverified"):
+        gen_sidecar.build(tmp_path, CUT)
+
+
+def test_higgsfield_edit_model_on_an_unbound_host_is_rejected(tmp_path):
+    _compiled_project(tmp_path)
+    sidecar_path = tmp_path / f"06_prompt/{GEN}.map.json"
+    sidecar = json.loads(sidecar_path.read_text(encoding="utf-8"))
+    sidecar["target_host"] = "newtake"
+    sidecar["host"] = "newtake"
+    sidecar_path.write_text(json.dumps(sidecar, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (tmp_path / f"04_board/previs/{CUT}/gen-map.json").write_bytes(sidecar_path.read_bytes())
+
+    with pytest.raises(gen_sidecar.PrevisGenError, match="unsupported_unverified"):
+        gen_sidecar.build(tmp_path, CUT)
+
+
+def test_native_generation_audio_in_a_tampered_previs_sidecar_is_rejected(tmp_path):
+    _compiled_project(tmp_path)
+    sidecar_path = tmp_path / f"06_prompt/{GEN}.map.json"
+    sidecar = json.loads(sidecar_path.read_text(encoding="utf-8"))
+    sidecar["audio_path"] = "native"
+    sidecar_path.write_text(json.dumps(sidecar, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (tmp_path / f"04_board/previs/{CUT}/gen-map.json").write_bytes(sidecar_path.read_bytes())
+
+    with pytest.raises(gen_sidecar.PrevisGenError, match="audio_path"):
+        gen_sidecar.build(tmp_path, CUT)

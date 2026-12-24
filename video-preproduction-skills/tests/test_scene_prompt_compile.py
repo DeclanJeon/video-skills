@@ -334,3 +334,57 @@ def test_previs_unit_compiles_canonical_pv_artifacts_and_legacy_byte_copies(tmp_
     legacy_refplan = (root / "04_board/previs/S01-C03/gen-refplan.json").read_bytes()
     assert legacy_map == canonical_map
     assert legacy_refplan == canonical_refplan
+
+
+def test_previs_card_without_video_reference_slots_is_unsupported_no_video(tmp_path, monkeypatch):
+    root = _previs_compile_project(tmp_path)
+    import model_cards as mc
+    real_resolve = mc.resolve
+
+    def without_video(model, host=None):
+        card = real_resolve(model, host=host)
+        if card["id"] == "hf_mult_motion_control":
+            card = dict(card)
+            card["spec"] = dict(card["spec"])
+            card["spec"]["roles"] = dict(card["spec"].get("roles") or {})
+            card["spec"]["roles"].pop("video_references", None)
+        return card
+
+    monkeypatch.setattr(spc.mc, "resolve", without_video)
+
+    res = spc.compile_project(root)
+
+    assert not res["ok"]
+    assert any("unsupported_no_video" in error for error in res["errors"])
+    assert not list((root / "06_prompt").glob("PV-*"))
+
+
+def test_motion_reference_is_blocked_as_unsupported_unverified_until_host_semantics_are_verified(tmp_path):
+    root = _previs_compile_project(tmp_path)
+    rows = list(csv.DictReader((root / "04_board/index.csv").open(encoding="utf-8")))
+    fields = list(rows[0]) + (["previs_usage"] if "previs_usage" not in rows[0] else [])
+    for row in rows:
+        row["previs_usage"] = "motion_reference"
+    with (root / "04_board/index.csv").open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    res = spc.compile_project(root)
+
+    assert not res["ok"]
+    assert any("unsupported_unverified" in error for error in res["errors"])
+    assert not list((root / "06_prompt").glob("PV-*"))
+
+
+def test_source_edit_on_a_non_edit_family_is_a_stable_unsupported_error_not_fallback(tmp_path):
+    root = _previs_compile_project(tmp_path)
+    direction = json.loads((root / "06_prompt/scene-direction.json").read_text(encoding="utf-8"))
+    direction["models"]["PV-S01-C03"] = "seedance_2_6_flash"
+    (root / "06_prompt/scene-direction.json").write_text(json.dumps(direction, ensure_ascii=False), encoding="utf-8")
+
+    res = spc.compile_project(root)
+
+    assert not res["ok"]
+    assert any("unsupported_unverified" in error and "source_edit" in error for error in res["errors"])
+    assert not list((root / "06_prompt").glob("PV-*"))

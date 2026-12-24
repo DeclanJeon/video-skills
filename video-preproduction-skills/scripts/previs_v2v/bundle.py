@@ -378,7 +378,7 @@ def gather_candidates(project: Path, refplan_path: Path, book) -> tuple[list[dic
             problems.append({"code": "BN03", "message": f"{asset} bytes differ from the ledger"})
             continue
         design = str(el.get("design", ""))
-        subject = design.split("@", 1)[0] if design.startswith("CHR-") else None
+        subject = design.split("@", 1)[0] if re.match(r"^(CHR|WRD|LOC|SET|PRP)-", design) else None
         out.append({"role": el["role"], "asset": asset, "path": rec["path"], "sha256": rec["sha256"], "subject": subject,
                     "imports": el.get("imports", []), "excludes": el.get("excludes", [])})
     return out, problems

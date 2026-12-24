@@ -293,12 +293,15 @@ def _previs_gens(root: Path, rows: list[dict]) -> list[GmfGen]:
             built = gen_sidecar.build(root, cut)
         except gen_sidecar.PrevisGenError as error:
             raise GmfError(f"{error} (run the previs plate and bundle stages before freezing)") from error
+        compiled_path = built.get("compiled_path")
         out.append(GmfGen(
             gen=built["gen"], vpr_path=built["vpr_path"], vpr_sha256=_sha(root / built["vpr_path"]),
             map_path=built["map_path"], map_sha256=_sha(root / built["map_path"]),
             refplan_path=built["refplan_path"], refplan_sha256=_sha(root / built["refplan_path"]),
             duration_s=built["duration_s"], audio_path=built["audio_path"],
-            reference_assets=tuple(built["reference_assets"]), generation_mode="video_edit"))
+            reference_assets=tuple(built["reference_assets"]), generation_mode="video_edit",
+            compiled_path=compiled_path, compiled_sha256=(_sha(root / compiled_path) if compiled_path else None),
+            target_model=built.get("target_model"), host=built.get("host"), prompt_card=built.get("prompt_card")))
     return out
 
 

@@ -161,6 +161,7 @@ def make_fixture(root: Path) -> dict:
         "aspect": "16:9",
         "model": "seedance_2_6_flash",
         "host": "newtake",
+        "models": {"PV-S01-C03": "hf_mult_motion_control"},
         "gens": {"GEN-01": {"handoff": "하드컷으로 연결된 연속 장면", "space": "네온 골목. 좁은 골목, 젖은 아스팔트, 희미한 네온 반사.", "end": "벽 앞 정지", "ban": "미소"}},
         "cuts": {
             "S01-C01": {"action": "서연이 벽을 짚고 선다.", "performance": "이를 악문다", "sfx": "벽 긁힘", "camera": "MCU 35mm push-in"},
@@ -233,6 +234,7 @@ def write_previs_bundle(root: Path, artifacts: dict) -> None:
     })
     prompt_text = (
         "Image 1 is the identity reference for Seoyeon. Use it only for identity and face.\n"
+        "Image 2 is the location reference. Use it only for background, lighting and color.\n"
         "The camera dollies forward in one continuous movement.\n"
         "The source video is a gray proxy: keep its camera motion, framing, positions and timing exactly, "
         "but replace the gray proxy look with the reference image.\n"
@@ -240,6 +242,7 @@ def write_previs_bundle(root: Path, artifacts: dict) -> None:
     )
     write_text(cd / "v2v_prompt.txt", prompt_text)
     canon = current_record(artifacts, "REF-CHR-01-front")
+    location = current_record(artifacts, "REF-LOC-02")
     write_json(cd / "motion-bundle.json", {
         "format": "motion-bundle/1",
         "cut": "S01-C03",
@@ -265,6 +268,15 @@ def write_previs_bundle(root: Path, artifacts: dict) -> None:
             "subject": "CHR-01",
             "imports": ["identity", "face"],
             "excludes": ["costume", "background", "text"],
+        }, {
+            "slot": 2,
+            "role": "location_ref",
+            "asset": "REF-LOC-02@v1",
+            "path": location["path"],
+            "sha256": location["sha256"],
+            "subject": "LOC-02",
+            "imports": ["background", "lighting", "color"],
+            "excludes": ["identity", "face", "text"],
         }],
         "prompt": {"path": "v2v_prompt.txt", "sha256": hashlib.sha256(prompt_text.encode("utf-8")).hexdigest()},
     })
@@ -306,6 +318,7 @@ def write_coverage(root: Path, artifacts: dict) -> None:
 def test_scene_emitter_output_freezes_through_real_qa4_and_compiles_to_production_state(tmp_path):
     root = tmp_path
     artifacts = make_fixture(root)
+    write_previs_bundle(root, artifacts)
 
     first = spc.compile_project(root)
     assert first["ok"], first
@@ -316,7 +329,6 @@ def test_scene_emitter_output_freezes_through_real_qa4_and_compiles_to_productio
     compiled = spc.compile_project(root)
     assert compiled["ok"], compiled
 
-    write_previs_bundle(root, artifacts)
     write_coverage(root, artifacts)
     batch_path = root / "06_prompt/batch.json"
     qa_prompt_text = (root / "06_prompt/VPR-01.md").read_text(encoding="utf-8")
@@ -345,6 +357,22 @@ def test_scene_emitter_output_freezes_through_real_qa4_and_compiles_to_productio
     assert [f for f in rp_findings if f["severity"] == "error"] == []
 
     assert bundle_mod.check_bundle(root, "S01-C03") == []
+    pv_sidecar = json.loads((root / "06_prompt/PV-S01-C03.map.json").read_text(encoding="utf-8"))
+    pv_refplan = json.loads((root / "06_prompt/PV-S01-C03.refplan.json").read_text(encoding="utf-8"))
+    assert pv_sidecar["previs_usage"] == "source_edit"
+    assert pv_sidecar["target_model"] == "hf_mult_motion_control"
+    assert pv_sidecar["target_host"] == "higgsfield"
+    assert pv_sidecar["prompt_card"] == "hf_mult_motion_control"
+    assert pv_refplan["elements"][0]["role"] == "camera_motion"
+    assert pv_refplan["elements"][0]["slot_index"] == 1
+    pv_rp_findings = refplan_check.check_refplan(
+        pv_refplan,
+        pv_sidecar,
+        board_rows,
+        project=root,
+        prompt=(root / "06_prompt/PV-S01-C03.md").read_text(encoding="utf-8"),
+    )
+    assert [f for f in pv_rp_findings if f["severity"] == "error"] == []
     batch_doc = json.loads(batch_path.read_text(encoding="utf-8"))
     assert [packet["gen"] for packet in batch_doc["packets"]] == ["GEN-01"]
 
@@ -372,7 +400,20 @@ def test_scene_emitter_output_freezes_through_real_qa4_and_compiles_to_productio
     assert {pin.id for pin in normal_clip.assets} == {
         "REF-CHR-01-front", "REF-LOC-02", "REF-S01-C01-P1", "REF-S01-C02-P1",
     }
+    previs = next(g for g in gmf.gens if g.gen == "PV-S01-C03")
+    assert previs.target_model == "hf_mult_motion_control"
+    assert previs.host == "higgsfield"
+    assert previs.prompt_card == "hf_mult_motion_control"
+    assert previs.compiled_path == "06_prompt/PV-S01-C03.hf_mult_motion_control.compiled.txt"
+    assert previs.compiled_sha256 == sha(root / previs.compiled_path)
+    assert previs.map_path == "06_prompt/PV-S01-C03.map.json"
+    assert previs.refplan_path == "06_prompt/PV-S01-C03.refplan.json"
+
     previs_clip = state.batch.clips[1]
+    assert previs_clip.prompt.sha256 == previs.compiled_sha256
     assert previs_clip.provider_params["generation_mode"] == "video_edit"
     assert previs_clip.provider_params["previs_usage"] == "source_edit"
+    assert previs_clip.provider_params["target_model"] == "hf_mult_motion_control"
+    assert previs_clip.provider_params["host"] == "higgsfield"
+    assert previs_clip.provider_params["prompt_card"] == "hf_mult_motion_control"
     assert "REF-S01-C03-plate" in {pin.id for pin in previs_clip.assets}

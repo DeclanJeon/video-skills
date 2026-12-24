@@ -52,11 +52,11 @@ def _refplan_errors(root: Path) -> list[dict]:
 def test_scene_emitter_and_legacy_prompt_assemble_migration_facts(tmp_path):
     scene_root = tmp_path / "scene"
     artifacts = make_fixture(scene_root)
+    write_previs_bundle(scene_root, artifacts)
     spc.compile_project(scene_root)
     register_file(artifacts, scene_root, "GEN-01", "06_prompt/GEN-01.json")
     write_ledger(scene_root, artifacts)
     scene_result = spc.compile_project(scene_root)
-    write_previs_bundle(scene_root, artifacts)
     write_coverage(scene_root, artifacts)
     scene_batch = prompt_batch_check.check(scene_root, scene_root / "06_prompt/batch.json")
     scene_findings = _flat_findings(scene_batch)

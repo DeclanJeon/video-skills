@@ -246,6 +246,9 @@ def _previs_project(root: Path, cut="S01-C03") -> Path:
     bible = root / "02_bible/CHR-01.md"
     bible.write_text("# CHR-01 — 서연\n\n## anchor\n17세 여고생.\n", encoding="utf-8")
     book.register("CHR-01", bible.relative_to(root), 1, [])
+    location = root / "02_bible/LOC-01.md"
+    location.write_text("# LOC-01 — 가게\n\n## anchor\n좁은 가게.\n", encoding="utf-8")
+    book.register("LOC-01", location.relative_to(root), 1, [])
     _write_json(root / "06_prompt/VPR-01.refplan.json", {"gen": "GEN-01", "vpr": "VPR-01@v1", "elements": elements})
     _write_json(cd / "bundle-input.json", {
         "cut": cut,
@@ -285,6 +288,9 @@ def test_previs_ir_places_the_plate_in_video_slot_one_and_bundle_images_in_local
     assert evidence["colour_key"] == [{"subject": "CHR-01", "colour": "red", "shape": "capsule", "rgba": [0.85, 0.22, 0.22, 1]}]
     identity = next(r for r in ir if r["role"] == "identity_ref")
     assert identity["colour_key_subject"] == "CHR-01"
+    location = next(r for r in ir if r["role"] == "location_ref")
+    assert location["subject"] == "LOC-01"
+    assert location["design"] == "LOC-01@v1"
     assert all("colour_key_subject" not in r for r in ir if r is not identity)
     assert warnings == []
 

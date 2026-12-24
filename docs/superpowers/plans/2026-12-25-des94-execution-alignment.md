@@ -2,7 +2,7 @@
 
 Date: 2026-12-25
 Branch: `des94-scene-previs-integration`
-Status: in progress
+Status: completed
 
 ## Goal
 
@@ -69,3 +69,25 @@ Record whether native Switch is required for Newtake motion transfer, based on t
 - AT08: unit model survives provider params and canvas nodes.
 - AT09: host executor envelope preserves prompt hash and reference order.
 - AT10: fake-host E2E remains attempt→take→selection→handoff→post capable; no real provider submission is added here.
+
+## Completion ledger
+
+| Task | Commit | Result |
+|---|---|---|
+| W12 exact binding and prepare guards | `8df054f` | explicit `(prompt_card, host) -> target_model` table; packet/provider identity mismatches fail closed |
+| W13 canvas per-unit mapping | `a526aa3` | unit model/host/prompt card and `previs_usage` survive canvas nodes; Newtake intent mapping is per unit; host mismatch fails closed |
+| W14 executor seam | `c2d9e51` | deterministic unsubmitted `Prepared -> host envelope` conversion plus CLI inspection; prompt bytes and reference order are preserved |
+| W15 Higgsfield Genjutsu boundary | `d294aa3` | confirmed media IDs only; local paths/URLs, unimplemented Higgsfield models, audio inputs, bad resolution, and model-card image-cap overflow fail closed |
+| Executor audit hardening | `720bbd3` | ignored top-level envelope fields and unknown/wrongly typed host-profile keys fail closed |
+| W16 Newtake Switch decision | `94071bf` | dedicated native Switch is required for Newtake `source_edit`; guided `motion_reference` remains generic `intent=reference` |
+
+Final validation for this slice:
+
+- `cd video-production-skills && python3 -m pytest -q`: **315 passed, 1 skipped**
+- `python3 -m pytest tests/test_model_bindings.py qa/test_des94_previs_routing_freeze.py qa/test_des94_scene_emitter_freeze.py -q`: **18 passed**
+- `cd video-production-skills && basedpyright production`: **0 errors, 0 warnings, 0 notes**
+- `python3 -m py_compile production/executor.py production/canvas_graph.py production/cli.py`: PASS
+- `python3 scripts/design_doc_status_check.py check`: `OK: 0 error(s)`
+- `git diff --check main...HEAD`: PASS
+
+No provider submission, upload, canvas write, credit spend, or external generation was performed. Newtake Switch contract evidence came from read-only tool schema inspection; no Newtake MCP operation was invoked.

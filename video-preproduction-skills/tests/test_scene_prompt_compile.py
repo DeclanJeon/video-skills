@@ -87,6 +87,27 @@ def test_stale_sweep_preserves_production_refplan_and_batch(tmp_path):
     assert not (root / "06_prompt/_stale/VPR-01.refplan.json").exists()
 
 
+def test_previs_cut_is_excluded_from_normal_scene_prompt(tmp_path):
+    root = _project(tmp_path)
+    rows = list(csv.DictReader((root / "04_board/index.csv").open(encoding="utf-8")))
+    fields = list(rows[0]) + ["render_mode"]
+    for row in rows:
+        row["render_mode"] = "previs_v2v" if row["cut"] == "S01-C02" else ""
+    with (root / "04_board/index.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=fields)
+        w.writeheader()
+        w.writerows(rows)
+
+    res = spc.compile_project(root)
+
+    assert res["errors"] == []
+    text = (root / "06_prompt/VPR-01.seedance_2_6_flash.compiled.txt").read_text(encoding="utf-8")
+    assert "S01-C01" in text
+    assert "S01-C02" not in text
+    assert "SHOT 1 | 0.0–3.0s | S01-C01" in text
+    assert "PV-S01-C02" in res["previs_units"]
+
+
 def test_assembler_warns_when_compression_drops_cut_action(tmp_path):
     for d in ("01_story", "02_bible", "04_board"):
         (tmp_path / d).mkdir()

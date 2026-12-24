@@ -29,6 +29,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import model_cards as mc  # noqa: E402
+from scene_generation_units import partition_units  # noqa: E402
 
 SHORT_CUT_S = 1.0  # 이보다 짧은 컷은 앞 SHOT에 묶는다 (VPC01)
 FIELDS = (("camera", "카메라"), ("action", "행동"), ("performance", "연기"), ("sfx", "SFX"))
@@ -295,9 +296,11 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
     name = lambda i: _title(bible / f"{i}.md", i)
     host = host or direction.get("host")
 
-    gens: dict[str, list[dict]] = {}
-    for r in rows:
-        gens.setdefault(r.get("gen", "").split("@")[0], []).append(r)
+    units, partition_errors = partition_units(rows)
+    errors += partition_errors
+    normal_units = [u for u in units if u["kind"] == "normal"]
+    previs_units = [u for u in units if u["kind"] == "previs"]
+    gens: dict[str, list[dict]] = {u["gen"]: u["cuts"] for u in normal_units}
 
     clips, spoken, bad_lines = [], [], set()
     for gen, gen_cuts in gens.items():
@@ -415,12 +418,14 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
                 clips.append(clip)
 
     if not errors:
-        errors = verify_sync(clips, [r["cut"] for r in rows], timing)
+        normal_cut_ids = [r["cut"] for u in normal_units for r in u["cuts"]]
+        errors = verify_sync(clips, normal_cut_ids, timing)
     else:
         for did in sorted(set(timing) - set(spoken) - bad_lines):
             errors.append(f"{did}: in SCR.md but on no board cut")
     result = {"ok": not errors, "errors": errors, "warnings": list(dict.fromkeys(warnings)),
-              "gens": list(gens), "clips": [c["id"] for c in clips]}
+              "gens": list(gens), "clips": [c["id"] for c in clips],
+              "units": [u["unit_id"] for u in units], "previs_units": [u["unit_id"] for u in previs_units]}
     if errors:
         return result
     write_outputs(root, clips)

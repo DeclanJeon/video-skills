@@ -341,7 +341,7 @@ previs 컷에는 같은 `cuts.<cut>` 필드가 들어가야 한다. 단지 motio
   verified: false
 ```
 
-초기 후보를 현재 카드와 조사 메모 기준으로 정리하면 다음과 같다. **전부 실제 생성 검증 전이며 라우팅 근거로 바로 쓰지 않는다.**
+초기 후보를 현재 카드와 조사 메모 기준으로 정리하면 다음과 같다. **전부 실제 생성 검증 전이다.** 2026-12-25 구현 ruling에서는 `edit_source`에 한해 direct vendor/catalog schema가 source-video 의무와 reference 입출력 계약을 직접 증명하는 경우 offline production artifact compile/freeze 근거로 쓸 수 있다. 이 경우에도 row는 `verified=false`를 유지하며, live submit 가능성·출력 품질·카메라 조건 효과를 실측했다고 보고하지 않는다.
 
 | model | 카드상 video/image refs | 카드상 duration | 후보 semantics | 상태 |
 |---|---:|---|---|---|
@@ -357,7 +357,7 @@ previs 컷에는 같은 `cuts.<cut>` 필드가 들어가야 한다. 단지 motio
 | `kling4_0` | 5 / 10 | 3–30s | unknown | video reference 의미 불명. 추정 금지 |
 | gflow omni류 | host endpoint 최대 5 image refs + source video | 모델별 3–15s 등 | `edit_source`/guided 불명 | 현재 adapter는 있지만 semantic과 모델명 해석을 facts로 고정해야 함 |
 
-`verified=false`인 row는 planner가 “가능”으로 표시하지 않고 `unsupported_unverified`로 보고한다. 실제 low-cost pilot을 통과한 row만 `local_verified`로 올린다.
+`verified=false`인 guided/unknown row는 planner가 “가능”으로 표시하지 않고 `unsupported_unverified`로 보고한다. `edit_source`라도 `creator_report`/`unverified` 증거만 있으면 차단한다. 실제 low-cost pilot을 통과한 row만 `local_verified`로 올린다.
 
 ## 8. 영상 프롬프트 생성 설계
 

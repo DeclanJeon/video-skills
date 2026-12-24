@@ -64,6 +64,10 @@ def panels(root: Path, colours=((200, 10, 10), (10, 10, 200)), size=(360, 640)) 
         path = root / f"05_sheet/images/{name}.png"
         path.parent.mkdir(parents=True, exist_ok=True)
         Image.new("RGB", size, colour).save(path)
+    ref = root / "05_sheet/REF/REF-CHR-01-canon.png"
+    if not ref.is_file():
+        ref.parent.mkdir(parents=True, exist_ok=True)
+        Image.new("RGB", (512, 512), (40, 90, 40)).save(ref)
 
 
 def sheet(root: Path) -> None:
@@ -492,6 +496,91 @@ def test_a_short_sheet_is_not_rejected_for_its_height(project):
 
     assemble(project / "04_board/index.csv", project / "05_sheet/images", out, 4, 1, "id", "16:9", 320, "", False)
     assert "sheet_coverage:SHT-01" not in open_ids(project, "images")
+
+
+# ---- second QA: things that used to pass at 100% --------------------------------------------------
+
+def closed(project):
+    panels(project)
+    sheet(project)
+    assert loop(project, "images")["open"] == []
+
+
+def test_replaced_or_broken_character_sheet_reopens_the_gate(project):
+    from PIL import Image
+
+    closed(project)
+    ref = project / "05_sheet/REF/REF-CHR-01-canon.png"
+    Image.new("RGB", (512, 512), (0, 255, 0)).save(ref)
+    opened = open_ids(project, "images")
+    assert "ref_matches:CHR-01/REF-CHR-01-canon" in opened
+    assert "panel_identity:S01-C01-P1" in opened        # panels are compared against the sheet
+    write(ref, "png")
+    assert "ref_file:CHR-01/REF-CHR-01-canon" in open_ids(project, "images")
+
+
+def test_a_character_without_a_sheet_fails_and_panel_reviews_get_the_sheet(project):
+    panels(project)
+    packet_refs = [o for o in derive(sources.load(project), "images") if o.kind == "panel_identity"]
+    assert packet_refs[0].refs == ("05_sheet/REF/REF-CHR-01-canon.png",)
+    (project / "05_sheet/REF/REF-CHR-01-canon.png").unlink()
+    assert "ref_file:CHR-01" in open_ids(project, "images")
+
+
+@pytest.mark.parametrize("column", ["characters_visible", "location", "props"])
+def test_blanking_a_board_column_cannot_remove_checks_silently(project, column):
+    closed(project)
+    changed = rows()
+    for row in changed:
+        row[column] = "none"
+    board(project, changed)
+    assert any(o.startswith("asset_used:") for o in open_ids(project, "board"))
+
+
+def test_omitting_a_reference_from_one_cut_is_asked_about(project):
+    changed = rows()
+    changed[1]["characters_visible"] = "none"
+    board(project, changed)
+    assert "cut_refs_complete:S01-C02" in open_ids(project, "board")
+
+
+def test_unused_asset_bible_fails(project):
+    write(project / "02_bible/CHR-02.md", "# CHR-02 — 건물주\n\n대본에 없는 인물.\n")
+    assert "asset_used:CHR-02" in open_ids(project, "board")
+
+
+@pytest.mark.parametrize("name", ["02_bible/WLD.md", "02_bible/DNT.md", "03_conti/CNT.md", "04_board/STB.md"])
+def test_world_direction_and_scene_level_conti_are_checked(project, name):
+    loop(project, "board")
+    write(project / name, "# 문서\n\n## 씬 공통\n\n주인은 우주선을 조종한다.\n")
+    assert f"doc_consistent:{name}" in open_ids(project, "board")
+
+
+def test_sheet_registration_is_locked_while_the_board_is_inconsistent(project):
+    from cp2 import stage_gate
+
+    write(project / "qa/QAR-2.md", "# QAR-2\nverdict: PASS\n")
+    entry = stage_gate.evaluate(project)["stages"]["QA2"]
+    assert entry["exit"] is False and any(p.startswith("consistency board") for p in entry["problems"])
+
+
+def test_sheets_in_a_characters_folder_count_and_retired_ones_do_not(project):
+    from PIL import Image
+
+    for name in ("characters/CHR-01_sheet.png", "REF/_old_v1/REF-CHR-01-a.png", "refs/superseded/REF-CHR-01-b.png"):
+        path = project / "05_sheet" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        Image.new("RGB", (512, 512), (1, 1, 1)).save(path)
+    found = [p.name for p in sources.load(project).ref_images["CHR-01"]]
+    assert found == ["CHR-01_sheet.png"]
+
+
+def test_generation_prompts_that_contradict_the_board_are_checked(project):
+    closed(project)
+    write(project / "06_prompt/VPR-01.md", "a dragon flies over a volcano\n")
+    write(project / "06_prompt/VPR-01-v2.md", "용이 화산 위를 난다.\n")
+    opened = open_ids(project, "images")
+    assert opened == {"prompt_matches:06_prompt/VPR-01-v2.md"}     # only the newest revision
 
 
 # ---- cli ----------------------------------------------------------------------------------------

@@ -16,8 +16,7 @@ from consistency_sources import Fragment, Model
 
 SCOPES = ("story", "board", "images")
 # layer number = review order (upstream first)
-LAYERS = ("story", "assets", "board", "images", "sheets")
-LAYERS_BY_SCOPE = {"story": 1, "board": 3, "images": 5}
+LAYERS = ("story", "assets", "board", "refs", "images", "sheets", "prompts")
 MIN_PANEL_SIDE = 256
 
 
@@ -34,6 +33,7 @@ class Obligation:
     image: str | None = None        # visual checks only, project-relative
     ask: str = ""
     hash: str = ""
+    refs: tuple[str, ...] = ()      # visual: sheet images to compare with, project-relative
 
 
 ASK = {
@@ -45,13 +45,17 @@ ASK = {
     "cut_assets": "이 컷 서술(claim)의 인물·의상·장소·소품이 에셋 바이블(evidence)과 어긋나지 않는가?",
     "continuity": "앞 컷(claim)의 끝 상태에서 다음 컷(evidence)으로 위치·자세·소품·의상이 설명 없이 바뀌지 않는가?",
     "persona": "이 인물의 바이블·페르소나(claim)와 이 씬의 행동·대사(evidence)가 서로 맞는가?",
+    "cut_refs_complete": "이 컷 서술(claim)에 나오는 인물·의상·장소·소품 중, 컷의 참조 줄(characters_visible/wardrobe/location/props)에서 빠진 에셋(evidence)이 없는가?",
+    "doc_consistent": "이 문서(claim: 세계관·연출·콘티)의 서술이 시놉·플롯·대본(evidence)과 모순되는 것이 없는가?",
+    "prompt_matches": "이 생성 프롬프트(claim)가 콘티 컷(evidence)과 다른 인물·의상·장소·행동·대사를 지시하지 않는가?",
+    "ref_matches": "이 캐릭터시트·에셋 참조 이미지가 바이블(claim)의 anchor·서술과 같은가(얼굴 표지·헤어·체형·의상·형태·색)?",
     "entity_facts": "이 에셋(claim)에 대한 서술이 시놉·플롯·대본(evidence)의 언급과 모순되지 않는가?",
     "emotion_fit": "컷의 연기·감정(evidence)이 비트의 감정(claim)에 맞는가? (참고 점수)",
     "panel_identity": "패널 이미지의 인물이 바이블 anchor의 그 인물인가(얼굴 표지·헤어·체형, 인원수 포함)?",
     "panel_wardrobe": "패널의 의상·장신구가 의상 바이블·컷 서술과 같은가?",
     "panel_location": "패널의 장소·시간대·배경 구조가 장소 바이블과 같은가?",
     "panel_props": "패널의 소품이 있어야 할 것은 있고 형태·색·위치가 바이블·컷 서술과 같은가?",
-    "panel_action": "패널의 동작·시선·표정·감정이 이 컷 서술의 한 순간인가?",
+    "panel_action": "패널의 동작·시선·표정·감정이 이 컷 서술의 한 순간이고, 서술에 없는 인물·물건·글자가 끼어들지 않았는가?",
     "panel_framing": "패널의 샷 크기·구도가 컷 서술에 맞는가? (참고 점수)",
 }
 
@@ -61,11 +65,12 @@ def digest(*parts: str) -> str:
 
 
 def judged(kind: str, target: str, layer: str, claim, evidence, *, required: bool = True,
-           image: str | None = None, image_sha: str = "") -> Obligation:
+           image: str | None = None, image_sha: str = "", refs: tuple[str, ...] = (),
+           ref_shas: tuple[str, ...] = ()) -> Obligation:
     claim, evidence = tuple(claim), tuple(evidence)
-    value = digest(kind, *(f.text for f in claim), "|", *(f.text for f in evidence), image_sha)
+    value = digest(kind, *(f.text for f in claim), "|", *(f.text for f in evidence), image_sha, *ref_shas)
     return Obligation(f"{kind}:{target}", kind, layer, "visual" if image else "text", claim, evidence,
-                      required, None, image, ASK[kind], value)
+                      required, None, image, ASK[kind], value, refs)
 
 
 def code(kind: str, target: str, layer: str, problem: str | None, *basis: str) -> Obligation:
@@ -157,8 +162,18 @@ def board(model: Model) -> list[Obligation]:
             problem = None
         out.append(code("board_coverage", did, "board", problem, spoken.get(did, ""), *shown.get(did, [])))
 
+    used = {r for c in model.cuts for r in c.assets}
+    if model.cuts:
+        out.append(code("asset_used", "bible", "assets", None if model.assets else "the project has no asset bible"))
     for ref in model.assets:
         out.append(judged("entity_facts", ref, "assets", [model.assets[ref]], mentions(model, ref)))
+        out.append(code("asset_used", ref, "assets",
+                        None if ref in used or not model.cuts else "asset is defined but no cut references it",
+                        model.assets[ref].text))
+    story_text = [*model.claims, *(b.fragment for b in model.beats.values()), *(s.full for s in model.scenes.values())]
+    for doc in model.documents:
+        layer = "assets" if doc.file.startswith("02_bible/") else "board"
+        out.append(judged("doc_consistent", doc.file, layer, [doc], story_text))
     for sid, scene in model.scenes.items():
         cuts = [c for c in model.cuts if c.scene == sid]
         if not cuts:
@@ -179,6 +194,8 @@ def board(model: Model) -> list[Obligation]:
             out.append(judged("cut_grounded", cut.id, "board", [cut.dossier], [scene.full, *own]))
             if own:
                 out.append(judged("emotion_fit", cut.id, "board", own, [cut.dossier], required=False))
+        if model.assets:
+            out.append(judged("cut_refs_complete", cut.id, "board", [cut.dossier], list(model.assets.values())))
         docs = [model.assets[r] for r in cut.assets if r in model.assets]
         if docs:
             out.append(judged("cut_assets", cut.id, "board", [cut.dossier], docs))
@@ -215,6 +232,19 @@ def images(model: Model) -> list[Obligation]:
     root = model.root
     cells = src.sheet_cells(root)
     seen: dict[str, str] = {}
+    good: dict[str, list[tuple[str, str]]] = {}          # asset -> [(sheet image, sha)]
+    used = {r for c in model.cuts for r in c.assets}
+    for ref, doc in model.assets.items():
+        found = model.ref_images.get(ref) or []
+        if ref.startswith("CHR-") and ref in used:
+            out.append(code("ref_file", ref, "refs", None if found else "character has no character sheet image", doc.text))
+        for path in found:
+            sha, name = src.sha256_file(path), src.rel(root, path)
+            problem = image_problem(path, "")
+            out.append(code("ref_file", f"{ref}/{path.stem}", "refs", problem, sha))
+            if readable(path):
+                good.setdefault(ref, []).append((name, sha))
+                out.append(judged("ref_matches", f"{ref}/{path.stem}", "refs", [doc], [], image=name, image_sha=sha))
     for cut in model.cuts:
         if not cut.panels:
             out.append(code("panel_file", cut.id, "images", "cut has no panel"))
@@ -245,8 +275,11 @@ def images(model: Model) -> list[Obligation]:
             for kind, evidence, required in dims:
                 if evidence:
                     extra = [] if evidence == [cut.dossier] else evidence
+                    sheets = [pair for r in cut.assets if any(model.assets.get(r) == f for f in evidence)
+                              for pair in good.get(r, [])]
                     out.append(judged(kind, panel, "images", [cut.dossier], extra, required=required,
-                                      image=src.rel(root, path), image_sha=sha))
+                                      image=src.rel(root, path), image_sha=sha,
+                                      refs=tuple(n for n, _ in sheets), ref_shas=tuple(s for _, s in sheets)))
     boarded = {p for c in model.cuts for p in c.panels}
     for _, cell in cells:
         panel = str(cell.get("panel"))
@@ -262,6 +295,8 @@ def images(model: Model) -> list[Obligation]:
             problem = "sheet image is not the one that was assembled; reassemble" if recorded else \
                 "sheet records no image hash (assembled before DES-96); reassemble"
         out.append(code("sheet_coverage", name, "sheets", problem, sha))
+    for prompt in model.prompts:
+        out.append(judged("prompt_matches", prompt.file, "prompts", [prompt], [c.dossier for c in model.cuts]))
     return out
 
 

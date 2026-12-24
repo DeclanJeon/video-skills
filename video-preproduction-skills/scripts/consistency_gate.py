@@ -16,7 +16,7 @@ INDEPENDENT = ("subagent", "external", "human")
 NA_KINDS = ("syn_in_plt", "action_in_board")
 # kinds where the claim must be supported by the evidence, so an invented claim has to fail
 CANARY_KINDS = ("syn_in_plt", "plt_in_scr", "scr_grounded", "action_in_board", "cut_grounded",
-                "panel_identity", "panel_action")
+                "panel_identity", "panel_action", "ref_matches", "doc_consistent", "prompt_matches")
 FABRICATED = (
     "우주 해적 함대가 화성 기지를 폭파하고 선장이 깃발을 꽂는다.",
     "남극의 펭귄 군단이 국회 의사당을 점거하고 선언문을 낭독한다.",
@@ -133,7 +133,8 @@ def status(root: Path | str, scope: str = "images") -> dict:
             escalated.append(item.oid)
         note = item.problem or next((r.get("note", "") for r in reversed(rows)
                                      if r.get("verdict") == "fail" and r.get("hash") == item.hash), "")
-        files = sorted({f.file for f in (*item.claim, *item.evidence)} | ({item.image} if item.image else set()))
+        files = sorted({f.file for f in (*item.claim, *item.evidence)} | ({item.image} if item.image else set())
+                       | set(item.refs))
         open_items.append({"oid": item.oid, "kind": item.kind, "layer": item.layer, "state": state, "note": note,
                            "action": "fix" if state == "fail" else "review", "files": files})
 
@@ -205,7 +206,7 @@ def _packet_body(packet_id: str, items: list[Obligation]) -> tuple[list[dict], d
             fragments[keys[identity]] = {"file": fragment.file, "text": fragment.text}
         return keys[identity]
 
-    body = [{"oid": _token(packet_id, i.oid), "kind": i.kind, "mode": i.mode, "required": i.required, "question": i.ask, "image": i.image,
+    body = [{"oid": _token(packet_id, i.oid), "kind": i.kind, "mode": i.mode, "required": i.required, "question": i.ask, "image": i.image, "refs": list(i.refs),
              "claim": [key(f) for f in i.claim], "evidence": [key(f) for f in i.evidence]} for i in items]
     return body, fragments
 
@@ -222,7 +223,7 @@ def _canaries(items: list[Obligation], seed: str) -> list[Obligation]:
         claim = src.Fragment(base.claim[0].id, text, base.claim[0].file)
         target = f"{base.oid.split(':', 1)[1]}+{number + 1}"
         out.append(Obligation(f"{base.kind}:{target}", base.kind, base.layer, base.mode, (claim,), base.evidence,
-                              True, None, base.image, ASK[base.kind], digest(base.kind, text, target)))
+                              True, None, base.image, ASK[base.kind], digest(base.kind, text, target), base.refs))
     return out
 
 

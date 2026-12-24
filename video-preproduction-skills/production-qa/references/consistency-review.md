@@ -20,7 +20,7 @@
 ## 검수자 지시문 (그대로 전달)
 
 > 묶음 JSON `<PACKET_PATH>`를 읽는다. `consistency/` 아래의 다른 파일은 읽지 않는다. 산출물은 수정하지 않는다.
-> 각 item마다 `question`에 답한다. `claim`·`evidence`의 값은 `fragments`의 키이며, 원문은 거기 있다. `mode: visual`이면 `image`(프로젝트 상대 경로)를 **실제로 열어 본다**.
+> 각 item마다 `question`에 답한다. `claim`·`evidence`의 값은 `fragments`의 키이며, 원문은 거기 있다. `mode: visual`이면 `image`(프로젝트 상대 경로)를 **실제로 열어 본다**. `refs`가 있으면 그 캐릭터시트·참조 이미지도 열어 **나란히 비교**한다.
 > 일치를 원문에서 확인할 수 있을 때만 `pass`. 빠짐·모순·확인 불가는 `fail`이고 `note`에 무엇이 어디서 어긋나는지와 고칠 방향을 쓴다. 산출물에 전혀 없는 내용을 주장하는 항목이 섞여 있을 수 있다.
 > `pass`는 `evidence`에 인용을 넣는다: 글 항목은 claim 조각과 evidence 조각에서 각각 원문 그대로 1개 이상, 시각 항목은 claim 인용 1개와 `observed`(이미지에서 본 것, 20자 이상).
 > `not_applicable`은 `syn_in_plt`(이야기 주장이 아닌 줄)와 `action_in_board`(화면에 담을 행동이 아닌 줄)에만, 사유와 함께 쓴다.

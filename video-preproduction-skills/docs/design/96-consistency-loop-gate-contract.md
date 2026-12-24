@@ -39,6 +39,11 @@ C는 빌드 시스템과 같은 원리다. 검사 항목(obligation) = 빌드 �
 | board | `continuity` | 검수 | ✔ | 같은 씬의 이웃 컷 사이에서 위치·소품·의상이 이어진다 |
 | board | `persona` | 검수 | ✔ | 인물의 씬별 행동이 페르소나·결정 규칙·습관과 맞는다 |
 | board | `entity_facts` | 검수 | ✔ | 한 에셋에 대한 서술이 시놉·플롯·대본·바이블에서 모순되지 않는다 |
+| board | `asset_used` | 코드 | ✔ | 정의된 에셋 바이블(CHR/WRD/LOC/ENV/PRP/SET)은 어느 컷에서든 참조된다(참조 칸을 비워 검사를 없애는 것을 막는다) |
+| board | `cut_refs_complete` | 검수 | ✔ | 컷 서술에 나오는 에셋이 참조 칸에서 빠지지 않았다 |
+| board | `doc_consistent` | 검수 | ✔ | 세계관·연출·음향 바이블과 콘티 문서 전체가 시놉·플롯·대본과 모순되지 않는다 |
+| images | `ref_file` / `ref_matches` | 코드·시각 검수 | ✔ | 등장 인물마다 캐릭터시트가 있고, 모든 에셋 참조 이미지가 유효하며 바이블과 같다. 패널 검수에는 해당 시트가 비교 대상(`refs`)으로 붙는다 |
+| images | `prompt_matches` | 검수 | ✔ | 최신 VPR/GEN 프롬프트가 콘티와 다른 것을 지시하지 않는다 |
 | board | `emotion_fit` | 검수 | 참고 | 컷의 연기·감정이 비트 감정에 맞는다 |
 | images | `panel_file` | 코드 | ✔ | 패널마다 실제 PNG(짧은 변 ≥256px), 화면비 일치, 다른 컷과 바이트 중복 없음 |
 | images | `panel_identity` / `panel_wardrobe` / `panel_location` / `panel_props` / `panel_action` | 시각 검수 | ✔ | 컷 패널이 콘티·바이블과 같다 |
@@ -112,6 +117,9 @@ consistency.py accept  --project ROOT --oid ID --quote TEXT
 
 - 내용 판정의 품질은 검수자에게 달렸다. 인용·함정·판정 고정은 대충 통과를 줄일 뿐 판단의 정확성을 보증하지 않는다.
 - 원문 분해는 줄·문단 단위다. 한 줄에 여러 사건이 있으면 검수자가 모두 확인해야 한다.
+- 캐릭터시트는 파일·폴더 이름의 에셋 ID(`CHR-01`)로 찾는다(`05_sheet/{REF,refs,ref,references,characters}`, `02_assets`, `02_bible`). ID가 없는 이름은 찾지 못해 "시트 없음"이 된다.
+- `reviewer_mode`는 자기 신고다. 원장 파일에 직접 쓰거나 `human`이라고 적는 것은 이 게이트가 막지 못한다.
+- 게이트는 QA 통과·산출물 원장 등록·프로덕션 진입을 막는다. 이미지·영상 생성 MCP를 직접 호출하는 것 자체는 막지 못한다.
 - 항목 ID는 위치 기반이라 앞 줄을 끼워 넣으면 뒤 항목의 실패 **횟수** 이력이 어긋날 수 있다. 판정 자체는 내용 해시로 찾으므로 영향받지 않는다.
 - 시놉의 메타 섹션(피치·입력 핀·참고 등)과 첫 머리글 앞 문서 머리말은 주장으로 보지 않는다.
 

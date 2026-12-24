@@ -30,6 +30,11 @@ DOSSIER_COLUMNS = ("beats", "dialogue_text", "characters_visible", "speakers_ons
                    "state_out", "makeup_rule", "extras_rule")
 PANEL_DIRS = ("05_sheet/IMG", "05_sheet/images", "05_sheet/images/panels", "05_sheet/panels", "05_panels")
 PIN = re.compile(r"@v\d+")
+# where character sheets and asset reference images live
+REF_DIRS = ("05_sheet/REF", "05_sheet/refs", "05_sheet/ref", "05_sheet/references",
+            "05_sheet/characters", "02_assets", "02_bible")
+RETIRED = re.compile(r"^(?:\.history|alt|rejected|superseded|_old.*|_orig)$")
+VISUAL_ASSET = re.compile(r"^(?:CHR|WRD|LOC|ENV|PRP|SET)-[0-9A-Za-z_]+$")
 
 
 @dataclass(frozen=True)
@@ -76,6 +81,9 @@ class Model:
     assets: dict[str, Fragment] = field(default_factory=dict)
     missing_docs: list[str] = field(default_factory=list)
     unread: dict[str, list[str]] = field(default_factory=dict)   # document -> content the parser could not place
+    ref_images: dict[str, list[Path]] = field(default_factory=dict)
+    documents: list[Fragment] = field(default_factory=list)      # world, direction and conti documents
+    prompts: list[Fragment] = field(default_factory=list)        # newest revision of each generation prompt
 
 
 def read(path: Path) -> str:
@@ -380,6 +388,31 @@ def panel_file(root: Path, panel: str, cells: list[tuple[str, dict]]) -> tuple[P
     return candidates[0], None
 
 
+def reference_images(root: Path, ref: str) -> list[Path]:
+    """Sheet/reference PNGs whose file or folder name carries the asset id."""
+    token = re.compile(rf"(?<![0-9A-Za-z]){re.escape(ref)}(?![0-9A-Za-z])")
+    found: list[Path] = []
+    for folder in REF_DIRS:
+        base = root / folder
+        if not base.is_dir():
+            continue
+        for path in sorted(base.rglob("*.png")):
+            parts = path.relative_to(base).parts
+            if not any(RETIRED.match(p) for p in parts) and any(token.search(p) for p in parts) and path not in found:
+                found.append(path)
+    return found
+
+
+def newest_prompts(root: Path) -> list[Path]:
+    """VPR-01.md, VPR-01-v2.md … : only the highest revision of each VPR/GEN is what gets generated."""
+    newest: dict[str, tuple[int, Path]] = {}
+    for path in sorted((root / "06_prompt").glob("*.md")):
+        match = re.fullmatch(r"((?:VPR|GEN)-\d+)(?:-v(\d+))?", path.stem)
+        if match and int(match.group(2) or 1) >= newest.get(match.group(1), (0, path))[0]:
+            newest[match.group(1)] = (int(match.group(2) or 1), path)
+    return [path for _, path in newest.values()]
+
+
 def load(root: Path | str) -> Model:
     root = Path(root).resolve()
     model = Model(root)
@@ -397,8 +430,18 @@ def load(root: Path | str) -> Model:
         else:
             model.scenes = parse_scenes(text, name)
     model.cuts = parse_cuts(root)
-    for ref in dict.fromkeys(r for cut in model.cuts for r in cut.assets):
+    # every asset the project defines, not only the ones the board happens to reference
+    defined = [p.stem for p in sorted((root / "02_bible").glob("*.md")) if VISUAL_ASSET.match(p.stem)]
+    for ref in dict.fromkeys([*(r for cut in model.cuts for r in cut.assets), *defined]):
         path = asset_doc(root, ref)
         if path is not None:
             model.assets[ref] = Fragment(ref, read(path).strip(), rel(root, path))
+            model.ref_images[ref] = reference_images(root, ref)
+    documents = [p for p in sorted((root / "02_bible").glob("*.md")) if not VISUAL_ASSET.match(p.stem)]
+    documents += [*sorted((root / "03_conti").glob("*.md")), *sorted((root / "04_board").glob("*.md"))]
+    for path in documents:
+        text = read(path).strip()
+        if text:
+            model.documents.append(Fragment(path.stem, text, rel(root, path)))
+    model.prompts = [Fragment(p.stem, read(p).strip(), rel(root, p)) for p in newest_prompts(root) if read(p).strip()]
     return model

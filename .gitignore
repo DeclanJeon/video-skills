@@ -52,3 +52,6 @@ video-preproduction-skills/docs/research/**/frame_*.png
 
 # Character face galleries stay project-local (real-person face images)
 **/02_assets/characters/*/gallery.json
+
+# scratch research/agent working output — never commit raw collection artifacts
+tmp/

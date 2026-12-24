@@ -421,6 +421,8 @@ def compile_state(project: Path) -> State:
                 pass
         if side.get("previs_bundle"):
             prov_params = {**prov_params, "generation_mode": "video_edit", "previs_bundle": side["previs_bundle"]}
+            if side.get("previs_usage"):
+                prov_params["previs_usage"] = side["previs_usage"]
         is_non_silent_native = bool(side.get("non_silent_enforced")) and gen.audio_path == "native"
         clips.append(Clip(
             id=gen.gen, shots=cuts, requirements=requirements, duration_s=gen.duration_s, prompt=prompt,

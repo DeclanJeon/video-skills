@@ -84,8 +84,8 @@ def build(project: Path, cut: str) -> dict:
     vid_idx = 1
     img_idx = 0
     aud_idx = 0
-    plate_imports = ["camera_motion", "composition", "pose"]
-    plate_excludes = ["identity", "costume", "face"]
+    plate_imports = ["camera_motion", "composition", "pose", "action"]
+    plate_excludes = ["identity", "face", "costume", "color", "lighting", "background", "material", "text"]
     elements.append({
         "element": "previs plate",
         "design": f"CAM@{data['motion']['plate'].get('spec', '')}",
@@ -155,8 +155,8 @@ def build(project: Path, cut: str) -> dict:
         for p in raw_panels
     ]
     side = {"gen": gen_id(cut), "audio_path": "separate", "hybrid_strategy": None, "shots": [shot], "references": side_refs,
-            "duration_s": duration, "generation_mode": "video_edit", "previs_bundle": f"04_board/previs/{cut}/{bundle_mod.BUNDLE_NAME}",
-            "motion_class": data["motion"].get("class")}
+            "duration_s": duration, "generation_mode": "video_edit", "previs_usage": "source_edit",
+            "previs_bundle": f"04_board/previs/{cut}/{bundle_mod.BUNDLE_NAME}", "motion_class": data["motion"].get("class")}
     refplan = {
         "gen": gen_id(cut), "vpr": "v2v_prompt@v1", "model": data.get("model") or "", "mode": "video_edit",
         "elements": elements, "uploads": uploads, "panel_plan": panel_plan,

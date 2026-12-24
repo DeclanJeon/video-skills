@@ -59,8 +59,11 @@ def test_sidecar_describes_plate_as_camera_motion_reference(project, monkeypatch
     side = json.loads((project / built["map_path"]).read_text())
     assert built["gen"] == "PV-S01-C01" and built["duration_s"] == 2.0 and side["generation_mode"] == "video_edit"
     assert refplan["elements"][0]["role"] == "camera_motion" and refplan["elements"][0]["asset"] == "REF-S01-C01-plate@v1"
+    assert refplan["elements"][0]["imports"] == ["camera_motion", "composition", "pose", "action"]
+    assert refplan["elements"][0]["excludes"] == ["identity", "face", "costume", "color", "lighting", "background", "material", "text"]
     assert [a for a, _ in built["reference_assets"]] == ["REF-S01-C01-plate", "REF-CHR-01-front"]
     assert side["shots"][0]["segments"][0]["dialogue"] == ["D001"] and side["audio_path"] == "separate"
+    assert side["previs_usage"] == "source_edit"
 
 
 def test_sidecar_refuses_a_bundle_that_fails_qa4(project, monkeypatch):
@@ -91,6 +94,7 @@ def test_freeze_adds_pv_gen_and_compile_makes_ordered_clips(project, monkeypatch
     assert [c.id for c in state.batch.clips] == ["PV-S01-C01", "GEN-02"] and state.batch.edit_order == ("PV-S01-C01", "GEN-02")
     clip = state.batch.clips[0]
     assert clip.provider_params["generation_mode"] == "video_edit" and clip.audio_path == "separate"
+    assert clip.provider_params["previs_usage"] == "source_edit"
     assert "speech:D001" in clip.requirements and clip.has_speech and clip.duration_s == 2.0
     assert state.batch.joins[0].before == "PV-S01-C01" and state.batch.joins[0].relation == "time_elision"
 

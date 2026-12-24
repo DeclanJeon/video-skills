@@ -101,3 +101,85 @@ def test_links_not_a_list_is_unexamined(tmp_path):
     p.write_text(json.dumps({"links": "nope"}), encoding="utf-8")
     res = run_cli(str(p))
     assert res.returncode == 2
+
+
+# --- CSV mode: real board artifacts (index.csv, DES-03 §4.2) ---
+
+def write_csv(tmp_path: Path, rows: list[dict], extra_cols: tuple = ()) -> Path:
+    cols = ["cut", "join_relation", "segments", *extra_cols]
+    lines = [",".join(cols)]
+    for r in rows:
+        lines.append(",".join(r.get(c, "") for c in cols))
+    p = tmp_path / "index.csv"
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return p
+
+
+def test_csv_chained_row_without_carry_warns(tmp_path):
+    p = write_csv(tmp_path, [
+        {"cut": "S01-C01"},
+        {"cut": "S01-C02", "join_relation": "continuous_action"},
+    ])
+    res = run_cli(str(p))
+    assert res.returncode == 0  # advisory never blocks
+    assert "CRY-01" in res.stdout
+    assert "S01-C02" in res.stdout
+
+
+def test_csv_chained_row_with_carry_column_is_clean(tmp_path):
+    p = write_csv(tmp_path, [
+        {"cut": "S01-C01"},
+        {"cut": "S01-C02", "join_relation": "continuous_action", "carry": "카메라 푸시인"},
+    ], extra_cols=("carry",))
+    res = run_cli(str(p))
+    assert res.returncode == 0
+    assert "CRY-01" not in res.stdout
+
+
+def test_csv_time_elision_is_exempt(tmp_path):
+    p = write_csv(tmp_path, [
+        {"cut": "S01-C01"},
+        {"cut": "S02-C01", "join_relation": "time_elision"},
+    ])
+    res = run_cli(str(p))
+    assert res.returncode == 0
+    assert "CRY-01" not in res.stdout
+
+
+def test_csv_missing_join_relation_column_is_unexaminable(tmp_path):
+    # false-pass lesson: input that cannot be examined must never pass silently
+    p = tmp_path / "index.csv"
+    p.write_text("cut,scene\nS01-C01,SCR@v1.S01\n", encoding="utf-8")
+    res = run_cli(str(p))
+    assert res.returncode == 2
+
+
+def test_csv_lcut_segments_counts_as_named_carry(tmp_path):
+    # lcut:D001>S01-C02 on the dialogue owner's row means audio crosses into S01-C02
+    p = write_csv(tmp_path, [
+        {"cut": "S01-C01", "segments": "lcut:D001>S01-C02"},
+        {"cut": "S01-C02", "join_relation": "continuous_action"},
+    ])
+    res = run_cli(str(p))
+    assert res.returncode == 0
+    assert "CRY-01" not in res.stdout
+
+
+def test_csv_lcut_pointing_elsewhere_does_not_satisfy(tmp_path):
+    p = write_csv(tmp_path, [
+        {"cut": "S01-C01", "segments": "lcut:D001>S01-C99"},
+        {"cut": "S01-C02", "join_relation": "continuous_action"},
+    ])
+    res = run_cli(str(p))
+    assert "CRY-01" in res.stdout
+
+
+def test_csv_angle_change_and_reaction_and_spatial_move_warn(tmp_path):
+    p = write_csv(tmp_path, [
+        {"cut": "S01-C01"},
+        {"cut": "S01-C02", "join_relation": "angle_change"},
+        {"cut": "S01-C03", "join_relation": "reaction"},
+        {"cut": "S01-C04", "join_relation": "spatial_move"},
+    ])
+    res = run_cli(str(p))
+    assert res.stdout.count("CRY-01") == 3

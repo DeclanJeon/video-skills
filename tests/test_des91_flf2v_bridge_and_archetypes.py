@@ -218,7 +218,7 @@ def test_prompt_assemble_subpacket_fanout_and_canvas_trim_metadata(tmp_path: Pat
     assert "VPC08" not in {x["code"] for x in f1}, f1
 
     # Canvas graph propagates trim metadata & transition archetype
-    cg = build_canvas_graph(proj, host="dreamina_canvas", target_model="seedance-2.6-flash")
+    cg = build_canvas_graph(proj, host="standard_api", target_model="runway-gen4.5")
     vnodes = [n for n in cg.nodes if n.kind == "video_gen"]
     assert len(vnodes) == 2
     assert vnodes[0].params.get("transition_archetype") == "whip_pan"

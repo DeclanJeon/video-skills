@@ -118,6 +118,11 @@ def _normalize_mode(raw: str) -> str:
     return "t2v"
 
 
+def _canonical_host(value: str) -> str:
+    aliases = {"gflow": "gemflow_flow", "dreamina": "dreamina_canvas", "newtake": "newtake_canvas", "elevenlabs": "elevenlabs_flow"}
+    return aliases.get(value.strip().lower(), value.strip().lower())
+
+
 def _compute_waves(nodes: list[CanvasNode], edges: list[CanvasEdge]) -> tuple[tuple[Nonempty, ...], ...]:
     node_ids = [n.id for n in nodes]
     deps: dict[str, set[str]] = {nid: set() for nid in node_ids}
@@ -205,8 +210,7 @@ def build_canvas_graph(
     batch = _read_json_dict(b_path)
     if not batch:
         raise ContractError("canvas_port", f"batch manifest not found or empty: {b_path}")
-    host_aliases = {"gflow": "gemflow_flow", "dreamina": "dreamina_canvas", "newtake": "newtake_canvas", "elevenlabs": "elevenlabs_flow"}
-    host = host_aliases.get(host.lower(), host)
+    host = _canonical_host(host)
     resolved_model = target_model or _str_val(batch, "target_model", "generic")
     project_id = _str_val(batch, "batch_id", root.name)
     packets = _as_dict_list(batch.get("packets"))
@@ -218,6 +222,9 @@ def build_canvas_graph(
                 "map": _str_val(g, "map_path") or _str_val(g, "map"),
                 "refplan": _str_val(g, "refplan_path") or _str_val(g, "refplan"),
                 "compiled_txt": _str_val(g, "compiled_path") or _str_val(g, "compiled_txt"),
+                "target_model": _str_val(g, "target_model"),
+                "host": _str_val(g, "host") or _str_val(g, "target_host"),
+                "prompt_card": _str_val(g, "prompt_card"),
             })
     else:
         # Also include standalone PV-<cut> previs_v2v sidecars not listed in 06_prompt/batch.json
@@ -331,6 +338,19 @@ def build_canvas_graph(
         rp_path = (root / rp_rel) if rp_rel and not Path(rp_rel).is_absolute() else (Path(rp_rel) if rp_rel else map_path.with_name(map_path.name.replace(".map.json", ".refplan.json")))
         refplan = _read_json_dict(rp_path)
 
+        unit_model = _str_val(pkt, "target_model") or _str_val(side, "target_model") or resolved_model
+        unit_prompt_card = _str_val(pkt, "prompt_card") or _str_val(side, "prompt_card") or unit_model
+        binding = side.get("model_binding") if isinstance(side.get("model_binding"), dict) else {}
+        declared_host = (
+            _str_val(pkt, "host")
+            or _str_val(pkt, "target_host")
+            or _str_val(cast(dict[str, JsonValue], binding), "host")
+        )
+        if declared_host and _canonical_host(declared_host) != host:
+            raise ContractError("canvas_host", f"{gen_id} is bound to host {declared_host}, not requested canvas host {host}")
+        unit_host = declared_host or host
+        previs_usage = _str_val(side, "previs_usage")
+
         raw_mode = _str_val(side, "generation_mode") or _str_val(refplan, "mode") or "t2v"
         mode = _normalize_mode(raw_mode)
         duration_raw = side.get("duration_s")
@@ -342,7 +362,7 @@ def build_canvas_graph(
             if cp.is_file():
                 prompt_text = cp.read_text(encoding="utf-8")
         if not prompt_text:
-            safe_model = resolved_model.replace("/", "_")
+            safe_model = unit_model.replace("/", "_")
             cand_c = map_path.parent / f"{map_path.name.replace('.map.json', '')}.{safe_model}.compiled.txt"
             if cand_c.is_file():
                 prompt_text = cand_c.read_text(encoding="utf-8")
@@ -354,7 +374,15 @@ def build_canvas_graph(
             "aspect": _str_val(side, "aspect", "9:16"),
             "paradigm_style": _str_val(side, "paradigm_prompt_style"),
             "prompt": prompt_text,
+            "target_model": unit_model,
+            "prompt_card": unit_prompt_card,
         }
+        if unit_host:
+            v_params["host"] = unit_host
+        if previs_usage:
+            v_params["previs_usage"] = previs_usage
+        if isinstance(side.get("model_binding"), dict):
+            v_params["model_binding"] = side["model_binding"]
         # DES-91: Propagate FLF2V transition archetype & boundary trim metadata into canvas graph
         if _str_val(side, "transition_archetype"):
             v_params["transition_archetype"] = _str_val(side, "transition_archetype")
@@ -603,7 +631,7 @@ def transpile_canvas_graph(
                         "dreamina-canvas", "node", "create", "video",
                         "--project-id", canvas_project_id,
                         "--mode", d_mode,
-                        "--model", graph.target_model,
+                        "--model", _str_val(node.params, "target_model", graph.target_model),
                         "--ratio", _str_val(node.params, "aspect", "9:16"),
                         "--duration", str(req_dur),
                     ]
@@ -678,7 +706,13 @@ def transpile_canvas_graph(
                         },
                     })
                 elif node.kind == "video_gen":
-                    nt_intent = "edit" if node.paradigm == "video_edit" else ("generate" if node.paradigm in ("i2v", "flf2v", "t2v") else "reference")
+                    usage = _str_val(node.params, "previs_usage")
+                    if usage == "source_edit":
+                        nt_intent = "edit"
+                    elif usage == "motion_reference":
+                        nt_intent = "reference"
+                    else:
+                        nt_intent = "edit" if node.paradigm == "video_edit" else ("generate" if node.paradigm in ("i2v", "flf2v", "t2v") else "reference")
                     in_edges = incoming[nid]
                     raw_nt_dur = node.params.get("duration_s", 5)
                     nt_dur_num = float(raw_nt_dur) if isinstance(raw_nt_dur, (int, float)) else 5.0
@@ -688,7 +722,7 @@ def transpile_canvas_graph(
                         "nodeType": "video",
                         "idempotencyKey": f"node-{nid}",
                         "intent": nt_intent,
-                        "model": graph.target_model,
+                        "model": _str_val(node.params, "target_model", graph.target_model),
                         "prompt": _str_val(node.params, "prompt"),
                         "params": {
                             "duration": nt_req_dur,
@@ -700,7 +734,9 @@ def transpile_canvas_graph(
                     }
                     first_e = next((e for e in in_edges if e.port == "first_frame"), None)
                     last_e = next((e for e in in_edges if e.port == "last_frame"), None)
-                    refs = [e.source for e in sorted(in_edges, key=lambda e: e.slot_index or 999) if e.port in ("reference", "keyframe", "prev_tail", "motion_video")]
+                    motion_refs = [e.source for e in sorted((e for e in in_edges if e.port == "motion_video"), key=lambda e: (e.slot_index or 999, e.id))]
+                    other_refs = [e.source for e in sorted((e for e in in_edges if e.port in ("reference", "keyframe", "prev_tail")), key=lambda e: (e.slot_index or 999, e.id))]
+                    refs = [*motion_refs, *other_refs]
                     if first_e and not last_e and not refs and nt_intent == "generate":
                         args["startFrameNode"] = first_e.source
                     elif first_e or last_e or refs:
@@ -783,7 +819,7 @@ def transpile_canvas_graph(
                         "inputs": {"image": _str_val(node.params, "path")},
                     }
             elif node.kind == "video_gen":
-                inputs: dict[str, JsonValue] = {"prompt": _str_val(node.params, "prompt"), "model": graph.target_model}
+                inputs: dict[str, JsonValue] = {"prompt": _str_val(node.params, "prompt"), "model": _str_val(node.params, "target_model", graph.target_model)}
                 node_by_id = {n.id: n for n in graph.nodes}
                 for e in incoming[node.id]:
                     src_n = node_by_id.get(e.source)
@@ -827,6 +863,8 @@ def transpile_canvas_graph(
                     "prompt": _str_val(node.params, "prompt"),
                     "duration_s": node.params.get("duration_s", 5),
                     "aspect": _str_val(node.params, "aspect", "9:16"),
+                    "target_model": _str_val(node.params, "target_model", graph.target_model),
+                    "host": _str_val(node.params, "host", graph.host),
                     "inputs": [{"source": e.source, "port": e.port} for e in incoming[nid]],
                 })
         if items:

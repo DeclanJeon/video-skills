@@ -414,3 +414,79 @@ def test_providerless_edit_model_cannot_use_the_global_host_as_an_implicit_bindi
     assert not res["ok"]
     assert any("unsupported_unverified" in error and "host binding" in error for error in res["errors"])
     assert not list((root / "06_prompt").glob("PV-*"))
+
+
+def test_previs_compile_rejects_a_missing_host_capability_row(tmp_path, monkeypatch):
+    root = _previs_compile_project(tmp_path)
+    import host_capabilities as hc
+
+    def missing(host, target_model, rows=None):
+        raise KeyError(f"no host capability for host={host} target_model={target_model}")
+
+    monkeypatch.setattr(hc, "resolve_capability", missing)
+
+    res = spc.compile_project(root)
+
+    assert not res["ok"]
+    assert any("unsupported_unverified" in error and "host capability" in error for error in res["errors"])
+    assert not list((root / "06_prompt").glob("PV-*"))
+
+
+def test_host_capability_image_cap_overrides_the_model_card_cap(tmp_path, monkeypatch):
+    root = _previs_compile_project(tmp_path)
+    import host_capabilities as hc
+    real_resolve = hc.resolve_capability
+
+    def lower_cap(host, target_model, rows=None):
+        row = real_resolve(host, target_model, rows)
+        if target_model == "hf_mult_motion_control":
+            row["max_image_refs"] = 2
+        return row
+
+    monkeypatch.setattr(hc, "resolve_capability", lower_cap)
+
+    res = spc.compile_project(root)
+
+    assert not res["ok"]
+    assert any("host capability" in error and "cap 2" in error for error in res["errors"])
+    assert not list((root / "06_prompt").glob("PV-*"))
+
+
+def test_host_capability_source_duration_cap_is_enforced(tmp_path, monkeypatch):
+    root = _previs_compile_project(tmp_path)
+    import host_capabilities as hc
+    real_resolve = hc.resolve_capability
+
+    def shorter_source(host, target_model, rows=None):
+        row = real_resolve(host, target_model, rows)
+        if target_model == "hf_mult_motion_control":
+            row["duration"] = {**row["duration"], "max_source_s": 4}
+        return row
+
+    monkeypatch.setattr(hc, "resolve_capability", shorter_source)
+
+    res = spc.compile_project(root)
+
+    assert not res["ok"]
+    assert any("host capability" in error and "duration" in error for error in res["errors"])
+    assert not list((root / "06_prompt").glob("PV-*"))
+
+
+def test_previs_sidecar_carries_exact_host_capability_evidence(tmp_path):
+    root = _previs_compile_project(tmp_path)
+
+    res = spc.compile_project(root)
+
+    assert res["errors"] == []
+    side = json.loads((root / "06_prompt/PV-S01-C03.map.json").read_text(encoding="utf-8"))
+    capability = side["host_capability"]
+    assert capability["host"] == "higgsfield"
+    assert capability["target_model"] == "hf_mult_motion_control"
+    assert capability["prompt_card"] == "hf_mult_motion_control"
+    assert capability["generation_mode"] == "video_edit"
+    assert capability["previs_usage"] == "source_edit"
+    assert capability["video_reference_semantics"] == "edit_source"
+    assert capability["max_video_refs"] == 1
+    assert capability["max_image_refs"] == 49
+    assert capability["reference_order_semantics"] == "modality_namespaces"
+    assert capability["verified"] is False

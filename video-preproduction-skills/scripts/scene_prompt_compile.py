@@ -33,6 +33,7 @@ from typing import Any, Iterable
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import model_cards as mc  # noqa: E402
 import model_bindings as mb  # noqa: E402
+import host_capabilities as hc  # noqa: E402
 from scene_generation_units import partition_units  # noqa: E402
 from scene_reference_ir import IMAGE_EXTS, build_previs_reference_ir, build_reference_ir  # noqa: E402
 from scene_qa_vpr import render_qa_vpr  # noqa: E402
@@ -380,6 +381,7 @@ def compile_previs_unit(root: Path, unit: dict, direction: dict, families: dict,
     provider_host = str(card.get("provider") or "").strip().lower() if card.get("family") == "edit" else ""
     bound_host = explicit_host or provider_host
     binding: dict[str, str] | None = None
+    capability: dict[str, Any] | None = None
     if not bound_host:
         errors.append(f"{unit.get('unit_id')}: unsupported_unverified: no explicit host binding for {card['id']}")
     else:
@@ -389,6 +391,33 @@ def compile_previs_unit(root: Path, unit: dict, direction: dict, families: dict,
             errors.append(f"{unit.get('unit_id')}: unsupported_unverified: {exc.args[0]}")
     if binding is not None and binding["status"] == "unsupported":
         errors.append(f"{unit.get('unit_id')}: unsupported_unverified: binding for {card['id']} on {bound_host} is marked unsupported")
+    if binding is not None and bound_host:
+        try:
+            capability = hc.resolve_capability(bound_host, binding["target_model"])
+        except KeyError as exc:
+            errors.append(f"{unit.get('unit_id')}: unsupported_unverified: {exc.args[0]}")
+    if capability is not None:
+        if capability["prompt_card"] != card["id"]:
+            errors.append(f"{unit.get('unit_id')}: host capability prompt_card {capability['prompt_card']} does not match {card['id']}")
+        if capability["generation_mode"] != "video_edit":
+            errors.append(f"{unit.get('unit_id')}: host capability generation_mode must be video_edit")
+        if capability["previs_usage"] != usage:
+            errors.append(f"{unit.get('unit_id')}: host capability previs_usage {capability['previs_usage']} does not match {usage}")
+        expected_semantics = "edit_source" if usage == "source_edit" else "guided_reference"
+        if capability["video_reference_semantics"] != expected_semantics:
+            errors.append(f"{unit.get('unit_id')}: unsupported_unverified: host video semantics {capability['video_reference_semantics']} do not match {usage}")
+        if usage == "motion_reference" and not capability["verified"]:
+            errors.append(f"{unit.get('unit_id')}: unsupported_unverified: guided video-reference semantics are not locally verified")
+        if usage == "source_edit" and capability["evidence_level"] not in {"vendor_spec", "higgsfield_catalog", "local_verified"}:
+            errors.append(f"{unit.get('unit_id')}: unsupported_unverified: edit-source host semantics lack direct catalog or local evidence")
+        if capability["max_video_refs"] < 1 or not capability["source_video_required"]:
+            errors.append(f"{unit.get('unit_id')}: unsupported_no_video: host capability has no required previs plate video slot")
+        if not capability["max_image_refs"]:
+            errors.append(f"{unit.get('unit_id')}: unsupported_unverified: host capability has no verified image reference slot cap for a previs edit")
+        if capability["reference_order_semantics"] == "unknown":
+            errors.append(f"{unit.get('unit_id')}: unsupported_unverified: host reference ordering semantics are unknown")
+        if image_cap and capability["max_image_refs"]:
+            image_cap = min(int(image_cap), int(capability["max_image_refs"]))
 
     reference_ir, ir_warnings, ir_errors, evidence = build_previs_reference_ir(root, cut, rows)
     warnings += [f"{unit.get('unit_id')}: {w}" for w in ir_warnings]
@@ -410,6 +439,21 @@ def compile_previs_unit(root: Path, unit: dict, direction: dict, families: dict,
     spec_duration = (card.get("spec") or {}).get("duration") or {}
     if spec_duration.get("max") and duration > float(spec_duration["max"]) + 0.01:
         errors.append(f"{unit.get('unit_id')}: plate duration {duration:.1f}s exceeds {card['id']} maximum {spec_duration['max']}s")
+    if capability is not None:
+        cap_duration = capability.get("duration") or {}
+        max_source = cap_duration.get("max_source_s")
+        if max_source is not None and duration > float(max_source) + 0.01:
+            errors.append(f"{unit.get('unit_id')}: plate duration {duration:.1f}s exceeds host capability duration cap {max_source}s")
+        min_s, max_s = cap_duration.get("min_s"), cap_duration.get("max_s")
+        if cap_duration.get("policy") in {"fixed", "bounded_output"}:
+            if min_s is not None and duration < float(min_s) - 0.01:
+                errors.append(f"{unit.get('unit_id')}: plate duration {duration:.1f}s is below host capability duration minimum {min_s}s")
+            if max_s is not None and duration > float(max_s) + 0.01:
+                errors.append(f"{unit.get('unit_id')}: plate duration {duration:.1f}s exceeds host capability duration cap {max_s}s")
+        if direction.get("resolution") and capability.get("resolutions") and direction["resolution"] not in capability["resolutions"]:
+            errors.append(f"{unit.get('unit_id')}: resolution {direction['resolution']} not supported by host capability ({', '.join(capability['resolutions'])})")
+        if direction.get("aspect") and capability.get("aspects") and direction["aspect"] not in capability["aspects"]:
+            errors.append(f"{unit.get('unit_id')}: aspect {direction['aspect']} not supported by host capability ({', '.join(capability['aspects'])})")
     for key, options in (("resolution", "resolutions"), ("aspect", "aspect_ratios")):
         if direction.get(key) and (card.get("spec") or {}).get(options) and direction[key] not in (card.get("spec") or {}).get(options):
             errors.append(f"{unit.get('unit_id')}: {key} {direction[key]} not supported by {card['id']} ({', '.join((card.get('spec') or {}).get(options))})")
@@ -432,7 +476,8 @@ def compile_previs_unit(root: Path, unit: dict, direction: dict, families: dict,
         tagged["tag"] = tag_style.format(n=int(item.get("slot_index") or 0))
         image_refs.append(tagged)
     if image_cap and len(image_refs) > int(image_cap):
-        errors.append(f"{unit.get('unit_id')}: {len(image_refs)} image references exceed {card['id']} cap {image_cap}")
+        cap_source = "host capability" if capability is not None and int(capability["max_image_refs"]) <= int(image_cap) else "model card"
+        errors.append(f"{unit.get('unit_id')}: {len(image_refs)} image references exceed {cap_source} cap {image_cap}")
 
     colour_entries: list[dict] = []
     for entry in evidence.get("colour_key") or []:
@@ -475,6 +520,9 @@ def compile_previs_unit(root: Path, unit: dict, direction: dict, families: dict,
         performance=performance,
         colour_key=colour_entries,
     )
+    if capability is not None and capability.get("prompt_limit_chars") is not None and len(text) > int(capability["prompt_limit_chars"]):
+        errors.append(f"{unit.get('unit_id')}: prompt exceeds host capability prompt limit {capability['prompt_limit_chars']} chars")
+        return None, warnings, errors
 
     locks = [f"- 의상: {_section(bible / f'{w}.md', 'prompt') or _section(bible / f'{w}.md', 'anchor')}" for w in buckets["WRD"]]
     locks += [f"- {note}" for note in source_info.get("notes") or []]
@@ -499,6 +547,7 @@ def compile_previs_unit(root: Path, unit: dict, direction: dict, families: dict,
         "previs_bundle": evidence.get("previs_bundle"), "motion_class": evidence.get("motion_class"),
         "resolution": direction.get("resolution"), "colour_key": list(evidence.get("colour_key") or []),
         "reference_ir": reference_ir, "text": text,
+        "host_capability": hc.public_evidence(capability) if capability is not None else None,
     }
 
     qa_prompt, qa_meta = render_qa_vpr(clip, reference_ir, [shot], {})
@@ -508,6 +557,7 @@ def compile_previs_unit(root: Path, unit: dict, direction: dict, families: dict,
         sidecar = build_sidecar(root, clip, reference_ir, (qa_prompt, qa_meta), unit)
         sidecar.update({
             "model_binding": binding,
+            "host_capability": clip["host_capability"],
             "previs_bundle": evidence.get("previs_bundle"),
             "previs_usage": usage,
             "motion_class": evidence.get("motion_class"),

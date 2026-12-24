@@ -428,6 +428,9 @@ def test_scene_emitter_output_freezes_through_real_qa4_and_compiles_to_productio
     assert previs_clip.provider_params["prompt_card"] == "hf_mult_motion_control"
     assert previs_clip.provider_params["model_binding"]["target_model"] == "hf_mult_motion_control"
     assert previs_clip.provider_params["model_binding"]["evidence"] == "references/model-cards/cards/hf_mult_motion_control.json"
+    assert previs_clip.provider_params["host_capability"]["target_model"] == "hf_mult_motion_control"
+    assert previs_clip.provider_params["host_capability"]["video_reference_semantics"] == "edit_source"
+    assert previs_clip.provider_params["host_capability"]["verified"] is False
     assert "REF-S01-C03-plate" in {pin.id for pin in previs_clip.assets}
 
 

@@ -101,6 +101,7 @@ def build(project: Path, cut: str) -> dict:
             try:
                 import model_cards as mc  # noqa: PLC0415
                 import model_bindings as mb  # noqa: PLC0415
+                import host_capabilities as hc  # noqa: PLC0415
 
                 binding = side.get("model_binding")
                 if not isinstance(binding, dict):
@@ -117,6 +118,47 @@ def build(project: Path, cut: str) -> dict:
                             problems.append({"code": "BN01", "message": "canonical PV model_binding is marked unsupported"})
                     except KeyError as exc:
                         problems.append({"code": "BN01", "message": f"unsupported_unverified: {exc.args[0]}"})
+                expected_capability = None
+                try:
+                    expected_capability = hc.resolve_capability(host, target_model)
+                except KeyError as exc:
+                    problems.append({"code": "BN01", "message": f"unsupported_unverified: {exc.args[0]}"})
+                if expected_capability is not None:
+                    actual_capability = side.get("host_capability")
+                    if not isinstance(actual_capability, dict):
+                        problems.append({"code": "BN01", "message": "canonical PV sidecar lacks host_capability evidence"})
+                    else:
+                        expected_public = hc.public_evidence(expected_capability)
+                        if actual_capability != expected_public:
+                            changed = sorted(key for key in set(expected_public) | set(actual_capability)
+                                             if actual_capability.get(key) != expected_public.get(key))
+                            problems.append({"code": "BN01", "message": "canonical PV host_capability differs from references/host-capabilities.yaml: " + ", ".join(changed)})
+                    if expected_capability["generation_mode"] != "video_edit" or expected_capability["previs_usage"] != usage:
+                        problems.append({"code": "BN01", "message": "host capability generation_mode/previs_usage does not match the canonical PV route"})
+                    if usage == "source_edit" and expected_capability["video_reference_semantics"] != "edit_source":
+                        problems.append({"code": "BN01", "message": "unsupported_unverified: host video semantics are not edit_source"})
+                    if usage == "motion_reference" and not expected_capability["verified"]:
+                        problems.append({"code": "BN01", "message": "unsupported_unverified: guided video-reference semantics are not locally verified"})
+                    if expected_capability["max_video_refs"] < 1 or not expected_capability["source_video_required"]:
+                        problems.append({"code": "BN01", "message": "unsupported_no_video: host capability has no required previs plate video slot"})
+                    if not expected_capability["max_image_refs"]:
+                        problems.append({"code": "BN01", "message": "unsupported_unverified: host capability has no verified image reference slot cap"})
+                    if expected_capability["reference_order_semantics"] == "unknown":
+                        problems.append({"code": "BN01", "message": "unsupported_unverified: host reference ordering semantics are unknown"})
+                    cap_duration = expected_capability.get("duration") or {}
+                    max_source = cap_duration.get("max_source_s")
+                    if max_source is not None and duration > float(max_source) + 0.01:
+                        problems.append({"code": "BN01", "message": f"canonical PV duration exceeds host capability duration cap {max_source}s"})
+                    if cap_duration.get("policy") in {"fixed", "bounded_output"}:
+                        min_s, max_s = cap_duration.get("min_s"), cap_duration.get("max_s")
+                        if min_s is not None and duration < float(min_s) - 0.01:
+                            problems.append({"code": "BN01", "message": f"canonical PV duration is below host capability duration minimum {min_s}s"})
+                        if max_s is not None and duration > float(max_s) + 0.01:
+                            problems.append({"code": "BN01", "message": f"canonical PV duration exceeds host capability duration cap {max_s}s"})
+                    if side.get("resolution") and expected_capability.get("resolutions") and side["resolution"] not in expected_capability["resolutions"]:
+                        problems.append({"code": "BN01", "message": "canonical PV resolution is not supported by host capability"})
+                    if side.get("aspect") and expected_capability.get("aspects") and side["aspect"] not in expected_capability["aspects"]:
+                        problems.append({"code": "BN01", "message": "canonical PV aspect is not supported by host capability"})
                 card = mc.resolve(target_model, host=host or None)
                 family = mc.load_families().get(card["family"]) or {}
                 profile = family.get("edit_prompt_profile") if usage == "source_edit" else family.get("previs_profile")
@@ -133,8 +175,15 @@ def build(project: Path, cut: str) -> dict:
                 image_count = sum(1 for item in refplan.get("uploads") or [] if item.get("kind") == "image")
                 if not image_cap:
                     problems.append({"code": "BN01", "message": f"unsupported_unverified: {target_model} has no verified image reference slot cap for a previs edit"})
-                elif image_count > int(image_cap):
-                    problems.append({"code": "BN01", "message": f"{image_count} image references exceed {target_model} cap {image_cap}"})
+                else:
+                    effective_cap = int(image_cap)
+                    cap_source = "model card"
+                    if expected_capability is not None and expected_capability.get("max_image_refs"):
+                        effective_cap = min(effective_cap, int(expected_capability["max_image_refs"]))
+                        if int(expected_capability["max_image_refs"]) <= effective_cap:
+                            cap_source = "host capability"
+                    if image_count > effective_cap:
+                        problems.append({"code": "BN01", "message": f"{image_count} image references exceed {cap_source} cap {effective_cap}"})
             except KeyError as exc:
                 problems.append({"code": "BN01", "message": str(exc.args[0])})
         compiled_rel = f"06_prompt/{gen}.{_artifact_model_name(target_model)}.compiled.txt" if target_model else ""

@@ -224,3 +224,49 @@ def test_tampered_model_binding_evidence_is_rejected_at_freeze_bridge(tmp_path):
 
     with pytest.raises(gen_sidecar.PrevisGenError, match="model_binding"):
         gen_sidecar.build(tmp_path, CUT)
+
+
+def test_missing_host_capability_evidence_is_rejected_at_freeze_bridge(tmp_path):
+    _compiled_project(tmp_path)
+    sidecar_path = tmp_path / f"06_prompt/{GEN}.map.json"
+    sidecar = json.loads(sidecar_path.read_text(encoding="utf-8"))
+    sidecar.pop("host_capability", None)
+    sidecar_path.write_text(json.dumps(sidecar, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (tmp_path / f"04_board/previs/{CUT}/gen-map.json").write_bytes(sidecar_path.read_bytes())
+
+    with pytest.raises(gen_sidecar.PrevisGenError, match="host_capability"):
+        gen_sidecar.build(tmp_path, CUT)
+
+
+def test_tampered_host_capability_evidence_is_rejected_at_freeze_bridge(tmp_path):
+    _compiled_project(tmp_path)
+    sidecar_path = tmp_path / f"06_prompt/{GEN}.map.json"
+    sidecar = json.loads(sidecar_path.read_text(encoding="utf-8"))
+    sidecar["host_capability"]["max_image_refs"] = 1
+    sidecar_path.write_text(json.dumps(sidecar, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (tmp_path / f"04_board/previs/{CUT}/gen-map.json").write_bytes(sidecar_path.read_bytes())
+
+    with pytest.raises(gen_sidecar.PrevisGenError, match="host_capability"):
+        gen_sidecar.build(tmp_path, CUT)
+
+
+def test_tampered_aspect_incompatible_with_host_capability_is_rejected(tmp_path, monkeypatch):
+    import host_capabilities as hc
+    real_resolve = hc.resolve_capability
+
+    def known_aspect(host, target_model, rows=None):
+        row = real_resolve(host, target_model, rows)
+        if target_model == "hf_mult_motion_control":
+            row["aspects"] = ["16:9"]
+        return row
+
+    monkeypatch.setattr(hc, "resolve_capability", known_aspect)
+    _compiled_project(tmp_path)
+    sidecar_path = tmp_path / f"06_prompt/{GEN}.map.json"
+    sidecar = json.loads(sidecar_path.read_text(encoding="utf-8"))
+    sidecar["aspect"] = "9:16"
+    sidecar_path.write_text(json.dumps(sidecar, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (tmp_path / f"04_board/previs/{CUT}/gen-map.json").write_bytes(sidecar_path.read_bytes())
+
+    with pytest.raises(gen_sidecar.PrevisGenError, match="aspect"):
+        gen_sidecar.build(tmp_path, CUT)

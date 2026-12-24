@@ -13,6 +13,7 @@ from refplan_check import check_refplan
 from scene_production_emit import build_refplan, build_sidecar, write_fixed_baseline
 from scene_qa_vpr import render_qa_vpr
 from scene_reference_ir import build_reference_ir
+from test_scene_prompt_compile import add_valid_previs_bundle
 
 FIELDS = ["cut", "t_start", "t_end", "scene", "gen", "location", "characters_visible", "wardrobe", "props",
           "ambience", "panels", "dialogue", "dialogue_text", "speakers_onscreen", "speakers_offscreen"]
@@ -523,14 +524,7 @@ def test_compiler_writes_refplan_and_deterministic_batch_packet_with_project_rel
 
 def test_automatic_previs_gen_is_not_emitted_as_a_batch_packet_during_transition(tmp_path):
     root = _compiler_project(tmp_path)
-    rows = list(csv.DictReader((root / "04_board/index.csv").open(encoding="utf-8")))
-    fields = list(rows[0]) + ["render_mode"]
-    for row in rows:
-        row["render_mode"] = "previs_v2v" if row["cut"] == "S01-C02" else ""
-    with (root / "04_board/index.csv").open("w", newline="", encoding="utf-8") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fields)
-        writer.writeheader()
-        writer.writerows(rows)
+    add_valid_previs_bundle(root)
 
     res = spc.compile_project(root)
 

@@ -1,12 +1,14 @@
 """씬 프롬프트 공식 컴파일러: 컷·대사·참조 싱크."""
 import csv
 import json
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
 
 import scene_prompt_compile as spc
 from cp2 import prompt_assemble as pa
+from test_scene_reference_ir import _previs_project
 
 FIELDS = ["cut", "t_start", "t_end", "scene", "gen", "location", "characters_visible", "wardrobe", "props",
           "ambience", "panels", "dialogue", "dialogue_text", "speakers_onscreen", "speakers_offscreen"]
@@ -39,6 +41,110 @@ def _project(tmp_path: Path, *, direction_cuts=("S01-C01", "S01-C02"), line="가
         "gens": {"GEN-01": {"handoff": "첫 장면", "space": "네온 골목", "end": "벽 앞 정지", "ban": "미소"}},
     }, ensure_ascii=False), encoding="utf-8")
     return tmp_path
+
+
+def add_valid_previs_bundle(root: Path, cut="S01-C02") -> None:
+    """Upgrade a legacy mixed-board fixture with a QA4-clean motion bundle."""
+    from cp2.ledger import Ledger
+    from previs_v2v import bundle
+
+    board = root / "04_board"
+    rows = list(csv.DictReader((board / "index.csv").open(encoding="utf-8")))
+    fields = list(rows[0]) + (["render_mode"] if "render_mode" not in rows[0] else [])
+    for row in rows:
+        if row["cut"] == cut:
+            row["render_mode"] = "previs_v2v"
+            row["t_end"] = str(float(row["t_start"]) + 5.0)
+        else:
+            row.setdefault("render_mode", "")
+    with (board / "index.csv").open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    if not (board / "index-header.json").is_file():
+        (board / "index-header.json").write_text(json.dumps({"fps": 24, "aspect": "16:9"}), encoding="utf-8")
+    (board / "previs/specs").mkdir(parents=True, exist_ok=True)
+    cd = board / "previs" / cut
+    cd.mkdir(parents=True, exist_ok=True)
+    spec = {
+        "fps": 24,
+        "resolution": [1280, 720],
+        "subjects": [{"id": "CHR-01", "position": [0, 0, 0], "size_m": [0.5, 0.35, 1.7], "color_rgba": [0.85, 0.22, 0.22, 1]}],
+        "obstacles": [],
+        "shots": [{
+            "id": cut,
+            "duration_frames": 120,
+            "camera": {
+                "keyframes": [
+                    {"frame": 0, "position": [0, -5, 1.6], "target": [0, 0, 1], "lens_mm": 35},
+                    {"frame": 119, "position": [0, -2, 1.6], "target": [0, 0, 1], "lens_mm": 35},
+                ],
+                "interpolation": "linear",
+                "lens_mm": 35,
+            },
+        }],
+    }
+    (board / "previs/specs/CAM-02@v2.json").write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+    (board / "previs/specs/CAM-02@v2.extras.json").write_text(json.dumps({"mannequins": {"CHR-01": {"facing_deg": 90, "gait": "walk"}}}), encoding="utf-8")
+    plate = cd / f"plate_{cut}.mp4"
+    plate.write_bytes(b"plate")
+    (cd / "plate_meta.json").write_text(json.dumps({
+        "plate_sha256": sha256(plate.read_bytes()).hexdigest(),
+        "engine": "BONEDRY",
+        "spec": "04_board/previs/specs/CAM-02@v2.json",
+        "frames": 120,
+        "fps": 24,
+    }), encoding="utf-8")
+
+    (root / "02_bible/LOC-02.md").write_text("# LOC-02 — 네온 골목\n\n## anchor\n젖은 골목.\n", encoding="utf-8")
+    # Bundle selection deliberately drops duplicate byte streams. New legacy fixtures get
+    # distinct bytes before registration; existing ledger fixtures must keep their pinned bytes.
+    if not (root / "ledger.json").is_file():
+        for rel in ("05_sheet/REF/REF-CHR-01-canon.png", "05_sheet/REF/REF-LOC-02-alley.png",
+                    "05_sheet/IMG/S01-C01-P1.png", "05_sheet/IMG/S01-C02-P1.png"):
+            (root / rel).write_bytes(rel.encode())
+    book = Ledger.load(root)
+    registrations = [
+        ("SCR", root / "01_story/SCR.md"),
+        ("CHR-01", root / "02_bible/CHR-01.md"),
+        ("LOC-02", root / "02_bible/LOC-02.md"),
+        ("REF-CHR-01-canon", root / "05_sheet/REF/REF-CHR-01-canon.png"),
+        ("REF-LOC-02-alley", root / "05_sheet/REF/REF-LOC-02-alley.png"),
+        ("REF-S01-C01-P1", root / "05_sheet/IMG/S01-C01-P1.png"),
+        ("REF-S01-C02-P1", root / "05_sheet/IMG/S01-C02-P1.png"),
+    ]
+    for artifact, path in registrations:
+        if artifact not in book.artifacts:
+            book.register(artifact, path.relative_to(root), 1, [])
+
+    elements = [
+        {"element": "REF-S01-C02-P1", "design": "SHT-01@v1", "delivery": "reference", "asset": "REF-S01-C02-P1@v1",
+         "role": "start_continuity", "imports": ["composition", "lighting"], "excludes": ["identity", "costume", "text"]},
+        {"element": "REF-CHR-01-canon", "design": "CHR-01@v1", "delivery": "reference", "asset": "REF-CHR-01-canon@v1",
+         "role": "identity_ref", "imports": ["identity", "face"], "excludes": ["costume", "pose", "background"]},
+        {"element": "REF-LOC-02-alley", "design": "LOC-02@v1", "delivery": "reference", "asset": "REF-LOC-02-alley@v1",
+         "role": "location_ref", "imports": ["background", "lighting", "color"], "excludes": ["identity", "face", "text"]},
+    ]
+    (root / "06_prompt/VPR-01.refplan.json").write_text(json.dumps({"gen": "GEN-01", "vpr": "VPR-01@v1", "elements": elements}, ensure_ascii=False), encoding="utf-8")
+    (cd / "bundle-input.json").write_text(json.dumps({
+        "cut": cut,
+        "gen": "GEN-01",
+        "refplan": "06_prompt/VPR-01.refplan.json",
+        "subjects": [{"id": "CHR-01", "name": "Seoyeon", "facing": "to the right of the frame", "action": "walks from left to right"}],
+        "appearance": "school uniform, neon reflections",
+        "risk": [],
+        "accepted_risk": None,
+    }, ensure_ascii=False), encoding="utf-8")
+    result = bundle.build_bundle(root, cut, previs_ref="CAM-02@v2")
+    assert result["findings"] == [], result
+    book.register(f"REF-{cut}-plate", plate.relative_to(root), 1, [])
+
+    direction_path = root / "06_prompt/scene-direction.json"
+    direction = json.loads(direction_path.read_text(encoding="utf-8"))
+    direction.setdefault("models", {})[f"PV-{cut}"] = "hf_mult_motion_control"
+    direction["host"] = "higgsfield"
+    direction_path.write_text(json.dumps(direction, ensure_ascii=False), encoding="utf-8")
 
 
 def test_prompt_carries_formula_sections_dialogue_and_only_present_cast(tmp_path):
@@ -89,14 +195,7 @@ def test_stale_sweep_preserves_production_refplan_and_batch(tmp_path):
 
 def test_previs_cut_is_excluded_from_normal_scene_prompt(tmp_path):
     root = _project(tmp_path)
-    rows = list(csv.DictReader((root / "04_board/index.csv").open(encoding="utf-8")))
-    fields = list(rows[0]) + ["render_mode"]
-    for row in rows:
-        row["render_mode"] = "previs_v2v" if row["cut"] == "S01-C02" else ""
-    with (root / "04_board/index.csv").open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=fields)
-        w.writeheader()
-        w.writerows(rows)
+    add_valid_previs_bundle(root)
 
     res = spc.compile_project(root)
 
@@ -106,6 +205,7 @@ def test_previs_cut_is_excluded_from_normal_scene_prompt(tmp_path):
     assert "S01-C02" not in text
     assert "SHOT 1 | 0.0–3.0s | S01-C01" in text
     assert "PV-S01-C02" in res["previs_units"]
+    assert "PV-S01-C02" in res["clips"]
 
 
 def test_compiler_with_ledger_rejects_unregistered_reference_files(tmp_path):
@@ -153,3 +253,84 @@ def test_legacy_markdown_keeps_human_review_wrapper_without_ledger(tmp_path):
     assert text.startswith("# GEN-01 (VPR-01)")
     assert "## 업로드 순서" in text
     assert "## 제출 프롬프트" in text
+
+
+def _previs_compile_project(tmp_path: Path) -> Path:
+    root = _previs_project(tmp_path)
+    (root / "01_story").mkdir(parents=True, exist_ok=True)
+    (root / "01_story/SCR.md").write_text("", encoding="utf-8")
+    fields = FIELDS + ["render_mode", "previs_ref"]
+    with (root / "04_board/index.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=fields)
+        w.writeheader()
+        w.writerow({
+            "cut": "S01-C03", "t_start": 0, "t_end": 5, "scene": "S01", "gen": "GEN-01@v1",
+            "location": "LOC-01@v1", "characters_visible": "CHR-01@v1", "wardrobe": "", "props": "",
+            "ambience": "", "panels": "S01-C03-panel", "dialogue": "", "dialogue_text": "",
+            "speakers_onscreen": "", "speakers_offscreen": "",
+            "render_mode": "previs_v2v", "previs_ref": "CAM-03@v2",
+        })
+    (root / "06_prompt/scene-direction.json").write_text(json.dumps({
+        "model": "hf_mult_motion_control",
+        "host": "higgsfield",
+        "models": {"PV-S01-C03": "hf_mult_motion_control"},
+        "cuts": {"S01-C03": {
+            "camera": "A 35mm dolly pushes toward the shopkeeper",
+            "action": "Seoyeon walks from left to right",
+            "performance": "She keeps her eyes forward",
+            "sfx": "soft footsteps",
+        }},
+        "gens": {"GEN-01": {"handoff": "scene start", "space": "a narrow fluorescent shop", "end": "she stops at frame right", "ban": "smiling"}},
+    }, ensure_ascii=False), encoding="utf-8")
+    return root
+
+
+def test_previs_unit_compiles_canonical_pv_artifacts_and_legacy_byte_copies(tmp_path):
+    root = _previs_compile_project(tmp_path)
+
+    res = spc.compile_project(root)
+
+    assert res["errors"] == []
+    assert "PV-S01-C03" in res["clips"]
+    assert not (root / "06_prompt/GEN-01.json").exists()
+    assert not any("register 06_prompt/GEN-01.json" in warning for warning in res["warnings"])
+    compiled = root / "06_prompt/PV-S01-C03.hf_mult_motion_control.compiled.txt"
+    assert compiled.is_file()
+    text = compiled.read_text(encoding="utf-8")
+    assert "TASK\nEdit <<<video_1>>>" in text
+    assert "<<<video_1>>>" in text
+    assert "@Image 2" in text
+    assert "Colour key: the red capsule is @Image 2 (CHR-01)." in text
+    assert "[FORMAT]" not in text
+    assert "하드컷" not in text
+
+    side = json.loads((root / "06_prompt/PV-S01-C03.map.json").read_text(encoding="utf-8"))
+    assert side["gen"] == "PV-S01-C03"
+    assert side["generation_mode"] == "video_edit"
+    assert side["audio_path"] == "separate"
+    assert side["duration_s"] == 5.0
+    assert side["previs_usage"] == "source_edit"
+    assert side["target_model"] == "hf_mult_motion_control"
+    assert side["prompt_card"] == "hf_mult_motion_control"
+    assert side["target_host"] == "higgsfield"
+    assert side["previs_bundle"] == "04_board/previs/S01-C03/motion-bundle.json"
+    assert side["motion_class"] == "M2"
+    assert side["references"][0]["role"] == "camera_motion"
+    assert side["references"][0]["slot_index"] == 1
+    assert side["references"][0]["imports"] == ["camera_motion", "composition", "pose", "action"]
+
+    plan = json.loads((root / "06_prompt/PV-S01-C03.refplan.json").read_text(encoding="utf-8"))
+    assert plan["slot_budget"] == {"images": 3, "videos": 1, "audio": 0}
+    plate = next(e for e in plan["elements"] if e.get("role") == "camera_motion")
+    assert plate["asset"] == "REF-S01-C03-plate@v1"
+    assert plate["slot_index"] == 1
+
+    batch = json.loads((root / "06_prompt/batch.json").read_text(encoding="utf-8"))
+    assert "PV-S01-C03" not in [p["gen"] for p in batch["packets"]]
+
+    canonical_map = (root / "06_prompt/PV-S01-C03.map.json").read_bytes()
+    legacy_map = (root / "04_board/previs/S01-C03/gen-map.json").read_bytes()
+    canonical_refplan = (root / "06_prompt/PV-S01-C03.refplan.json").read_bytes()
+    legacy_refplan = (root / "04_board/previs/S01-C03/gen-refplan.json").read_bytes()
+    assert legacy_map == canonical_map
+    assert legacy_refplan == canonical_refplan

@@ -6,6 +6,7 @@ or provider access; callers supply already-resolved tags and reference metadata.
 from __future__ import annotations
 
 import math
+from typing import Iterable
 
 PALETTE = {
     "red": [(1.0, 0.0, 0.0), (0.85, 0.22, 0.22)],
@@ -201,7 +202,7 @@ def render_guided_previs_block(profile: dict, *, video_tag: str, colour_key: lis
 
 
 def render_edit_prompt(profile: dict, *, video_tag: str, image_refs: list[dict], beats: list[str], setting: str = "",
-                       performance: str = "", short: bool = False) -> str:
+                       performance: str = "", short: bool = False, colour_key: Iterable[dict] | None = None) -> str:
     """Render the canonical motion-transfer/edit prompt.
 
     ``short=True`` compresses the form but keeps source preservation, blockout rejection,
@@ -220,9 +221,14 @@ def render_edit_prompt(profile: dict, *, video_tag: str, image_refs: list[dict],
             f"{AUDIO_LINE}"
         )
 
+    reference_lines = [_reference_sentence(ref) for ref in image_refs]
+    for entry in colour_key or []:
+        if entry.get("tag"):
+            reference_lines.append(f"Colour key: the {entry.get('colour')} {entry.get('shape')} is {entry['tag']} ({entry.get('subject')}).")
+
     sections = [
         ("TASK", f"Edit {video_tag}. Replace every grey proxy/blockout subject and environment with the referenced characters, wardrobe, props and location. Preserve the source video exactly."),
-        ("ACTIVE REFERENCES", "\n".join(_reference_sentence(ref) for ref in image_refs)),
+        ("ACTIVE REFERENCES", "\n".join(reference_lines)),
         ("SOURCE VIDEO", f"Everything else stays exactly as in {video_tag}: body movement, positions, facing, camera movement, framing, cuts, timing and rhythm. Do not copy the grey proxy look."),
         ("BEAT GUIDE", "\n".join(str(beat) for beat in beats)),
         ("SETTING", setting.strip()),

@@ -33,9 +33,10 @@ from typing import Any, Iterable
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import model_cards as mc  # noqa: E402
 from scene_generation_units import partition_units  # noqa: E402
-from scene_reference_ir import IMAGE_EXTS, build_reference_ir  # noqa: E402
+from scene_reference_ir import IMAGE_EXTS, build_previs_reference_ir, build_reference_ir  # noqa: E402
 from scene_qa_vpr import render_qa_vpr  # noqa: E402
 from scene_production_emit import artifact_model_name, build_batch, build_refplan, build_sidecar, write_fixed_baseline  # noqa: E402
+from scene_previs_prompt import render_edit_prompt  # noqa: E402
 
 SHORT_CUT_S = 1.0  # 이보다 짧은 컷은 앞 SHOT에 묶는다 (VPC01)
 FIELDS = (("camera", "카메라"), ("action", "행동"), ("performance", "연기"), ("sfx", "SFX"))
@@ -271,9 +272,10 @@ def check_rules(card: dict, family: dict, clip: dict, prompt: str) -> tuple[list
     return errors, warnings
 
 
-def verify_sync(clips: list[dict], cut_ids: list[str], timing: dict) -> list[str]:
+def verify_sync(clips: list[dict], cut_ids: list[str], timing: dict, generation_exempt: set[str] | None = None) -> list[str]:
     """모든 컷이 정확히 1개 SHOT에, 모든 대사가 1회 원문 그대로 클립 안에 있는가."""
     errors, seen, said = [], [], {}
+    generation_exempt = generation_exempt or set()
     for clip in clips:
         for shot in clip["shots"]:
             seen += shot["cuts"]
@@ -285,9 +287,210 @@ def verify_sync(clips: list[dict], cut_ids: list[str], timing: dict) -> list[str
         if seen.count(cid) != 1:
             errors.append(f"{cid}: appears {seen.count(cid)} times in prompts")
     for did in timing:
-        if len(said.get(did, [])) != 1:
-            errors.append(f"{did}: spoken {len(said.get(did, []))} times")
+        expected = 0 if did in generation_exempt else 1
+        if len(said.get(did, [])) != expected:
+            errors.append(f"{did}: spoken {len(said.get(did, []))} times, expected {expected}")
     return errors
+
+
+def _second_text(value: float) -> str:
+    return str(int(value)) if float(value).is_integer() else f"{float(value):.1f}"
+
+
+def _clean_sentence(text: Any) -> str:
+    return " ".join(str(text or "").split()).strip().rstrip(".")
+
+
+def _previs_dialogue_meta(root: Path, row: dict, visible: list[str], cast: list[str], name, duration: float) -> tuple[dict[str, dict], list[str]]:
+    """Build sidecar speech metadata without asking the edit model to synthesize audio."""
+    timing, script_meta, screen_errors = _screenplay(root)
+    errors = list(screen_errors)
+    meta_out: dict[str, dict] = {}
+    start = float(row.get("t_start") or 0.0)
+    end = float(row.get("t_end") or start + duration)
+    for did, line in _lines(row).items():
+        tm = timing.get(did)
+        if not tm or tm.get("text") != line:
+            errors.append(f"{did}: board line does not match SCR.md speech-timing")
+            continue
+        if float(tm.get("start", start)) < start - 0.01 or float(tm.get("end", end)) > end + 0.01:
+            errors.append(f"{did}: line timing falls outside previs cut {row.get('cut')}")
+        speaker, _speed, _tone = script_meta.get(did, ["", "", ""])
+        on = any(name(c) and name(c) in speaker for c in visible) and not any(
+            name(c) in speaker for c in _ids(row.get("speakers_offscreen")))
+        speaker_id = next((c for c in cast if name(c) and name(c) in speaker), "")
+        meta_out[did] = {"speaker": speaker, "speaker_id": speaker_id, "onscreen": on}
+    return meta_out, errors
+
+
+def compile_previs_unit(root: Path, unit: dict, direction: dict, families: dict, host: str | None,
+                        fallback_model: str | None = None) -> tuple[dict | None, list[str], list[str]]:
+    """Compile one standalone previs generation unit into canonical production artifacts.
+
+    v1 implements the verified ``source_edit``/motion-transfer route. Guided
+    ``motion_reference`` routing is deliberately blocked here until host video-reference
+    semantics are verified; it must never silently fall back to ordinary generation.
+    """
+    root = Path(root)
+    warnings: list[str] = []
+    errors: list[str] = []
+    rows = unit.get("cuts") or []
+    if len(rows) != 1:
+        return None, warnings, [f"{unit.get('unit_id')}: previs unit must contain exactly one cut"]
+    row = rows[0]
+    cut = str(row.get("cut") or "").strip()
+    usage = str(unit.get("previs_usage") or "source_edit").strip()
+    if usage != "source_edit":
+        return None, warnings, [f"{unit.get('unit_id')}: previs_usage={usage} is unsupported_unverified"]
+
+    models = direction.get("models") or {}
+    use = models.get(unit.get("gen")) or fallback_model or direction.get("model")
+    if not use:
+        return None, warnings, [f"{unit.get('unit_id')}: target model is required"]
+    try:
+        card = mc.resolve(use, host=host)
+    except KeyError as exc:
+        return None, warnings, [f"{unit.get('unit_id')}: {exc.args[0]}"]
+    family = families.get(card["family"])
+    if family is None:
+        return None, warnings, [f"{unit.get('unit_id')}: model family {card['family']} is missing"]
+    profile = family.get("edit_prompt_profile") if usage == "source_edit" else family.get("previs_profile")
+    if not profile:
+        return None, warnings, [f"{unit.get('unit_id')}: {card['family']} has no verified {usage} previs prompt profile"]
+    if card["status"] != "active":
+        errors.append(f"{unit.get('unit_id')}: model {card['id']} is {card['status']} on Higgsfield")
+    roles = (card.get("spec") or {}).get("roles") or {}
+    if not (roles.get("video_references") or {}).get("max"):
+        errors.append(f"{unit.get('unit_id')}: {card['id']} has no video reference slot for a previs plate")
+    image_cap = (roles.get("image_references") or {}).get("max")
+
+    reference_ir, ir_warnings, ir_errors, evidence = build_previs_reference_ir(root, cut, rows)
+    warnings += [f"{unit.get('unit_id')}: {w}" for w in ir_warnings]
+    errors += [f"{unit.get('unit_id')}: {e}" for e in ir_errors]
+    if errors:
+        return None, warnings, errors
+
+    plate_meta = evidence.get("plate_meta") or {}
+    frames, fps = plate_meta.get("frames"), plate_meta.get("fps")
+    try:
+        positive_plate = float(frames) > 0 and float(fps) > 0
+    except (TypeError, ValueError):
+        positive_plate = False
+    if not positive_plate:
+        errors.append(f"{unit.get('unit_id')}: plate_meta frames/fps must be positive")
+    duration = float(evidence.get("duration_s") or 0.0)
+    if duration <= 0:
+        errors.append(f"{unit.get('unit_id')}: positive plate duration evidence is required")
+    spec_duration = (card.get("spec") or {}).get("duration") or {}
+    if spec_duration.get("max") and duration > float(spec_duration["max"]) + 0.01:
+        errors.append(f"{unit.get('unit_id')}: plate duration {duration:.1f}s exceeds {card['id']} maximum {spec_duration['max']}s")
+    for key, options in (("resolution", "resolutions"), ("aspect", "aspect_ratios")):
+        if direction.get(key) and (card.get("spec") or {}).get(options) and direction[key] not in (card.get("spec") or {}).get(options):
+            errors.append(f"{unit.get('unit_id')}: {key} {direction[key]} not supported by {card['id']} ({', '.join((card.get('spec') or {}).get(options))})")
+    if errors:
+        return None, warnings, errors
+
+    cd = (direction.get("cuts") or {}).get(cut) or {}
+    missing = [field for field, _label in FIELDS if not str(cd.get(field) or "").strip()]
+    if missing:
+        errors.append(f"{cut}: scene-direction missing {', '.join(missing)}")
+    if errors:
+        return None, warnings, errors
+
+    image_refs: list[dict] = []
+    tag_style = str(profile.get("image_tag_style") or "@Image {n}")
+    for item in reference_ir:
+        if item.get("kind") != "image":
+            continue
+        tagged = dict(item)
+        tagged["tag"] = tag_style.format(n=int(item.get("slot_index") or 0))
+        image_refs.append(tagged)
+    if image_cap and len(image_refs) > int(image_cap):
+        errors.append(f"{unit.get('unit_id')}: {len(image_refs)} image references exceed {card['id']} cap {image_cap}")
+
+    colour_entries: list[dict] = []
+    for entry in evidence.get("colour_key") or []:
+        subject = str(entry.get("subject") or "").strip()
+        match = next((r for r in image_refs if str(r.get("colour_key_subject") or "") == subject), None)
+        if match is None:
+            errors.append(f"{unit.get('unit_id')}: colour key subject {subject} has no matching image reference")
+            continue
+        colour_entries.append({**entry, "tag": match["tag"]})
+    if errors:
+        return None, warnings, errors
+
+    buckets = {"CHR": [], "WRD": []}
+    for ident in [i for col in ("characters_visible", "wardrobe") for i in _ids(row.get(col))] + (direction.get("extra_cast") or {}).get(cut, []):
+        bucket = buckets.get(ident.split("-")[0])
+        if bucket is not None and ident not in bucket:
+            bucket.append(ident)
+    cast = buckets["CHR"]
+    bible = root / "02_bible"
+    name = lambda i: _title(bible / f"{i}.md", i)
+    visible = _ids(row.get("characters_visible"))
+    dialogue_meta, dialogue_errors = _previs_dialogue_meta(root, row, visible, cast, name, duration)
+    errors += dialogue_errors
+    if errors:
+        return None, warnings, errors
+
+    source_info = (direction.get("gens") or {}).get(unit.get("source_gen")) or {}
+    camera = _clean_sentence(cd.get("camera"))
+    action = _clean_sentence(cd.get("action"))
+    beat = f"0.0–{_second_text(duration)}s: {camera}. {action}."
+    setting = _clean_sentence(source_info.get("space") or direction.get("space"))
+    performance = _clean_sentence(cd.get("performance"))
+    video_tag = str(profile.get("video_tag") or "<<<video_1>>>")
+    text = render_edit_prompt(
+        profile,
+        video_tag=video_tag,
+        image_refs=image_refs,
+        beats=[beat],
+        setting=setting,
+        performance=performance,
+        colour_key=colour_entries,
+    )
+
+    locks = [f"- 의상: {_section(bible / f'{w}.md', 'prompt') or _section(bible / f'{w}.md', 'anchor')}" for w in buckets["WRD"]]
+    locks += [f"- {note}" for note in source_info.get("notes") or []]
+    t0 = float(row.get("t_start") or 0.0)
+    shot = {"ids": [cut], "cuts": [cut], "a": 0.0, "b": duration,
+            "parts": [{"direction": cd, "dialogue": [], "lead": "",
+                       "panels": [p.strip() for p in (row.get("panels") or "").split(";") if p.strip()]}],
+            "lines": {}}
+    clip = {
+        "id": unit["gen"], "gen": unit["gen"], "unit_kind": "previs", "previs_cut": cut,
+        "model": card["id"], "target_model": card["id"], "prompt_card": card["id"],
+        "host": card.get("host") or host or direction.get("host") or "",
+        "duration_s": duration, "fps": float(fps), "t0": t0,
+        "refs": [{"path": r["path"], "id": r["artifact"], "role": r["role"], "text": r["label"]} for r in reference_ir],
+        "shots": [shot], "cast": [(c, name(c), _section(bible / f"{c}.md", "anchor")) for c in cast],
+        "locks": locks, "aspect": direction.get("aspect", "16:9"), "look": direction.get("look", "실사 영화 톤, 자연 필름 그레인"),
+        "handoff": source_info.get("handoff", ""), "space": setting, "ban": source_info.get("ban", ""),
+        "end": source_info.get("end", ""), "has_line": bool(dialogue_meta), "cuts": [cut],
+        "generation_mode": "video_edit", "audio_path": "separate", "previs_usage": usage,
+        "previs_bundle": evidence.get("previs_bundle"), "motion_class": evidence.get("motion_class"),
+        "resolution": direction.get("resolution"), "colour_key": list(evidence.get("colour_key") or []),
+        "reference_ir": reference_ir, "text": text,
+    }
+
+    qa_prompt, qa_meta = render_qa_vpr(clip, reference_ir, [shot], {})
+    qa_meta = {**qa_meta, "dialogue": dialogue_meta}
+    try:
+        sidecar = build_sidecar(root, clip, reference_ir, (qa_prompt, qa_meta), unit)
+        sidecar.update({
+            "previs_bundle": evidence.get("previs_bundle"),
+            "previs_usage": usage,
+            "motion_class": evidence.get("motion_class"),
+            "fps": float(fps),
+        })
+        if direction.get("resolution"):
+            sidecar["resolution"] = direction.get("resolution")
+        clip["production_sidecar"] = sidecar
+        clip["production_refplan"] = build_refplan(root, clip, reference_ir, rows, sidecar)
+    except ValueError as exc:
+        errors.append(f"{unit.get('unit_id')}: {exc}")
+        return None, warnings, errors
+    return clip, warnings, errors
 
 
 def compile_project(root: Path, model: str | None = None, host: str | None = None) -> dict:
@@ -446,9 +649,18 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
                     shot["cuts"] = shot["ids"]
                 clips.append(clip)
 
+    for unit in previs_units:
+        previs_clip, previs_warnings, previs_errors = compile_previs_unit(
+            root, unit, direction, families, host, fallback_model=model)
+        warnings += previs_warnings
+        errors += previs_errors
+        if previs_clip is not None:
+            clips.append(previs_clip)
+
     if not errors:
         normal_cut_ids = [r["cut"] for u in normal_units for r in u["cuts"]]
-        errors = verify_sync(clips, normal_cut_ids, timing)
+        previs_dialogue = {did for u in previs_units for r in u["cuts"] for did in _lines(r)}
+        errors = verify_sync(clips, normal_cut_ids, timing, generation_exempt=previs_dialogue)
     else:
         for did in sorted(set(timing) - set(spoken) - bad_lines):
             errors.append(f"{did}: in SCR.md but on no board cut")
@@ -463,11 +675,12 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
         return {"ok": False, "errors": [str(exc)], "warnings": list(dict.fromkeys(warnings)),
                 "gens": list(gens), "clips": [c["id"] for c in clips],
                 "units": [u["unit_id"] for u in units], "previs_units": [u["unit_id"] for u in previs_units]}
-    if production_clips:
-        first_hashes = production_clips[0]["production_sidecar"].get("fixed_block_hash") or {}
+    baseline_clips = [c for c in production_clips if c.get("unit_kind") != "previs"]
+    if baseline_clips:
+        first_hashes = baseline_clips[0]["production_sidecar"].get("fixed_block_hash") or {}
         if first_hashes:
             _baseline_path, baseline_action = write_fixed_baseline(root, first_hashes)
-            if not production_clips[0]["production_sidecar"].get("fixed_block_baseline"):
+            if not baseline_clips[0]["production_sidecar"].get("fixed_block_baseline"):
                 warnings.append(baseline_action)
     return {"ok": True, "errors": [], "warnings": list(dict.fromkeys(warnings)),
             "gens": list(gens), "clips": [c["id"] for c in clips],
@@ -549,13 +762,19 @@ def write_outputs(root: Path, clips: list[dict[str, Any]], automatic_previs_gens
             "id": c["id"], "gen": c["gen"], "model": c["model"], "duration_s": c["duration_s"], "global_offset_s": c["t0"],
             "cuts": c["cuts"], "references": [{"path": r["path"], "role": r["role"]} for r in c["refs"]],
         }
+        map_bytes = _json_bytes(map_payload)
         outputs = [
             (out_dir / f"{c['id']}.md", prompt_md.encode("utf-8")),
             (out_dir / f"{c['id']}.{artifact_model_name(c['model'])}.compiled.txt", c["text"].encode("utf-8")),
-            (out_dir / f"{c['id']}.map.json", _json_bytes(map_payload)),
+            (out_dir / f"{c['id']}.map.json", map_bytes),
         ]
         if c.get("production_refplan"):
-            outputs.append((out_dir / f"{c['id']}.refplan.json", _json_bytes(c["production_refplan"])))
+            refplan_bytes = _json_bytes(c["production_refplan"])
+            outputs.append((out_dir / f"{c['id']}.refplan.json", refplan_bytes))
+            if c.get("unit_kind") == "previs" and c.get("previs_cut"):
+                previs_dir = root / "04_board" / "previs" / str(c["previs_cut"])
+                outputs.append((previs_dir / "gen-map.json", map_bytes))
+                outputs.append((previs_dir / "gen-refplan.json", refplan_bytes))
         payload_output = _payload_output(root, c)
         if payload_output is not None:
             outputs.append(payload_output)

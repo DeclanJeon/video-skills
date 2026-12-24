@@ -56,4 +56,8 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 
 **조명 기법(DES-62):** `lighting-director/references/lighting-technique-matrix.csv`(11행: 3점·렘브란트·스플릿·버터플라이·역광 림·로키·하이키·창가·프랙티컬·하드·소프트; `signature`·`tod_conflicts`·`ai_phrase_ko/en`)와 감정→기법 후보 `light-technique-map.csv`(34감정 전부, 후보일 뿐 규칙 아님; 기존 `light-color-matrix.csv` 헤더는 그대로)를 쓴다. 보드 선택 열 `technique_id`를 적은 컷만 조명 기법 절이 컴파일되고(프롬프트 언어의 문구만, 없으면 생략하고 번역하지 않음) `python3 scripts/lighting_technique_check.py check --board <index.csv> [--language ko|en]`가 `LT01`(미등록)·`LT02`(시간대 모순)·`LT03`(같은 씬 하드↔소프트 급변)·`LT04`(언어 문구 없음)을 낸다. `suggest <EMO-id>`는 후보만 보여주고 프로젝트에 쓰지 않는다. 측정 신호(키 방향·대비비·역광)는 `compare_signature`로 비교(`LT05`)하되 렘브란트 삼각형 같은 얼굴 내부 패턴은 측정하지 않는다.
 
+**한국영화 클립 관찰(조건부 로드):** 한국 실사 영화의 야간·회상·단색광 룩을 설계할 때 [korean-film-lighting-notes.md](references/korean-film-lighting-notes.md)를 읽는다. 야간 단일 실용광·현재-과거 색온도 분리·단색 형광 복도 등 관찰 어휘다(편의 표본, `confidence: I`).
+
+**관찰 카탈로그(조건부 검색):** 비트에 맞는 구체 기법이 필요하면 [korean-film-observed-catalog.csv](../cinematographer/references/korean-film-observed-catalog.csv)를 `area=light`로 걸러 읽는다(전체를 다 읽지 않는다). `origin=foreign`은 외국영화 근거다. 규칙이 아니라 후보이며 `confidence: I`.
+
 **3D 애니메이션 룩데브(DES-27/DES-81):** `R-ANIM-3D` 프로젝트는 `python3 scripts/anim3d_lookdev.py init --project <ROOT> --anim-style <id>`로 `02_bible/LOOKDEV.json`과 `LOOK.md` `## lookdev_rig`(3점 조명 리그·재질 규칙·7종 무상표 스타일 락)를 생성하고, `check --stage p2|p3|board|p6`(`LKD01`–`LKD06`)로 실사 오염과 누락을 점검한다.

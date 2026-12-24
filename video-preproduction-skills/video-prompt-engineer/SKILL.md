@@ -42,6 +42,10 @@ GEN마다 재료별 전달 방식 계획 `VPR-nn.refplan.json`([템플릿](asset
 - 금지 요소(텍스트/BGM/변속)를 프롬프트에 반영했는가? → DES-28, `prompt_lint.py`
 - `dept_packets`의 규칙 ID·근거(`ref`)를 프롬프트와 사이드카에 추적 가능하게 남겼는가? → DES-66 `dept_packets`
 
+**제출용 씬 프롬프트(필수):** 생성에 넣는 문장은 [씬 프롬프트 공식](../../references/scene-prompt-formula.md)을 따른다. 컷별 `camera`·`action`·`performance`·`sfx`와 GEN별 `handoff`·`space`·`end`·`ban`을 `06_prompt/scene-direction.json`에 쓰고 `python3 ../scripts/scene_prompt_compile.py --project <ROOT>`를 실행한다. `BLOCKED`면 누락·불일치를 고치고 다시 실행하며, 산출물을 손으로 고치지 않는다. `prompt_assemble.py`의 `WARN`(행동 누락·압축 탈락)은 무시하지 않는다.
+
+**액션 기법 카드(DES-92, 액션 컷이 있을 때):** 동작 이름만 쓰지 않고 `python3 scripts/action_cards.py list`에서 비트 역할(접근·예비·타격·반응·격돌·여파)에 맞는 [카드](references/action-technique-cards.yaml)를 고른다. 인물·유지할 상태(의상·무기·색)·비트 순서를 spec YAML로 쓰고 `action_cards.py compile <spec> --results video-prompt-engineer/references/action-card-results.json`(모델별 생성 검증 결과, 공용)의 클립 프롬프트와 `edit` 트림 목록을 그대로 사용한다. 생성 뒤 프레임을 보고 `action_cards.py record`로 모델별 재현 여부를 남긴다. `untested` 카드는 검증 전 후보로 보고한다.
+
 ## 산출물
 
 양식: [VPR](assets/VPR-template.md) · [사이드카](assets/VPR-map-template.json) · [배치](assets/batch-template.json).

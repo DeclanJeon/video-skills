@@ -1,0 +1,26 @@
+{
+ "AT-HIT-THEN-WIDE": {
+  "omni-flash": {
+   "status": "works",
+   "evidence": "2026-12-23 cards-test: contact visible in tight shot, cut to wide, B driven back while A holds. Not low-angle; blow landed high."
+  }
+ },
+ "AT-DEPTH-CHARGE": {
+  "omni-flash": {
+   "status": "partial",
+   "evidence": "2026-12-23 cards-test: charge from depth works; A stays still and B eases to the ground instead of being flung."
+  }
+ },
+ "AT-HIDDEN-IMPACT": {
+  "omni-flash": {
+   "status": "partial",
+   "evidence": "2026-12-23 cards-test: back blocks view and face cut follows; B dissolves into smoke, so no hit is felt."
+  }
+ },
+ "AT-BLINK-DODGE": {
+  "omni-flash": {
+   "status": "partial",
+   "evidence": "2026-12-23 cards-test: translucent copy clearly renders; movement reads slow and drifts toward the opponent, projectiles look flat."
+  }
+ }
+}

@@ -27,7 +27,7 @@ ENV.pop("CP2_GMF_LOCK", None)
 
 
 EXPECTED_STEPS = ("index_lint", "prompt_lint", "prompt_batch", "refplan", "projection", "freeze", "credit_report", "credit_check_unapproved",
-                  "credit_approve", "credit_check", "gmf_check", "compile", "init", "validate", "ready", "prepare", "reserve")
+                  "credit_approve", "credit_check", "provider_select", "gmf_check", "compile", "init", "validate", "ready", "prepare", "reserve")
 
 
 def cli(*args, cwd: Path = REPO, env: dict | None = None) -> subprocess.CompletedProcess:
@@ -111,6 +111,7 @@ def golden(tmp_path_factory) -> dict:
         ("credit_check_unapproved", lambda: cli(REPO / "scripts/credit_estimate.py", "check", "--project", root)),
         ("credit_approve", lambda: cli(REPO / "scripts/credit_estimate.py", "approve", "--project", root, "--statement", "예상 30 크레딧 확인했고 진행해")),
         ("credit_check", lambda: cli(REPO / "scripts/credit_estimate.py", "check", "--project", root)),
+        ("provider_select", lambda: cli(REPO / "scripts/video_providers.py", "select", "--project", root, "--provider", "other", "--name", "rehearsal", "--quote", "리허설 프로바이더")),
         ("gmf_check", lambda: cli(REPO / "scripts/generation_manifest.py", "check", "--project", root)),
         ("compile", lambda: cli(REPO / "scripts/generation_manifest.py", "compile-state", "--project", root)),
         ("init", lambda: cli(PRO / "scripts/production.py", "init", ledger, root / "production-state-v1.json", cwd=PRO)),

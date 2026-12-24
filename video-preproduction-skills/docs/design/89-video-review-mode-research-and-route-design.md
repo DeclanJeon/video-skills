@@ -270,3 +270,31 @@
 | 2026-12-21 | `draft` → `review` | user | 사용자 지시 "응 해야될 일들을 진행해" 및 Wave 1~4 구현 완료 | `scripts/review_mode.py`, `scripts/review_fairuse_lint.py` 구현 |
 | 2026-12-21 | `review` → `approved` | user | 사용자 구현 승인 및 `tests/test_des89_review_mode.py` 7/7 + `prompt-guides/verify.py` 644/644 통과 | 독립 FFmpeg E2E(1080p·쇼츠) 실증 |
 | 2026-12-21 | `approved` → `active` | user | `docs/qa/2026-12-21-des89-review-mode-acceptance-report.md` | `00_review/`·`references/review-caption-profiles/` 정합 반영 |
+| 2026-12-22 | v2.0 확장 (`active` 유지) | user | 한국 대표 영화리뷰 6채널 Flucto 자막·구조 대조 분석 | 4대 아키타입 `plan-story`, 멀티샷 리프레임, 어절 1줄 자막, 가변 호흡, `RFU11`–`RFU14`·`RSL06`–`RSL09` 추가 |
+| 2026-12-22 | v2.1 스토리텔링 기본값 전환 (`active` 유지) | user | 사용자 피드백: 영화 리뷰는 평론가식 감독 인터뷰 에세이가 아니라 실제 영화 스토리 + 장면 매칭 영화 클립 편집 | `kr_story_walkthrough` 기본값, `clip_only_story`(카드 0%), `catalog-scenes` 시각 씬 카탈로그·샷 경계 클램핑, `DX_QUOTE` 음량 정규화 |
+
+---
+
+## 6. v2.0~v2.1 한국 영화리뷰 채널 실측 고도화 (스토리텔링 기본값 · 100% 영화 클립 매칭 · 어절 1줄 자막 · 가변 호흡 · `RFU11`–`RFU14`)
+
+한국 대표 영화리뷰 채널 6곳(`지무비`, `고몽`, `김시선`, `은막의 사유`, `기묘한 케이지`, `리뷰엉이`)의 실측 대본·호흡·저작권 생존 구조를 v1.0 엔진에 반영해 다음 5축을 고도화했다. 정본 매뉴얼은 [한국 영화리뷰 연출·저작권 플레이북](../../../references/korean-movie-review-playbook.md)이다.
+
+1. **스토리 아키타입 (`plan-story`, `review-script-v1.schema.json`)**:
+   - **`kr_story_walkthrough`(기본값 — 영화 줄거리·인물·사건 스토리텔링 + `clip_only_story=true` 100% 영화 클립 매칭)**를 1순위 기본값으로 두고, `kr_promo_cliffhanger`(무결말 홍보 유도형 클리프행어, `ending_withheld=true`, `clip_only_story=true`), `kr_ending_thesis`(결말·복선 역전 해석형), `kr_concept_explainer`(현실 개념·배경지식 해설형), `kr_shorts_hook_loop`(쇼츠 반전 루프형, `clip_only_story=true`) 5종을 정식 지원하고 Flucto `.md`의 `[MM:SS]`/`>>` 인용구 자동 추출을 연동했다.
+2. **시각 씬 카탈로그 & 씬·컷 연결 연출 (`catalog-scenes`)**:
+   - `catalog-scenes`가 검출 씬의 중간 프레임 휘도(`mean_luma`)·대비(`std_luma`)를 측정해 블랙/타이틀 슬레이트를 자동 제외(`usable_story_footage=false`)하고 콘택트 시트(`00_review/scene_catalog_sheet_*.jpg`)와 `00_review/scene-catalog-v1.json`을 생성한다.
+   - `match-beats`는 `matched_scenes` 및 `scene_tags` 시맨틱 매칭으로 스토리 문장과 시각 장면을 1:1 결속하고, 샷 경계 안쪽(`0.06s` 안전 마진)으로 클램핑해 인접 블랙 타이틀 카드 유출을 차단한다.
+   - `clip_only_story=true` 모드에서는 Pillow 텍스트·인용·그리드 카드를 0%로 차단한다. 비평 모드(`clip_only_story=false`)에서만 `spotlight_freeze`·`grid_montage`·`citation_card` 등을 제한 배치한다.
+   - `intake`에서 각 씬의 `act_zone`(`opening`, `setup`, `escalation`, `climax_tail`)을 분류하고, 무결말 홍보형·무스포 모드에서 본편 길이(`>240s`) 소스의 후반 `>85%` 구간(`climax_tail`)을 자동 배제한다.
+   - `source_clip`에 `full`(크롭 0%) → `push_in`(중앙 6%) → `tight_cu`(상단 얼굴 가중 11%) 멀티샷 마이크로 리프레임을 순환 적용하며 `dip_to_black`·`j_cut`·`l_cut` 전환 문법을 지원한다.
+3. **한국형 1줄 어절 자막 청커 (`chunk_korean_caption_phrases`)**:
+   - 기존 글자 수 고정 절단(`txt[i:i+mc][:2]`) 버그를 제거하고 어절·구두점·연결어미 기준으로 끊어 **어절 절단 0%·글자 누락 0%**로 음절+구두점 가중치 비례 타임스탬프를 배분한다. `DX_QUOTE`는 `[화자] “대사”`로 상단 분리 렌더링하며, `partial_split` 스포일러 진입 시 최대 3.5초 `SPOILER_BADGE`를 표시한다.
+4. **호흡과 가변 리듬 곡선 및 `DX_QUOTE` 음량 정규화**:
+   - `hook`(1.6s, 호흡 0.06s) → `setup`(2.5s, 0.14s) → `escalation`(2.1s, 0.10s) → `climax`(3.1s, 반전 직전 0.26s 숨 고르기) → `outro`(2.7s, 0.18s)와 `(0.78, 1.06, 1.24)` 반-메트로놈 변주, `DX_QUOTE` 전후 호흡 여백(`0.12s`/`0.10s`), `highpass=160,lowpass=4200,afftdn=nf=-22,acompressor` OST 억제 체인 및 목표 `LUFS` 음량 정규화를 적용했다.
+5. **다층 저작권·품질 게이트 확장 (`RFU11`–`RFU14` 및 `RSL06`–`RSL09`)**:
+   - `clip_only_story=true`일 때 `RFU02`는 비현실적인 정적 카드 강제 대신 평균 원작 컷 길이(`>3.8s` 경고, `>4.8s` 차단)로 점프컷 압축 밀도를 검증하며, `RFU07` 인터컷 카드 다양성 경고는 생략한다.
+   - `RFU11`: `promo_cliffhanger`의 `full_spoiler` 및 본편 후반 `>85%` 엔딩 노출 차단.
+   - `RFU12`: 연속 5컷 재생시간 표준편차 `<0.08s` 메트로놈 컷 리듬 경고.
+   - `RFU13`: 20초 이상 타임라인에서 정적 텍스트 카드(`chapter_card`, `citation_card`) 과다 도배(`>40%` 경고, `>60%` 차단).
+   - `RFU14`: 비허가 모드에서 `DX_QUOTE` 연속 대사 이어붙이기(`<1.5s` 간격) 차단.
+   - `RSL06`–`RSL09`: 단일 세그먼트 `>180`자 분할 권고, `ending_withheld` 결말 누설 문구 차단, 인과·역접 전환어 부재 경고, 롱폼 스토리·인터컷/대사/씬바인딩 부재 경고.

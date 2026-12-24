@@ -2,7 +2,8 @@
 from dataclasses import asdict
 import json
 from pathlib import Path
-from typing import TypeVar
+from collections.abc import Callable
+from typing import TypeVar, cast
 
 from pydantic import BaseModel, TypeAdapter, ValidationError
 import typer
@@ -79,10 +80,24 @@ def prepare(ledger: Path, clip: str, capability: Path, authority: Path, bindings
     output(prepare_request(state, clip, load(capability, Capability), load(authority, Authority), refs, ledger.parent))
 
 
+def _require_video_provider(project: Path) -> None:
+    """The user picks the video provider; a real project (has 00_brief) cannot reserve a submission without it."""
+    if not (project / "00_brief").is_dir():
+        return
+    import sys
+    scripts = str(Path(__file__).resolve().parents[2] / "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    import importlib
+    require_selection = cast("Callable[[Path], object]", importlib.import_module("video_providers").require_selection)
+    _ = require_selection(project)
+
+
 @app.command("reserve")
 def reserve_attempt(ledger: Path, packet: Path, attempt: str, revision: int, external_active: int) -> None:
     """Persist a pre-submission reservation. This command does NOT submit."""
     prepared = load(packet, Prepared)
+    _require_video_provider(ledger.parent)
     _ = require_credit_approval(ledger.parent, gen=str(prepared.clip_id))  # DES-36 §8.3: approved estimate first; W1-3 optional caps
     _ = enforce_draft_ladder(ledger.parent, str(prepared.clip_id))         # DES-28 D8 / W3: draft ladder before final spend
     store = ProjectStore(ledger)
@@ -103,7 +118,7 @@ def observe_receipt(ledger: Path, attempt: str, receipt: Path, revision: int) ->
         if str(_pre) not in _sys.path:
             _sys.path.insert(0, str(_pre))
         import importlib
-        from typing import Callable, cast
+        from typing import cast
         _cs = importlib.import_module("cp2.credit_spend")
         record_fn = cast(Callable[..., object], getattr(_cs, "record"))
         _ = record_fn(ledger.parent, gen=attempt, credits=rec.credits,

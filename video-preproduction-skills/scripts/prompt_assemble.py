@@ -52,6 +52,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{args.cmd}: {res['gen_count']} GEN packet(s) for model={res['target_model']}")
         for p in res['packets']:
             print(f"  {p['gen']}: {len(p['cuts'])} cut(s), {p['duration_s']}s -> {p['vpr_path']}")
+        for w in res.get('warnings') or []:
+            print(f'WARN {w}', file=sys.stderr)
     return 0
 
 

@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://video-skills.local/schemas/review-script-v1.schema.json",
+  "title": "review-script-v1",
+  "description": "Structured Korean movie/anime review script with narrative archetypes, rhythm phases, VO-DX ping-pong, and spoiler/ending guards (R-REVIEW v2.0).",
+  "type": "object",
+  "required": [
+    "version",
+    "route",
+    "archetype",
+    "submode",
+    "spoiler_policy",
+    "segments"
+  ],
+  "properties": {
+    "version": { "const": 1 },
+    "route": { "const": "R-REVIEW" },
+    "archetype": {
+      "enum": [
+        "kr_story_walkthrough",
+        "kr_ending_thesis",
+        "kr_promo_cliffhanger",
+        "kr_concept_explainer",
+        "kr_shorts_hook_loop"
+      ]
+    },
+    "submode": { "enum": ["review_critique", "review_summary", "review_shorts"] },
+    "spoiler_policy": { "enum": ["none", "partial_split", "full_spoiler"] },
+    "ending_withheld": { "type": "boolean" },
+    "clip_only_story": { "type": "boolean" },
+    "rights_status": {
+      "enum": ["licensed", "press_kit", "promo_cliffhanger", "fair_use_critique", "unverified"]
+    },
+    "work_title": { "type": "string" },
+    "thesis": { "type": "string" },
+    "created_at": { "type": "string" },
+    "candidate_quotes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["quote"],
+        "properties": {
+          "time_s": { "type": ["number", "null"], "minimum": 0 },
+          "time_label": { "type": ["string", "null"] },
+          "quote": { "type": "string" },
+          "speaker": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "segments": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "text"],
+        "properties": {
+          "id": { "type": "string" },
+          "kind": { "enum": ["vo", "dx_quote"] },
+          "phase": { "enum": ["hook", "setup", "escalation", "climax", "outro"] },
+          "chapter": { "type": ["string", "null"] },
+          "text": { "type": "string" },
+          "speaker": { "type": ["string", "null"] },
+          "emph": { "type": "array", "items": { "type": "string" } },
+          "est_duration_s": { "type": "number", "exclusiveMinimum": 0 },
+          "pause_before_s": { "type": "number", "minimum": 0 },
+          "pause_after_s": { "type": "number", "minimum": 0 },
+          "act_zone": { "enum": ["opening", "setup", "escalation", "climax_tail", "any"] },
+          "scene_tags": { "type": "array", "items": { "type": "string" } },
+          "matched_scenes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["source_id", "src_in_s", "src_out_s"],
+              "properties": {
+                "source_id": { "type": "string" },
+                "scene_id": { "type": ["string", "null"] },
+                "src_in_s": { "type": "number", "minimum": 0 },
+                "src_out_s": { "type": "number", "minimum": 0 },
+                "reframe_mode": { "enum": ["auto", "full", "push_in", "tight_cu"] }
+              }
+            }
+          },
+          "reframe_mode": { "enum": ["auto", "full", "push_in", "tight_cu"] },
+          "transition_in": { "enum": ["hard_cut", "j_cut", "l_cut", "dip_to_black"] },
+          "intercut": {
+            "type": ["string", "null"],
+            "enum": [
+              null,
+              "chapter_card",
+              "still_ken_burns",
+              "blur_poster",
+              "freeze_callout",
+              "spotlight_freeze",
+              "grid_montage",
+              "citation_card"
+            ]
+          },
+          "spoiler_zone": { "type": "boolean" },
+          "source_id": { "type": ["string", "null"] },
+          "src_in_s": { "type": ["number", "null"], "minimum": 0 },
+          "src_out_s": { "type": ["number", "null"], "minimum": 0 }
+        }
+      }
+    }
+  }
+}

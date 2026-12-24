@@ -13,7 +13,9 @@ Commands:
                 prompt-layer rules ordered by budget_priority
     add       — append one rule from a YAML file (validated before writing)
 
-Exit codes: 0 ok, 2 invalid input or validation failure, 3 unusable ledger.
+Exit codes: 0 ok, 2 validation failure, 1 unusable ledger (missing/corrupt —
+SystemExit message). Unusable is distinct from validation failure so callers
+can tell a broken file from a broken rule set.
 """
 from __future__ import annotations
 

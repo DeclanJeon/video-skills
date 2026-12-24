@@ -1,0 +1,55 @@
+{
+  "platform": "twitter",
+  "query": "youtube thumbnail design",
+  "videos": [
+    {
+      "id": "2134948466212348350",
+      "title": "Hi Nhung! I'm Kaalkine, a YouTube thumbnail designer (4+ yrs, Photoshop). I do a lot of documentary and mystery work (plane-crash investigations, exposés), so Abyssal Network is ri",
+      "thumbnail": "",
+      "duration": 0,
+      "uploader": "@kaalkine",
+      "view_count": 12,
+      "timestamp": 1797846354,
+      "originalUrl": "https://x.com/kaalkine/status/2134948466212348350",
+      "platform": "twitter",
+      "searchMethod": "web-index"
+    },
+    {
+      "id": "2044740727330967902",
+      "title": "YouTube thumbnail design I made recently 💤",
+      "thumbnail": "",
+      "duration": 0,
+      "uploader": "@vicky5583017187",
+      "view_count": 111,
+      "timestamp": 1776339153,
+      "originalUrl": "https://x.com/vicky5583017187/status/2044740727330967902",
+      "platform": "twitter",
+      "searchMethod": "web-index"
+    },
+    {
+      "id": "2044740257355092260",
+      "title": "YouTube thumbnail design I made recently",
+      "thumbnail": "",
+      "duration": 0,
+      "uploader": "@vicky5583017187",
+      "view_count": 1296,
+      "timestamp": 1776339041,
+      "originalUrl": "https://x.com/vicky5583017187/status/2044740257355092260",
+      "platform": "twitter",
+      "searchMethod": "web-index"
+    }
+  ],
+  "sources": [
+    {
+      "platform": "twitter",
+      "method": "web-index",
+      "searchUrl": "https://x.com/search?q=youtube%20thumbnail%20design&f=video",
+      "count": 3,
+      "session": "anonymous",
+      "nativeError": "Used login-free X mirrors: nitter(nitter.ip6arpa.uk) 14 posts; tavily failed: Tavily HTTP 429. none of 12 public-index candidate(s) could be confirmed as video posts.",
+      "status": "ok"
+    }
+  ],
+  "searchUrl": "https://x.com/search?q=youtube%20thumbnail%20design&f=video",
+  "status": "ok"
+}

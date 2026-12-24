@@ -1,0 +1,18 @@
+{
+  "platform": "twitter",
+  "query": "video editing transitions",
+  "videos": [],
+  "sources": [
+    {
+      "platform": "twitter",
+      "method": "web-index",
+      "searchUrl": "https://x.com/search?q=video%20editing%20transitions&f=video",
+      "count": 0,
+      "session": "anonymous",
+      "nativeError": "Used login-free X mirrors: nitter(nitter.ip6arpa.uk) 1 posts; tavily failed: Tavily HTTP 429. none of 1 public-index candidate(s) could be confirmed as video posts.",
+      "status": "empty"
+    }
+  ],
+  "searchUrl": "https://x.com/search?q=video%20editing%20transitions&f=video",
+  "status": "empty"
+}

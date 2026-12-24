@@ -141,3 +141,7 @@ python3 scripts/review_mode.py package --project <ROOT>
 - 원본 샷 길이보다 긴 컷을 지정하면 다음 샷·검은 화면으로 넘어간다. 렌더 후 컷별 캡처 시트로 확인한다.
 - 편집기는 RFU 게이트를 자동 실행하지 않는다. 렌더 뒤 `review_fairuse_lint.lint_review_edl`로 검사하고 BLOCK 0이 아니면 납품하지 않는다.
 - QA는 점수가 아니라 원본과 같은 방법으로 잰 컷 통계·캡처 시트로 한다. 기록: [`jimuvi-qa-cycles-hope-2026-12-23.md`](jimuvi-qa-cycles-hope-2026-12-23.md)
+- `review_mode.py phrase-render --beats beats.json`: RFU 게이트 내장(BLOCK이면 master 삭제). `shots_map`(샷 경계 고정), `crop`(구워진 자막 제거, 0.81 = 19% 이내), `timeline`(연도 카드).
+- 소재 수집: 공식 채널 예고편·공개 클립만(flucto search). 메이킹·인터뷰는 촬영 현장이 섞이므로 스토리 컷에 쓰지 않는다. 대사 타이밍은 잘라낸 구간을 Whisper `--word_timestamps`로 확인한다.
+- 구성: 첫 사건 시간순(원음 섞기) → 감독·제목 공개(타임라인) → 제목 뜻·관전 포인트·평.
+- **원음 비율:** 영화 장면이 말하게 한다. 원음 40~45% + 나레이션 55% 안팎이 게이트 안에서의 상한이다(대사 총 48% 차단, 블록 5.4s 이하, 블록 사이 VO 1.5s 이상, VO 55% 이상). 2026-12-24 cycle8 실측: 원음 40% / 나레이션 56%. 70:30은 게이트 차단이며 권리자 허가 없이는 게시하지 않는다.

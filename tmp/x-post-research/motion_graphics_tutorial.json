@@ -1,0 +1,43 @@
+{
+  "platform": "twitter",
+  "query": "motion graphics tutorial",
+  "videos": [
+    {
+      "id": "2024716140518298039",
+      "title": "Practicing and learning motion graphics. Tutorial credit: Bart_VFX",
+      "thumbnail": "https://pbs.twimg.com/amplify_video_thumb/2024715865329922048/img/T243Ow_xYyRk9tLh.jpg?name=small&format=webp",
+      "duration": 3,
+      "uploader": "@Hamid_Edits_",
+      "view_count": 213,
+      "timestamp": 1771564919,
+      "originalUrl": "https://x.com/Hamid_Edits_/status/2024716140518298039",
+      "platform": "twitter",
+      "searchMethod": "web-index"
+    },
+    {
+      "id": "1919023154476761424",
+      "title": "Glass UI Motion graphics tutorial in After Effects. This tutorial is helpful for people who are starting in motion graphics.",
+      "thumbnail": "https://pbs.twimg.com/amplify_video_thumb/1919021503145979904/img/it6yPD4m7O-WudGl.jpg?name=small&format=webp",
+      "duration": 81,
+      "uploader": "@fxpheno",
+      "view_count": 2270,
+      "timestamp": 1746365748,
+      "originalUrl": "https://x.com/fxpheno/status/1919023154476761424",
+      "platform": "twitter",
+      "searchMethod": "web-index"
+    }
+  ],
+  "sources": [
+    {
+      "platform": "twitter",
+      "method": "web-index",
+      "searchUrl": "https://x.com/search?q=motion%20graphics%20tutorial&f=video",
+      "count": 2,
+      "session": "anonymous",
+      "nativeError": "Used login-free X mirrors: nitter(nitter.ip6arpa.uk) 2 posts; tavily failed: Tavily HTTP 429. 2 of 2 candidate(s) confirmed as video posts (0 probed with yt-dlp, the rest by mirror video markup).",
+      "status": "ok"
+    }
+  ],
+  "searchUrl": "https://x.com/search?q=motion%20graphics%20tutorial&f=video",
+  "status": "ok"
+}

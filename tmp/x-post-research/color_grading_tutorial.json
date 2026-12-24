@@ -1,0 +1,31 @@
+{
+  "platform": "twitter",
+  "query": "color grading tutorial",
+  "videos": [
+    {
+      "id": "1473470194249089028",
+      "title": "Does anyone have a color grading tutorial they like, or can give me tips on color grading please?",
+      "thumbnail": "https://pbs.twimg.com/ext_tw_video_thumb/1473470140440358915/pu/img/KdQFMmthAPVb10gb.jpg?name=small&format=webp",
+      "duration": 13,
+      "uploader": "@CameraManZac",
+      "view_count": 1,
+      "timestamp": 1640137644,
+      "originalUrl": "https://x.com/CameraManZac/status/1473470194249089028",
+      "platform": "twitter",
+      "searchMethod": "web-index"
+    }
+  ],
+  "sources": [
+    {
+      "platform": "twitter",
+      "method": "web-index",
+      "searchUrl": "https://x.com/search?q=color%20grading%20tutorial&f=video",
+      "count": 1,
+      "session": "anonymous",
+      "nativeError": "Used login-free X mirrors: nitter(nitter.ip6arpa.uk) 2 posts; tavily failed: Tavily HTTP 429. 1 of 2 candidate(s) confirmed as video posts (1 probed with yt-dlp, the rest by mirror video markup).",
+      "status": "ok"
+    }
+  ],
+  "searchUrl": "https://x.com/search?q=color%20grading%20tutorial&f=video",
+  "status": "ok"
+}

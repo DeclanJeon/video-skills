@@ -1,0 +1,311 @@
+# DES-92 action technique cards. Abstract action/cut structure only; times approximate; status untested until recorded.
+version: 1
+cards:
+- id: AT-RUSH-THROUGH
+  role: approach
+  mode: in_clip
+  source:
+  - X121
+  verify:
+  - A crosses the frame toward the right
+  - the next shot shows A from behind entering at lower left
+  shots:
+  - edit_s: 1.6
+    gen_s: 2.5
+    size: medium
+    camera: handheld pan following
+    steps:
+    - '{A} scrambles forward toward the lens'
+    - '{A} grows large in frame and passes toward the right edge'
+  - edit_s: 1.2
+    gen_s: 2
+    size: wide
+    camera: low fixed
+    steps:
+    - '{A}''s back enters large from lower left'
+    - '{A} drives away into depth toward {B}'
+- id: AT-DEPTH-CHARGE
+  role: approach
+  mode: in_clip
+  source:
+  - X214
+  verify:
+  - contact is hidden behind the foreground back
+  - B is thrown sideways
+  shots:
+  - edit_s: 2.5
+    gen_s: 3
+    size: medium
+    camera: fixed behind {A}
+    steps:
+    - '{A} plants both feet, broad back filling the foreground'
+    - '{B} charges from far depth straight at the lens'
+    - at contact the back hides the hit and {B} is flung out to the side
+- id: AT-DRAW-THEN-SWING
+  role: windup
+  mode: cut_edit
+  source:
+  - X217
+  verify:
+  - the weapon is visibly drawn before the swing
+  - the cut happens on the swing
+  shots:
+  - edit_s: 0.9
+    gen_s: 2
+    size: medium
+    camera: fixed side
+    steps:
+    - '{B} grips a weapon stuck in debris'
+    - '{B} slowly wrenches it free and lifts it'
+  - edit_s: 0.6
+    gen_s: 1.5
+    size: close
+    camera: fixed on the receiver
+    steps:
+    - the swing enters the frame
+    - it shatters against {A}'s raised arms
+- id: AT-SPIN-CUT
+  role: windup
+  mode: cut_edit
+  source:
+  - X220
+  verify:
+  - hair sweeps the frame before the cut
+  - contact and fall are both visible in the wide
+  shots:
+  - edit_s: 0.6
+    gen_s: 1.5
+    size: close
+    camera: fixed, next opponent visible behind
+    steps:
+    - '{A} starts turning the shoulders'
+    - hair whips across the whole frame
+  - edit_s: 1.2
+    gen_s: 2.5
+    size: wide
+    camera: fixed
+    steps:
+    - '{A} finishes the rotation mid-turn'
+    - the blow lands and {B} topples all the way to the floor
+- id: AT-HIT-THEN-WIDE
+  role: contact
+  mode: cut_edit
+  source:
+  - X201
+  verify:
+  - contact is visible in the tight shot
+  - the distance B is driven back reads in the wide
+  shots:
+  - edit_s: 0.5
+    gen_s: 1.5
+    size: close
+    camera: low-angle tight side two-shot
+    steps:
+    - '{A} drives a fist across'
+    - the fist lands and {B}'s head snaps away
+  - edit_s: 0.8
+    gen_s: 2
+    size: wide
+    camera: fixed
+    steps:
+    - '{B}''s body staggers backward across open ground'
+    - '{B} ends several steps away while {A} holds the follow-through'
+- id: AT-HIDDEN-IMPACT
+  role: contact
+  mode: in_clip
+  source:
+  - X119
+  verify:
+  - the contact point is not shown
+  - A's face cut follows within a moment
+  shots:
+  - edit_s: 1.0
+    gen_s: 2
+    size: medium
+    camera: behind {A}
+    steps:
+    - '{A}''s back lunges and blocks the view'
+    - in an instant {B} is gone from where they stood
+  - edit_s: 1.0
+    gen_s: 2
+    size: close
+    camera: fixed
+    steps:
+    - '{A}''s face twists with effort'
+    - '{A} turns the head to find {B}'
+- id: AT-KNOCKDOWN-3
+  role: reaction
+  mode: cut_edit
+  source:
+  - X208
+  verify:
+  - feet leave the floor
+  - landing place reads from above
+  shots:
+  - edit_s: 0.4
+    gen_s: 1.5
+    size: medium
+    camera: floor-level
+    steps:
+    - '{B} folds at the waist from the blow'
+    - '{B}''s feet leave the floor'
+  - edit_s: 0.4
+    gen_s: 1.5
+    size: close
+    camera: low
+    steps:
+    - '{B} drops into an obstacle'
+    - objects burst on impact
+  - edit_s: 0.6
+    gen_s: 2
+    size: wide
+    camera: high overhead
+    steps:
+    - debris keeps scattering
+    - '{B} lies where the fall ended with {A} standing apart'
+- id: AT-DELAYED-PAIN
+  role: reaction
+  mode: in_clip
+  source:
+  - X205
+  verify:
+  - a blank frozen face comes first
+  - the cry starts late
+  shots:
+  - edit_s: 0.6
+    gen_s: 1.5
+    size: insert
+    camera: fixed
+    steps:
+    - a small object flies into {B}'s hand
+    - '{B}''s fingers jerk open'
+  - edit_s: 1.3
+    gen_s: 2.5
+    size: close
+    camera: slow push in
+    steps:
+    - '{B} stares blankly without moving'
+    - only after a beat the mouth opens into a cry
+- id: AT-DEBRIS-ONLY
+  role: reaction
+  mode: in_clip
+  source:
+  - X218
+  verify:
+  - only fragments remain in frame for a short moment
+  shots:
+  - edit_s: 0.6
+    gen_s: 1.5
+    size: close
+    camera: fixed
+    steps:
+    - the object breaks across {B}
+    - '{B} drops out of the bottom of the frame'
+  - edit_s: 0.4
+    gen_s: 1.5
+    size: close
+    camera: fixed
+    steps:
+    - only drifting fragments remain against the soft background
+    - the fragments thin out
+- id: AT-FOOT-FLIP
+  role: reaction
+  mode: cut_edit
+  source:
+  - X228
+  verify:
+  - the foot insert appears between the two
+  - the flip result reads in the wide
+  shots:
+  - edit_s: 0.6
+    gen_s: 1.5
+    size: medium
+    camera: handheld
+    steps:
+    - '{B} swings at {A}'
+    - '{A} sways the upper body out of the way'
+  - edit_s: 0.5
+    gen_s: 1.5
+    size: insert
+    camera: floor-level on feet
+    steps:
+    - '{A} plants one foot'
+    - the other foot sweeps up and hooks
+  - edit_s: 0.8
+    gen_s: 2
+    size: wide
+    camera: fixed
+    steps:
+    - '{B} rotates upside down in the air'
+    - '{B} slams flat on the ground'
+- id: AT-BLADE-LOCK
+  role: clash
+  mode: in_clip
+  source:
+  - X232
+  verify:
+  - a held struggle with no release
+  - the release is large and wide
+  shots:
+  - edit_s: 1.2
+    gen_s: 2.5
+    size: close
+    camera: handheld tight
+    steps:
+    - '{A} and {B} grip the same crossed weapons'
+    - arms tremble and faces press closer
+  - edit_s: 0.8
+    gen_s: 2
+    size: wide
+    camera: whipping handheld
+    steps:
+    - one of them wrenches free
+    - both bodies are thrown apart
+- id: AT-STOP-OVERHEAD
+  role: aftermath
+  mode: in_clip
+  source:
+  - X211
+  verify:
+  - the camera stops on the fallen one
+  - the overhead shows the whole wreck
+  shots:
+  - edit_s: 1.0
+    gen_s: 2
+    size: medium
+    camera: whip pan that settles
+    steps:
+    - the camera chases the last blow
+    - it lands on {B} lying still and holds
+  - edit_s: 0.8
+    gen_s: 2
+    size: wide
+    camera: high overhead
+    steps:
+    - the whole wrecked space comes into view
+    - '{A} stands alone catching breath'
+- id: AT-BLINK-DODGE
+  role: reaction
+  mode: in_clip
+  source:
+  - external:frameatlas:17ebae9c251abb6e
+  verify:
+  - a translucent trailing copy stays where the dodger started
+  - the attack passes through the copy
+  - the dodger stops well to one side with dust still sliding
+  shots:
+  - edit_s: 1.0
+    gen_s: 2
+    size: wide
+    camera: locked side view
+    steps:
+    - '{A} crouches low as dark projectiles rush in from the right'
+    - '{A} shoots sideways so fast that only a translucent trailing copy stays behind'
+    - the projectiles tear through the fading copy
+  - edit_s: 1.0
+    gen_s: 2
+    size: medium
+    camera: locked side view
+    steps:
+    - '{A} skids to a stop several steps away, boots carving a line'
+    - '{A} snaps the head toward {B} as dust keeps sliding forward'

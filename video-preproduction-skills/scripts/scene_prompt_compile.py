@@ -757,6 +757,17 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
                     "preprod_mode": preprod_mode,
                     **({"frame_refinement_note": clip_frame_notes[0] if len(clip_frame_notes) == 1 else clip_frame_notes} if clip_frame_notes else {}),
                     **{k: info[k] for k in ("acting_sub_beats", "facs_acting", "listener_reaction", "vocal_dynamics", "acting_restraints") if info.get(k)}}
+            # DES-102: auto-fill DES-101 acting fields from 06_prompt/acting-plan-v1.json when not explicitly overridden in gens[gen]
+            from cp2 import cinematic_acting as _ca_spc  # noqa: PLC0415
+            _spc_scenes = [
+                m.group(0)
+                for r in cuts
+                for m in [re.search(r"\bS\d{2}\b", str(r.get("scene") or r.get("cut") or ""))]
+                if m
+            ]
+            for _ak, _av in _ca_spc.load_acting_plan_for_gen(root, gen, scene_ids=_spc_scenes).items():
+                if _ak not in clip and _av:
+                    clip[_ak] = _av
             clip["reference_ir"] = []
             if (root / "ledger.json").is_file():
                 reference_ir, ir_warnings, ir_errors = build_reference_ir(root, clip, cuts)

@@ -776,6 +776,7 @@ def _harvest_sources(project: Path) -> dict[str, Any]:
         'scr_lines': scr_lines,
         'scr_cut_actions': scr_cut_actions,
         'scene_direction': (_read_json(project / '06_prompt/scene-direction.json') or {}).get('cuts') or {},
+        'acting_plan': _read_json(project / '06_prompt/acting-plan-v1.json'),
         'content_warnings': [],
         'characters': characters,
         'wardrobes': wardrobes,
@@ -2040,6 +2041,19 @@ def _build_gen_packet(
             side[_k98] = _v98
     if 'set_architecture_lock' in cdec:
         side['set_architecture_lock'] = bool(cdec['set_architecture_lock'])
+    # DES-102: Auto-consume 06_prompt/acting-plan-v1.json (acting_sub_beats/listener_reaction/vocal_dynamics/acting_restraints)
+    if sources.get('acting_plan'):
+        from cp2 import cinematic_acting as _ca102  # noqa: PLC0415
+        _row_scenes = [
+            m.group(0)
+            for r in rows
+            for m in [re.search(r'\bS\d{2}\b', str(r.get('scene') or r.get('cut') or ''))]
+            if m
+        ]
+        _ap_fields = _ca102.extract_acting_plan_for_gen(sources['acting_plan'], gen_id, scene_ids=_row_scenes)
+        for _k102, _v102 in _ap_fields.items():
+            if _k102 not in side and _v102:
+                side[_k102] = _v102
     if isinstance(cdec.get('flf2v_compatibility'), dict):
         side['flf2v_compatibility'] = dict(cdec['flf2v_compatibility'])
     if cdec.get('mid_beats'):

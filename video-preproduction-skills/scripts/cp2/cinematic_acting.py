@@ -629,3 +629,95 @@ def compile_acting_blocks(
         "split_plan": split_plan,
         "warnings": warnings,
     }
+
+
+def extract_acting_plan_for_gen(
+    plan: dict[str, Any] | None,
+    gen_id: str,
+    *,
+    scene_ids: list[str] | None = None,
+) -> dict[str, Any]:
+    """Extract DES-101 sidecar payload for a GEN packet from acting-plan-v1.json (single or multi-scene)."""
+    if not isinstance(plan, dict) or plan.get("format") not in ("acting-plan/1", "acting-plan-project/1"):
+        return {}
+    scene_set = {str(s).strip() for s in (scene_ids or []) if str(s).strip()}
+
+    # Locate target scene plan and matching clip record
+    scene_plans: list[dict[str, Any]] = []
+    if plan.get("format") == "acting-plan-project/1":
+        scene_plans = [sp for sp in (plan.get("scenes") or []) if isinstance(sp, dict)]
+    else:
+        scene_plans = [plan]
+
+    matched_scene: dict[str, Any] | None = None
+    matched_clip: dict[str, Any] | None = None
+
+    # 1. Exact GEN match across clips_by_gen or scene clips
+    if isinstance(plan.get("clips_by_gen"), dict) and gen_id in plan["clips_by_gen"]:
+        ref = plan["clips_by_gen"][gen_id]
+        if isinstance(ref, dict):
+            matched_clip = ref.get("clip") if isinstance(ref.get("clip"), dict) else ref
+            sid = ref.get("scene_id")
+            matched_scene = next((sp for sp in scene_plans if sp.get("scene_id") == sid), scene_plans[0] if scene_plans else None)
+    if matched_clip is None:
+        for sp in scene_plans:
+            if scene_set and sp.get("scene_id") not in scene_set:
+                continue
+            for cl in sp.get("clips") or []:
+                if isinstance(cl, dict) and cl.get("gen") == gen_id:
+                    matched_scene = sp
+                    matched_clip = cl
+                    break
+            if matched_clip is not None:
+                break
+    # 2. Fallback: first scene matching scene_ids (useful when board GEN numbering differs from planner)
+    if matched_clip is None and scene_set:
+        for sp in scene_plans:
+            if sp.get("scene_id") in scene_set and (sp.get("clips") or []):
+                matched_scene = sp
+                matched_clip = sp["clips"][0]
+                break
+    if matched_scene is None or matched_clip is None:
+        return {}
+
+    sub_beats: list[dict[str, Any]] = []
+    listeners: list[dict[str, Any]] = []
+    for sh in matched_clip.get("shots") or []:
+        if not isinstance(sh, dict):
+            continue
+        if isinstance(sh.get("acting_sub_beats"), list):
+            sub_beats.extend(b for b in sh["acting_sub_beats"] if isinstance(b, dict))
+        if isinstance(sh.get("listener_reaction"), dict):
+            listeners.append(sh["listener_reaction"])
+
+    out: dict[str, Any] = {}
+    if sub_beats:
+        out["acting_sub_beats"] = sub_beats
+    if listeners:
+        out["listener_reaction"] = listeners[0] if len(listeners) == 1 else listeners
+    if matched_scene.get("vocal_dynamics"):
+        out["vocal_dynamics"] = matched_scene["vocal_dynamics"]
+    if matched_scene.get("acting_restraints"):
+        out["acting_restraints"] = list(matched_scene["acting_restraints"])
+    return out
+
+
+def load_acting_plan_for_gen(
+    project: Path | str | None,
+    gen_id: str,
+    *,
+    scene_ids: list[str] | None = None,
+) -> dict[str, Any]:
+    """Read `<project>/06_prompt/acting-plan-v1.json` if present and return DES-101 sidecar fields."""
+    if not project:
+        return {}
+    plan_path = Path(project) / "06_prompt" / "acting-plan-v1.json"
+    if not plan_path.is_file():
+        return {}
+    try:
+        import json  # noqa: PLC0415
+
+        data = json.loads(plan_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return extract_acting_plan_for_gen(data, gen_id, scene_ids=scene_ids)

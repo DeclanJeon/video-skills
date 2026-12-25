@@ -294,6 +294,24 @@ def _check_mkq02(prompt: str, side: dict, add) -> None:
         add('MKQ-02', f['message'], 'warning')
 
 
+def _check_des102_acting_density(prompt: str, side: dict, add) -> None:
+    """DES-102 (AD01-AD08): check acting density & model-fit when DES-101 acting controls are present."""
+    try:
+        from cp2 import acting_density_lint as adl
+        from cp2 import cinematic_acting as ca
+        if not ca.has_acting_controls(side):
+            return
+        findings = adl.lint_compiled_prompt(
+            {'compiled_prompt': prompt, 'target_model': side.get('target_model'), 'provider_params': side},
+            side,
+            target_model=side.get('target_model'),
+        )
+    except Exception:
+        return
+    for f in findings:
+        add(f['code'], f['message'], f['severity'])
+
+
 def lint(kind: str, prompt: str, side: dict, project: Path) -> list[dict]:
     results = []
 
@@ -844,6 +862,7 @@ def lint(kind: str, prompt: str, side: dict, project: Path) -> list[dict]:
                 or re.search(r'\bno\s+audio\b|\bwithout\s+audio\b|\bmute\s+output\b|무음\s*컷', combined_audio_neg, re.I)):
             add('VPC07', 'non_silent_enforced=true forbids "no audio"/"SILENT"/"무음 컷" directives in B6/B7', 'error')
     _check_mkq02(prompt, side, add)
+    _check_des102_acting_density(prompt, side, add)
     return results
 
 

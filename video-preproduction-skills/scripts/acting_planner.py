@@ -42,6 +42,50 @@ def _find_screenplay(project: Path) -> Path:
     raise FileNotFoundError(f"SCR*.md not found under {project}/01_story or 01_script")
 
 
+def _extract_md_section(text: str, heading: str) -> str:
+    m = re.search(rf"^##[ \t]+{re.escape(heading)}[ \t]*\r?\n(.*?)(?=^#{{1,2}}[ \t]|\Z)", text, re.M | re.S | re.I)
+    return " ".join(m.group(1).split()).strip() if m else ""
+
+
+def _match_voice_timbre(text: str, vocal_lex: dict[str, Any], *, is_ko: bool) -> str:
+    low = text.lower()
+    timbres = vocal_lex.get("voice_timbres") or []
+    hints = (
+        ("weathered_baritone", ("바리톤", "중저음", "거칠", "50대", "40대", "baritone", "gravelly", "weary")),
+        ("husky_alto", ("사아", "허스키", "여중음", "성숙", "alto", "husky", "mature woman")),
+        ("dry_calm_authority", ("건조", "냉정", "권위", "차분", "calm", "authority", "cold")),
+        ("fragile_whisper", ("속삭", "연약", "갈라", "whisper", "fragile")),
+        ("tight_tenor", ("20대", "청년", "빠른", "긴장", "tenor", "young")),
+    )
+    for tid, words in hints:
+        if any(w in low for w in words):
+            hit = next((t for t in timbres if t.get("id") == tid), None)
+            if hit:
+                return str(hit.get("label_ko" if is_ko else "label_en") or "")
+    return ""
+
+
+def _load_character_profiles(project: Path, vocal_lex: dict[str, Any], *, is_ko: bool) -> dict[str, dict[str, str]]:
+    """Read 02_bible/CHR-*.md (or 02_assets/CHR-*.md) anchors and auto-map vocal timbre hints."""
+    profiles: dict[str, dict[str, str]] = {}
+    for sub in ("02_bible", "02_assets"):
+        d = project / sub
+        if not d.is_dir():
+            continue
+        for p in sorted(d.glob("CHR-*.md")):
+            text = p.read_text(encoding="utf-8", errors="ignore")
+            first_line = (text.splitlines() or [""])[0].lstrip("# ").strip()
+            parts_title = re.split(r"\s*[—–]\s*|\s+-\s+", first_line, maxsplit=1)
+            name = parts_title[-1].strip() if len(parts_title) > 1 else p.stem
+            anchor = _extract_md_section(text, "anchor")
+            voice_sec = _extract_md_section(text, "voice") or _extract_md_section(text, "목소리")
+            timbre = voice_sec or _match_voice_timbre(f"{first_line} {anchor}", vocal_lex, is_ko=is_ko)
+            rec = {"id": p.stem, "name": name, "anchor": anchor, "voice_timbre": timbre}
+            profiles[name] = rec
+            profiles[p.stem] = rec
+    return profiles
+
+
 def parse_screenplay(scr_text: str) -> dict[str, Any]:
     timing_map: dict[str, dict[str, Any]] = {}
     tm_match = TIMING_BLOCK_RE.search(scr_text)
@@ -300,6 +344,7 @@ def plan_scene(
     restraint = _select_restraint(restraint_id, recipe)
     listener_pat = _select_listener_pattern(recipe)
     vocal_lex = ca.load_vocal_lexicon()
+    chr_profiles = _load_character_profiles(project, vocal_lex, is_ko=is_ko)
 
     speakers = list(dict.fromkeys(ln["speaker"] for ln in lines))
     axis_lock: dict[str, str] = {}
@@ -474,6 +519,11 @@ def plan_scene(
         "tail_hold_s": tail_hold_s,
     }
 
+    scene_chr_anchors: dict[str, dict[str, str]] = {}
+    for spk in speakers:
+        if spk in chr_profiles:
+            scene_chr_anchors[spk] = chr_profiles[spk]
+
     return {
         "format": "acting-plan/1",
         "doc": "DES-102",
@@ -485,6 +535,7 @@ def plan_scene(
         "acting_language": "ko" if is_ko else "en",
         "recipe_id": recipe.get("id"),
         "restraint_preset_id": restraint.get("id"),
+        "character_anchors": scene_chr_anchors,
         "camera_restraint": {
             "lens_mm": restraint.get("lens_mm"),
             "depth_of_field": restraint.get("depth_of_field_ko" if is_ko else "depth_of_field_en"),
@@ -502,6 +553,64 @@ def plan_scene(
     }
 
 
+def plan_project(
+    project: Path,
+    *,
+    model_id: str = "seedance_2_6_flash",
+    host: str | None = None,
+    recipe_id: str = "auto",
+    restraint_id: str = "auto",
+    prompt_language: str | None = None,
+) -> dict[str, Any]:
+    """Plan ALL Snn scenes in SCR.md into one unified acting-plan-project/1 document with global GEN IDs."""
+    scr_path = _find_screenplay(project)
+    parsed = parse_screenplay(scr_path.read_text(encoding="utf-8"))
+    scene_ids = list(parsed["scenes"].keys())
+    if not scene_ids:
+        raise ValueError(f"No Snn scenes found in {scr_path}")
+
+    scene_plans: list[dict[str, Any]] = []
+    clips_by_gen: dict[str, dict[str, Any]] = {}
+    all_chr_anchors: dict[str, dict[str, str]] = {}
+    gen_counter = 0
+    for sid in scene_ids:
+        sp = plan_scene(
+            project,
+            model_id=model_id,
+            host=host,
+            scene_id=sid,
+            recipe_id=recipe_id,
+            restraint_id=restraint_id,
+            prompt_language=prompt_language,
+        )
+        all_chr_anchors.update(sp.get("character_anchors") or {})
+        renumbered = []
+        for cl in sp.get("clips") or []:
+            gen_counter += 1
+            gid = f"GEN-{gen_counter:02d}"
+            cl_copy = {**cl, "gen": gid}
+            renumbered.append(cl_copy)
+            clips_by_gen[gid] = {"scene_id": sid, "clip": cl_copy}
+        sp["clips"] = renumbered
+        scene_plans.append(sp)
+
+    first = scene_plans[0]
+    return {
+        "format": "acting-plan-project/1",
+        "doc": "DES-102",
+        "screenplay": first["screenplay"],
+        "target_model": first["target_model"],
+        "host": first["host"],
+        "model_fit": first["model_fit"],
+        "acting_language": first["acting_language"],
+        "scene_count": len(scene_plans),
+        "total_clip_count": gen_counter,
+        "character_anchors": all_chr_anchors,
+        "scenes": scene_plans,
+        "clips_by_gen": clips_by_gen,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -510,6 +619,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--model", default="seedance_2_6_flash")
     p.add_argument("--host", default=None)
     p.add_argument("--scene", default=None)
+    p.add_argument("--all-scenes", action="store_true", help="Plan every Snn scene in SCR.md into one unified acting-plan-v1.json")
     p.add_argument("--recipe", default="auto")
     p.add_argument("--restraint", default="auto")
     p.add_argument("--lang", choices=("ko", "en"), default=None)
@@ -518,21 +628,36 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     project = args.project.resolve()
-    plan = plan_scene(
-        project,
-        model_id=args.model,
-        host=args.host,
-        scene_id=args.scene,
-        recipe_id=args.recipe,
-        restraint_id=args.restraint,
-        prompt_language=args.lang,
-    )
+    if args.all_scenes:
+        plan = plan_project(
+            project,
+            model_id=args.model,
+            host=args.host,
+            recipe_id=args.recipe,
+            restraint_id=args.restraint,
+            prompt_language=args.lang,
+        )
+    else:
+        plan = plan_scene(
+            project,
+            model_id=args.model,
+            host=args.host,
+            scene_id=args.scene,
+            recipe_id=args.recipe,
+            restraint_id=args.restraint,
+            prompt_language=args.lang,
+        )
     if args.write:
         out_path = project / "06_prompt" / "acting-plan-v1.json"
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if args.as_json:
         print(json.dumps(plan, ensure_ascii=False, indent=2))
+    elif args.all_scenes:
+        print(
+            f"acting-plan: {plan['scene_count']} scene(s) model={plan['target_model']} "
+            f"lang={plan['acting_language']} clips={plan['total_clip_count']}"
+        )
     else:
         print(
             f"acting-plan: {plan['scene_id']} model={plan['target_model']} "

@@ -227,3 +227,97 @@ def test_acting_density_lint_catches_ad01_through_ad08() -> None:
     }
     codes2 = {f["code"] for f in adl.lint_compiled_prompt(bad_res2, bad_side2, target_model="veo-3.1")}
     assert {"AD06", "AD07"} <= codes2, codes2
+
+
+def test_multi_scene_planner_chr_anchors_and_e2e_adapter_lint_wiring(tmp_path: Path) -> None:
+    root_scripts = str(REPO_ROOT / "scripts")
+    if root_scripts not in sys.path:
+        sys.path.insert(0, root_scripts)
+    import model_prompt_adapter  # noqa: PLC0415
+    import prompt_lint  # noqa: PLC0415
+    import stage_bridge  # noqa: PLC0415
+
+    proj = tmp_path / "multi_scene"
+    (proj / "01_story").mkdir(parents=True)
+    (proj / "02_bible").mkdir(parents=True)
+    (proj / "06_prompt").mkdir(parents=True)
+    (proj / "02_bible/CHR-01.md").write_text(
+        "# CHR-01 — 남자\n\n## anchor\n50대 중년 남성, 거칠고 피로한 인상.\n", encoding="utf-8"
+    )
+    (proj / "02_bible/CHR-02.md").write_text(
+        "# CHR-02 — 여자\n\n## anchor\n40대 후반 성숙한 여성.\n\n## voice\n사아한 여중음\n", encoding="utf-8"
+    )
+    multi_scr = FENCES_SCR + "\n## S02 부엌 정적\n- D008: 미안해.\n  meta: 남자 | 느림 | 죄책감\n"
+    (proj / "01_story/SCR.md").write_text(multi_scr, encoding="utf-8")
+
+    # 1. Multi-scene planning + CHR anchor & voice timbre extraction
+    proj_plan = acting_planner.plan_project(proj, model_id="seedance_2_6_flash", host="newtake")
+    assert proj_plan["format"] == "acting-plan-project/1"
+    assert proj_plan["scene_count"] == 2
+    assert proj_plan["total_clip_count"] == 2
+    assert "남자" in proj_plan["character_anchors"]
+    assert proj_plan["character_anchors"]["여자"]["voice_timbre"] == "사아한 여중음"
+
+    (proj / "06_prompt/acting-plan-v1.json").write_text(
+        json.dumps(proj_plan, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    extracted = ca.load_acting_plan_for_gen(proj, "GEN-01", scene_ids=["S01"])
+    assert extracted.get("acting_sub_beats")
+    assert extracted.get("listener_reaction")
+    assert extracted.get("vocal_dynamics")
+    assert extracted.get("acting_restraints")
+
+    # 2. model_prompt_adapter automatically runs AD01-AD08 and writes acting_density_findings
+    vpr = (
+        "[B1]\n85mm close-up, 20:9.\n[B2]\nQuiet tension.\n[B3]\nMan and woman.\n"
+        "[B4]\nWooden porch, 180-degree axis.\n[B5]\n0.0-8.0s: Confrontation.\n"
+        "[B6]\nPorch room tone.\n[B7]\nno subtitles, no BGM.\n[B8]\nHard cut.\n"
+    )
+    (proj / "06_prompt/VPR-01.md").write_text(vpr, encoding="utf-8")
+    (proj / "06_prompt/VPR-01.map.json").write_text(
+        json.dumps(
+            {
+                "id": "VPR-01",
+                "gen": "GEN-01",
+                "duration_s": 8.0,
+                "audio_path": "native",
+                "prompt_language": "ko",
+                "block_markers": {f"B{i}": f"[B{i}]" for i in range(1, 9)},
+                "shots": [{"t": [0.0, 8.0], "segments": []}],
+                "facs_acting": {"emotion_id": "EMO-09", "intensity": 3},
+                "acting_restraints": ["intimate_drama"],
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    rc, manifest = model_prompt_adapter.compile_project_for_model(proj, "veo-3.1")
+    assert rc == 0
+    assert "acting_density_findings" in manifest["packets"][0]
+    pay = json.loads((proj / "06_prompt/VPR-01.veo-3.1.payload.json").read_text(encoding="utf-8"))
+    assert "acting_density_findings" in pay
+    assert not [f for f in pay["acting_density_findings"] if f["severity"] == "error"]
+
+    # 3. prompt_lint runs AD05/AD08 when DES-101 controls exist
+    lint_findings = prompt_lint.lint(
+        "video",
+        "[B1]\n화난 표정으로 말한다.\n[B2]\n감정.\n[B3]\n남자.\n[B4]\n배경.\n"
+        "[B5]\n화난 표정으로 소리 지른다.\n[B6]\n현장음.\n[B7]\nno subtitles, no BGM.\n[B8]\n끝.\n",
+        {
+            "duration_s": 8.0,
+            "target_model": "veo-3.1",
+            "prompt_profile": "multishot_compact",
+            "audio_path": "native",
+            "block_markers": {f"B{i}": f"[B{i}]" for i in range(1, 9)},
+            "shots": [{"t": [0.0, 8.0], "segments": []}],
+            "facs_acting": {"emotion_id": "EMO-04", "intensity": 4},
+        },
+        proj,
+    )
+    assert any(f["code"] == "AD05" for f in lint_findings)
+
+    # 4. stage_bridge surfaces DES-102 doc on drama P6
+    p6_payload = stage_bridge.build_bridge_payload(project=None, stage="P6", goal="final", genre="drama")
+    assert any("102-acting-knowledge-dbs-auto-planner-and-model-fit-qa.md" in s for s in p6_payload["mandatory_read_skills"])
+

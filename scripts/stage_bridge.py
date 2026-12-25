@@ -1812,13 +1812,19 @@ def build_bridge_payload(
             spec["mandatory_read_skills"] = list(dict.fromkeys([
                 *spec["mandatory_read_skills"],
                 "video-preproduction-skills/docs/design/100-frame-driven-rough-preprod-mode.md",
+                "video-preproduction-skills/docs/design/102-acting-knowledge-dbs-auto-planner-and-model-fit-qa.md",
             ]))
             spec["exit_gates"] = [
                 *spec["exit_gates"],
                 "DES-100 frame_driven loop per cut: (1) generate & lock Start/End reference frames from P2 sheets -> "
-                "(2) refine & compile prompt via frame_refinement_note (dialogue/cast/props/end_state immutable) -> "
+                "(2) refine & compile prompt via frame_refinement_note (+ optional acting_planner.py plan --all-scenes --write for drama/dialogue) -> "
                 "(3) generate video & pass QA5 (NSV01-04 + continuity)",
             ]
+    if is_drama and resolved_stage == "P6":
+        spec["mandatory_read_skills"] = list(dict.fromkeys([
+            *spec["mandatory_read_skills"],
+            "video-preproduction-skills/docs/design/102-acting-knowledge-dbs-auto-planner-and-model-fit-qa.md",
+        ]))
 
     if resolved_stage == "P4" and _is_serial(project):
         pre = "video-preproduction-skills"

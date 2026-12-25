@@ -4,7 +4,7 @@
 
 - **DES-102 M1 (5대 한/영 이중언어 DB):** `emotion-facs-map.csv` 6종→**34종 전종 + 핵심 감정 3단계 강도(`억제/균열/붕괴`)** 47행 확장, `emotion-arc-recipes.yaml`(12종), `listener-reaction-catalog.yaml`(8종), `vocal-delivery-lexicon.yaml`, `cinematic-restraint-presets.yaml`(6종) 신규 구축.
 - **DES-102 M2 (모델 적합성 통합 수리):** `cp2/model_fit.py` 신규(`hosts.yaml` > `model_facts` > `model-cards` > `advisory_max_duration_s_by_model`/`advisory_max_duration_s` > `families.yaml`), `prompt_compile.py`의 `max_duration_s` 누락 버그(Q3)·`positive_rewrite` 연기 가드 증발 버그(Q4)·`en_required` 영문 자동 전환(Q5) 수리, `kling.yaml` 4.x·`grok.yaml`(`<IMAGE_0>` 0-based 동기화)·`magi_muse.yaml` 보강 및 `qa/test_model_profile_sync.py` 추가(Q6).
-- **DES-102 M3/M4 (자동 플래너 & 통합 린터):** `scripts/acting_planner.py` (`SCR.md` + `speech-timing` + `model_id` → 2~5초 서브비트·OTS/L-Cut 리스너/ECU·모델 길이별 자동 분할 `acting-plan-v1.json`) 및 `cp2/acting_density_lint.py`(`AD01`–`AD08`, `references/lint-code-registry.csv` 정식 등록).
+- **DES-102 M3/M4 (자동 플래너 · 파이프라인 자동 배선 · 통합 린터):** `scripts/acting_planner.py` (`--all-scenes` 다중 씬 일괄 플래닝 + `02_bible/CHR-*.md` 외형·음색 자동 연동 → `06_prompt/acting-plan-v1.json`), `cp2/prompt_assemble.py`·`scene_prompt_compile.py`의 `acting-plan-v1.json` 자동 소비, `model_prompt_adapter.py`·`prompt_lint.py`의 `AD01`–`AD08` 자동 실행, `stage_bridge.py`의 `GEN`/`P6` DES-102 연동.
 
 ## 2026-12-25 — DES-101 고밀도 시네마틱 연기·FACS AU·서브비트·리스너 리액션·보컬 다이내믹스 컴파일
 

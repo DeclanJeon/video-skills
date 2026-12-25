@@ -298,6 +298,10 @@ def build_sidecar(
         "voice_references": voice_references,
         "diegetic_music": [],
     }
+    if clip.get("preprod_mode") == "frame_driven":
+        side["preprod_mode"] = "frame_driven"
+    if clip.get("frame_refinement_note"):
+        side["frame_refinement_note"] = clip["frame_refinement_note"]
     if screenplay:
         side["screenplay"] = screenplay
     facts = _model_facts(root, target_model)

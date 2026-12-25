@@ -143,6 +143,37 @@ def _des98_clause(side: dict[str, Any], is_ko: bool) -> str:
     return ' '.join(p.strip() for p in parts if p and p.strip())
 
 
+def _frame_refinement_clause(side: dict[str, Any], is_ko: bool = True) -> str:
+    """DES-100: format locked-frame refinement guidance without mutating immutable dialogue/cast."""
+    raw = side.get('frame_refinement_note')
+    if not raw:
+        return ''
+    parts: list[str] = []
+    if isinstance(raw, str):
+        val = _clean_text(raw)
+        if val:
+            parts.append(val)
+    elif isinstance(raw, list):
+        for item in raw:
+            val = _clean_text(str(item or ''))
+            if val:
+                parts.append(val)
+    elif isinstance(raw, dict):
+        for key in ('camera', 'blocking', 'lighting', 'motion_bridge', 'note'):
+            val = _clean_text(str(raw.get(key) or ''))
+            if val:
+                parts.append(f'{key}: {val}')
+        for key, raw_v in raw.items():
+            if key not in ('camera', 'blocking', 'lighting', 'motion_bridge', 'note'):
+                val = _clean_text(str(raw_v or ''))
+                if val:
+                    parts.append(f'{key}: {val}')
+    if not parts:
+        return ''
+    prefix = '프레임 보완: ' if is_ko else 'Frame refinement: '
+    return prefix + '; '.join(parts) + '.'
+
+
 def _clean_text(text: str) -> str:
     lines = []
     for raw in text.splitlines():
@@ -291,6 +322,9 @@ def compile_prompt(
     direction_text = _direction_clauses(side)
     if direction_text:
         header = (header + ' ' + direction_text).strip()
+    frame_ref_text = _frame_refinement_clause(side, is_ko=not str(side.get('prompt_language') or 'ko').lower().startswith('en'))
+    if frame_ref_text:
+        header = (header + ' ' + frame_ref_text).strip()
     if header:
         parts.append(header)
 
@@ -1312,6 +1346,9 @@ def compile_for_model(
     des98_text = _des98_clause(side, is_ko)
     if des98_text:
         b2_protected_parts.append(des98_text)
+    frame_ref_text = _frame_refinement_clause(side, is_ko)
+    if frame_ref_text:
+        b2_protected_parts.append(frame_ref_text)
     b2_protected = ' '.join(b2_protected_parts).strip()
     b2_full = ' '.join(x for x in (b2_intent_base, b2_protected) if x).strip()
 
@@ -1437,6 +1474,10 @@ def compile_for_model(
         'generation_mode': mode,
         'paradigm_style': paradigm_style,
     }
+    if side.get('preprod_mode') == 'frame_driven':
+        provider_params['preprod_mode'] = 'frame_driven'
+    if frame_ref_text:
+        provider_params['frame_refinement_applied'] = True
     if isinstance(side.get('duration_s'), (int, float)):
         edit_dur = float(side['duration_s'])
         provider_params['duration_s'] = side['duration_s']

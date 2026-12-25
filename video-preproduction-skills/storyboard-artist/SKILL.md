@@ -46,6 +46,8 @@ disable-model-invocation: true
 
 **선택 보드 열(DES-73/DES-82):** 템플릿 헤더는 그대로 두고 필요할 때만 `cut_motive`(컷 사유)·`match_on`(매치 컷·시선 유도 컷의 일치 요소)·`flash_plan`(`none|reduced|accepted`)·`shot_size`·`motion_ref`(`REF-*` 동작 영상)·`mocap`(`MOC-nn@vN` 스켈레톤 모캡)·`model_3d`(`MDL-nn@vN` 3D 에셋) 열을 더한다. 검사기는 열이 있을 때만 읽는다.
 
+**러프 보드 10열 프로필(`preprod_mode: "frame_driven"`, DES-100):** `00_brief/index.json`·`direction-brief.json`·`index-header.json`에 `preprod_mode: "frame_driven"`이 선언된 프로젝트에서는 25+ 세부 열 대신 핵심 10열(`cut`, `scene`, `beats`, `dialogue_text`, `characters_visible`, `location`, `props`, `panel_scale`, `start_source`, `end_state`)만으로 러프 보드를 구성한다(`STB*.md`와 `t_start`/`t_end`·`DNT`·`LOOK` 선택, `IX08`–`IX22` 세부 규칙 열 면제). 대사 원문(`dialogue_text` 내 `Dnnn` JSON)과 바이블 에셋 핀(`CHR`/`LOC`/`PRP`)은 불변 검증(`IX02`·`IX05`·`IX06`)을 그대로 유지하며, 세부 카메라·조명·동선은 프로덕션의 Start/End 프레임 고정 이후 `frame_refinement_note`로 보완한다([DES-100](../docs/design/100-frame-driven-rough-preprod-mode.md)).
+
 **연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.storyboard-artist`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
 
 ### 연출 판단 체크리스트 (DES-67 §2.4)

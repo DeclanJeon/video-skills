@@ -43,6 +43,7 @@ DEFAULT_BLOCKING_AXES = ["purpose", "subject_message", "constraints_endpoint"]
 SOURCES = {"explicit", "choice", "delegated", "assumed", "unset"}
 PASS_SOURCES = {"explicit", "choice", "delegated"}
 SKILL_MODES = {"beginner", "guided", "expert"}
+PREPROD_MODES = {"standard", "frame_driven"}
 REFERENCE_KINDS = {"none", "link", "file", "mood_only"}
 BORROW_SCOPES = {"camera_rhythm", "layout_subtitle", "reverse_report_first"}
 # Round 15: per-reference intake record (references[]). Rights gaps are
@@ -84,7 +85,8 @@ def empty_axis() -> dict[str, Any]:
 
 
 def skeleton(request: str = "", route: str = "", project_id: str = "",
-             skill_mode: str = "guided", with_comments: bool = False) -> dict[str, Any]:
+             skill_mode: str = "guided", preprod_mode: str = "standard",
+             with_comments: bool = False) -> dict[str, Any]:
     ts = now_iso()
     brief: dict[str, Any] = {
         "schema": SCHEMA,
@@ -94,6 +96,7 @@ def skeleton(request: str = "", route: str = "", project_id: str = "",
         "request_raw": request,
         "route": route,
         "skill_mode": skill_mode,
+        "preprod_mode": preprod_mode,
         "axes": {axis_id: empty_axis() for axis_id in AXES},
         "reference": {"kind": "none", "url_or_path": "",
                       "borrow_scope": None, "source": "unset"},
@@ -153,6 +156,10 @@ def validate(brief: Any, blocking_axes: list[str]) -> dict[str, Any]:
     if brief.get("skill_mode") not in SKILL_MODES:
         blocking.append(f"skill_mode 값 오류: {brief.get('skill_mode')!r} "
                         f"(허용 {sorted(SKILL_MODES)})")
+    pmode = brief.get("preprod_mode")
+    if pmode is not None and pmode not in PREPROD_MODES:
+        blocking.append(f"preprod_mode 값 오류: {pmode!r} "
+                        f"(허용 {sorted(PREPROD_MODES)})")
 
     axes = brief.get("axes")
     if not isinstance(axes, dict):
@@ -363,7 +370,7 @@ def write_summary_md(brief: dict[str, Any], md_path: Path) -> None:
         f"# Direction Brief — {brief.get('project_id') or '(project_id 미정)'}",
         "",
         f"- 요청 원문: {brief.get('request_raw', '')}",
-        f"- route: {brief.get('route', '')} · skill_mode: {brief.get('skill_mode', '')}",
+        f"- route: {brief.get('route', '')} · skill_mode: {brief.get('skill_mode', '')} · preprod_mode: {brief.get('preprod_mode', 'standard')}",
         "",
         "| 축 | 값 | source |",
         "|---|---|---|",
@@ -386,7 +393,8 @@ def cmd_init(args: argparse.Namespace) -> int:
         return 1
     brief = skeleton(request=args.request, route=args.route or "",
                      project_id=args.project_id or project.name,
-                     skill_mode=args.skill_mode)
+                     skill_mode=args.skill_mode,
+                     preprod_mode=args.preprod_mode)
     if args.genre_profile:
         profile = json.loads(Path(args.genre_profile).read_text(encoding="utf-8"))
         apply_genre_profile(brief, profile)
@@ -456,6 +464,8 @@ def main(argv=None) -> int:
     p.add_argument("--route")
     p.add_argument("--project-id")
     p.add_argument("--skill-mode", choices=sorted(SKILL_MODES), default="guided")
+    p.add_argument("--preprod-mode", choices=sorted(PREPROD_MODES), default="standard",
+                   help="프리프로덕션 모드: standard(기본 15단계) | frame_driven(러프 보드→프로덕션 프레임 주도 루프, DES-100)")
     p.add_argument("--genre-profile", help="genre_profile.py --json 출력 파일 경로")
     p.add_argument("--force", action="store_true")
     p.set_defaults(func=cmd_init)

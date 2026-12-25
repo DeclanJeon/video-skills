@@ -1,5 +1,15 @@
 # 변경 기록
 
+## 2026-12-25 — DES-100 프레임 주도 러프 프리프로덕션 모드 (`preprod_mode: "frame_driven"`)
+
+- **DES-100 (`preprod_mode: "frame_driven"`, 기본 `"standard"` 100% 하위 호환):**
+  - `scripts/cp2/stage_gate.py`: `preprod_mode(project)` (`00_brief/index.json` > `direction-brief.json` > `index-header.json` > `"standard"`), `frame_driven` 시 `DNT`/`P3`/`QA2`/`P5`/`QA3`/`ANIM`/`QA-A`/`P6`/`QA4` 스킵 및 `P0→P1→QA1→P2→P4(러프 보드)` 완결 시 `pre_complete=True` 허용, `P4` `STB*.md`·타임라인 선택화 및 `frame_driven` 일관성 스코프 연동.
+  - `scripts/consistency_obligations.py`: `SCOPES`에 `"frame_driven"` 추가(`story` + 구조적 `board_coverage`/`refs_resolve` + `refs` 레이어 `ref_file`/`ref_matches`만 필수, 패널·시트·세부 보드 서술 검사 이연).
+  - `scripts/index_lint.py`: `frame_driven` 10열 러프 보드 프로필(`cut`, `scene`, `beats`, `dialogue_text`, `characters_visible`, `location`, `props`, `panel_scale`, `start_source`, `end_state`) 지원(`DNT`/`LOOK` 선택, `IX08`–`IX22` 세부 규칙 열 면제, 대사 원문 `IX05`/`IX06`·바이블 핀 `IX02` 불변 검증 유지).
+  - `scripts/project_pre_to_pro.py` & `video-production-skills/production-supervisor/SKILL.md`: 러프 보드 인계(선택 `t_start`/`t_end`·`panels`·`dialogue_text` 투영, `source_map.frame_driven_workflow` 기록) 및 프로덕션 컷별 3단계 루프(`Start/End 프레임 고정 → frame_refinement_note 프롬프트 보완 → 생성 → QA5`) 문서화.
+  - `scripts/scene_prompt_compile.py`, `scripts/scene_production_emit.py`, `scripts/cp2/prompt_compile.py`: `frame_refinement_note` 및 `preprod_mode` 렌더링·사이드카·모델 컴파일(`_frame_refinement_clause`, `provider_params.frame_refinement_applied`) 반영.
+  - `scripts/direction_brief.py`(`--preprod-mode`), `scripts/stage_bridge.py`(`preprod_mode` 노출 및 `P4→GEN`·`GEN` 3단계 루프 브리지), 루트 `SKILL.md`, `storyboard-artist/SKILL.md` 업데이트.
+
 ## 2026-12-25 — DES-97 · DES-98 · DES-99 프리프로덕션 서사·연출·스토리보드 시트 고도화
 
 - **DES-97 (서사 필력·말투 지문·클리셰 가드·실전 린트 강화):** `SYN` `voice_profiles`·적대자 입체화(`self_justification`/`blind_spot`/`cost_if_loses`)·`tone_card`, `PLT` `breather`(≤15%)·`## subplot_weave`, `references/cliche-guard.yaml`, `story-writer/references/tone-cards/` 4종, `calibration-loop.md`, 절차 `4a`(대사 폴리싱), `story_lint.py` `SL13`–`SL18`, QA1 `R14`–`R16` 및 `inline` 레인 D 확정 제한(`stage_gate.py` 경고).

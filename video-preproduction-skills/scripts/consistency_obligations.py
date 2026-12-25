@@ -14,7 +14,7 @@ from pathlib import Path
 import consistency_sources as src
 from consistency_sources import Fragment, Model
 
-SCOPES = ("story", "board", "images")
+SCOPES = ("story", "board", "images", "frame_driven")
 # layer number = review order (upstream first)
 LAYERS = ("story", "assets", "board", "refs", "images", "sheets", "prompts")
 MIN_PANEL_SIDE = 256
@@ -345,9 +345,79 @@ def images(model: Model) -> list[Obligation]:
     return out
 
 
+def frame_driven(model: Model) -> list[Obligation]:
+    """DES-100 lightweight consistency scope: story + refs_resolve + dialogue immutability + P2 ref sheets.
+
+    Defers detailed board prose (`action_in_board`), storyboard panels (`panel_framing`),
+    sheets (`sheet_coverage`), and pre-locked prompts (`prompt_matches`) to production.
+    """
+    out = story(model)
+    root = model.root
+    out.append(code("board_coverage", "index", "board", None if model.cuts else "04_board/index.csv is missing or has no cuts"))
+    ids = [c.id for c in model.cuts]
+    for cut in model.cuts:
+        missing = [r for r in cut.assets if r not in model.assets]
+        out.append(code("refs_resolve", cut.id, "assets",
+                        f"unreadable asset reference {cut.bad_refs}" if cut.bad_refs else
+                        f"no bible document for {missing}" if missing else
+                        "duplicate cut id" if ids.count(cut.id) > 1 else None, *cut.assets, *cut.bad_refs))
+        out.append(code("board_coverage", cut.id, "board",
+                        None if cut.scene in model.scenes else f"cut belongs to no script scene ({cut.scene})",
+                        cut.dossier.text))
+    spoken: dict[str, str] = {}
+    shown: dict[str, list[str]] = {}
+    for cut in model.cuts:
+        try:
+            value = json.loads(cut.row.get("dialogue_text") or "{}")
+        except ValueError:
+            value = {}
+        raw_d = cut.row.get("dialogue") or ""
+        d_ids = re.findall(r"\bD\d{3,}\b", raw_d)
+        if not d_ids and isinstance(value, dict):
+            d_ids = [k for k in value if re.fullmatch(r"D\d{3,}", str(k))]
+        for did in d_ids:
+            shown.setdefault(did, []).append(str(value.get(did, "")) if isinstance(value, dict) else "")
+    for sid, scene in model.scenes.items():
+        spoken.update(scene.dialogue)
+        out.append(code("board_coverage", sid, "board",
+                        None if any(c.scene == sid for c in model.cuts) else "scene has no cut", scene.full.text))
+    for did in sorted(set(spoken) | set(shown)):
+        if did not in spoken:
+            problem = "board line that the script does not have"
+        elif did not in shown:
+            problem = "script line is not allocated to any cut"
+        elif any(" ".join(t.split()) != " ".join(spoken[did].split()) for t in shown[did]):
+            problem = "board dialogue_text differs from the script"
+        else:
+            problem = None
+        out.append(code("board_coverage", did, "board", problem, spoken.get(did, ""), *shown.get(did, [])))
+    if model.cuts:
+        out.append(code("asset_used", "bible", "assets", None if model.assets else "the project has no asset bible"))
+
+    used = {r for c in model.cuts for r in c.assets}
+    for ref, doc in model.assets.items():
+        found = model.ref_images.get(ref) or []
+        if ref.startswith("CHR-") and ref in used:
+            out.append(code("ref_file", ref, "refs", None if found else "character has no character sheet image", doc.text))
+        for path in found:
+            sha, name = src.sha256_file(path), src.rel(root, path)
+            out.append(code("ref_file", f"{ref}/{name}", "refs", image_problem(path, ""), sha))
+            if readable(path):
+                out.append(judged("ref_matches", f"{ref}/{name}", "refs", [doc], [], image=name, image_sha=sha))
+    for path in model.loose_refs:
+        sha, name = src.sha256_file(path), src.rel(root, path)
+        out.append(code("ref_file", f"unassigned/{name}", "refs", image_problem(path, ""), sha))
+        if readable(path) and model.assets:
+            out.append(judged("ref_matches", f"unassigned/{name}", "refs", list(model.assets.values()), [],
+                              image=name, image_sha=sha))
+    return out
+
+
 def derive(model: Model, scope: str = "images") -> list[Obligation]:
     if scope not in SCOPES:
         raise ValueError(f"unknown scope: {scope}")
+    if scope == "frame_driven":
+        return frame_driven(model)
     out = story(model)
     if scope != "story":
         out += board(model)

@@ -1506,6 +1506,7 @@ def _gate_summary(gate: dict[str, Any]) -> dict[str, Any]:
     return {
         "current": gate["current"],
         "pre_complete": gate["pre_complete"],
+        "preprod_mode": gate.get("preprod_mode", "standard"),
         "endpoint": gate["endpoint"],
         "route": gate["route"],
         "ledger": gate["ledger"],
@@ -1795,6 +1796,30 @@ def build_bridge_payload(
         spec["next_stage"] = "DONE"
         spec["endpoint_reached"] = "script"
 
+    preprod_mode = (
+        inspection["gate"].get("preprod_mode", "standard")
+        if inspection and isinstance(inspection.get("gate"), dict)
+        else (stage_gate.preprod_mode(project) if project is not None else "standard")
+    )
+    if preprod_mode == "frame_driven":
+        if resolved_stage == "P4":
+            voice_req = bool(
+                inspection and isinstance(inspection.get("gate"), dict)
+                and (inspection["gate"].get("stages") or {}).get("P5B_VOICE", {}).get("required")
+            )
+            spec["next_stage"] = "P5B_VOICE" if voice_req else ("DONE" if goal == "pre" else "GEN")
+        elif resolved_stage == "GEN":
+            spec["mandatory_read_skills"] = list(dict.fromkeys([
+                *spec["mandatory_read_skills"],
+                "video-preproduction-skills/docs/design/100-frame-driven-rough-preprod-mode.md",
+            ]))
+            spec["exit_gates"] = [
+                *spec["exit_gates"],
+                "DES-100 frame_driven loop per cut: (1) generate & lock Start/End reference frames from P2 sheets -> "
+                "(2) refine & compile prompt via frame_refinement_note (dialogue/cast/props/end_state immutable) -> "
+                "(3) generate video & pass QA5 (NSV01-04 + continuity)",
+            ]
+
     if resolved_stage == "P4" and _is_serial(project):
         pre = "video-preproduction-skills"
         spec["mandatory_commands"] = [*spec["mandatory_commands"],
@@ -1988,6 +2013,7 @@ def build_bridge_payload(
         "is_hist_storybook": is_hist_storybook,
         "rhythm_profile": rhythm_profile,
         "route": route,
+        "preprod_mode": preprod_mode,
         "medium_gap": bool((entry or {}).get("status") == "draft"),
         "production_tier": inspection["production_tier"] if inspection else "unknown",
         "recommended_bridge_stage": recommended_bridge_stage,
@@ -2233,6 +2259,7 @@ def build_plan(*, project: Path, goal: str, endpoint: str, genre: str | None) ->
         "project": str(project),
         "goal": goal,
         "endpoint": endpoint,
+        "preprod_mode": gate.get("preprod_mode", "standard"),
         "current": current,
         "pre_complete": gate["pre_complete"],
         "reuse": gate["reuse"],

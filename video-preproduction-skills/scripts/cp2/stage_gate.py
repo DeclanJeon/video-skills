@@ -52,6 +52,10 @@ ROUTE_SKIPS: dict[str, tuple[str, ...]] = {
     "R-REVIEW": PRE_STAGES,
 }
 
+# DES-100: opt-in lightweight rough preproduction -> frame-driven production mode.
+PREPROD_MODES = ("standard", "frame_driven")
+FRAME_DRIVEN_SKIPS: tuple[str, ...] = ("DNT", "P3", "QA2", "P5", "QA3", "ANIM", "QA-A", "P6", "QA4")
+
 # artifact id prefix -> stage (B5 registration lock). QAR handled separately.
 PREFIX_STAGE = {
     "BRF": "P0", "BMK": "P0", "BOR": "P0",
@@ -326,6 +330,11 @@ def _timeline_findings(project: Path) -> list[str]:
             rows = list(csv.DictReader(handle))
         if not rows:
             return ["04_board/index.csv has no cuts"]
+        # DES-100: rough board in frame_driven mode may omit t_start/t_end until frame lock.
+        if preprod_mode(project) == "frame_driven" and not all(
+            (r.get("t_start") or "").strip() and (r.get("t_end") or "").strip() for r in rows
+        ):
+            return []
         # speech timing (DES-07 §3 rule 7): a cut that cannot fit its line at a speakable rate must fail P4.
         script = _first(project, ("story",), "SCR*.md")
         speech = timeline_check.read_speech(script) if script else []
@@ -482,7 +491,11 @@ def _stage_artifacts(project: Path, stage: str, ctx: dict) -> tuple[list[str], l
         need("CNT", _files(project, "conti", "CNT*.md"))
         need("CTY", _files(project, "conti", "CTY*.md"))
     elif stage == "P4":
-        need("STB", _files(project, "board", "STB*.md"))
+        stb_files = _files(project, "board", "STB*.md")
+        if preprod_mode(project) == "frame_driven":
+            found.extend(rel(p) for p in stb_files)
+        else:
+            need("STB", stb_files)
         ok_csv = need("04_board/index.csv", [p for p in [project / "04_board/index.csv"] if p.is_file()])
         ok_hdr = need("04_board/index-header.json", [p for p in [project / "04_board/index-header.json"] if p.is_file()])
         if ok_csv and ok_hdr:
@@ -634,6 +647,18 @@ def _route(project: Path) -> str | None:
     return None
 
 
+def preprod_mode(project: Path | str) -> str:
+    """Resolve DES-100 preprod_mode ('standard' default, or opt-in 'frame_driven')."""
+    root = Path(project)
+    for name in ("00_brief/index.json", "00_brief/direction-brief.json", "04_board/index-header.json"):
+        data = _read_json(root / name)
+        if isinstance(data, dict):
+            val = str(data.get("preprod_mode") or "").strip().lower()
+            if val in PREPROD_MODES:
+                return val
+    return "standard"
+
+
 def _gpr(project: Path) -> dict:
     data = _read_json(project / "00_brief/GPR.json")
     return data if isinstance(data, dict) else {}
@@ -717,7 +742,9 @@ def _check_story_logic_season_boundary(project: Path) -> list[str]:
 CONSISTENCY_SCOPE = {"QA1": "story", "QA2": "board", "QA3": "images", "QA4": "images"}
 
 
-def _consistency_blockers(project: Path, stage: str, stages: dict) -> list[str]:
+def _consistency_blockers(
+    project: Path, stage: str, stages: dict, *, scope_override: str | None = None
+) -> list[str]:
     scripts = Path(__file__).resolve().parents[1]
     if str(scripts) not in sys.path:
         sys.path.insert(0, str(scripts))
@@ -726,8 +753,8 @@ def _consistency_blockers(project: Path, stage: str, stages: dict) -> list[str]:
 
         if not consistency_gate.enforced(project):
             return []
-        scope = CONSISTENCY_SCOPE[stage]
-        if stage == "QA4" and not stages["QA3"]["required"]:
+        scope = scope_override or CONSISTENCY_SCOPE[stage]
+        if scope_override is None and stage == "QA4" and not stages["QA3"]["required"]:
             scope = "board"                       # route without storyboard sheets
         return consistency_gate.blockers(project, scope)
     except Exception as error:  # a checker that cannot run has not passed anything
@@ -739,6 +766,7 @@ def evaluate(project: Path | str, *, goal: str = "final", endpoint: str = "full"
     ledger = LedgerView.load(project)
     header = _read_json(project / "04_board/index-header.json")
     route = _route(project)
+    mode = preprod_mode(project)
     waivers = collect_waivers(project, ledger)
     skips = set(ROUTE_SKIPS.get(route or "", ()))
     last = ENDPOINT_LAST.get(endpoint, "QA4")
@@ -753,6 +781,8 @@ def evaluate(project: Path | str, *, goal: str = "final", endpoint: str = "full"
             entry.update(required=False, skipped="endpoint")
         elif stage in skips:
             entry.update(required=False, skipped=f"route:{route}")
+        elif mode == "frame_driven" and stage in FRAME_DRIVEN_SKIPS:
+            entry.update(required=False, skipped="preprod_mode:frame_driven")
         elif stage == "P5B_VOICE" and not _voice_required(project):
             entry.update(required=False, skipped="voice-lock:not-required")
         if stage in GATE_STAGES:
@@ -800,6 +830,11 @@ def evaluate(project: Path | str, *, goal: str = "final", endpoint: str = "full"
         # DES-96: applied after waivers on purpose — neither a waiver nor a residual-risk QAR closes it.
         if entry["required"] and stage in CONSISTENCY_SCOPE:
             blocked = _consistency_blockers(project, stage, stages)
+            if blocked:
+                entry["problems"].extend(blocked)
+                ok = False
+        elif entry["required"] and mode == "frame_driven" and stage == "P4":
+            blocked = _consistency_blockers(project, "P4", stages, scope_override="frame_driven")
             if blocked:
                 entry["problems"].extend(blocked)
                 ok = False
@@ -854,6 +889,7 @@ def evaluate(project: Path | str, *, goal: str = "final", endpoint: str = "full"
         "project": str(project),
         "pipeline_exempt": ROUTE_SKIPS.get(route or "") == PRE_STAGES,
         "route": route,
+        "preprod_mode": mode,
         "endpoint": endpoint,
         "ledger": ledger.exists,
         "stages": stages,

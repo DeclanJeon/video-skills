@@ -27,6 +27,7 @@ PRODUCTION_TIERS = ('studio_full', 'hybrid_still_i2v', 'silent_animatic')
 RENDER_MODES = ('i2v', 'still_motion', 'previs_v2v')
 PREVIS_REF = re.compile(r'CAM-[0-9]{2}@v[1-9][0-9]*')
 HEADER_SINGLE = 'BRF BOR SYN PLT SCR DNT WLD SND'.split()
+ROUGH_HEADER_SINGLE = 'BRF BOR SYN PLT SCR WLD SND'.split()
 REF_FIELDS = dict(beats='PLT', scene='SCR', speakers_onscreen='CHR', speakers_offscreen='CHR',
                   characters_visible='CHR', wardrobe='WRD', location='LOC SET ENV', props='PRP',
                   model_3d='MDL', mocap='MOC',
@@ -38,6 +39,12 @@ NARRATOR = 'NAR'
 SPEAKER_FIELDS = ('speakers_onscreen', 'speakers_offscreen')
 REQUIRED = (set(REF_FIELDS) - {'world_rules', 'sheet', 'audio_prompt', 'gen', 'voice_ref', 'motion_ref', 'mocap', 'model_3d'}) | {
     'cut', 't_start', 't_end', 'dialogue', 'transition_in', 'transition_out', 'panels'}
+# DES-100: 10-column rough board profile for preprod_mode="frame_driven"
+# (dialogue_text may be empty/"{}" on silent/action cuts; validated verbatim when dialogue exists).
+ROUGH_BOARD_REQUIRED = {
+    'cut', 'scene', 'beats', 'characters_visible', 'location', 'props',
+    'panel_scale', 'start_source', 'end_state',
+}
 LINES = re.compile(r'^\s*(?:-\s+)?(D[0-9]{3}):[ \t]*(.+?)\s*$', re.M)
 
 
@@ -45,6 +52,7 @@ JOIN_RELATIONS = frozenset({'continuous_action', 'angle_change', 'reaction', 'sp
                             'time_elision', 'cross_cut', 'flashback', 'intentional_discontinuity'})
 CHAIN_RELATIONS = frozenset({'continuous_action', 'angle_change', 'reaction', 'spatial_move'})
 START_SOURCES = frozenset({'panel', 'prev_tail', 'prev_ref'})
+ROUGH_START_SOURCES = START_SOURCES | frozenset({'ref_frame', 'flf2v'})
 END_STATE_KEYS = ('position', 'posture', 'gaze', 'hands', 'props')
 DIRECTION_FIELDS = ('emotion_id', 'sg_rule', 'sound_rule', 'light_color_rule', 'makeup_rule',
                     'extras_rule', 'transition_rule', 'hook_rule', 'evidence_refs', 'emotion_blend', 'arc_shape')
@@ -214,8 +222,14 @@ def lint_project(project: Path, stage: str) -> list[dict]:
     header = json.loads(header_file.read_text(encoding='utf-8'))
     if not isinstance(header, dict):
         raise ValueError('index header must be a JSON object')
+    from cp2 import stage_gate as _stage_gate
+    frame_driven_mode = (
+        str(header.get('preprod_mode') or '').strip().lower() == 'frame_driven'
+        or _stage_gate.preprod_mode(book.root) == 'frame_driven'
+    )
     script = None
     snd_text = None
+    header_single_keys = ROUGH_HEADER_SINGLE if frame_driven_mode else HEADER_SINGLE
     for key in HEADER_SINGLE:
         value = header.get(key)
         if isinstance(value, str) and value.strip():
@@ -224,12 +238,12 @@ def lint_project(project: Path, stage: str) -> list[dict]:
                 script = text
             elif key == 'SND':
                 snd_text = text
-        else:
+        elif key in header_single_keys:
             add('IX07', key, 'missing header reference')
     for key in ('LOOK', 'BMK', 'QAR'):
-        values = header.get(key, [] if key == 'QAR' else None)
+        values = header.get(key, [] if key in ('QAR',) or (frame_driven_mode and key == 'LOOK') else None)
         if (not isinstance(values, list) or any(not isinstance(v, str) for v in values)
-                or (not values and (key == 'LOOK' or (key == 'BMK' and not header.get('bmk_unknown_reason'))))):
+                or (not values and ((key == 'LOOK' and not frame_driven_mode) or (key == 'BMK' and not header.get('bmk_unknown_reason'))))):
             add('IX07', key, 'invalid reference list or missing benchmark reason')
             continue
         for value in values:
@@ -308,11 +322,15 @@ def lint_project(project: Path, stage: str) -> list[dict]:
         add('IX01', 'index', 'index.csv is missing')
         return result
     with index.open(newline='', encoding='utf-8-sig') as stream:
-        rows = list(csv.DictReader(stream))
+        reader = csv.DictReader(stream)
+        fieldnames = set(reader.fieldnames or ())
+        rows = list(reader)
     if not rows:
         add('IX01', 'index', 'index has no cuts')
+    if frame_driven_mode and rows and 'dialogue_text' not in fieldnames:
+        add('IX01', 'index.dialogue_text', 'rough board requires dialogue_text column (may be empty/{} on silent cuts)')
     direction_indexes = None
-    if any(any((row.get(field) or '').strip() for field in DIRECTION_FIELDS) for row in rows):
+    if not frame_driven_mode and any(any((row.get(field) or '').strip() for field in DIRECTION_FIELDS) for row in rows):
         try:
             direction_indexes = direction_matrix.load_direction_indexes()
         except (OSError, ValueError, csv.Error) as exc:
@@ -333,17 +351,17 @@ def lint_project(project: Path, stage: str) -> list[dict]:
             seen.add(cut)
         except RefError:
             add('IX02', cut, 'expected a unique cut ID')
-        if direction_indexes is not None and any((row.get(field) or '').strip() for field in DIRECTION_FIELDS):
+        if not frame_driven_mode and direction_indexes is not None and any((row.get(field) or '').strip() for field in DIRECTION_FIELDS):
             direction_errors, _warnings, _direction, _rules, _emotion_id = direction_matrix.validate_direction_row(row, direction_indexes)
             for message in direction_errors:
                 add('IX18', f'{cut}.direction', message)
         raw_rm = (row.get('render_mode') or '').strip()
-        if raw_rm and raw_rm not in RENDER_MODES:
+        if not frame_driven_mode and raw_rm and raw_rm not in RENDER_MODES:
             add('IX12', f'{cut}.render_mode', f'invalid render_mode: {raw_rm}')
         cut_mode = raw_rm or ('still_motion' if effective_tier == 'silent_animatic' else 'i2v')
-        if raw_rm == 'still_motion' and effective_tier not in ('hybrid_still_i2v', 'silent_animatic'):
+        if not frame_driven_mode and raw_rm == 'still_motion' and effective_tier not in ('hybrid_still_i2v', 'silent_animatic'):
             add('IX12', f'{cut}.render_mode', 'still_motion requires production_tier=hybrid_still_i2v or silent_animatic')
-        if raw_rm == 'previs_v2v':
+        if not frame_driven_mode and raw_rm == 'previs_v2v':
             if effective_tier == 'silent_animatic':
                 add('IX12', f'{cut}.render_mode', 'previs_v2v is not allowed in production_tier=silent_animatic')
             if not PREVIS_REF.fullmatch((row.get('previs_ref') or '').strip()):
@@ -352,16 +370,22 @@ def lint_project(project: Path, stage: str) -> list[dict]:
             still_count += 1
         else:
             i2v_count += 1
-        required = REQUIRED | ({'sheet'} if stage in {'sheet', 'prompt'} else set())
-        if stage == 'prompt':
-            need_apr = (
-                audio_path == 'separate'
-                or (audio_path == 'hybrid' and (hybrid_strategy == 'sfx_native' or row.get('cut_audio_path') == 'separate'))
-            )
-            if cut_mode not in ('still_motion', 'previs_v2v'):
-                required |= {'gen'}
-            if need_apr:
-                required |= {'audio_prompt'}
+        if frame_driven_mode:
+            required = set(ROUGH_BOARD_REQUIRED)
+            src_val = (row.get('start_source') or '').strip()
+            if src_val and src_val != 'TBD' and src_val not in ROUGH_START_SOURCES:
+                add('IX02', f'{cut}.start_source', f'start_source must be one of {sorted(ROUGH_START_SOURCES)}')
+        else:
+            required = REQUIRED | ({'sheet'} if stage in {'sheet', 'prompt'} else set())
+            if stage == 'prompt':
+                need_apr = (
+                    audio_path == 'separate'
+                    or (audio_path == 'hybrid' and (hybrid_strategy == 'sfx_native' or row.get('cut_audio_path') == 'separate'))
+                )
+                if cut_mode not in ('still_motion', 'previs_v2v'):
+                    required |= {'gen'}
+                if need_apr:
+                    required |= {'audio_prompt'}
         for field in sorted(required):
             if not (row.get(field) or '').strip() or row[field].strip() == 'TBD':
                 add('IX01', f'{cut}.{field}', 'required value missing')
@@ -390,7 +414,7 @@ def lint_project(project: Path, stage: str) -> list[dict]:
             if match := LCUT.fullmatch(token.strip()):
                 line, target = match.groups()
                 links.add((line, cut, target))
-        if sonic_mode() != 'off':  # DES-68: machine-readable sound notation; off keeps byte-identical output
+        if not frame_driven_mode and sonic_mode() != 'off':  # DES-68: machine-readable sound notation; off keeps byte-identical output
             for field in ('ambience', 'sfx', 'music'):
                 value = (row.get(field) or '').strip()
                 if not value or value == 'TBD':
@@ -399,9 +423,20 @@ def lint_project(project: Path, stage: str) -> list[dict]:
                     check_sound_token(cut, field, token, sd10_add)
         dialogue = (row.get('dialogue') or '').strip()
         ids = [i.strip() for i in dialogue.split(';')] if dialogue and not is_none(dialogue) else []
-        if ids and is_none(row.get('voice') or ''):
+        raw_dtext = (row.get('dialogue_text') or '').strip()
+        if frame_driven_mode and not ids and raw_dtext and not is_none(raw_dtext):
+            try:
+                parsed_dt = json.loads(raw_dtext)
+            except json.JSONDecodeError:
+                parsed_dt = None
+                add('IX06', cut, 'dialogue_text must be a valid JSON object mapping dialogue IDs to screenplay lines')
+            if isinstance(parsed_dt, dict):
+                ids = [str(k).strip() for k in parsed_dt.keys()]
+            elif parsed_dt is not None:
+                add('IX06', cut, 'dialogue_text must be a JSON object mapping dialogue IDs to screenplay lines')
+        if not frame_driven_mode and ids and is_none(row.get('voice') or ''):
             add('IX01', f'{cut}.voice', 'dialogue requires a voice reference')
-        if (ids and voice_ref_supported and audio_path in ('native', 'hybrid')
+        if (not frame_driven_mode and ids and voice_ref_supported and audio_path in ('native', 'hybrid')
                 and hybrid_strategy != 'sfx_native' and row.get('cut_audio_path') not in ('separate', 'silent')):
             vref_val = (row.get('voice_ref') or '').strip()
             if not vref_val or is_none(vref_val) or vref_val == 'TBD':
@@ -417,7 +452,7 @@ def lint_project(project: Path, stage: str) -> list[dict]:
             if not DIALOGUE.fullmatch(line) or (script is not None and line not in source):
                 add('IX05', cut, f'undeclared screenplay line: {line}')
             allocations[line].append(cut)
-    if header.get('continuity_contract') == 2:
+    if not frame_driven_mode and header.get('continuity_contract') == 2:
         check_join_contract(rows, add)
     for line in sorted(set(source) - allocations.keys()):
         add('IX05', line, 'dialogue is not allocated to a cut')
@@ -425,8 +460,9 @@ def lint_project(project: Path, stage: str) -> list[dict]:
     for line, cuts in allocations.items():
         if any(order[b] != order[a] + 1 or (line, a, b) not in links for a, b in zip(cuts, cuts[1:])):
             add('IX05', line, 'duplicate dialogue without adjacent L-cut')
+    unused_prefixes = {'CHR', 'LOC', 'PRP'} if frame_driven_mode else {'CHR', 'LOC', 'PRP', 'WRD', 'VOC'}
     for artifact in sorted(book.artifacts.keys() - used):
-        if parse_ref(artifact).prefix in {'CHR', 'LOC', 'PRP', 'WRD', 'VOC'} and book.status(artifact) == 'current':
+        if parse_ref(artifact).prefix in unused_prefixes and book.status(artifact) == 'current':
             add('IX04', artifact, 'active bible artifact is not used by the board')
     if effective_tier == 'hybrid_still_i2v' and (i2v_count == 0 or still_count == 0):
         add('IX12', 'production_tier', 'hybrid_still_i2v requires at least one i2v cut and one still_motion cut')

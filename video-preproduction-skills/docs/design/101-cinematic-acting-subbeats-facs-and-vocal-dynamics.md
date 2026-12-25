@@ -1,7 +1,7 @@
 # DES-101 — 고밀도 시네마틱 연기 컴파일: 컷 내부 서브비트 감정 궤적 · FACS AU 이중 표기 · 리스너 침묵 리액션 · 보컬 다이내믹스
 
 - **문서 ID:** `DES-101` · **버전:** `r1` · **작성일:** 2026-12-25
-- 상태: `draft`
+- 상태: `active`
 - **상위/연계 계약:** [DES-14](14-nonverbal-visual-storytelling-contract.md) · [DES-47](47-provider-doc-sync-and-model-prompt-compiler.md) · [DES-62](62-shortform-planning-structure-and-delivery-gaps.md) · [DES-68](68-sonic-dramaturgy-and-listening-qa-contract.md) · [DES-92](92-emotion-action-weave-and-expression-anchor-contract.md) · [DES-98](98-newtake-mediakit-craft-and-control-enhancements.md) · [DES-100](100-frame-driven-rough-preprod-mode.md)
 - **적용 부서:** `performance-director`, `sound-designer`, `production-director`, `production-supervisor`
 
@@ -122,3 +122,12 @@ AI 영상 모델(Seedance 2.0/2.6, Kling 3.0/4.0, Veo 3.1, Wan 2.7/3.0 등)은 �
   4. `listener_reaction` 3단계 오프스크린 무발화 잠금 검증.
   5. `vocal_dynamics` + `acting_restraints`가 `separate_field`(Kling), `positive_rewrite`(Veo), inline(Seedance)에 각 모델 문법대로 정확히 컴파일됨을 검증.
   6. `scene_production_emit.build_sidecar()` 보존 및 `Runway` 1,000자 컴팩트 모드 검증.
+
+## 승인 기록
+
+| 날짜 | 전이 | 승인자 | 근거 | 비고 |
+|---|---|---|---|---|
+| 2026-12-25 | (신규) → `draft` | user | 사용자 지시: 30초 멀티샷 시네마틱 연기 프롬프트 패턴(서브비트·FACS AU·리스너 리액션·보컬 다이내믹스) 반영 승인("응") | 4대 연기 밀도 + 모델 길이별 자동 어댑테이션 설계 초안 |
+| 2026-12-25 | `draft` → `review` | agent(agy) | W1–W5 구현 및 pytest 50건 통과, `design_doc_status_check`·`lint_code_registry`·`check_md_links` 0 error | 자체 검증 |
+| 2026-12-25 | `review` → `approved` | user | 사용자 지시("응"): 설계·구현·테스트·반영 일괄 승인 | 작업지시서 `docs/plans/2026-12-25-des101-cinematic-acting-work-order.md` |
+| 2026-12-25 | `approved` → `active` | agent(agy) | 구현 커밋 `aa047b1` 및 pytest 50건 통과 확인 | 정본 활성 |

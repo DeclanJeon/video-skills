@@ -57,6 +57,7 @@ ASK = {
     "panel_location": "패널의 장소·시간대·배경 구조가 장소 바이블과 같은가?",
     "panel_props": "패널의 소품이 있어야 할 것은 있고 형태·색·위치가 바이블·컷 서술과 같은가?",
     "panel_action": "패널의 동작·시선·표정·감정이 이 컷 서술의 한 순간이고, 서술에 없는 인물·물건·글자가 끼어들지 않았는가?",
+    "panel_continuity": "앞 컷 패널(refs)에서 이 패널(image)로 좌우 위치·화면 방향·어느 손발인지·소품 상태·조명이 설명 없이 바뀌지 않는가? 각 컷 서술(claim=앞 컷, evidence=이 컷)에 적힌 변화는 허용한다.",
     "panel_framing": "패널의 샷 크기·구도가 컷 서술에 맞는가? (참고 점수)",
 }
 
@@ -304,6 +305,17 @@ def images(model: Model) -> list[Obligation]:
         if panel not in boarded:
             out.append(code("sheet_coverage", panel, "sheets", "sheet shows a panel the board no longer has",
                             str(cell.get("sha256"))))
+    current: dict[str, list[tuple[str, str, str]]] = {}   # scene -> [(panel, image, sha)] in board order
+    dossiers = {p: c.dossier for c in model.cuts for p in c.panels}
+    for cut in model.cuts:
+        for panel in cut.panels:
+            path, _ = src.panel_file(root, panel, cells)
+            if path and readable(path):
+                current.setdefault(cut.scene, []).append((panel, src.rel(root, path), src.sha256_file(path)))
+    for chain in current.values():
+        for (before, old, old_sha), (after, new, new_sha) in zip(chain, chain[1:]):
+            out.append(judged("panel_continuity", f"{before}>{after}", "images", [dossiers[before]], [dossiers[after]],
+                              image=new, image_sha=new_sha, refs=(old,), ref_shas=(old_sha,)))
     shown = [str(c.get("panel")) for _, c in cells]
     wanted = [p for c in model.cuts for p in c.panels]
     if shown and sorted(shown) == sorted(wanted):

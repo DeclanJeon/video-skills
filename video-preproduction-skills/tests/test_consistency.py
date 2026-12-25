@@ -811,6 +811,17 @@ def test_array_verdict_file_is_rejected(project):
         gate.record(project, packet["packet_id"], [{"oid": "x"}])
 
 
+def test_adjacent_panels_are_compared_with_each_other(project):
+    panels(project)
+    items = {o.oid: o for o in derive(sources.load(project), "images")}
+    item = items["panel_continuity:S01-C01-P1>S01-C02-P1"]
+    assert item.image == "05_sheet/images/S01-C02-P1.png" and item.refs == ("05_sheet/images/S01-C01-P1.png",)
+    before = item.hash
+    panels(project, colours=((9, 9, 9), (10, 10, 200)))       # only the earlier panel changed
+    after = {o.oid: o.hash for o in derive(sources.load(project), "images")}
+    assert after["panel_continuity:S01-C01-P1>S01-C02-P1"] != before
+
+
 # ---- cli ----------------------------------------------------------------------------------------
 
 def test_cli_exit_codes(project, tmp_path, capsys):

@@ -48,6 +48,7 @@ C는 빌드 시스템과 같은 원리다. 검사 항목(obligation) = 빌드 �
 | images | `panel_file` | 코드 | ✔ | 패널마다 실제 PNG(짧은 변 ≥256px), 화면비 일치, 다른 컷과 바이트 중복 없음 |
 | images | `panel_identity` / `panel_wardrobe` / `panel_location` / `panel_props` / `panel_action` | 시각 검수 | ✔ | 컷 패널이 콘티·바이블과 같다 |
 | images | `sheet_coverage` | 코드 | ✔ | 모든 패널이 시트에 정확히 한 번, 시트가 현재 패널 바이트로 조립됨 |
+| images | `panel_continuity` | 시각 검수 | ✔ | 같은 씬의 이웃 패널을 나란히 놓고 좌우 위치·화면 방향·손발·소품 상태가 설명 없이 바뀌지 않는지 본다 |
 | images | `panel_framing` | 시각 검수 | 참고 | 구도·샷 크기 적합 |
 
 항목은 문서에서 자동 유도한다. 대본 지문·시놉 주장이 새로 생기면 새 미검증 항목이 생긴다.

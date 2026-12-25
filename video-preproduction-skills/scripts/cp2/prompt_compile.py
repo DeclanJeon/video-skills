@@ -1357,6 +1357,8 @@ def compile_for_model(
         for an in acting_blocks['b7_negatives']:
             if an.lower() not in b7_raw.lower():
                 b7_raw = f'{b7_raw}, {an}'.strip(', ') if b7_raw else an
+    if b7_raw and not b7_raw.endswith(('.', '!', '?')):
+        b7_raw = f'{b7_raw}.'
 
     if is_flf_bridge:
         flf_guards = tuple(str(g) for g in (flf_arch_cfg.get('negative_guards') or _DEFAULT_FLF2V_GUARDS) if g)

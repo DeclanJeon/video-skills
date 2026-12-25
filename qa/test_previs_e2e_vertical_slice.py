@@ -26,7 +26,7 @@ from production.bindings import prepare_request  # noqa: E402
 from production.models import (  # noqa: E402
     ApprovedConfig, Authority, Binding, Capability, ContractError, ModeReferenceCap, ModeReferenceCaps, Pin,
 )
-from test_generation_manifest import add_join_columns, clean_batch, lay_out, project, shot, write  # noqa: E402,F401
+from test_generation_manifest import add_join_columns, bindings_for_frozen_gen, clean_batch, lay_out, project, shot, write  # noqa: E402,F401
 from test_previs_pipeline_bundle import Fake  # noqa: E402
 
 CUT = "S01-C01"
@@ -134,10 +134,7 @@ def test_unrequested_previs_flows_from_plan_to_an_audited_prepared_request(slice
                          audio_requested=requested_audio(state, pv.id))
     auth = Authority(id="AP-VID", clips=(pv.id,), allowed_hashes=tuple(p.sha256 for p in (pv.prompt, *pv.assets)), configurations=(cfg,),
                      account="a", model="fake-model", transport="offline", mode="video_edit", upload=True, generation=True, evidence=ev)
-    roles = {"REF-S01-C01-plate": ("camera_motion", "video"), "REF-S01-C01-panel": ("start_continuity", "image"),
-             "REF-CHR-01-front": ("identity_ref", "image")}
-    bindings = tuple(Binding(pin=p, role=roles[p.id][0], modality=roles[p.id][1], imports=("x",), native_asset_id=p.id,
-                             native_reference_id=p.id, ready=True) for p in pv.assets)
+    bindings = bindings_for_frozen_gen(project, pv.id, pv.assets)
     packet = prepare_request(state, pv.id, cap, auth, bindings, project)
     assert {b.role for b in packet.bindings} == {"camera_motion", "start_continuity", "identity_ref"}
     # 7. the very call the adapter submitted is auditable against the prepared packet (prompt, model, refs bound by digest)

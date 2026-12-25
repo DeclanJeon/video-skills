@@ -2289,9 +2289,18 @@ def assemble_project_prompts(
                 entry['compiled_sha256'] = hashlib.sha256(c_txt.read_bytes()).hexdigest()
             rel_vpr = vpr_path.relative_to(project).as_posix() if vpr_path.is_relative_to(project) else str(vpr_path)
             rel_map = map_path.relative_to(project).as_posix() if map_path.is_relative_to(project) else str(map_path)
-            rec: dict[str, Any] = {'gen': side['gen'], 'prompt': rel_vpr, 'map': rel_map}
+            rec: dict[str, Any] = {'gen': side['gen'], 'prompt': rel_vpr, 'map': rel_map,
+                                   'target_model': resolved_model, 'host': surface['host']}
             if refplan is not None:
                 rec['refplan'] = rp_path.relative_to(project).as_posix() if rp_path.is_relative_to(project) else str(rp_path)
+            for key in ('compiled_txt', 'payload_json'):
+                if entry.get(key):
+                    artifact_path = Path(entry[key])
+                    rec[key] = artifact_path.relative_to(project).as_posix() if artifact_path.is_relative_to(project) else str(artifact_path)
+            if entry.get('compiled_sha256'):
+                rec['compiled_sha256'] = entry['compiled_sha256']
+            if entry.get('compatibility_ok') is not None:
+                rec['compatibility_ok'] = entry['compatibility_ok']
             if side.get('recommended_head_trim_frames'):
                 rec['recommended_head_trim_frames'] = side['recommended_head_trim_frames']
             if side.get('next_head_trim_frames'):

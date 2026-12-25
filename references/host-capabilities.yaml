@@ -1,0 +1,126 @@
+# DES-94 §7.4 host-specific video-reference capability evidence.
+# These rows are execution-surface facts. `verified: false` means no local pilot
+# proved camera/motion conditioning or output quality; never present the row as
+# a locally verified generation claim.
+- host: higgsfield
+  target_model: hf_mult_motion_control
+  prompt_card: hf_mult_motion_control
+  generation_mode: video_edit
+  previs_usage: source_edit
+  video_reference_semantics: edit_source
+  evidence_level: higgsfield_catalog
+  verified: false
+  source_video_required: true
+  max_video_refs: 1
+  max_image_refs: 49
+  max_audio_refs: 0
+  duration:
+    policy: inherits_source
+    min_s: null
+    max_s: null
+    max_source_s: null       # research conflict; do not invent a live cap
+  aspects: []                # Genjutsu MCP envelope exposes no aspect control
+  resolutions: [480p, 720p, 1080p]
+  native_audio: false
+  credit_cost: unknown
+  prompt_limit_chars: null
+  reference_order_semantics: modality_namespaces
+  evidence: references/model-cards/cards/hf_mult_motion_control.json
+- host: higgsfield
+  target_model: hf_mult_motion_control_flash
+  prompt_card: hf_mult_motion_control_flash
+  generation_mode: video_edit
+  previs_usage: source_edit
+  video_reference_semantics: edit_source
+  evidence_level: higgsfield_catalog
+  verified: false
+  source_video_required: true
+  max_video_refs: 1
+  max_image_refs: 10
+  max_audio_refs: 0
+  duration:
+    policy: inherits_source
+    min_s: null
+    max_s: null
+    max_source_s: null       # <=15s reports conflict; requires pilot evidence
+  aspects: []
+  resolutions: [480p, 720p, 1080p]
+  native_audio: false
+  credit_cost: unknown
+  prompt_limit_chars: null
+  reference_order_semantics: modality_namespaces
+  evidence: references/model-cards/cards/hf_mult_motion_control_flash.json
+- host: newtake
+  target_model: seedance_2_6_flash
+  prompt_card: seedance_2_6_flash
+  generation_mode: video_edit
+  previs_usage: motion_reference
+  video_reference_semantics: guided_reference
+  evidence_level: vendor_spec
+  verified: false
+  source_video_required: true
+  max_video_refs: 5
+  max_image_refs: 10
+  max_audio_refs: 5
+  duration:
+    policy: bounded_output
+    min_s: 4
+    max_s: 30
+    max_source_s: null
+  aspects: []                # exact host aspect admission is not yet evidenced
+  resolutions: [720p, 1080p]
+  native_audio: unknown
+  credit_cost: unknown
+  prompt_limit_chars: null
+  reference_order_semantics: left_order
+  evidence: references/model-cards/hosts.yaml
+- host: newtake
+  target_model: happywan
+  prompt_card: happy_wan
+  generation_mode: video_edit
+  previs_usage: motion_reference
+  video_reference_semantics: guided_reference
+  evidence_level: local_verified
+  verified: true
+  source_video_required: true
+  max_video_refs: 10
+  max_image_refs: 50
+  max_audio_refs: 10
+  duration:
+    policy: bounded_output
+    min_s: 2
+    max_s: 45
+    max_source_s: null
+  aspects: [adaptive, "16:9", "4:3", "1:1", "3:4", "9:16"]
+  resolutions: [480p, 720p, 1080p]
+  native_audio: unknown
+  credit_cost: unknown
+  prompt_limit_chars: null
+  reference_order_semantics: unknown
+  evidence: video-preproduction-skills/docs/research/2026-12-25-des94-happywan-guided-pilot/evidence-manifest.json
+# Offline test double only. `local_verified` means the fake adapter contract is
+# locally testable, not that a real provider can generate video.
+- host: fake
+  target_model: fixture-edit
+  prompt_card: fixture_edit
+  generation_mode: video_edit
+  previs_usage: source_edit
+  video_reference_semantics: edit_source
+  evidence_level: local_verified
+  verified: true
+  source_video_required: true
+  max_video_refs: 1
+  max_image_refs: 4
+  max_audio_refs: 0
+  duration:
+    policy: bounded_output
+    min_s: 1
+    max_s: 30
+    max_source_s: 30
+  aspects: ["16:9", "9:16", "1:1"]
+  resolutions: [720p]
+  native_audio: false
+  credit_cost: 0
+  prompt_limit_chars: null
+  reference_order_semantics: left_order
+  evidence: video-preproduction-skills/scripts/previs_v2v/hosts/fake.py

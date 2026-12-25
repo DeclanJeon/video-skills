@@ -104,3 +104,36 @@ def test_cli_complete_batch_when_offline_receipts_and_reported_qa(seed, capabili
     assert delivered.returncode == 0, delivered.stdout+delivered.stderr
     assert len(json.loads(delivered.stdout)["selections"]) == 3
     assert len(store.read().attempts[-1].prepared.bindings) == 3
+
+
+def test_cli_host_call_outputs_only_a_deterministic_unsubmitted_envelope(seed, capability, authority, tmp_path):
+    from production.models import Binding
+    from production.store import ProjectStore
+
+    capability = capability.model_copy(update={"transport": "fake"})
+    authority = authority.model_copy(update={"transport": "fake"})
+    state_file = tmp_path / "state.json"
+    state_file.write_text(seed.model_dump_json())
+    ledger = tmp_path / "ledger.json"
+    assert cli("init", ledger, state_file).returncode == 0
+    clip = seed.batch.clips[0]
+    binding = Binding(pin=clip.assets[0], role="asset", modality="image", imports=("identity",), native_asset_id="fixture-asset", native_reference_id="fixture-ref", ready=True)
+    for name, value in (
+        ("cap.json", capability.model_dump_json()),
+        ("auth.json", authority.model_dump_json()),
+        ("bindings.json", json.dumps([binding.model_dump(mode="json")])),
+    ):
+        (tmp_path / name).write_text(value)
+    prepared = cli("prepare", ledger, clip.id, tmp_path / "cap.json", tmp_path / "auth.json", tmp_path / "bindings.json")
+    assert prepared.returncode == 0, prepared.stdout + prepared.stderr
+    packet_file = tmp_path / "prepared.json"
+    packet_file.write_text(prepared.stdout)
+
+    result = cli("host-call", packet_file)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    envelope = json.loads(result.stdout)
+    assert envelope["format"] == "sequence-generation-call/1"
+    assert envelope["submitted"] is False
+    assert envelope["arguments"]["reference_ids"] == ["fixture-ref"]
+    assert ProjectStore(ledger).read().attempts == ()

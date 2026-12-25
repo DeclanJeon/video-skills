@@ -2641,6 +2641,17 @@
           ],
           "default": null,
           "title": "Conditional Policy"
+        },
+        "previs_qa": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/production__models__Pin"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [

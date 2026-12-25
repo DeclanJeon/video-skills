@@ -313,6 +313,7 @@ def main(argv: list[str] | None = None) -> int:
     p_check.add_argument("--model", required=True)
     p_check.add_argument("--project", type=Path, default=None)
     p_check.add_argument("--strict", action="store_true")
+    p_check.add_argument("--today", default=None, help="Override the freshness clock (YYYY-MM-DD) for deterministic audits/tests")
     p_check.add_argument("--json", action="store_true", dest="as_json")
 
     p_init = sub.add_parser("init-facts", help="Write unverified RR-6 model-facts template")
@@ -367,6 +368,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "check":
+        if args.today:
+            try:
+                now = datetime.date.fromisoformat(args.today)
+            except ValueError:
+                print(json.dumps({"error": f"invalid --today {args.today!r}; use YYYY-MM-DD"}), file=sys.stderr)
+                return 2
         try:
             rep = build_check_report(args.model, project=args.project, today=now)
         except KeyError as exc:

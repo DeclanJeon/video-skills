@@ -18,6 +18,7 @@ if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
 from previs_v2v import extras_schema as _xs
+from scene_previs_prompt import colour_key_from_spec  # noqa: E402
 import math
 import re
 from pathlib import Path
@@ -377,7 +378,7 @@ def gather_candidates(project: Path, refplan_path: Path, book) -> tuple[list[dic
             problems.append({"code": "BN03", "message": f"{asset} bytes differ from the ledger"})
             continue
         design = str(el.get("design", ""))
-        subject = design.split("@", 1)[0] if design.startswith("CHR-") else None
+        subject = design.split("@", 1)[0] if re.match(r"^(CHR|WRD|LOC|SET|PRP)-", design) else None
         out.append({"role": el["role"], "asset": asset, "path": rec["path"], "sha256": rec["sha256"], "subject": subject,
                     "imports": el.get("imports", []), "excludes": el.get("excludes", [])})
     return out, problems
@@ -477,6 +478,9 @@ def build_bundle(project: Path, cut: str, *, previs_ref: str, shot_id: str | Non
         return {"findings": findings, "register_candidates": []}
     header = _json(board / "index-header.json")
     spec = _json(board / "previs" / "specs" / f"{previs_ref}.json")
+    colour_key, colour_errors = colour_key_from_spec(spec)
+    for error in colour_errors:
+        add("BN12", f"colour key: {error}")
     shot = next((s for s in spec.get("shots", []) if s.get("id") == (shot_id or cut)), (spec.get("shots") or [{}])[0])
     extras_path = board / "previs" / "specs" / f"{previs_ref}.extras.json"
     extras = _json(extras_path) if extras_path.is_file() else None
@@ -564,6 +568,8 @@ def build_bundle(project: Path, cut: str, *, previs_ref: str, shot_id: str | Non
             "slot_cap": cap, "slot_cap_source": slot_cap_source,
             "model": None, "no_refs_reason": inp.get("no_refs_reason"), "accepted_risk": inp.get("accepted_risk"),
             "findings": []}
+    if colour_key:
+        data["colour_key"] = colour_key
     (cd / BUNDLE_NAME).write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
     register = []
     artifact = f"REF-{cut}-plate"
@@ -666,7 +672,7 @@ def build_realism_guard_block(standin_mode: str, *, medium_family: str | None = 
 
 
 def check_bundle(project: Path, cut: str, *, prompt_chars_max: int | None = None, check_plate_motion: bool = False) -> list[dict]:
-    """QA4 mechanical bundle checks BN01-BN11: re-read the files, trust nothing recorded about them."""
+    """QA4 mechanical bundle checks BN01-BN12: re-read the files, trust nothing recorded about them."""
     from cp2.ledger import Ledger  # noqa: PLC0415
 
     project = Path(project)
@@ -745,6 +751,20 @@ def check_bundle(project: Path, cut: str, *, prompt_chars_max: int | None = None
         bn11 = check_plate_motion_bn11(plate, camera_move=str(data["motion"].get("camera_move") or "dolly"))
         if bn11.get("checked") and not bn11.get("passed"):
             add("BN11", f"plate has near-zero camera motion (max_mean_diff={bn11['max_mean_diff']} < {bn11['threshold']}): fix plate before paid submission")
+    if "colour_key" in data:
+        spec_ref = data["motion"].get("plate", {}).get("spec")
+        spec_path = project / "04_board" / "previs" / "specs" / f"{spec_ref}.json" if spec_ref else None
+        if not spec_path or not spec_path.is_file():
+            add("BN12", "colour key spec is missing")
+        else:
+            try:
+                current, colour_errors = colour_key_from_spec(_json(spec_path))
+            except ValueError:
+                current, colour_errors = [], ["spec is not valid JSON"]
+            if colour_errors:
+                add("BN12", "colour key: " + "; ".join(colour_errors))
+            elif current != data.get("colour_key"):
+                add("BN12", "persisted colour_key no longer matches the current spec colours")
     return found
 
 
@@ -784,7 +804,7 @@ def main(argv: list[str] | None = None) -> int:
 
     ap = argparse.ArgumentParser(description="Motion bundle checks and motion-mode suggestions (DES-39). Read-only.")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    chk = sub.add_parser("check", help="QA4 bundle checks BN01-BN11 for one cut")
+    chk = sub.add_parser("check", help="QA4 bundle checks BN01-BN12 for one cut")
     chk.add_argument("--project", type=Path, required=True)
     chk.add_argument("--cut", required=True)
     chk.add_argument("--check-plate-motion", action="store_true", help="run BN11 3-frame plate motion check")

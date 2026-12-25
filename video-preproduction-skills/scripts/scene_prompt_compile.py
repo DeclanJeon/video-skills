@@ -21,14 +21,24 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import hashlib
 import math
+import os
 import re
 import shutil
 import sys
 from pathlib import Path
+from typing import Any, Iterable
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import model_cards as mc  # noqa: E402
+import model_bindings as mb  # noqa: E402
+import host_capabilities as hc  # noqa: E402
+from scene_generation_units import partition_units  # noqa: E402
+from scene_reference_ir import IMAGE_EXTS, build_previs_reference_ir, build_reference_ir  # noqa: E402
+from scene_qa_vpr import render_qa_vpr  # noqa: E402
+from scene_production_emit import artifact_model_name, build_batch, build_refplan, build_sidecar, write_fixed_baseline  # noqa: E402
+from scene_previs_prompt import render_edit_prompt  # noqa: E402
 
 SHORT_CUT_S = 1.0  # 이보다 짧은 컷은 앞 SHOT에 묶는다 (VPC01)
 FIELDS = (("camera", "카메라"), ("action", "행동"), ("performance", "연기"), ("sfx", "SFX"))
@@ -56,7 +66,8 @@ def _title(path: Path, fallback: str) -> str:
 
 def _ref(root: Path, ident: str) -> str | None:
     hits = sorted((root / "05_sheet/REF").glob(f"REF-{ident}[-.]*"))
-    return str(hits[0].relative_to(root)) if hits else None
+    images = [path for path in hits if path.suffix.lower() in IMAGE_EXTS]
+    return str(images[0].relative_to(root)) if images else None
 
 
 def _screenplay(root: Path) -> tuple[dict, dict, list[str]]:
@@ -72,6 +83,16 @@ def _screenplay(root: Path) -> tuple[dict, dict, list[str]]:
 
 def _lines(row: dict) -> dict:
     return json.loads(row["dialogue_text"]) if (row.get("dialogue_text") or "").strip() else {}
+
+
+def _post_owned_dialogue(rows: list[dict]) -> set[str]:
+    """Dialogue shared by normal and previs units belongs to post, not generation audio."""
+    owners: dict[str, set[str]] = {}
+    for row in rows:
+        kind = "previs" if (row.get("render_mode") or "").strip() == "previs_v2v" else "normal"
+        for did in _lines(row):
+            owners.setdefault(did, set()).add(kind)
+    return {did for did, kinds in owners.items() if kinds == {"normal", "previs"}}
 
 
 # --- 1. 클립 나누기 -------------------------------------------------------
@@ -263,9 +284,10 @@ def check_rules(card: dict, family: dict, clip: dict, prompt: str) -> tuple[list
     return errors, warnings
 
 
-def verify_sync(clips: list[dict], cut_ids: list[str], timing: dict) -> list[str]:
+def verify_sync(clips: list[dict], cut_ids: list[str], timing: dict, generation_exempt: set[str] | None = None) -> list[str]:
     """모든 컷이 정확히 1개 SHOT에, 모든 대사가 1회 원문 그대로 클립 안에 있는가."""
     errors, seen, said = [], [], {}
+    generation_exempt = generation_exempt or set()
     for clip in clips:
         for shot in clip["shots"]:
             seen += shot["cuts"]
@@ -277,9 +299,286 @@ def verify_sync(clips: list[dict], cut_ids: list[str], timing: dict) -> list[str
         if seen.count(cid) != 1:
             errors.append(f"{cid}: appears {seen.count(cid)} times in prompts")
     for did in timing:
-        if len(said.get(did, [])) != 1:
-            errors.append(f"{did}: spoken {len(said.get(did, []))} times")
+        expected = 0 if did in generation_exempt else 1
+        if len(said.get(did, [])) != expected:
+            errors.append(f"{did}: spoken {len(said.get(did, []))} times, expected {expected}")
     return errors
+
+
+def _second_text(value: float) -> str:
+    return str(int(value)) if float(value).is_integer() else f"{float(value):.1f}"
+
+
+def _clean_sentence(text: Any) -> str:
+    return " ".join(str(text or "").split()).strip().rstrip(".")
+
+
+def _previs_dialogue_meta(root: Path, row: dict, visible: list[str], cast: list[str], name, duration: float) -> tuple[dict[str, dict], list[str]]:
+    """Build sidecar speech metadata without asking the edit model to synthesize audio."""
+    timing, script_meta, screen_errors = _screenplay(root)
+    errors = list(screen_errors)
+    meta_out: dict[str, dict] = {}
+    start = float(row.get("t_start") or 0.0)
+    end = float(row.get("t_end") or start + duration)
+    for did, line in _lines(row).items():
+        tm = timing.get(did)
+        if not tm or tm.get("text") != line:
+            errors.append(f"{did}: board line does not match SCR.md speech-timing")
+            continue
+        if float(tm.get("end", end)) < start - 0.01 or float(tm.get("start", start)) > end + 0.01:
+            errors.append(f"{did}: line timing falls outside previs cut {row.get('cut')}")
+        speaker, _speed, _tone = script_meta.get(did, ["", "", ""])
+        on = any(name(c) and name(c) in speaker for c in visible) and not any(
+            name(c) in speaker for c in _ids(row.get("speakers_offscreen")))
+        speaker_id = next((c for c in cast if name(c) and name(c) in speaker), "")
+        meta_out[did] = {"speaker": speaker, "speaker_id": speaker_id, "onscreen": on}
+    return meta_out, errors
+
+
+def compile_previs_unit(root: Path, unit: dict, direction: dict, families: dict, host: str | None,
+                        fallback_model: str | None = None) -> tuple[dict | None, list[str], list[str]]:
+    """Compile one standalone previs generation unit into canonical production artifacts.
+
+    v1 implements the verified ``source_edit``/motion-transfer route. Guided
+    ``motion_reference`` routing remains deliberately blocked here until guided full-scene
+    compiler integration and host ordering evidence are complete; it must never silently
+    fall back to ordinary generation.
+    """
+    root = Path(root)
+    warnings: list[str] = []
+    errors: list[str] = []
+    rows = unit.get("cuts") or []
+    if len(rows) != 1:
+        return None, warnings, [f"{unit.get('unit_id')}: previs unit must contain exactly one cut"]
+    row = rows[0]
+    cut = str(row.get("cut") or "").strip()
+    usage = str(unit.get("previs_usage") or "source_edit").strip()
+    if usage != "source_edit":
+        return None, warnings, [f"{unit.get('unit_id')}: previs_usage={usage} is unsupported_unverified"]
+
+    models = direction.get("models") or {}
+    use = models.get(unit.get("gen")) or fallback_model or direction.get("model")
+    if not use:
+        return None, warnings, [f"{unit.get('unit_id')}: target model is required"]
+    try:
+        card = mc.resolve(use, host=host)
+    except KeyError as exc:
+        return None, warnings, [f"{unit.get('unit_id')}: {exc.args[0]}"]
+    family = families.get(card["family"])
+    if family is None:
+        return None, warnings, [f"{unit.get('unit_id')}: model family {card['family']} is missing"]
+    profile = family.get("edit_prompt_profile") if usage == "source_edit" else family.get("previs_profile")
+    if not profile:
+        return None, warnings, [f"{unit.get('unit_id')}: unsupported_unverified: {usage} previs routing is not verified for family {card['family']}"]
+    if card["status"] != "active":
+        errors.append(f"{unit.get('unit_id')}: model {card['id']} is {card['status']} on Higgsfield")
+    roles = (card.get("spec") or {}).get("roles") or {}
+    if not (roles.get("video_references") or {}).get("max"):
+        errors.append(f"{unit.get('unit_id')}: unsupported_no_video: {card['id']} has no video reference slot for a previs plate")
+    image_cap = (roles.get("image_references") or {}).get("max")
+    if not image_cap:
+        errors.append(f"{unit.get('unit_id')}: unsupported_unverified: {card['id']} has no verified image reference slot cap for a previs edit")
+    explicit_host = str(card.get("host") or "").strip()
+    provider_host = str(card.get("provider") or "").strip().lower() if card.get("family") == "edit" else ""
+    bound_host = explicit_host or provider_host
+    binding: dict[str, str] | None = None
+    capability: dict[str, Any] | None = None
+    if not bound_host:
+        errors.append(f"{unit.get('unit_id')}: unsupported_unverified: no explicit host binding for {card['id']}")
+    else:
+        try:
+            binding = mb.resolve_binding(card["id"], bound_host)
+        except KeyError as exc:
+            errors.append(f"{unit.get('unit_id')}: unsupported_unverified: {exc.args[0]}")
+    if binding is not None and binding["status"] == "unsupported":
+        errors.append(f"{unit.get('unit_id')}: unsupported_unverified: binding for {card['id']} on {bound_host} is marked unsupported")
+    if binding is not None and bound_host:
+        try:
+            capability = hc.resolve_capability(bound_host, binding["target_model"])
+        except KeyError as exc:
+            errors.append(f"{unit.get('unit_id')}: unsupported_unverified: {exc.args[0]}")
+    if capability is not None:
+        if capability["prompt_card"] != card["id"]:
+            errors.append(f"{unit.get('unit_id')}: host capability prompt_card {capability['prompt_card']} does not match {card['id']}")
+        if capability["generation_mode"] != "video_edit":
+            errors.append(f"{unit.get('unit_id')}: host capability generation_mode must be video_edit")
+        if capability["previs_usage"] != usage:
+            errors.append(f"{unit.get('unit_id')}: host capability previs_usage {capability['previs_usage']} does not match {usage}")
+        expected_semantics = "edit_source" if usage == "source_edit" else "guided_reference"
+        if capability["video_reference_semantics"] != expected_semantics:
+            errors.append(f"{unit.get('unit_id')}: unsupported_unverified: host video semantics {capability['video_reference_semantics']} do not match {usage}")
+        if usage == "motion_reference" and not capability["verified"]:
+            errors.append(f"{unit.get('unit_id')}: unsupported_unverified: guided video-reference semantics are not locally verified")
+        if usage == "source_edit" and capability["evidence_level"] not in {"vendor_spec", "higgsfield_catalog", "local_verified"}:
+            errors.append(f"{unit.get('unit_id')}: unsupported_unverified: edit-source host semantics lack direct catalog or local evidence")
+        if capability["max_video_refs"] < 1 or not capability["source_video_required"]:
+            errors.append(f"{unit.get('unit_id')}: unsupported_no_video: host capability has no required previs plate video slot")
+        if not capability["max_image_refs"]:
+            errors.append(f"{unit.get('unit_id')}: unsupported_unverified: host capability has no verified image reference slot cap for a previs edit")
+        if capability["reference_order_semantics"] == "unknown":
+            errors.append(f"{unit.get('unit_id')}: unsupported_unverified: host reference ordering semantics are unknown")
+        if image_cap and capability["max_image_refs"]:
+            image_cap = min(int(image_cap), int(capability["max_image_refs"]))
+
+    reference_ir, ir_warnings, ir_errors, evidence = build_previs_reference_ir(root, cut, rows)
+    warnings += [f"{unit.get('unit_id')}: {w}" for w in ir_warnings]
+    errors += [f"{unit.get('unit_id')}: {e}" for e in ir_errors]
+    if capability is not None and not ir_errors:
+        video_count = sum(1 for item in reference_ir if item.get("kind") == "video")
+        audio_count = sum(1 for item in reference_ir if item.get("kind") == "audio")
+        if video_count > int(capability["max_video_refs"]):
+            errors.append(f"{unit.get('unit_id')}: {video_count} video references exceed host capability cap {capability['max_video_refs']}")
+        if audio_count > int(capability["max_audio_refs"]):
+            errors.append(f"{unit.get('unit_id')}: {audio_count} audio references exceed host capability cap {capability['max_audio_refs']}")
+    if errors:
+        return None, warnings, errors
+
+    plate_meta = evidence.get("plate_meta") or {}
+    frames, fps = plate_meta.get("frames"), plate_meta.get("fps")
+    try:
+        positive_plate = float(frames) > 0 and float(fps) > 0
+    except (TypeError, ValueError):
+        positive_plate = False
+    if not positive_plate:
+        errors.append(f"{unit.get('unit_id')}: plate_meta frames/fps must be positive")
+    duration = float(evidence.get("duration_s") or 0.0)
+    if duration <= 0:
+        errors.append(f"{unit.get('unit_id')}: positive plate duration evidence is required")
+    spec_duration = (card.get("spec") or {}).get("duration") or {}
+    if spec_duration.get("max") and duration > float(spec_duration["max"]) + 0.01:
+        errors.append(f"{unit.get('unit_id')}: plate duration {duration:.1f}s exceeds {card['id']} maximum {spec_duration['max']}s")
+    if capability is not None:
+        cap_duration = capability.get("duration") or {}
+        max_source = cap_duration.get("max_source_s")
+        if max_source is not None and duration > float(max_source) + 0.01:
+            errors.append(f"{unit.get('unit_id')}: plate duration {duration:.1f}s exceeds host capability duration cap {max_source}s")
+        min_s, max_s = cap_duration.get("min_s"), cap_duration.get("max_s")
+        if cap_duration.get("policy") in {"fixed", "bounded_output"}:
+            if min_s is not None and duration < float(min_s) - 0.01:
+                errors.append(f"{unit.get('unit_id')}: plate duration {duration:.1f}s is below host capability duration minimum {min_s}s")
+            if max_s is not None and duration > float(max_s) + 0.01:
+                errors.append(f"{unit.get('unit_id')}: plate duration {duration:.1f}s exceeds host capability duration cap {max_s}s")
+        if direction.get("resolution") and capability.get("resolutions") and direction["resolution"] not in capability["resolutions"]:
+            errors.append(f"{unit.get('unit_id')}: resolution {direction['resolution']} not supported by host capability ({', '.join(capability['resolutions'])})")
+        if direction.get("aspect") and capability.get("aspects") and direction["aspect"] not in capability["aspects"]:
+            errors.append(f"{unit.get('unit_id')}: aspect {direction['aspect']} not supported by host capability ({', '.join(capability['aspects'])})")
+    for key, options in (("resolution", "resolutions"), ("aspect", "aspect_ratios")):
+        if direction.get(key) and (card.get("spec") or {}).get(options) and direction[key] not in (card.get("spec") or {}).get(options):
+            errors.append(f"{unit.get('unit_id')}: {key} {direction[key]} not supported by {card['id']} ({', '.join((card.get('spec') or {}).get(options))})")
+    if errors:
+        return None, warnings, errors
+
+    cd = (direction.get("cuts") or {}).get(cut) or {}
+    missing = [field for field, _label in FIELDS if not str(cd.get(field) or "").strip()]
+    if missing:
+        errors.append(f"{cut}: scene-direction missing {', '.join(missing)}")
+    if errors:
+        return None, warnings, errors
+
+    image_refs: list[dict] = []
+    tag_style = str(profile.get("image_tag_style") or "@Image {n}")
+    for item in reference_ir:
+        if item.get("kind") != "image":
+            continue
+        tagged = dict(item)
+        tagged["tag"] = tag_style.format(n=int(item.get("slot_index") or 0))
+        image_refs.append(tagged)
+    if image_cap and len(image_refs) > int(image_cap):
+        cap_source = "host capability" if capability is not None and int(capability["max_image_refs"]) <= int(image_cap) else "model card"
+        errors.append(f"{unit.get('unit_id')}: {len(image_refs)} image references exceed {cap_source} cap {image_cap}")
+
+    colour_entries: list[dict] = []
+    for entry in evidence.get("colour_key") or []:
+        subject = str(entry.get("subject") or "").strip()
+        match = next((r for r in image_refs if str(r.get("colour_key_subject") or "") == subject), None)
+        if match is None:
+            errors.append(f"{unit.get('unit_id')}: colour key subject {subject} has no matching image reference")
+            continue
+        colour_entries.append({**entry, "tag": match["tag"]})
+    if errors:
+        return None, warnings, errors
+
+    buckets = {"CHR": [], "WRD": []}
+    for ident in [i for col in ("characters_visible", "wardrobe") for i in _ids(row.get(col))] + (direction.get("extra_cast") or {}).get(cut, []):
+        bucket = buckets.get(ident.split("-")[0])
+        if bucket is not None and ident not in bucket:
+            bucket.append(ident)
+    cast = buckets["CHR"]
+    bible = root / "02_bible"
+    name = lambda i: _title(bible / f"{i}.md", i)
+    visible = _ids(row.get("characters_visible"))
+    dialogue_meta, dialogue_errors = _previs_dialogue_meta(root, row, visible, cast, name, duration)
+    errors += dialogue_errors
+    if errors:
+        return None, warnings, errors
+
+    source_info = (direction.get("gens") or {}).get(unit.get("source_gen")) or {}
+    camera = _clean_sentence(cd.get("camera"))
+    action = _clean_sentence(cd.get("action"))
+    beat = f"0.0–{_second_text(duration)}s: {camera}. {action}."
+    setting = _clean_sentence(source_info.get("space") or direction.get("space"))
+    performance = _clean_sentence(cd.get("performance"))
+    video_tag = str(profile.get("video_tag") or "<<<video_1>>>")
+    text = render_edit_prompt(
+        profile,
+        video_tag=video_tag,
+        image_refs=image_refs,
+        beats=[beat],
+        setting=setting,
+        performance=performance,
+        colour_key=colour_entries,
+    )
+    if capability is not None and capability.get("prompt_limit_chars") is not None and len(text) > int(capability["prompt_limit_chars"]):
+        errors.append(f"{unit.get('unit_id')}: prompt exceeds host capability prompt limit {capability['prompt_limit_chars']} chars")
+        return None, warnings, errors
+
+    locks = [f"- 의상: {_section(bible / f'{w}.md', 'prompt') or _section(bible / f'{w}.md', 'anchor')}" for w in buckets["WRD"]]
+    locks += [f"- {note}" for note in source_info.get("notes") or []]
+    t0 = float(row.get("t_start") or 0.0)
+    shot = {"ids": [cut], "cuts": [cut], "a": 0.0, "b": duration,
+            "parts": [{"direction": cd, "dialogue": [], "lead": "",
+                       "panels": [p.strip() for p in (row.get("panels") or "").split(";") if p.strip()]}],
+            "lines": {}}
+    unit_host = bound_host
+    target_model = binding["target_model"] if binding else card["id"]
+    clip = {
+        "id": unit["gen"], "gen": unit["gen"], "unit_kind": "previs", "previs_cut": cut,
+        "model": target_model, "target_model": target_model, "prompt_card": card["id"],
+        "host": unit_host, "model_binding": binding,
+        "duration_s": duration, "fps": float(fps), "t0": t0,
+        "refs": [{"path": r["path"], "id": r["artifact"], "role": r["role"], "text": r["label"]} for r in reference_ir],
+        "shots": [shot], "cast": [(c, name(c), _section(bible / f"{c}.md", "anchor")) for c in cast],
+        "locks": locks, "aspect": direction.get("aspect", "16:9"), "look": direction.get("look", "실사 영화 톤, 자연 필름 그레인"),
+        "handoff": source_info.get("handoff", ""), "space": setting, "ban": source_info.get("ban", ""),
+        "end": source_info.get("end", ""), "has_line": bool(dialogue_meta), "cuts": [cut],
+        "generation_mode": "video_edit", "audio_path": "separate", "previs_usage": usage,
+        "previs_bundle": evidence.get("previs_bundle"), "motion_class": evidence.get("motion_class"),
+        "resolution": direction.get("resolution"), "colour_key": list(evidence.get("colour_key") or []),
+        "reference_ir": reference_ir, "text": text,
+        "host_capability": hc.public_evidence(capability) if capability is not None else None,
+    }
+
+    qa_prompt, qa_meta = render_qa_vpr(clip, reference_ir, [shot], {})
+    qa_meta = {**qa_meta, "dialogue": dialogue_meta}
+    clip["qa_prompt"] = qa_prompt
+    try:
+        sidecar = build_sidecar(root, clip, reference_ir, (qa_prompt, qa_meta), unit)
+        sidecar.update({
+            "model_binding": binding,
+            "host_capability": clip["host_capability"],
+            "previs_bundle": evidence.get("previs_bundle"),
+            "previs_usage": usage,
+            "motion_class": evidence.get("motion_class"),
+            "fps": float(fps),
+        })
+        if direction.get("resolution"):
+            sidecar["resolution"] = direction.get("resolution")
+        clip["production_sidecar"] = sidecar
+        clip["production_refplan"] = build_refplan(root, clip, reference_ir, rows, sidecar)
+    except ValueError as exc:
+        errors.append(f"{unit.get('unit_id')}: {exc}")
+        return None, warnings, errors
+    return clip, warnings, errors
 
 
 def compile_project(root: Path, model: str | None = None, host: str | None = None) -> dict:
@@ -287,6 +586,11 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
     with (root / "04_board/index.csv").open(encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
     direction = json.loads((root / "06_prompt/scene-direction.json").read_text(encoding="utf-8"))
+    post_owned_dialogue = _post_owned_dialogue(rows)
+    if post_owned_dialogue:
+        for row in rows:
+            if set(_lines(row)) & post_owned_dialogue:
+                row["cut_audio_path"] = "separate"
     cuts_dir, gens_dir = direction.get("cuts") or {}, direction.get("gens") or {}
     timing, meta, errors = _screenplay(root)
     warnings: list[str] = []
@@ -295,9 +599,12 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
     name = lambda i: _title(bible / f"{i}.md", i)
     host = host or direction.get("host")
 
-    gens: dict[str, list[dict]] = {}
-    for r in rows:
-        gens.setdefault(r.get("gen", "").split("@")[0], []).append(r)
+    units, partition_errors = partition_units(rows)
+    errors += partition_errors
+    normal_units = [u for u in units if u["kind"] == "normal"]
+    previs_units = [u for u in units if u["kind"] == "previs"]
+    normal_unit_by_gen = {u["gen"]: u for u in normal_units}
+    gens: dict[str, list[dict]] = {u["gen"]: u["cuts"] for u in normal_units}
 
     clips, spoken, bad_lines = [], [], set()
     for gen, gen_cuts in gens.items():
@@ -352,6 +659,7 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
             errors += [f"{clip_id}: {e}" for e in ref_err]
 
             shots: list[dict] = []
+            dialogue_meta: dict[str, dict] = {}
             for r in cuts:
                 cid = r["cut"]
                 cd = cuts_dir.get(cid) or {}
@@ -362,28 +670,35 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
                 said_here, dialogue = {}, []
                 visible = _ids(r.get("characters_visible"))
                 for did, line in _lines(r).items():
-                    if did in spoken:
+                    post_owned = did in post_owned_dialogue
+                    if did in spoken and not post_owned:
                         dialogue.append(f"대사: 앞 SHOT의 {did}이 끊기지 않고 이어짐")
                         continue
-                    spoken.append(did)
+                    if not post_owned:
+                        spoken.append(did)
                     tm = timing.get(did)
                     if not tm or tm.get("text") != line:
                         bad_lines.add(did)
                         errors.append(f"{did}: board line does not match SCR.md speech-timing")
                         continue
-                    if not family.get("audio", True):
+                    if not post_owned and not family.get("audio", True):
                         errors.append(f"{did}: {card['id']} has no native audio, dialogue cannot be generated")
                         continue
                     speaker, speed, tone = meta.get(did, ["", "", ""])
                     on = any(name(c) and name(c) in speaker for c in visible) and not any(
                         name(c) in speaker for c in _ids(r.get("speakers_offscreen")))
-                    if tm["end"] - t0 > dur + 0.01:
+                    if not post_owned and tm["end"] - t0 > dur + 0.01:
                         errors.append(f"{did}: line runs past the end of {clip_id} ({tm['end'] - t0:.1f}s > {dur}s)")
                     where = "화면 안, 립싱크" if on else "화면 밖 목소리, 화면 속 누구도 입을 움직이지 않음"
                     if on and any(name(c) in speaker for c in direction.get("no_lipsync") or []):
                         where = "화면 안 화자, 입은 움직이지 않음"
-                    said_here[did] = line
-                    dialogue.append(line_text(family["writer"], did, tm, t0, speaker, speed, tone, where, "한국어"))
+                    speaker_id = next((c for c in cast if name(c) and name(c) in speaker), "")
+                    dialogue_meta[did] = {"speaker": speaker, "speaker_id": speaker_id, "onscreen": on}
+                    if post_owned:
+                        dialogue.append(f"대사 {did}: 생성 오디오로 말하지 않는다. 최종 음성은 후반작업에서 만든다.")
+                    else:
+                        said_here[did] = line
+                        dialogue.append(line_text(family["writer"], did, tm, t0, speaker, speed, tone, where, "한국어"))
                 part = {"direction": cd, "dialogue": dialogue, "lead": "",
                         "panels": [p.strip() for p in (r.get("panels") or "").split(";") if p.strip()]}
                 if shots and b - a < SHORT_CUT_S:
@@ -398,13 +713,31 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
             locks = [f"- 의상: {_section(bible / f'{w}.md', 'prompt') or _section(bible / f'{w}.md', 'anchor')}" for w in wardrobes]
             locks += [f"- {note}" for note in info.get("notes") or []]
             first, last = k == 0, k == len(parts_of) - 1
-            clip = {"id": clip_id, "gen": gen, "model": card["id"], "duration_s": dur, "t0": t0, "refs": refs, "shots": shots,
+            clip = {"id": clip_id, "gen": gen, "model": card["id"], "target_model": card["id"], "prompt_card": card["id"],
+                    "host": card.get("host") or host or "", "duration_s": dur, "t0": t0, "refs": refs, "shots": shots,
                     "cast": [(c, name(c), _section(bible / f"{c}.md", "anchor")) for c in cast], "locks": locks,
                     "aspect": direction.get("aspect", "16:9"), "look": direction.get("look", "실사 영화 톤, 자연 필름 그레인"),
                     "handoff": info.get("handoff", "") if first else f"직전 클립 VPR-{num}{suffix(k - 1)}의 마지막 프레임에서 이어짐",
                     "space": info.get("space", ""), "ban": info.get("ban", ""),
                     "end": info.get("end", "") if last else "마지막 동작이 다음 클립으로 이어지는 상태",
                     "has_line": any(s["lines"] for s in shots), "cuts": [r["cut"] for r in cuts]}
+            clip["reference_ir"] = []
+            if (root / "ledger.json").is_file():
+                reference_ir, ir_warnings, ir_errors = build_reference_ir(root, clip, cuts)
+                clip["reference_ir"] = reference_ir
+                warnings += [f"{clip_id}: {w}" for w in ir_warnings]
+                errors += [f"{clip_id}: {e}" for e in ir_errors]
+                if reference_ir:
+                    qa_prompt, qa_meta = render_qa_vpr(clip, reference_ir, shots, dialogue_meta)
+                    qa_meta = {**qa_meta, "dialogue": dialogue_meta}
+                    unit = normal_unit_by_gen.get(gen)
+                    try:
+                        clip["production_sidecar"] = build_sidecar(root, clip, reference_ir, (qa_prompt, qa_meta), unit or {})
+                        clip["production_refplan"] = build_refplan(root, clip, reference_ir, rows, clip["production_sidecar"])
+                    except ValueError as exc:
+                        errors.append(f"{clip_id}: {exc}")
+                    else:
+                        clip["qa_prompt"] = qa_prompt
             if not any(e.startswith(f"{gen}:") for e in errors):
                 clip["text"] = render(card, family, clip)
                 rule_err, rule_warn = check_rules(card, family, clip, clip["text"])
@@ -414,39 +747,155 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
                     shot["cuts"] = shot["ids"]
                 clips.append(clip)
 
+    for unit in previs_units:
+        previs_clip, previs_warnings, previs_errors = compile_previs_unit(
+            root, unit, direction, families, host, fallback_model=model)
+        warnings += previs_warnings
+        errors += previs_errors
+        if previs_clip is not None:
+            clips.append(previs_clip)
+
     if not errors:
-        errors = verify_sync(clips, [r["cut"] for r in rows], timing)
+        normal_cut_ids = [r["cut"] for u in normal_units for r in u["cuts"]]
+        previs_dialogue = {did for u in previs_units for r in u["cuts"] for did in _lines(r)}
+        errors = verify_sync(clips, normal_cut_ids, timing, generation_exempt=previs_dialogue)
     else:
         for did in sorted(set(timing) - set(spoken) - bad_lines):
             errors.append(f"{did}: in SCR.md but on no board cut")
-    result = {"ok": not errors, "errors": errors, "warnings": list(dict.fromkeys(warnings)),
-              "gens": list(gens), "clips": [c["id"] for c in clips]}
     if errors:
-        return result
-    write_outputs(root, clips)
-    return result
+        return {"ok": False, "errors": errors, "warnings": list(dict.fromkeys(warnings)),
+                "gens": list(gens), "clips": [c["id"] for c in clips],
+                "units": [u["unit_id"] for u in units], "previs_units": [u["unit_id"] for u in previs_units]}
+    production_clips = [c for c in clips if c.get("production_sidecar")]
+    try:
+        write_outputs(root, clips, automatic_previs_gens={u["gen"] for u in previs_units})
+    except ValueError as exc:
+        return {"ok": False, "errors": [str(exc)], "warnings": list(dict.fromkeys(warnings)),
+                "gens": list(gens), "clips": [c["id"] for c in clips],
+                "units": [u["unit_id"] for u in units], "previs_units": [u["unit_id"] for u in previs_units]}
+    baseline_clips = [c for c in production_clips if c.get("unit_kind") != "previs"]
+    if baseline_clips:
+        first_hashes = baseline_clips[0]["production_sidecar"].get("fixed_block_hash") or {}
+        if first_hashes:
+            _baseline_path, baseline_action = write_fixed_baseline(root, first_hashes)
+            if not baseline_clips[0]["production_sidecar"].get("fixed_block_baseline"):
+                warnings.append(baseline_action)
+    return {"ok": True, "errors": [], "warnings": list(dict.fromkeys(warnings)),
+            "gens": list(gens), "clips": [c["id"] for c in clips],
+            "units": [u["unit_id"] for u in units], "previs_units": [u["unit_id"] for u in previs_units]}
 
 
-def write_outputs(root: Path, clips: list[dict]) -> None:
+def _json_bytes(payload: dict[str, Any]) -> bytes:
+    return (json.dumps(payload, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+
+
+def _write_bytes_verified(path: Path, payload: bytes) -> str:
+    """Write exact bytes once and return their digest, rejecting write corruption.
+
+    The digest is calculated from the replacement bytes before the write. The
+    file is verified after one atomic replace; a mismatch raises before callers
+    write batch.json, so a hash can never describe bytes that were later
+    overwritten by this emitter.
+    """
+    digest = hashlib.sha256(payload).hexdigest()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest:
+        return digest
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        tmp.write_bytes(payload)
+        if hashlib.sha256(tmp.read_bytes()).hexdigest() != digest:
+            raise ValueError(f"{path}: byte/hash mismatch before replacement")
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+    if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        raise ValueError(f"{path}: byte/hash mismatch after replacement; batch was not written")
+    return digest
+
+
+def _payload_output(root: Path, clip: dict[str, Any]) -> tuple[Path, bytes] | None:
+    raw = str(clip.get("payload_json") or "").strip().replace("\\", "/")
+    if not raw:
+        return None
+    path = Path(raw)
+    if path.is_absolute():
+        try:
+            raw = path.resolve().relative_to(root.resolve()).as_posix()
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"payload_json must be project-local: {raw}") from exc
+    if (raw.startswith("../") or raw == ".." or raw.startswith("./") or not raw.startswith("06_prompt/")
+            or any(part in ("", ".", "..") for part in raw.split("/"))):
+        raise ValueError(f"payload_json must be a normalized 06_prompt project-relative path: {raw}")
+    if "payload" in clip:
+        payload = _json_bytes(clip["payload"])
+    elif "payload_bytes" in clip:
+        value = clip["payload_bytes"]
+        payload = value if isinstance(value, bytes) else str(value).encode("utf-8")
+    else:
+        raise ValueError(f"{clip.get('id', '<unknown>')}: payload_json is present without emitter-owned payload bytes")
+    return root / raw, payload
+
+
+def write_outputs(root: Path, clips: list[dict[str, Any]], automatic_previs_gens: Iterable[str] | None = None) -> None:
     out_dir = root / "06_prompt"
     stale_dir = out_dir / "_stale"
-    for gen in {c["gen"] for c in clips}:
-        num = gen.split("-", 1)[1]
-        keep = {f"{c['id']}{ext}" for c in clips if c["gen"] == gen for ext in (".md", ".map.json", f".{c['model']}.compiled.txt")}
-        for path in out_dir.glob(f"VPR-{num}*"):
-            if re.match(rf"VPR-{num}[a-z]?\.", path.name) and path.name not in keep and path.is_file():
-                stale_dir.mkdir(exist_ok=True)
-                shutil.move(path, stale_dir / path.name)
+    production_clips = [c for c in clips if c.get("production_sidecar") or c.get("production_refplan")]
+    batch_doc = None
+    if production_clips:
+        batch_doc = build_batch(root, production_clips, automatic_previs_gens=automatic_previs_gens or ())
+
+    prepared: list[tuple[Path, bytes]] = []
+    written_names: dict[str, set[str]] = {}
     for c in clips:
-        head = (f"# {c['gen']} ({c['id']}) — {c['cuts'][0]}..{c['cuts'][-1]}\n\n- 모델 `{c['model']}` · `{c['duration_s']}s`\n\n"
-                "## 업로드 순서\n" + "".join(f"{i}. `{r['path']}` ({r['role']})\n" for i, r in enumerate(c["refs"], 1))
-                + "\n## 제출 프롬프트\n\n```\n")
-        (out_dir / f"{c['id']}.md").write_text(head + c["text"] + "```\n", encoding="utf-8")
-        (out_dir / f"{c['id']}.{c['model']}.compiled.txt").write_text(c["text"], encoding="utf-8")
-        (out_dir / f"{c['id']}.map.json").write_text(json.dumps(
-            {"id": c["id"], "gen": c["gen"], "model": c["model"], "duration_s": c["duration_s"], "global_offset_s": c["t0"],
-             "cuts": c["cuts"], "references": [{"path": r["path"], "role": r["role"]} for r in c["refs"]]},
-            ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        if c.get("qa_prompt"):
+            prompt_md = c["qa_prompt"]
+        else:
+            head = (f"# {c['gen']} ({c['id']}) — {c['cuts'][0]}..{c['cuts'][-1]}\n\n- 모델 `{c['model']}` · `{c['duration_s']}s`\n\n"
+                    "## 업로드 순서\n" + "".join(f"{i}. `{r['path']}` ({r['role']})\n" for i, r in enumerate(c["refs"], 1))
+                    + "\n## 제출 프롬프트\n\n```\n")
+            prompt_md = head + c["text"] + "```\n"
+        map_payload = c.get("production_sidecar") or {
+            "id": c["id"], "gen": c["gen"], "model": c["model"], "duration_s": c["duration_s"], "global_offset_s": c["t0"],
+            "cuts": c["cuts"], "references": [{"path": r["path"], "role": r["role"]} for r in c["refs"]],
+        }
+        map_bytes = _json_bytes(map_payload)
+        outputs = [
+            (out_dir / f"{c['id']}.md", prompt_md.encode("utf-8")),
+            (out_dir / f"{c['id']}.{artifact_model_name(c['model'])}.compiled.txt", c["text"].encode("utf-8")),
+            (out_dir / f"{c['id']}.map.json", map_bytes),
+        ]
+        if c.get("production_refplan"):
+            refplan_bytes = _json_bytes(c["production_refplan"])
+            outputs.append((out_dir / f"{c['id']}.refplan.json", refplan_bytes))
+            if c.get("unit_kind") == "previs" and c.get("previs_cut"):
+                previs_dir = root / "04_board" / "previs" / str(c["previs_cut"])
+                outputs.append((previs_dir / "gen-map.json", map_bytes))
+                outputs.append((previs_dir / "gen-refplan.json", refplan_bytes))
+        payload_output = _payload_output(root, c)
+        if payload_output is not None:
+            outputs.append(payload_output)
+        prepared.extend(outputs)
+        written_names[c["id"]] = {path.name for path, _payload in outputs if path.parent == out_dir}
+
+    # Write the complete same-unit replacement set first. batch.json is last:
+    # if any byte verification fails, freeze never sees a partially valid batch.
+    for path, payload in prepared:
+        _write_bytes_verified(path, payload)
+    if batch_doc is not None:
+        _write_bytes_verified(out_dir / "batch.json", _json_bytes(batch_doc))
+
+    if batch_doc is not None:
+        for gen in {c["gen"] for c in clips}:
+            num = gen.split("-", 1)[1]
+            keep = set().union(*(written_names.get(c["id"], set()) for c in clips if c["gen"] == gen))
+            for path in out_dir.glob(f"VPR-{num}*"):
+                if path.name.endswith(".refplan.json"):
+                    continue
+                if re.match(rf"VPR-{num}[a-z]?\.", path.name) and path.name not in keep and path.is_file():
+                    stale_dir.mkdir(exist_ok=True)
+                    shutil.move(path, stale_dir / path.name)
 
 
 def main(argv: list[str] | None = None) -> int:

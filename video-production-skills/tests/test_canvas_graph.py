@@ -247,3 +247,105 @@ def test_canvas_graph_transpiles_audio_and_video_reference_nodes(tmp_path: Path)
     assert "LoadImage" in classes
     assert "LoadAudio" in classes
     assert "LoadVideo" in classes
+
+
+def test_canvas_nodes_carry_unit_model_host_card_and_transpiler_uses_unit_model(tmp_path: Path):
+    proj = _seed_canvas_project(tmp_path)
+    batch_path = proj / "06_prompt/batch.json"
+    batch = json.loads(batch_path.read_text(encoding="utf-8"))
+    batch["packets"][0].update({"target_model": "seedance_2_6_flash", "host": "newtake", "prompt_card": "seedance_2_6_flash"})
+    batch["packets"][1].update({"target_model": "happy_wan", "host": "newtake", "prompt_card": "happy_wan"})
+    batch_path.write_text(json.dumps(batch), encoding="utf-8")
+
+    graph = build_canvas_graph(proj, host="newtake_canvas")
+    nodes = {n.clip_id: n for n in graph.nodes if n.kind == "video_gen"}
+    assert nodes["GEN-01"].params["target_model"] == "seedance_2_6_flash"
+    assert nodes["GEN-01"].params["host"] == "newtake"
+    assert nodes["GEN-01"].params["prompt_card"] == "seedance_2_6_flash"
+    assert nodes["GEN-02"].params["target_model"] == "happy_wan"
+
+    plan = transpile_canvas_graph(graph, canvas_project_id="proj-123")
+    video_calls = [c for c in plan["calls"] if c.get("tool") == "create_node" and c.get("arguments", {}).get("nodeType") == "video" and c.get("arguments", {}).get("prompt") is not None]
+    models = {c["arguments"]["name"].split()[0]: c["arguments"]["model"] for c in video_calls}
+    assert models["GEN-01"] == "seedance_2_6_flash"
+    assert models["GEN-02"] == "happy_wan"
+
+
+def test_newtake_intent_uses_previs_usage_not_only_generation_mode(tmp_path: Path):
+    proj = _seed_canvas_project(tmp_path)
+    map_path = proj / "06_prompt/VPR-01.map.json"
+    side = json.loads(map_path.read_text(encoding="utf-8"))
+    side["generation_mode"] = "video_edit"
+    side["previs_usage"] = "motion_reference"
+    map_path.write_text(json.dumps(side), encoding="utf-8")
+    batch_path = proj / "06_prompt/batch.json"
+    batch = json.loads(batch_path.read_text(encoding="utf-8"))
+    batch["packets"][0].update({"host": "newtake", "target_model": "seedance_2_6_flash", "prompt_card": "seedance_2_6_flash"})
+    batch_path.write_text(json.dumps(batch), encoding="utf-8")
+
+    graph = build_canvas_graph(proj, host="newtake_canvas")
+    node = next(n for n in graph.nodes if n.clip_id == "GEN-01")
+    assert node.params["previs_usage"] == "motion_reference"
+    plan = transpile_canvas_graph(graph, canvas_project_id="proj-123")
+    call = next(c for c in plan["calls"] if c.get("tool") == "create_node" and c.get("arguments", {}).get("nodeType") == "video" and c.get("arguments", {}).get("prompt") is not None)
+    assert call["arguments"]["intent"] == "reference"
+
+
+def test_canvas_host_mismatch_fails_closed_instead_of_remapping_packet(tmp_path: Path):
+    proj = _seed_canvas_project(tmp_path)
+    batch_path = proj / "06_prompt/batch.json"
+    batch = json.loads(batch_path.read_text(encoding="utf-8"))
+    batch["packets"][0].update({"host": "higgsfield", "target_model": "hf_mult_motion_control", "prompt_card": "hf_mult_motion_control"})
+    batch_path.write_text(json.dumps(batch), encoding="utf-8")
+
+    with pytest.raises(ContractError, match="host"):
+        build_canvas_graph(proj, host="newtake_canvas")
+
+
+def test_newtake_reference_left_puts_motion_video_before_same_slot_images(tmp_path: Path):
+    proj = _seed_canvas_project(tmp_path)
+    rp_path = proj / "06_prompt/VPR-03.refplan.json"
+    rp = json.loads(rp_path.read_text(encoding="utf-8"))
+    rp["elements"] = [
+        {"element": "Seoyun", "delivery": "reference", "asset": "REF-CHR-01@v1", "role": "identity_ref", "slot_index": 1, "imports": ["face"], "excludes": ["background"]},
+        {"element": "previs plate", "delivery": "reference", "asset": "REF-S01-C03-plate@v1", "role": "camera_motion", "slot_index": 1, "imports": ["camera_motion"], "excludes": ["proxy"]},
+    ]
+    rp["uploads"] = [
+        {"slot_index": 1, "kind": "image", "asset": "REF-CHR-01@v1", "role": "identity_ref", "path": "02_assets/chr01.png"},
+        {"slot_index": 1, "kind": "video", "asset": "REF-S01-C03-plate@v1", "role": "camera_motion", "path": "04_board/previs/S01-C03/plate.mp4"},
+    ]
+    rp_path.write_text(json.dumps(rp), encoding="utf-8")
+    batch_path = proj / "06_prompt/batch.json"
+    batch = json.loads(batch_path.read_text(encoding="utf-8"))
+    batch["packets"][2].update({"host": "newtake", "target_model": "seedance_2_6_flash", "prompt_card": "seedance_2_6_flash"})
+    batch_path.write_text(json.dumps(batch), encoding="utf-8")
+
+    graph = build_canvas_graph(proj, host="newtake_canvas")
+    plan = transpile_canvas_graph(graph, canvas_project_id="proj-123")
+    call = next(c for c in plan["calls"] if c.get("tool") == "create_node" and c.get("arguments", {}).get("name", "").startswith("GEN-03"))
+    left = call["arguments"]["left"]
+    video_asset = next(n.id for n in graph.nodes if n.kind == "asset" and n.modality == "video")
+    image_asset = next(n.id for n in graph.nodes if n.kind == "asset" and n.modality == "image")
+    assert left.index(video_asset) < left.index(image_asset)
+
+
+def test_canvas_packet_target_host_alias_is_recognized_as_explicit_binding(tmp_path: Path):
+    proj = _seed_canvas_project(tmp_path)
+    batch_path = proj / "06_prompt/batch.json"
+    batch = json.loads(batch_path.read_text(encoding="utf-8"))
+    batch["packets"][0].update({"target_host": "higgsfield", "target_model": "hf_mult_motion_control", "prompt_card": "hf_mult_motion_control"})
+    batch_path.write_text(json.dumps(batch), encoding="utf-8")
+
+    with pytest.raises(ContractError, match="host"):
+        build_canvas_graph(proj, host="newtake_canvas")
+
+
+def test_canvas_model_binding_host_is_enforced_even_without_packet_host(tmp_path: Path):
+    proj = _seed_canvas_project(tmp_path)
+    map_path = proj / "06_prompt/VPR-01.map.json"
+    side = json.loads(map_path.read_text(encoding="utf-8"))
+    side["model_binding"] = {"prompt_card": "hf_mult_motion_control", "host": "higgsfield", "target_model": "hf_mult_motion_control"}
+    map_path.write_text(json.dumps(side), encoding="utf-8")
+
+    with pytest.raises(ContractError, match="host"):
+        build_canvas_graph(proj, host="newtake_canvas")

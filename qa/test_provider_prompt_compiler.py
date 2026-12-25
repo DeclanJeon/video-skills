@@ -140,12 +140,24 @@ def test_w15_05_compile_for_model_semantics():
         assert res["compiled_prompt"].strip()
 
 
+def _kling_fresh_check_date() -> str:
+    """A deterministic wall-clock inside the profile's TTL, derived from its own verified_at.
+
+    The lifecycle test exercises facts-sync mechanics, not the real-world freshness alarm, so it pins
+    the clock two days after the profile's verification — fresh today, after any future refresh.
+    """
+    profile = yaml.safe_load((ROOT / "references/prompt-profiles/kling.yaml").read_text(encoding="utf-8"))
+    verified_at = datetime.date.fromisoformat(str(profile["verified_at"]))
+    return (verified_at + datetime.timedelta(days=2)).isoformat()
+
+
 def test_w15_06_provider_doc_sync_cli_lifecycle(tmp_path: Path):
     cli = str(ROOT / "scripts/provider_doc_sync.py")
+    pinned = _kling_fresh_check_date()
     p_init = subprocess.run([sys.executable, cli, "init-facts", "--model", "kling-3.0", "--project", str(tmp_path), "--json"], capture_output=True, text=True)
     assert p_init.returncode == 0, p_init.stderr
 
-    p_strict_fail = subprocess.run([sys.executable, cli, "check", "--model", "kling-3.0", "--project", str(tmp_path), "--strict", "--json"], capture_output=True, text=True)
+    p_strict_fail = subprocess.run([sys.executable, cli, "check", "--model", "kling-3.0", "--project", str(tmp_path), "--strict", "--today", pinned, "--json"], capture_output=True, text=True)
     assert p_strict_fail.returncode == 3
     assert json.loads(p_strict_fail.stdout)["fetch_required"] is True
 
@@ -157,13 +169,48 @@ def test_w15_06_provider_doc_sync_cli_lifecycle(tmp_path: Path):
     }), encoding="utf-8")
     p_rec = subprocess.run([
         sys.executable, cli, "record-sync", "--model", "kling-3.0", "--project", str(tmp_path),
-        "--facts-json", str(facts_in), "--source-url", "https://docs.klingai.com/", "--json",
+        "--facts-json", str(facts_in), "--source-url", "https://docs.klingai.com/", "--verified-at", pinned, "--json",
     ], capture_output=True, text=True)
     assert p_rec.returncode == 0, p_rec.stderr
 
-    p_strict_ok = subprocess.run([sys.executable, cli, "check", "--model", "kling-3.0", "--project", str(tmp_path), "--strict", "--json"], capture_output=True, text=True)
+    p_strict_ok = subprocess.run([sys.executable, cli, "check", "--model", "kling-3.0", "--project", str(tmp_path), "--strict", "--today", pinned, "--json"], capture_output=True, text=True)
     assert p_strict_ok.returncode == 0, p_strict_ok.stdout
     assert json.loads(p_strict_ok.stdout)["fetch_required"] is False
+
+
+def test_w15_06b_expired_profile_still_requires_fetch_with_fresh_facts(tmp_path: Path):
+    """The freshness alarm is deterministic coverage: fresh facts never substitute for an expired profile."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import provider_doc_sync as pds
+
+    cli = str(ROOT / "scripts/provider_doc_sync.py")
+    pinned = _kling_fresh_check_date()
+    subprocess.run([sys.executable, cli, "init-facts", "--model", "kling-3.0", "--project", str(tmp_path)], capture_output=True, text=True, check=True)
+    facts_in = tmp_path / "synced.json"
+    facts_in.write_text(json.dumps({
+        "max_duration_s": 10,
+        "aspects": ["16:9", "9:16"],
+        "duration_quanta": {"unit_s": 5, "allowed": [5, 10], "rounding": "ceil"},
+    }), encoding="utf-8")
+    subprocess.run([
+        sys.executable, cli, "record-sync", "--model", "kling-3.0", "--project", str(tmp_path),
+        "--facts-json", str(facts_in), "--source-url", "https://docs.klingai.com/", "--verified-at", pinned,
+    ], capture_output=True, text=True, check=True)
+
+    profile = yaml.safe_load((ROOT / "references/prompt-profiles/kling.yaml").read_text(encoding="utf-8"))
+    verified_at = datetime.date.fromisoformat(str(profile["verified_at"]))
+    ttl = int(profile.get("ttl_days") or 14)
+    # Profile age ttl+1 (expired) while facts — recorded two days after verification — are ttl-1 (fresh).
+    beyond_ttl = verified_at + datetime.timedelta(days=ttl + 1)
+
+    expired = pds.build_check_report("kling-3.0", project=tmp_path, today=beyond_ttl)
+    assert expired["profile_status"] == "expired"
+    assert expired["facts_status"] == "fresh"
+    assert expired["fetch_required"] is True
+
+    fresh = pds.build_check_report("kling-3.0", project=tmp_path, today=datetime.date.fromisoformat(pinned))
+    assert fresh["profile_status"] == "fresh"
+    assert fresh["fetch_required"] is False
 
 
 def test_w15_07_model_prompt_adapter_compile_and_compare(tmp_path: Path):

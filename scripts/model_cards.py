@@ -19,6 +19,55 @@ CARDS = ROOT / "cards"
 FAMILIES = ROOT / "families.yaml"
 HOSTS = ROOT / "hosts.yaml"
 SINGLE_ROLES = {"start_image", "end_image", "input_video", "input_audio", "video", "ref_image"}
+PREVIS_CAMERA_POLICIES = {"concise", "omit_when_video_ref"}
+PREVIS_PROFILE_KEYS = {
+    "video_tag",
+    "image_tag_style",
+    "camera_text_policy",
+    "needs_colour_key",
+    "forbidden_words",
+    "blockout_negative_required",
+    "video_reference_semantics",
+    "verified",
+}
+EDIT_PROMPT_PROFILE_KEYS = {"video_tag", "image_tag_style", "source_semantics", "short_form", "verified"}
+
+
+def _validate_previs_profile(name: str, profile: dict) -> None:
+    missing = PREVIS_PROFILE_KEYS - set(profile)
+    if missing:
+        raise ValueError(f"{name}.previs_profile: missing {sorted(missing)}")
+    if profile["camera_text_policy"] not in PREVIS_CAMERA_POLICIES:
+        raise ValueError(f"{name}.previs_profile.camera_text_policy: unknown policy")
+    if profile["verified"] is not False:
+        raise ValueError(f"{name}.previs_profile.verified: host generation evidence is required before true")
+    if profile["video_reference_semantics"] != "guided_reference":
+        raise ValueError(f"{name}.previs_profile.video_reference_semantics: unsupported semantics")
+    if not isinstance(profile["video_tag"], str) or not profile["video_tag"].strip():
+        raise ValueError(f"{name}.previs_profile.video_tag: required")
+    if not isinstance(profile["image_tag_style"], str) or "{n}" not in profile["image_tag_style"]:
+        raise ValueError(f"{name}.previs_profile.image_tag_style: must contain {{n}}")
+    if not isinstance(profile["forbidden_words"], list):
+        raise ValueError(f"{name}.previs_profile.forbidden_words: list required")
+    for key in ("needs_colour_key", "blockout_negative_required"):
+        if not isinstance(profile[key], bool):
+            raise ValueError(f"{name}.previs_profile.{key}: boolean required")
+
+
+def _validate_edit_prompt_profile(name: str, profile: dict) -> None:
+    missing = EDIT_PROMPT_PROFILE_KEYS - set(profile)
+    if missing:
+        raise ValueError(f"{name}.edit_prompt_profile: missing {sorted(missing)}")
+    if profile["verified"] is not False:
+        raise ValueError(f"{name}.edit_prompt_profile.verified: host generation evidence is required before true")
+    if profile["source_semantics"] != "edit_source":
+        raise ValueError(f"{name}.edit_prompt_profile.source_semantics: unsupported semantics")
+    if not isinstance(profile["video_tag"], str) or not profile["video_tag"].strip():
+        raise ValueError(f"{name}.edit_prompt_profile.video_tag: required")
+    if not isinstance(profile["image_tag_style"], str) or "{n}" not in profile["image_tag_style"]:
+        raise ValueError(f"{name}.edit_prompt_profile.image_tag_style: must contain {{n}}")
+    if not isinstance(profile["short_form"], bool):
+        raise ValueError(f"{name}.edit_prompt_profile.short_form: boolean required")
 
 
 def normalize(model: str) -> str:
@@ -30,6 +79,10 @@ def load_families(path: Path = FAMILIES) -> dict:
     families = data["families"]
     common = data.get("common_rules") or []
     for name, fam in families.items():
+        if fam.get("previs_profile") is not None:
+            _validate_previs_profile(name, fam["previs_profile"])
+        if fam.get("edit_prompt_profile") is not None:
+            _validate_edit_prompt_profile(name, fam["edit_prompt_profile"])
         fam["rules"] = (fam.get("rules") or []) + (common if fam.get("compilable", True) else [])
         for rule in fam["rules"]:
             if rule.get("level") == "block" and rule.get("evidence") == "creator":

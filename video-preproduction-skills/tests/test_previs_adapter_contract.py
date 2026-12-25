@@ -8,7 +8,7 @@ import pytest
 
 from previs_v2v import bundle as bundle_mod, hosts, pipeline
 from previs_v2v.hosts.fake import FakeAdapter
-from previs_v2v.motion_transfer import HostCapabilities, MotionTransferRequest, UnsupportedHost, call_digest
+from previs_v2v.motion_transfer import HostCapabilities, MotionTransferRequest, UnsupportedHost, call_digest, scrub
 from test_previs_v2v_pipeline import CUT, Fake, project  # noqa: F401
 
 PKG = Path(pipeline.__file__).resolve().parent
@@ -44,6 +44,13 @@ def test_prepared_call_is_a_checkable_envelope_and_tampering_changes_the_digest(
     assert env["call_sha256"] == call_digest(env["tool"], env["arguments"])
     tampered = {**env["arguments"], "prompt": "something else"}
     assert call_digest(env["tool"], tampered) != env["call_sha256"]
+
+
+def test_scrub_redacts_secret_keys_nested_in_tuples():
+    cleaned = scrub({"cmd": ({"token": "LEAKED", "safe": "ok"},), "items": [{"authorization": "LEAKED"}]})
+    encoded = json.dumps(cleaned)
+    assert "LEAKED" not in encoded and encoded.count("[redacted]") == 2
+    assert cleaned["cmd"][0]["safe"] == "ok"
 
 
 def test_unregistered_host_is_unsupported_not_silently_defaulted():

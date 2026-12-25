@@ -16,6 +16,7 @@ from typing import Any
 
 import yaml
 
+from cp2 import cinematic_acting as ca_mod
 from cp2 import model_facts as mf_mod
 from cp2.paradigm_router import aspects_match, default_style_for_mode, normalize_paradigm
 from cp2.prompt_dialects import bind_inline_references, render_slot_mappings
@@ -325,6 +326,14 @@ def compile_prompt(
     frame_ref_text = _frame_refinement_clause(side, is_ko=not str(side.get('prompt_language') or 'ko').lower().startswith('en'))
     if frame_ref_text:
         header = (header + ' ' + frame_ref_text).strip()
+    _cp_is_ko = not str(side.get('prompt_language') or 'ko').lower().startswith('en')
+    _cp_acting = ca_mod.compile_acting_blocks(
+        side,
+        is_ko=_cp_is_ko,
+        dialect=str(side.get('provider_dialect') or 'generic'),
+    )
+    if _cp_acting['b2_clause']:
+        header = (header + ' ' + _cp_acting['b2_clause']).strip()
     if header:
         parts.append(header)
 
@@ -334,10 +343,16 @@ def compile_prompt(
             parts.append('\n'.join(slot_lines))
 
     shot_lines = _format_shots(blocks.get('B5', ''), side)
+    if _cp_acting['b5_clause']:
+        shot_lines.append(_cp_acting['b5_clause'])
     if shot_lines:
         parts.append('\n'.join(shot_lines))
 
     tail_bits = [_clean_text(blocks.get('B6', '')), _clean_text(blocks.get('B8', '')), _clean_text(blocks.get('B7', ''))]
+    if _cp_acting['b6_clause']:
+        tail_bits.insert(1, _cp_acting['b6_clause'])
+    if _cp_acting['b7_negatives']:
+        tail_bits.append(', '.join(_cp_acting['b7_negatives']))
     tail = ' '.join(b for b in tail_bits if b)
     if tail:
         parts.append(tail)
@@ -1255,10 +1270,25 @@ def compile_for_model(
         or (bool(shots_list) and all(s.get('cut_audio_path') == 'silent' or s.get('silent_cut') is True for s in shots_list if isinstance(s, dict)))
     )
     sonic_texts, sonic_negs = _sonic_clauses(side)
+    # DES-101: optional high-density cinematic acting blocks (sub-beats, FACS AU, silent listener, vocal dynamics, restraints)
+    _model_max_dur = model_profile.get('max_duration_s')
+    if _model_max_dur is None and isinstance(model_facts, dict):
+        _dur_fact = (model_facts.get('facts') or {}).get('max_duration_s') or {}
+        if isinstance(_dur_fact, dict) and isinstance(_dur_fact.get('value'), (int, float)):
+            _model_max_dur = float(_dur_fact['value'])
+    acting_blocks = ca_mod.compile_acting_blocks(
+        side,
+        is_ko=is_ko,
+        dialect=dialect,
+        max_duration_s=float(_model_max_dur) if isinstance(_model_max_dur, (int, float)) else None,
+        max_prompt_chars=int(model_profile['max_prompt_chars']) if isinstance(model_profile.get('max_prompt_chars'), int) else None,
+    )
     if sonic_texts and not all_silent and side.get('audio_path') != 'separate' and not mute_dialogue:
         for sc in sonic_texts:
             if sc.lower() not in b6_raw.lower():
                 b6_raw = f'{b6_raw} {sc}'.strip() if b6_raw else sc
+    if acting_blocks['b6_clause'] and not all_silent and side.get('audio_path') != 'separate' and not mute_dialogue:
+        b6_raw = f"{b6_raw} {acting_blocks['b6_clause']}".strip() if b6_raw else acting_blocks['b6_clause']
     if dialect == 'wan' and side.get('audio_path') in ('native', 'hybrid') and side.get('dialogue_language'):
         lang_code = str(side['dialogue_language']).strip().lower().split('-', 1)[0]
         ln_en = _LANG_NAMES_EN.get(lang_code)
@@ -1286,6 +1316,10 @@ def compile_for_model(
         for sn in sonic_negs:
             if sn.lower() not in b7_raw.lower():
                 b7_raw = f'{b7_raw}, {sn}'.strip(', ') if b7_raw else sn
+    if acting_blocks['b7_negatives']:
+        for an in acting_blocks['b7_negatives']:
+            if an.lower() not in b7_raw.lower():
+                b7_raw = f'{b7_raw}, {an}'.strip(', ') if b7_raw else an
 
     if is_flf_bridge:
         flf_guards = tuple(str(g) for g in (flf_arch_cfg.get('negative_guards') or _DEFAULT_FLF2V_GUARDS) if g)
@@ -1349,6 +1383,8 @@ def compile_for_model(
     frame_ref_text = _frame_refinement_clause(side, is_ko)
     if frame_ref_text:
         b2_protected_parts.append(frame_ref_text)
+    if acting_blocks['b2_clause']:
+        b2_protected_parts.append(acting_blocks['b2_clause'])
     b2_protected = ' '.join(b2_protected_parts).strip()
     b2_full = ' '.join(x for x in (b2_intent_base, b2_protected) if x).strip()
 
@@ -1365,6 +1401,8 @@ def compile_for_model(
                 b5_text = _seedance_format_shot_sfx(b5_text)
         elif dialect == 'flow_r2v' and not all_silent and b5_text:
             b5_text = re.sub(r'(?:^|(?<=\s))Sound\s*:\s*', 'SFX: ', b5_text, flags=re.M | re.I)
+        if acting_blocks['b5_clause']:
+            b5_text = f"{b5_text}\n{acting_blocks['b5_clause']}".strip() if b5_text else acting_blocks['b5_clause']
         b1 = _clean_text(blocks.get('B1', ''))
         b3, b4, b6, b8 = b3_raw, b4_raw, b6_raw, _clean_text(blocks.get('B8', ''))
         if paradigm_style == 'transition_bridge' and b5_text:
@@ -1478,6 +1516,10 @@ def compile_for_model(
         provider_params['preprod_mode'] = 'frame_driven'
     if frame_ref_text:
         provider_params['frame_refinement_applied'] = True
+    if acting_blocks['active']:
+        provider_params['cinematic_acting_applied'] = True
+        if acting_blocks['split_plan']:
+            provider_params['acting_split_plan'] = acting_blocks['split_plan']
     if isinstance(side.get('duration_s'), (int, float)):
         edit_dur = float(side['duration_s'])
         provider_params['duration_s'] = side['duration_s']
@@ -1605,7 +1647,7 @@ def compile_for_model(
         provider_params.update(stripped_params)
         compiled_prompt = compiled_prompt.strip() + '\n'
 
-    extra_warnings: list[str] = list(quality_warnings)
+    extra_warnings: list[str] = list(quality_warnings) + list(acting_blocks['warnings'])
     if paradigm_style == 'skin_and_sync' and any(re.search(pat, b5_raw, re.I) for pat, _ in _CAMERA_MOVE_PATTERNS):
         extra_warnings.append('skin_and_sync_camera_conflict: video_edit prompt mentions camera move that may fight driving video motion')
     if model_profile.get('strip_buzzwords'):

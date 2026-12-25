@@ -1,0 +1,561 @@
+"""DES-101: High-density cinematic acting compiler.
+
+Compiles optional sidecar acting structures into model-aware prompt clauses while
+keeping all existing sidecars (without DES-101 keys) 100% byte-identical:
+  1. `acting_sub_beats`  — 2-5s emotional micro-beat progression inside long takes
+                           + automatic `split_plan` for short-clip models (e.g. 8s Veo / 10s Kling).
+  2. `facs_acting`       — Ekman FACS AU dual notation (natural muscle prose + AU codes)
+                           backed by `performance-director/references/emotion-facs-map.csv`.
+  3. `listener_reaction` — Off-screen L-Cut dialogue + 3-stage silent on-screen listener acting
+                           (prevents erroneous lip-sync on silent listeners).
+  4. `vocal_dynamics` & `acting_restraints`
+                         — Word emphasis, breath/swallow cues, tail hold, and anti-overacting
+                           guards routed through the model's negative-prompt mode.
+"""
+from __future__ import annotations
+
+import csv
+import re
+from pathlib import Path
+from typing import Any
+
+from cp2.prompt_parse import INTERNAL_ID
+
+DES101_KEYS = (
+    "acting_sub_beats",
+    "facs_acting",
+    "listener_reaction",
+    "vocal_dynamics",
+    "acting_restraints",
+)
+
+AU_CODE_RE = re.compile(r"^AU(?:[1-9]|[1-3][0-9]|4[0-6])$")
+
+AU_GLOSS: dict[str, tuple[str, str]] = {
+    "AU1": ("눈썹 안쪽 올림", "inner brow raise"),
+    "AU2": ("눈썹 바깥쪽 올림", "outer brow raise"),
+    "AU4": ("눈썹 하압", "brow lowerer"),
+    "AU5": ("윗눈꺼풀 들림", "upper lid raise"),
+    "AU6": ("볼 올림", "cheek raise"),
+    "AU7": ("눈꺼풀 조임", "lid tightener"),
+    "AU9": ("코 찡그림", "nose wrinkler"),
+    "AU10": ("윗입술 올림", "upper lip raise"),
+    "AU12": ("입꼬리 당김", "lip corner pull"),
+    "AU14": ("보조개 조임", "dimpler"),
+    "AU15": ("입꼬리 내림", "lip corner depressor"),
+    "AU17": ("턱 올림", "chin raiser"),
+    "AU20": ("입꼬리 수평 당김", "lip stretcher"),
+    "AU23": ("입술 조임", "lip tightener"),
+    "AU24": ("입술 누름", "lip pressor"),
+    "AU25": ("입술 벌어짐", "lips part"),
+    "AU26": ("턱 벌림", "jaw drop"),
+    "AU27": ("입 크게 벌림", "mouth stretch"),
+}
+
+RESTRAINT_PRESETS: dict[str, tuple[str, ...]] = {
+    "intimate_drama": (
+        "no_stage_overacting",
+        "no_constant_screaming",
+        "no_orbit_camera",
+        "no_beauty_smoothing",
+        "no_mouth_lip_glitches",
+    ),
+    "restrained_grief": (
+        "no_stage_overacting",
+        "no_early_tears",
+        "no_decorative_crying",
+        "no_beauty_smoothing",
+        "no_mouth_lip_glitches",
+    ),
+    "quiet_tension": (
+        "no_stage_overacting",
+        "no_orbit_camera",
+        "no_fast_push_in",
+        "no_beauty_smoothing",
+        "no_direct_camera_gaze",
+    ),
+}
+
+RESTRAINT_TEXT: dict[str, tuple[str, str]] = {
+    "no_stage_overacting": ("과장된 무대식 연기 금지", "no theatrical stage overacting"),
+    "no_constant_screaming": ("전 구간 일정한 고함 금지", "no constant monotonous screaming"),
+    "no_orbit_camera": ("환형·승강·급격한 카메라 무빙 금지", "no orbiting, crane, or rapid camera moves"),
+    "no_early_tears": ("감정 붕괴 전 조기 눈물 금지", "no premature tears before emotional break"),
+    "no_decorative_crying": ("장식적 울음 금지", "no decorative fashion tears"),
+    "no_celebrity_likeness": ("실존 배우·유명인 모방 금지", "no real actor or celebrity likeness"),
+    "no_beauty_smoothing": ("미용 보정·피부 뭉개기 금지", "no beauty smoothing or skin retouching"),
+    "no_mouth_lip_glitches": (
+        "이상 치아·입술 엉킴·립싱크 어긋남·시선 드리프트 금지",
+        "no abnormal teeth, lip sticking, lip-sync drift, or gaze drift",
+    ),
+    "no_fast_push_in": ("급격한 푸시인 금지", "no rapid push-in"),
+    "no_direct_camera_gaze": ("카메라 정면 응시 금지", "no direct camera lens gaze"),
+}
+
+_FACS_CACHE: dict[str, dict[str, str]] | None = None
+
+
+def _facs_csv_path() -> Path:
+    return Path(__file__).resolve().parents[2] / "performance-director" / "references" / "emotion-facs-map.csv"
+
+
+def load_facs_map() -> dict[str, dict[str, str]]:
+    """Load performance-director/references/emotion-facs-map.csv keyed by emotion_id."""
+    global _FACS_CACHE
+    if _FACS_CACHE is not None:
+        return _FACS_CACHE
+    path = _facs_csv_path()
+    rows: dict[str, dict[str, str]] = {}
+    if path.is_file():
+        with path.open(newline="", encoding="utf-8-sig") as handle:
+            for row in csv.DictReader(handle):
+                eid = (row.get("emotion_id") or "").strip().upper()
+                if eid:
+                    rows[eid] = {k: (v or "").strip() for k, v in row.items()}
+    _FACS_CACHE = rows
+    return rows
+
+
+def _sanitize_prose(text: str) -> str:
+    """Ensure internal artifact/emotion IDs (L8 / IX17) never leak into compiled prompts."""
+    cleaned = INTERNAL_ID.sub("", str(text or ""))
+    return re.sub(r"[ \t]{2,}", " ", cleaned).strip()
+
+
+def parse_au_codes(raw: Any) -> list[str]:
+    if not raw:
+        return []
+    tokens: list[str] = []
+    if isinstance(raw, str):
+        tokens = re.split(r"[\s,+;/|]+", raw.strip())
+    elif isinstance(raw, (list, tuple)):
+        for item in raw:
+            tokens.extend(re.split(r"[\s,+;/|]+", str(item or "").strip()))
+    out: list[str] = []
+    for tok in tokens:
+        norm = tok.strip().upper()
+        if AU_CODE_RE.fullmatch(norm) and norm not in out:
+            out.append(norm)
+    return out
+
+
+def format_au_list(codes: list[str], *, is_ko: bool = True, compact: bool = False) -> str:
+    if not codes:
+        return ""
+    if compact:
+        return "+".join(codes)
+    idx = 0 if is_ko else 1
+    labeled = [f"{c} {AU_GLOSS[c][idx]}" if c in AU_GLOSS else c for c in codes]
+    return ", ".join(labeled)
+
+
+def _collect_sub_beats(side: dict[str, Any]) -> list[dict[str, Any]]:
+    beats: list[dict[str, Any]] = []
+    top = side.get("acting_sub_beats")
+    if isinstance(top, list):
+        beats.extend(b for b in top if isinstance(b, dict))
+    for shot in side.get("shots") or []:
+        if isinstance(shot, dict) and isinstance(shot.get("acting_sub_beats"), list):
+            beats.extend(b for b in shot["acting_sub_beats"] if isinstance(b, dict))
+    return beats
+
+
+def _collect_listeners(side: dict[str, Any]) -> list[dict[str, Any]]:
+    listeners: list[dict[str, Any]] = []
+    top = side.get("listener_reaction")
+    if isinstance(top, dict):
+        listeners.append(top)
+    elif isinstance(top, list):
+        listeners.extend(x for x in top if isinstance(x, dict))
+    for shot in side.get("shots") or []:
+        if isinstance(shot, dict):
+            lr = shot.get("listener_reaction")
+            if isinstance(lr, dict):
+                listeners.append(lr)
+    return listeners
+
+
+def has_acting_controls(side: dict[str, Any]) -> bool:
+    if any(side.get(k) for k in DES101_KEYS):
+        return True
+    for shot in side.get("shots") or []:
+        if isinstance(shot, dict) and (shot.get("acting_sub_beats") or shot.get("listener_reaction")):
+            return True
+    return False
+
+
+def validate(side: dict[str, Any]) -> list[str]:
+    """Validate optional DES-101 acting fields; returns list of human-readable errors."""
+    errs: list[str] = []
+    beats = _collect_sub_beats(side)
+    prev_end: float | None = None
+    for i, b in enumerate(beats):
+        t = b.get("t")
+        if not isinstance(t, (list, tuple)) or len(t) != 2:
+            errs.append(f"acting_sub_beats[{i}]: t must be [start_s, end_s]")
+            continue
+        try:
+            a, e = float(t[0]), float(t[1])
+        except (TypeError, ValueError):
+            errs.append(f"acting_sub_beats[{i}]: t values must be numeric")
+            continue
+        if a < 0 or e <= a:
+            errs.append(f"acting_sub_beats[{i}]: invalid span [{a}, {e}]")
+        if prev_end is not None and a < prev_end - 0.001:
+            errs.append(f"acting_sub_beats[{i}]: start {a}s overlaps previous end {prev_end}s")
+        prev_end = e
+        raw_au = b.get("facs_au")
+        if raw_au:
+            raw_tokens = (
+                [x for x in re.split(r"[\s,+;/|]+", raw_au.strip()) if x]
+                if isinstance(raw_au, str)
+                else [str(x).strip() for x in raw_au if str(x).strip()]
+                if isinstance(raw_au, (list, tuple))
+                else []
+            )
+            bad = [tok for tok in raw_tokens if not AU_CODE_RE.fullmatch(tok.upper())]
+            if bad:
+                errs.append(f"acting_sub_beats[{i}]: invalid FACS AU code(s): {bad}")
+    for i, lr in enumerate(_collect_listeners(side)):
+        stages = lr.get("stages")
+        if stages is not None and (not isinstance(stages, list) or not stages):
+            errs.append(f"listener_reaction[{i}]: stages must be a non-empty list")
+    return errs
+
+
+def plan_model_splits(sub_beats: list[dict[str, Any]], max_duration_s: float) -> list[dict[str, Any]]:
+    """Split long acting_sub_beats timelines into prev_tail-chained clips for short-clip models."""
+    if not sub_beats or max_duration_s <= 0:
+        return []
+    valid: list[tuple[float, float, dict[str, Any]]] = []
+    for b in sub_beats:
+        t = b.get("t")
+        if isinstance(t, (list, tuple)) and len(t) == 2:
+            try:
+                a, e = float(t[0]), float(t[1])
+                if e > a:
+                    valid.append((a, e, b))
+            except (TypeError, ValueError):
+                continue
+    if not valid:
+        return []
+    valid.sort(key=lambda x: x[0])
+    total_span = valid[-1][1] - valid[0][0]
+    if total_span <= max_duration_s + 0.01:
+        return []
+
+    clips: list[dict[str, Any]] = []
+    cur_start = valid[0][0]
+    cur_end = cur_start
+    cur_beats: list[dict[str, Any]] = []
+    prev_carry_au: list[str] = []
+    prev_phase = ""
+
+    def flush() -> None:
+        nonlocal prev_carry_au, prev_phase
+        if not cur_beats:
+            return
+        idx = len(clips) + 1
+        clips.append({
+            "clip_index": idx,
+            "t_start": round(cur_start, 2),
+            "t_end": round(cur_end, 2),
+            "duration_s": round(cur_end - cur_start, 2),
+            "start_source": "initial" if idx == 1 else "prev_tail",
+            "carry_au": list(prev_carry_au),
+            "carry_phase": prev_phase,
+            "sub_beat_count": len(cur_beats),
+            "phases": [str(x.get("phase") or f"beat_{k + 1}") for k, x in enumerate(cur_beats)],
+        })
+        last = cur_beats[-1]
+        prev_carry_au = parse_au_codes(last.get("facs_au"))
+        prev_phase = str(last.get("phase") or "")
+
+    for a, e, beat in valid:
+        if cur_beats and (e - cur_start) > max_duration_s + 0.01:
+            flush()
+            cur_start = a
+            cur_end = a
+            cur_beats = []
+        # If a single sub-beat itself exceeds max_duration_s, chunk it cleanly
+        if (e - a) > max_duration_s + 0.01:
+            cursor = a
+            while cursor < e - 0.01:
+                nxt = min(e, cursor + max_duration_s)
+                cur_start, cur_end = cursor, nxt
+                cur_beats = [beat]
+                flush()
+                cur_beats = []
+                cursor = nxt
+            cur_start = e
+            cur_end = e
+            continue
+        if not cur_beats:
+            cur_start = a
+        cur_end = max(cur_end, e)
+        cur_beats.append(beat)
+    flush()
+    return clips
+
+
+def _resolve_restraints(raw: Any, *, is_ko: bool, prefer_en: bool = False) -> list[str]:
+    if not raw:
+        return []
+    items = [raw] if isinstance(raw, str) else list(raw) if isinstance(raw, (list, tuple)) else []
+    expanded: list[str] = []
+    for item in items:
+        key = str(item or "").strip()
+        if not key:
+            continue
+        if key in RESTRAINT_PRESETS:
+            expanded.extend(RESTRAINT_PRESETS[key])
+        else:
+            expanded.append(key)
+    out: list[str] = []
+    idx = 1 if (prefer_en or not is_ko) else 0
+    for token in expanded:
+        text = RESTRAINT_TEXT[token][idx] if token in RESTRAINT_TEXT else _sanitize_prose(token)
+        if text and text not in out:
+            out.append(text)
+    return out
+
+
+def compile_acting_blocks(
+    side: dict[str, Any],
+    *,
+    is_ko: bool = True,
+    dialect: str = "generic",
+    max_duration_s: float | None = None,
+    max_prompt_chars: int | None = None,
+) -> dict[str, Any]:
+    """Compile optional DES-101 fields into B2/B5/B6/B7 prompt fragments and split guidance."""
+    if not has_acting_controls(side):
+        return {
+            "active": False,
+            "b2_clause": "",
+            "b5_clause": "",
+            "b6_clause": "",
+            "b7_negatives": [],
+            "split_plan": [],
+            "warnings": [],
+        }
+
+    facs_map = load_facs_map()
+    compact = (dialect == "runway") or (isinstance(max_prompt_chars, int) and max_prompt_chars <= 1200)
+    b2_parts: list[str] = []
+    b5_lines: list[str] = []
+    b6_parts: list[str] = []
+    b7_negatives: list[str] = []
+    warnings: list[str] = []
+
+    def add_neg(text: str) -> None:
+        val = _sanitize_prose(text)
+        if val and val.lower() not in {n.lower() for n in b7_negatives}:
+            b7_negatives.append(val)
+
+    # 1. FACS acting block (`facs_acting`)
+    facs_cfg = side.get("facs_acting")
+    if isinstance(facs_cfg, dict):
+        eid = str(facs_cfg.get("emotion_id") or "").strip().upper()
+        row = facs_map.get(eid) if eid else None
+        include_au = bool(facs_cfg.get("include_au_codes", True))
+        au_start = parse_au_codes(facs_cfg.get("au_codes")) or (parse_au_codes(row.get("facs_au")) if row else [])
+        au_end = parse_au_codes(facs_cfg.get("end_au_codes"))
+        micro = _sanitize_prose(
+            str(facs_cfg.get("facial_microaction") or "")
+            or (row.get("facial_microaction_ko" if is_ko else "facial_microaction_en") if row else "")
+        )
+        if micro:
+            b2_parts.append(micro)
+        if include_au and au_start:
+            au_str = format_au_list(au_start, is_ko=is_ko, compact=compact)
+            if au_end:
+                end_str = format_au_list(au_end, is_ko=is_ko, compact=compact)
+                b2_parts.append(
+                    f"표정 FACS 제어({au_str} → 말미 {end_str})" if is_ko
+                    else f"Facial FACS control ({au_str}, transitioning at end to {end_str})"
+                )
+            else:
+                b2_parts.append(f"표정 FACS 제어({au_str})" if is_ko else f"Facial FACS control ({au_str})")
+        if row and not compact:
+            if is_ko and row.get("gaze_rule"):
+                b2_parts.append(_sanitize_prose(row["gaze_rule"]))
+            if is_ko and row.get("breath_rule"):
+                b2_parts.append(_sanitize_prose(row["breath_rule"]))
+        if row and row.get("negative_constraints"):
+            for nc in row["negative_constraints"].split("|"):
+                add_neg(nc)
+        if facs_cfg.get("suppress_overacting"):
+            for item in _resolve_restraints(["no_stage_overacting"], is_ko=is_ko, prefer_en=(dialect != "generic")):
+                add_neg(item)
+
+    # 2. In-cut sub-beat emotional progression (`acting_sub_beats`)
+    sub_beats = _collect_sub_beats(side)
+    split_plan: list[dict[str, Any]] = []
+    if sub_beats:
+        if isinstance(max_duration_s, (int, float)) and max_duration_s > 0:
+            split_plan = plan_model_splits(sub_beats, float(max_duration_s))
+            if split_plan:
+                warnings.append(
+                    f"acting_sub_beats span exceeds model max_duration_s={max_duration_s:g}s; "
+                    f"generated {len(split_plan)}-clip prev_tail split_plan (DES-101)"
+                )
+        clip_dur = float(side.get("duration_s") or 0.0)
+        t_offset = float(side.get("global_offset_s") or 0.0)
+        use_window = bool(split_plan and clip_dur > 0)
+        for beat in sub_beats:
+            t = beat.get("t")
+            a_val: float | None = None
+            e_val: float | None = None
+            if isinstance(t, (list, tuple)) and len(t) == 2:
+                try:
+                    a_val, e_val = float(t[0]), float(t[1])
+                except (TypeError, ValueError):
+                    a_val = e_val = None
+            if use_window and a_val is not None and e_val is not None:
+                if e_val <= t_offset + 0.01 or a_val >= t_offset + clip_dur - 0.01:
+                    continue
+            row = facs_map.get(str(beat.get("emotion_id") or "").strip().upper())
+            au_codes = parse_au_codes(beat.get("facs_au")) or (parse_au_codes(row.get("facs_au")) if row else [])
+            segs: list[str] = []
+            if beat.get("physical_action"):
+                segs.append(_sanitize_prose(str(beat["physical_action"])))
+            muscle = _sanitize_prose(
+                str(beat.get("facial_muscle") or "")
+                or (row.get("facial_microaction_ko" if is_ko else "facial_microaction_en") if row else "")
+            )
+            if muscle:
+                segs.append(muscle)
+            if beat.get("gaze"):
+                segs.append(_sanitize_prose(str(beat["gaze"])))
+            if au_codes:
+                au_txt = format_au_list(au_codes, is_ko=is_ko, compact=compact)
+                segs.append(f"[FACS: {au_txt}]")
+            if beat.get("hold_restrain"):
+                segs.append(_sanitize_prose(str(beat["hold_restrain"])))
+            vd = beat.get("vocal_dynamics")
+            if isinstance(vd, dict) and side.get("audio_path") not in ("silent", "separate"):
+                vd_bits = []
+                if vd.get("volume"):
+                    vd_bits.append(str(vd["volume"]))
+                if vd.get("pace"):
+                    vd_bits.append(str(vd["pace"]))
+                if vd.get("breath"):
+                    vd_bits.append(_sanitize_prose(str(vd["breath"])))
+                if isinstance(vd.get("emphasis"), list) and vd["emphasis"]:
+                    emph = ", ".join(f'"{x}"' for x in vd["emphasis"] if str(x).strip())
+                    if emph:
+                        vd_bits.append((f"강조 {emph}" if is_ko else f"emphasize {emph}"))
+                if vd_bits:
+                    segs.append(("보컬: " if is_ko else "Vocal: ") + ", ".join(vd_bits))
+            if row and row.get("negative_constraints"):
+                for nc in row["negative_constraints"].split("|"):
+                    add_neg(nc)
+            if segs:
+                if a_val is not None and e_val is not None:
+                    a_disp = max(0.0, a_val - t_offset) if use_window else a_val
+                    e_disp = min(clip_dur, e_val - t_offset) if use_window else e_val
+                    b5_lines.append(f"{a_disp:g}-{e_disp:g}s: " + " ".join(segs))
+                else:
+                    b5_lines.append(" ".join(segs))
+
+    # 3. Off-screen L-Cut silent listener reaction (`listener_reaction`)
+    for lr in _collect_listeners(side):
+        listener = _sanitize_prose(str(lr.get("listener") or ("청자" if is_ko else "Listener")))
+        off_spk = _sanitize_prose(str(lr.get("offscreen_speaker") or ("화자" if is_ko else "Off-screen speaker")))
+        direction = _sanitize_prose(str(lr.get("offscreen_direction") or ""))
+        silent_lock = _sanitize_prose(
+            str(lr.get("silent_constraint") or "")
+            or (
+                f"{listener}는 전 구간 무발화이며 입을 움직여 대사를 따라하지 않고 과장된 동작을 하지 않는다"
+                if is_ko
+                else f"{listener} remains completely silent with closed/non-speaking lips and no theatrical reaction"
+            )
+        )
+        dir_phrase = (
+            f" ({direction} 방향 화면 밖에서 음성이 들림)" if (direction and is_ko)
+            else f" (voice coming from off-screen {direction})" if direction
+            else ""
+        )
+        b5_lines.append(
+            f"[리스너 침묵 반응] {off_spk}는 화면 밖에서 말하고{dir_phrase}, {silent_lock}."
+            if is_ko
+            else f"[Silent Listener Reaction] {off_spk} speaks off-screen{dir_phrase}; {silent_lock}."
+        )
+        for st in lr.get("stages") or []:
+            if not isinstance(st, dict):
+                continue
+            detail = _sanitize_prose(str(st.get("detail") or ""))
+            state = _sanitize_prose(str(st.get("state") or ""))
+            st_au = parse_au_codes(st.get("facs_au"))
+            t = st.get("t")
+            prefix = f"{float(t[0]):g}-{float(t[1]):g}s" if (isinstance(t, (list, tuple)) and len(t) == 2) else ""
+            body = " — ".join(x for x in (state, detail) if x)
+            if st_au:
+                body += f" [FACS: {format_au_list(st_au, is_ko=is_ko, compact=compact)}]"
+            if body:
+                b5_lines.append(f"{prefix}: {body}" if prefix else body)
+        b6_parts.append(
+            f"{off_spk}의 음성은 화면 밖{(' ' + direction) if direction else ''}에서 선명하게 이어지며, 화면 속 {listener}는 입을 움직이지 않는다."
+            if is_ko
+            else f"{off_spk}'s voice continues clearly off-screen{(' from the ' + direction) if direction else ''}; on-screen {listener} does not move lips."
+        )
+        add_neg("no lip movement or lip-sync on silent listener")
+
+    # 4. Vocal dynamics (`vocal_dynamics`)
+    vd_top = side.get("vocal_dynamics")
+    if isinstance(vd_top, dict) and side.get("audio_path") not in ("silent", "separate"):
+        arc = _sanitize_prose(str(vd_top.get("arc") or ""))
+        if arc:
+            b6_parts.append(
+                f"보컬 감정 궤적: {arc}. 전 구간 동일한 강도로 소리 지르지 않는다."
+                if is_ko
+                else f"Vocal emotional arc: {arc}. Do not sustain monotonous shouting across the clip."
+            )
+        emph_list = vd_top.get("word_emphasis")
+        if isinstance(emph_list, list):
+            emph_segs = []
+            for item in emph_list:
+                if isinstance(item, dict) and item.get("phrase"):
+                    ph = _sanitize_prose(str(item["phrase"]))
+                    st = _sanitize_prose(str(item.get("style") or ("강조" if is_ko else "emphasized")))
+                    emph_segs.append(f'"{ph}"({st})')
+            if emph_segs:
+                b6_parts.append(
+                    ("어절 강세·완급: " if is_ko else "Vocal pacing & emphasis: ") + ", ".join(emph_segs) + "."
+                )
+        nonverbal = vd_top.get("nonverbal_audio")
+        if isinstance(nonverbal, list) and nonverbal:
+            nv = ", ".join(_sanitize_prose(str(x)) for x in nonverbal if str(x).strip())
+            if nv:
+                b6_parts.append(
+                    f"비언어 호흡·음성 질감 유지: {nv}."
+                    if is_ko
+                    else f"Preserve natural vocal textures: {nv}."
+                )
+        tail_hold = vd_top.get("tail_hold_s")
+        if isinstance(tail_hold, (int, float)) and not isinstance(tail_hold, bool) and tail_hold > 0:
+            b5_lines.append(
+                f"말미 표정을 약 {tail_hold:g}초 유지한 뒤 페이드 없이 즉시 하드컷한다."
+                if is_ko
+                else f"Hold the final facial expression for {tail_hold:g}s, then hard-cut cleanly with no fade."
+            )
+
+    # 5. Cinematic restraint guards (`acting_restraints`)
+    restraints = _resolve_restraints(
+        side.get("acting_restraints"),
+        is_ko=is_ko,
+        prefer_en=(dialect in ("kling", "veo", "flow_r2v", "omni", "runway", "wan", "sora", "seedance")),
+    )
+    for r in restraints:
+        add_neg(r)
+
+    return {
+        "active": True,
+        "b2_clause": " ".join(p for p in b2_parts if p).strip(),
+        "b5_clause": "\n".join(line for line in b5_lines if line).strip(),
+        "b6_clause": " ".join(p for p in b6_parts if p).strip(),
+        "b7_negatives": b7_negatives,
+        "split_plan": split_plan,
+        "warnings": warnings,
+    }

@@ -302,6 +302,9 @@ def build_sidecar(
         side["preprod_mode"] = "frame_driven"
     if clip.get("frame_refinement_note"):
         side["frame_refinement_note"] = clip["frame_refinement_note"]
+    for _des101_key in ("acting_sub_beats", "facs_acting", "listener_reaction", "vocal_dynamics", "acting_restraints"):
+        if clip.get(_des101_key):
+            side[_des101_key] = clip[_des101_key]
     if screenplay:
         side["screenplay"] = screenplay
     facts = _model_facts(root, target_model)

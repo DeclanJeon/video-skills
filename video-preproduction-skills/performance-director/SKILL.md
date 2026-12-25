@@ -66,4 +66,10 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 
 **2D 대인관계 감정 좌표(조건부 로드, DES-98):** 복합 감정(`울면서 웃어`), 급냉 시 물리 흔적 잔존, 한 줄 오디션 큐가 필요할 때는 [emotion-distance-matrix.yaml](references/emotion-distance-matrix.yaml)(5×5 `평온↔흥분` × `친밀↔거리감`)을 함께 읽는다.
 
+**고밀도 시네마틱 연기·FACS AU·서브비트·리스너 리액션·보컬 다이내믹스(DES-101):** 감정 밀도가 높은 드라마/대화 컷에서는 사이드카에 선택 키를 기록해 `cp2/cinematic_acting.py` → `cp2/prompt_compile.py`로 모델별 문법에 맞게 자동 컴파일한다([DES-101](../docs/design/101-cinematic-acting-subbeats-facs-and-vocal-dynamics.md)):
+- `acting_sub_beats`: 긴 컷 내부를 2~5초 단위 감정 변곡(`t`, `physical_action`, `facial_muscle`, `facs_au`, `gaze`, `vocal_dynamics`, `hold_restrain`)으로 분해(단클립 모델은 `acting_split_plan`으로 `prev_tail` 분할 자동 제안).
+- `facs_acting`: `references/emotion-facs-map.csv` 연동 자연어 근육 묘사 + Ekman `AU` 코드 이중 표기(`EMO-nn` 내부 ID는 프롬프트에 노출 금지).
+- `listener_reaction`: 오프스크린 L-Cut 대사 중 침묵하는 온스크린 청자의 3단계 반응(방어→동요/침삼킴→시선회피) 및 오립싱크 금지 잠금.
+- `vocal_dynamics` & `acting_restraints`: 감정 보컬 궤적·어절 강세·비언어 호흡·말미 정지 홀드(`tail_hold_s`) 및 과장 연기·조기 눈물·환형 카메라·미용 보정 금지 가드(`intimate_drama`/`restrained_grief`/`quiet_tension`).
+
 **2D 애니 타이밍·입모양 & 모션캡쳐(DES-26/DES-82):** `R-ANIM-2D`는 `scripts/anim2d_bible.py`(`ATD01`–`ATD06`)의 `timing_default`/`lip_flap_rule`(깔끔한 3단계 입 모양 플랩)을 따른다. 스켈레톤 모션캡쳐(`.bvh`/`.fbx`/`.glb`)는 `MOC-nn@vN`(`P3`)으로 원장 등록 후 보드 `mocap`/`motion_ref` 열과 `previs_v2v` `extras.json` `mocap` 블록으로 `BoneDry`/`Blender`에 연결한다.

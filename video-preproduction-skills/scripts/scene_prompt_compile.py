@@ -250,6 +250,14 @@ def render(card: dict, family: dict, clip: dict) -> str:
             frn_text = str(frn).strip()
         if frn_text:
             blocks.append(("FRAME REFINEMENT", frn_text))
+    from cp2 import cinematic_acting as _ca  # noqa: PLC0415
+    _acting_rendered = _ca.compile_acting_blocks(clip, is_ko=True)
+    if _acting_rendered["active"]:
+        act_lines = [
+            x for x in (_acting_rendered["b2_clause"], _acting_rendered["b5_clause"], _acting_rendered["b6_clause"]) if x
+        ]
+        if act_lines:
+            blocks.append(("ACTING & VOCAL", "\n".join(act_lines)))
     blocks += [("SHOTS", "\n\n".join(shots)),
                ("END FRAME", clip["end"]),
                ("AUDIO", "각 SHOT의 SFX를 화면 동작과 같은 프레임에 맞춘다. " + ("따옴표·괄호로 지정한 대사만 말한다. " if clip["has_line"] else "대사·내레이션 없음. ") + "배경음악 없음(no BGM, no score, no music)."),
@@ -747,7 +755,8 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
                     "end": info.get("end", "") if last else "마지막 동작이 다음 클립으로 이어지는 상태",
                     "has_line": any(s["lines"] for s in shots), "cuts": [r["cut"] for r in cuts],
                     "preprod_mode": preprod_mode,
-                    **({"frame_refinement_note": clip_frame_notes[0] if len(clip_frame_notes) == 1 else clip_frame_notes} if clip_frame_notes else {})}
+                    **({"frame_refinement_note": clip_frame_notes[0] if len(clip_frame_notes) == 1 else clip_frame_notes} if clip_frame_notes else {}),
+                    **{k: info[k] for k in ("acting_sub_beats", "facs_acting", "listener_reaction", "vocal_dynamics", "acting_restraints") if info.get(k)}}
             clip["reference_ir"] = []
             if (root / "ledger.json").is_file():
                 reference_ir, ir_warnings, ir_errors = build_reference_ir(root, clip, cuts)

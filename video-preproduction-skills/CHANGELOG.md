@@ -1,5 +1,11 @@
 # 변경 기록
 
+## 2026-12-25 — DES-101 고밀도 시네마틱 연기·FACS AU·서브비트·리스너 리액션·보컬 다이내믹스 컴파일
+
+- **DES-101 (`scripts/cp2/cinematic_acting.py` 신규 + 컴파일러/사이드카 배선, 기존 무변경 100% 하위 호환):**
+  - 4대 고밀도 연기 블록(`acting_sub_beats` 2~5초 서브비트 감정 궤적, `facs_acting` `emotion-facs-map.csv` 연동 자연어+AU 코드 이중 표기, `listener_reaction` 오프스크린 L-Cut 청자 침묵 3단계 리액션·오립싱크 금지, `vocal_dynamics`·`acting_restraints` 어절 강세·호흡·`tail_hold_s`·과장 억제 가드)을 `cp2/prompt_compile.py`(`compile_prompt`/`compile_for_model`), `scene_prompt_compile.py`, `scene_production_emit.py`에 자동 배선.
+  - 모델별 방언·제약 자동 어댑테이션: Kling/Wan `separate_field` negative 분리, Veo/Flow/Omni `positive_rewrite`, Runway 1,000자 컴팩트 AU 표기, 8~10초 단클립 모델용 `acting_split_plan`(`prev_tail` 연속 분할 계획) 자동 산출, `INTERNAL_ID`(`L8`) 노출 차단.
+
 ## 2026-12-25 — DES-100 프레임 주도 러프 프리프로덕션 모드 (`preprod_mode: "frame_driven"`)
 
 - **DES-100 (`preprod_mode: "frame_driven"` 신규 기본값 · 정밀 요청/프리 전용 경로·구 프로젝트 `"standard"` 유지):**

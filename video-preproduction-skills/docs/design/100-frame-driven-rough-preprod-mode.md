@@ -1,6 +1,6 @@
 # DES-100 — 프레임 주도 러프 프리프로덕션 모드 (`preprod_mode: "frame_driven"`)
 
-- **문서 ID:** `DES-100` · **버전:** `r1` · **작성일:** 2026-12-25
+- **문서 ID:** `DES-100` · **버전:** `r2` · **작성일:** 2026-12-25
 - 상태: `active`
 - **상위/연계 계약:** [DES-03](03-artifact-index.md) · [DES-36](36-preproduction-completeness-contract.md) · [DES-47](47-provider-doc-sync-and-model-prompt-compiler.md) · [DES-63](63-previs-pill-character-drift-and-reverse-analysis.md) · [DES-91](91-flf2v-bridge-compilation-and-frameatlas-archetypes.md) · [DES-96](96-consistency-loop-gate-contract.md) · [DES-98](98-newtake-mediakit-craft-and-control-enhancements.md)
 - **적용 부서:** `production-director`, `storyboard-artist`, `production-supervisor`, `production-qa`
@@ -21,15 +21,20 @@
 
 ## 2. 모드 선언 및 해석 규칙
 
-### 2.1 허용 값
-- `standard` (**기본값**): 기존 15단계 풀 게이트. `preprod_mode`가 없거나 알 수 없는 값이면 모두 `standard`로 해석한다.
-- `frame_driven` (선택형 opt-in): 러프 프리프로덕션 → 프로덕션 프레임 주도 루프 모드.
+### 2.1 허용 값 및 신규/구 프로젝트 기본값 (`r2`)
+- `frame_driven` (**신규 AI 영상 제작 기본값**): 러프 프리프로덕션(`P0/P1/QA1/P2/P4`) → 프로덕션 프레임 주도 3단계 루프 모드. `project_home.py create`, `direction_brief.py init`, `genre_dir.py build`가 별도 정밀 지시가 없으면 자동으로 `"frame_driven"`을 기록한다.
+- `standard` (**정밀 요청 · 프리 전용 경로 · 구 프로젝트 폴백**): 기존 15단계 풀 게이트. 아래 조건에서 자동 선택된다(`cp2/stage_gate.py` `resolve_default_preprod_mode()`):
+  1. 명시적 `--preprod-mode standard` 지정
+  2. 요청 문구에 정밀 키워드 포함(`정밀하게`, `정밀 프리`, `풀 콘티`, `스토리보드 시트까지`, `콘티 PDF`, `애니매틱까지`, `15단계`, `외주 납품`, `프리프로덕션만`, `standard mode`, `full preprod` 등)
+  3. 프리 산출물 자체가 목적인 경로(`R-ANIMATIC`, `R-STILLS`, `R-WEBTOON-SHORTS`) 또는 `scope="pre"`
+  4. `preprod_mode` 필드가 없는 기존 구 프로젝트(100% 하위 호환)
 
 ### 2.2 단일 진실 원천 (우선순위)
 `cp2/stage_gate.py`의 `preprod_mode(project)` 함수가 아래 순서로 최초 선언 값을 읽는다:
 1. `00_brief/index.json` → `"preprod_mode"`
 2. `00_brief/direction-brief.json` → `"preprod_mode"`
 3. `04_board/index-header.json` → `"preprod_mode"`
+4. `project_home.json` → `"preprod_mode"`
 
 하위 호환을 위해 어느 파일에도 키가 없으면 `"standard"`를 반환한다.
 

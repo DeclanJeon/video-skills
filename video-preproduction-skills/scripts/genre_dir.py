@@ -149,6 +149,25 @@ def build(gpr: dict, out: Path, budget: int = 1200, card_id: str | None = None) 
     elif override is not None:
         index["story_mode_warnings"] = ["story_mode_override ignored: it needs a valid story_mode and a non-empty reason"]
     index["story_mode"] = mode
+    # DES-100: preserve or inherit preprod_mode on index.json rebuilds; default new AI video builds to frame_driven
+    from cp2 import stage_gate as _sg  # noqa: PLC0415
+    prev_pmode = str(prev_index.get("preprod_mode") or "").strip().lower()
+    if prev_pmode in _sg.PREPROD_MODES:
+        index["preprod_mode"] = prev_pmode
+    else:
+        inherited_pmode = None
+        for cand in (out / "direction-brief.json", out.parent / "project_home.json"):
+            cdata = scont._read_json(cand)
+            if isinstance(cdata, dict) and str(cdata.get("preprod_mode") or "").strip().lower() in _sg.PREPROD_MODES:
+                inherited_pmode = str(cdata["preprod_mode"]).strip().lower()
+                break
+        if inherited_pmode:
+            index["preprod_mode"] = inherited_pmode
+        else:
+            pmode, _pm_reason = _sg.resolve_default_preprod_mode(
+                request=gpr.get("request"), route=gpr.get("route")
+            )
+            index["preprod_mode"] = pmode
     if card_body:
         (out / "CARD.json").write_text(_canon(card_body), encoding="utf-8")
         index["card"] = {"id": card_body["id"], "pin": card_pin, "note": card_body["note"]}

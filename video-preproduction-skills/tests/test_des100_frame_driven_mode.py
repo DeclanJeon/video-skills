@@ -408,3 +408,66 @@ def test_direction_brief_and_stage_bridge_frame_driven(tmp_path: Path) -> None:
     assert payload_gen["stage"] == "GEN"
     assert any("100-frame-driven-rough-preprod-mode.md" in s for s in payload_gen["mandatory_read_skills"])
     assert any("frame_refinement_note" in g for g in payload_gen["exit_gates"])
+
+
+def test_default_preprod_mode_resolution_for_new_projects(tmp_path: Path) -> None:
+    import project_home  # noqa: PLC0415
+
+    # Default new AI video request -> frame_driven
+    assert stage_gate.resolve_default_preprod_mode(request="짧은 AI 스릴러 쇼츠 만들어줘") == (
+        "frame_driven",
+        "default_new_project",
+    )
+    # Precision requests -> standard
+    for phrase in (
+        "정밀하게 프리프로덕션부터 만들어줘",
+        "풀 콘티랑 스토리보드 시트까지 뽑아줘",
+        "애니매틱까지 검수해서 제작해줘",
+        "외주 납품용 광고 제작해줘",
+        "run with full preprod",
+    ):
+        mode, reason = stage_gate.resolve_default_preprod_mode(request=phrase)
+        assert mode == "standard", phrase
+        assert reason == "request_precision", phrase
+
+    # Preprod-only routes & scope='pre' -> standard
+    for rt in ("R-ANIMATIC", "R-STILLS", "R-WEBTOON-SHORTS"):
+        assert stage_gate.resolve_default_preprod_mode(request="영상 만들어줘", route=rt) == (
+            "standard",
+            f"route:{rt}",
+        )
+    assert stage_gate.resolve_default_preprod_mode(request="쇼츠 기획해줘", scope="pre") == (
+        "standard",
+        "scope:pre",
+    )
+
+    # Explicit override always wins
+    assert stage_gate.resolve_default_preprod_mode(request="정밀하게", explicit="frame_driven") == (
+        "frame_driven",
+        "explicit",
+    )
+    assert stage_gate.resolve_default_preprod_mode(request="쇼츠 만들어줘", explicit="standard") == (
+        "standard",
+        "explicit",
+    )
+
+    # direction_brief.skeleton auto-defaults to frame_driven, flips to standard on precision request
+    b_default = direction_brief.skeleton(request="숏폼 미스터리 만들어줘", route="R-LIVE", project_id="p1")
+    assert b_default["preprod_mode"] == "frame_driven"
+    b_precise = direction_brief.skeleton(request="정밀하게 풀 콘티로 만들어줘", route="R-LIVE", project_id="p2")
+    assert b_precise["preprod_mode"] == "standard"
+
+    # project_home.create_project records preprod_mode and stage_gate reads it
+    p_fd = project_home.create_project("demo-fd", text="숏폼 쇼츠 하나 제작해줘", root=tmp_path)
+    rec_fd = json.loads((p_fd / "project_home.json").read_text(encoding="utf-8"))
+    assert rec_fd["preprod_mode"] == "frame_driven"
+    assert stage_gate.preprod_mode(p_fd) == "frame_driven"
+
+    p_std = project_home.create_project("demo-std", text="정밀하게 숏폼 쇼츠 하나 제작해줘", root=tmp_path)
+    rec_std = json.loads((p_std / "project_home.json").read_text(encoding="utf-8"))
+    assert rec_std["preprod_mode"] == "standard"
+    assert stage_gate.preprod_mode(p_std) == "standard"
+
+    p_pre = project_home.create_project("demo-pre", text="숏폼 쇼츠 기획만 해줘", scope="pre", root=tmp_path)
+    assert stage_gate.preprod_mode(p_pre) == "standard"
+

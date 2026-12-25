@@ -399,11 +399,23 @@ def resolve_project_subpath(
 
 # ── 생성·검사 ───────────────────────────────────────────────────────────────
 
+def _resolve_new_preprod_mode(
+    *, text: str | None, route: str | None, scope: str, explicit: str | None
+) -> tuple[str, str]:
+    scripts = str(Path(__file__).resolve().parents[1] / "video-preproduction-skills/scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    from cp2 import stage_gate  # noqa: PLC0415
+
+    exp = None if explicit in (None, "", "auto") else explicit
+    return stage_gate.resolve_default_preprod_mode(request=text, route=route, scope=scope, explicit=exp)
+
+
 def create_project(project_id: str, text: str | None = None, gpr: dict | None = None,
                    scope: str = "full", root=None, registry: dict | None = None,
                    genre: str | None = None, *, series: str | None = None,
                    season: str | None = None, episode: str | None = None,
-                   flat: bool = False) -> Path:
+                   flat: bool = False, preprod_mode: str | None = None) -> Path:
     registry = registry or load_registry(root)
     plan = classify(text=text, gpr=gpr, scope=scope, root=root, registry=registry, genre=genre)
     if plan["action"] == "new_bucket":
@@ -417,6 +429,9 @@ def create_project(project_id: str, text: str | None = None, gpr: dict | None = 
     target.mkdir(parents=True, exist_ok=True)
     record = target / "project_home.json"
     if not record.is_file():
+        pmode, pmode_reason = _resolve_new_preprod_mode(
+            text=text, route=plan["route"], scope=scope, explicit=preprod_mode
+        )
         payload = {
             "project_id": pid,
             "bucket": plan["bucket"],
@@ -424,6 +439,8 @@ def create_project(project_id: str, text: str | None = None, gpr: dict | None = 
             "rule": plan["rule"],
             "scope": scope,
             "route": plan["route"],
+            "preprod_mode": pmode,
+            "preprod_mode_reason": pmode_reason,
             "reason": plan["reason"],
             "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "doc": registry.get("doc"),
@@ -495,6 +512,8 @@ def main(argv=None) -> int:
     cr.add_argument("--season", help="시즌 (예: s1 또는 1)")
     cr.add_argument("--episode", help="에피소드 (예: ep03, 3, 또는 00_season_bible)")
     cr.add_argument("--flat", action="store_true", help="10_시리즈 자동 중첩 없이 평면 생성")
+    cr.add_argument("--preprod-mode", choices=["auto", "frame_driven", "standard"], default="auto",
+                    help="프리프로덕션 모드: auto(신규 기본 frame_driven, 정밀 요청·pre·스틸/애니매틱은 standard)")
 
     ch = sub.add_parser("check", help="기존 프로젝트가 제 버킷에 있는지 검사")
     ch.add_argument("--project", type=Path, required=True)
@@ -521,7 +540,8 @@ def main(argv=None) -> int:
         if a.cmd == "create":
             gpr = json.loads(a.gpr.read_text(encoding="utf-8")) if a.gpr else None
             print(create_project(a.id, text=a.request, gpr=gpr, scope=a.scope, root=a.root, genre=a.genre,
-                                 series=a.series, season=a.season, episode=a.episode, flat=a.flat))
+                                 series=a.series, season=a.season, episode=a.episode, flat=a.flat,
+                                 preprod_mode=a.preprod_mode))
             return 0
         if a.cmd == "check":
             gpr = json.loads(a.gpr.read_text(encoding="utf-8")) if a.gpr else None

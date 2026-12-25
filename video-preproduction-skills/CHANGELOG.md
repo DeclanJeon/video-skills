@@ -2,8 +2,9 @@
 
 ## 2026-12-25 — DES-100 프레임 주도 러프 프리프로덕션 모드 (`preprod_mode: "frame_driven"`)
 
-- **DES-100 (`preprod_mode: "frame_driven"`, 기본 `"standard"` 100% 하위 호환):**
-  - `scripts/cp2/stage_gate.py`: `preprod_mode(project)` (`00_brief/index.json` > `direction-brief.json` > `index-header.json` > `"standard"`), `frame_driven` 시 `DNT`/`P3`/`QA2`/`P5`/`QA3`/`ANIM`/`QA-A`/`P6`/`QA4` 스킵 및 `P0→P1→QA1→P2→P4(러프 보드)` 완결 시 `pre_complete=True` 허용, `P4` `STB*.md`·타임라인 선택화 및 `frame_driven` 일관성 스코프 연동.
+- **DES-100 (`preprod_mode: "frame_driven"` 신규 기본값 · 정밀 요청/프리 전용 경로·구 프로젝트 `"standard"` 유지):**
+  - `scripts/cp2/stage_gate.py`: `resolve_default_preprod_mode()`(신규 AI 영상 기본 `"frame_driven"`, 정밀 키워드·`scope="pre"`·`R-ANIMATIC`/`R-STILLS`/`R-WEBTOON-SHORTS`·명시 지정 시 `"standard"`), `preprod_mode(project)` (`00_brief/index.json` > `direction-brief.json` > `index-header.json` > `project_home.json` > 구 프로젝트 `"standard"`), `frame_driven` 시 `DNT`/`P3`/`QA2`/`P5`/`QA3`/`ANIM`/`QA-A`/`P6`/`QA4` 스킵 및 `P0→P1→QA1→P2→P4(러프 보드)` 완결 시 `pre_complete=True` 허용, `P4` `STB*.md`·타임라인 선택화 및 `frame_driven` 일관성 스코프 연동.
+  - `scripts/project_home.py`, `scripts/direction_brief.py`, `video-preproduction-skills/scripts/genre_dir.py`: 신규 프로젝트 생성·브리프 초기화·GDK `index.json` 빌드 시 `--preprod-mode auto`(기본 `frame_driven`, 정밀 요청 시 `standard`) 자동 결정·상속·보존.
   - `scripts/consistency_obligations.py`: `SCOPES`에 `"frame_driven"` 추가(`story` + 구조적 `board_coverage`/`refs_resolve` + `refs` 레이어 `ref_file`/`ref_matches`만 필수, 패널·시트·세부 보드 서술 검사 이연).
   - `scripts/index_lint.py`: `frame_driven` 10열 러프 보드 프로필(`cut`, `scene`, `beats`, `dialogue_text`, `characters_visible`, `location`, `props`, `panel_scale`, `start_source`, `end_state`) 지원(`DNT`/`LOOK` 선택, `IX08`–`IX22` 세부 규칙 열 면제, 대사 원문 `IX05`/`IX06`·바이블 핀 `IX02` 불변 검증 유지).
   - `scripts/project_pre_to_pro.py` & `video-production-skills/production-supervisor/SKILL.md`: 러프 보드 인계(선택 `t_start`/`t_end`·`panels`·`dialogue_text` 투영, `source_map.frame_driven_workflow` 기록) 및 프로덕션 컷별 3단계 루프(`Start/End 프레임 고정 → frame_refinement_note 프롬프트 보완 → 생성 → QA5`) 문서화.

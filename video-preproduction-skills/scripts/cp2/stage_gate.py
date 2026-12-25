@@ -52,9 +52,21 @@ ROUTE_SKIPS: dict[str, tuple[str, ...]] = {
     "R-REVIEW": PRE_STAGES,
 }
 
-# DES-100: opt-in lightweight rough preproduction -> frame-driven production mode.
+# DES-100: rough preproduction -> frame-driven production mode (default for new AI video projects;
+# legacy projects without preprod_mode stay 'standard' for 100% backward compatibility).
 PREPROD_MODES = ("standard", "frame_driven")
 FRAME_DRIVEN_SKIPS: tuple[str, ...] = ("DNT", "P3", "QA2", "P5", "QA3", "ANIM", "QA-A", "P6", "QA4")
+STANDARD_ONLY_ROUTES = frozenset({"R-ANIMATIC", "R-STILLS", "R-WEBTOON-SHORTS"})
+PRECISION_REQUEST_RE = re.compile(
+    r"(?:정밀(?:하게|한|히|\s*프리|\s*모드|\s*콘티|\s*설계)?|풀\s*(?:프리|콘티|게이트|스토리보드)|"
+    r"스토리보드\s*(?:시트|PDF)(?:까지|만)?|콘티\s*PDF(?:까지|만)?|애니매틱(?:까지|만|\s*검수)?|"
+    r"15단계|외주\s*납품|프리프로덕션만|standard\s*(?:mode|프리|모드)|full[\s_-]?preprod|detailed\s+preprod)",
+    re.I,
+)
+FRAME_DRIVEN_REQUEST_RE = re.compile(
+    r"(?:러프\s*(?:프리|보드|콘티|컷)|프레임\s*주도|frame[\s_-]?driven)",
+    re.I,
+)
 
 # artifact id prefix -> stage (B5 registration lock). QAR handled separately.
 PREFIX_STAGE = {
@@ -647,10 +659,39 @@ def _route(project: Path) -> str | None:
     return None
 
 
+def resolve_default_preprod_mode(
+    *,
+    request: str | None = None,
+    route: str | None = None,
+    scope: str = "full",
+    explicit: str | None = None,
+) -> tuple[str, str]:
+    """Resolve DES-100 preprod_mode for a NEW project.
+
+    Default for new AI video production is 'frame_driven'. Switches to 'standard' when:
+    - explicitly requested ('standard'),
+    - route is preprod-output-only (R-ANIMATIC, R-STILLS, R-WEBTOON-SHORTS),
+    - scope is 'pre', or
+    - request asks for precise/full preproduction ('정밀하게', '풀 콘티', '애니매틱까지', etc.).
+    """
+    if explicit in PREPROD_MODES:
+        return explicit, "explicit"
+    text = str(request or "")
+    if text and FRAME_DRIVEN_REQUEST_RE.search(text) and not PRECISION_REQUEST_RE.search(text):
+        return "frame_driven", "request_frame_driven"
+    if route in STANDARD_ONLY_ROUTES:
+        return "standard", f"route:{route}"
+    if scope == "pre":
+        return "standard", "scope:pre"
+    if text and PRECISION_REQUEST_RE.search(text):
+        return "standard", "request_precision"
+    return "frame_driven", "default_new_project"
+
+
 def preprod_mode(project: Path | str) -> str:
-    """Resolve DES-100 preprod_mode ('standard' default, or opt-in 'frame_driven')."""
+    """Resolve DES-100 preprod_mode from project files ('standard' fallback for legacy projects)."""
     root = Path(project)
-    for name in ("00_brief/index.json", "00_brief/direction-brief.json", "04_board/index-header.json"):
+    for name in ("00_brief/index.json", "00_brief/direction-brief.json", "04_board/index-header.json", "project_home.json"):
         data = _read_json(root / name)
         if isinstance(data, dict):
             val = str(data.get("preprod_mode") or "").strip().lower()

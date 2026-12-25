@@ -84,10 +84,21 @@ def empty_axis() -> dict[str, Any]:
             "evidence": [], "structured": {}}
 
 
+def _resolve_preprod_mode(request: str, route: str, explicit: str | None) -> tuple[str, str]:
+    pre_scripts = str(Path(__file__).resolve().parents[1] / "video-preproduction-skills" / "scripts")
+    if pre_scripts not in sys.path:
+        sys.path.insert(0, pre_scripts)
+    from cp2 import stage_gate  # noqa: PLC0415
+
+    exp = None if explicit in (None, "", "auto") else explicit
+    return stage_gate.resolve_default_preprod_mode(request=request, route=route or None, explicit=exp)
+
+
 def skeleton(request: str = "", route: str = "", project_id: str = "",
-             skill_mode: str = "guided", preprod_mode: str = "standard",
+             skill_mode: str = "guided", preprod_mode: str | None = None,
              with_comments: bool = False) -> dict[str, Any]:
     ts = now_iso()
+    resolved_pmode, _pmode_reason = _resolve_preprod_mode(request, route, preprod_mode)
     brief: dict[str, Any] = {
         "schema": SCHEMA,
         "project_id": project_id,
@@ -96,7 +107,7 @@ def skeleton(request: str = "", route: str = "", project_id: str = "",
         "request_raw": request,
         "route": route,
         "skill_mode": skill_mode,
-        "preprod_mode": preprod_mode,
+        "preprod_mode": resolved_pmode,
         "axes": {axis_id: empty_axis() for axis_id in AXES},
         "reference": {"kind": "none", "url_or_path": "",
                       "borrow_scope": None, "source": "unset"},
@@ -391,18 +402,27 @@ def cmd_init(args: argparse.Namespace) -> int:
         print(json.dumps({"ok": False, "error": f"이미 존재: {path} (덮어쓰려면 --force)"},
                          ensure_ascii=False))
         return 1
+    resolved_pmode, pmode_reason = _resolve_preprod_mode(
+        args.request, args.route or "", args.preprod_mode
+    )
     brief = skeleton(request=args.request, route=args.route or "",
                      project_id=args.project_id or project.name,
                      skill_mode=args.skill_mode,
-                     preprod_mode=args.preprod_mode)
+                     preprod_mode=resolved_pmode)
     if args.genre_profile:
         profile = json.loads(Path(args.genre_profile).read_text(encoding="utf-8"))
         apply_genre_profile(brief, profile)
+        if args.preprod_mode in (None, "", "auto"):
+            resolved_pmode, pmode_reason = _resolve_preprod_mode(
+                args.request, brief.get("route") or "", None
+            )
+            brief["preprod_mode"] = resolved_pmode
     brief["open_axes"] = open_axes_of(brief)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(brief, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     write_summary_md(brief, path.with_name("direction-brief.md"))
-    print(json.dumps({"ok": True, "path": str(path), "open_axes": brief["open_axes"],
+    print(json.dumps({"ok": True, "path": str(path), "preprod_mode": brief["preprod_mode"],
+                      "preprod_mode_reason": pmode_reason, "open_axes": brief["open_axes"],
                       "next": "빠진 축 인터뷰 → 7줄 요약표 승인 → direction_brief.py check"},
                      ensure_ascii=False))
     return 0
@@ -464,8 +484,8 @@ def main(argv=None) -> int:
     p.add_argument("--route")
     p.add_argument("--project-id")
     p.add_argument("--skill-mode", choices=sorted(SKILL_MODES), default="guided")
-    p.add_argument("--preprod-mode", choices=sorted(PREPROD_MODES), default="standard",
-                   help="프리프로덕션 모드: standard(기본 15단계) | frame_driven(러프 보드→프로덕션 프레임 주도 루프, DES-100)")
+    p.add_argument("--preprod-mode", choices=["auto", *sorted(PREPROD_MODES)], default="auto",
+                   help="프리프로덕션 모드: auto(신규 기본 frame_driven, 정밀 요청/스틸·애니매틱은 standard) | frame_driven | standard (DES-100)")
     p.add_argument("--genre-profile", help="genre_profile.py --json 출력 파일 경로")
     p.add_argument("--force", action="store_true")
     p.set_defaults(func=cmd_init)

@@ -250,12 +250,17 @@ def validate_matrices(root: str | Path | None = None) -> dict[str, Any]:
         id_field = spec["id_field"]
         for line_no, row in enumerate(rows, start=2):
             rid = row.get(id_field, "")
+            dedup_key = (
+                f"{rid}:{row.get('intensity_min', '')}-{row.get('intensity_max', '')}"
+                if section == "facs_map"
+                else rid
+            )
             label = f"{section}:{rid or f'line {line_no}'}"
             if not rid:
                 errors.append(f"{label}: empty {id_field}")
-            elif rid in seen:
+            elif dedup_key in seen:
                 errors.append(f"{label}: duplicate {id_field}")
-            seen.add(rid)
+            seen.add(dedup_key)
             for field in spec["required"]:
                 if not str(row.get(field, "")).strip():
                     errors.append(f"{label}: missing required field {field}")

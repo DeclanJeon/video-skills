@@ -2496,7 +2496,13 @@ def main(argv: list[str] | None = None) -> int:
     p_pk = sub.add_parser("package", help="Emit packaging-pack-v1.json, PACKAGING.md and thumbnail preview")
     p_pk.add_argument("--project", type=Path, required=True)
 
+    pr = sub.add_parser("phrase-render", help="G Movie style phrase-synced render with built-in RFU gate")
+    pr.add_argument("--beats", required=True)
     args = ap.parse_args(argv)
+    if "phrase-render" in (sys.argv[1:2] or [""]):
+        import review_phrase_cut
+        review_phrase_cut.main(Path(args.beats).resolve())
+        return 0
     try:
         if args.cmd == "intake":
             res = intake(

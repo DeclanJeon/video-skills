@@ -1,5 +1,35 @@
 # 변경 기록
 
+## 2026-12-26 — DES-102 5대 이중언어 연기·보컬·절제 DB, 대본→연기 자동 플래너 및 모델별 프롬프트 적합성 QA
+
+- **DES-102 M1 (5대 한/영 이중언어 DB):** `emotion-facs-map.csv` 6종→**34종 전종 + 핵심 감정 3단계 강도(`억제/균열/붕괴`)** 47행 확장, `emotion-arc-recipes.yaml`(12종), `listener-reaction-catalog.yaml`(8종), `vocal-delivery-lexicon.yaml`, `cinematic-restraint-presets.yaml`(6종) 신규 구축.
+- **DES-102 M2 (모델 적합성 통합 수리):** `cp2/model_fit.py` 신규(`hosts.yaml` > `model_facts` > `model-cards` > `advisory_max_duration_s_by_model`/`advisory_max_duration_s` > `families.yaml`), `prompt_compile.py`의 `max_duration_s` 누락 버그(Q3)·`positive_rewrite` 연기 가드 증발 버그(Q4)·`en_required` 영문 자동 전환(Q5) 수리, `kling.yaml` 4.x·`grok.yaml`(`<IMAGE_0>` 0-based 동기화)·`magi_muse.yaml` 보강 및 `qa/test_model_profile_sync.py` 추가(Q6).
+- **DES-102 M3/M4 (자동 플래너 · 파이프라인 자동 배선 · 통합 린터 · 시네마틱 한 끗 4종):** `scripts/acting_planner.py` (`--all-scenes` 다중 씬 일괄 플래닝 + `02_bible/CHR-*.md` 외형·음색 자동 연동 + `word_triggers`·`shot_continuity_anchors`(`match_shot`/`closer_than_shot`)·`core_mandate` 수미상관 앵커·`spatial_identity_lock`(1m 거리 + 5축 외형 불변) → `06_prompt/acting-plan-v1.json`), `cp2/prompt_assemble.py`·`scene_prompt_compile.py` 자동 소비, `model_prompt_adapter.py`·`prompt_lint.py` `AD01`–`AD08` 자동 실행, `stage_bridge.py` `GEN`/`P6` 연동.
+
+## 2026-12-25 — DES-101 고밀도 시네마틱 연기·FACS AU·서브비트·리스너 리액션·보컬 다이내믹스 컴파일
+
+- **DES-101 (`scripts/cp2/cinematic_acting.py` 신규 + 컴파일러/사이드카 배선, 기존 무변경 100% 하위 호환):**
+  - 4대 고밀도 연기 블록(`acting_sub_beats` 2~5초 서브비트 감정 궤적, `facs_acting` `emotion-facs-map.csv` 연동 자연어+AU 코드 이중 표기, `listener_reaction` 오프스크린 L-Cut 청자 침묵 3단계 리액션·오립싱크 금지, `vocal_dynamics`·`acting_restraints` 어절 강세·호흡·`tail_hold_s`·과장 억제 가드)을 `cp2/prompt_compile.py`(`compile_prompt`/`compile_for_model`), `scene_prompt_compile.py`, `scene_production_emit.py`에 자동 배선.
+  - 모델별 방언·제약 자동 어댑테이션: Kling/Wan `separate_field` negative 분리, Veo/Flow/Omni `positive_rewrite`, Runway 1,000자 컴팩트 AU 표기, 8~10초 단클립 모델용 `acting_split_plan`(`prev_tail` 연속 분할 계획) 자동 산출, `INTERNAL_ID`(`L8`) 노출 차단.
+
+## 2026-12-25 — DES-100 프레임 주도 러프 프리프로덕션 모드 (`preprod_mode: "frame_driven"`)
+
+- **DES-100 (`preprod_mode: "frame_driven"` 신규 기본값 · 정밀 요청/프리 전용 경로·구 프로젝트 `"standard"` 유지):**
+  - `scripts/cp2/stage_gate.py`: `resolve_default_preprod_mode()`(신규 AI 영상 기본 `"frame_driven"`, 정밀 키워드·`scope="pre"`·`R-ANIMATIC`/`R-STILLS`/`R-WEBTOON-SHORTS`·명시 지정 시 `"standard"`), `preprod_mode(project)` (`00_brief/index.json` > `direction-brief.json` > `index-header.json` > `project_home.json` > 구 프로젝트 `"standard"`), `frame_driven` 시 `DNT`/`P3`/`QA2`/`P5`/`QA3`/`ANIM`/`QA-A`/`P6`/`QA4` 스킵 및 `P0→P1→QA1→P2→P4(러프 보드)` 완결 시 `pre_complete=True` 허용, `P4` `STB*.md`·타임라인 선택화 및 `frame_driven` 일관성 스코프 연동.
+  - `scripts/project_home.py`, `scripts/direction_brief.py`, `video-preproduction-skills/scripts/genre_dir.py`: 신규 프로젝트 생성·브리프 초기화·GDK `index.json` 빌드 시 `--preprod-mode auto`(기본 `frame_driven`, 정밀 요청 시 `standard`) 자동 결정·상속·보존.
+  - `scripts/consistency_obligations.py`: `SCOPES`에 `"frame_driven"` 추가(`story` + 구조적 `board_coverage`/`refs_resolve` + `refs` 레이어 `ref_file`/`ref_matches`만 필수, 패널·시트·세부 보드 서술 검사 이연).
+  - `scripts/index_lint.py`: `frame_driven` 10열 러프 보드 프로필(`cut`, `scene`, `beats`, `dialogue_text`, `characters_visible`, `location`, `props`, `panel_scale`, `start_source`, `end_state`) 지원(`DNT`/`LOOK` 선택, `IX08`–`IX22` 세부 규칙 열 면제, 대사 원문 `IX05`/`IX06`·바이블 핀 `IX02` 불변 검증 유지).
+  - `scripts/project_pre_to_pro.py` & `video-production-skills/production-supervisor/SKILL.md`: 러프 보드 인계(선택 `t_start`/`t_end`·`panels`·`dialogue_text` 투영, `source_map.frame_driven_workflow` 기록) 및 프로덕션 컷별 3단계 루프(`Start/End 프레임 고정 → frame_refinement_note 프롬프트 보완 → 생성 → QA5`) 문서화.
+  - `scripts/scene_prompt_compile.py`, `scripts/scene_production_emit.py`, `scripts/cp2/prompt_compile.py`: `frame_refinement_note` 및 `preprod_mode` 렌더링·사이드카·모델 컴파일(`_frame_refinement_clause`, `provider_params.frame_refinement_applied`) 반영.
+  - `scripts/direction_brief.py`(`--preprod-mode`), `scripts/stage_bridge.py`(`preprod_mode` 노출 및 `P4→GEN`·`GEN` 3단계 루프 브리지), 루트 `SKILL.md`, `storyboard-artist/SKILL.md` 업데이트.
+
+## 2026-12-25 — DES-97 · DES-98 · DES-99 프리프로덕션 서사·연출·스토리보드 시트 고도화
+
+- **DES-97 (서사 필력·말투 지문·클리셰 가드·실전 린트 강화):** `SYN` `voice_profiles`·적대자 입체화(`self_justification`/`blind_spot`/`cost_if_loses`)·`tone_card`, `PLT` `breather`(≤15%)·`## subplot_weave`, `references/cliche-guard.yaml`, `story-writer/references/tone-cards/` 4종, `calibration-loop.md`, 절차 `4a`(대사 폴리싱), `story_lint.py` `SL13`–`SL18`, QA1 `R14`–`R16` 및 `inline` 레인 D 확정 제한(`stage_gate.py` 경고).
+- **DES-98 (Newtake 미디어키트 역설계 제어 패턴):** 5×5 대인관계 감정 좌표(`emotion-distance-matrix.yaml`), FLF2V 전환 5종(`same_pose_relight`, `doorframe_wipe_warp`, `momentum_match_cut`, `axial_center_snap`, `pose_locked_outfit_snap` + `paradigm_router.py` 자동 추론/호환성), 3-블록 9그리드(`multicam-9grid-prompt.md`), 소품 연동·고보·실용광 림라이트(`lighting-prop-and-gobo-rules.yaml`), 3요소 팔레트 정본(`references/color-palette-cards.yaml`), `newtake_canvas.yaml` `set_architecture_lock`, `lock-vs-localize-schema.yaml`, 12초 SFX 광고 템플릿, QA 가드 `MKQ-01`–`MKQ-04`, 실행 CLI `scripts/des98_controls.py`, 그리고 `prompt_assemble.py`/`prompt_compile.py`(`emotion_coord`·`palette_id`·`gobo_id` 자동 주입)·`prompt_lint.py`(`MKQ-02` 자동 경고) 파이프라인 배선.
+- **DES-99 (프리프로덕션 95%+ 고도화):** `SYN` `spatial_metaphor`·`protagonist.self_deception` 및 `PLT` `## ensemble_threads`(`story_lint.py` `SL19`·`SL20`), 2D 탑뷰 동선·카메라 배치도 SVG & 180° 축 린트(`scripts/floorplan_svg.py`, `FP00`–`FP02`), 비파괴 시트 시각 주석 오버레이(`scripts/panel_annotations.py`, `AN00`–`AN03`), 한국 상업 A4 가로 3/6컷 PDF·`Rev.NN` 배지·5칸 실무 메타 스트립(`storyboard_document_inputs.py`·`storyboard_document.py`·`render_storyboard_document.py`), `story-writer` 절차 `4b`(침묵·비언어 치환) 및 QA1 선택 루브릭 `R17`.
+- `references/lint-code-registry.csv`에 `SL13`–`SL20`·`FP00`–`FP02`·`AN00`–`AN03` 15개 코드 정식 등록(`lint_code_registry.py check` 0 errors).
+
 ## 2026-12-19 — DES-70 스토리 코어·DES-69 QA-LOGIC 연동 (설계 DES-70–75 승인 묶음 중 1·2차 구현)
 
 - 신규 `scripts/story_doc.py`(SYN `story_core`·PLT 비트 필드·SCR 씬 머리 파서), `scripts/story_lint.py`(`SL00`–`SL12`, 경고 모드, `--strict`는 SL01·SL03·SL09만 error), 루트 `references/story-beat-functions.yaml`(비트 기능 10종 단일 어휘)·`story-structure-profiles.yaml`(길이 계층·위치 레지스트리). SYN/PLT/SCR 양식은 `story_contract: 2`.

@@ -20,3 +20,8 @@ constraints:
   max_duration_s: 20
   flf2v_requires_matching_aspect: true
   emit_switch_per_gen: true
+# DES-98 optional showcase/control metadata (non-breaking)
+optional_specs:
+  color_palette_spec: "references/color-palette-cards.yaml"
+  set_architecture_lock: true
+  qa_guards: "video-preproduction-skills/production-qa/references/mediakit-qa-guards.md"

@@ -37,14 +37,16 @@ disable-model-invocation: true
 
 `ANIM` 검수 시트(`animatic_review.py pack`의 `review-sheet.png`)는 행 `sheet` 열과 `SHT-*.cells.json`으로 컷↔시트셀을 대조하고, 컷별 모든 패널 썸네일과 렌더된 미드포인트 프레임을 함께 싣는다. `sheet` 셀이 해석되지 않으면 advisory(`AM07`)로 남는다.
 
-검토용 A4 PDF·HTML 변환이나 시트 분할이 필요하면 공식 도구([문서화·분할 도구 규약](references/storyboard-document-tools.md))를 쓴다. 텍스트 계획(`STB.md`) 또는 `storyboard_sheet.*` 메타데이터가 있는 시트(`SHT-nn.png`)는 `python3 scripts/render_storyboard_document.py`로 검색 가능한 PDF·HTML을 생성하고, 래스터 공유본은 `storyboard_pdf.py`, 시트에서 개별 패널과 씬 오버뷰를 분할할 때는 `python3 scripts/split_storyboard.py`를 사용한다.
+검토용 A4 PDF·HTML 변환이나 시트 분할이 필요하면 공식 도구([문서화·분할 도구 규약](references/storyboard-document-tools.md))를 쓴다. 텍스트 계획(`STB.md`) 또는 `storyboard_sheet.*` 메타데이터가 있는 시트(`SHT-nn.png`)는 `python3 scripts/render_storyboard_document.py`로 검색 가능한 PDF·HTML을 생성하고(DES-99: 한국 상업 3/6컷 A4 가로 레이아웃, `--revision`, `--floorplans-dir` 2D 평면도, `--annotations` `04_board/annotations.json` 비파괴 SVG 화살표/VFX/화면비 주석, `--board-index` 5칸 실무 메타 지원; 주석 검증 `python3 scripts/panel_annotations.py`), 래스터 공유본은 `storyboard_pdf.py`, 시트에서 개별 패널과 씬 오버뷰를 분할할 때는 `python3 scripts/split_storyboard.py`를 사용한다.
 
 
-**패널 표기(조건부 로드):** 패널 확정 전이나 `match_on`·움직임 화살표·시작/정점/끝 패널을 정할 때 [panel-readability.md](references/panel-readability.md)를 읽는다. 패널 이미지 검수는 QA3의 명암 덩어리·주목점 확인과 함께 본다.
+**패널 표기(조건부 로드):** 패널 확정 전이나 `match_on`·움직임 화살표·시작/정점/끝 패널을 정할 때 [panel-readability.md](references/panel-readability.md)를 읽는다. 패널 이미지 검수는 QA3의 명암 덩어리·주목점 확인과 함께 본다. 단일 `3×3` 멀티카메라 시트 프롬프트나 `화면 추론 ±3s/5s`, `길이/조명 분위기/효과음` 보드 점검 및 `1/3 샷 확인 → 2/3 자산 준비 → 3/3 프롬프트 합성` 게이트가 필요하면 [multicam-9grid-prompt.md](references/multicam-9grid-prompt.md)(DES-98)를 읽는다.
 
 **키프레임 계획 소비(DES-47):** 타깃 호스트·모델이 `flf2v`(첫·끝 프레임)를 지원하는 경우 P4/P5 전에 `python3 ../../scripts/paradigm_router.py plan --project <ROOT> --preprod --write`로 `06_prompt/keyframe-plan-v1.json`을 생성해 확인한다. 같은 장소의 연속 체이닝 컷은 다음 컷 오프닝 패널을 끝 프레임으로 공유(`shared_next_panel`, `Cut N Out == Cut N+1 In`)해 추가 패널을 아끼고, 비연속 `flf2v` 컷은 `p5_additional_panels_needed` 목록의 `Snn-Cnn-END` 도착 패널을 같은 화면비로 생성한다.
 
 **선택 보드 열(DES-73/DES-82):** 템플릿 헤더는 그대로 두고 필요할 때만 `cut_motive`(컷 사유)·`match_on`(매치 컷·시선 유도 컷의 일치 요소)·`flash_plan`(`none|reduced|accepted`)·`shot_size`·`motion_ref`(`REF-*` 동작 영상)·`mocap`(`MOC-nn@vN` 스켈레톤 모캡)·`model_3d`(`MDL-nn@vN` 3D 에셋) 열을 더한다. 검사기는 열이 있을 때만 읽는다.
+
+**러프 보드 10열 프로필(`preprod_mode: "frame_driven"`, DES-100):** `00_brief/index.json`·`direction-brief.json`·`index-header.json`에 `preprod_mode: "frame_driven"`이 선언된 프로젝트에서는 25+ 세부 열 대신 핵심 10열(`cut`, `scene`, `beats`, `dialogue_text`, `characters_visible`, `location`, `props`, `panel_scale`, `start_source`, `end_state`)만으로 러프 보드를 구성한다(`STB*.md`와 `t_start`/`t_end`·`DNT`·`LOOK` 선택, `IX08`–`IX22` 세부 규칙 열 면제). 대사 원문(`dialogue_text` 내 `Dnnn` JSON)과 바이블 에셋 핀(`CHR`/`LOC`/`PRP`)은 불변 검증(`IX02`·`IX05`·`IX06`)을 그대로 유지하며, 세부 카메라·조명·동선은 프로덕션의 Start/End 프레임 고정 이후 `frame_refinement_note`로 보완한다([DES-100](../docs/design/100-frame-driven-rough-preprod-mode.md)).
 
 **연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.storyboard-artist`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
 

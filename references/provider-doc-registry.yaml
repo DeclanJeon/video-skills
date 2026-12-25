@@ -74,6 +74,9 @@ providers:
   - id: kling
     vendor: Kuaishou Kling AI
     models:
+      - kling-4.5-preview
+      - kling-4.0
+      - kling-4.0-flash
       - kling-3.0
       - kling-2.6
       - kling-2.1
@@ -207,6 +210,35 @@ providers:
       - mode_reference_caps
       - prompt_chars_max
       - pricing
+  - id: xai_grok
+    vendor: xAI Grok Video
+    models:
+      - grok-video
+      - grok-video-v15
+      - grok-video-v15-lite
+    dialect: grok
+    prompt_profile: references/prompt-profiles/grok.yaml
+    official_docs_url: https://docs.x.ai/
+    prompt_guide_url: https://docs.x.ai/
+    ttl_days: 14
+    extraction_fields:
+      - max_duration_s
+      - aspects
+      - prompt_chars_max
+  - id: magi_muse
+    vendor: Magi / Muse Long-Clip Video
+    models:
+      - magi-2
+      - muse-video-2.0
+    dialect: generic
+    prompt_profile: references/prompt-profiles/magi_muse.yaml
+    official_docs_url: https://higgsfield.ai/
+    prompt_guide_url: https://higgsfield.ai/
+    ttl_days: 14
+    extraction_fields:
+      - max_duration_s
+      - aspects
+      - prompt_chars_max
   - id: generic
     vendor: Generic profile (no target model chosen)
     models:

@@ -16,7 +16,9 @@ from typing import Any
 
 import yaml
 
+from cp2 import cinematic_acting as ca_mod
 from cp2 import model_facts as mf_mod
+from cp2 import model_fit as mfit_mod
 from cp2.paradigm_router import aspects_match, default_style_for_mode, normalize_paradigm
 from cp2.prompt_dialects import bind_inline_references, render_slot_mappings
 from cp2 import prompt_restructure as rs
@@ -63,6 +65,115 @@ def _hand_clause(side: dict[str, Any]) -> str:
     """DES-62: hand business. Raises ValueError for a primary hand close-up with no mitigation and no accepted_risk."""
     from cp2 import hand_business
     return hand_business.clause(side)
+
+
+def _des98_clause(side: dict[str, Any], is_ko: bool) -> str:
+    """DES-98: optional emotion_coord (5x5), palette_id (3-part palette), and gobo_id clauses. Empty when absent."""
+    import os
+    if os.environ.get('CP2_DIRECTION', 'warning').strip().lower() == 'off':
+        return ''
+    emo_raw = side.get('emotion_coord')
+    pal_raw = str(side.get('palette_id') or '').strip()
+    gobo_raw = str(side.get('gobo_id') or '').strip()
+    if not emo_raw and not pal_raw and not gobo_raw:
+        return ''
+    import sys as _sys
+    scripts_dir = str(Path(__file__).resolve().parents[1])
+    if scripts_dir not in _sys.path:
+        _sys.path.insert(0, scripts_dir)
+    import des98_controls as dc
+
+    parts: list[str] = []
+    if emo_raw:
+        try:
+            anchor = None
+            if isinstance(emo_raw, dict) and emo_raw.get('distance') is not None and emo_raw.get('arousal') is not None:
+                anchor = dc.lookup_emotion_coord(distance=int(emo_raw['distance']), arousal=int(emo_raw['arousal']))['anchor']
+            elif isinstance(emo_raw, str):
+                m = re.fullmatch(r'\s*([1-5])\s*[,xX:/]\s*([1-5])\s*', emo_raw)
+                if m:
+                    anchor = dc.lookup_emotion_coord(distance=int(m.group(1)), arousal=int(m.group(2)))['anchor']
+                else:
+                    data = dc.lookup_emotion_coord()
+                    by_id = {a['id'].upper(): a for a in data.get('anchors') or []}
+                    anchor = by_id.get(emo_raw.strip().upper()) or dc.lookup_emotion_coord(cue=emo_raw).get('anchor')
+            if isinstance(anchor, dict):
+                d = anchor['coord']['distance']
+                a = anchor['coord']['arousal']
+                micro = anchor.get('micro_acting', '')
+                res = anchor.get('residual_carry', '')
+                if is_ko:
+                    seg = f'감정 좌표(거리 {d}/흥분 {a}): {micro}'
+                    if res:
+                        seg += f' (잔존: {res})'
+                else:
+                    seg = f'Emotion coordinate (distance={d}, arousal={a}): {micro}'
+                    if res:
+                        seg += f' (residual carry: {res})'
+                parts.append(seg)
+        except (KeyError, ValueError, OSError):
+            pass
+
+    if pal_raw:
+        try:
+            pal = dc.lookup_palette(pal_raw)
+            if is_ko:
+                parts.append(
+                    f"팔레트({pal['label_ko']}, {pal['color_temp_k']}, 블랙 플로어 {pal['black_floor_behavior']}): "
+                    f"{pal['practical_light_state']}; 의상 변화: {pal['wardrobe_shift_note']}"
+                )
+            else:
+                parts.append(
+                    f"Color palette ({pal_raw}, {pal['color_temp_k']}, black floor: {pal['black_floor_behavior']}): "
+                    f"{pal['practical_light_state']}; wardrobe shift: {pal['wardrobe_shift_note']}"
+                )
+        except (KeyError, ValueError, OSError):
+            pass
+
+    if gobo_raw:
+        try:
+            gobos = dc.lookup_lighting_spec('gobo_patterns').get('gobo_patterns') or []
+            hit = next((g for g in gobos if str(g.get('id', '')).upper() == gobo_raw.upper()), None)
+            if hit:
+                if is_ko:
+                    parts.append(f"고보 패턴({hit['label_ko']}): {hit['prompt_en']}")
+                else:
+                    parts.append(f"Gobo lighting: {hit['prompt_en']}")
+        except (KeyError, ValueError, OSError):
+            pass
+
+    return ' '.join(p.strip() for p in parts if p and p.strip())
+
+
+def _frame_refinement_clause(side: dict[str, Any], is_ko: bool = True) -> str:
+    """DES-100: format locked-frame refinement guidance without mutating immutable dialogue/cast."""
+    raw = side.get('frame_refinement_note')
+    if not raw:
+        return ''
+    parts: list[str] = []
+    if isinstance(raw, str):
+        val = _clean_text(raw)
+        if val:
+            parts.append(val)
+    elif isinstance(raw, list):
+        for item in raw:
+            val = _clean_text(str(item or ''))
+            if val:
+                parts.append(val)
+    elif isinstance(raw, dict):
+        for key in ('camera', 'blocking', 'lighting', 'motion_bridge', 'note'):
+            val = _clean_text(str(raw.get(key) or ''))
+            if val:
+                parts.append(f'{key}: {val}')
+        for key, raw_v in raw.items():
+            if key not in ('camera', 'blocking', 'lighting', 'motion_bridge', 'note'):
+                val = _clean_text(str(raw_v or ''))
+                if val:
+                    parts.append(f'{key}: {val}')
+    if not parts:
+        return ''
+    prefix = '프레임 보완: ' if is_ko else 'Frame refinement: '
+    return prefix + '; '.join(parts) + '.'
 
 
 def _clean_text(text: str) -> str:
@@ -213,6 +324,17 @@ def compile_prompt(
     direction_text = _direction_clauses(side)
     if direction_text:
         header = (header + ' ' + direction_text).strip()
+    frame_ref_text = _frame_refinement_clause(side, is_ko=not str(side.get('prompt_language') or 'ko').lower().startswith('en'))
+    if frame_ref_text:
+        header = (header + ' ' + frame_ref_text).strip()
+    _cp_is_ko = not str(side.get('prompt_language') or 'ko').lower().startswith('en')
+    _cp_acting = ca_mod.compile_acting_blocks(
+        side,
+        is_ko=_cp_is_ko,
+        dialect=str(side.get('provider_dialect') or 'generic'),
+    )
+    if _cp_acting['b2_clause']:
+        header = (header + ' ' + _cp_acting['b2_clause']).strip()
     if header:
         parts.append(header)
 
@@ -222,10 +344,16 @@ def compile_prompt(
             parts.append('\n'.join(slot_lines))
 
     shot_lines = _format_shots(blocks.get('B5', ''), side)
+    if _cp_acting['b5_clause']:
+        shot_lines.append(_cp_acting['b5_clause'])
     if shot_lines:
         parts.append('\n'.join(shot_lines))
 
     tail_bits = [_clean_text(blocks.get('B6', '')), _clean_text(blocks.get('B8', '')), _clean_text(blocks.get('B7', ''))]
+    if _cp_acting['b6_clause']:
+        tail_bits.insert(1, _cp_acting['b6_clause'])
+    if _cp_acting['b7_negatives']:
+        tail_bits.append(', '.join(_cp_acting['b7_negatives']))
     tail = ' '.join(b for b in tail_bits if b)
     if tail:
         parts.append(tail)
@@ -347,14 +475,20 @@ def _seedance_format_dialogue(text: str, side: dict[str, Any]) -> str:
         if not (head.endswith(':') or re.search(r'(?:말한다|외친다|속삭인다|묻는다|답한다|says?|speaks?|whispers?|shouts?)\s*$', head, re.I)):
             out_lines.append(line)
             continue
-        if non_zh:
+        # Match speech verb language to the line's own speaker head (avoid "Man speaks 영어로 말한다")
+        has_cjk_head = _is_cjk_heavy(head)
+        has_en_head = bool(re.search(r'[A-Za-z]', head))
+        line_use_ko = True if has_cjk_head else (False if has_en_head else use_ko)
+        line_lang_name = (_LANG_NAMES_KO if line_use_ko else _LANG_NAMES_EN).get(lang_code, '')
+        line_non_zh = bool(lang_code and lang_code != 'zh' and line_lang_name)
+        if line_non_zh:
             already_named = (
-                lang_name.lower() in head.lower()
+                line_lang_name.lower() in head.lower()
                 or (_LANG_NAMES_KO.get(lang_code, '') and _LANG_NAMES_KO[lang_code] in head)
                 or (_LANG_NAMES_EN.get(lang_code, '') and _LANG_NAMES_EN[lang_code].lower() in head.lower())
             )
             if not already_named:
-                if use_ko:
+                if line_use_ko:
                     base_head = head[:-1].rstrip() if head.endswith(':') else head
                     tone_m = re.search(r'(속삭인다|외친다|묻는다|답한다)', base_head)
                     tone_note = {
@@ -364,15 +498,15 @@ def _seedance_format_dialogue(text: str, side: dict[str, Any]) -> str:
                         '답한다': '답하듯 ',
                     }.get(tone_m.group(1), '') if tone_m else ''
                     base_head = re.sub(r'(?:이|가)?\s*(?:말한다|외친다|속삭인다|묻는다|답한다)(?=\s*,\s*in\s+the\s+voice\s+of\b|\s*$)', '', base_head).strip()
-                    head = f'{base_head} — {tone_note}{lang_name}로 말한다' if ',' in base_head else f'{base_head} {tone_note}{lang_name}로 말한다'
+                    head = f'{base_head} — {tone_note}{line_lang_name}로 말한다' if ',' in base_head else f'{base_head} {tone_note}{line_lang_name}로 말한다'
                 else:
                     base_head = head[:-1].rstrip() if head.endswith(':') else head
                     tone_m = re.search(r'\b(whispers?|shouts?)\s*$', base_head, flags=re.I)
                     tone_note = f' {tone_m.group(1).lower()}' if tone_m else ''
                     base_head = re.sub(r'\s*(?:says?|speaks?|whispers?|shouts?)\s*$', '', base_head, flags=re.I).strip()
                     verb = tone_note.strip() if tone_note else 'speaks'
-                    head = f'{base_head} {verb} in {lang_name}:'
-            elif head.endswith(':') and use_ko:
+                    head = f'{base_head} {verb} in {line_lang_name}:'
+            elif head.endswith(':') and line_use_ko:
                 head = head[:-1].rstrip()
         out_lines.append(f'{head} {{{inner}}}{tail}'.strip())
     return '\n'.join(out_lines)
@@ -414,7 +548,18 @@ def _seedance_format_sfx(b6_text: str) -> str:
             continue
         if s.startswith('<') and s.endswith('>'):
             parts.append(s)
-        elif _PROHIBITION_SENT_RE.search(s) or '{' in s or '"' in s or '“' in s or re.search(r'\b(?:dialogue|timbre|audio\s+\d|lip-sync)\b|대사|음색|립싱크', s, re.I):
+        elif (
+            _PROHIBITION_SENT_RE.search(s)
+            or '{' in s
+            or '"' in s
+            or '“' in s
+            or re.search(
+                r'\b(?:dialogue|timbre|audio\s+\d|lip-sync|vocal|voice|off-screen|speaking|shouting|monotonous|emphasis|pacing|textures|breath\s+intakes|swallow(?:ing)?|sob(?:bing)?)\b'
+                r'|대사|음색|립싱크|보컬|음성|화면\s*밖|입을\s*움직이지|강세|호흡|질감|감정\s*궤적|어절|소리\s*지르',
+                s,
+                re.I,
+            )
+        ):
             parts.append(s)
         else:
             parts.append(f'<{s.rstrip(".!?")}>')
@@ -480,6 +625,23 @@ def _rewrite_negative_to_positive(b7_text: str, *, is_animation: bool = False) -
         notes.append('stabilized cinema rig motion')
     if 'finger' in lower or 'hand' in lower:
         notes.append('natural five-finger hand anatomy')
+    # DES-102 Q4: preserve acting, camera restraint, skin, tear, and silent-listener guards under positive_rewrite
+    if any(k in lower for k in ('overacting', 'theatrical', '무대식', '과장')):
+        notes.append('grounded naturalistic screen acting with restrained micro-expressions')
+    if any(k in lower for k in ('screaming', 'shouting', '고함')):
+        notes.append('dynamic vocal restraint with shifting volume and intimate breath pauses')
+    if any(k in lower for k in ('orbit', 'crane', 'rapid camera', '환형', '급격한')):
+        notes.append('quiet locked-off cinema framing with imperceptible handheld breath only')
+    if any(k in lower for k in ('premature tears', 'decorative crying', 'sobbing', '조기 눈물', '울음')):
+        notes.append('controlled emotional restraint holding tears until the true breaking beat')
+    if any(k in lower for k in ('beauty', 'smoothing', 'retouch', '미용 보정')):
+        notes.append('authentic unretouched natural skin texture, pores, and fatigue lines')
+    if any(k in lower for k in ('teeth', 'lip sticking', 'lip-sync', 'gaze drift', '치아', '립싱크')):
+        notes.append('natural teeth, clean syllable-accurate lip articulation, and steady eyeline')
+    if any(k in lower for k in ('silent listener', 'lip movement', '무발화')):
+        notes.append('on-screen listener keeps mouth closed and silent while reacting through eyes and breath')
+    if any(k in lower for k in ('celebrity', 'real actor', '실존 배우')):
+        notes.append('original grounded character likeness independent of real public figures')
     if not notes:
         notes.append('clean consistent animation rendering' if is_animation else 'clean natural photographic rendering')
     return notes
@@ -1143,10 +1305,27 @@ def compile_for_model(
         or (bool(shots_list) and all(s.get('cut_audio_path') == 'silent' or s.get('silent_cut') is True for s in shots_list if isinstance(s, dict)))
     )
     sonic_texts, sonic_negs = _sonic_clauses(side)
+    # DES-101/DES-102: unified model_fit (hosts.yaml > facts > advisory_max_duration_s) + en_required auto-switch
+    fit_spec = mfit_mod.resolve_fit(
+        resolved_model,
+        model_profile=model_profile,
+        model_facts=model_facts,
+        host=side.get('target_host'),
+    )
+    acting_is_ko = False if fit_spec['prompt_language_policy'] == 'en_required' else is_ko
+    acting_blocks = ca_mod.compile_acting_blocks(
+        side,
+        is_ko=acting_is_ko,
+        dialect=dialect,
+        max_duration_s=fit_spec['max_duration_s'],
+        max_prompt_chars=fit_spec['max_prompt_chars'],
+    )
     if sonic_texts and not all_silent and side.get('audio_path') != 'separate' and not mute_dialogue:
         for sc in sonic_texts:
             if sc.lower() not in b6_raw.lower():
                 b6_raw = f'{b6_raw} {sc}'.strip() if b6_raw else sc
+    if acting_blocks['b6_clause'] and not all_silent and side.get('audio_path') != 'separate' and not mute_dialogue:
+        b6_raw = f"{b6_raw} {acting_blocks['b6_clause']}".strip() if b6_raw else acting_blocks['b6_clause']
     if dialect == 'wan' and side.get('audio_path') in ('native', 'hybrid') and side.get('dialogue_language'):
         lang_code = str(side['dialogue_language']).strip().lower().split('-', 1)[0]
         ln_en = _LANG_NAMES_EN.get(lang_code)
@@ -1169,11 +1348,15 @@ def compile_for_model(
             b6_raw = f'{b6_raw} {tag_sfx}'.strip() if b6_raw else tag_sfx
 
     neg_mode = str(model_profile.get('negative_prompt_mode') or 'inline_block')
-    b7_raw = _clean_text(blocks.get('B7', ''))
+    b7_raw = _clean_text(blocks.get('B7', '')).rstrip('.,; ')
     if sonic_negs:
         for sn in sonic_negs:
             if sn.lower() not in b7_raw.lower():
                 b7_raw = f'{b7_raw}, {sn}'.strip(', ') if b7_raw else sn
+    if acting_blocks['b7_negatives']:
+        for an in acting_blocks['b7_negatives']:
+            if an.lower() not in b7_raw.lower():
+                b7_raw = f'{b7_raw}, {an}'.strip(', ') if b7_raw else an
 
     if is_flf_bridge:
         flf_guards = tuple(str(g) for g in (flf_arch_cfg.get('negative_guards') or _DEFAULT_FLF2V_GUARDS) if g)
@@ -1231,6 +1414,14 @@ def compile_for_model(
     hand_text = _hand_clause(side)
     if hand_text:
         b2_protected_parts.append(hand_text)
+    des98_text = _des98_clause(side, is_ko)
+    if des98_text:
+        b2_protected_parts.append(des98_text)
+    frame_ref_text = _frame_refinement_clause(side, is_ko)
+    if frame_ref_text:
+        b2_protected_parts.append(frame_ref_text)
+    if acting_blocks['b2_clause']:
+        b2_protected_parts.append(acting_blocks['b2_clause'])
     b2_protected = ' '.join(b2_protected_parts).strip()
     b2_full = ' '.join(x for x in (b2_intent_base, b2_protected) if x).strip()
 
@@ -1240,6 +1431,11 @@ def compile_for_model(
                  caps: dict[str, int] | None = None) -> tuple[str, str, dict[str, str]]:
         timeline = rs.render_timeline(entries, level, max_beats, fit_chars) if entries else []
         b5_text = '\n'.join(timeline) if timeline else _clean_text(blocks.get('B5', ''))
+        if acting_blocks['b5_clause']:
+            if acting_blocks.get('has_inline_dialogue') and not side.get('preserve_raw_b5_with_acting'):
+                b5_text = acting_blocks['b5_clause']
+            else:
+                b5_text = f"{b5_text}\n{acting_blocks['b5_clause']}".strip() if b5_text else acting_blocks['b5_clause']
         b5_text = bind_inline_references(b5_text, side, refplan, dialect=dialect)
         if dialect == 'seedance' and model_profile.get('dialogue_syntax') == 'braced_lang_speaker' and not all_silent:
             b5_text = _seedance_format_dialogue(b5_text, side)
@@ -1300,6 +1496,8 @@ def compile_for_model(
         sections = [section_map[k] for k in ordered_keys if section_map.get(k)]
         if negative_rewrite_notes:
             sections.append('Quality & style: ' + '; '.join(negative_rewrite_notes) + '.')
+        if acting_blocks.get('closing_mandate'):
+            sections.append(acting_blocks['closing_mandate'])
         return '\n\n'.join(sections).strip() + '\n', b5_text, section_map
 
     level = 0
@@ -1343,6 +1541,8 @@ def compile_for_model(
         sections_hard = [smap_hard[k] for k in ordered_keys if smap_hard.get(k)]
         if negative_rewrite_notes:
             sections_hard.append('Quality & style: ' + '; '.join(negative_rewrite_notes) + '.')
+        if acting_blocks.get('closing_mandate'):
+            sections_hard.append(acting_blocks['closing_mandate'])
         compiled_prompt = '\n\n'.join(sections_hard).strip() + '\n'
         b5_raw = smap_hard.get('b5_action', b5_raw)
         smap = smap_hard
@@ -1356,6 +1556,19 @@ def compile_for_model(
         'generation_mode': mode,
         'paradigm_style': paradigm_style,
     }
+    if side.get('preprod_mode') == 'frame_driven':
+        provider_params['preprod_mode'] = 'frame_driven'
+    if frame_ref_text:
+        provider_params['frame_refinement_applied'] = True
+    if acting_blocks['active']:
+        provider_params['cinematic_acting_applied'] = True
+        provider_params['model_fit'] = {
+            'max_duration_s': fit_spec['max_duration_s'],
+            'prompt_language_policy': fit_spec['prompt_language_policy'],
+            'acting_language': 'ko' if acting_is_ko else 'en',
+        }
+        if acting_blocks['split_plan']:
+            provider_params['acting_split_plan'] = acting_blocks['split_plan']
     if isinstance(side.get('duration_s'), (int, float)):
         edit_dur = float(side['duration_s'])
         provider_params['duration_s'] = side['duration_s']
@@ -1483,7 +1696,7 @@ def compile_for_model(
         provider_params.update(stripped_params)
         compiled_prompt = compiled_prompt.strip() + '\n'
 
-    extra_warnings: list[str] = list(quality_warnings)
+    extra_warnings: list[str] = list(quality_warnings) + list(acting_blocks['warnings'])
     if paradigm_style == 'skin_and_sync' and any(re.search(pat, b5_raw, re.I) for pat, _ in _CAMERA_MOVE_PATTERNS):
         extra_warnings.append('skin_and_sync_camera_conflict: video_edit prompt mentions camera move that may fight driving video motion')
     if model_profile.get('strip_buzzwords'):

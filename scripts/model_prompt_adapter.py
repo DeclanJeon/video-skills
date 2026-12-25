@@ -120,6 +120,24 @@ def compile_project_for_model(
             target_model=model_id,
             genre_context=genre_ctx,
         )
+        # DES-102: automatic acting density & model-fit QA (AD01-AD08)
+        from cp2 import acting_density_lint as _adl  # noqa: PLC0415
+        from cp2 import cinematic_acting as _ca  # noqa: PLC0415
+        ad_findings = _adl.lint_compiled_prompt(
+            res,
+            side,
+            target_model=model_id,
+            model_profile=profile,
+            host=surface["host"],
+        )
+        if _ca.has_acting_controls(side):
+            for _af in ad_findings:
+                msg = f"{_af['code']}: {_af['message']}"
+                if _af["severity"] == "error":
+                    res["compatibility"]["ok"] = False
+                    res["compatibility"].setdefault("errors", []).append(msg)
+                else:
+                    res["compatibility"].setdefault("warnings", []).append(msg)
         if not res["compatibility"]["ok"]:
             all_ok = False
 
@@ -141,6 +159,7 @@ def compile_project_for_model(
             "negative_rewrite_notes": res["negative_rewrite_notes"],
             "provider_params": res["provider_params"],
             "compatibility": res["compatibility"],
+            "acting_density_findings": ad_findings,
         }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
         compiled_entries.append({
@@ -155,6 +174,7 @@ def compile_project_for_model(
             "payload_json": pay_path.relative_to(project).as_posix() if pay_path.is_relative_to(project) else str(pay_path),
             "payload_sha256": hashlib.sha256(pay_path.read_bytes()).hexdigest(),
             "compatibility": res["compatibility"],
+            "acting_density_findings": ad_findings,
             "prompt_limit": res["restructure"]["limit"],
             "compiled_chars": len(res["compiled_prompt"]),
         })

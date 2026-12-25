@@ -28,3 +28,7 @@
 ## 충돌
 
 발견·영향 컷·감독 판정 핀
+
+## 2D 탑뷰 동선·카메라 배치도 (선택, DES-99)
+
+복잡한 실내 동선·180° 시선 축 관리가 필요한 씬은 `03_conti/floorplans/Snn.json`(`floorplan-v1`)을 두고 `python3 scripts/floorplan_svg.py check <Snn.json> --json`(`FP01` 180° 축 위반·`FP02` 경계 이탈)으로 점검한 뒤 스토리보드 PDF에 자동 삽입한다.

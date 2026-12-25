@@ -50,6 +50,7 @@
 - **Log 영상 주의:** 카메라 Log(S-Log, V-Log, D-Log)는 종종 `SDR / BT.709` 태그를 달고 있어 태그만 보면 정상처럼 보이지만 실제 화면은 회색으로 뜬다. 히스토그램/컨택트 시트로 저대비 평탄화를 확인한 뒤 기술적 LUT를 먼저 건다.
 - **대용량 HDR 톤맵 성능:** 4K HDR 전체 파일을 먼저 톤맵하지 말고 **컷을 먼저 자른 뒤** `tonemap_hdr`을 적용한다. 로컬 FFmpeg에 `zscale`/`tonemap` 필터가 없으면 `tonemap_hdr`은 정직하게 `ContractError("environment", ...)`로 차단하며, SDR인 척 우회 인코딩하지 않는다.
 - **모순 태그 금지:** 미확인/충돌 색 태그를 조용히 `Rec.709 PASS`로 표기하지 않는다.
+- **프리↔포스트 팔레트 정본(DES-98):** 참조 스틸·5~6 스와치·블랙 플로어 거동·의상 변색 메모를 함께 맞출 때는 [color-palette-cards.yaml](../../../references/color-palette-cards.yaml)을 참조한다.
 
 ## 4. `postproduction.py finish` 실행 예시
 

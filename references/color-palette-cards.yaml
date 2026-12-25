@@ -1,0 +1,66 @@
+# DES-98 W5 — 3요소 컬러 팔레트 카드 정본 (ref_still + 5-6 hex swatches + black_floor + wardrobe_shift)
+# 근거: Newtake 미디어키트 `Director Studio 색감(18+ 컬러 팔레트)` 및 `크리스마스 단편` 역설계 (2026-12-25)
+schema: color-palette-cards-v1
+confidence: I
+description: "LUT 색조 이름만 적지 않고 ① 참조 스틸 아키타입 ② 어두운→밝은 5~6개 스와치 ③ 블랙 플로어 거동 ④ 실용광 상태 ⑤ 고정 의상 변색 메모를 한 세트로 묶는 팔레트 스키마."
+
+palettes:
+  warm_gold:
+    label_ko: 웜 골드
+    ref_still_archetype: "골든아워 사막 사구와 따뜻한 하늘"
+    swatches: ["#3B2618", "#6B4C2A", "#B8843B", "#D6B07A", "#EAD2A2", "#F7EBD2"]
+    black_floor_behavior: soft_warm_espresso
+    color_temp_k: "2800K-3200K"
+    practical_light_state: "따뜻한 천장·스탠드 실용등 켜짐"
+    wardrobe_shift_note: "핑크·백색 의상은 크림·복숭아빛으로 부드럽게 물듦"
+    mood: "안도·포근한 일상·호감"
+
+  cool_blue:
+    label_ko: 쿨 블루
+    ref_still_archetype: "야간 차가운 청색 실내와 좌측의 작은 웜 촛불 점광"
+    swatches: ["#0A1220", "#1B3347", "#355C7D", "#6F9EB8", "#A7C8D9", "#DCEBF2"]
+    black_floor_behavior: crushed_navy
+    color_temp_k: "6500K-8000K"
+    practical_light_state: "실내 기본등 소등, TV/모니터 청색 방향광만 활성"
+    wardrobe_shift_note: "핑크 후디는 탁한 라벤더-그레이로 채도 하락"
+    mood: "고독·눈물·현실 자각"
+
+  pastel_dream:
+    label_ko: 파스텔 드림
+    ref_still_archetype: "라일락 하늘과 피치빛 하이라이트의 몽환적 노을 거리"
+    swatches: ["#4E3B5E", "#8E6F9E", "#C97B9B", "#EB9E9B", "#C8C6E8", "#F9EAE2"]
+    black_floor_behavior: lifted_milky_violet
+    color_temp_k: "4800K-5600K (diffusion/halation)"
+    practical_light_state: "확산광·소프트 할레이션, 강한 그림자 제거"
+    wardrobe_shift_note: "파스텔·화이트 톤이 강조되며 암부에 우윳빛 마젠타가 뜸"
+    mood: "도취·회상·설렘 과장"
+
+  sickly_green:
+    label_ko: 시클리 그린
+    ref_still_archetype: "녹색 형광등 문틀에 선 호러 실루엣"
+    swatches: ["#0C1712", "#263829", "#556B2F", "#8A9A5B", "#C2C899", "#A68B4B"]
+    black_floor_behavior: crushed_dark_emerald
+    color_temp_k: "5000K-5600K (heavy green spike)"
+    practical_light_state: "불안정한 형광등 녹색 편향 + 배경 TV 정전기 노이즈"
+    wardrobe_shift_note: "분홍색 의상이 병든 베이지-올리브 톤으로 탁하게 변색됨"
+    mood: "위화감·불안·호러 전조"
+
+  twilight_blue_hour:
+    label_ko: 트와일라잇 블루아워
+    ref_still_archetype: "마젠타 석양에서 코발트 블루아워로 넘어가는 도시 언덕"
+    swatches: ["#0D1833", "#243B6B", "#524E8A", "#9E5C7F", "#D98A6C", "#F2C49B"]
+    black_floor_behavior: deep_cobalt
+    color_temp_k: "mixed_3200K_to_7500K"
+    practical_light_state: "가로등·타워·간판이 주 수직 색 포인트로 점등"
+    wardrobe_shift_note: "중성·크림 의상은 하늘색과 석양 림을 동시에 머금음"
+    mood: "낭만·전환·대도시 서정"
+
+  cabin_tungsten_snow:
+    label_ko: 웜 캐빈 vs 콜드 스노우
+    ref_still_archetype: "눈 덮인 청색 밤 숲 속 따뜻한 텅스텐 통나무집 창가"
+    swatches: ["#0F1E33", "#244263", "#5F83A6", "#B8CFE0", "#C97E32", "#FFE2A6"]
+    black_floor_behavior: cool_slate_navy
+    color_temp_k: "2700K_interior_vs_7000K_snow"
+    practical_light_state: "실내 텅스텐·리스 조명이 눈 위 차가운 야간광과 양극 대비"
+    wardrobe_shift_note: "붉은 의상(산타복 등)은 어두운 설원 위에서 강렬한 단일 포인트 유지"
+    mood: "시즌 판타지·대비적 코미디"

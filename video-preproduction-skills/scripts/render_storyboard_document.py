@@ -22,7 +22,12 @@ def main(
     sheet: Annotated[list[Path] | None, typer.Option(help="SHT-nn PNG sheet in canonical order; repeat for every sheet")] = None,
     title: Annotated[str, typer.Option()] = "스토리보드 검토본",
     version: Annotated[str, typer.Option()] = "미지정 (원본 참조)",
-    panels_per_page: Annotated[int, typer.Option(help="Image cards per page: 1 (detail), 2 (default), 4 (brief)")] = 2,
+    panels_per_page: Annotated[int, typer.Option(help="Image cards per page: 1 (detail), 2 (default), 3 (cinema A4), 4 (brief), 6 (drama A4)")] = 2,
+    revision: Annotated[str, typer.Option(help="Optional revision label (e.g. Rev.02, DES-99)")] = "",
+    revision_date: Annotated[str, typer.Option(help="Optional revision date (YYYY-MM-DD, DES-99)")] = "",
+    floorplans_dir: Annotated[Path | None, typer.Option(help="Optional 03_conti/floorplans directory for 2D SVG blocking maps (DES-99)")] = None,
+    annotations: Annotated[Path | None, typer.Option(help="Optional 04_board/annotations.json for non-destructive SVG overlays (DES-99)")] = None,
+    board_index: Annotated[Path | None, typer.Option(help="Optional 04_board/index.csv for 5-field commercial meta strip (DES-99)")] = None,
 ) -> None:
     """Make PDF + editable self-contained HTML without image generation."""
     try:
@@ -33,11 +38,29 @@ def main(
         inputs = [source] if source is not None else list(sheet or [])
         # Snapshot source hashes before rendering; detect edits during the run.
         hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in inputs]
-        body = markdown_body(source.read_text(encoding="utf-8")) if source is not None else sheets_body(inputs, panels_per_page=panels_per_page)
+        body = (
+            markdown_body(source.read_text(encoding="utf-8"))
+            if source is not None
+            else sheets_body(
+                inputs,
+                panels_per_page=panels_per_page,
+                floorplans_dir=floorplans_dir,
+                annotations_path=annotations,
+                board_index_path=board_index,
+            )
+        )
         if hashes != [hashlib.sha256(path.read_bytes()).hexdigest() for path in inputs]:
             raise PDFExportError("Input changed while preparing the document")
         mode = "텍스트 계획본 / 이미지 없음" if source is not None else "이미지 보드 / 패널별 상세"
-        result = render_document(body, destination, title=title, version=version, mode=mode)
+        result = render_document(
+            body,
+            destination,
+            title=title,
+            version=version,
+            mode=mode,
+            revision=revision,
+            revision_date=revision_date,
+        )
     except (OSError, ValueError, RuntimeError) as exc:
         typer.echo(json.dumps({"ok": False, "errors": [str(exc)]}, ensure_ascii=False))
         raise typer.Exit(2) from exc

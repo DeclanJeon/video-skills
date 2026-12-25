@@ -1,0 +1,132 @@
+schema_version: 1
+doc: DES-102
+description: >
+  Bilingual (ko/en) restrained cinematography, framing, 180-degree spatial lock,
+  and anti-overacting camera presets for grounded filmic AI video generation.
+
+presets:
+  - id: intimate_porch_drama
+    label_ko: 친밀 대화·감정 폭발 드라마 (85mm 정적 절제)
+    label_en: Intimate domestic confrontation drama (85mm quiet restraint)
+    use_when: [dialogue_conflict, domestic_drama, monologue_breakdown, reconciliation]
+    lens_mm: "85mm"
+    depth_of_field_ko: 극얕은 심도(배경 부드러운 보케)
+    depth_of_field_en: ultra-shallow depth of field with softly blurred background
+    ots_foreground_ratio: "1/5 lower-left or lower-right blurred shoulder/back-of-head"
+    camera_motion_ko: 카메라를 거의 고정하고 극미세한 핸드헬드 호흡감만 유지하며 감정 붕괴 구간에서만 감지 안 될 정도로 천천히 푸시인한다
+    camera_motion_en: camera nearly locked off with imperceptible handheld breath only, creeping in almost undetectably as emotion nears collapse
+    axis_rule_ko: 180도 공간 축 엄수(인물 A 좌측, 인물 B 우측 고정), 시선선 정확 일치, 오프스크린 음원 방향과 화면 방향 일치
+    axis_rule_en: strict 180-degree axis lock (Subject A screen-left, Subject B screen-right), exact eyeline match, off-screen voice aligned to spatial side
+    edit_rule_ko: 마지막 어절 직후 페이드 없이 즉시 하드컷; 컷 말미 0.3초 표정 유지 후 종료
+    edit_rule_en: immediate hard cut after final word with zero fades; hold final expression 0.3s before clean cut
+    restraint_flags:
+      - no_stage_overacting
+      - no_constant_screaming
+      - no_orbit_camera
+      - no_beauty_smoothing
+      - no_mouth_lip_glitches
+      - no_celebrity_likeness
+
+  - id: interrogation_table
+    label_ko: 취조·대면 압박 (50-85mm 삼각대 고정)
+    label_en: Interrogation and pressure confrontation (50-85mm locked tripod)
+    use_when: [interrogation, crime, legal_drama, deception, power_shift]
+    lens_mm: "65mm"
+    depth_of_field_ko: 얕은 심도, 눈과 입술 미세 떨림 선명 포커스
+    depth_of_field_en: shallow depth of field tack-sharp on eyes and lips
+    ots_foreground_ratio: "1/6 blurred foreground frame edge"
+    camera_motion_ko: 삼각대 고정 샷을 유지하고 진실이 드러나는 순간에만 극저속 크립 줌으로 압박한다
+    camera_motion_en: locked tripod framing with an imperceptibly slow creep-in only at the turning beat
+    axis_rule_ko: 180도 대칭 축 고정, 인물 좌우 위치와 광원 방향 불변
+    axis_rule_en: locked 180-degree axis keeping screen sides and key-light direction fixed
+    edit_rule_ko: 반응 직전 0.3초 무음 유지 후 하드컷
+    edit_rule_en: hold 0.3s silent tension before hard cut
+    restraint_flags:
+      - no_stage_overacting
+      - no_orbit_camera
+      - no_fast_push_in
+      - no_beauty_smoothing
+      - no_mouth_lip_glitches
+
+  - id: quiet_grief_close
+    label_ko: 절제된 슬픔·고백 클로즈업 (85-100mm ECU)
+    label_en: Quiet grief and confession close-up (85-100mm ECU)
+    use_when: [grief, aftermath, reveal, ending_hook]
+    lens_mm: "100mm"
+    depth_of_field_ko: 눈과 아랫입술만 선명한 극얕은 심도
+    depth_of_field_en: razor-thin focus locked on eyes and trembling lower lip
+    ots_foreground_ratio: "none (clean single close-up)"
+    camera_motion_ko: 완전 고정 또는 미세 호흡만 유지하며 어떤 회전·줌·팬도 넣지 않는다
+    camera_motion_en: fully static framing with subtle breath only; zero orbit, pan, or zoom
+    axis_rule_ko: 시선 방향 일관성 고정, 카메라 정면 응시 금지
+    axis_rule_en: consistent off-lens eyeline with zero direct camera stare
+    edit_rule_ko: 감정 정점 0.4초 홀드 후 페이드 없이 컷
+    edit_rule_en: hold peak expression 0.4s then hard-cut with no fade
+    restraint_flags:
+      - no_stage_overacting
+      - no_early_tears
+      - no_decorative_crying
+      - no_orbit_camera
+      - no_beauty_smoothing
+      - no_mouth_lip_glitches
+
+  - id: tense_thriller_stalk
+    label_ko: 스릴러·예기 공포 (35-50mm 오프스크린 여백)
+    label_en: Suspense and dread framing (35-50mm off-screen negative space)
+    use_when: [horror, thriller, suspense, noir]
+    lens_mm: "40mm"
+    depth_of_field_ko: 중얕은 심도로 인물과 어두운 배경 층위를 함께 읽히게 유지
+    depth_of_field_en: moderate depth of field keeping foreground subject sharp while dark background layers remain readable
+    ots_foreground_ratio: "1/4 foreground architectural frame occlusion"
+    camera_motion_ko: 숨을 죽인 듯 정지한 고정 샷 또는 아주 느린 수평 트래킹만 허용
+    camera_motion_en: breathless locked framing or ultra-slow subtle lateral drift only
+    axis_rule_ko: 인물 시선 쪽에 60% 빈 여백을 남기고 오프스크린 위협 방향을 일관되게 유지
+    axis_rule_en: leave 60% negative space toward the subject's gaze line, keeping off-screen threat direction locked
+    edit_rule_ko: 해소 없이 긴장 정점에서 하드컷
+    edit_rule_en: hard-cut on unresolved tension without jump-scare flash
+    restraint_flags:
+      - no_stage_overacting
+      - no_orbit_camera
+      - no_fast_push_in
+      - no_direct_camera_gaze
+      - no_beauty_smoothing
+
+  - id: documentary_realism
+    label_ko: 다큐멘터리·생활 리얼리즘 (35mm 자연광)
+    label_en: Observational documentary realism (35mm natural light)
+    use_when: [slice_of_life, documentary, everyday_exposition]
+    lens_mm: "35mm"
+    depth_of_field_ko: 자연스러운 심도로 생활 공간과 인물 동선 공존
+    depth_of_field_en: natural moderate depth keeping lived-in space readable
+    ots_foreground_ratio: "1/5 natural foreground occlusion"
+    camera_motion_ko: 차분한 어깨 핸드헬드 미세 호흡 유지, 인위적 짐벌 회전 금지
+    camera_motion_en: calm observational handheld breath; no slick commercial gimbal sweeps
+    axis_rule_ko: 생활 공간 방향성과 자연광 방향 고정
+    axis_rule_en: consistent room geography and natural practical light direction
+    edit_rule_ko: 동작·호흡의 자연스러운 끝에서 하드컷
+    edit_rule_en: clean hard cut on natural breath or action completion
+    restraint_flags:
+      - no_stage_overacting
+      - no_orbit_camera
+      - no_beauty_smoothing
+      - no_direct_camera_gaze
+
+  - id: restrained_comedy_two_shot
+    label_ko: 데드팬 코미디 고정 투샷 (50mm 정지 타이밍)
+    label_en: Restrained deadpan comedy (50mm locked timing)
+    use_when: [comedy, dramedy]
+    lens_mm: "50mm"
+    depth_of_field_ko: 두 인물의 정지 표정이 동시에 읽히는 중간 심도
+    depth_of_field_en: balanced depth keeping both characters' deadpan reactions sharp
+    ots_foreground_ratio: "none (balanced two-shot or locked single)"
+    camera_motion_ko: 완전 고정 삼각대로 코미디 정지 타이밍을 절대 흔들지 않는다
+    camera_motion_en: completely locked tripod framing so deadpan timing lands cleanly
+    axis_rule_ko: 두 인물 좌우 고정, 반응 전 0.5초 정지 유지
+    axis_rule_en: fixed left/right screen placement holding 0.5s deadpan beat before cut
+    edit_rule_ko: 정지 리액션 0.5초 홀드 후 하드컷
+    edit_rule_en: hold deadpan reaction 0.5s then crisp hard cut
+    restraint_flags:
+      - no_stage_overacting
+      - no_orbit_camera
+      - no_fast_push_in
+      - no_direct_camera_gaze

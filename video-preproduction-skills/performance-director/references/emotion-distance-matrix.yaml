@@ -1,0 +1,76 @@
+# DES-98 W1 — 2D 대인관계 감정 좌표·복합 미세연기·잔존 신호 매트릭스
+# 근거: Newtake 미디어키트 `인물 감정조절(배우지망생)` 데모 역설계 (2026-12-25)
+schema: emotion-distance-matrix-v1
+confidence: I
+description: "기존 emotion-family-map.csv(3D PAD)를 보완하는 감독용 5×5 대인관계 좌표(arousal × distance) 및 복합/잔존 연기 지시어."
+
+axes:
+  y_arousal:
+    label_low: 평온
+    label_high: 흥분
+    range: [1, 5]
+  x_distance:
+    label_low: 친밀
+    label_high: 거리감
+    range: [1, 5]
+  neutral_center: [3, 3]
+
+anchors:
+  - id: EDM-01
+    coord: {distance: 2, arousal: 5}
+    cue_ko: "훈남이야"
+    micro_acting: "눈꼬리 상승, 부드러운 기대 미소, 고개 미세 기울임, 입꼬리 긴장 해제"
+    use_for: "설렘·호감 직후 열린 반응"
+  - id: EDM-02
+    coord: {distance: 2, arousal: 4}
+    cue_ko: "상사가 왔어"
+    micro_acting: "입꼬리는 유지하되 눈 주변이 살짝 굳음, 시선 회피 0.2s 후 정면 예의 미소"
+    use_for: "공적 페르소나·경계 속 친절"
+  - id: EDM-03
+    coord: {distance: 2, arousal: 2}
+    cue_ko: "울어"
+    micro_acting: "눈물막 형성, 아래턱 미세 떨림, 호흡 짧아짐, 시선 하강"
+    use_for: "취약한 슬픔·감정 누수"
+  - id: EDM-04
+    coord: {distance: 2, arousal: 4}
+    cue_ko: "웃어"
+    micro_acting: "젖은 눈가 위에 입만 빠르게 벌려 웃음, 광대 긴장"
+    use_for: "울음 직후 억지 전환"
+  - id: EDM-05
+    coord: {distance: 2, arousal: 3}
+    cue_ko: "울면서 웃어"
+    compound_blend: true
+    micro_acting: "눈물은 볼을 타고 흐르는데 입꼬리는 이를 드러내고 올림, 눈썹 안쪽이 솟은 복합 근육 긴장"
+    use_for: "붕괴·자조·절박한 기쁨"
+  - id: EDM-06
+    coord: {distance: 5, arousal: 1}
+    cue_ko: "더 (냉각)"
+    residual_carry: "이전 컷의 눈물 자국·붉은 눈시울은 지우지 않고 그대로 남긴다"
+    micro_acting: "웃음이 즉시 꺼지고 입매 수평 고정, 차가운 정면 응시"
+    use_for: "감정 급냉·관계 단절 순간"
+  - id: EDM-07
+    coord: {distance: 5, arousal: 3}
+    cue_ko: "더 (압박)"
+    residual_carry: "젖은 눈가와 굳은 턱선 유지"
+    micro_acting: "미간 압축, 턱 근육(교근) 긴장, 콧방울 미세 팽창, 움직임 정지"
+    use_for: "폭발 직전 임계 정적"
+  - id: EDM-08
+    coord: {distance: 5, arousal: 5}
+    cue_ko: "폭발해"
+    micro_acting: "입 최대 개방 절규, 눈 크게 부릅뜸, 목/어깨 힘줄 돌출, 프레임 전진 압박"
+    use_for: "클라이맥스 폭발·공포/분노 정점"
+  - id: EDM-09
+    coord: {distance: 3, arousal: 3}
+    cue_ko: "중립 리셋"
+    micro_acting: "대칭 중립 호흡, 시선 고정, 표정 근육 최저 긴장"
+    use_for: "컷 사이 기준선·데드팬 정지"
+
+rules:
+  residual_carry_rule:
+    min_hold_s: 0.5
+    max_hold_s: 1.5
+    instruction: "급격한 감정 반전 시 이전 감정의 물리 흔적(눈물, 땀, 떨리는 숨, 붉은 눈시울)을 0.5~1.5초 잔존시켜 기계적 표정 리셋을 막는다."
+  audition_one_line_cues:
+    instruction: "감정 형용사('화난 척', '슬프게') 대신 1문장 상황 지시('상사가 왔어', '들켰어', '더')와 좌표(distance, arousal)를 짝지어 지시한다."
+  comedic_observer_payoff:
+    pattern: "상대/주인공이 10/10 고강도 열연(distance=5, arousal=5)에 도달한 직후, 땀 닦으며 지친 관찰자의 데드팬 한마디('합격' 등)로 스매시컷한다."

@@ -14,6 +14,14 @@
   SL10  warning  SCR scene without goal/obstacle/turn head, or a head pointing at a beat PLT lacks
   SL11  info     no bookends declared (micro tier)
   SL12  info     a beat sits outside the position seed of its function in the length tier
+  SL13  warning  cut or speech-timing window too short for its action/dialogue density (DES-97)
+  SL14  warning  reversed or inverted timecode in PLT beats or SCR cuts (DES-97)
+  SL15  warning  audience_only knowledge term spoken in dialogue before character_learns (DES-97)
+  SL16  warning  single scene overcrowded (>=4 beats in <=45s or >=4 distinct LOC tags) (DES-97)
+  SL17  info     on-the-nose theme monologue, breather budget excess, or subplot_weave gap (DES-97)
+  SL18  warn/inf speaker forbidden_words violation (warning) or cliche-guard pattern hit (info) (DES-97)
+  SL19  info     spatial_metaphor inversion_scene or turning_prop missing from PLT/SCR (DES-99)
+  SL20  info     protagonist.self_deception collapse_beat missing or ensemble_threads lacks convergence (DES-99)
 
 The tool reads structure, never meaning: `lenses_not_checked` always lists what it cannot see.
 Usage: story_lint.py --project ROOT [--json] [--strict]   (exit 1 only with --strict and an error finding; 2 unreadable project)
@@ -46,6 +54,10 @@ _PLACEHOLDER = re.compile(r"^\s*<.*>\s*$")
 CONFLICT_FUNCTIONS = {"inciting", "escalation", "contact", "reveal", "turn", "crisis", "climax"}
 CHOICE_FUNCTIONS = {"crisis", "climax"}
 VALUE_EXEMPT = {"hook", "setup", "button"}  # button shows aftermath; DES-70 §3.6 lists hook/setup, button added in implementation
+BREATHER_TIERS = {"mid", "long", "serial"}
+_KNOWLEDGE_LINE = re.compile(r"^\s*(audience_only|character_learns)\s*[—\-–:]\s*(.+?)\s*$", re.I)
+_LOC_TAG = re.compile(r"(?<![A-Za-z0-9_])LOC-\d+(?![A-Za-z0-9_])")
+_STOP_WORDS = {"이미", "그것", "이것", "정말", "아직", "다시", "때문", "결국", "있는", "없는", "하는", "되는", "사람", "자신"}
 
 LENSES_CHECKED = [
     "story_core required fields by length tier", "beat value shift / conflict / link / choice fields",
@@ -215,7 +227,8 @@ def lint(project: Path, strict: bool = False) -> dict[str, Any]:
         elif b.window and registry[fn]["window"] != b.window:
             add("SL09", "warning", b.id, f"function {fn} 의 window 는 {registry[fn]['window']} 인데 {b.window} 로 선언되었다")
         known = fn if fn in registry else None
-        if known and not ad and known not in VALUE_EXEMPT:
+        breather_ok = known == "breather" and tier in BREATHER_TIERS
+        if known and not ad and known not in VALUE_EXEMPT and not breather_ok:
             if b.value is None:
                 add("SL03", "warning", b.id, "value 가 없거나 형식이 맞지 않다 (`<가치 축> + → -`)")
             elif b.value.start == b.value.end:
@@ -267,7 +280,219 @@ def lint(project: Path, strict: bool = False) -> dict[str, Any]:
                 lo, hi = windows[b.function]
                 if not lo <= mid <= hi:
                     add("SL12", "info", b.id, f"{b.function} 비트 중간이 {mid:.0f}% 지점 — {tier} 시드 {lo}-{hi}% 밖 (참고용)")
+    _check_des97(docs, core, tier, profiles, ad, add)
     return finish()
+
+
+def _clean_action_len(text: str) -> int:
+    s = re.sub(r"`[^`]*`|S\d{2}-C\d{2}|\(\d+(?:\.\d+)?\s*[-–~]\s*\d+(?:\.\d+)?\s*s\)|AFP-\d+|재사용[^:]*:|신규 생성[^:]*:", "", text)
+    return len(re.sub(r"\s+", "", s))
+
+
+def _scene_num(sid: str | None) -> int | None:
+    if not sid:
+        return None
+    m = re.search(r"S(\d{2})", sid)
+    return int(m.group(1)) if m else None
+
+
+def _extract_terms(phrase: str) -> list[str]:
+    out = []
+    for raw in re.split(r"[,·/]+", phrase):
+        tok = raw.strip(" .!?'\"`()")
+        if len(tok) >= 2 and tok not in _STOP_WORDS:
+            out.append(tok)
+    return out
+
+
+def _check_des97(docs: sd.StoryDocs, core: dict, tier: str, profiles: dict, ad: bool, add) -> None:
+    # ---- SL13: cut / speech-timing density
+    for cut in docs.scr_cuts:
+        dur = cut.get("duration")
+        if dur is not None and dur <= 0.8 and _clean_action_len(cut.get("text", "")) >= 25:
+            add("SL13", "warning", cut["scene"], f"{dur:.2f}s 컷에 행동 지문이 과밀하다 ({_clean_action_len(cut['text'])}자)",
+                "컷 길이를 늘리거나 행동을 다음 컷으로 분할한다")
+    for item in docs.speech_timing:
+        dur = item.get("duration_s", item.get("duration"))
+        if dur is None and isinstance(item.get("start"), (int, float)) and isinstance(item.get("end"), (int, float)):
+            dur = float(item["end"]) - float(item["start"])
+        txt = str(item.get("text") or "")
+        if isinstance(dur, (int, float)) and dur <= 0.8 and len(re.sub(r"\s+", "", txt)) >= 12:
+            target = str(item.get("id") or item.get("line_id") or "speech-timing")
+            add("SL13", "warning", target, f"{dur:.2f}s 구간에 대사가 과밀하다 ({len(re.sub(r'\\s+', '', txt))}자)")
+
+    # ---- SL14: reversed timecodes in PLT beats and SCR cuts
+    prev_t: float | None = None
+    for b in docs.beats:
+        if not b.t:
+            continue
+        if b.t[1] < b.t[0]:
+            add("SL14", "warning", b.id, f"비트 구간 역전: {b.t[0]}-{b.t[1]}s")
+        elif prev_t is not None and b.t[0] < prev_t:
+            add("SL14", "warning", b.id, f"비트 시작 시각 역전: {b.t[0]}s < 직전 {prev_t}s")
+        prev_t = b.t[0]
+    prev_c: float | None = None
+    for cut in docs.scr_cuts:
+        s, e = cut.get("start"), cut.get("end")
+        if s is None or e is None:
+            continue
+        if e < s:
+            add("SL14", "warning", cut["scene"], f"컷 구간 역전: {s}-{e}s")
+        elif prev_c is not None and s < prev_c:
+            add("SL14", "warning", cut["scene"], f"컷 시작 시각 역전: {s}s < 직전 {prev_c}s")
+        prev_c = s
+
+    # ---- SL15: premature knowledge leak candidates
+    aud_only: list[tuple[str, int, str]] = []
+    learned_at: dict[str, int] = {}
+    for b in docs.beats:
+        raw_k = b.fields.get("knowledge", "")
+        mk = _KNOWLEDGE_LINE.match(raw_k)
+        snum = _scene_num(b.scene)
+        if not mk or snum is None:
+            continue
+        kind, payload = mk.group(1).lower(), mk.group(2)
+        for term in _extract_terms(payload):
+            if kind == "audience_only":
+                aud_only.append((b.id, snum, term))
+            elif kind == "character_learns":
+                learned_at[term] = min(learned_at.get(term, snum), snum)
+    if aud_only and docs.dialogue_entries:
+        seen_leak: set[tuple[str, str]] = set()
+        for bid, planted_s, term in aud_only:
+            learn_s = learned_at.get(term)
+            for d in docs.dialogue_entries:
+                ds = _scene_num(d["scene"])
+                if ds is None or term not in d["text"]:
+                    continue
+                is_leak = (learn_s is not None and ds < learn_s) or (learn_s is None and ds >= planted_s)
+                if is_leak and (d["id"], term) not in seen_leak:
+                    seen_leak.add((d["id"], term))
+                    add("SL15", "warning", d["id"], f"미공개(audience_only) 정보 후보 {term!r} 가 대사에 노출됨 ({bid}/{d['scene']})",
+                        "인물이 실제로 알게 되는 character_learns 비트 이후로 옮기거나 비언어로 암시한다")
+
+    # ---- SL16: single scene overcrowding
+    by_scene: dict[str, list[sd.Beat]] = {}
+    for b in docs.beats:
+        if b.scene:
+            by_scene.setdefault(b.scene, []).append(b)
+    for sid, sbeats in by_scene.items():
+        timed = [b.t for b in sbeats if b.t]
+        if len(sbeats) >= 4 and timed:
+            span = max(t[1] for t in timed) - min(t[0] for t in timed)
+            if span <= 45.0:
+                add("SL16", "warning", sid, f"단일 씬에 비트 {len(sbeats)}개가 {span:.1f}s 안에 밀집됨",
+                    "사건을 다음 씬으로 나누거나 불필요한 비트를 합친다")
+    for sid, body in docs.scene_texts.items():
+        locs = sorted(set(_LOC_TAG.findall(body)))
+        if len(locs) >= 4:
+            add("SL16", "warning", sid, f"단일 씬에 장소 태그가 {len(locs)}개 혼재됨 ({', '.join(locs)})",
+                "장소 전환 단위로 씬을 분리한다")
+
+    # ---- SL17: on-the-nose theme monologue / breather budget / subplot_weave gap
+    if not ad and docs.dialogue_entries:
+        ci = core.get("controlling_idea") if isinstance(core.get("controlling_idea"), dict) else {}
+        val_word = str(ci.get("value") or "").strip()
+        cause_words = [t for t in re.split(r"[\s,·/]+", str(ci.get("cause") or "")) if len(t) >= 2 and t not in _STOP_WORDS]
+        tail_start = max(0, int(len(docs.dialogue_entries) * 0.8))
+        for d in docs.dialogue_entries[tail_start:]:
+            if not d["is_vo"]:
+                continue
+            hit_val = len(val_word) >= 2 and val_word in d["text"]
+            hit_cause = [w for w in cause_words if w in d["text"]]
+            if hit_val or len(hit_cause) >= 2:
+                add("SL17", "info", d["id"], "마지막 구간 독백/VO가 통제 아이디어를 직접 낭독하는지 확인",
+                    "대사 설명 대신 행동·소품 상태로 치환을 검토한다")
+    breathers = [b for b in docs.beats if b.function == "breather"]
+    if breathers and docs.beats:
+        cap_pct = float(profiles.get("breather_max_pct", 15))
+        pct = len(breathers) / len(docs.beats) * 100
+        if tier == "micro":
+            add("SL17", "info", breathers[0].id, "micro(≤60초) 계층에서 breather 비트는 권장하지 않는다")
+        elif pct > cap_pct:
+            add("SL17", "info", "PLT", f"breather 비트 비중 {pct:.0f}% 가 권장 상한 {cap_pct:.0f}% 를 초과한다")
+    gap_max = int(profiles.get("subplot_gap_max_rows", 3))
+    if len(docs.subplot_weave) >= gap_max:
+        cols = list(docs.subplot_weave[0].keys())[1:]
+        for col in cols:
+            run = 0
+            for row in docs.subplot_weave:
+                val = (row.get(col) or "").strip()
+                if not val or val in ("-", "—", "없음"):
+                    run += 1
+                    if run == gap_max:
+                        add("SL17", "info", col, f"subplot_weave {col} 이 연속 {gap_max}행 이상 비어 있다")
+                else:
+                    run = 0
+
+    # ---- SL18: voice_profiles forbidden_words (warning) + cliche-guard (info)
+    if docs.voice_profiles_error:
+        add("SL18", "warning", "voice_profiles", docs.voice_profiles_error)
+    cliche_data = sd.load_cliche_guard()
+    cliche_patterns = [
+        (p["id"], p.get("label", p["id"]), [re.compile(rx) for rx in p.get("examples", []) if rx])
+        for p in (cliche_data.get("global_patterns") or []) if isinstance(p, dict) and p.get("id")
+    ]
+    for d in docs.dialogue_entries:
+        sp = d.get("speaker") or ""
+        if sp and docs.voice_profiles:
+            prof = docs.voice_profiles.get(sp)
+            if isinstance(prof, dict):
+                for fw in prof.get("forbidden_words") or []:
+                    if isinstance(fw, str) and fw.strip() and fw in d["text"]:
+                        add("SL18", "warning", d["id"], f"{sp} 금기어({fw!r}) 가 대사에 등장함",
+                            "SYN voice_profiles 말투 지문에 맞춰 교체한다")
+        for cid, label, regexes in cliche_patterns:
+            if any(rx.search(d["text"]) for rx in regexes):
+                add("SL18", "info", d["id"], f"클리셰 패턴 후보 [{cid}] {label}",
+                    "references/cliche-guard.yaml 대체 가이드를 참고해 폴리싱한다")
+                break
+
+    # ---- SL19 (DES-99): spatial_metaphor realization check
+    sm = core.get("spatial_metaphor") if isinstance(core.get("spatial_metaphor"), dict) else None
+    if sm and any(_filled(sm.get(k)) for k in ("motif", "inversion_scene", "turning_prop")):
+        inv_s = str(sm.get("inversion_scene") or "").strip()
+        if _filled(inv_s) and docs.scenes and inv_s not in docs.scenes:
+            add("SL19", "info", "story_core.spatial_metaphor.inversion_scene",
+                f"spatial_metaphor 역전 씬 {inv_s} 가 SCR 에 없다",
+                "SCR 씬 ID와 spatial_metaphor.inversion_scene 을 맞춘다")
+        tprop = str(sm.get("turning_prop") or "").strip()
+        if _filled(tprop):
+            prop_tok = re.search(r"PRP-\d+", tprop)
+            needle = prop_tok.group(0) if prop_tok else tprop
+            combined_story = "\n".join(docs.scene_texts.values()) + "\n" + "\n".join(
+                " ".join(b.fields.values()) for b in docs.beats
+            )
+            if needle and needle not in combined_story:
+                add("SL19", "info", "story_core.spatial_metaphor.turning_prop",
+                    f"spatial_metaphor 핵심 소품({needle})이 PLT/SCR 본문에 나타나지 않는다",
+                    "전환 비트나 씬 지문에 핵심 소품을 배치한다")
+
+    # ---- SL20 (DES-99): self_deception collapse_beat & ensemble_threads convergence
+    prot = core.get("protagonist") if isinstance(core.get("protagonist"), dict) else {}
+    sdec = prot.get("self_deception") if isinstance(prot.get("self_deception"), dict) else None
+    if sdec and _filled(sdec.get("collapse_beat")):
+        cbeat = str(sdec["collapse_beat"]).strip()
+        beat_ids = {b.id for b in docs.beats}
+        if beat_ids and cbeat not in beat_ids:
+            add("SL20", "info", "story_core.protagonist.self_deception",
+                f"self_deception 붕괴 비트 {cbeat} 가 PLT 에 없다",
+                "PLT에 붕괴 비트를 추가하거나 collapse_beat를 실제 비트 ID로 맞춘다")
+    if len(docs.ensemble_threads) >= 3:
+        conv_vals: list[str] = []
+        for row in docs.ensemble_threads:
+            conv_key = next((k for k in row if "수렴" in k or "converg" in k.lower()), list(row.keys())[-1])
+            val = (row.get(conv_key) or "").strip()
+            tid = next((row[k] for k in row if k), "ENS")
+            if not val or val in ("-", "—", "없음"):
+                add("SL20", "info", tid, f"ensemble_threads {tid} 의 수렴 회차/씬이 비어 있다",
+                    "독립 스레드가 메인 플롯과 만나는 수렴 지점을 명시한다")
+            else:
+                conv_vals.append(val)
+        if conv_vals and len(set(conv_vals)) == len(conv_vals) and len(conv_vals) >= 3:
+            add("SL20", "info", "PLT.ensemble_threads",
+                "ensemble_threads 3개 이상 스레드가 공통 수렴 지점을 공유하지 않는다",
+                "최소 2개 이상 스레드가 수렴하는 공통 회차/씬을 설계한다")
 
 
 def _check_setups(docs: sd.StoryDocs, project: Path, add) -> None:

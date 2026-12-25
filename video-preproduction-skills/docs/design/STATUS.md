@@ -15,6 +15,9 @@
 | 08-v1-migration.md | draft | `draft-r1` | 있음 |
 | 09-reference-prompt-learning.md | draft | `draft-r1` | 있음 |
 | 10-cut-continuity-contract.md | active | `active` | 있음 |
+| 100-frame-driven-rough-preprod-mode.md | active | `active` | 있음 |
+| 101-cinematic-acting-subbeats-facs-and-vocal-dynamics.md | active | `active` | 있음 |
+| 102-acting-knowledge-dbs-auto-planner-and-model-fit-qa.md | active | `active` | 있음 |
 | 11-sound-sourcing-integration.md | active | `active` | 있음 |
 | 12-action-direction-contract.md | draft | `draft-r1` | 있음 |
 | 13-execution-safety-contract.md | active | `active` | 있음 |
@@ -97,9 +100,12 @@
 | 89-video-review-mode-research-and-route-design.md | active | `active` | 있음 |
 | 90-action-frame-pack-and-microcut-choreography.md | active | `active` | 있음 |
 | 91-flf2v-bridge-compilation-and-frameatlas-archetypes.md | active | `active` | 있음 |
-| 92-action-technique-cards.md | draft | `draft` | 점검 필요 |
-| 92-emotion-action-weave-and-expression-anchor-contract.md | draft | `draft` | 점검 필요 |
+| 92-action-technique-cards.md | draft | `draft` | 있음 |
+| 92-emotion-action-weave-and-expression-anchor-contract.md | draft | `draft` | 있음 |
 | 93-model-cards-and-daily-sync.md | draft | `draft` | 있음 |
 | 94-scene-prompt-previs-production-integration.md | draft | `draft` | 있음 |
 | 95-craft-rules-ledger-and-promotion-contract.md | active | `active` | legacy(기록 없음) |
 | 96-consistency-loop-gate-contract.md | draft | `draft` | 있음 |
+| 97-story-craft-voice-cliche-and-lint-hardening.md | active | `active` | 있음 |
+| 98-newtake-mediakit-craft-and-control-enhancements.md | active | `active` | 있음 |
+| 99-preprod-95pct-mastery-metaphor-ensemble-floorplan-and-sheet-annotations.md | active | `active` | 있음 |

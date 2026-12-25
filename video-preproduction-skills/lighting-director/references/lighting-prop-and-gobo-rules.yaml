@@ -1,0 +1,65 @@
+# DES-98 W4 — 소품 상태 연동·고보 패턴·실용광 림라이트·황혼 연속성 규칙
+# 근거: Newtake 미디어키트 `Lighting User Manual`, `Horror Documentary`, `크리스마스 단편` 역설계 (2026-12-25)
+schema: lighting-prop-gobo-v1
+confidence: I
+description: "기존 light-color-matrix.csv(인물 조명)를 보완하는 물리 소품 반응, 고보 그림자 패턴, 실용광 기반 림라이트 및 특수 호러/시즌 룩 규칙."
+
+prop_state_coupling:
+  - id: LPC-CANDLE-BLUE-WINDOW
+    lighting_preset: window_light_cool
+    prop_target: 촛불·작은 화염
+    required_state: "쿨 블루 창광(5600K–7000K)이 들어오면 촛불은 약한 보조 웜 엣지로 축소되고 존재감이 눌린다."
+  - id: LPC-CANDLE-BACKLIGHT-SMOKE
+    lighting_preset: backlight_golden
+    prop_target: 촛불·향
+    required_state: "강한 골든 역광 전환 시 촛불이 꺼지고 피어오르는 흰 연기가 역광에 선명히 빛난다."
+  - id: LPC-TV-STATIC-GREEN
+    lighting_preset: sickly_green
+    prop_target: CRT/TV·모니터
+    required_state: "불안정한 녹색 형광 룩과 함께 화면 노이즈/글리치가 배경 공포 신호로 작동한다."
+
+gobo_patterns:
+  - id: GOBO-WINDOW-MULLION
+    label_ko: 창살 대각선 고보
+    prompt_en: "crisp diagonal window-mullion shadow gobos cast across the desk, wall, and subject"
+    mood: "은밀함·시간 경과·관찰자 시선"
+  - id: GOBO-HARD-SLASH
+    label_ko: 하드 대각선 분할
+    prompt_en: "razor-sharp diagonal hard sunlight edge slicing across the frame with crisp parallel object shadows"
+    mood: "긴장·명쾌한 분리·속도감"
+  - id: GOBO-BARS-HAZE
+    label_ko: 쇠창살 볼류메트릭 헤이즈
+    prompt_en: "high barred window casting a crisp volumetric cyan-teal haze shaft through subtle dust/smoke"
+    mood: "누아르·홍콩 빈티지·폐쇄감"
+
+practical_motivated_rim:
+  rule: "근거 없는 허공 후광(floating rim)을 금지한다. 림라이트는 반드시 화면 안 또는 직전 컷에 존재하는 실용광(배경 인물 손전등, 가로등/타워, 문틈, 보름달)에 귀속시킨다."
+  examples:
+    - "배경 인물이 정면으로 쏜 손전등이 앞 인물의 머리·어깨를 차갑게 두르는 림라이트"
+    - "거대 보름달 역광이 썰매·인물 윤곽을 순수 실루엣으로 분리"
+    - "야간 랜드마크(남산타워 등)의 수직 청색광이 인물 뒤 가로등 역할을 대신 수행"
+
+specialty_setups:
+  - id: LGT-CRIMSON-TOP-POOL
+    label_ko: 호러 크림슨 탑라이트 콘
+    color_temp_k: "monochromatic red (~1000K-equivalent gel)"
+    note: "어두운 복도 중앙 인물을 단일 붉은 수직 스포트라이트 콘으로 고립하고 외곽은 완전 흑색 비네팅 처리(전경 인물은 실루엣)."
+  - id: LGT-UNDERLIGHT-CHIN-GUARD
+    label_ko: 하방광 과노출·자막 가드
+    note: "턱·목 하이라이트가 날아가는 상향 그림자 룩은 배경을 완전 암부로 비우고, 눈·입 디테일이 지워지지 않도록 노출 상한을 관리한다. 전환 중 화면 오버레이 배지가 빈 박스로 깨지는지 QA한다(MKQ-03)."
+  - id: LGT-CABIN-WARM-VS-SNOW
+    label_ko: 웜 캐빈 vs 콜드 스노우 대비
+    color_temp_k: "interior practical 2700K vs twilight snow 6500K-8000K"
+    note: "따뜻한 실내 창문 빛과 차가운 설원 트와일라잇을 양극 대비시킨 뒤, 코미디 추락 엔딩은 부드러운 흐린 낮 설원 확산광으로 풀어준다."
+
+twilight_continuity_curve:
+  stages:
+    - stage: 1
+      id: warm_dusk
+      description: "부드러운 황혼 시작, 인물 피부 톤과 배경 경계가 따뜻하게 유지"
+    - stage: 2
+      id: magenta_sunset
+      description: "강렬한 마젠타·오렌지 석양 지평선, 실루엣 대비 증가"
+    - stage: 3
+      id: cobalt_blue_hour
+      description: "깊은 코발트 블루아워 진입, 실용광(가로등·타워·창문)이 주 색 포인트로 전환"

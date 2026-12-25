@@ -1,6 +1,9 @@
 id: kling
 provider: Kuaishou Kling AI
 models:
+- kling-4.5-preview
+- kling-4.0
+- kling-4.0-flash
 - kling-3.0
 - kling-2.6
 - kling-2.1
@@ -29,6 +32,14 @@ single_camera_move_per_shot: false
 single_camera_move_per_short_shot: true
 cjk_chars_per_token: 1.6
 advisory_max_duration_s: 10
+advisory_max_duration_s_by_model:
+  kling-4.5-preview: 15
+  kling-4.0: 15
+  kling-4.0-flash: 15
+  kling-3.0: 10
+  kling-2.6: 10
+  kling-2.1: 10
+  kling-2.0: 10
 advisory_aspects:
 - '16:9'
 - '9:16'
@@ -45,6 +56,12 @@ supported_resolutions:
 - 720p
 - 1080p
 max_prompt_chars: 2500
+max_prompt_chars_by_model:
+  kling-4.5-preview: 16000
+  kling-4.0: 16000
+  kling-4.0-flash: 16000
+  kling-3.0: 2500
+  kling-2.6: 2500
 max_negative_prompt_chars: 2500
 max_prompt_chars_status: official
 max_prompt_chars_source: 'https://kling.ai/document-api/api/video/2-1-master/text-to-video.md prompt and negative_prompt max 2500 chars (also Novita/WaveSpeed); researched 2026-12-10.'

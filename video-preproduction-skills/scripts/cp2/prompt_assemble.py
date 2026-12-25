@@ -776,6 +776,7 @@ def _harvest_sources(project: Path) -> dict[str, Any]:
         'scr_lines': scr_lines,
         'scr_cut_actions': scr_cut_actions,
         'scene_direction': (_read_json(project / '06_prompt/scene-direction.json') or {}).get('cuts') or {},
+        'acting_plan': _read_json(project / '06_prompt/acting-plan-v1.json'),
         'content_warnings': [],
         'characters': characters,
         'wardrobes': wardrobes,
@@ -2032,6 +2033,27 @@ def _build_gen_packet(
     # DES-91: Preserve FLF2V / keyframe_multi bridge choreography & boundary trim metadata
     if cdec.get('transition_archetype'):
         side['transition_archetype'] = str(cdec['transition_archetype'])
+    # DES-98: Pass through optional emotion_coord / palette_id / gobo_id / set_architecture_lock from board row or cdec
+    _r0_des98 = rows[0] if rows else {}
+    for _k98 in ('emotion_coord', 'palette_id', 'gobo_id'):
+        _v98 = cdec.get(_k98) if cdec.get(_k98) not in (None, '') else _r0_des98.get(_k98)
+        if _v98 not in (None, ''):
+            side[_k98] = _v98
+    if 'set_architecture_lock' in cdec:
+        side['set_architecture_lock'] = bool(cdec['set_architecture_lock'])
+    # DES-102: Auto-consume 06_prompt/acting-plan-v1.json (acting_sub_beats/listener_reaction/vocal_dynamics/acting_restraints)
+    if sources.get('acting_plan'):
+        from cp2 import cinematic_acting as _ca102  # noqa: PLC0415
+        _row_scenes = [
+            m.group(0)
+            for r in rows
+            for m in [re.search(r'\bS\d{2}\b', str(r.get('scene') or r.get('cut') or ''))]
+            if m
+        ]
+        _ap_fields = _ca102.extract_acting_plan_for_gen(sources['acting_plan'], gen_id, scene_ids=_row_scenes)
+        for _k102, _v102 in _ap_fields.items():
+            if _k102 not in side and _v102:
+                side[_k102] = _v102
     if isinstance(cdec.get('flf2v_compatibility'), dict):
         side['flf2v_compatibility'] = dict(cdec['flf2v_compatibility'])
     if cdec.get('mid_beats'):

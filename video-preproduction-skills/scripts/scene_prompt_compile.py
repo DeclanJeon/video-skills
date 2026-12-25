@@ -221,7 +221,10 @@ def render(card: dict, family: dict, clip: dict) -> str:
                 body.append(part["lead"])
             for key, label in FIELDS:
                 value = part["direction"].get(key, "")
-                body.append(f"{label}: {_wrap(writer['sfx'], value) if key == 'sfx' else value}")
+                if value or not clip.get("frame_refinement_note"):
+                    body.append(f"{label}: {_wrap(writer['sfx'], value) if key == 'sfx' else value}")
+            if part["direction"].get("frame_refinement_note"):
+                body.append(f"프레임 보완: {part['direction']['frame_refinement_note']}")
             body += part["dialogue"]
             keys = " ".join(f"({tag_for(writer, number[p])})" for p in part["panels"] if p in number)
             if keys:
@@ -236,8 +239,26 @@ def render(card: dict, family: dict, clip: dict) -> str:
     if ref_lines:
         blocks.append(("REFERENCE ROLES", "\n".join(ref_lines + ["참조 시트의 격자·다중 포즈·글자는 화면에 나오지 않는다."])))
     blocks += [("CAST LOCK", "아래 개체만 등장, 복제·추가 인물 금지\n" + "\n".join(lock)),
-               ("SPACE & LIGHT", clip["space"]),
-               ("SHOTS", "\n\n".join(shots)),
+               ("SPACE & LIGHT", clip["space"])]
+    if clip.get("frame_refinement_note"):
+        frn = clip["frame_refinement_note"]
+        if isinstance(frn, list):
+            frn_text = "\n".join(f"- {item}" for item in frn if str(item).strip())
+        elif isinstance(frn, dict):
+            frn_text = "\n".join(f"- {k}: {v}" for k, v in frn.items() if str(v).strip())
+        else:
+            frn_text = str(frn).strip()
+        if frn_text:
+            blocks.append(("FRAME REFINEMENT", frn_text))
+    from cp2 import cinematic_acting as _ca  # noqa: PLC0415
+    _acting_rendered = _ca.compile_acting_blocks(clip, is_ko=True)
+    if _acting_rendered["active"]:
+        act_lines = [
+            x for x in (_acting_rendered["b2_clause"], _acting_rendered["b5_clause"], _acting_rendered["b6_clause"]) if x
+        ]
+        if act_lines:
+            blocks.append(("ACTING & VOCAL", "\n".join(act_lines)))
+    blocks += [("SHOTS", "\n\n".join(shots)),
                ("END FRAME", clip["end"]),
                ("AUDIO", "각 SHOT의 SFX를 화면 동작과 같은 프레임에 맞춘다. " + ("따옴표·괄호로 지정한 대사만 말한다. " if clip["has_line"] else "대사·내레이션 없음. ") + "배경음악 없음(no BGM, no score, no music)."),
                ("DO NOT", f"{clip['ban']}. 자막·캡션·글자·로고·워터마크, 인물 얼굴 변화, 손가락 기형, 참조 이미지의 분할 화면.")]
@@ -592,6 +613,9 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
             if set(_lines(row)) & post_owned_dialogue:
                 row["cut_audio_path"] = "separate"
     cuts_dir, gens_dir = direction.get("cuts") or {}, direction.get("gens") or {}
+    from cp2 import stage_gate as _stage_gate  # noqa: PLC0415
+    preprod_mode = _stage_gate.preprod_mode(root)
+    is_frame_driven = preprod_mode == "frame_driven"
     timing, meta, errors = _screenplay(root)
     warnings: list[str] = []
     families = mc.load_families()
@@ -660,11 +684,20 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
 
             shots: list[dict] = []
             dialogue_meta: dict[str, dict] = {}
+            clip_frame_notes: list[str] = []
+            if info.get("frame_refinement_note"):
+                gn = info["frame_refinement_note"]
+                clip_frame_notes.append(json.dumps(gn, ensure_ascii=False) if isinstance(gn, dict) else str(gn).strip())
             for r in cuts:
                 cid = r["cut"]
                 cd = cuts_dir.get(cid) or {}
+                cut_frn = cd.get("frame_refinement_note")
+                if cut_frn:
+                    clip_frame_notes.append(
+                        f"{cid}: {json.dumps(cut_frn, ensure_ascii=False) if isinstance(cut_frn, dict) else str(cut_frn).strip()}"
+                    )
                 missing = [f for f, _ in FIELDS if not str(cd.get(f) or "").strip()]
-                if missing:
+                if missing and not (is_frame_driven and (cut_frn or info.get("frame_refinement_note"))):
                     errors.append(f"{cid}: scene-direction missing {', '.join(missing)}")
                 a, b = float(r["t_start"]) - t0, float(r["t_end"]) - t0
                 said_here, dialogue = {}, []
@@ -720,7 +753,21 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
                     "handoff": info.get("handoff", "") if first else f"직전 클립 VPR-{num}{suffix(k - 1)}의 마지막 프레임에서 이어짐",
                     "space": info.get("space", ""), "ban": info.get("ban", ""),
                     "end": info.get("end", "") if last else "마지막 동작이 다음 클립으로 이어지는 상태",
-                    "has_line": any(s["lines"] for s in shots), "cuts": [r["cut"] for r in cuts]}
+                    "has_line": any(s["lines"] for s in shots), "cuts": [r["cut"] for r in cuts],
+                    "preprod_mode": preprod_mode,
+                    **({"frame_refinement_note": clip_frame_notes[0] if len(clip_frame_notes) == 1 else clip_frame_notes} if clip_frame_notes else {}),
+                    **{k: info[k] for k in ("acting_sub_beats", "facs_acting", "listener_reaction", "vocal_dynamics", "acting_restraints", "word_triggers", "shot_continuity_anchors", "core_mandate", "spatial_identity_lock") if info.get(k)}}
+            # DES-102: auto-fill DES-101 acting fields from 06_prompt/acting-plan-v1.json when not explicitly overridden in gens[gen]
+            from cp2 import cinematic_acting as _ca_spc  # noqa: PLC0415
+            _spc_scenes = [
+                m.group(0)
+                for r in cuts
+                for m in [re.search(r"\bS\d{2}\b", str(r.get("scene") or r.get("cut") or ""))]
+                if m
+            ]
+            for _ak, _av in _ca_spc.load_acting_plan_for_gen(root, gen, scene_ids=_spc_scenes).items():
+                if _ak not in clip and _av:
+                    clip[_ak] = _av
             clip["reference_ir"] = []
             if (root / "ledger.json").is_file():
                 reference_ir, ir_warnings, ir_errors = build_reference_ir(root, clip, cuts)

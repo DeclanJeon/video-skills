@@ -21,9 +21,16 @@ CHAIN_RELATIONS = frozenset({'continuous_action', 'angle_change', 'reaction', 's
 FLF_TRANSITION_RULES = frozenset({
     'in_camera_seam', 'match_cut', 'match_cut_graphic', 'match_cut_action',
     'occlusion_transition', 'rack_focus', 'whip_pan', 'pass_through', 'orbit_reveal',
+    'same_pose_relight', 'doorframe_wipe_warp', 'momentum_match_cut',
+    'axial_center_snap', 'pose_locked_outfit_snap',
 })
 
 _ARCHETYPE_DETECT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ('same_pose_relight', re.compile(r'\b(?:same[\s_-]?pose[\s_-]?relight|relight[\s_-]?flip|pose[\s_-]?locked[\s_-]?relight|lighting[\s_-]?flip)\b|포즈\s*고정\s*조명|조명\s*반전', re.I)),
+    ('pose_locked_outfit_snap', re.compile(r'\b(?:pose[\s_-]?locked[\s_-]?outfit[\s_-]?snap|outfit[\s_-]?snap|costume[\s_-]?swap[\s_-]?locked)\b|포즈\s*고정\s*의상|의상\s*스냅', re.I)),
+    ('doorframe_wipe_warp', re.compile(r'\b(?:doorframe[\s_-]?wipe[\s_-]?warp|doorframe[\s_-]?wipe|pillar[\s_-]?warp|era[\s_-]?door[\s_-]?wipe)\b|문틀\s*와이프|기둥\s*워프', re.I)),
+    ('momentum_match_cut', re.compile(r'\b(?:momentum[\s_-]?match[\s_-]?cut|vector[\s_-]?match[\s_-]?cut|weight[\s_-]?shift[\s_-]?match)\b|모멘텀\s*매치|운동\s*매치\s*컷', re.I)),
+    ('axial_center_snap', re.compile(r'\b(?:axial[\s_-]?center[\s_-]?snap|symmetry[\s_-]?snap|one[\s_-]?point[\s_-]?reset)\b|중앙\s*대칭\s*스냅|1점\s*투시\s*리셋', re.I)),
     ('pass_through', re.compile(r'\b(?:pass[\s_-]?through|fly[\s_-]?through|zoom[\s_-]?through|through[\s_-]?(?:door|window|portal|aperture))\b|통과\s*전환|문\s*통과', re.I)),
     ('whip_pan', re.compile(r'\b(?:whip[\s_-]?pan|swish[\s_-]?pan)\b|휩\s*팬', re.I)),
     ('rack_focus', re.compile(r'\b(?:rack[\s_-]?focus|focus[\s_-]?pull|depth[\s_-]?shift)\b|래크\s*포커스|초점\s*이동', re.I)),
@@ -79,6 +86,12 @@ def check_flf2v_pair_compatibility(
             'severity': 'warning',
             'message': f'FLF2V shot scale jump ({scale_delta} ranks) without explicit whip_pan/pass_through/match_cut_impact/occlusion_transition risks morphing pop',
         })
+    if scale_delta is not None and scale_delta >= 2 and transition_archetype in ('same_pose_relight', 'pose_locked_outfit_snap'):
+        issues.append({
+            'code': 'pose_lock_scale_drift',
+            'severity': 'warning',
+            'message': f'{transition_archetype} requires locked framing/posture, but shot scale shifts by {scale_delta} ranks',
+        })
     s_asp = (start_info or {}).get('aspect')
     e_asp = (end_info or {}).get('aspect')
     if s_asp and e_asp and not aspects_match(s_asp, e_asp):
@@ -98,7 +111,7 @@ def check_flf2v_pair_compatibility(
             })
         lgt_a = _base_id(row.get('lighting'))
         lgt_b = _base_id(next_row.get('lighting'))
-        if lgt_a and lgt_b and lgt_a != lgt_b and transition_archetype == 'seamless_bridge':
+        if lgt_a and lgt_b and lgt_a != lgt_b and transition_archetype in ('seamless_bridge', 'pose_locked_outfit_snap'):
             issues.append({
                 'code': 'lighting_shift_unbridged',
                 'severity': 'warning',

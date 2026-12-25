@@ -412,3 +412,26 @@ RSL09,RSL,DES-89,scripts/review_mode.py,warning,lint,active,false,longform scrip
 VPC08,VPC,DES-91,video-preproduction-skills/scripts/prompt_lint.py,warning,lint,active,false,"flf2v prompt missing opening start/end frame anchor, arrival/landing beat, or anti-morph/continuous-take guard"
 VPC09,VPC,DES-91,video-preproduction-skills/scripts/prompt_lint.py,warning,lint,active,false,"flf2v tempo-vs-delta or boundary compatibility issue (duration extreme, scale jump, character/lighting shift)"
 BN12,BN,DES-94,video-preproduction-skills/scripts/previs_v2v/bundle.py,error,lint,active,false,"colour key spec missing, invalid, or no longer matches current spec colours"
+SL13,SL,DES-97,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,cut or speech-timing window too short for action or dialogue density
+SL14,SL,DES-97,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,reversed or inverted timecode in PLT beats or SCR cuts
+SL15,SL,DES-97,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,audience_only knowledge term spoken in dialogue before character_learns
+SL16,SL,DES-97,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,single scene overcrowded with beats or distinct LOC tags
+SL17,SL,DES-97,video-preproduction-skills/scripts/story_lint.py,info,lint,active,false,"on-the-nose theme monologue, breather budget excess, or subplot_weave gap"
+SL18,SL,DES-97,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,speaker forbidden_words violation or cliche-guard pattern candidate
+SL19,SL,DES-99,video-preproduction-skills/scripts/story_lint.py,info,lint,active,false,spatial_metaphor inversion_scene or turning_prop missing from PLT/SCR
+SL20,SL,DES-99,video-preproduction-skills/scripts/story_lint.py,info,lint,active,false,self_deception collapse_beat missing or ensemble_threads lacks convergence
+FP00,FP,DES-99,video-preproduction-skills/scripts/floorplan_svg.py,warning,lint,active,false,floorplan JSON schema mismatch
+FP01,FP,DES-99,video-preproduction-skills/scripts/floorplan_svg.py,warning,lint,active,false,consecutive cameras cross 180-degree axis_line without axis_cross_reason
+FP02,FP,DES-99,video-preproduction-skills/scripts/floorplan_svg.py,warning,lint,active,false,actor or camera coordinate lies outside room bounds_m
+AN00,AN,DES-99,video-preproduction-skills/scripts/panel_annotations.py,warning,lint,active,false,panel annotations JSON schema mismatch
+AN01,AN,DES-99,video-preproduction-skills/scripts/panel_annotations.py,error,lint,active,false,panel annotation coordinate outside normalized [0.0..1.0] range
+AN02,AN,DES-99,video-preproduction-skills/scripts/panel_annotations.py,warning,lint,active,false,unknown panel annotation overlay kind
+AN03,AN,DES-99,video-preproduction-skills/scripts/panel_annotations.py,warning,lint,active,false,unknown panel annotation aspect_guide value
+AD01,AD,DES-102,video-preproduction-skills/scripts/cp2/acting_density_lint.py,warning,lint,active,false,long emotional or dialogue clip >=8s has no acting_sub_beats or emotion_curve transitions
+AD02,AD,DES-102,video-preproduction-skills/scripts/cp2/acting_density_lint.py,warning,lint,active,false,abstract emotion adjective used without concrete muscle gaze breath or FACS AU cues
+AD03,AD,DES-102,video-preproduction-skills/scripts/cp2/acting_density_lint.py,warning,lint,active,false,2+ speaker dialogue lacks 180-degree axis lock or silent-listener no-lip-sync guard
+AD04,AD,DES-102,video-preproduction-skills/scripts/cp2/acting_density_lint.py,warning,lint,active,false,high-intensity dramatic clip lacks anti-overacting or camera restraint guards
+AD05,AD,DES-102,video-preproduction-skills/scripts/cp2/acting_density_lint.py,error,lint,active,false,en_required model received >=15% CJK prose outside quoted dialogue
+AD06,AD,DES-102,video-preproduction-skills/scripts/cp2/acting_density_lint.py,error,lint,active,false,acting_sub_beats span exceeds model max_duration_s with no acting_split_plan
+AD07,AD,DES-102,video-preproduction-skills/scripts/cp2/acting_density_lint.py,warning,lint,active,false,positive_rewrite model dropped acting_restraints in negative_rewrite_notes
+AD08,AD,DES-102,video-preproduction-skills/scripts/cp2/acting_density_lint.py,error,lint,active,false,internal artifact or emotion ID leaked into compiled prompt prose

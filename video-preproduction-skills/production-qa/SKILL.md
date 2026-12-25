@@ -35,6 +35,8 @@ QA2에서 부서 납품마다 `python3 ../scripts/genre_dir.py lint --index <프
 
 광고(`O-AD`)는 QA2·QA4에서 [광고 QA `ADQ-1..5`](references/ad-qa.md)를 추가로 확인한다(훅·브랜드 식별·클로징 정지·텍스트 후합성·표기·고지).
 
+**미디어키트 반례 QA 가드(DES-98):** 패널·테이크·엔드카드 검수 시 [mediakit-qa-guards.md](references/mediakit-qa-guards.md)(`MKQ-01` 문자 누수, `MKQ-02` 시대 건축 불일치, `MKQ-03` 빈 배지·오타·템플릿 잔재, `MKQ-04` 보드↔렌더 동작 드리프트)를 대조한다.
+
 
 **연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.production-qa`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.
 

@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import base64
+import csv
 import io
+import json
 from html import escape
 from pathlib import Path
+from typing import Any
 
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
@@ -36,14 +39,80 @@ class Bounds(BaseModel):
     bounds: list[int]
 
 
-def sheets_body(paths: list[Path], *, panels_per_page: int = 2) -> str:
-    """Decode clean panel crops from SHT-nn PNGs, keeping metadata captions as real text."""
-    if panels_per_page not in (1, 2, 4):
-        raise PDFExportError("panels_per_page must be 1, 2 or 4")
+def _load_board_meta(board_index_path: Path | None) -> dict[str, dict[str, str]]:
+    if not board_index_path or not board_index_path.is_file():
+        return {}
+    out: dict[str, dict[str, str]] = {}
+    with board_index_path.open(encoding="utf-8", newline="") as fh:
+        for row in csv.DictReader(fh):
+            cid = (row.get("cut") or "").strip()
+            if cid:
+                out[cid] = row
+    return out
+
+
+def _meta_strip_html(row: dict[str, str] | None) -> str:
+    if not row:
+        return ""
+    try:
+        t0, t1 = float(row.get("t_start") or 0), float(row.get("t_end") or 0)
+        dur = f"{t1 - t0:.1f}s" if t1 > t0 else "-"
+    except ValueError:
+        dur = "-"
+    shot_cam = " / ".join(x for x in (row.get("panel_scale") or "", row.get("camera") or "") if x.strip()) or "-"
+    dx = (row.get("dialogue_text") or row.get("dialogue") or "-").strip() or "-"
+    audio = " · ".join(
+        f"{lbl}:{val.strip()}"
+        for lbl, val in (("SFX", row.get("sfx") or ""), ("AMB", row.get("ambience") or ""), ("BGM", row.get("music") or ""))
+        if val.strip() and val.strip().lower() != "none"
+    ) or "-"
+    vfx = (row.get("vfx") or "-").strip() or "-"
+    return (
+        '<div class="meta-strip">'
+        f'<span><b>길이</b> {escape(dur)}</span>'
+        f'<span><b>샷/무빙</b> {escape(shot_cam)}</span>'
+        f'<span><b>대사(DX)</b> {escape(dx)}</span>'
+        f'<span><b>음향</b> {escape(audio)}</span>'
+        f'<span><b>VFX</b> {escape(vfx)}</span>'
+        '</div>'
+    )
+
+
+def sheets_body(
+    paths: list[Path],
+    *,
+    panels_per_page: int = 2,
+    floorplans_dir: Path | None = None,
+    annotations_path: Path | None = None,
+    board_index_path: Path | None = None,
+) -> str:
+    """Decode clean panel crops from SHT-nn PNGs, keeping metadata captions as real text.
+
+    DES-99: supports panels_per_page in (1, 2, 3, 4, 6), optional per-scene 2D floorplan SVG,
+    non-destructive panel SVG annotations, and 5-field commercial production meta strip.
+    """
+    if panels_per_page not in (1, 2, 3, 4, 6):
+        raise PDFExportError("panels_per_page must be 1, 2, 3, 4 or 6")
     if not paths:
         raise PDFExportError("Document PDF requires at least one sheet")
+
+    annotations_map: dict[str, Any] = {}
+    if annotations_path and annotations_path.is_file():
+        raw_ann = json.loads(annotations_path.read_text(encoding="utf-8"))
+        if isinstance(raw_ann, dict) and isinstance(raw_ann.get("panels"), dict):
+            annotations_map = raw_ann["panels"]
+    board_meta = _load_board_meta(board_index_path)
+
+    render_fp = None
+    if floorplans_dir and floorplans_dir.is_dir():
+        from floorplan_svg import render_floorplan_svg as render_fp
+    render_ov = None
+    if annotations_map:
+        from panel_annotations import render_overlay_svg as render_ov
+
     sections: list[str] = []
     seen: set[str] = set()
+    seen_scenes: set[str] = set()
     for index, path in enumerate(paths, 1):
         with Image.open(path) as source:
             if source.info.get("storyboard_sheet.sheet_index") != str(index) or \
@@ -66,14 +135,32 @@ def sheets_body(paths: list[Path], *, panels_per_page: int = 2) -> str:
                 left, top, right, bottom = box.bounds
                 if not (0 <= left < right <= source.width and 0 <= top < bottom <= source.height):
                     raise PDFExportError(f"crop outside sheet: {caption.panel_id}")
+                if render_fp and caption.scene_id not in seen_scenes:
+                    seen_scenes.add(caption.scene_id)
+                    fp_file = floorplans_dir / f"{caption.scene_id}.json"
+                    if fp_file.is_file():
+                        fp_data = json.loads(fp_file.read_text(encoding="utf-8"))
+                        sections.append(
+                            f'<article class="panel floorplan-card"><h2>{escape(caption.scene_id)} · 2D 탑뷰 동선도</h2>'
+                            f'{render_fp(fp_data)}</article>'
+                        )
                 with source.crop((left, top, right, bottom)) as crop, io.BytesIO() as buffer:
                     crop.save(buffer, format="PNG")
                     encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
+                    frame_aspect = (crop.width / crop.height) if crop.height else (16.0 / 9.0)
                 cut_ref = caption.cut_id or caption.shot_id or ""
+                img_html = f'<img alt="{escape(caption.panel_id)}" src="data:image/png;base64,{encoded}">'
+                ann_spec = annotations_map.get(caption.panel_id)
+                if render_ov and isinstance(ann_spec, dict):
+                    ov_svg = render_ov(ann_spec, panel_id=caption.panel_id, frame_aspect=frame_aspect)
+                    media_html = f'<div class="panel-stage">{img_html}{ov_svg}</div>'
+                else:
+                    media_html = img_html
+                meta_html = _meta_strip_html(board_meta.get(cut_ref))
                 lines = '<div class="caption">' + escape('\n'.join(caption.caption)) + '</div>'
                 sections.append(f'<article class="panel"><h2>{escape(caption.panel_id)}</h2>'
                                 f'<p class="identity">{escape(caption.scene_id)} / {escape(cut_ref)} · 원본 시트 {index}</p>'
-                                f'<img alt="{escape(caption.panel_id)}" src="data:image/png;base64,{encoded}">'
+                                f'{media_html}{meta_html}'
                                 f'{lines}</article>')
     if panels_per_page == 1:
         return "".join(sections)

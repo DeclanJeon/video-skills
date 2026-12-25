@@ -171,6 +171,41 @@ def _previs_clip_record(root: Path, cut: str, render_mode: str) -> dict | None:
     }
 
 
+def _rough_runtime_seconds(raw: object, num_cuts: int) -> float:
+    if isinstance(raw, (int, float)) and float(raw) > 0:
+        return float(raw)
+    text = str(raw or "").strip().lower()
+    if ":" in text:
+        parts = text.split(":")
+        try:
+            if len(parts) == 2:
+                return float(parts[0]) * 60.0 + float(parts[1])
+            if len(parts) == 3:
+                return float(parts[0]) * 3600.0 + float(parts[1]) * 60.0 + float(parts[2])
+        except ValueError:
+            pass
+    m = re.match(r"^(\d+(?:\.\d+)?)\s*s?$", text)
+    if m and float(m.group(1)) > 0:
+        return float(m.group(1))
+    return float(max(num_cuts, 1) * 4.0)
+
+
+def _row_dialogue_ids(row: dict, *, allow_dialogue_text_fallback: bool) -> list[str]:
+    d_raw = (row.get("dialogue") or "").strip()
+    if d_raw and not is_none(d_raw):
+        return DIALOGUE_RE.findall(d_raw)
+    if allow_dialogue_text_fallback:
+        dt_raw = (row.get("dialogue_text") or "").strip()
+        if dt_raw.startswith("{"):
+            try:
+                parsed = json.loads(dt_raw)
+                if isinstance(parsed, dict):
+                    return [str(k).strip() for k in parsed.keys() if DIALOGUE_RE.fullmatch(str(k).strip())]
+            except ValueError:
+                pass
+    return []
+
+
 def project_pre_to_pro(
     project_dir: Path,
     *,
@@ -273,6 +308,10 @@ def project_pre_to_pro(
                 )
 
     proj_audio_path = header.get("audio_path") or "native"
+    preprod_mode = stage_gate.preprod_mode(root)
+    is_frame_driven = preprod_mode == "frame_driven"
+    rough_total_s = _rough_runtime_seconds(header.get("runtime_s"), len(rows)) if is_frame_driven else 0.0
+    rough_step_s = round(rough_total_s / max(len(rows), 1), 3) if is_frame_driven else 0.0
     shots: list[Shot] = []
     panels: list[Panel] = []
     cues_by_id: dict[str, Cue] = {}
@@ -290,8 +329,18 @@ def project_pre_to_pro(
         render_mode = (row.get("render_mode") or "").strip() or (
             "still_motion" if header.get("production_tier") == "silent_animatic" else "i2v"
         )
-        t_start = float(row["t_start"])
-        t_end = float(row["t_end"])
+        raw_ts = (row.get("t_start") or "").strip()
+        raw_te = (row.get("t_end") or "").strip()
+        if raw_ts and raw_te:
+            t_start = float(raw_ts)
+            t_end = float(raw_te)
+        elif is_frame_driven:
+            idx0 = row_idx - 2
+            t_start = round(idx0 * rough_step_s, 3)
+            t_end = round((idx0 + 1) * rough_step_s, 3)
+        else:
+            t_start = float(row["t_start"])
+            t_end = float(row["t_end"])
         if render_mode == "still_motion":
             raw_tier = header.get("production_tier")
             prod_tier = (raw_tier.strip().lower() if isinstance(raw_tier, str) else "") or "studio_full"
@@ -330,8 +379,7 @@ def project_pre_to_pro(
             if raw_cut_audio in ("native", "separate", "silent")
             else ("separate" if proj_audio_path == "separate" else "native")
         )
-        d_raw = (row.get("dialogue") or "").strip()
-        d_ids = DIALOGUE_RE.findall(d_raw) if d_raw and not is_none(d_raw) else []
+        d_ids = _row_dialogue_ids(row, allow_dialogue_text_fallback=is_frame_driven)
         sp_on_raw = _split_refs(row.get("speakers_onscreen"))
         sp_off_raw = _split_refs(row.get("speakers_offscreen"))
         is_pure_nar_cut = bool(
@@ -491,21 +539,27 @@ def project_pre_to_pro(
 
         # Panels
         beat_ids = _expand_beats(row.get("beats", ""))
-        for pid in _expand_panels(row.get("panels", ""), cut):
+        panel_ids = _expand_panels(row.get("panels", ""), cut)
+        if not panel_ids and is_frame_driven:
+            panel_ids = [f"{cut}-P1"]
+        for pid in panel_ids:
             panels.append(Panel(id=pid, shot_id=cut, beat_ids=beat_ids))
 
-        cut_records.append(
-            {
-                "cut": cut,
-                "row_number": row_idx,
-                "t_start": t_start,
-                "t_end": t_end,
-                "render_mode": render_mode,
-                "dialogue": d_ids,
-                "still_motion_clip": still_clips.get(cut),
-                **({"previs_clip": previs_clip} if previs_clip else {}),
-            }
-        )
+        cut_rec: dict = {
+            "cut": cut,
+            "row_number": row_idx,
+            "t_start": t_start,
+            "t_end": t_end,
+            "render_mode": render_mode,
+            "dialogue": d_ids,
+            "still_motion_clip": still_clips.get(cut),
+            **({"previs_clip": previs_clip} if previs_clip else {}),
+        }
+        if is_frame_driven:
+            cut_rec["panel_scale"] = (row.get("panel_scale") or "").strip()
+            cut_rec["start_source"] = (row.get("start_source") or "").strip()
+            cut_rec["end_state"] = (row.get("end_state") or "").strip()
+        cut_records.append(cut_rec)
 
     _prune_deps()
     has_lcut = any(len(cuts) > 1 for cuts in dialogue_to_cuts.values())
@@ -616,15 +670,19 @@ def project_pre_to_pro(
 
     nar_cfg = header.get("narration") if isinstance(header.get("narration"), dict) else {}
     nar_segments: list[dict] = []
-    for row in rows:
+    for row_idx, row in enumerate(rows):
         offscreen = (row.get("speakers_offscreen") or "").upper()
         onscreen = (row.get("speakers_onscreen") or "").upper()
         voice_col = (row.get("voice") or "").upper()
         if "NAR" in offscreen or "NAR" in onscreen or "REF-NAR" in voice_col:
+            raw_ts = (row.get("t_start") or "").strip()
+            raw_te = (row.get("t_end") or "").strip()
+            ts_val = float(raw_ts) if raw_ts else round(row_idx * rough_step_s, 3)
+            te_val = float(raw_te) if raw_te else round((row_idx + 1) * rough_step_s, 3)
             nar_segments.append({
                 "cut": row["cut"].strip(),
-                "t_start": float(row["t_start"]),
-                "t_end": float(row["t_end"]),
+                "t_start": ts_val,
+                "t_end": te_val,
                 "dialogue": (row.get("dialogue") or "").strip(),
                 "voice_ref": (row.get("voice_ref") or "").strip() or None,
             })
@@ -668,8 +726,15 @@ def project_pre_to_pro(
         for msc_p in sorted(prompt_dir.glob("MSC-*.compile.json")):
             optional_compiles[msc_p.relative_to(root).as_posix()] = sha256_file(msc_p)
 
+    # DES-94 W21: read-only previs reuse candidate scan at production entry (never auto-approves).
+    previs_reuse_candidates: list[dict] = []
+    if (root / "04_board" / "previs").is_dir():
+        import previs_reuse_bridge  # noqa: PLC0415
+        previs_reuse_candidates = previs_reuse_bridge.scan_previs_reuse_candidates(root)
+
     source_map = {
         "schema_version": 1,
+        "preprod_mode": preprod_mode,
         "projection_mode": projection_mode,
         "production_tier": header.get("production_tier") or "studio_full",
         "audio_path": proj_audio_path,
@@ -681,6 +746,7 @@ def project_pre_to_pro(
         "optional_compiles": optional_compiles,
         "warnings": projection_warnings,
         "source_map_is_not_rights_or_creative_approval": True,
+        "previs_reuse_candidates": previs_reuse_candidates,
         # DES-37: projects with generation prompts must freeze a manifest before any generation call,
         # even if `generation_manifest.py freeze` is skipped; production prepare then fails with gmf_missing.
         "gmf_required": any((root / "06_prompt").rglob("VPR*.md")) if (root / "06_prompt").is_dir() else False,
@@ -696,10 +762,17 @@ def project_pre_to_pro(
         "deferred_narration_cuts": deferred_narration_cuts,
         "deferred_post_cues": [c.model_dump(mode="json") for c in final_cov.deferred_post_cues],
     }
+    if is_frame_driven:
+        source_map["frame_driven_workflow"] = {
+            "loop": ["lock_start_end_frames", "refine_and_compile_prompt", "generate_and_qa5"],
+            "immutable_locks": ["dialogue_text", "characters_visible", "props", "end_state"],
+            "refinable_fields": ["camera", "blocking", "lighting", "motion_bridge", "frame_refinement_note"],
+        }
     map_path.write_text(json.dumps(source_map, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     return 0, {
         "ok": True,
+        "preprod_mode": preprod_mode,
         "projection_mode": projection_mode,
         "production_input": str(out_path),
         "production_coverage": str(cov_path),

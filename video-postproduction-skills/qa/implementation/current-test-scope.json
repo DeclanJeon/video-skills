@@ -303,7 +303,7 @@
     },
     {
       "path": "postproduction/color_ops.py",
-      "sha256": "6791b75a95c935f62cde2a8fd6f44444a949bb45b460f76fc1eb36a385af0a41"
+      "sha256": "7def927827008ec00c1b7cde6b5647b4e7fb9de005eeee01e3bda76e155a5416"
     },
     {
       "path": "postproduction/common.py",
@@ -1128,6 +1128,10 @@
     {
       "path": "tests/test_package.py",
       "sha256": "6553206d2c0aabe95615b0a700dbc90c4a1c2807d410196bf2204e815bd05082"
+    },
+    {
+      "path": "tests/test_pilot_scope_and_caption_fixes.py",
+      "sha256": "4cb2f8969c2354fd8b2196412ef112805043ac6cf47a13564edfd08d183519c0"
     },
     {
       "path": "tests/test_portable_installer.py",

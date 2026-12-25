@@ -31,6 +31,7 @@ if str(ASSETS) not in sys.path:
 from build_ass import apply_size_override  # noqa: E402
 from caption_design.profiles import (  # noqa: E402
     CaptionStyleProfile,
+    extract_page_emphasis,
     list_profiles,
     load_profile,
     normalize_emphasis,
@@ -106,7 +107,7 @@ def draw_page(page: dict[str, Any], out_png: Path, style: dict[str, Any], prof: 
     outline = hex_rgba(style.get("outline", prof.palette.outline))
     backing_alpha = max(0, min(255, round(prof.backing_opacity * 255)))
     backing = hex_rgba(style.get("backing", prof.backing_color), backing_alpha)
-    emphs = normalize_emphasis(page.get("emph"))
+    emphs, _ = extract_page_emphasis(page)
 
     lines = page["lines"]
     total_h = int(round(font_px * LINE_GAP * (len(lines) - 1))) + font_px

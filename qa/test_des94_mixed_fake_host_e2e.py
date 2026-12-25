@@ -10,6 +10,8 @@ import hashlib
 import json
 import subprocess
 import sys
+
+import pytest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,6 +37,7 @@ from production.models import (  # noqa: E402
     Authority,
     Binding,
     Capability,
+    ContractError,
     FlowReview,
     JoinReview,
     Phase,
@@ -46,7 +49,9 @@ from production.models import (  # noqa: E402
     Take,
     Verdict,
 )
+from production.previs_qa import required_visual_checks  # noqa: E402
 from production.quality import accept_take  # noqa: E402
+from previs_generation_qa import build_previs_qa_report  # noqa: E402
 from production.render import render_review  # noqa: E402
 from postproduction.intake import load_intake  # noqa: E402
 from test_des94_scene_emitter_freeze import (  # noqa: E402
@@ -345,6 +350,17 @@ def test_mixed_normal_and_previs_units_reach_post_intake_through_fake_host(tmp_p
             fingerprint=packet.fingerprint,
             audio_path=clip.audio_path,
         )
+        previs_qa_pin = None
+        if "previs_usage" in clip.provider_params:
+            previs_qa_pin = build_previs_qa_report(
+                root,
+                packet,
+                take,
+                out_path=root / "qa" / f"{clip.id}.previs-qa.json",
+                comparison_path=root / "qa" / f"{clip.id}.compare.png",
+                visual_verdict="PASS",
+                visual_checks={key: True for key in required_visual_checks(packet.bindings)},
+            )
         review = Review(
             verdict=Verdict.ACCEPTED,
             fulfilled=clip.requirements,
@@ -356,7 +372,36 @@ def test_mixed_normal_and_previs_units_reach_post_intake_through_fake_host(tmp_p
                 video_watched=True,
                 audio_listened=packet.audio_requested,
             ),
+            previs_qa=previs_qa_pin,
         )
+        if previs_qa_pin is not None:
+            with pytest.raises(ContractError, match="previs_qa"):
+                accept_take(state, take, review.model_copy(update={"previs_qa": None}), packet.fingerprint, root)
+            report_path = root / previs_qa_pin.path
+            report_payload = json.loads(report_path.read_text(encoding="utf-8"))
+
+            stale_payload = dict(report_payload)
+            stale_payload["prepared_request_hash"] = "0" * 64
+            stale_pin = _write_pin(root, f"qa/{clip.id}.previs-qa.stale.json", json.dumps(stale_payload, sort_keys=True))
+            with pytest.raises(ContractError, match="prepared"):
+                accept_take(state, take, review.model_copy(update={"previs_qa": stale_pin}), packet.fingerprint, root)
+
+            false_checks_payload = json.loads(report_path.read_text(encoding="utf-8"))
+            first_check = next(iter(false_checks_payload["visual_checks"]))
+            false_checks_payload["visual_checks"][first_check] = False
+            false_checks_pin = _write_pin(root, f"qa/{clip.id}.previs-qa.false-check.json", json.dumps(false_checks_payload, sort_keys=True))
+            with pytest.raises(ContractError, match="visual"):
+                accept_take(state, take, review.model_copy(update={"previs_qa": false_checks_pin}), packet.fingerprint, root)
+
+            comparison_path = root / "qa" / f"{clip.id}.compare.png"
+            original_comparison = comparison_path.read_bytes()
+            try:
+                comparison_path.write_bytes(b"tampered comparison evidence")
+                with pytest.raises(ContractError, match="hash"):
+                    accept_take(state, take, review, packet.fingerprint, root)
+            finally:
+                comparison_path.write_bytes(original_comparison)
+
         state = accept_take(state, take, review, packet.fingerprint, root)
         outputs[clip.id] = asset
 
@@ -380,6 +425,9 @@ def test_mixed_normal_and_previs_units_reach_post_intake_through_fake_host(tmp_p
     assert [attempt.id for attempt in state.attempts] == ["ATT-GEN-01", "ATT-PV-S01-C03"]
     assert [attempt.job_id for attempt in state.attempts] == ["fake-job-GEN-01", "fake-job-PV-S01-C03"]
     assert [selection.take.asset.sha256 for selection in handoff.selections] == [outputs[clip_id].sha256 for clip_id in ("GEN-01", "PV-S01-C03")]
+    reviews = {selection.take.clip_id: selection.review for selection in handoff.selections}
+    assert reviews["GEN-01"].previs_qa is None
+    assert reviews["PV-S01-C03"].previs_qa is not None
     assert fake.consumed == [
         ("GEN-01", "mcp:newtake/create_node", envelopes["GEN-01"]["call_sha256"]),
         ("PV-S01-C03", "mcp:higgsfield/generate_video", envelopes["PV-S01-C03"]["call_sha256"]),

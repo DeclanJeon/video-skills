@@ -223,3 +223,14 @@ def test_rejected_review_may_record_failed_visual_verdict_but_not_review(seed, c
     review_pin = _write_json_pin(tmp_path, "qa/unfinished-visual.json", review_payload)
     with pytest.raises(ContractError, match="previs_qa"):
         validate(tmp_path, load(tmp_path, review_pin), clip=clip, take=take, review=rejected, prepared=prepared)
+
+
+def test_accept_take_rejects_previs_clip_without_pinned_qa_report(seed, capability, authority, tmp_path):
+    from test_quality import candidate
+
+    clip = seed.batch.clips[0].model_copy(update={"provider_params": {"previs_usage": "source_edit", "generation_mode": "unlimited"}})
+    seed = seed.model_copy(update={"batch": seed.batch.model_copy(update={"clips": (clip, *seed.batch.clips[1:])})})
+    state, take, review = candidate(seed, capability, authority, tmp_path)
+    assert review.previs_qa is None
+    with pytest.raises(ContractError, match="previs_qa"):
+        require("quality", "accept_take")(state, take, review, take.fingerprint, tmp_path)

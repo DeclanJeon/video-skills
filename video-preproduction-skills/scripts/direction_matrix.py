@@ -123,6 +123,18 @@ MATRIX_SPECS: dict[str, dict[str, Any]] = {
                    "family_evidence", "confidence", "evidence_refs"],
         "required": ["emotion_id", "family", "pad_v", "pad_a", "pad_d", "intensity_levels", "family_evidence", "confidence", "evidence_refs"],
     },
+    "facs_map": {
+        "path": "performance-director/references/emotion-facs-map.csv",
+        "id_field": "emotion_id",
+        "fields": [
+            "emotion_id", "intensity_min", "intensity_max", "facs_au", "facial_microaction_ko", "facial_microaction_en",
+            "gaze_rule", "breath_rule", "physiology_rule", "negative_constraints", "evidence_refs", "confidence",
+        ],
+        "required": [
+            "emotion_id", "intensity_min", "intensity_max", "facs_au", "facial_microaction_ko", "facial_microaction_en",
+            "gaze_rule", "breath_rule", "physiology_rule", "negative_constraints", "evidence_refs", "confidence",
+        ],
+    },
     "sources": {
         "path": "../references/knowledge-source-registry.csv",
         "id_field": "source_id",
@@ -197,6 +209,16 @@ def load_shot_rules(root: str | Path | None = None) -> list[dict[str, str]]:
     return rows
 
 
+def load_facs_map(root: str | Path | None = None) -> dict[str, list[dict[str, str]]]:
+    """Load DES-92 FACS rows grouped by emotion id."""
+    _video_root, pre_root = resolve_roots(root)
+    _headers, rows = read_csv_rows(matrix_path(pre_root, MATRIX_SPECS["facs_map"]["path"]))
+    grouped: dict[str, list[dict[str, str]]] = {}
+    for row in rows:
+        grouped.setdefault(row.get("emotion_id", ""), []).append(row)
+    return grouped
+
+
 def index_rows(rows: list[dict[str, str]], id_field: str) -> dict[str, dict[str, str]]:
     return {row[id_field]: row for row in rows if row.get(id_field)}
 
@@ -246,10 +268,19 @@ def validate_matrices(root: str | Path | None = None) -> dict[str, Any]:
                     errors.append(f"{label}: invalid trust_tier {trust_tier}; expected one of {sorted(TRUST_TIERS)}")
 
     emotion_ids = {row.get("emotion_id") for row in matrices.get("emotion", [])}
-    for section in ("sound", "light_color"):
+    for section in ("sound", "light_color", "facs_map"):
         for row in matrices.get(section, []):
             if row.get("emotion_id") not in emotion_ids:
                 errors.append(f"{section}:{row.get(MATRIX_SPECS[section]['id_field'])}: unknown emotion_id {row.get('emotion_id')}")
+    for row in matrices.get("facs_map", []):
+        label = f"facs_map:{row.get('emotion_id')}"
+        try:
+            low = int(row.get("intensity_min", ""))
+            high = int(row.get("intensity_max", ""))
+            if not (1 <= low <= high <= 5):
+                raise ValueError
+        except ValueError:
+            errors.append(f"{label}: intensity_min/intensity_max must satisfy 1 <= min <= max <= 5")
 
     try:
         shot_rows = load_shot_rules(root)
@@ -287,7 +318,7 @@ def validate_matrices(root: str | Path | None = None) -> dict[str, Any]:
             errors.append(f"hook:{row.get('hook_rule')}: invalid h_type {row.get('h_type')}")
 
     source_ids = section_ids.get("sources", set())
-    for section in ("emotion", "sound", "light_color", "makeup", "extras", "transition", "hook", "family_map"):
+    for section in ("emotion", "sound", "light_color", "makeup", "extras", "transition", "hook", "family_map", "facs_map"):
         id_field = MATRIX_SPECS[section]["id_field"]
         for row in matrices.get(section, []):
             for ref in split_refs(row.get("evidence_refs", "")):
@@ -364,9 +395,27 @@ def _resolve_linked(emotion: dict[str, str], indexes: dict[str, dict[str, dict[s
     return linked, errors
 
 
+EMOTION_QUERY_SYNONYMS = {
+    "박진감": ("추격", "동작", "급박"),
+    "절박": ("위기", "패닉", "긴급", "탈출"),
+    "다급": ("긴급", "위기", "추격"),
+    "오열": ("슬픔", "고백", "눈물"),
+    "탈출": ("추격", "위기", "긴급"),
+}
+
+
+def _query_with_synonyms(query: str) -> str:
+    query_lower = query.lower()
+    additions: list[str] = []
+    for term, synonyms in EMOTION_QUERY_SYNONYMS.items():
+        if term in query_lower:
+            additions.extend(synonyms)
+    return f"{query_lower} {' '.join(additions)}".strip()
+
+
 def _emotion_direct_score(emotion: dict[str, str], query: str) -> tuple[int, list[str]]:
     """Score direct lexical overlap with the unified emotion row, beyond the camera-rule match."""
-    query_lower = query.lower()
+    query_lower = _query_with_synonyms(query)
     query_tokens = set(re.findall(r"[가-힣a-z0-9]+", query_lower))
     score = 0
     hits: list[str] = []

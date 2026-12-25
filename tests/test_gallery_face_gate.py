@@ -20,12 +20,18 @@ def write_gallery(tmp: Path, chr_id: str = "CHR-01", recurring: bool = True,
     d = tmp / "02_assets" / "characters" / chr_id
     d.mkdir(parents=True, exist_ok=True)
     (d / "canon.png").write_bytes(canon_bytes)
+    anchors = []
+    for state, emotion in (("calm", "EMO-21"), ("panic_fear", "EMO-05"), ("tearful_cry", "EMO-09"), ("fierce_resolve", "EMO-04")):
+        anchor = d / f"anchor-{state}.png"
+        anchor.write_bytes(f"anchor-{state}".encode())
+        anchors.append({"path": anchor.name, "emotion_state": state, "emotion_id": emotion,
+                        "sha256": gc.sha256_of(anchor), "approved_by": "user"})
     gallery = {
         "schema": "gallery@v1", "chr": chr_id, "recurring": recurring,
         "canon": {"path": "canon.png", "sha256": gc.sha256_of(d / "canon.png"),
                   "approved_at": "2026-12-17T10:00:00+09:00",
                   "approved_by": "user"},
-        "golden_anchors": [], "rejected": [],
+        "golden_anchors": anchors, "rejected": [],
         "threshold_profile": {"pass": 0.363, "review": 0.30},
     }
     path = d / "gallery.json"
@@ -93,6 +99,17 @@ def test_init_records_sha(tmp_path):
     gallery = json.loads(out.read_text())
     assert gallery["canon"]["sha256"] == gc.sha256_of(canon)
     assert gallery["recurring"] is True
+
+
+def test_recurring_emotion_anchor_coverage_warning_then_strict(tmp_path):
+    gp = write_gallery(tmp_path)
+    gallery = json.loads(gp.read_text())
+    gallery["golden_anchors"] = []
+    gp.write_text(json.dumps(gallery))
+    code, report = run(GALLERY_SCRIPT, "check", "--project", str(tmp_path), "--json")
+    assert code == 0 and any("emotion anchor coverage" in w for w in report["warnings"])
+    code, _ = run(GALLERY_SCRIPT, "check", "--project", str(tmp_path), "--json", "--strict")
+    assert code == 1
 
 
 # ---------- 앵커 전달 영수증 ----------

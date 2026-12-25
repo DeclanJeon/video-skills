@@ -145,9 +145,81 @@ def _first_speech(rows: list[dict]) -> dict[str, float]:
     return first
 
 
+def _row_emotion_target(rows: list[dict]) -> dict[str, Any]:
+    """Dominant exact emotion target for one GEN, with mixed-emotion evidence retained."""
+    totals: dict[str, float] = {}
+    order: list[str] = []
+    family_by_emotion: dict[str, str] = {}
+    state_by_emotion: dict[str, str] = {}
+    first_family = ''
+    first_state = ''
+    for row in rows:
+        try:
+            duration = max(0.0, window(row)[1] - window(row)[0])
+        except (KeyError, TypeError, ValueError):
+            duration = 0.0
+        emotion = str(row.get('emotion_id') or '').strip()
+        family = str(row.get('emotion_family') or '').strip()
+        state = str(row.get('emotion_state') or '').strip()
+        if family and not first_family:
+            first_family = family
+        if state and not first_state:
+            first_state = state
+        if not emotion:
+            continue
+        if emotion not in totals:
+            order.append(emotion)
+            totals[emotion] = 0.0
+        totals[emotion] += duration
+        if family and emotion not in family_by_emotion:
+            family_by_emotion[emotion] = family
+        if state and emotion not in state_by_emotion:
+            state_by_emotion[emotion] = state
+    dominant = max(order, key=lambda emotion: totals[emotion]) if order else ''
+    return {
+        'emotion_id': dominant,
+        'emotion_family': (family_by_emotion.get(dominant) if dominant else first_family) or '',
+        'emotion_state': (state_by_emotion.get(dominant) if dominant else first_state) or '',
+        'mixed_emotion_ids': order if len(order) > 1 else [],
+    }
+
+
+def _identity_score(asset: dict, target: dict[str, Any]) -> int:
+    """Emotion fit score; ties deliberately keep the legacy catalog order."""
+    if not target or not (target.get('emotion_id') or target.get('emotion_family') or target.get('emotion_state')):
+        return 0
+    asset_emotion = str(asset.get('emotion_id') or '').strip()
+    asset_family = str(asset.get('emotion_family') or '').strip()
+    asset_states = {str(asset.get(key) or '').strip() for key in ('emotion_state', 'anchor_state') if str(asset.get(key) or '').strip()}
+    score = 0
+    target_emotion = str(target.get('emotion_id') or '').strip()
+    target_family = str(target.get('emotion_family') or '').strip()
+    target_state = str(target.get('emotion_state') or '').strip()
+    if target_emotion:
+        if asset_emotion == target_emotion:
+            score += 100
+        elif asset_emotion:
+            score -= 50
+    if target_family:
+        if asset_family == target_family:
+            score += 40
+        elif asset_family:
+            score -= 10
+    if target_state and target_state in asset_states:
+        score += 25
+    return score
+
+
+def _select_identity_asset(candidates: list[dict], target: dict[str, Any]) -> dict | None:
+    if not candidates:
+        return None
+    return max(enumerate(candidates), key=lambda pair: (_identity_score(pair[1], target), -pair[0]))[1]
+
+
 def _element(asset: dict) -> dict:
     keys = ('element', 'design', 'asset', 'role', 'imports', 'excludes',
-            'rights_ref', 'consent_status', 'consent_ref')  # round 15 intake record
+            'rights_ref', 'consent_status', 'consent_ref',
+            'emotion_id', 'emotion_family', 'emotion_state', 'anchor_state')  # round 15 intake record + DES-92 emotion anchors
     return {k: asset[k] for k in keys if k in asset} | {'delivery': 'reference'}
 
 
@@ -191,12 +263,25 @@ def plan_references(gen: str, rows: list[dict], catalog: dict, caps: dict, *, vp
 
     required: list[dict] = []     # images, in slot order
     notes: list[str] = []
+    emotion_target = _row_emotion_target(rows)
+    if emotion_target['mixed_emotion_ids']:
+        notes.append('emotion_anchor_split_advisory: one GEN mixes exact emotion_ids '
+                     + ', '.join(emotion_target['mixed_emotion_ids'])
+                     + '; split the GEN when one identity anchor cannot honestly cover both states')
     for char in chars:               # per character: the face, then its costume (the order the pilots validated)
         for role in ('identity_ref', 'costume_ref'):
-            for a in by_subject.get(char, []):
-                if a.get('kind', 'image') == 'image' and a.get('role') == role:
-                    required.append(a)
-                    break
+            candidates = [a for a in by_subject.get(char, []) if a.get('kind', 'image') == 'image' and a.get('role') == role]
+            if not candidates:
+                continue
+            if role == 'identity_ref':
+                selected = _select_identity_asset(candidates, emotion_target)
+                required.append(selected)
+                if _identity_score(selected, emotion_target) > 0:
+                    state = str(selected.get('emotion_state') or selected.get('anchor_state') or selected.get('emotion_id') or '').strip()
+                    if state:
+                        notes.append(f'emotion_anchor:{char}:{state}')
+            else:
+                required.append(candidates[0])
     for loc in locations:
         for a in by_subject.get(loc, []):
             if a.get('kind', 'image') == 'image' and a.get('role') in ('location_ref', 'set_ref'):

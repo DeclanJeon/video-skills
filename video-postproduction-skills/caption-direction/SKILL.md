@@ -35,6 +35,7 @@ python3 caption-direction/scripts/compose_kit.py --format shorts --genre info --
 ### A. 풀 자막 연출 세션 (분석 → 전문 스킬 → 승인 해시 → 렌더 → QA)
 영상 배경 대비·모션(13종)·데이터 그래픽(5종)·EffectCraft/ASS 통합 연출이 필요하면 먼저 [subtitle-orchestration](skills/subtitle-orchestration/SKILL.md)을 읽고 실행한다. 분석 전에 전문 스킬을 일괄 로딩하지 않는다.
 
+- 장르별 패키징 패턴(썸네일·제목·서사·정보형 숏폼 고정 제목 레이아웃, E0 관찰): [genre-packaging-patterns.md](references/genre-packaging-patterns.md)
 - 실행 계약: [오케스트레이션 명령/출력](references/orchestration-session.md)
 - 렌더러 세부: [v2 엔진](references/caption-v2.md) · [모션 2.1](references/caption-motion-v2.1.md)
 - `caption-editor` 브리지: `caption_design.post_bridge` (`CaptionCue` → `DesignRequest` / `cues.json`, 원문 변조·단어 타임스탬프 날조 금지)

@@ -11,6 +11,8 @@ disable-model-invocation: true
 
 ## 레퍼런스 (필독)
 - [오디오 덕킹·대사 정리·2패스 라우드니스 마스터링(FFmpeg)](references/ducking-cleanup-and-mastering-ffmpeg.md) — `duck_music` 타이밍 엔벨로프 vs 사이드체인 압축, `dialogue_chain` vs `clean_dialogue`, `-40 LUFS` 앰비언스 보호, `-ar 48000` 고정.
+- [사운드 디자인 패스와 자기 비평](references/sound-design-pass-and-self-critique.md) — 스코어→앰비언스·폴리→강조 3단계, 1차 믹스 비평 체크리스트, 스타일 일관성, 음악 진입·퇴장 원리(비생성, E0~E1).
+- [보컬·대사 분리 선택 경로](references/optional-stem-separation.md) — 모델 라이선스 개별 확인·청취 게이트·null test 계약(op 미구현, E2 1차 불합격·지원 표기 금지, 생성형 MMAudio는 금지).
 - [네이티브 우선 실행 레시피](references/native-first-sound-recipes.md) · [라우드니스 목표](references/loudness-targets.md).
 
 ## 절차

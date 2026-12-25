@@ -12,6 +12,8 @@ disable-model-invocation: true
 ## 레퍼런스 (필독)
 - [컬러 파이프라인·룩 프리셋·HDR/Log 처리 가이드](references/color-pipeline-looks-and-hdr.md) — 5단계 그레이딩 순서, 3-way Lift/Gamma/Gain 대표 룩, `GENRE_LOOKS`, HDR PQ/HLG 톤맵(`hable`/`mobius`), Log·BT.601 함정.
 
+- [룩 브리프와 스코프 판독](references/look-brief-and-scope-reading.md) — 히어로샷 우선 룩 브리프 입력, 서술→측정 번역, Waveform→Parade→Vectorscope 판독 순서(근거등급 E0, 구조 가이드).
+
 ## 절차
 1. 시스템·동일 프로그램/필수 dependency를 먼저 점검해 적합한 설치를 재사용한다. 새 설정·폰트·프로그램은 정확한 계획을 실제 사용자에게 질문하고 명시 동의 후 설치한다. 동의 전 download/installer를 실행하지 않는다.
 2. 실제 primaries/transfer/matrix/range/pixel format/bit depth를 조회한다(`color-probe`). **10-bit ≠ HDR** 원칙을 지키며 누락은 unknown으로 보존하고 명시 assignment는 검출 사실과 분리한다. 카메라 Log(`S-Log`/`V-Log`/`D-Log`)는 SDR 태그여도 기술 LUT 선적용 여부를 육안 확인한다.

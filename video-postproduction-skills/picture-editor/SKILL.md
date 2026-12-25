@@ -12,6 +12,8 @@ disable-model-invocation: true
 ## 레퍼런스 (필독)
 - [편집 크래프트·페이싱·컷 문법](references/editorial-craft-and-pacing.md) — Walter Murch 6우선순위(감정 51%), 포맷별 샷 길이 중앙값, 반-메트로놈 리듬, 점프컷 은폐 순환, 매치컷·쿨레쇼프·심리스 루프.
 - [스플릿 편집(J/L컷)·데드에어·스피드 램프·B-roll/PiP](references/split-edits-dead-air-and-broll.md) — 핸들 기반 J/L컷, `youtube`/`tight`/`podcast` 무음 축소표, 필러/재시도 가드, 스피드 램프 소스 시간 적분, `overlay_pip` 멀티트랙 레이아웃.
+- [레퍼런스 타임라인 페이싱 목표](references/reference-timeline-pacing.md) — `flucto analyze` 산출물의 리듬 통계만 목표 범위로 소비(복제 금지, 대사 보호 우선).
+- [전환 문법](references/transition-grammar.md) — 동기·정보·연속 3질문, 기능→전환 매핑(`assemble_sequence` 연산), 매치컷 6유형, 휘핑 사용 규칙(E0~E1, 구조 가이드).
 
 ## 절차
 1. 시스템·동일 프로그램/필수 dependency를 먼저 점검해 적합한 설치를 재사용한다. 새 설정·폰트·프로그램은 정확한 계획을 실제 사용자에게 질문하고 명시 동의 후 설치한다. 동의 전 download/installer를 실행하지 않는다.

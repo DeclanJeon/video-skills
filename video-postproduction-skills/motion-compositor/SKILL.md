@@ -13,6 +13,7 @@ disable-model-invocation: true
 - [모션 안무·이징·스프링·읽기 유지 시간](references/motion-choreography-and-easing.md) — `0.6 + 0.25×단어수` 유지 공식, 듀레이션·거리 스케일링, Enter/Exit 비대칭, MD3/Apple 베지어, 스프링 파라미터, stagger `<500ms`, overshoot 예산.
 - [인서트 컴포넌트·알파 합성·색 매트릭스·안전영역](references/inserts-overlays-and-alpha-compositing.md) — 8종 인서트 컴포넌트, `words-behind-speaker` 절제 규칙, ProRes 4444 알파 보존, BT.709 RGB→YUV 가드, `9:16` UI 안전영역.
 - 광고 타이포·그래픽(`O-AD`): [ad-typography.md](references/ad-typography.md).
+- [선택 백엔드 어댑터 계약](references/optional-backends.md) — 추적 마스크·스틸 패럴랙스·알파 인서트 렌더의 E1 라이선스 검증·게이트(op 미구현, 추적 마스크만 E2 통과·나머지 미재현, 지원 표기 금지).
 
 ## 절차
 1. 시스템·동일 프로그램/필수 dependency를 먼저 점검해 적합한 설치를 재사용한다. 새 설정·폰트·프로그램은 정확한 계획을 실제 사용자에게 질문하고 명시 동의 후 설치한다. 동의 전 download/installer를 실행하지 않는다.

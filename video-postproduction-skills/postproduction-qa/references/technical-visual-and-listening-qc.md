@@ -65,3 +65,8 @@
 | VFR 오디오 드리프트 | `conform_clip`으로 CFR 강제 후 재조립 |
 | 클리핑 / 음압 불균형 | `dialogue_chain` → `duck_music` → 2패스 `normalize_loudness` |
 | 색이 어둡고 탁해짐 (빨강 변색) | RGB→YUV `BT.709` 명시 변환 적용 |
+
+
+## 스코프 판독·페이싱 목표 확인 (2026-12-24 추가)
+- 룩 브리프가 있는 프로젝트는 `color_scopes`를 [판독 순서](../../color-finisher/references/look-brief-and-scope-reading.md#2-스코프-판독-기준)(Waveform→Parade→Vectorscope)로 읽고, 판독한 컷 목록을 보고에 적는다. 한 컷만 확인하고 전체 PASS로 세지 않는다.
+- `reference_timeline`이 있으면 최종본을 같은 방식으로 측정해 [목표 범위](../../picture-editor/references/reference-timeline-pacing.md)와의 차이를 표로 반환한다. 미측정은 unverified.

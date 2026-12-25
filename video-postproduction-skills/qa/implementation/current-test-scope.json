@@ -11,7 +11,7 @@
     },
     {
       "path": "caption-direction/SKILL.md",
-      "sha256": "5d2817b127424163a54dd47d33417c3f8900cee487f4260256b94f6cf5e6fe4b"
+      "sha256": "5d72b195bf3ee9fd42c21a7fc988f6783914735ceabf28f51e53a2bc814df9d4"
     },
     {
       "path": "caption-editor/SKILL.md",
@@ -19,7 +19,7 @@
     },
     {
       "path": "color-finisher/SKILL.md",
-      "sha256": "6048afa9187d322d927be3c12949275b84c5f9e52a959e0f21c328d8af2ef678"
+      "sha256": "16721b58bcb8e3b35f7850be4feb533131fba8664f2a3343a8ea6628eb4ec5e4"
     },
     {
       "path": "docs/acceptance-map.json",
@@ -91,11 +91,11 @@
     },
     {
       "path": "motion-compositor/SKILL.md",
-      "sha256": "0e69af2b06df9daee16aa943dfee5b107a05cefc9f28a3d60ceda6768aefcb09"
+      "sha256": "6f4cd8f56f16d2fcc6a35f32ac9135fa0b5e557a250819db72a75f34693ca22f"
     },
     {
       "path": "picture-editor/SKILL.md",
-      "sha256": "3893a8c50b5451a376494db4b807d4aa34f5b9403508c9bd9a7f3c4b991c29f3"
+      "sha256": "e9d87cbcfe70cd1644b8b55d062a701916f3bc3787dafdad5ed9e44125204591"
     },
     {
       "path": "postproduction/__init__.py",
@@ -838,12 +838,24 @@
       "sha256": "60176e94f8851f5296abd88bca7b7c7e277921703d2c1b9fb8996c78e02a9c51"
     },
     {
+      "path": "scripts/ref_archive/analyze.py",
+      "sha256": "a63aeb6dd8ff67f474ed8fe1f7e46de69072c770f893da2813ccb95cc8bdfb05"
+    },
+    {
+      "path": "scripts/ref_archive/collect.py",
+      "sha256": "e20f3c25413cbbf15ea8613e1fa208a83a19e579fafbadd340a24485966a28ec"
+    },
+    {
+      "path": "scripts/ref_archive/genres.json",
+      "sha256": "5e0ee506f7aeb9f4a79197e0270845c2c05456365323eb7c21dc9e6866839145"
+    },
+    {
       "path": "scripts/remote/upscale.py",
       "sha256": "b35235009bc868cffb371016fa4d77367b99be1dcbaa6f5313659f9ea6275f85"
     },
     {
       "path": "sound-editor-mixer/SKILL.md",
-      "sha256": "490297767cbee69cec2397bb1312198ede033b88af658607d984cc7db7b10b69"
+      "sha256": "8ea80e32ae51f86313105139266bd8212652779805892433bd70223aff5b59d8"
     },
     {
       "path": "tests/audio_support.py",

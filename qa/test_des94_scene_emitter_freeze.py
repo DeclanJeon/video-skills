@@ -10,6 +10,7 @@ import csv
 import datetime
 import hashlib
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -217,7 +218,11 @@ def make_fixture(root: Path) -> dict:
 
     plate = root / "04_board/previs/S01-C03/plate_S01-C03.mp4"
     plate.parent.mkdir(parents=True, exist_ok=True)
-    plate.write_bytes(b"plate bytes des94")
+    rendered = subprocess.run([
+        "ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=24:duration=2",
+        "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", str(plate),
+    ], capture_output=True, text=True, timeout=30)
+    assert rendered.returncode == 0, rendered.stderr
     costume = root / "04_board/previs/S01-C03/costume_ref.png"
     costume.write_bytes(b"png costume des94")
     register_file(artifacts, root, "REF-S01-C03-plate", "04_board/previs/S01-C03/plate_S01-C03.mp4")

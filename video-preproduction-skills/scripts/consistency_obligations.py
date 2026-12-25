@@ -58,6 +58,7 @@ ASK = {
     "panel_props": "패널의 소품이 있어야 할 것은 있고 형태·색·위치가 바이블·컷 서술과 같은가?",
     "panel_action": "패널의 동작·시선·표정·감정이 이 컷 서술의 한 순간이고, 서술에 없는 인물·물건·글자가 끼어들지 않았는가?",
     "panel_continuity": "앞 컷 패널(refs)에서 이 패널(image)로 좌우 위치·화면 방향·어느 손발인지·소품 상태·조명이 설명 없이 바뀌지 않는가? 각 컷 서술(claim=앞 컷, evidence=이 컷)에 적힌 변화는 허용한다.",
+    "panel_defects": "이 패널(image)의 결함을 적극적으로 찾는다. refs(앞 컷·캐릭터시트·참조)와 컷 서술(claim)을 놓고: 해부학 오류(다리·꼬리·귀), 오해를 부르는 선·효과, 다른 컷과 다른 화풍·화질 저하, 물건 상태의 앞뒤 모순, 읽히지 않는 동작. 독자가 알아챌 중간 이상 결함이 하나라도 있으면 fail하고 모두 적는다.",
     "panel_framing": "패널의 샷 크기·앵글이 컷 서술(shot_size/panel_scale/샷 지시)과 같은가? 기준: close=얼굴·상반신이 화면 높이 대부분, medium=대상의 몸 일부~전체가 중간 크기로 배경은 보조, wide=대상 전신이 작고 배경이 넓음, low=낮은 시점. 지정이 없으면 서술과 모순되지 않는지 본다.",
 }
 
@@ -316,6 +317,15 @@ def images(model: Model) -> list[Obligation]:
         for (before, old, old_sha), (after, new, new_sha) in zip(chain, chain[1:]):
             out.append(judged("panel_continuity", f"{before}>{after}", "images", [dossiers[before]], [dossiers[after]],
                               image=new, image_sha=new_sha, refs=(old,), ref_shas=(old_sha,)))
+    order = [entry for chain in current.values() for entry in chain]
+    before_of = {b[0]: a for chain in current.values() for a, b in zip(chain, chain[1:])}
+    assets_of = {p: c.assets for c in model.cuts for p in c.panels}
+    for panel, image, sha in order:
+        previous = before_of.get(panel)
+        compare = [(previous[1], previous[2])] if previous else []
+        compare += [pair for r in assets_of[panel] for pair in good.get(r, [])]
+        out.append(judged("panel_defects", panel, "images", [dossiers[panel]], [], image=image, image_sha=sha,
+                          refs=tuple(n for n, _ in compare), ref_shas=tuple(s for _, s in compare)))
     shown = [str(c.get("panel")) for _, c in cells]
     wanted = [p for c in model.cuts for p in c.panels]
     if shown and sorted(shown) == sorted(wanted):

@@ -284,7 +284,8 @@ def test_images_full_loop_then_replaced_panel_reopens_only_that_panel(project):
     panels(project, colours=((9, 9, 9), (10, 10, 200)))
     sheet(project)
     opened = open_ids(project, "images")
-    assert opened and all("S01-C01" in oid for oid in opened)
+    # the next cut's defect hunt looks back at this panel, so it reopens too
+    assert opened and all("S01-C01" in oid or oid == "panel_defects:S01-C02-P1" for oid in opened)
 
 
 def test_advisory_items_never_block(project):
@@ -828,6 +829,21 @@ def test_shot_size_written_on_the_board_is_required(project):
     assert item.required
     review(project, "images")
     assert "panel_framing:S01-C01-P1" in {o.oid for o in derive(sources.load(project), "images") if o.required}
+
+
+def test_sheet_captions_can_draw_korean():
+    from assemble_sheet import caption_font
+
+    font = caption_font()
+    assert bytes(font.getmask("가")) != bytes(font.getmask("힣"))     # not the same missing-glyph box
+
+
+def test_every_panel_gets_an_open_ended_defect_hunt(project):
+    panels(project)
+    items = {o.oid: o for o in derive(sources.load(project), "images")}
+    hunt = items["panel_defects:S01-C02-P1"]
+    assert hunt.required and hunt.refs[0] == "05_sheet/images/S01-C01-P1.png"
+    assert "05_sheet/REF/REF-CHR-01-canon.png" in hunt.refs
 
 
 # ---- cli ----------------------------------------------------------------------------------------

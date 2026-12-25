@@ -39,6 +39,22 @@ def parse_aspect(text: str) -> float | None:
     return width / height
 
 
+CAPTION_FONTS = ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+                 "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+                 "/usr/share/fonts/truetype/nanum/NanumGothic.ttf",
+                 "/System/Library/Fonts/AppleSDGothicNeo.ttc", "C:/Windows/Fonts/malgun.ttf")
+
+
+def caption_font(size: int = 11):
+    """A font with Hangul; PIL's built-in bitmap font draws every Korean caption as empty boxes."""
+    from PIL import ImageFont
+
+    for path in CAPTION_FONTS:
+        if Path(path).is_file():
+            return ImageFont.truetype(path, size)
+    raise ValueError("no Korean font for sheet captions; install Noto Sans CJK or NanumGothic")
+
+
 def _cell_caption(row: dict, panel: str, name: str) -> str:
     if name == 'id':
         return panel
@@ -167,6 +183,7 @@ def assemble(index: Path, images: Path, out: Path, cols: int, rows: int, caption
         # 2단계: 통과한 기하로 시트를 그린다.
         sheet = Image.new('RGB', (cols*cell_width, rows*(cell_h+footer)), '#171717')
         draw = ImageDraw.Draw(sheet)
+        font = caption_font()
         for n, cell in enumerate(cells):
             x = (n % cols)*cell_width
             y = (n // cols)*(cell_h+footer)
@@ -174,7 +191,7 @@ def assemble(index: Path, images: Path, out: Path, cols: int, rows: int, caption
                 view = ImageOps.contain(source.convert('RGB'), (cell_width-16, cell_h-8))
             sheet.paste(view, (x+8, y+4))
             for line, text in enumerate(cell['captions'] or [cell['caption']]):
-                draw.text((x+8, y+cell_h+4 + line*14), text[:45], fill='white')
+                draw.text((x+8, y+cell_h+4 + line*14), text[:45], fill='white', font=font)
         sheet.save(target)
     sidecar.write_text(json.dumps({'sheet': target.name, 'sheet_sha256': sha256(target.read_bytes()).hexdigest(),
                                    'cell_aspect': cell_aspect,

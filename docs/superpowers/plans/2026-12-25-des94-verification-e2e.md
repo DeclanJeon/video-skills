@@ -2,7 +2,7 @@
 
 Date: 2026-12-25
 Branch: `des94-scene-previs-integration`
-Status: in_progress
+Status: completed
 Spec: `video-preproduction-skills/docs/design/94-scene-prompt-previs-production-integration.md` §6.2, §7.4, §10–§12, W17-W19, AT09-AT10
 
 ## Goal

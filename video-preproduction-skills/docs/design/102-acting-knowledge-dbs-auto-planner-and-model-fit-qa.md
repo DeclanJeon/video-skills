@@ -1,6 +1,6 @@
 # DES-102 — 대본→연기 자동 설계 브레인: 5대 이중언어 연기·보컬·절제 DB, 자동 플래너 및 모델별 프롬프트 적합성 QA
 
-- **문서 ID:** `DES-102` · **버전:** `r1` · **작성일:** 2026-12-26
+- **문서 ID:** `DES-102` · **버전:** `r2` · **작성일:** 2026-12-26
 - 상태: `active`
 - **상위/연계 계약:** [DES-14](14-nonverbal-visual-storytelling-contract.md) · [DES-47](47-provider-doc-sync-and-model-prompt-compiler.md) · [DES-62](62-shortform-planning-structure-and-delivery-gaps.md) · [DES-68](68-sonic-dramaturgy-and-listening-qa-contract.md) · [DES-92](92-emotion-action-weave-and-expression-anchor-contract.md) · [DES-93](93-model-cards-and-daily-sync.md) · [DES-98](98-newtake-mediakit-craft-and-control-enhancements.md) · [DES-100](100-frame-driven-rough-preprod-mode.md) · [DES-101](101-cinematic-acting-subbeats-facs-and-vocal-dynamics.md)
 - **적용 부서:** `performance-director`, `cinematographer`, `sound-designer`, `production-director`, `production-supervisor`, `production-qa`
@@ -125,7 +125,12 @@
   4. **모델 길이 어댑테이션:**
      - 총 씬 길이 `<= model.max_duration_s` (예: 30초 Seedance 2.6 Flash on Newtake, 45초 HappyWan) → 단일 멀티샷 롱클립 프롬프트 패킷(`GEN-01`)으로 조립.
      - 총 씬 길이 `> model.max_duration_s` (예: 8초 Veo 3.1, 10초 Kling 3.0) → 대사(`Dnnn`) 중간을 자르지 않는 경계에서 자동 클립 분할(`GEN-01`, `GEN-02`, ...) + `start_source="prev_tail"` + `carry_au`/`carry_emotion` 연속성 앵커 자동 삽입.
-  5. **출력:** `06_prompt/acting-plan-v1.json` (또는 `--write` 시 `scene-direction.json` 병합용 패킷) — 바로 `cp2/prompt_compile.py`로 컴파일 가능.
+  5. **출력:** `06_prompt/acting-plan-v1.json` (단일 씬 또는 `--all-scenes` 전체 씬 + `02_bible/CHR-*.md` 외형·음색 자동 매핑) — `cp2/prompt_assemble.py`·`scene_prompt_compile.py`가 자동 소비해 바로 `cp2/prompt_compile.py`로 컴파일한다.
+  6. **시네마틱 한 끗 4종 자동 주입 (`r2`):**
+     - `word_triggers`: `"eighteen years"`·`"my life"`·`"laugh—"`·`"good?"` 등 특정 발화/청취 단어에 동작·흡기·하드컷을 직접 결속.
+     - `shot_continuity_anchors` (`match_shot` / `closer_than_shot`): 복귀 샷(Shot 3)의 선행 샷(Shot 1) 방향·초점·조명 동일성 재앵커링 + 클라이맥스 샷(Shot 4)의 점진적 클로즈업 압박.
+     - `core_mandate`: 도입부 반명제("A가 아니라 B") + 프롬프트 맨 마지막 줄 `핵심 요구` 수미상관 앵커(롱프롬프트 주의력 분산 방지).
+     - `spatial_identity_lock`: 인물 간 물리 거리(`1m`) + 180° 좌우 축 + 5축 외형 불변(`face`/`age`/`wardrobe`/`hairstyle`/`standing_position`) 잠금.
 
 ---
 

@@ -321,3 +321,66 @@ def test_multi_scene_planner_chr_anchors_and_e2e_adapter_lint_wiring(tmp_path: P
     p6_payload = stage_bridge.build_bridge_payload(project=None, stage="P6", goal="final", genre="drama")
     assert any("102-acting-knowledge-dbs-auto-planner-and-model-fit-qa.md" in s for s in p6_payload["mandatory_read_skills"])
 
+
+def test_four_finishing_craft_features_in_planner_and_compiler(tmp_path: Path) -> None:
+    proj = tmp_path / "craft4"
+    (proj / "01_story").mkdir(parents=True)
+    (proj / "01_story/SCR.md").write_text(FENCES_SCR, encoding="utf-8")
+
+    plan = acting_planner.plan_scene(proj, model_id="seedance_2_6_flash", host="newtake")
+    shots = plan["clips"][0]["shots"]
+    # 1. Word triggers extracted on eighteen years / my life / laugh— / good?
+    lcut = next(s for s in shots if s["shot_role"] == "L_CUT_LISTENER")
+    ecu = next(s for s in shots if s["shot_role"] == "ECU_BREAK")
+    assert lcut["match_shot"] == 1
+    assert ecu["closer_than_shot"] == 2
+    assert any(
+        tr["phrase"].lower() == "laugh" and tr["when"] == "after"
+        for st in lcut["listener_reaction"]["stages"]
+        for tr in st.get("word_triggers") or []
+    )
+    assert any(
+        tr["phrase"].lower() == "good" and tr["when"] == "before"
+        for sb in ecu["acting_sub_beats"]
+        for tr in sb.get("word_triggers") or []
+    )
+
+    # 2. Extract and compile through prompt_compile (Korean Seedance & English Veo)
+    extracted = ca.extract_acting_plan_for_gen(plan, "GEN-01")
+    assert extracted["core_mandate"]["not_this"]
+    assert extracted["spatial_identity_lock"]["distance_m"] == 1.0
+    assert extracted["shot_continuity_anchors"]
+
+    vpr = (
+        "[B1]\n85mm close-up, 20:9.\n[B2]\nPorch confrontation.\n[B3]\nMan and woman.\n"
+        "[B4]\nWooden porch.\n[B5]\n0.0-30.0s: Confrontation.\n"
+        "[B6]\nPorch room tone.\n[B7]\nno subtitles, no BGM.\n[B8]\nHard cut.\n"
+    )
+    sd_prof = yaml.safe_load((REPO_ROOT / "references/prompt-profiles/bytedance_seedance.yaml").read_text(encoding="utf-8"))
+    res_ko = prompt_compile.compile_for_model(
+        vpr,
+        {"generation_mode": "r2v", "duration_s": 30, "prompt_language": "ko", "audio_path": "native", "target_host": "newtake", "shots": [], **extracted},
+        model_profile=sd_prof,
+        target_model="seedance-2.6-flash",
+    )
+    p_ko = res_ko["compiled_prompt"]
+    assert "약 1m 거리" in p_ko
+    assert "얼굴·나이·의상·헤어·서 있는 위치 불변" in p_ko
+    assert "Shot 1과 완전히 동일한 방향·초점거리·조명" in p_ko
+    assert "Shot 2보다 얼굴에 더 가까이 붙은 극클로즈업" in p_ko
+    assert '"laugh" 직후' in p_ko
+    assert p_ko.strip().splitlines()[-1].startswith("핵심 요구:")
+
+    veo_prof = yaml.safe_load((REPO_ROOT / "references/prompt-profiles/google_veo.yaml").read_text(encoding="utf-8"))
+    plan_en = acting_planner.plan_scene(proj, model_id="veo-3.1")
+    ext_en = ca.extract_acting_plan_for_gen(plan_en, "GEN-01")
+    res_en = prompt_compile.compile_for_model(
+        vpr,
+        {"generation_mode": "i2v", "duration_s": 8, "prompt_language": "ko", "audio_path": "native", "shots": [], **ext_en},
+        model_profile=veo_prof,
+        target_model="veo-3.1",
+    )
+    p_en = res_en["compiled_prompt"]
+    assert "1m apart" in p_en
+    assert p_en.strip().splitlines()[-1].startswith("Core mandate:")
+

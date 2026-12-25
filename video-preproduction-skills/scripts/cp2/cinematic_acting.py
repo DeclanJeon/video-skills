@@ -27,6 +27,10 @@ DES101_KEYS = (
     "listener_reaction",
     "vocal_dynamics",
     "acting_restraints",
+    "word_triggers",
+    "shot_continuity_anchors",
+    "core_mandate",
+    "spatial_identity_lock",
 )
 
 AU_CODE_RE = re.compile(r"^AU(?:[1-9]|[1-3][0-9]|4[0-6])$")
@@ -401,6 +405,7 @@ def compile_acting_blocks(
             "b5_clause": "",
             "b6_clause": "",
             "b7_negatives": [],
+            "closing_mandate": "",
             "split_plan": [],
             "warnings": [],
         }
@@ -417,6 +422,80 @@ def compile_acting_blocks(
         val = _sanitize_prose(text)
         if val and val.lower() not in {n.lower() for n in b7_negatives}:
             b7_negatives.append(val)
+
+    def _format_word_triggers(triggers: Any) -> str:
+        if not isinstance(triggers, list) or not triggers:
+            return ""
+        segs_wt: list[str] = []
+        when_ko = {"on": "발화 시", "after": "직후", "before": "직전", "on_hear": "들은 직후"}
+        when_en = {"on": "on saying", "after": "immediately after", "before": "right before", "on_hear": "upon hearing"}
+        for tr in triggers:
+            if not isinstance(tr, dict):
+                continue
+            ph = _sanitize_prose(str(tr.get("phrase") or ""))
+            act = _sanitize_prose(str(tr.get("action") or ""))
+            wh = str(tr.get("when") or "on").strip().lower()
+            if not (ph and act):
+                continue
+            if is_ko:
+                segs_wt.append(f'"{ph}" {when_ko.get(wh, "발화 시")} → {act}')
+            else:
+                segs_wt.append(f'{when_en.get(wh, "on saying")} "{ph}" -> {act}')
+        return "; ".join(segs_wt)
+
+    # 0. Bookend opening anti-thesis (`core_mandate`) + 5-axis spatial/identity invariance (`spatial_identity_lock`)
+    closing_mandate = ""
+    mandate = side.get("core_mandate")
+    if isinstance(mandate, str) and mandate.strip():
+        m_txt = _sanitize_prose(mandate)
+        b2_parts.append(m_txt)
+        closing_mandate = (f"핵심 요구: {m_txt}" if is_ko else f"Core mandate: {m_txt}")
+    elif isinstance(mandate, dict):
+        not_this = _sanitize_prose(str(mandate.get("not_this") or ""))
+        but_this = _sanitize_prose(str(mandate.get("but_this") or ""))
+        power = _sanitize_prose(str(mandate.get("power_source") or ""))
+        if not_this and but_this:
+            b2_parts.append(
+                f"{not_this}이(가) 아니라 {but_this}." if is_ko else f"Not {not_this}, but {but_this}."
+            )
+        if power:
+            closing_mandate = (
+                f"핵심 요구: {but_this + ' — ' if but_this else ''}화면의 힘은 {power}."
+                if is_ko
+                else f"Core mandate: {but_this + ' — ' if but_this else ''}the visual power comes from {power}."
+            )
+
+    sp_lock = side.get("spatial_identity_lock")
+    if isinstance(sp_lock, dict):
+        dist = sp_lock.get("distance_m")
+        left_s = _sanitize_prose(str(sp_lock.get("left") or ""))
+        right_s = _sanitize_prose(str(sp_lock.get("right") or ""))
+        axes = [str(a) for a in (sp_lock.get("invariance_axes") or ("face", "age", "wardrobe", "hairstyle", "standing_position"))]
+        axis_ko_map = {
+            "face": "얼굴",
+            "age": "나이",
+            "wardrobe": "의상",
+            "hairstyle": "헤어",
+            "standing_position": "서 있는 위치",
+        }
+        if is_ko:
+            loc_bits = []
+            if isinstance(dist, (int, float)) and dist > 0:
+                loc_bits.append(f"두 인물은 약 {dist:g}m 거리로 마주 선다")
+            if left_s and right_s:
+                loc_bits.append(f"180도 축 엄수(좌측: {left_s}, 우측: {right_s}, 시선 정확 일치)")
+            inv_str = "·".join(axis_ko_map.get(a, a) for a in axes)
+            loc_bits.append(f"전 구간 {inv_str} 불변(드리프트 금지)")
+            b2_parts.append(". ".join(loc_bits) + ".")
+        else:
+            loc_bits = []
+            if isinstance(dist, (int, float)) and dist > 0:
+                loc_bits.append(f"Both subjects stand face-to-face about {dist:g}m apart")
+            if left_s and right_s:
+                loc_bits.append(f"strict 180-degree axis (screen-left: {left_s}, screen-right: {right_s}, exact eyeline match)")
+            inv_str = ", ".join(axes)
+            loc_bits.append(f"keep {inv_str} strictly invariant across every shot with zero drift")
+            b2_parts.append("; ".join(loc_bits) + ".")
 
     # 1. FACS acting block (`facs_acting`)
     facs_cfg = side.get("facs_acting")
@@ -503,6 +582,9 @@ def compile_acting_blocks(
             restrain_val = beat.get("hold_restrain") or beat.get("hold_restrain_ko" if is_ko else "hold_restrain_en")
             if restrain_val:
                 segs.append(_sanitize_prose(str(restrain_val)))
+            wt_txt = _format_word_triggers(beat.get("word_triggers"))
+            if wt_txt:
+                segs.append((f"단어 트리거({wt_txt})" if is_ko else f"Word triggers ({wt_txt})"))
             vd = beat.get("vocal_dynamics")
             if isinstance(vd, dict) and side.get("audio_path") not in ("silent", "separate"):
                 vd_bits = []
@@ -563,6 +645,9 @@ def compile_acting_blocks(
             body = " — ".join(x for x in (state, detail) if x)
             if st_au:
                 body += f" [FACS: {format_au_list(st_au, is_ko=is_ko, compact=compact)}]"
+            st_wt = _format_word_triggers(st.get("word_triggers"))
+            if st_wt:
+                body += (f" ({st_wt})" if st_wt else "")
             if body:
                 b5_lines.append(f"{prefix}: {body}" if prefix else body)
         b6_parts.append(
@@ -571,6 +656,39 @@ def compile_acting_blocks(
             else f"{off_spk}'s voice continues clearly off-screen{(' from the ' + direction) if direction else ''}; on-screen {listener} does not move lips."
         )
         add_neg("no lip movement or lip-sync on silent listener")
+
+    # 3b. Top-level word triggers (`word_triggers`) & return-shot visual continuity re-anchoring (`shot_continuity_anchors`)
+    top_wt = _format_word_triggers(side.get("word_triggers"))
+    if top_wt:
+        b5_lines.append(f"단어 트리거: {top_wt}." if is_ko else f"Word-triggered beats: {top_wt}.")
+
+    anchors = list(side.get("shot_continuity_anchors") or [])
+    for sh in side.get("shots") or []:
+        if isinstance(sh, dict) and (sh.get("match_shot") or sh.get("closer_than_shot")):
+            anchors.append({
+                "shot_index": sh.get("shot_index"),
+                "match_shot": sh.get("match_shot"),
+                "closer_than_shot": sh.get("closer_than_shot"),
+            })
+    for anc in anchors:
+        if not isinstance(anc, dict):
+            continue
+        s_idx = anc.get("shot_index")
+        s_lbl = f"Shot {s_idx}" if s_idx else ("이 샷" if is_ko else "This shot")
+        if anc.get("match_shot"):
+            m_ref = anc["match_shot"]
+            b5_lines.append(
+                f"{s_lbl}: Shot {m_ref}과 완전히 동일한 방향·초점거리·조명을 유지하며 하드컷한다."
+                if is_ko
+                else f"{s_lbl}: Hard-cut matching Shot {m_ref}'s exact camera direction, focal length, and lighting."
+            )
+        if anc.get("closer_than_shot"):
+            c_ref = anc["closer_than_shot"]
+            b5_lines.append(
+                f"{s_lbl}: 직전 Shot {c_ref}보다 얼굴에 더 가까이 붙은 극클로즈업(ECU)으로 하드컷한다."
+                if is_ko
+                else f"{s_lbl}: Hard-cut tighter to the face than Shot {c_ref} in extreme close-up."
+            )
 
     # 4. Vocal dynamics (`vocal_dynamics`)
     vd_top = side.get("vocal_dynamics")
@@ -626,6 +744,7 @@ def compile_acting_blocks(
         "b5_clause": "\n".join(line for line in b5_lines if line).strip(),
         "b6_clause": " ".join(p for p in b6_parts if p).strip(),
         "b7_negatives": b7_negatives,
+        "closing_mandate": closing_mandate,
         "split_plan": split_plan,
         "warnings": warnings,
     }
@@ -682,6 +801,7 @@ def extract_acting_plan_for_gen(
 
     sub_beats: list[dict[str, Any]] = []
     listeners: list[dict[str, Any]] = []
+    shot_anchors: list[dict[str, Any]] = []
     for sh in matched_clip.get("shots") or []:
         if not isinstance(sh, dict):
             continue
@@ -689,16 +809,28 @@ def extract_acting_plan_for_gen(
             sub_beats.extend(b for b in sh["acting_sub_beats"] if isinstance(b, dict))
         if isinstance(sh.get("listener_reaction"), dict):
             listeners.append(sh["listener_reaction"])
+        if sh.get("match_shot") or sh.get("closer_than_shot"):
+            shot_anchors.append({
+                "shot_index": sh.get("shot_index"),
+                **({"match_shot": sh["match_shot"]} if sh.get("match_shot") else {}),
+                **({"closer_than_shot": sh["closer_than_shot"]} if sh.get("closer_than_shot") else {}),
+            })
 
     out: dict[str, Any] = {}
     if sub_beats:
         out["acting_sub_beats"] = sub_beats
     if listeners:
         out["listener_reaction"] = listeners[0] if len(listeners) == 1 else listeners
+    if shot_anchors:
+        out["shot_continuity_anchors"] = shot_anchors
     if matched_scene.get("vocal_dynamics"):
         out["vocal_dynamics"] = matched_scene["vocal_dynamics"]
     if matched_scene.get("acting_restraints"):
         out["acting_restraints"] = list(matched_scene["acting_restraints"])
+    if matched_scene.get("core_mandate"):
+        out["core_mandate"] = matched_scene["core_mandate"]
+    if matched_scene.get("spatial_identity_lock"):
+        out["spatial_identity_lock"] = matched_scene["spatial_identity_lock"]
     return out
 
 

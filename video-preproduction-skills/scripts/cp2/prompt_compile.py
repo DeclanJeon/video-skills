@@ -1476,6 +1476,8 @@ def compile_for_model(
         sections = [section_map[k] for k in ordered_keys if section_map.get(k)]
         if negative_rewrite_notes:
             sections.append('Quality & style: ' + '; '.join(negative_rewrite_notes) + '.')
+        if acting_blocks.get('closing_mandate'):
+            sections.append(acting_blocks['closing_mandate'])
         return '\n\n'.join(sections).strip() + '\n', b5_text, section_map
 
     level = 0
@@ -1519,6 +1521,8 @@ def compile_for_model(
         sections_hard = [smap_hard[k] for k in ordered_keys if smap_hard.get(k)]
         if negative_rewrite_notes:
             sections_hard.append('Quality & style: ' + '; '.join(negative_rewrite_notes) + '.')
+        if acting_blocks.get('closing_mandate'):
+            sections_hard.append(acting_blocks['closing_mandate'])
         compiled_prompt = '\n\n'.join(sections_hard).strip() + '\n'
         b5_raw = smap_hard.get('b5_action', b5_raw)
         smap = smap_hard

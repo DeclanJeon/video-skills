@@ -756,7 +756,7 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
                     "has_line": any(s["lines"] for s in shots), "cuts": [r["cut"] for r in cuts],
                     "preprod_mode": preprod_mode,
                     **({"frame_refinement_note": clip_frame_notes[0] if len(clip_frame_notes) == 1 else clip_frame_notes} if clip_frame_notes else {}),
-                    **{k: info[k] for k in ("acting_sub_beats", "facs_acting", "listener_reaction", "vocal_dynamics", "acting_restraints") if info.get(k)}}
+                    **{k: info[k] for k in ("acting_sub_beats", "facs_acting", "listener_reaction", "vocal_dynamics", "acting_restraints", "word_triggers", "shot_continuity_anchors", "core_mandate", "spatial_identity_lock") if info.get(k)}}
             # DES-102: auto-fill DES-101 acting fields from 06_prompt/acting-plan-v1.json when not explicitly overridden in gens[gen]
             from cp2 import cinematic_acting as _ca_spc  # noqa: PLC0415
             _spc_scenes = [

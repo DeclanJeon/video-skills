@@ -207,12 +207,45 @@ def _group_speaker_turns(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return turns
 
 
+def _extract_word_triggers(line_text: str, *, is_ko: bool, is_final_collapse: bool = False) -> list[dict[str, str]]:
+    """Extract word-anchored micro-actions & cut triggers directly from dialogue text."""
+    triggers: list[dict[str, str]] = []
+    # Em-dash cut trigger -> immediate hard cut right after the word before em-dash
+    em_m = re.search(r"([A-Za-z가-힣0-9']+)\s*(?:—|--)\s*$", line_text)
+    if em_m:
+        triggers.append({
+            "phrase": em_m.group(1),
+            "when": "after",
+            "action": "페이드 없이 즉시 하드컷" if is_ko else "immediate hard cut with no fade",
+        })
+    # Final collapse question -> brief broken inhale right before the final word
+    if is_final_collapse:
+        last_m = re.search(r"([A-Za-z가-힣0-9']+)\s*[?.!]*\s*$", line_text)
+        if last_m:
+            triggers.append({
+                "phrase": last_m.group(1),
+                "when": "before",
+                "action": "짧고 부서진 흡기 후 음량을 낮춰 발음" if is_ko else "brief fractured inhale then drop volume on the final word",
+            })
+    # Key emphasis phrase in intense confrontation
+    for pat, act_ko, act_en in (
+        (r"(eighteen years|몇 년|십팔 년)", "콧망울 확장·목 근육 긴장·상체 미세 전진", "nostrils flare, neck tenses, slight forward lean"),
+        (r"(my life|내 인생|내 삶)", "음량 강조 및 짧은 가슴 지목", "vocal emphasis with brief restrained chest gesture"),
+        (r"(same spot as you|같은 자리)", "상대 방향으로 고개를 힘껏 한 번 끄덕임", "firm single nod toward the partner"),
+    ):
+        m = re.search(pat, line_text, re.I)
+        if m:
+            triggers.append({"phrase": m.group(1), "when": "on", "action": act_ko if is_ko else act_en})
+    return triggers
+
+
 def _build_turn_sub_beats(
     turn: dict[str, Any],
     recipe: dict[str, Any],
     *,
     is_ko: bool,
     vocal_lex: dict[str, Any],
+    is_final_collapse: bool = False,
 ) -> list[dict[str, Any]]:
     stages = list(recipe.get("stages") or [])
     t0, dur = float(turn["t_start"]), float(turn["duration_s"])
@@ -236,6 +269,7 @@ def _build_turn_sub_beats(
                 vd["breath"] = punct_rules.get("exclamation_burst", {}).get("rule_ko" if is_ko else "rule_en", "")
             elif re.search(r"(?:—|--|\.\.\.)\s*$", ln["text"]):
                 vd["breath"] = punct_rules.get("em_dash_cut", {}).get("rule_ko" if is_ko else "rule_en", "")
+            wt = _extract_word_triggers(ln["text"], is_ko=is_ko, is_final_collapse=is_final_collapse and idx == len(lines) - 1)
             sub_beats.append({
                 "t": [round(ln["t_start"], 2), round(ln["t_end"], 2)],
                 "phase": st.get("phase") or f"beat_{idx + 1}",
@@ -249,10 +283,13 @@ def _build_turn_sub_beats(
                 "tear_policy": st.get("tear_policy") or "forbidden",
                 "hold_restrain": st.get("hold_restrain_ko" if is_ko else "hold_restrain_en") or "",
                 **({"vocal_dynamics": vd} if vd else {}),
+                **({"word_triggers": wt} if wt else {}),
             })
     else:
         # Single short turn: split into 2 stages (restraint -> burst) if recipe has >=2 stages
         picked = stages[:2] if len(stages) >= 2 else (stages or [{}])
+        full_line_text = " ".join(x["text"] for x in lines)
+        wt_all = _extract_word_triggers(full_line_text, is_ko=is_ko, is_final_collapse=is_final_collapse)
         for idx, st in enumerate(picked):
             share = st.get("t_share") or [idx / len(picked), (idx + 1) / len(picked)]
             a = round(t0 + dur * float(share[0]), 2)
@@ -274,6 +311,7 @@ def _build_turn_sub_beats(
                 "gaze": st.get("gaze_ko" if is_ko else "gaze_en") or "",
                 "tear_policy": st.get("tear_policy") or "forbidden",
                 "hold_restrain": st.get("hold_restrain_ko" if is_ko else "hold_restrain_en") or "",
+                **({"word_triggers": wt_all} if (wt_all and idx == len(picked) - 1) else {}),
             })
     return sub_beats
 
@@ -377,15 +415,16 @@ def plan_scene(
             main_turn = {**turn, "lines": main_lines, "t_end": main_lines[-1]["t_end"], "duration_s": round(main_lines[-1]["t_end"] - turn["t_start"], 2)}
             main_beats = _build_turn_sub_beats(main_turn, t_recipe, is_ko=is_ko, vocal_lex=vocal_lex)
             all_sub_beats.extend(main_beats)
+            main_shot_idx = len(shots) + 1
             shots.append({
-                "shot_index": len(shots) + 1,
+                "shot_index": main_shot_idx,
                 "shot_role": "OTS_CU",
                 "onscreen_subject": turn["speaker"],
                 "t": [round(main_turn["t_start"], 2), round(main_turn["t_end"], 2)],
                 "acting_sub_beats": main_beats,
                 "dialogue_ids": [x["id"] for x in main_lines],
             })
-            # L-Cut silent listener shot covering the off-screen em-dash line
+            # L-Cut silent listener shot covering the off-screen em-dash line (re-anchored to Shot 1!)
             lcut_shot = _build_listener_shot(
                 other,
                 turn["speaker"],
@@ -397,6 +436,12 @@ def plan_scene(
             )
             lcut_shot["shot_index"] = len(shots) + 1
             lcut_shot["offscreen_dialogue_ids"] = [lcut_line["id"]]
+            prior_other = next((s["shot_index"] for s in shots if s.get("onscreen_subject") == other), None)
+            if prior_other:
+                lcut_shot["match_shot"] = prior_other
+            lcut_wt = _extract_word_triggers(lcut_line["text"], is_ko=is_ko)
+            if lcut_wt and lcut_shot["listener_reaction"]["stages"]:
+                lcut_shot["listener_reaction"]["stages"][-1]["word_triggers"] = lcut_wt
             shots.append(lcut_shot)
 
             if tail_lines:
@@ -408,12 +453,15 @@ def plan_scene(
                     "duration_s": round(tail_lines[-1]["t_end"] - tail_lines[0]["t_start"], 2),
                 }
                 final_stage = (t_recipe.get("stages") or [{}])[-1]
-                tail_beats = _build_turn_sub_beats(tail_turn, {"stages": [final_stage]}, is_ko=is_ko, vocal_lex=vocal_lex)
+                tail_beats = _build_turn_sub_beats(
+                    tail_turn, {"stages": [final_stage]}, is_ko=is_ko, vocal_lex=vocal_lex, is_final_collapse=True
+                )
                 all_sub_beats.extend(tail_beats)
                 shots.append({
                     "shot_index": len(shots) + 1,
                     "shot_role": "ECU_BREAK",
                     "onscreen_subject": turn["speaker"],
+                    "closer_than_shot": main_shot_idx,
                     "t": [round(tail_turn["t_start"], 2), round(tail_turn["t_end"], 2)],
                     "acting_sub_beats": tail_beats,
                     "dialogue_ids": [x["id"] for x in tail_lines],
@@ -524,6 +572,26 @@ def plan_scene(
         if spk in chr_profiles:
             scene_chr_anchors[spk] = chr_profiles[spk]
 
+    core_mandate = {
+        "not_this": "과장된 무대극 연기" if is_ko else "theatrical stage overacting",
+        "but_this": recipe.get("label_ko" if is_ko else "label_en") or "",
+        "power_source": (
+            "잦은 카메라 무빙이나 편집이 아니라 표정·호흡·시선·목소리가 한 층씩 무너지는 데서 나온다"
+            if is_ko
+            else "layered emotional breakdown through face, breath, gaze, and voice rather than frequent camera moves or flashy cuts"
+        ),
+    }
+    spatial_identity_lock: dict[str, Any] = {
+        "invariance_axes": ["face", "age", "wardrobe", "hairstyle", "standing_position"],
+    }
+    if len(speakers) >= 2:
+        spatial_identity_lock.update({
+            "distance_m": 1.0,
+            "facing": "face_to_face",
+            "left": speakers[0],
+            "right": speakers[1],
+        })
+
     return {
         "format": "acting-plan/1",
         "doc": "DES-102",
@@ -536,6 +604,8 @@ def plan_scene(
         "recipe_id": recipe.get("id"),
         "restraint_preset_id": restraint.get("id"),
         "character_anchors": scene_chr_anchors,
+        "core_mandate": core_mandate,
+        "spatial_identity_lock": spatial_identity_lock,
         "camera_restraint": {
             "lens_mm": restraint.get("lens_mm"),
             "depth_of_field": restraint.get("depth_of_field_ko" if is_ko else "depth_of_field_en"),

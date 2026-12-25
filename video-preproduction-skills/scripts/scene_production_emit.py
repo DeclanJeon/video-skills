@@ -302,7 +302,7 @@ def build_sidecar(
         side["preprod_mode"] = "frame_driven"
     if clip.get("frame_refinement_note"):
         side["frame_refinement_note"] = clip["frame_refinement_note"]
-    for _des101_key in ("acting_sub_beats", "facs_acting", "listener_reaction", "vocal_dynamics", "acting_restraints"):
+    for _des101_key in ("acting_sub_beats", "facs_acting", "listener_reaction", "vocal_dynamics", "acting_restraints", "word_triggers", "shot_continuity_anchors", "core_mandate", "spatial_identity_lock"):
         if clip.get(_des101_key):
             side[_des101_key] = clip[_des101_key]
     if screenplay:

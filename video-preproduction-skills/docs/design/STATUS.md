@@ -15,6 +15,7 @@
 | 08-v1-migration.md | draft | `draft-r1` | 있음 |
 | 09-reference-prompt-learning.md | draft | `draft-r1` | 있음 |
 | 10-cut-continuity-contract.md | active | `active` | 있음 |
+| 100-frame-driven-rough-preprod-mode.md | active | `active` | 있음 |
 | 11-sound-sourcing-integration.md | active | `active` | 있음 |
 | 12-action-direction-contract.md | draft | `draft-r1` | 있음 |
 | 13-execution-safety-contract.md | active | `active` | 있음 |

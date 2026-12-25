@@ -1,0 +1,524 @@
+schema_version: 1
+doc: DES-102
+description: >
+  Bilingual (ko/en) multi-stage dramatic scene emotional arc recipes.
+  Each recipe defines 2-5s sub-beat progressions (FACS AU shifts, tear_policy,
+  physical/gaze transitions, and restraint rules) so acting_planner.py can
+  automatically decompose raw screenplays into film-grade micro-acting prompts.
+
+recipes:
+  - id: suppressed_to_eruption
+    label_ko: 억압 후 단발 폭발
+    label_en: Suppressed restraint to pressurized single burst
+    scene_types: [dialogue_conflict, confrontation, domestic_drama]
+    trigger_cues: ["!", "참아", "몇 년", "eighteen", "admit", "견뎌", "그만"]
+    recommended_shot_pattern: [CU_85MM]
+    default_restraint_preset: intimate_porch_drama
+    stages:
+      - t_share: [0.0, 0.65]
+        phase: restrained_control
+        emotion_id: EMO-04
+        intensity: 3
+        facs_au: [AU4, AU7, AU23]
+        physical_ko: 미간을 눌러 세로 주름 두 줄을 만들고 턱을 물며 오른쪽 입꼬리가 미세하게 떨린다
+        physical_en: brow lowered with two vertical creases, jaw clenched tight, faint twitch at one lip corner
+        gaze_ko: 상대를 곧게 직시하며 아래 눈꺼풀이 팽팽하다
+        gaze_en: eyes locked squarely on the partner with taut lower lids
+        tear_policy: forbidden
+        hold_restrain_ko: 아직 소리 지르지 않고 낮게 억누른다
+        hold_restrain_en: keep voice low and pressurized without shouting yet
+      - t_share: [0.65, 1.0]
+        phase: pressurized_burst
+        emotion_id: EMO-04
+        intensity: 5
+        facs_au: [AU4, AU7, AU25, AU26]
+        physical_ko: 콧망울이 벌어지고 목 근육이 당겨지며 상체가 몇 센티미터 앞으로 나온다
+        physical_en: nostrils flaring, neck tendons tensing, upper body leaning forward a few centimeters
+        gaze_ko: 시선을 고정한 채 마지막 핵심 어절에서 입이 또렷이 벌어진다
+        gaze_en: gaze unblinking as mouth opens crisply on the breaking phrase
+        tear_policy: forbidden
+        hold_restrain_ko: 통제 불능 고함이 아닌 벼랑 끝 단발 폭발 후 마지막 단어 직후 하드컷
+        hold_restrain_en: short pressurized burst rather than unhinged screaming, hard-cut immediately after final word
+
+  - id: anger_to_tearful_collapse
+    label_ko: 분노 반격 → 자증 → 균열 → 파열 → 자조 고백 → 눈물 붕괴
+    label_en: Anger counterattack to self-defense, fracture, vocal break, bitter confession, and tearful collapse
+    scene_types: [dialogue_conflict, monologue_breakdown, domestic_drama]
+    trigger_cues: ["?", "!", "내 인생", "my life", "꿈", "dreams", "나도", "what about me", "—"]
+    recommended_shot_pattern: [OTS_CU, L_CUT_LISTENER, ECU_BREAK]
+    default_restraint_preset: intimate_porch_drama
+    stages:
+      - t_share: [0.0, 0.16]
+        phase: anger_counterattack
+        emotion_id: EMO-01
+        intensity: 5
+        facs_au: [AU4, AU5, AU9, AU10, AU20]
+        physical_ko: 몸을 앞으로 기울이고 턱을 내밀며 콧등을 찡그리고 윗입술을 들어 치아를 드러낸다
+        physical_en: leaning forward abruptly with chin thrust out, brow furrowed deep, nose wrinkled, upper lip raised baring teeth
+        gaze_ko: 상대의 눈을 정면으로 뚫어지게 쏘아본다
+        gaze_en: eyes wide and locked directly onto the partner
+        tear_policy: forbidden
+        hold_restrain_ko: 단순한 화가 아니라 지워진 삶에 대한 저항; 아직 눈물 금지
+        hold_restrain_en: fierce resistance rather than blind rage; no tears yet
+      - t_share: [0.16, 0.42]
+        phase: self_defense_proof
+        emotion_id: EMO-08
+        intensity: 4
+        facs_au: [AU1, AU4, AU5, AU25]
+        physical_ko: 악문 턱이 잠시 풀리며 오른손으로 자기 가슴을 짧게 한 번 가리키고 핵심 어절에서 고개를 힘껏 한 번 끄덕인다
+        physical_en: clenched jaw briefly releasing, right hand making one restrained brief gesture toward own chest, firm nod on the key phrase
+        gaze_ko: 공격에서 자증으로 전환된 시선, 아래 눈꺼풀에 얇은 수광이 돈다
+        gaze_en: gaze shifting from attack to self-justification with faint moisture along the lower lid
+        tear_policy: welling_only
+        hold_restrain_ko: 손동작은 절제하고 과장하지 않는다
+        hold_restrain_en: keep hand gesture brief and unexaggerated
+      - t_share: [0.42, 0.68]
+        phase: anger_fracture
+        emotion_id: EMO-09
+        intensity: 3
+        facs_au: [AU1, AU4, AU15, AU17]
+        physical_ko: 0.5초 미만 고개를 숙였다가 다시 눈을 들며 이마 중앙에 굽은 주름이 잡히고 아랫입술이 미세하게 떨린다
+        physical_en: glancing down for under half a second before lifting eyes back up, curved central forehead crease, lower lip trembling slightly
+        gaze_ko: 믿을 수 없다는 듯 상대를 직시하며 눈시울이 젖는다
+        gaze_en: incredulous gaze with eyes turning wet
+        tear_policy: welling_only
+        hold_restrain_ko: 눈시울은 젖되 이 구간에서는 아직 눈물을 흘리지 않는다
+        hold_restrain_en: eyes moisten but do not spill tears yet in this beat
+      - t_share: [0.68, 0.85]
+        phase: first_vocal_break
+        emotion_id: EMO-09
+        intensity: 4
+        facs_au: [AU1, AU4, AU7, AU17, AU25]
+        physical_ko: 눈썹 안쪽이 더 올라가고 콧망울이 미세하게 떨리며 입술을 다물었다 다시 연다
+        physical_en: inner brows rising further, nostrils quivering subtly, lips pressing closed then parting again
+        gaze_ko: 시선이 잠시 아래로 비켰다가 억지로 상대 눈으로 되돌아온다
+        gaze_en: gaze briefly dropping away then forcing itself back to the partner's eyes
+        tear_policy: welling_only
+        hold_restrain_ko: 첫 질문은 높게, 둘째 질문은 눈에 띄게 작고 느리게; 사이에 짧은 흡기
+        hold_restrain_en: first question louder, second noticeably softer and slower with a brief sharp inhale between them
+      - t_share: [0.85, 1.0]
+        phase: bitter_confession_to_collapse
+        emotion_id: EMO-09
+        intensity: 5
+        facs_au: [AU1, AU4, AU6, AU15, AU17, AU25]
+        physical_ko: 눈썹 안쪽이 높게 치솟아 모이고 눈물이 뺨을 타고 흐르며 아랫입술이 떨리고 턱에 깊은 주름이 잡힌다
+        physical_en: inner brows pulled high and together, eyes squinting through tears running down the cheek, lower lip quivering outward with deep chin dimples
+        gaze_ko: 상대를 바라보며 마지막 물음 뒤 0.3초 표정을 유지하고 페이드 없이 끝낸다
+        gaze_en: holding tear-streaked gaze for 0.3s after the final whisper-broken phrase, hard-cut with no fade
+        tear_policy: slow_spill
+        hold_restrain_ko: 소리 지르지 않고 울먹임 속에 마지막 어절 음량을 낮춘다
+        hold_restrain_en: drop volume into a broken whisper rather than shouting
+
+  - id: betrayal_discovery
+    label_ko: 배신 발각 (평온 → 미세 이상 → 동결 → 침묵 분노)
+    label_en: Betrayal discovery from calm to freeze and silent rage
+    scene_types: [reveal, thriller, drama]
+    trigger_cues: ["거짓말", "속였", "비밀", "lied", "betray", "진짜"]
+    recommended_shot_pattern: [MS_2SHOT, CU_REVEAL, ECU_EYES]
+    default_restraint_preset: quiet_grief_close
+    stages:
+      - t_share: [0.0, 0.3]
+        phase: surface_calm
+        emotion_id: EMO-21
+        intensity: 2
+        facs_au: [AU6, AU12]
+        physical_ko: 일상적인 표정과 동작을 유지하다 단서를 포착한다
+        physical_en: maintaining ordinary relaxed posture until catching the detail
+        gaze_ko: 대상에서 단서 지점으로 시선이 천천히 옮겨간다
+        gaze_en: gaze shifting slowly from partner to the revealing detail
+        tear_policy: forbidden
+        hold_restrain_ko: 단서 포착 전 과장된 의심 표정 금지
+        hold_restrain_en: no premature suspicious glare before the clue registers
+      - t_share: [0.3, 0.65]
+        phase: shock_freeze
+        emotion_id: EMO-11
+        intensity: 4
+        facs_au: [AU1, AU2, AU5, AU25]
+        physical_ko: 손과 호흡이 멈추고 눈꺼풀이 커지며 깜빡임이 지연된다
+        physical_en: hands and breath freezing, eyelids widening with delayed blink
+        gaze_ko: 진실의 지점에 못 박힌다
+        gaze_en: gaze pinned to the revealed truth
+        tear_policy: forbidden
+        hold_restrain_ko: 즉각적인 비명이나 설명 대사 금지
+        hold_restrain_en: no immediate gasp or explanatory line
+      - t_share: [0.65, 1.0]
+        phase: cold_resolve
+        emotion_id: EMO-04
+        intensity: 4
+        facs_au: [AU4, AU7, AU23, AU24]
+        physical_ko: 입술이 천천히 닫히고 턱선이 굳으며 눈매가 차갑게 좁혀진다
+        physical_en: lips closing slowly, jawline locking, eyes narrowing coldly
+        gaze_ko: 상대의 눈을 정면으로 다시 들어 올려 응시한다
+        gaze_en: lifting gaze coldly back onto the betrayer's eyes
+        tear_policy: forbidden
+        hold_restrain_ko: 눈물 없이 차가운 침묵으로 마무리
+        hold_restrain_en: end in cold tearless stillness
+
+  - id: interrogation_squeeze
+    label_ko: 취조 압박 (냉정 방어 → 미세 동요 → 말실수/침묵 굴복)
+    label_en: Interrogation pressure from defense to micro-crack and silent yield
+    scene_types: [interrogation, crime, thriller]
+    trigger_cues: ["어디 있었", "증거", "말해", "where were you", "alibi", "confess"]
+    recommended_shot_pattern: [STATIC_CU, L_CUT_LISTENER, ECU_EYES]
+    default_restraint_preset: interrogation_table
+    stages:
+      - t_share: [0.0, 0.35]
+        phase: stoic_defense
+        emotion_id: EMO-06
+        intensity: 3
+        facs_au: [AU4, AU7, AU24]
+        physical_ko: 얼굴 근육을 고정하고 시선을 맞춘 채 짧게 부인한다
+        physical_en: face held still and flat while issuing a brief denial
+        gaze_ko: 상대 눈을 흔들림 없이 마주 본다
+        gaze_en: steady unwavering eye contact
+        tear_policy: forbidden
+        hold_restrain_ko: 땀이나 떨림을 아직 드러내지 않는다
+        hold_restrain_en: no visible sweat or tremor yet
+      - t_share: [0.35, 0.7]
+        phase: micro_crack
+        emotion_id: EMO-12
+        intensity: 3
+        facs_au: [AU1, AU4, AU20, AU24]
+        physical_ko: 눈깜빡임이 잦아지고 턱이 옆으로 미세하게 움직이며 침을 한 번 삼킨다
+        physical_en: blink rate quickening, slight lateral jaw shift for a dry swallow
+        gaze_ko: 시선이 0.5초 테이블 위로 떨어졌다 돌아온다
+        gaze_en: gaze flicking down to the table for half a second then snapping back
+        tear_policy: forbidden
+        hold_restrain_ko: 과장된 패닉 금지
+        hold_restrain_en: no theatrical panic
+      - t_share: [0.7, 1.0]
+        phase: silent_yield
+        emotion_id: EMO-30
+        intensity: 4
+        facs_au: [AU1, AU4, AU15, AU17]
+        physical_ko: 어깨가 미세하게 내려앉고 입술을 다문 채 코로 긴 숨을 내쉰다
+        physical_en: shoulders subtly dropping, lips pressed closed on a long nasal exhale
+        gaze_ko: 시선을 끝내 피하고 아래로 고정한다
+        gaze_en: eyes finally averting downward
+        tear_policy: welling_only
+        hold_restrain_ko: 변명 과잉 금지
+        hold_restrain_en: no frantic over-explaining
+
+  - id: silent_reconciliation
+    label_ko: 침묵 속 화해 (경계 → 머뭇거림 → 미세 완화 → 눈맞춤 인정)
+    label_en: Quiet reconciliation from guarded distance to warm acknowledgment
+    scene_types: [reconciliation, family_drama, romance]
+    trigger_cues: ["미안", "괜찮", "sorry", "forgive", "고마워", "thank"]
+    recommended_shot_pattern: [OTS_MS, CU_SOFT, TWO_SHOT_HOLD]
+    default_restraint_preset: intimate_porch_drama
+    stages:
+      - t_share: [0.0, 0.35]
+        phase: guarded_distance
+        emotion_id: EMO-33
+        intensity: 2
+        facs_au: [AU4, AU23]
+        physical_ko: 입술과 턱에 남은 긴장을 유지하며 거리를 둔다
+        physical_en: holding residual tension in jaw and lips across the distance
+        gaze_ko: 시선이 상대 어깨 근처에 머물며 정면 응시를 피한다
+        gaze_en: gaze resting near the partner's shoulder before meeting eyes
+        tear_policy: forbidden
+        hold_restrain_ko: 성급한 미소 금지
+        hold_restrain_en: no premature warm smile
+      - t_share: [0.35, 0.7]
+        phase: tension_release
+        emotion_id: EMO-15
+        intensity: 2
+        facs_au: [AU6, AU25]
+        physical_ko: 미간이 천천히 풀리고 길고 조용한 숨이 빠진다
+        physical_en: brow softening gradually on a quiet unhurried exhale
+        gaze_ko: 시선이 상대 눈으로 천천히 올라와 머문다
+        gaze_en: eyes lifting steadily to meet the partner's gaze
+        tear_policy: welling_only
+        hold_restrain_ko: 과장된 포옹 금지
+        hold_restrain_en: no theatrical embrace
+      - t_share: [0.7, 1.0]
+        phase: quiet_acknowledgment
+        emotion_id: EMO-31
+        intensity: 3
+        facs_au: [AU6, AU12, AU24]
+        physical_ko: 입꼬리가 아주 작게 올라가며 고개를 한 번 조용히 끄덕인다
+        physical_en: subtle closed-lip smile with one quiet steady nod
+        gaze_ko: 따뜻한 시선을 0.5초 더 머문다
+        gaze_en: holding warm eye contact for an extra half second
+        tear_policy: welling_only
+        hold_restrain_ko: 상업 광고식 밝은 미소 금지
+        hold_restrain_en: no bright commercial grin
+
+  - id: grief_delayed_break
+    label_ko: 지연된 슬픔 붕괴 (무표정 부인 → 소품 접촉 → 호흡 끊김 → 늦은 눈물)
+    label_en: Delayed grief collapse triggered by physical object contact
+    scene_types: [grief, aftermath, drama]
+    trigger_cues: ["죽었", "떠났", "없어", "gone", "left", "유품", "사진"]
+    recommended_shot_pattern: [MS_STILL, INSERT_PROP, ECU_BREAK]
+    default_restraint_preset: quiet_grief_close
+    stages:
+      - t_share: [0.0, 0.4]
+        phase: numb_denial
+        emotion_id: EMO-13
+        intensity: 3
+        facs_au: [AU15, AU24]
+        physical_ko: 표정이 비어 있고 일상적인 손동작을 무심하게 이어간다
+        physical_en: emptied expression continuing a small mechanical task
+        gaze_ko: 초점이 먼 곳이나 물건 위에 멍하게 머문다
+        gaze_en: unfocused gaze drifting over the object
+        tear_policy: forbidden
+        hold_restrain_ko: 도입부부터 울지 않는다
+        hold_restrain_en: no crying at the start of the shot
+      - t_share: [0.4, 0.7]
+        phase: breath_hitch
+        emotion_id: EMO-32
+        intensity: 2
+        facs_au: [AU1, AU15, AU24]
+        physical_ko: 물건에 손이 닿는 순간 동작이 멈추고 숨이 목에서 짧게 끊긴다
+        physical_en: motion halting on contact with the object as breath hitches silently
+        gaze_ko: 시선이 손 안의 물건에 고정된다
+        gaze_en: eyes locked onto the object in hand
+        tear_policy: welling_only
+        hold_restrain_ko: 과도한 손 떨림 금지
+        hold_restrain_en: keep hand stillness natural
+      - t_share: [0.7, 1.0]
+        phase: delayed_tears
+        emotion_id: EMO-09
+        intensity: 4
+        facs_au: [AU1, AU4, AU15, AU17]
+        physical_ko: 입술을 꾹 눌러 소리를 막지만 턱이 떨리며 눈물이 천천히 흐른다
+        physical_en: lips pressed to hold back sound as chin trembles and slow tears spill
+        gaze_ko: 고개가 살짝 숙여지며 눈물이 뺨을 따른다
+        gaze_en: head bowing slightly as tears track slowly down the cheek
+        tear_policy: slow_spill
+        hold_restrain_ko: 큰 오열 대신 삼키는 울음 유지
+        hold_restrain_en: suppressed quiet weeping rather than loud wailing
+
+  - id: status_reversal_takeover
+    label_ko: 굴욕에서 지위 역전 (수용 → 포착 → 시선 고정 → 주도권 회수)
+    label_en: Status reversal from humiliation to calm dominance takeover
+    scene_types: [power_shift, office_drama, legal_drama]
+    trigger_cues: ["그만", "착각", "틀렸", "mistake", "wrong", "이제 내가"]
+    recommended_shot_pattern: [LOW_CU, OTS_COUNTER, CU_85MM]
+    default_restraint_preset: interrogation_table
+    stages:
+      - t_share: [0.0, 0.35]
+        phase: endured_humiliation
+        emotion_id: EMO-07
+        intensity: 3
+        facs_au: [AU1, AU4, AU15, AU24]
+        physical_ko: 시선을 낮추고 입술을 다문 채 상대의 압박을 견딘다
+        physical_en: gaze lowered and lips pressed while absorbing the pressure
+        gaze_ko: 바닥을 향해 시선을 접고 있다
+        gaze_en: eyes kept low
+        tear_policy: forbidden
+        hold_restrain_ko: 비굴한 과장 금지
+        hold_restrain_en: no exaggerated cowering
+      - t_share: [0.35, 0.65]
+        phase: decisive_lift
+        emotion_id: EMO-08
+        intensity: 3
+        facs_au: [AU4, AU7, AU23]
+        physical_ko: 턱이 천천히 들리고 숨을 고르며 어깨선이 곧게 선다
+        physical_en: chin lifting steadily on a calm breath as posture straightens
+        gaze_ko: 처음으로 상대 눈에 흔들림 없이 직시한다
+        gaze_en: locking eyes squarely with the opponent for the first time
+        tear_policy: forbidden
+        hold_restrain_ko: 급격한 영웅 포즈 금지
+        hold_restrain_en: no sudden heroic flourish
+      - t_share: [0.65, 1.0]
+        phase: calm_takeover
+        emotion_id: EMO-19
+        intensity: 4
+        facs_au: [AU4, AU7, AU23, AU25]
+        physical_ko: 표정 낭비 없이 낮고 또렷한 발성으로 판을 뒤집는다
+        physical_en: crisp low vocal delivery turning the table with minimal facial waste
+        gaze_ko: 시선이 상대를 내려다보듯 압박을 유지한다
+        gaze_en: steady commanding gaze holding authority
+        tear_policy: forbidden
+        hold_restrain_ko: 비열한 웃음이나 고함 금지
+        hold_restrain_en: no villain smirk or shouting
+
+  - id: lie_unraveling
+    label_ko: 거짓말 탄로 (거만 여유 → 미세 시선 흔들림 → 방어적 균열)
+    label_en: Deception unraveling from smug ease to defensive crack
+    scene_types: [deception, suspense, thriller]
+    trigger_cues: ["아니야", "몰라", "swear", "didn't", "맹세", "오해"]
+    recommended_shot_pattern: [CU_85MM, ECU_EYES]
+    default_restraint_preset: interrogation_table
+    stages:
+      - t_share: [0.0, 0.4]
+        phase: smug_mask
+        emotion_id: EMO-03
+        intensity: 3
+        facs_au: [AU6, AU12, AU14]
+        physical_ko: 한쪽 입꼬리만 가볍게 올리고 느린 템포로 둘러댄다
+        physical_en: slight asymmetric smile delivering a practiced excuse at unhurried pace
+        gaze_ko: 여유 있게 상대를 바라본다
+        gaze_en: relaxed calculated eye contact
+        tear_policy: forbidden
+        hold_restrain_ko: 처음부터 들킨 듯 굴지 않는다
+        hold_restrain_en: no telegraphing guilt early
+      - t_share: [0.4, 0.75]
+        phase: micro_slip
+        emotion_id: EMO-12
+        intensity: 2
+        facs_au: [AU4, AU7, AU23]
+        physical_ko: 미소가 0.3초 멈추고 턱이 미세하게 경직되며 침을 삼킨다
+        physical_en: smile freezing for 0.3s as jaw stiffens and a subtle swallow occurs
+        gaze_ko: 시선이 짧게 옆으로 튕겼다가 급히 복귀한다
+        gaze_en: brief darting eye flick quickly corrected
+        tear_policy: forbidden
+        hold_restrain_ko: 과장된 땀흘림 금지
+        hold_restrain_en: keep the slip subtle
+      - t_share: [0.75, 1.0]
+        phase: brittle_defense
+        emotion_id: EMO-29
+        intensity: 4
+        facs_au: [AU4, AU7, AU23, AU25]
+        physical_ko: 눈매가 좁혀지고 말속도가 빨라지며 방어적으로 목소리가 굳는다
+        physical_en: eyes narrowing, speech speeding up defensively with tight lips
+        gaze_ko: 과도하게 상대를 응시하며 시선 회피를 숨긴다
+        gaze_en: over-corrected rigid stare masking unease
+        tear_policy: forbidden
+        hold_restrain_ko: 무대식 절규 금지
+        hold_restrain_en: no theatrical outburst
+
+  - id: secret_whisper_threat
+    label_ko: 은밀한 속삭임 위협 (일상 가면 → 근접 경고 → 즉시 원위치)
+    label_en: Covert whispered threat closing distance then returning to normal
+    scene_types: [thriller, noir, crime]
+    trigger_cues: ["조심해", "말하면", "careful", "quiet", "입 다물", "비밀"]
+    recommended_shot_pattern: [TWO_SHOT_CLOSE, OTS_WHISPER]
+    default_restraint_preset: tense_thriller_stalk
+    stages:
+      - t_share: [0.0, 0.3]
+        phase: ordinary_cover
+        emotion_id: EMO-21
+        intensity: 2
+        facs_au: [AU12, AU24]
+        physical_ko: 주변을 의식한 듯 평범한 자세로 한 걸음 다가선다
+        physical_en: stepping closer casually as if sharing ordinary small talk
+        gaze_ko: 부드러운 시선으로 거리를 좁힌다
+        gaze_en: calm unthreatening approach gaze
+        tear_policy: forbidden
+        hold_restrain_ko: 악역 톤 선노출 금지
+        hold_restrain_en: no early villain posture
+      - t_share: [0.3, 0.8]
+        phase: low_whisper_threat
+        emotion_id: EMO-02
+        intensity: 4
+        facs_au: [AU4, AU7, AU23, AU24]
+        physical_ko: 표정 움직임을 얼리고 입술을 최소한만 열어 낮게 속삭인다
+        physical_en: freezing facial muscles, parting lips minimally to whisper low
+        gaze_ko: 상대의 동공 반응만 차갑게 훑는다
+        gaze_en: coldly scanning the target's micro-reactions
+        tear_policy: forbidden
+        hold_restrain_ko: 치찰음 과장·급격한 카메라 줌 금지
+        hold_restrain_en: no melodramatic hiss or crash zoom
+      - t_share: [0.8, 1.0]
+        phase: instant_reset
+        emotion_id: EMO-06
+        intensity: 2
+        facs_au: [AU12, AU24]
+        physical_ko: 즉시 원래 거리로 물러나 차가운 일상 표정으로 돌아온다
+        physical_en: stepping back to social distance with an instant composed mask
+        gaze_ko: 담담히 시선을 뗀다
+        gaze_en: detaching gaze calmly
+        tear_policy: forbidden
+        hold_restrain_ko: 위협 뒤 비웃음 금지
+        hold_restrain_en: no parting sneer
+
+  - id: dread_offscreen_approach
+    label_ko: 예기 공포 (정적 청취 → 얕은 호흡 → 오프스크린 확인 → 경직)
+    label_en: Off-screen dread escalating from listening to frozen alertness
+    scene_types: [horror, thriller, suspense]
+    trigger_cues: ["소리", "누구", "who's there", "발소리", "어둠", "quiet"]
+    recommended_shot_pattern: [STATIC_MS_NEGATIVE_SPACE, CU_OFFSCREEN_GAZE]
+    default_restraint_preset: tense_thriller_stalk
+    stages:
+      - t_share: [0.0, 0.4]
+        phase: quiet_listening
+        emotion_id: EMO-14
+        intensity: 2
+        facs_au: [AU4, AU7, AU24]
+        physical_ko: 동작을 멈추고 소리 방향으로 고개만 미세하게 돌린다
+        physical_en: halting motion and turning head slightly toward the off-screen sound
+        gaze_ko: 화면 밖 빈 공간을 경계하며 응시한다
+        gaze_en: staring into the off-screen negative space
+        tear_policy: forbidden
+        hold_restrain_ko: 점프스케어 과장 금지
+        hold_restrain_en: no premature jump-scare grimace
+      - t_share: [0.4, 1.0]
+        phase: frozen_dread
+        emotion_id: EMO-25
+        intensity: 4
+        facs_au: [AU1, AU4, AU5, AU7, AU20]
+        physical_ko: 숨소리를 죽이고 입술이 굳으며 눈이 크게 열려 깜빡임이 멈춘다
+        physical_en: suppressing breath, lips taut, eyes widened with blinking suspended
+        gaze_ko: 보이지 않는 위협 지점에 고정된다
+        gaze_en: locked onto the unseen threat vector
+        tear_policy: forbidden
+        hold_restrain_ko: 비명 표정 금지, 정적 긴장 유지
+        hold_restrain_en: no screaming face; sustain silent dread
+
+  - id: comic_deadpan_snap
+    label_ko: 데드팬 코미디 반전 (진지 기대 → 1박자 정지 → 미세 어이없음)
+    label_en: Deadpan comic beat with held stillness before minimal reaction
+    scene_types: [comedy, dramedy, slice_of_life]
+    trigger_cues: ["진짜?", "뭐라고", "seriously", "wait", "잠깐"]
+    recommended_shot_pattern: [STATIC_TWO_SHOT, CU_DEADPAN]
+    default_restraint_preset: restrained_comedy_two_shot
+    stages:
+      - t_share: [0.0, 0.5]
+        phase: straight_setup
+        emotion_id: EMO-21
+        intensity: 2
+        facs_au: [AU24]
+        physical_ko: 진지하고 평온한 얼굴로 상대의 말을 듣는다
+        physical_en: listening with complete straight-faced sincerity
+        gaze_ko: 상대 눈에 곧게 고정한다
+        gaze_en: straight earnest eye contact
+        tear_policy: forbidden
+        hold_restrain_ko: 미리 웃기려는 표정 금지
+        hold_restrain_en: no mugging before the punchline
+      - t_share: [0.5, 1.0]
+        phase: deadpan_beat
+        emotion_id: EMO-23
+        intensity: 3
+        facs_au: [AU1, AU2, AU14, AU24]
+        physical_ko: 1박자 완전히 정지한 뒤 눈썹 한쪽만 미세하게 들리고 짧게 코로 숨을 뱉는다
+        physical_en: holding complete stillness for one beat before a tiny brow lift and dry nasal exhale
+        gaze_ko: 어이없는 시선을 흔들림 없이 유지한다
+        gaze_en: holding dry unblinking eye contact
+        tear_policy: forbidden
+        hold_restrain_ko: 슬랩스틱 과장 금지
+        hold_restrain_en: no slapstick facial mugging
+
+  - id: cliffhanger_unfinished_turn
+    label_ko: 미완 클리프행어 (안도 착각 → 새 단서 진입 → 미완 정지 하드컷)
+    label_en: False relief interrupted by new cue ending in unfinished freeze
+    scene_types: [ending_hook, serial_cliffhanger, thriller]
+    trigger_cues: ["끝났", "다행", "잠깐", "wait", "전화", "문자", "열렸"]
+    recommended_shot_pattern: [CU_RELEASE, ECU_FREEZE_HARDCUT]
+    default_restraint_preset: quiet_grief_close
+    stages:
+      - t_share: [0.0, 0.55]
+        phase: false_relief
+        emotion_id: EMO-15
+        intensity: 2
+        facs_au: [AU6, AU12, AU25]
+        physical_ko: 어깨 긴장이 풀리며 안도의 긴 숨을 내쉰다
+        physical_en: shoulders relaxing on a quiet exhale of relief
+        gaze_ko: 시선이 부드럽게 주변으로 풀린다
+        gaze_en: gaze easing across the room
+        tear_policy: forbidden
+        hold_restrain_ko: 완전한 해피엔딩 톤 금지
+        hold_restrain_en: avoid overly bright resolution tone
+      - t_share: [0.55, 1.0]
+        phase: unfinished_hook
+        emotion_id: EMO-16
+        intensity: 5
+        facs_au: [AU1, AU2, AU5, AU25]
+        physical_ko: 새 신호를 보고 표정이 완성되기 직전 눈과 입만 미세하게 열리며 정지한다
+        physical_en: eyes widening and lips parting slightly, freezing before emotional resolution
+        gaze_ko: 오프스크린 단서 방향에 못 박힌 채 페이드 없이 하드컷한다
+        gaze_en: eyes pinned toward the new cue, hard-cutting with no fade
+        tear_policy: forbidden
+        hold_restrain_ko: 해소 호기·설명 대사·페이드아웃 금지
+        hold_restrain_en: no resolving sigh, no explanatory line, no fade-out

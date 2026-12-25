@@ -71,8 +71,9 @@ def _slot_token(dialect: str, slot_num: int, name: str, media_kind: str = 'image
         prefix = {'video': 'Video', 'audio': 'Audio'}.get(media_kind, 'Image')
         return f'[{prefix} {slot_num}] {name}'.strip()
     if dialect == 'grok':
-        prefix = {'video': '@Video ', 'audio': '@Audio '}.get(media_kind, '@Image ')
-        return f'{prefix}{slot_num} ({name})' if name else f'{prefix}{slot_num}'
+        idx0 = max(0, slot_num - 1)
+        prefix = {'video': 'VIDEO', 'audio': 'AUDIO'}.get(media_kind, 'IMAGE')
+        return f'<{prefix}_{idx0}> ({name})' if name else f'<{prefix}_{idx0}>'
     if dialect == 'kling':
         prefix = {'video': '<<<video_', 'audio': '<<<audio_'}.get(media_kind, '<<<image_')
         return f'{prefix}{slot_num}>>> {name}'.strip()
@@ -97,7 +98,9 @@ def _bare_token(dialect: str, slot_num: int, media_kind: str = 'image', *, token
             return {'video': f'@Video {slot_num}', 'audio': f'@Audio {slot_num}'}.get(media_kind, f'@Image {slot_num}')
         return {'video': f'@video{slot_num}', 'audio': f'@audio{slot_num}'}.get(media_kind, f'@image{slot_num}')
     if dialect == 'grok':
-        return {'video': f'@Video {slot_num}', 'audio': f'@Audio {slot_num}'}.get(media_kind, f'@Image {slot_num}')
+        idx0 = max(0, slot_num - 1)
+        prefix = {'video': 'VIDEO', 'audio': 'AUDIO'}.get(media_kind, 'IMAGE')
+        return f'<{prefix}_{idx0}>'
     if dialect == 'kling':
         prefix = {'video': '<<<video_', 'audio': '<<<audio_'}.get(media_kind, '<<<image_')
         return f'{prefix}{slot_num}>>>'

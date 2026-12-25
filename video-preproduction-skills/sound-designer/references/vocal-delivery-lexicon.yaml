@@ -1,0 +1,83 @@
+schema_version: 1
+doc: DES-102
+description: >
+  Bilingual (ko/en) native speech vocal delivery, timbre anchor, punctuation pacing,
+  nonverbal breath texture, and tail-hold lexicon for high-density dialogue scenes.
+
+voice_timbres:
+  - id: weathered_baritone
+    label_ko: 저음·거칠고 피로가 배인 중년 남중저음
+    label_en: low, gravelly, slightly weary mid-life baritone
+  - id: husky_alto
+    label_ko: 약간 사아하고 표현력 깊은 성숙 여중음
+    label_en: slightly husky, emotionally resonant mature alto
+  - id: tight_tenor
+    label_ko: 빠르고 팽팽하게 억눌린 젊은 남성 톤
+    label_en: tight, rapid, pressurized young male tenor
+  - id: clear_restrained_soprano
+    label_ko: 맑지만 감정을 눌러 담은 절제된 여성 톤
+    label_en: clear yet tightly controlled female voice
+  - id: dry_calm_authority
+    label_ko: 감정 기복 없는 건조하고 낮은 권위 톤
+    label_en: dry, steady, low authoritative voice without pitch theatrics
+  - id: fragile_whisper
+    label_ko: 숨이 많이 섞이고 끝이 갈라지는 연약한 저성량 톤
+    label_en: breathy fragile low-volume voice breaking at phrase endings
+  - id: sharp_rapid_counter
+    label_ko: 이 사이로 밀어내는 날카롭고 빠른 반격 톤
+    label_en: sharp rapid voice pushed tightly through clenched teeth
+  - id: warm_everyday
+    label_ko: 꾸밈없는 생활 호흡이 살아 있는 자연스러운 일상 톤
+    label_en: unpolished natural everyday speaking voice with casual breath
+
+punctuation_pacing_rules:
+  double_question:
+    pattern: "\\?.*\\?"
+    rule_ko: 첫 질문은 날카롭고 높게, 두 번째 질문은 눈에 띄게 더 작고 느리게 낮추며 두 문장 사이에 짧은 흡기 정지를 둔다
+    rule_en: deliver the first question sharp and higher, drop the second noticeably softer and slower with a brief sharp inhale between them
+  exclamation_burst:
+    pattern: "!"
+    rule_ko: 감탄 어절에서 처음부터 끝까지 고함치지 말고 첫 구절만 이 사이로 날카롭게 밀어낸 뒤 다음 문장에서 호흡을 바꾼다
+    rule_en: push the opening clause sharply through tight breath without sustaining monotonous shouting across the whole line
+  em_dash_cut:
+    pattern: "(?:—|--|\\.\\.\\.)\\s*$"
+    rule_ko: 대시(—) 직전 마지막 단어에서 호흡이 끊기며 소리가 다음 컷으로 이어지거나 즉시 하드컷한다
+    rule_en: break breath on the final word before the em-dash, bridging audio cleanly across the hard cut without fading
+
+nonverbal_textures:
+  dramatic_confrontation:
+    ko:
+      - 실제 호흡 전환과 짧은 흡기
+      - 억제된 침 삼킴
+      - 비강 떨림과 목소리 갈라짐
+      - 과도한 노이즈 제거 금지(자연 룸톤 유지)
+    en:
+      - authentic breath intakes and sharp inhales
+      - suppressed dry swallows
+      - subtle nasal tremor and natural vocal cracks
+      - no heavy noise suppression or sterile studio gating
+  quiet_grief:
+    ko:
+      - 말끝마다 떨리는 호기
+      - 깨진 짧은 들숨
+      - 울먹임 속 음량 하강
+    en:
+      - trembling exhales at phrase endings
+      - fractured brief inhales before the final words
+      - dropping volume into tear-choked fragility
+  cold_tension:
+    ko:
+      - 조용하고 고른 코 호흡
+      - 어절 사이 0.3초 무음 정지
+      - 공간 룸톤 외 무음 배경 유지
+    en:
+      - quiet controlled nasal breathing
+      - 0.3s dead-air beats between clauses
+      - natural room tone only with zero musical score
+
+default_tail_hold_s:
+  dramatic_confrontation: 0.3
+  quiet_grief: 0.4
+  cold_tension: 0.3
+  cliffhanger: 0.25
+  comedy_deadpan: 0.5

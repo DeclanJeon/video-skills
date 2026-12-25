@@ -93,27 +93,92 @@ RESTRAINT_TEXT: dict[str, tuple[str, str]] = {
 }
 
 _FACS_CACHE: dict[str, dict[str, str]] | None = None
+_FACS_ROWS_CACHE: dict[str, list[dict[str, str]]] | None = None
+_YAML_DB_CACHE: dict[str, dict[str, Any]] = {}
+
+
+def _pre_root() -> Path:
+    return Path(__file__).resolve().parents[2]
 
 
 def _facs_csv_path() -> Path:
-    return Path(__file__).resolve().parents[2] / "performance-director" / "references" / "emotion-facs-map.csv"
+    return _pre_root() / "performance-director" / "references" / "emotion-facs-map.csv"
 
 
-def load_facs_map() -> dict[str, dict[str, str]]:
-    """Load performance-director/references/emotion-facs-map.csv keyed by emotion_id."""
-    global _FACS_CACHE
-    if _FACS_CACHE is not None:
-        return _FACS_CACHE
+def load_facs_rows() -> dict[str, list[dict[str, str]]]:
+    """Load all rows (including 3-tier intensity rows) from emotion-facs-map.csv grouped by emotion_id."""
+    global _FACS_ROWS_CACHE
+    if _FACS_ROWS_CACHE is not None:
+        return _FACS_ROWS_CACHE
     path = _facs_csv_path()
-    rows: dict[str, dict[str, str]] = {}
+    grouped: dict[str, list[dict[str, str]]] = {}
     if path.is_file():
         with path.open(newline="", encoding="utf-8-sig") as handle:
             for row in csv.DictReader(handle):
                 eid = (row.get("emotion_id") or "").strip().upper()
                 if eid:
-                    rows[eid] = {k: (v or "").strip() for k, v in row.items()}
+                    grouped.setdefault(eid, []).append({k: (v or "").strip() for k, v in row.items()})
+    _FACS_ROWS_CACHE = grouped
+    return grouped
+
+
+def load_facs_map() -> dict[str, dict[str, str]]:
+    """Load default (highest-intensity) FACS row per emotion_id for backward compatibility."""
+    global _FACS_CACHE
+    if _FACS_CACHE is not None:
+        return _FACS_CACHE
+    rows = {eid: items[-1] for eid, items in load_facs_rows().items() if items}
     _FACS_CACHE = rows
     return rows
+
+
+def lookup_facs_row(emotion_id: str | None, intensity: int | None = None) -> dict[str, str] | None:
+    """Resolve the intensity-matched FACS row (suppressed 1-2 / fracture 3 / collapse 4-5)."""
+    eid = str(emotion_id or "").strip().upper()
+    if not eid:
+        return None
+    items = load_facs_rows().get(eid) or []
+    if not items:
+        return None
+    if intensity is not None:
+        for row in items:
+            try:
+                lo = int(row.get("intensity_min") or 1)
+                hi = int(row.get("intensity_max") or 5)
+                if lo <= int(intensity) <= hi:
+                    return row
+            except ValueError:
+                continue
+    return items[-1]
+
+
+def _load_yaml_db(rel_path: str) -> dict[str, Any]:
+    if rel_path not in _YAML_DB_CACHE:
+        import yaml  # noqa: PLC0415
+
+        path = _pre_root() / rel_path
+        if path.is_file():
+            data = yaml.safe_load(path.read_text(encoding="utf-8"))
+            _YAML_DB_CACHE[rel_path] = data if isinstance(data, dict) else {}
+        else:
+            _YAML_DB_CACHE[rel_path] = {}
+    return _YAML_DB_CACHE[rel_path]
+
+
+def load_arc_recipes() -> list[dict[str, Any]]:
+    return list(_load_yaml_db("performance-director/references/emotion-arc-recipes.yaml").get("recipes") or [])
+
+
+def load_listener_catalog() -> list[dict[str, Any]]:
+    return list(_load_yaml_db("performance-director/references/listener-reaction-catalog.yaml").get("patterns") or [])
+
+
+def load_vocal_lexicon() -> dict[str, Any]:
+    return dict(_load_yaml_db("sound-designer/references/vocal-delivery-lexicon.yaml"))
+
+
+def load_restraint_presets() -> list[dict[str, Any]]:
+    return list(_load_yaml_db("cinematographer/references/cinematic-restraint-presets.yaml").get("presets") or [])
 
 
 def _sanitize_prose(text: str) -> str:
@@ -357,7 +422,8 @@ def compile_acting_blocks(
     facs_cfg = side.get("facs_acting")
     if isinstance(facs_cfg, dict):
         eid = str(facs_cfg.get("emotion_id") or "").strip().upper()
-        row = facs_map.get(eid) if eid else None
+        f_int = facs_cfg.get("intensity")
+        row = lookup_facs_row(eid, int(f_int) if isinstance(f_int, int) else None) if eid else None
         include_au = bool(facs_cfg.get("include_au_codes", True))
         au_start = parse_au_codes(facs_cfg.get("au_codes")) or (parse_au_codes(row.get("facs_au")) if row else [])
         au_end = parse_au_codes(facs_cfg.get("end_au_codes"))
@@ -415,24 +481,28 @@ def compile_acting_blocks(
             if use_window and a_val is not None and e_val is not None:
                 if e_val <= t_offset + 0.01 or a_val >= t_offset + clip_dur - 0.01:
                     continue
-            row = facs_map.get(str(beat.get("emotion_id") or "").strip().upper())
+            b_int = beat.get("intensity")
+            row = lookup_facs_row(beat.get("emotion_id"), int(b_int) if isinstance(b_int, int) else None)
             au_codes = parse_au_codes(beat.get("facs_au")) or (parse_au_codes(row.get("facs_au")) if row else [])
             segs: list[str] = []
-            if beat.get("physical_action"):
-                segs.append(_sanitize_prose(str(beat["physical_action"])))
+            phys_key = "physical_action" if beat.get("physical_action") else ("physical_ko" if is_ko else "physical_en")
+            if beat.get(phys_key):
+                segs.append(_sanitize_prose(str(beat[phys_key])))
             muscle = _sanitize_prose(
-                str(beat.get("facial_muscle") or "")
+                str(beat.get("facial_muscle") or beat.get("facial_muscle_ko" if is_ko else "facial_muscle_en") or "")
                 or (row.get("facial_microaction_ko" if is_ko else "facial_microaction_en") if row else "")
             )
             if muscle:
                 segs.append(muscle)
-            if beat.get("gaze"):
-                segs.append(_sanitize_prose(str(beat["gaze"])))
+            gaze_val = beat.get("gaze") or beat.get("gaze_ko" if is_ko else "gaze_en")
+            if gaze_val:
+                segs.append(_sanitize_prose(str(gaze_val)))
             if au_codes:
                 au_txt = format_au_list(au_codes, is_ko=is_ko, compact=compact)
                 segs.append(f"[FACS: {au_txt}]")
-            if beat.get("hold_restrain"):
-                segs.append(_sanitize_prose(str(beat["hold_restrain"])))
+            restrain_val = beat.get("hold_restrain") or beat.get("hold_restrain_ko" if is_ko else "hold_restrain_en")
+            if restrain_val:
+                segs.append(_sanitize_prose(str(restrain_val)))
             vd = beat.get("vocal_dynamics")
             if isinstance(vd, dict) and side.get("audio_path") not in ("silent", "separate"):
                 vd_bits = []

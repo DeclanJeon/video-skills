@@ -427,3 +427,11 @@ AN00,AN,DES-99,video-preproduction-skills/scripts/panel_annotations.py,warning,l
 AN01,AN,DES-99,video-preproduction-skills/scripts/panel_annotations.py,error,lint,active,false,panel annotation coordinate outside normalized [0.0..1.0] range
 AN02,AN,DES-99,video-preproduction-skills/scripts/panel_annotations.py,warning,lint,active,false,unknown panel annotation overlay kind
 AN03,AN,DES-99,video-preproduction-skills/scripts/panel_annotations.py,warning,lint,active,false,unknown panel annotation aspect_guide value
+AD01,AD,DES-102,video-preproduction-skills/scripts/cp2/acting_density_lint.py,warning,lint,active,false,long emotional or dialogue clip >=8s has no acting_sub_beats or emotion_curve transitions
+AD02,AD,DES-102,video-preproduction-skills/scripts/cp2/acting_density_lint.py,warning,lint,active,false,abstract emotion adjective used without concrete muscle gaze breath or FACS AU cues
+AD03,AD,DES-102,video-preproduction-skills/scripts/cp2/acting_density_lint.py,warning,lint,active,false,2+ speaker dialogue lacks 180-degree axis lock or silent-listener no-lip-sync guard
+AD04,AD,DES-102,video-preproduction-skills/scripts/cp2/acting_density_lint.py,warning,lint,active,false,high-intensity dramatic clip lacks anti-overacting or camera restraint guards
+AD05,AD,DES-102,video-preproduction-skills/scripts/cp2/acting_density_lint.py,error,lint,active,false,en_required model received >=15% CJK prose outside quoted dialogue
+AD06,AD,DES-102,video-preproduction-skills/scripts/cp2/acting_density_lint.py,error,lint,active,false,acting_sub_beats span exceeds model max_duration_s with no acting_split_plan
+AD07,AD,DES-102,video-preproduction-skills/scripts/cp2/acting_density_lint.py,warning,lint,active,false,positive_rewrite model dropped acting_restraints in negative_rewrite_notes
+AD08,AD,DES-102,video-preproduction-skills/scripts/cp2/acting_density_lint.py,error,lint,active,false,internal artifact or emotion ID leaked into compiled prompt prose

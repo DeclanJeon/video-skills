@@ -1,0 +1,229 @@
+"""Tests for DES-102: 5 bilingual acting DBs, model_fit unification, acting_planner, and AD01-AD08 lint."""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+PRE_SCRIPTS = REPO_ROOT / "video-preproduction-skills" / "scripts"
+if str(PRE_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(PRE_SCRIPTS))
+
+import acting_planner  # noqa: E402
+from cp2 import acting_density_lint as adl  # noqa: E402
+from cp2 import cinematic_acting as ca  # noqa: E402
+from cp2 import model_fit as mfit  # noqa: E402
+from cp2 import prompt_compile  # noqa: E402
+from cp2.prompt_dialects import render_slot_mappings  # noqa: E402
+
+
+FENCES_SCR = """# SCR
+
+## S01 후 backyard porch confrontation
+1950년대 후반 뒷마당 현관. 남자와 여자가 마주 서 있다.
+
+- D001: It's not easy for me to admit that I've been standing in the same place for eighteen years.
+  meta: 남자 | 빠름 | 억눌린 분노
+- D002: Well, I've been standing with you! I've been right here with you, Troy! I got a life, too.
+  meta: 여자 | 빠름 | 반격 분노
+- D003: I gave eighteen years of my life to stand in the same spot as you.
+  meta: 여자 | 빠름 | 자증
+- D004: Don't you think I ever wanted other things? Don't you think I had dreams and hopes?
+  meta: 여자 | 보통 | 균열
+- D005: What about my life? What about me?
+  meta: 여자 | 느림 | 목소리 파열
+- D006: That I wanted to lay up somewhere and forget about my responsibilities? That I wanted someone to make me laugh—
+  meta: 여자 | 빠름 | 오프스크린 울먹임
+- D007: so I could feel good?
+  meta: 여자 | 아주 느림 | 눈물 붕괴
+
+```speech-timing
+[
+  {"ids": ["D001"], "start": 0.0, "end": 3.7, "text": "It's not easy for me to admit that I've been standing in the same place for eighteen years."},
+  {"ids": ["D002"], "start": 3.7, "end": 6.5, "text": "Well, I've been standing with you! I've been right here with you, Troy! I got a life, too."},
+  {"ids": ["D003"], "start": 6.5, "end": 11.5, "text": "I gave eighteen years of my life to stand in the same spot as you."},
+  {"ids": ["D004"], "start": 11.5, "end": 16.5, "text": "Don't you think I ever wanted other things? Don't you think I had dreams and hopes?"},
+  {"ids": ["D005"], "start": 16.5, "end": 23.0, "text": "What about my life? What about me?"},
+  {"ids": ["D006"], "start": 23.0, "end": 29.0, "text": "That I wanted to lay up somewhere and forget about my responsibilities? That I wanted someone to make me laugh—"},
+  {"ids": ["D007"], "start": 29.0, "end": 30.0, "text": "so I could feel good?"}
+]
+```
+"""
+
+
+def test_five_bilingual_dbs_complete_coverage() -> None:
+    # 1. All 34 emotions covered in emotion-facs-map.csv + 3-tier intensity lookup works
+    rows = ca.load_facs_rows()
+    expected = {f"EMO-{i:02d}" for i in range(1, 35)}
+    assert expected <= set(rows.keys()), f"missing emotions: {expected - set(rows.keys())}"
+
+    lv1 = ca.lookup_facs_row("EMO-09", intensity=1)
+    lv3 = ca.lookup_facs_row("EMO-09", intensity=3)
+    lv5 = ca.lookup_facs_row("EMO-09", intensity=5)
+    assert lv1 and lv3 and lv5
+    assert lv1["facial_microaction_ko"] != lv3["facial_microaction_ko"] != lv5["facial_microaction_ko"]
+    assert "no tears yet" in lv1["negative_constraints"].lower()
+
+    # 2. Arc recipes (12), listener catalog (8), vocal lexicon, restraint presets (6)
+    recipes = ca.load_arc_recipes()
+    assert len(recipes) >= 12
+    assert all(r.get("label_ko") and r.get("label_en") and r.get("stages") for r in recipes)
+
+    listeners = ca.load_listener_catalog()
+    assert len(listeners) >= 8
+    assert all(p.get("silent_constraint_ko") and p.get("silent_constraint_en") and len(p.get("stages") or []) == 3 for p in listeners)
+
+    vocal = ca.load_vocal_lexicon()
+    assert len(vocal.get("voice_timbres") or []) >= 8
+    assert "double_question" in (vocal.get("punctuation_pacing_rules") or {})
+
+    presets = ca.load_restraint_presets()
+    assert len(presets) >= 6
+    assert all(p.get("axis_rule_ko") and p.get("axis_rule_en") and p.get("restraint_flags") for p in presets)
+
+
+def test_model_fit_resolves_hosts_advisory_duration_and_language_policy() -> None:
+    # Newtake host override -> 30s Seedance 2.6 Flash & 45s HappyWan
+    fit_nt = mfit.resolve_fit("seedance_2_6_flash", host="newtake_canvas")
+    assert fit_nt["max_duration_s"] == 30.0
+    assert fit_nt["prompt_language_policy"] == "multilingual_ko_en_zh"
+
+    fit_hw = mfit.resolve_fit("happy_wan", host="newtake")
+    assert fit_hw["max_duration_s"] == 45.0
+
+    # Veo 3.1 -> 8s advisory max + en_required
+    fit_veo = mfit.resolve_fit("veo-3.1")
+    assert fit_veo["max_duration_s"] == 8.0
+    assert fit_veo["prompt_language_policy"] == "en_required"
+    assert fit_veo["negative_prompt_mode"] == "positive_rewrite"
+
+    # Kling 4.0 -> 15s + 16000 chars + separate_field
+    fit_k4 = mfit.resolve_fit("kling-4.0")
+    assert fit_k4["max_duration_s"] == 15.0
+    assert fit_k4["max_prompt_chars"] == 16000
+    assert fit_k4["negative_prompt_mode"] == "separate_field"
+
+    # Grok -> 0-based <IMAGE_0> tag
+    fit_grok = mfit.resolve_fit("grok-video-v15")
+    assert fit_grok["tag_base"] == 0
+    lines = render_slot_mappings({"references": [{"ref": "CHR-01", "label": "Man", "slot_index": 1}]}, None, dialect="grok")
+    assert any("<IMAGE_0>" in ln for ln in lines)
+
+
+def test_q3_q4_q5_fixed_in_prompt_compile_for_veo_yaml() -> None:
+    veo_yaml = yaml.safe_load((REPO_ROOT / "references/prompt-profiles/google_veo.yaml").read_text(encoding="utf-8"))
+    vpr = (
+        "[B1]\n85mm close-up, 20:9.\n"
+        "[B2]\nQuiet domestic tension.\n"
+        "[B3]\nMan and woman on wooden porch.\n"
+        "[B4]\nLate afternoon sunlight. Keep 180-degree axis.\n"
+        "[B5]\n0.0-8.0s: Confrontation across porch.\n"
+        "[B6]\nNatural porch ambient sound.\n"
+        "[B7]\nno subtitles, no BGM.\n"
+        "[B8]\nHard cut cleanly.\n"
+    )
+    side = {
+        "generation_mode": "i2v",
+        "duration_s": 8,
+        "global_offset_s": 0.0,
+        "prompt_language": "ko",  # Even if caller leaves ko, Veo en_required switches acting blocks to English!
+        "audio_path": "native",
+        "shots": [],
+        "facs_acting": {"emotion_id": "EMO-09", "intensity": 3},
+        "acting_sub_beats": [
+            {"t": [0.0, 6.0], "emotion_id": "EMO-01", "intensity": 5, "facs_au": ["AU4", "AU9", "AU20"]},
+            {"t": [6.0, 14.0], "emotion_id": "EMO-09", "intensity": 3, "facs_au": ["AU1", "AU4", "AU15"]},
+        ],
+        "acting_restraints": ["intimate_drama", "no_early_tears"],
+    }
+    res = prompt_compile.compile_for_model(vpr, side, model_profile=veo_yaml, target_model="veo-3.1")
+
+    # Q3: advisory_max_duration_s=8 triggered acting_split_plan automatically from real YAML!
+    assert len(res["provider_params"].get("acting_split_plan") or []) >= 2
+    assert res["provider_params"]["model_fit"]["max_duration_s"] == 8.0
+    # Q5: en_required emitted English acting/FACS prose (zero AD05 CJK error!)
+    assert res["provider_params"]["model_fit"]["acting_language"] == "en"
+    assert "Facial FACS control" in res["compiled_prompt"]
+    # Q4: positive_rewrite preserved acting/camera/skin/lip-sync restraints!
+    notes_joined = " ".join(res["negative_rewrite_notes"]).lower()
+    assert "naturalistic" in notes_joined
+    assert "locked-off" in notes_joined
+    assert "unretouched" in notes_joined
+    assert "controlled emotional restraint" in notes_joined
+
+    # AD01-AD08 lint on this properly compiled Veo prompt must have ZERO errors and ZERO AD07!
+    findings = adl.lint_compiled_prompt(res, side, target_model="veo-3.1", model_profile=veo_yaml)
+    assert not [f for f in findings if f["severity"] == "error"], findings
+    assert not [f for f in findings if f["code"] == "AD07"], findings
+
+
+def test_acting_planner_fences_30s_adapts_to_seedance_veo_kling(tmp_path: Path) -> None:
+    proj = tmp_path / "fences_proj"
+    (proj / "01_story").mkdir(parents=True)
+    (proj / "01_story/SCR.md").write_text(FENCES_SCR, encoding="utf-8")
+
+    # 1. Seedance 2.6 Flash on Newtake (30s) -> 1 single 30s multi-shot clip with OTS + L-Cut Listener + ECU!
+    plan_nt = acting_planner.plan_scene(proj, model_id="seedance_2_6_flash", host="newtake")
+    assert plan_nt["recipe_id"] == "anger_to_tearful_collapse"
+    assert plan_nt["total_duration_s"] == 30.0
+    assert plan_nt["clip_count"] == 1
+    roles = [s["shot_role"] for s in plan_nt["clips"][0]["shots"]]
+    assert "L_CUT_LISTENER" in roles
+    assert "ECU_BREAK" in roles
+    assert plan_nt["spatial_axis_180"] == {"남자": "left", "여자": "right"}
+
+    # 2. Veo 3.1 (8s, en_required) -> English acting language + multiple prev_tail-chained clips!
+    plan_veo = acting_planner.plan_scene(proj, model_id="veo-3.1")
+    assert plan_veo["acting_language"] == "en"
+    assert plan_veo["clip_count"] >= 4
+    assert plan_veo["clips"][0]["start_source"] == "initial"
+    assert all(c["start_source"] == "prev_tail" for c in plan_veo["clips"][1:])
+    assert all(c["duration_s"] <= 8.01 for c in plan_veo["clips"])
+
+    # 3. Kling 3.0 (10s) -> multiple clips <= 10s
+    plan_k3 = acting_planner.plan_scene(proj, model_id="kling-3.0")
+    assert plan_k3["clip_count"] >= 3
+    assert all(c["duration_s"] <= 10.01 for c in plan_k3["clips"])
+
+
+def test_acting_density_lint_catches_ad01_through_ad08() -> None:
+    # AD01 (flat 12s clip), AD02 (abstract emotion only), AD03 (2 speakers no 180 axis),
+    # AD04 (high intensity no restraints), AD05 (Korean prose to en_required Veo),
+    # AD06 (sub_beats exceed 8s without split_plan), AD07 (positive_rewrite dropped), AD08 (EMO-04 leak)
+    bad_side = {
+        "duration_s": 12.0,
+        "audio_path": "native",
+        "facs_acting": {"intensity": 5},
+        "shots": [
+            {"segments": [{"speaker": "남자"}, {"speaker": "여자"}]},
+        ],
+    }
+    bad_res = {
+        "target_model": "veo-3.1",
+        "compiled_prompt": "화난 표정으로 소리 지른다. 슬픈 표정으로 계속 말한다. EMO-04 S01-C01",
+        "negative_prompt": "",
+        "negative_rewrite_notes": ["clean natural photographic rendering"],
+        "provider_params": {},
+    }
+    findings = adl.lint_compiled_prompt(bad_res, bad_side, target_model="veo-3.1")
+    codes = {f["code"] for f in findings}
+    assert {"AD01", "AD02", "AD03", "AD04", "AD05", "AD08"} <= codes, codes
+
+    # Test AD06 + AD07 explicitly
+    bad_side2 = {
+        "duration_s": 8.0,
+        "acting_sub_beats": [{"t": [0.0, 15.0], "facs_au": ["AU4"]}],
+        "acting_restraints": ["intimate_drama"],
+        "shots": [],
+    }
+    bad_res2 = {
+        "target_model": "veo-3.1",
+        "compiled_prompt": "Calm locked-off close-up with brow lowered AU4.",
+        "negative_rewrite_notes": ["clean natural photographic rendering"],
+        "provider_params": {},
+    }
+    codes2 = {f["code"] for f in adl.lint_compiled_prompt(bad_res2, bad_side2, target_model="veo-3.1")}
+    assert {"AD06", "AD07"} <= codes2, codes2

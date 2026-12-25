@@ -18,6 +18,7 @@ import yaml
 
 from cp2 import cinematic_acting as ca_mod
 from cp2 import model_facts as mf_mod
+from cp2 import model_fit as mfit_mod
 from cp2.paradigm_router import aspects_match, default_style_for_mode, normalize_paradigm
 from cp2.prompt_dialects import bind_inline_references, render_slot_mappings
 from cp2 import prompt_restructure as rs
@@ -607,6 +608,23 @@ def _rewrite_negative_to_positive(b7_text: str, *, is_animation: bool = False) -
         notes.append('stabilized cinema rig motion')
     if 'finger' in lower or 'hand' in lower:
         notes.append('natural five-finger hand anatomy')
+    # DES-102 Q4: preserve acting, camera restraint, skin, tear, and silent-listener guards under positive_rewrite
+    if any(k in lower for k in ('overacting', 'theatrical', '무대식', '과장')):
+        notes.append('grounded naturalistic screen acting with restrained micro-expressions')
+    if any(k in lower for k in ('screaming', 'shouting', '고함')):
+        notes.append('dynamic vocal restraint with shifting volume and intimate breath pauses')
+    if any(k in lower for k in ('orbit', 'crane', 'rapid camera', '환형', '급격한')):
+        notes.append('quiet locked-off cinema framing with imperceptible handheld breath only')
+    if any(k in lower for k in ('premature tears', 'decorative crying', 'sobbing', '조기 눈물', '울음')):
+        notes.append('controlled emotional restraint holding tears until the true breaking beat')
+    if any(k in lower for k in ('beauty', 'smoothing', 'retouch', '미용 보정')):
+        notes.append('authentic unretouched natural skin texture, pores, and fatigue lines')
+    if any(k in lower for k in ('teeth', 'lip sticking', 'lip-sync', 'gaze drift', '치아', '립싱크')):
+        notes.append('natural teeth, clean syllable-accurate lip articulation, and steady eyeline')
+    if any(k in lower for k in ('silent listener', 'lip movement', '무발화')):
+        notes.append('on-screen listener keeps mouth closed and silent while reacting through eyes and breath')
+    if any(k in lower for k in ('celebrity', 'real actor', '실존 배우')):
+        notes.append('original grounded character likeness independent of real public figures')
     if not notes:
         notes.append('clean consistent animation rendering' if is_animation else 'clean natural photographic rendering')
     return notes
@@ -1270,18 +1288,20 @@ def compile_for_model(
         or (bool(shots_list) and all(s.get('cut_audio_path') == 'silent' or s.get('silent_cut') is True for s in shots_list if isinstance(s, dict)))
     )
     sonic_texts, sonic_negs = _sonic_clauses(side)
-    # DES-101: optional high-density cinematic acting blocks (sub-beats, FACS AU, silent listener, vocal dynamics, restraints)
-    _model_max_dur = model_profile.get('max_duration_s')
-    if _model_max_dur is None and isinstance(model_facts, dict):
-        _dur_fact = (model_facts.get('facts') or {}).get('max_duration_s') or {}
-        if isinstance(_dur_fact, dict) and isinstance(_dur_fact.get('value'), (int, float)):
-            _model_max_dur = float(_dur_fact['value'])
+    # DES-101/DES-102: unified model_fit (hosts.yaml > facts > advisory_max_duration_s) + en_required auto-switch
+    fit_spec = mfit_mod.resolve_fit(
+        resolved_model,
+        model_profile=model_profile,
+        model_facts=model_facts,
+        host=side.get('target_host'),
+    )
+    acting_is_ko = False if fit_spec['prompt_language_policy'] == 'en_required' else is_ko
     acting_blocks = ca_mod.compile_acting_blocks(
         side,
-        is_ko=is_ko,
+        is_ko=acting_is_ko,
         dialect=dialect,
-        max_duration_s=float(_model_max_dur) if isinstance(_model_max_dur, (int, float)) else None,
-        max_prompt_chars=int(model_profile['max_prompt_chars']) if isinstance(model_profile.get('max_prompt_chars'), int) else None,
+        max_duration_s=fit_spec['max_duration_s'],
+        max_prompt_chars=fit_spec['max_prompt_chars'],
     )
     if sonic_texts and not all_silent and side.get('audio_path') != 'separate' and not mute_dialogue:
         for sc in sonic_texts:
@@ -1518,6 +1538,11 @@ def compile_for_model(
         provider_params['frame_refinement_applied'] = True
     if acting_blocks['active']:
         provider_params['cinematic_acting_applied'] = True
+        provider_params['model_fit'] = {
+            'max_duration_s': fit_spec['max_duration_s'],
+            'prompt_language_policy': fit_spec['prompt_language_policy'],
+            'acting_language': 'ko' if acting_is_ko else 'en',
+        }
         if acting_blocks['split_plan']:
             provider_params['acting_split_plan'] = acting_blocks['split_plan']
     if isinstance(side.get('duration_s'), (int, float)):

@@ -1,0 +1,50 @@
+id: xai_grok
+provider: xAI Grok Video
+models:
+- grok-video
+- grok-video-v15
+- grok-video-v15-lite
+dialect: grok
+source_url: https://docs.x.ai/
+verified_at: '2026-12-26'
+ttl_days: 14
+formula: '[Scene & Subject] + [<IMAGE_0> Role Locks] + [Timed Action Beats] + [Camera] + [Audio]'
+block_order:
+- b1_shot
+- references
+- b3_subject
+- b4_setting
+- b2_intent
+- b5_action
+- b6_audio
+- b8_continuity
+- b7_negative
+negative_prompt_mode: inline_block
+dialogue_syntax: inline_quoted
+supports_multishot_timeline: true
+strip_container_params_from_prose: false
+inline_camera_tags: false
+single_camera_move_per_shot: false
+single_camera_move_per_short_shot: true
+prompt_language_policy: en_required
+tag_base: 0
+cjk_chars_per_token: 1.6
+advisory_max_duration_s: 10
+advisory_aspects:
+- '16:9'
+- '9:16'
+- '1:1'
+supported_modes:
+- t2v
+- i2v
+- r2v
+supports_draft_mode: false
+supported_resolutions:
+- 480p
+- 720p
+max_prompt_chars: 4000
+prompt_budget_chars: 2500
+max_prompt_chars_status: estimated
+notes:
+- Uses 0-based <IMAGE_0> style tags in Higgsfield/family syntax; keep English prose concise.
+verification_status: advisory_seed

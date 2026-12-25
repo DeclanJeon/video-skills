@@ -1,0 +1,546 @@
+#!/usr/bin/env python3
+"""DES-102: Deterministic Screenplay -> High-Density Cinematic Acting & Model-Fit Auto-Planner.
+
+Reads `01_story/SCR*.md` (dialogue lines `Dnnn`, `meta:`, `speech-timing`), resolves the
+target video model's `ModelFitSpec` (duration cap, language policy, negative mode, dialect),
+draws from the 5 bilingual acting/vocal/camera DBs, and outputs a ready-to-compile
+`acting-plan-v1.json` (either 1 long multi-shot clip for 20-45s models or prev_tail-chained
+clips for 8-10s models).
+
+Usage:
+  python3 video-preproduction-skills/scripts/acting_planner.py plan \\
+    --project <ROOT> --model seedance_2_6_flash [--host newtake] [--scene S01] [--write] [--json]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+from cp2 import cinematic_acting as ca  # noqa: E402
+from cp2 import model_fit as mfit  # noqa: E402
+
+SCENE_HEAD_RE = re.compile(r"^##+\s*(S\d{2})\b(.*)$", re.M)
+LINE_META_RE = re.compile(r"^\s*(?:-\s*)?(D\d{3})\s*:\s*(.+?)\s*(?:\n\s*meta\s*:\s*(.+))?$", re.M)
+TIMING_BLOCK_RE = re.compile(r"```speech-timing\s*\n(.*?)```", re.S)
+
+
+def _find_screenplay(project: Path) -> Path:
+    for sub in ("01_story", "01_script"):
+        d = project / sub
+        if d.is_dir():
+            cands = sorted(d.glob("SCR*.md"))
+            if cands:
+                return cands[0]
+    raise FileNotFoundError(f"SCR*.md not found under {project}/01_story or 01_script")
+
+
+def parse_screenplay(scr_text: str) -> dict[str, Any]:
+    timing_map: dict[str, dict[str, Any]] = {}
+    tm_match = TIMING_BLOCK_RE.search(scr_text)
+    if tm_match:
+        try:
+            for item in json.loads(tm_match.group(1)):
+                if isinstance(item, dict) and item.get("ids"):
+                    for did in item["ids"]:
+                        timing_map[str(did)] = item
+        except json.JSONDecodeError:
+            pass
+
+    headings = list(SCENE_HEAD_RE.finditer(scr_text))
+    scenes: dict[str, dict[str, Any]] = {}
+    for idx, match in enumerate(headings):
+        sid = match.group(1)
+        start = match.end()
+        end = headings[idx + 1].start() if idx + 1 < len(headings) else len(scr_text)
+        body = scr_text[start:end]
+        body_no_fence = TIMING_BLOCK_RE.sub("", body)
+
+        lines: list[dict[str, Any]] = []
+        cursor_t = 0.0
+        for lm in LINE_META_RE.finditer(body_no_fence):
+            did = lm.group(1)
+            text = lm.group(2).strip()
+            meta_raw = (lm.group(3) or "").strip()
+            parts = [p.strip() for p in meta_raw.split("|")] if meta_raw else []
+            speaker = parts[0] if len(parts) >= 1 and parts[0] else "Speaker"
+            pace = parts[1] if len(parts) >= 2 else ""
+            tone = parts[2] if len(parts) >= 3 else ""
+            tm = timing_map.get(did)
+            if tm and isinstance(tm.get("start"), (int, float)) and isinstance(tm.get("end"), (int, float)):
+                t0, t1 = float(tm["start"]), float(tm["end"])
+            else:
+                est = max(2.0, round(len(text.split()) * 0.45, 1))
+                t0, t1 = round(cursor_t, 2), round(cursor_t + est, 2)
+            cursor_t = max(cursor_t, t1)
+            lines.append({
+                "id": did,
+                "speaker": speaker,
+                "pace": pace,
+                "tone": tone,
+                "text": text,
+                "t_start": t0,
+                "t_end": t1,
+                "duration_s": round(max(0.5, t1 - t0), 2),
+            })
+
+        scenes[sid] = {
+            "scene_id": sid,
+            "heading": match.group(2).strip(),
+            "raw_body": body_no_fence.strip(),
+            "lines": lines,
+        }
+    return {"scenes": scenes, "timing": timing_map}
+
+
+def _select_recipe(scene_text: str, explicit_id: str | None = None) -> dict[str, Any]:
+    recipes = ca.load_arc_recipes()
+    if not recipes:
+        return {"id": "default", "stages": []}
+    if explicit_id and explicit_id != "auto":
+        for r in recipes:
+            if r.get("id") == explicit_id:
+                return r
+    low = scene_text.lower()
+    best = recipes[0]
+    best_score = -1
+    for r in recipes:
+        cues = r.get("trigger_cues") or []
+        score = sum(1 for c in cues if str(c).lower() in low)
+        # Prefer anger_to_tearful_collapse when both question and exclamation/em-dash appear in long confrontation
+        if r.get("id") == "anger_to_tearful_collapse" and "?" in scene_text and ("!" in scene_text or "—" in scene_text):
+            score += 2
+        if score > best_score:
+            best_score = score
+            best = r
+    return best
+
+
+def _select_restraint(preset_id: str | None, recipe: dict[str, Any]) -> dict[str, Any]:
+    presets = ca.load_restraint_presets()
+    if not presets:
+        return {"id": "default", "restraint_flags": ["intimate_drama"]}
+    wanted = preset_id if (preset_id and preset_id != "auto") else recipe.get("default_restraint_preset")
+    for p in presets:
+        if p.get("id") == wanted:
+            return p
+    return presets[0]
+
+
+def _select_listener_pattern(recipe: dict[str, Any]) -> dict[str, Any]:
+    patterns = ca.load_listener_catalog()
+    if not patterns:
+        return {"id": "defense_to_shame_aversion", "stages": []}
+    scene_types = set(recipe.get("scene_types") or [])
+    for pat in patterns:
+        if scene_types & set(pat.get("use_when") or []):
+            return pat
+    return patterns[0]
+
+
+def _group_speaker_turns(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    turns: list[dict[str, Any]] = []
+    for ln in lines:
+        if turns and turns[-1]["speaker"] == ln["speaker"]:
+            turns[-1]["lines"].append(ln)
+            turns[-1]["t_end"] = ln["t_end"]
+            turns[-1]["duration_s"] = round(turns[-1]["t_end"] - turns[-1]["t_start"], 2)
+        else:
+            turns.append({
+                "speaker": ln["speaker"],
+                "t_start": ln["t_start"],
+                "t_end": ln["t_end"],
+                "duration_s": ln["duration_s"],
+                "lines": [ln],
+            })
+    return turns
+
+
+def _build_turn_sub_beats(
+    turn: dict[str, Any],
+    recipe: dict[str, Any],
+    *,
+    is_ko: bool,
+    vocal_lex: dict[str, Any],
+) -> list[dict[str, Any]]:
+    stages = list(recipe.get("stages") or [])
+    t0, dur = float(turn["t_start"]), float(turn["duration_s"])
+    lines = turn["lines"]
+    sub_beats: list[dict[str, Any]] = []
+
+    if len(lines) >= 2 and dur >= 6.0:
+        # Align each line (or 2-5s group) to progressive recipe stages
+        for idx, ln in enumerate(lines):
+            st_idx = min(len(stages) - 1, int(idx * len(stages) / max(len(lines), 1))) if stages else 0
+            st = stages[st_idx] if stages else {}
+            eid = st.get("emotion_id") or "EMO-04"
+            intensity = int(st.get("intensity") or 4)
+            facs_row = ca.lookup_facs_row(eid, intensity) or {}
+            au_codes = ca.parse_au_codes(st.get("facs_au")) or ca.parse_au_codes(facs_row.get("facs_au"))
+            vd: dict[str, Any] = {}
+            punct_rules = vocal_lex.get("punctuation_pacing_rules") or {}
+            if re.search(r"\?.*\?", ln["text"]):
+                vd["breath"] = punct_rules.get("double_question", {}).get("rule_ko" if is_ko else "rule_en", "")
+            elif "!" in ln["text"]:
+                vd["breath"] = punct_rules.get("exclamation_burst", {}).get("rule_ko" if is_ko else "rule_en", "")
+            elif re.search(r"(?:—|--|\.\.\.)\s*$", ln["text"]):
+                vd["breath"] = punct_rules.get("em_dash_cut", {}).get("rule_ko" if is_ko else "rule_en", "")
+            sub_beats.append({
+                "t": [round(ln["t_start"], 2), round(ln["t_end"], 2)],
+                "phase": st.get("phase") or f"beat_{idx + 1}",
+                "emotion_id": eid,
+                "intensity": intensity,
+                "dialogue_id": ln["id"],
+                "physical_action": st.get("physical_ko" if is_ko else "physical_en") or "",
+                "facial_muscle": facs_row.get("facial_microaction_ko" if is_ko else "facial_microaction_en") or "",
+                "facs_au": au_codes,
+                "gaze": st.get("gaze_ko" if is_ko else "gaze_en") or "",
+                "tear_policy": st.get("tear_policy") or "forbidden",
+                "hold_restrain": st.get("hold_restrain_ko" if is_ko else "hold_restrain_en") or "",
+                **({"vocal_dynamics": vd} if vd else {}),
+            })
+    else:
+        # Single short turn: split into 2 stages (restraint -> burst) if recipe has >=2 stages
+        picked = stages[:2] if len(stages) >= 2 else (stages or [{}])
+        for idx, st in enumerate(picked):
+            share = st.get("t_share") or [idx / len(picked), (idx + 1) / len(picked)]
+            a = round(t0 + dur * float(share[0]), 2)
+            e = round(t0 + dur * float(share[1]), 2)
+            if e <= a:
+                continue
+            eid = st.get("emotion_id") or "EMO-04"
+            intensity = int(st.get("intensity") or 4)
+            facs_row = ca.lookup_facs_row(eid, intensity) or {}
+            au_codes = ca.parse_au_codes(st.get("facs_au")) or ca.parse_au_codes(facs_row.get("facs_au"))
+            sub_beats.append({
+                "t": [a, e],
+                "phase": st.get("phase") or f"beat_{idx + 1}",
+                "emotion_id": eid,
+                "intensity": intensity,
+                "physical_action": st.get("physical_ko" if is_ko else "physical_en") or "",
+                "facial_muscle": facs_row.get("facial_microaction_ko" if is_ko else "facial_microaction_en") or "",
+                "facs_au": au_codes,
+                "gaze": st.get("gaze_ko" if is_ko else "gaze_en") or "",
+                "tear_policy": st.get("tear_policy") or "forbidden",
+                "hold_restrain": st.get("hold_restrain_ko" if is_ko else "hold_restrain_en") or "",
+            })
+    return sub_beats
+
+
+def _build_listener_shot(
+    listener_name: str,
+    offscreen_speaker: str,
+    offscreen_side: str,
+    t_start: float,
+    t_end: float,
+    pattern: dict[str, Any],
+    *,
+    is_ko: bool,
+) -> dict[str, Any]:
+    dur = max(1.0, t_end - t_start)
+    stages_out = []
+    for st in pattern.get("stages") or []:
+        sh = st.get("t_share") or [0.0, 1.0]
+        stages_out.append({
+            "t": [round(t_start + dur * float(sh[0]), 2), round(t_start + dur * float(sh[1]), 2)],
+            "state": st.get("state_ko" if is_ko else "state_en") or "",
+            "detail": st.get("detail_ko" if is_ko else "detail_en") or "",
+            "facs_au": ca.parse_au_codes(st.get("facs_au")),
+        })
+    return {
+        "shot_role": "L_CUT_LISTENER",
+        "onscreen_subject": listener_name,
+        "t": [round(t_start, 2), round(t_end, 2)],
+        "listener_reaction": {
+            "listener": listener_name,
+            "offscreen_speaker": offscreen_speaker,
+            "offscreen_direction": offscreen_side,
+            "pattern_id": pattern.get("id"),
+            "silent_constraint": pattern.get("silent_constraint_ko" if is_ko else "silent_constraint_en") or "",
+            "stages": stages_out,
+        },
+    }
+
+
+def plan_scene(
+    project: Path,
+    *,
+    model_id: str = "seedance_2_6_flash",
+    host: str | None = None,
+    scene_id: str | None = None,
+    recipe_id: str = "auto",
+    restraint_id: str = "auto",
+    prompt_language: str | None = None,
+) -> dict[str, Any]:
+    scr_path = _find_screenplay(project)
+    parsed = parse_screenplay(scr_path.read_text(encoding="utf-8"))
+    scenes = parsed["scenes"]
+    if not scenes:
+        raise ValueError(f"No Snn scenes found in {scr_path}")
+    sid = scene_id if (scene_id and scene_id in scenes) else next(iter(scenes))
+    scene = scenes[sid]
+    lines = scene["lines"]
+
+    fit = mfit.resolve_fit(model_id, host=host)
+    if fit["prompt_language_policy"] == "en_required":
+        is_ko = False
+    elif prompt_language:
+        is_ko = not prompt_language.lower().startswith("en")
+    else:
+        is_ko = True
+
+    recipe = _select_recipe(scene["raw_body"], None if recipe_id == "auto" else recipe_id)
+    restraint = _select_restraint(restraint_id, recipe)
+    listener_pat = _select_listener_pattern(recipe)
+    vocal_lex = ca.load_vocal_lexicon()
+
+    speakers = list(dict.fromkeys(ln["speaker"] for ln in lines))
+    axis_lock: dict[str, str] = {}
+    if len(speakers) >= 2:
+        axis_lock = {speakers[0]: "left", speakers[1]: "right"}
+    elif len(speakers) == 1:
+        axis_lock = {speakers[0]: "center"}
+
+    turns = _group_speaker_turns(lines)
+    shots: list[dict[str, Any]] = []
+    all_sub_beats: list[dict[str, Any]] = []
+
+    for idx, turn in enumerate(turns):
+        t_recipe = recipe
+        if idx == 0 and len(turns) >= 2 and turn["duration_s"] <= 6.0:
+            # Classic confrontation opener -> suppressed_to_eruption
+            t_recipe = _select_recipe(scene["raw_body"], "suppressed_to_eruption")
+
+        # Check if long 2-person monologue contains an em-dash L-cut split point for silent listener shot
+        em_idx = next(
+            (i for i, ln in enumerate(turn["lines"]) if re.search(r"(?:—|--)\s*$", ln["text"])),
+            None,
+        )
+        if len(speakers) >= 2 and turn["duration_s"] >= 10.0 and em_idx is not None and em_idx >= 1:
+            other = next(s for s in speakers if s != turn["speaker"])
+            main_lines = turn["lines"][:em_idx]
+            lcut_line = turn["lines"][em_idx]
+            tail_lines = turn["lines"][em_idx + 1 :]
+
+            main_turn = {**turn, "lines": main_lines, "t_end": main_lines[-1]["t_end"], "duration_s": round(main_lines[-1]["t_end"] - turn["t_start"], 2)}
+            main_beats = _build_turn_sub_beats(main_turn, t_recipe, is_ko=is_ko, vocal_lex=vocal_lex)
+            all_sub_beats.extend(main_beats)
+            shots.append({
+                "shot_index": len(shots) + 1,
+                "shot_role": "OTS_CU",
+                "onscreen_subject": turn["speaker"],
+                "t": [round(main_turn["t_start"], 2), round(main_turn["t_end"], 2)],
+                "acting_sub_beats": main_beats,
+                "dialogue_ids": [x["id"] for x in main_lines],
+            })
+            # L-Cut silent listener shot covering the off-screen em-dash line
+            lcut_shot = _build_listener_shot(
+                other,
+                turn["speaker"],
+                axis_lock.get(turn["speaker"], "right"),
+                lcut_line["t_start"],
+                lcut_line["t_end"],
+                listener_pat,
+                is_ko=is_ko,
+            )
+            lcut_shot["shot_index"] = len(shots) + 1
+            lcut_shot["offscreen_dialogue_ids"] = [lcut_line["id"]]
+            shots.append(lcut_shot)
+
+            if tail_lines:
+                tail_turn = {
+                    **turn,
+                    "lines": tail_lines,
+                    "t_start": tail_lines[0]["t_start"],
+                    "t_end": tail_lines[-1]["t_end"],
+                    "duration_s": round(tail_lines[-1]["t_end"] - tail_lines[0]["t_start"], 2),
+                }
+                final_stage = (t_recipe.get("stages") or [{}])[-1]
+                tail_beats = _build_turn_sub_beats(tail_turn, {"stages": [final_stage]}, is_ko=is_ko, vocal_lex=vocal_lex)
+                all_sub_beats.extend(tail_beats)
+                shots.append({
+                    "shot_index": len(shots) + 1,
+                    "shot_role": "ECU_BREAK",
+                    "onscreen_subject": turn["speaker"],
+                    "t": [round(tail_turn["t_start"], 2), round(tail_turn["t_end"], 2)],
+                    "acting_sub_beats": tail_beats,
+                    "dialogue_ids": [x["id"] for x in tail_lines],
+                })
+        else:
+            turn_beats = _build_turn_sub_beats(turn, t_recipe, is_ko=is_ko, vocal_lex=vocal_lex)
+            all_sub_beats.extend(turn_beats)
+            shots.append({
+                "shot_index": len(shots) + 1,
+                "shot_role": "CU_85MM" if idx == 0 else "OTS_CU",
+                "onscreen_subject": turn["speaker"],
+                "t": [round(turn["t_start"], 2), round(turn["t_end"], 2)],
+                "acting_sub_beats": turn_beats,
+                "dialogue_ids": [x["id"] for x in turn["lines"]],
+            })
+
+    total_duration_s = round(max((s["t"][1] for s in shots), default=0.0), 2)
+    max_dur = fit.get("max_duration_s") or 15.0
+
+    # Package shots into model-fit clips (1 long clip for 30s Seedance, prev_tail split clips for 8s Veo / 10s Kling)
+    clips: list[dict[str, Any]] = []
+    if total_duration_s <= max_dur + 0.01:
+        clips.append({
+            "gen": "GEN-01",
+            "t_start": 0.0,
+            "t_end": total_duration_s,
+            "duration_s": total_duration_s,
+            "start_source": "initial",
+            "shots": shots,
+            "carry_au": [],
+        })
+    else:
+        # Split along shot/sub-beat boundaries without exceeding max_dur
+        split_entries: list[dict[str, Any]] = []
+        for sh in shots:
+            sh_dur = round(sh["t"][1] - sh["t"][0], 2)
+            if sh_dur <= max_dur + 0.01 or not sh.get("acting_sub_beats"):
+                split_entries.append(sh)
+            else:
+                # Break long shot into sub-beat chunks <= max_dur
+                chunk_beats: list[dict[str, Any]] = []
+                c_start = sh["acting_sub_beats"][0]["t"][0]
+                for sb in sh["acting_sub_beats"]:
+                    if chunk_beats and (sb["t"][1] - c_start) > max_dur + 0.01:
+                        split_entries.append({
+                            **sh,
+                            "t": [round(c_start, 2), round(chunk_beats[-1]["t"][1], 2)],
+                            "acting_sub_beats": list(chunk_beats),
+                            "dialogue_ids": [x["dialogue_id"] for x in chunk_beats if x.get("dialogue_id")],
+                        })
+                        chunk_beats = []
+                        c_start = sb["t"][0]
+                    chunk_beats.append(sb)
+                if chunk_beats:
+                    split_entries.append({
+                        **sh,
+                        "t": [round(c_start, 2), round(chunk_beats[-1]["t"][1], 2)],
+                        "acting_sub_beats": list(chunk_beats),
+                        "dialogue_ids": [x["dialogue_id"] for x in chunk_beats if x.get("dialogue_id")],
+                    })
+
+        cur_shots: list[dict[str, Any]] = []
+        cur_start = split_entries[0]["t"][0] if split_entries else 0.0
+        prev_au: list[str] = []
+        for entry in split_entries:
+            if cur_shots and (entry["t"][1] - cur_start) > max_dur + 0.01:
+                idx_gen = len(clips) + 1
+                clips.append({
+                    "gen": f"GEN-{idx_gen:02d}",
+                    "t_start": round(cur_start, 2),
+                    "t_end": round(cur_shots[-1]["t"][1], 2),
+                    "duration_s": round(cur_shots[-1]["t"][1] - cur_start, 2),
+                    "start_source": "initial" if idx_gen == 1 else "prev_tail",
+                    "shots": cur_shots,
+                    "carry_au": list(prev_au),
+                })
+                last_sh = cur_shots[-1]
+                last_sbs = last_sh.get("acting_sub_beats") or []
+                if last_sbs:
+                    prev_au = ca.parse_au_codes(last_sbs[-1].get("facs_au"))
+                elif isinstance(last_sh.get("listener_reaction"), dict) and last_sh["listener_reaction"].get("stages"):
+                    prev_au = ca.parse_au_codes(last_sh["listener_reaction"]["stages"][-1].get("facs_au"))
+                cur_shots = []
+                cur_start = entry["t"][0]
+            cur_shots.append(entry)
+        if cur_shots:
+            idx_gen = len(clips) + 1
+            clips.append({
+                "gen": f"GEN-{idx_gen:02d}",
+                "t_start": round(cur_start, 2),
+                "t_end": round(cur_shots[-1]["t"][1], 2),
+                "duration_s": round(cur_shots[-1]["t"][1] - cur_start, 2),
+                "start_source": "initial" if idx_gen == 1 else "prev_tail",
+                "shots": cur_shots,
+                "carry_au": list(prev_au),
+            })
+
+    nv_textures = (vocal_lex.get("nonverbal_textures") or {}).get("dramatic_confrontation", {})
+    tail_hold_s = float((vocal_lex.get("default_tail_hold_s") or {}).get("dramatic_confrontation", 0.3))
+    vocal_dynamics = {
+        "arc": recipe.get("label_ko" if is_ko else "label_en") or "",
+        "nonverbal_audio": list(nv_textures.get("ko" if is_ko else "en") or []),
+        "tail_hold_s": tail_hold_s,
+    }
+
+    return {
+        "format": "acting-plan/1",
+        "doc": "DES-102",
+        "scene_id": sid,
+        "screenplay": scr_path.relative_to(project).as_posix() if scr_path.is_relative_to(project) else str(scr_path),
+        "target_model": fit["target_model"],
+        "host": fit["host"],
+        "model_fit": fit,
+        "acting_language": "ko" if is_ko else "en",
+        "recipe_id": recipe.get("id"),
+        "restraint_preset_id": restraint.get("id"),
+        "camera_restraint": {
+            "lens_mm": restraint.get("lens_mm"),
+            "depth_of_field": restraint.get("depth_of_field_ko" if is_ko else "depth_of_field_en"),
+            "ots_foreground_ratio": restraint.get("ots_foreground_ratio"),
+            "camera_motion": restraint.get("camera_motion_ko" if is_ko else "camera_motion_en"),
+            "axis_rule": restraint.get("axis_rule_ko" if is_ko else "axis_rule_en"),
+            "edit_rule": restraint.get("edit_rule_ko" if is_ko else "edit_rule_en"),
+        },
+        "spatial_axis_180": axis_lock,
+        "vocal_dynamics": vocal_dynamics,
+        "acting_restraints": list(restraint.get("restraint_flags") or ["intimate_drama"]),
+        "total_duration_s": total_duration_s,
+        "clip_count": len(clips),
+        "clips": clips,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("plan", help="Generate deterministic high-density acting plan from SCR.md")
+    p.add_argument("--project", type=Path, required=True)
+    p.add_argument("--model", default="seedance_2_6_flash")
+    p.add_argument("--host", default=None)
+    p.add_argument("--scene", default=None)
+    p.add_argument("--recipe", default="auto")
+    p.add_argument("--restraint", default="auto")
+    p.add_argument("--lang", choices=("ko", "en"), default=None)
+    p.add_argument("--write", action="store_true")
+    p.add_argument("--json", action="store_true", dest="as_json")
+    args = ap.parse_args(argv)
+
+    project = args.project.resolve()
+    plan = plan_scene(
+        project,
+        model_id=args.model,
+        host=args.host,
+        scene_id=args.scene,
+        recipe_id=args.recipe,
+        restraint_id=args.restraint,
+        prompt_language=args.lang,
+    )
+    if args.write:
+        out_path = project / "06_prompt" / "acting-plan-v1.json"
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if args.as_json:
+        print(json.dumps(plan, ensure_ascii=False, indent=2))
+    else:
+        print(
+            f"acting-plan: {plan['scene_id']} model={plan['target_model']} "
+            f"lang={plan['acting_language']} recipe={plan['recipe_id']} "
+            f"total={plan['total_duration_s']}s clips={plan['clip_count']}"
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

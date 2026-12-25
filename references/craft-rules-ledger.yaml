@@ -136,3 +136,59 @@ rules:
   self_check: 이 컷에 파티클이나 카메라 무브가 있는가? 있다면 에너지 수치는 피사체 운동이 아니라 그것을 재는 것인가?
   status: observed
   source: 두쫀쿠 쇼츠 실전 검증(2026-12-25) — 예측 실패 2건의 판독에서 도출
+- id: CR-008
+  statement: 고정 제목을 쓰는 서사·정보형 숏폼(9:16)에서 상단 제목 블록은 영상 전체에서 위치·문구를 고정하고, 컷 단위로 바뀌는
+    것은 중앙 화면과 하단 자막으로 한정하라
+  layer: post
+  genre_axes:
+    format: []
+    device: []
+    content_kind: []
+  precedent:
+  - project: external-reference-library-2026-12
+    date: '2026-12-25'
+    type: measurement
+    summary: '숏폼 레퍼런스 프레임 판독에서 상단 제목 블록이 한 영상의 모든 샘플 프레임에서 동일하고 하단 자막만 교체되는 구조가 서사·정보형에서
+      반복 관찰됨(2차 판독: 영화리뷰 23/23, 다큐 11/11, 교육 12/12; v2 세로 광고 카드형 13/13 동반, 풀블리드 0/11).
+      생활 기록·풀블리드 브랜드 필름에는 해당 없음'
+  self_check: 한 영상의 처음·중간·끝 프레임에서 상단 제목 블록이 같은가?
+  status: observed
+  source: L1 숏폼 고정 제목 레이아웃 (CR-101 승격 등록)
+- id: CR-009
+  statement: 전환 효과마다 동기·정보·연속 중 무엇을 위한 것인지 1줄로 기록하고, 답이 없으면 하드컷으로 되돌려라
+  layer: post
+  genre_axes:
+    format: []
+    device: []
+    content_kind: []
+  precedent:
+  - project: external-reference-tutorials-2026-12
+    date: '2026-12-25'
+    type: approval
+    summary: 전환 해설 자료 여러 건이 효과 이름이 아니라 기능(동기·정보·연속)을 기준으로 전환을 고르라고 공통으로 제시함(2차 해설)
+  - project: cute-number-20s-post-pilot-2026-12-25
+    date: '2026-12-25'
+    type: approval
+    summary: 단일 산책로 10컷 20초 코미디 파일럿에서 9개 경계 모두 동기·정보·연속 3질문을 거쳐 기본값 하드컷을 채택, 불필요한
+      이펙트 과잉을 방지함
+  self_check: 이 전환이 해결하는 기능 하나를 말할 수 있는가?
+  status: observed
+  source: Y1 전환 문법 (CR-103 승격 등록)
+- id: CR-010
+  statement: 샷 스케일이나 의상·배경 면적비가 크게 달라지는 컷 간에는 전체 프레임 색 매칭(shot_match)의 color_qa ΔE
+    PASS만으로 채택하지 말고, 전후 콘택트 시트 육안 비교로 피부톤·의상(must_keep) 훼손 여부를 확인하라
+  layer: post
+  genre_axes:
+    format: []
+    device: []
+    content_kind: []
+  precedent:
+  - project: cute-number-20s-post-pilot-2026-12-25
+    date: '2026-12-25'
+    type: rejection
+    summary: 밝은 와이드 투샷(SH02) 기준으로 어두운 머리카락 클로즈업(SH05)과 파란 상의 클로즈업(SH03/04/06/07/09)에
+      전체 프레임 quantile_skin_safe shot_match를 적용하자 color_qa ΔE는 5건→0건 PASS로 바뀌었으나, 육안
+      비교에서 SH05 얼굴 백화·머리카락 들뜸과 파란 상의 회청색 탈색이 확인되어 반려하고 공통 절제 color_balance로 대체함
+  self_check: shot_match 전후 콘택트 시트에서 must_keep(피부톤·주요 의상 색·암부 블랙)이 유지되는가?
+  status: observed
+  source: cute-number-20s 후처리 실전 파일럿(2026-12-25)

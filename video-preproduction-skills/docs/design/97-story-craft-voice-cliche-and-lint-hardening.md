@@ -1,7 +1,7 @@
 # DES-97 — 서사 필력·말투 지문·클리셰 가드·실전 린트 강화 (Story Craft, Voice Fingerprint, Cliché Guard & Lint Hardening)
 
 - **문서 ID:** `DES-97` · **버전:** `r1` · **작성일:** 2026-12-25
-- 상태: `approved`
+- 상태: `active`
 - **상위/연계 계약:** [DES-04](04-qa1-audience-reaction.md)(QA1) · [DES-17](17-episodic-serial-contract.md)(연재) · [DES-69](69-story-logic-gate-contract.md)(QA-LOGIC) · [DES-70](70-story-core-and-script-to-directing-handoff.md)(story_core·SL00–SL12) · [DES-72](72-story-structure-profiles-and-craft-references.md)(길이 계층·작법 참조) · [DES-96](96-consistency-loop-gate-contract.md)(독립 검수 원칙)
 - **적용 부서:** `story-writer`(소유), `audience-reaction-qa`(QA1 레인 D `R14`–`R16`), `character-designer`(말투 지문 승계)
 
@@ -63,3 +63,4 @@
 | 2026-12-25 | (신규) → `draft` | user | 사용자 지시: "어차피 다 해야되는거 아니냐? 순차적으로 작업을 진행하자." (보완 12항목 전체 구현) | DES-97 통합 |
 | 2026-12-25 | `draft` → `review` | agent(agy) | pytest 297+3 passed, design_doc_status_check 0 error, 실작품 ai-replaced-contract-worker-90s 스모크 검증(SL13·SL18 4건 포착) | 자체 검증 |
 | 2026-12-25 | `review` → `approved` | user | 사용자 지시: "1번 진행해" (커밋 및 DES-97 active 승격 승인) | STATUS.md 재생성 포함 |
+| 2026-12-25 | `approved` → `active` | agent(agy) | 구현 커밋 `7e395ee` 및 pytest 297+3 passed 확인 | 정본 활성 |

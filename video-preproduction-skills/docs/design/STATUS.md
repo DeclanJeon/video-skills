@@ -103,3 +103,4 @@
 | 94-scene-prompt-previs-production-integration.md | draft | `draft` | 있음 |
 | 95-craft-rules-ledger-and-promotion-contract.md | active | `active` | legacy(기록 없음) |
 | 96-consistency-loop-gate-contract.md | draft | `draft` | 있음 |
+| 97-story-craft-voice-cliche-and-lint-hardening.md | active | `active` | 있음 |

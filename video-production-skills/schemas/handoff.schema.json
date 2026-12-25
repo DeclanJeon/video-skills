@@ -541,6 +541,17 @@
           ],
           "default": null,
           "title": "Conditional Policy"
+        },
+        "previs_qa": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pin"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [

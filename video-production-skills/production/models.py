@@ -235,6 +235,23 @@ class Verdict(StrEnum):
     REJECTED = "rejected"
 
 
+class PrevisQAReport(Frozen):
+    """Hash-bound post-generation QA checklist for a previs-generated take (DES-94 W20)."""
+    format: Literal["previs-generation-qa/1"]
+    clip_id: ClipId
+    take_id: Nonempty
+    prepared_request_hash: Digest
+    take_asset_sha256: Digest
+    plate_asset_sha256: Digest
+    duration_s: Annotated[float, Field(gt=0)]
+    probe: dict[str, JsonValue]
+    camera: dict[str, JsonValue]
+    comparison: Pin
+    visual_verdict: Literal["PASS", "REVIEW", "FAIL"]
+    visual_evidence: Pin
+    visual_checks: dict[str, bool]
+
+
 class Review(Frozen):
     verdict: Verdict
     fulfilled: tuple[str, ...]
@@ -243,6 +260,7 @@ class Review(Frozen):
     post_fix: str | None = None
     post_receiver: str | None = None
     conditional_policy: str | None = None
+    previs_qa: Pin | None = None
 
 
 class Selection(Frozen):

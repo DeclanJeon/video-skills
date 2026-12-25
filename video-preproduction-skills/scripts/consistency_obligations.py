@@ -58,7 +58,7 @@ ASK = {
     "panel_props": "패널의 소품이 있어야 할 것은 있고 형태·색·위치가 바이블·컷 서술과 같은가?",
     "panel_action": "패널의 동작·시선·표정·감정이 이 컷 서술의 한 순간이고, 서술에 없는 인물·물건·글자가 끼어들지 않았는가?",
     "panel_continuity": "앞 컷 패널(refs)에서 이 패널(image)로 좌우 위치·화면 방향·어느 손발인지·소품 상태·조명이 설명 없이 바뀌지 않는가? 각 컷 서술(claim=앞 컷, evidence=이 컷)에 적힌 변화는 허용한다.",
-    "panel_framing": "패널의 샷 크기·구도가 컷 서술에 맞는가? (참고 점수)",
+    "panel_framing": "패널의 샷 크기·앵글이 컷 서술(shot_size/panel_scale/샷 지시)과 같은가? 기준: close=얼굴·상반신이 화면 높이 대부분, medium=대상의 몸 일부~전체가 중간 크기로 배경은 보조, wide=대상 전신이 작고 배경이 넓음, low=낮은 시점. 지정이 없으면 서술과 모순되지 않는지 본다.",
 }
 
 
@@ -290,7 +290,7 @@ def images(model: Model) -> list[Obligation]:
                     for p in ("CHR", "WRD", "LOC", "ENV", "PRP", "SET")}
             dims = [("panel_identity", docs["CHR"], True), ("panel_wardrobe", docs["WRD"], True),
                     ("panel_location", docs["LOC"] + docs["ENV"] + docs["SET"], True), ("panel_props", docs["PRP"], True),
-                    ("panel_action", [cut.dossier], True), ("panel_framing", [cut.dossier], False)]
+                    ("panel_action", [cut.dossier], True), ("panel_framing", [cut.dossier], True)]
             for kind, evidence, required in dims:
                 if evidence:
                     extra = [] if evidence == [cut.dossier] else evidence

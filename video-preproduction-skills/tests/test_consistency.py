@@ -822,6 +822,14 @@ def test_adjacent_panels_are_compared_with_each_other(project):
     assert after["panel_continuity:S01-C01-P1>S01-C02-P1"] != before
 
 
+def test_shot_size_written_on_the_board_is_required(project):
+    panels(project)
+    item = next(o for o in derive(sources.load(project), "images") if o.oid == "panel_framing:S01-C01-P1")
+    assert item.required
+    review(project, "images")
+    assert "panel_framing:S01-C01-P1" in {o.oid for o in derive(sources.load(project), "images") if o.required}
+
+
 # ---- cli ----------------------------------------------------------------------------------------
 
 def test_cli_exit_codes(project, tmp_path, capsys):

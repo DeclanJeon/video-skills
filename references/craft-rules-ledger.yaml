@@ -80,13 +80,14 @@ rules:
   - project: crl-validation-gemflow-2026-12-25
     date: '2026-12-25'
     type: measurement
-    summary: gemflow 생성 3초 검격 클립(clip_A)이 최고 51.2·중앙 6.1의 극단적 버스트 프로파일을 보였고 burst_detected가 정확히 발화
-      — 2번째 프로젝트·다른 생성 파이프라인(omni-1.2-flash)에서 재현. 단 장면 축은 둘 다 셀애니메 액션이라 승격 요건 미충족
+    summary: gemflow 생성 3초 검격 클립(clip_A)이 최고 51.2·중앙 6.1의 극단적 버스트 프로파일을 보였고 burst_detected가
+      정확히 발화 — 2번째 프로젝트·다른 생성 파이프라인(omni-1.2-flash)에서 재현. 단 장면 축은 둘 다 셀애니메 액션이라 승격
+      요건 미충족
   - project: dujjonku-shorts-2026-12-25
     date: '2026-12-25'
     type: measurement
-    summary: 실사 화풍 두쫀쿠 커팅 씬의 나이프 커팅 버스트(max 40.8 vs mean 3.0)와 쿠키 파단 스냅(ratio 3.5)이 burst_detected로
-      정확 검출 — 실사·비액션 장면 축에서 재현되어 승격 요건의 장면 다양성 충족
+    summary: 실사 화풍 두쫀쿠 커팅 씬의 나이프 커팅 버스트(max 40.8 vs mean 3.0)와 쿠키 파단 스냅(ratio 3.5)이
+      burst_detected로 정확 검출 — 실사·비액션 장면 축에서 재현되어 승격 요건의 장면 다양성 충족
   self_check: 이 컷의 액션은 지속형인가 버스트형인가? 평균이 버스트를 삼키지 않는가?
   status: validated
   source: G2 에너지 오라클 실전 검증(2026-12-24)
@@ -107,14 +108,31 @@ rules:
   - project: crl-validation-gemflow-2026-12-25
     date: '2026-12-25'
     type: measurement
-    summary: 임팩트 플래시를 프롬프트에 명시한 생성 클립에서 초기 측정이 컷 2개를 오검출했고(필터 실패를 사전 예측 조항대로 스트립
-      육안 판정), 원인이 클립 끝 경계의 검증 불가 조건임을 실측으로 확정 — 복귀 스캔 방식으로 수정 후 동일 클립에서 cuts 0·transient
+    summary: 임팩트 플래시를 프롬프트에 명시한 생성 클립에서 초기 측정이 컷 2개를 오검출했고(필터 실패를 사전 예측 조항대로 스트립 육안
+      판정), 원인이 클립 끝 경계의 검증 불가 조건임을 실측으로 확정 — 복귀 스캔 방식으로 수정 후 동일 클립에서 cuts 0·transient
       1로 정확 분류. 파일럿 클립 회귀(r5 컷 16→0·r6 컷 1→0)도 유지. 오라클 개선의 요구사항 명세 역할을 완료
   - project: dujjonku-shorts-2026-12-25
     date: '2026-12-25'
     type: measurement
-    summary: 실사 화풍 음식 매크로 커팅 씬(cut02)에서 max 40.8·mean 3.0의 버스트가 검출됐고 커팅 임팩트는 cuts 0·transient
-      1로 정확 분류 — 셀애니메가 아닌 실사·비액션 장면에서 재현. 3초/8초 두 지속시간에서 동일 재현
+    summary: 실사 화풍 음식 매크로 커팅 씬(cut02)에서 max 40.8·mean 3.0의 버스트가 검출됐고 커팅 임팩트는 cuts
+      0·transient 1로 정확 분류 — 셀애니메가 아닌 실사·비액션 장면에서 재현. 3초/8초 두 지속시간에서 동일 재현
   self_check: 이 스파이크 뒤의 화면은 계속 다른 장면인가, 같은 장면으로 돌아왔는가?
   status: validated
   source: G2 에너지 오라클 실전 검증(2026-12-24)
+- id: CR-007
+  statement: 프레임 차이 측정은 피사체의 운동이 아니라 픽셀의 변화를 잰다 — 파티클(눈·가루·연기)과 카메라 무브는 피사체가 정지해 있어도
+    높은 에너지로 읽히므로, expect 판정 전에 씬의 파티클·카메라 설계를 함께 보라
+  layer: post
+  genre_axes:
+    format: []
+    device: []
+    content_kind: []
+  precedent:
+  - project: dujjonku-shorts-2026-12-25
+    date: '2026-12-25'
+    type: measurement
+    summary: 슬로우 푸시인 정적 도입 의도의 음식 씬이 high(3.0)로 측정 — 스트립 판독 결과 프롬프트가 요구한 슈가파우더가 전
+      프레임에 쏟아지고 있었고 쿠키 자체는 정지. 오라클은 물리적으로 정확했고 정적 예측이 틀린 사례 — 측정 의미론의 경계를 확인
+  self_check: 이 컷에 파티클이나 카메라 무브가 있는가? 있다면 에너지 수치는 피사체 운동이 아니라 그것을 재는 것인가?
+  status: observed
+  source: 두쫀쿠 쇼츠 실전 검증(2026-12-25) — 예측 실패 2건의 판독에서 도출

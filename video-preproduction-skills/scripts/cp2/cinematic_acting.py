@@ -191,6 +191,87 @@ def _sanitize_prose(text: str) -> str:
     return re.sub(r"[ \t]{2,}", " ", cleaned).strip()
 
 
+def _ga_i(word: str) -> str:
+    """Return natural Korean subject particle ('이' with final consonant, '가' without)."""
+    s = re.sub(r"[\s\"'”’)\]]+$", "", str(word or ""))
+    if not s:
+        return "가"
+    code = ord(s[-1])
+    if 0xAC00 <= code <= 0xD7A3:
+        return "이" if (code - 0xAC00) % 28 != 0 else "가"
+    return "가"
+
+
+def _dir_label(direction: str, *, is_ko: bool) -> str:
+    if not direction:
+        return ""
+    if not is_ko:
+        return direction
+    return {"left": "좌측", "right": "우측", "center": "중앙"}.get(direction.strip().lower(), direction)
+
+
+_FACIAL_ANATOMY_GROUPS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"눈썹|미간|brow|furrow", re.I),
+    re.compile(r"눈꺼풀|눈시울|눈물|눈가|동공|eyelid|eye(?:s|\b)|tear", re.I),
+    re.compile(r"콧망울|콧등|코\s*찡|nostril|nose", re.I),
+    re.compile(r"입술|입꼬리|치아|입가|lip|mouth|teeth", re.I),
+    re.compile(r"이마|턱|광대|볼|jaw|chin|forehead|cheek", re.I),
+)
+
+
+def _has_facial_muscle_detail(text: str, muscle: str = "") -> bool:
+    """True when physical_action already describes facial muscle detail (avoid repeating CSV muscle prose)."""
+    s = str(text or "").strip()
+    if len(s) < 20:
+        return False
+    hits = sum(1 for pat in _FACIAL_ANATOMY_GROUPS if pat.search(s))
+    if hits >= 2:
+        return True
+    if hits >= 1 and len(s) >= 28:
+        return True
+    if muscle:
+        s_toks = {w for w in re.findall(r"[가-힣]{2,}|[A-Za-z]{4,}", s.lower())}
+        m_toks = {w for w in re.findall(r"[가-힣]{2,}|[A-Za-z]{4,}", muscle.lower())}
+        if len(s_toks & m_toks) >= 2:
+            return True
+    return False
+
+
+_NEGATIVE_FAMILIES: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("overacting", re.compile(r"overact|theatrical|stage|melodram|cartoon|early\s+explosion|무대식|과장된\s*연기|과장", re.I)),
+    ("screaming", re.compile(r"scream|shout|yell|shriek|고함|절규", re.I)),
+    ("early_tears", re.compile(r"premature\s+tear|no\s+tears\s+yet|early\s+tear|조기\s*눈물", re.I)),
+    ("crying_style", re.compile(r"decorative\s+(?:crying|fashion\s+tear|tear)|fashion\s+tear|sobbing|loud\s+crying|hysterical|장식적\s*울음|오열", re.I)),
+    ("orbit_camera", re.compile(r"orbit|crane|rapid\s+camera|whip|환형|급격한\s*카메라", re.I)),
+    ("fast_push", re.compile(r"rapid\s+push|fast\s+push|급격한\s*푸시", re.I)),
+    ("beauty_skin", re.compile(r"beauty|smooth|retouch|airbrush|clean\s+skin|미용\s*보정|피부\s*뭉개", re.I)),
+    ("mouth_lip_glitches", re.compile(r"abnormal\s+teeth|lip\s+stick|lip-sync\s+drift|gaze\s+drift|이상\s*치아|입술\s*엉킴", re.I)),
+    ("silent_listener", re.compile(r"silent\s+listener|lip\s+movement.*silent|무발화", re.I)),
+    ("celebrity", re.compile(r"celebrity|real\s+actor|실존\s*배우", re.I)),
+    ("camera_gaze", re.compile(r"camera\s+lens\s+gaze|direct\s+camera|camera\s+gaze|camera-aware|카메라\s*정면", re.I)),
+    ("flailing", re.compile(r"flail|waving\s+arms|팔\s*휘두|wild\s+gesture", re.I)),
+    ("flat_face", re.compile(r"relaxed.*face|calm\s+neutral|blank\s+stare|heroic\s+smile|무표정", re.I)),
+)
+
+
+_KO_ROLE_TO_EN: dict[str, str] = {
+    "남자": "Man",
+    "여자": "Woman",
+    "소년": "Boy",
+    "소녀": "Girl",
+    "노인": "Elder",
+    "어머니": "Mother",
+    "아버지": "Father",
+}
+
+
+def _negative_family(text: str) -> str | None:
+    for fam, pat in _NEGATIVE_FAMILIES:
+        if pat.search(text):
+            return fam
+    return None
+
+
 def parse_au_codes(raw: Any) -> list[str]:
     if not raw:
         return []
@@ -406,6 +487,7 @@ def compile_acting_blocks(
             "b6_clause": "",
             "b7_negatives": [],
             "closing_mandate": "",
+            "has_inline_dialogue": False,
             "split_plan": [],
             "warnings": [],
         }
@@ -416,12 +498,30 @@ def compile_acting_blocks(
     b5_lines: list[str] = []
     b6_parts: list[str] = []
     b7_negatives: list[str] = []
+    seen_neg_families: set[str] = set()
     warnings: list[str] = []
 
     def add_neg(text: str) -> None:
         val = _sanitize_prose(text)
-        if val and val.lower() not in {n.lower() for n in b7_negatives}:
-            b7_negatives.append(val)
+        if not val:
+            return
+        if val.lower() in {n.lower() for n in b7_negatives}:
+            return
+        fam = _negative_family(val)
+        if fam is not None:
+            if fam in seen_neg_families:
+                return
+            seen_neg_families.add(fam)
+        b7_negatives.append(val)
+
+    # Seed explicit acting_restraints first so canonical restraint phrases win over verbose CSV duplicates
+    restraints_first = _resolve_restraints(
+        side.get("acting_restraints"),
+        is_ko=is_ko,
+        prefer_en=(dialect in ("kling", "veo", "flow_r2v", "omni", "runway", "wan", "sora", "seedance")),
+    )
+    for r in restraints_first:
+        add_neg(r)
 
     def _format_word_triggers(triggers: Any) -> str:
         if not isinstance(triggers, list) or not triggers:
@@ -456,7 +556,7 @@ def compile_acting_blocks(
         power = _sanitize_prose(str(mandate.get("power_source") or ""))
         if not_this and but_this:
             b2_parts.append(
-                f"{not_this}이(가) 아니라 {but_this}." if is_ko else f"Not {not_this}, but {but_this}."
+                f"{not_this}{_ga_i(not_this)} 아니라 {but_this}." if is_ko else f"Not {not_this}, but {but_this}."
             )
         if power:
             closing_mandate = (
@@ -534,9 +634,63 @@ def compile_acting_blocks(
             for item in _resolve_restraints(["no_stage_overacting"], is_ko=is_ko, prefer_en=(dialect != "generic")):
                 add_neg(item)
 
-    # 2. In-cut sub-beat emotional progression (`acting_sub_beats`)
+    # 2 & 3. Chronologically merged timeline: sub-beats (`acting_sub_beats`), silent listener L-cuts (`listener_reaction`),
+    # and inline shot continuity anchors (`match_shot` / `closer_than_shot`)
     sub_beats = _collect_sub_beats(side)
     split_plan: list[dict[str, Any]] = []
+    timeline_events: list[tuple[float, int, list[str]]] = []
+    seq_counter = 0
+    has_inline_dialogue = False
+    consumed_match_shots: set[tuple[Any, Any]] = set()
+    consumed_closer_shots: set[tuple[Any, Any]] = set()
+    allow_dialogue = side.get("audio_path") not in ("silent", "separate")
+
+    def _format_anchor_match(s_idx: Any, m_ref: Any) -> str:
+        s_lbl = f"Shot {s_idx}" if s_idx else ("이 샷" if is_ko else "This shot")
+        return (
+            f"{s_lbl}: Shot {m_ref}과 완전히 동일한 방향·초점거리·조명을 유지하며 하드컷한다."
+            if is_ko
+            else f"{s_lbl}: Hard-cut matching Shot {m_ref}'s exact camera direction, focal length, and lighting."
+        )
+
+    def _format_anchor_closer(s_idx: Any, c_ref: Any) -> str:
+        s_lbl = f"Shot {s_idx}" if s_idx else ("이 샷" if is_ko else "This shot")
+        return (
+            f"{s_lbl}: 직전 Shot {c_ref}보다 얼굴에 더 가까이 붙은 극클로즈업(ECU)으로 하드컷한다."
+            if is_ko
+            else f"{s_lbl}: Hard-cut tighter to the face than Shot {c_ref} in extreme close-up."
+        )
+
+    def _format_inline_dialogue(speaker_raw: str, line_text: str, *, offscreen: bool = False) -> str:
+        spk = _sanitize_prose(speaker_raw) or ("화자" if is_ko else "Speaker")
+        txt = _sanitize_prose(line_text)
+        if is_ko:
+            if offscreen:
+                return f'{spk}(화면 밖) 말한다: "{txt}"'
+            return f'{spk}{_ga_i(spk)} 말한다: "{txt}"'
+        spk_en = _KO_ROLE_TO_EN.get(spk, spk)
+        if offscreen:
+            return f'{spk_en} (off-screen) speaks: "{txt}"'
+        return f'{spk_en} speaks: "{txt}"'
+
+    # Collect all continuity anchors so we can place match_shot / closer_than_shot inline at exact cut timestamps
+    raw_anchors: list[dict[str, Any]] = [
+        a for a in (side.get("shot_continuity_anchors") or []) if isinstance(a, dict)
+    ]
+    for sh in side.get("shots") or []:
+        if isinstance(sh, dict) and (sh.get("match_shot") or sh.get("closer_than_shot")):
+            cand = {
+                "shot_index": sh.get("shot_index"),
+                **({"match_shot": sh["match_shot"]} if sh.get("match_shot") else {}),
+                **({"closer_than_shot": sh["closer_than_shot"]} if sh.get("closer_than_shot") else {}),
+            }
+            if cand not in raw_anchors:
+                raw_anchors.append(cand)
+    anchor_by_shot: dict[Any, dict[str, Any]] = {
+        a["shot_index"]: a for a in raw_anchors if a.get("shot_index") is not None
+    }
+
+    compact_au = compact or (len(sub_beats) >= 5)
     if sub_beats:
         if isinstance(max_duration_s, (int, float)) and max_duration_s > 0:
             split_plan = plan_model_splits(sub_beats, float(max_duration_s))
@@ -565,35 +719,43 @@ def compile_acting_blocks(
             au_codes = parse_au_codes(beat.get("facs_au")) or (parse_au_codes(row.get("facs_au")) if row else [])
             segs: list[str] = []
             phys_key = "physical_action" if beat.get("physical_action") else ("physical_ko" if is_ko else "physical_en")
-            if beat.get(phys_key):
-                segs.append(_sanitize_prose(str(beat[phys_key])))
+            phys_txt = _sanitize_prose(str(beat.get(phys_key) or ""))
+            if phys_txt:
+                segs.append(phys_txt)
             muscle = _sanitize_prose(
                 str(beat.get("facial_muscle") or beat.get("facial_muscle_ko" if is_ko else "facial_muscle_en") or "")
                 or (row.get("facial_microaction_ko" if is_ko else "facial_microaction_en") if row else "")
             )
-            if muscle:
+            if muscle and not _has_facial_muscle_detail(phys_txt, muscle):
                 segs.append(muscle)
             gaze_val = beat.get("gaze") or beat.get("gaze_ko" if is_ko else "gaze_en")
             if gaze_val:
                 segs.append(_sanitize_prose(str(gaze_val)))
             if au_codes:
-                au_txt = format_au_list(au_codes, is_ko=is_ko, compact=compact)
+                au_txt = format_au_list(au_codes, is_ko=is_ko, compact=compact_au)
                 segs.append(f"[FACS: {au_txt}]")
-            restrain_val = beat.get("hold_restrain") or beat.get("hold_restrain_ko" if is_ko else "hold_restrain_en")
+            restrain_val = _sanitize_prose(str(beat.get("hold_restrain") or beat.get("hold_restrain_ko" if is_ko else "hold_restrain_en") or ""))
             if restrain_val:
-                segs.append(_sanitize_prose(str(restrain_val)))
+                segs.append(restrain_val)
             wt_txt = _format_word_triggers(beat.get("word_triggers"))
             if wt_txt:
                 segs.append((f"단어 트리거({wt_txt})" if is_ko else f"Word triggers ({wt_txt})"))
             vd = beat.get("vocal_dynamics")
-            if isinstance(vd, dict) and side.get("audio_path") not in ("silent", "separate"):
+            if isinstance(vd, dict) and allow_dialogue:
                 vd_bits = []
                 if vd.get("volume"):
                     vd_bits.append(str(vd["volume"]))
                 if vd.get("pace"):
                     vd_bits.append(str(vd["pace"]))
                 if vd.get("breath"):
-                    vd_bits.append(_sanitize_prose(str(vd["breath"])))
+                    br_txt = _sanitize_prose(str(vd["breath"]))
+                    # Avoid repeating identical double-question pacing when hold_restrain already states it
+                    if not (
+                        restrain_val
+                        and re.search(r"첫\s*질문|흡기|first\s+question|inhale", restrain_val, re.I)
+                        and re.search(r"첫\s*질문|흡기|first\s+question|inhale", br_txt, re.I)
+                    ):
+                        vd_bits.append(br_txt)
                 if isinstance(vd.get("emphasis"), list) and vd["emphasis"]:
                     emph = ", ".join(f'"{x}"' for x in vd["emphasis"] if str(x).strip())
                     if emph:
@@ -603,19 +765,38 @@ def compile_acting_blocks(
             if row and row.get("negative_constraints"):
                 for nc in row["negative_constraints"].split("|"):
                     add_neg(nc)
+
+            event_lines: list[str] = []
+            b_shot_idx = beat.get("shot_index")
+            c_ref = beat.get("closer_than_shot") or (anchor_by_shot.get(b_shot_idx) or {}).get("closer_than_shot")
+            if c_ref and (b_shot_idx, c_ref) not in consumed_closer_shots:
+                event_lines.append(_format_anchor_closer(b_shot_idx, c_ref))
+                consumed_closer_shots.add((b_shot_idx, c_ref))
+
             if segs:
                 if a_val is not None and e_val is not None:
                     a_disp = max(0.0, a_val - t_offset) if use_window else a_val
                     e_disp = min(clip_dur, e_val - t_offset) if use_window else e_val
-                    b5_lines.append(f"{a_disp:g}-{e_disp:g}s: " + " ".join(segs))
+                    event_lines.append(f"{a_disp:g}-{e_disp:g}s: " + " ".join(segs))
                 else:
-                    b5_lines.append(" ".join(segs))
+                    event_lines.append(" ".join(segs))
+
+            d_txt = str(beat.get("dialogue_text") or "").strip()
+            if d_txt and allow_dialogue:
+                event_lines.append(_format_inline_dialogue(str(beat.get("speaker") or ""), d_txt, offscreen=False))
+                has_inline_dialogue = True
+
+            if event_lines:
+                sort_t = a_val if a_val is not None else 99999.0 + seq_counter
+                timeline_events.append((sort_t, 10 + seq_counter, event_lines))
+                seq_counter += 1
 
     # 3. Off-screen L-Cut silent listener reaction (`listener_reaction`)
     for lr in _collect_listeners(side):
         listener = _sanitize_prose(str(lr.get("listener") or ("청자" if is_ko else "Listener")))
         off_spk = _sanitize_prose(str(lr.get("offscreen_speaker") or ("화자" if is_ko else "Off-screen speaker")))
-        direction = _sanitize_prose(str(lr.get("offscreen_direction") or ""))
+        direction_raw = _sanitize_prose(str(lr.get("offscreen_direction") or ""))
+        direction_disp = _dir_label(direction_raw, is_ko=is_ko)
         silent_lock = _sanitize_prose(
             str(lr.get("silent_constraint") or "")
             or (
@@ -625,15 +806,22 @@ def compile_acting_blocks(
             )
         )
         dir_phrase = (
-            f" ({direction} 방향 화면 밖에서 음성이 들림)" if (direction and is_ko)
-            else f" (voice coming from off-screen {direction})" if direction
+            f" ({direction_disp} 방향 화면 밖에서 음성이 들림)" if (direction_disp and is_ko)
+            else f" (voice coming from off-screen {direction_disp})" if direction_disp
             else ""
         )
-        b5_lines.append(
+        lr_lines: list[str] = []
+        lr_shot_idx = lr.get("shot_index")
+        m_ref = lr.get("match_shot") or (anchor_by_shot.get(lr_shot_idx) or {}).get("match_shot")
+        if m_ref and (lr_shot_idx, m_ref) not in consumed_match_shots:
+            lr_lines.append(_format_anchor_match(lr_shot_idx, m_ref))
+            consumed_match_shots.add((lr_shot_idx, m_ref))
+        lr_lines.append(
             f"[리스너 침묵 반응] {off_spk}는 화면 밖에서 말하고{dir_phrase}, {silent_lock}."
             if is_ko
             else f"[Silent Listener Reaction] {off_spk} speaks off-screen{dir_phrase}; {silent_lock}."
         )
+        lr_start_t: float | None = None
         for st in lr.get("stages") or []:
             if not isinstance(st, dict):
                 continue
@@ -641,54 +829,57 @@ def compile_acting_blocks(
             state = _sanitize_prose(str(st.get("state") or ""))
             st_au = parse_au_codes(st.get("facs_au"))
             t = st.get("t")
-            prefix = f"{float(t[0]):g}-{float(t[1]):g}s" if (isinstance(t, (list, tuple)) and len(t) == 2) else ""
+            prefix = ""
+            if isinstance(t, (list, tuple)) and len(t) == 2:
+                try:
+                    t0_s, t1_s = float(t[0]), float(t[1])
+                    if lr_start_t is None:
+                        lr_start_t = t0_s
+                    prefix = f"{t0_s:g}-{t1_s:g}s"
+                except (TypeError, ValueError):
+                    prefix = ""
             body = " — ".join(x for x in (state, detail) if x)
             if st_au:
-                body += f" [FACS: {format_au_list(st_au, is_ko=is_ko, compact=compact)}]"
+                body += f" [FACS: {format_au_list(st_au, is_ko=is_ko, compact=compact_au)}]"
             st_wt = _format_word_triggers(st.get("word_triggers"))
             if st_wt:
                 body += (f" ({st_wt})" if st_wt else "")
             if body:
-                b5_lines.append(f"{prefix}: {body}" if prefix else body)
+                lr_lines.append(f"{prefix}: {body}" if prefix else body)
+
+        off_txt = str(lr.get("offscreen_dialogue_text") or "").strip()
+        if off_txt and allow_dialogue:
+            lr_lines.append(_format_inline_dialogue(off_spk, off_txt, offscreen=True))
+            has_inline_dialogue = True
+
+        sort_t = lr_start_t if lr_start_t is not None else 99999.0 + seq_counter
+        timeline_events.append((sort_t, 5 + seq_counter, lr_lines))
+        seq_counter += 1
+
         b6_parts.append(
-            f"{off_spk}의 음성은 화면 밖{(' ' + direction) if direction else ''}에서 선명하게 이어지며, 화면 속 {listener}는 입을 움직이지 않는다."
+            f"{off_spk}의 음성은 화면 밖{(' ' + direction_disp) if direction_disp else ''}에서 선명하게 이어지며, 화면 속 {listener}는 입을 움직이지 않는다."
             if is_ko
-            else f"{off_spk}'s voice continues clearly off-screen{(' from the ' + direction) if direction else ''}; on-screen {listener} does not move lips."
+            else f"{off_spk}'s voice continues clearly off-screen{(' from the ' + direction_disp) if direction_disp else ''}; on-screen {listener} does not move lips."
         )
         add_neg("no lip movement or lip-sync on silent listener")
 
-    # 3b. Top-level word triggers (`word_triggers`) & return-shot visual continuity re-anchoring (`shot_continuity_anchors`)
+    timeline_events.sort(key=lambda ev: (ev[0], ev[1]))
+    for _, _, ev_lines in timeline_events:
+        b5_lines.extend(ev_lines)
+
+    # 3b. Top-level word triggers (`word_triggers`) & any unconsumed continuity anchors
     top_wt = _format_word_triggers(side.get("word_triggers"))
     if top_wt:
         b5_lines.append(f"단어 트리거: {top_wt}." if is_ko else f"Word-triggered beats: {top_wt}.")
 
-    anchors = list(side.get("shot_continuity_anchors") or [])
-    for sh in side.get("shots") or []:
-        if isinstance(sh, dict) and (sh.get("match_shot") or sh.get("closer_than_shot")):
-            anchors.append({
-                "shot_index": sh.get("shot_index"),
-                "match_shot": sh.get("match_shot"),
-                "closer_than_shot": sh.get("closer_than_shot"),
-            })
-    for anc in anchors:
-        if not isinstance(anc, dict):
-            continue
+    for anc in raw_anchors:
         s_idx = anc.get("shot_index")
-        s_lbl = f"Shot {s_idx}" if s_idx else ("이 샷" if is_ko else "This shot")
-        if anc.get("match_shot"):
-            m_ref = anc["match_shot"]
-            b5_lines.append(
-                f"{s_lbl}: Shot {m_ref}과 완전히 동일한 방향·초점거리·조명을 유지하며 하드컷한다."
-                if is_ko
-                else f"{s_lbl}: Hard-cut matching Shot {m_ref}'s exact camera direction, focal length, and lighting."
-            )
-        if anc.get("closer_than_shot"):
-            c_ref = anc["closer_than_shot"]
-            b5_lines.append(
-                f"{s_lbl}: 직전 Shot {c_ref}보다 얼굴에 더 가까이 붙은 극클로즈업(ECU)으로 하드컷한다."
-                if is_ko
-                else f"{s_lbl}: Hard-cut tighter to the face than Shot {c_ref} in extreme close-up."
-            )
+        if anc.get("match_shot") and (s_idx, anc["match_shot"]) not in consumed_match_shots:
+            b5_lines.append(_format_anchor_match(s_idx, anc["match_shot"]))
+            consumed_match_shots.add((s_idx, anc["match_shot"]))
+        if anc.get("closer_than_shot") and (s_idx, anc["closer_than_shot"]) not in consumed_closer_shots:
+            b5_lines.append(_format_anchor_closer(s_idx, anc["closer_than_shot"]))
+            consumed_closer_shots.add((s_idx, anc["closer_than_shot"]))
 
     # 4. Vocal dynamics (`vocal_dynamics`)
     vd_top = side.get("vocal_dynamics")
@@ -729,15 +920,6 @@ def compile_acting_blocks(
                 else f"Hold the final facial expression for {tail_hold:g}s, then hard-cut cleanly with no fade."
             )
 
-    # 5. Cinematic restraint guards (`acting_restraints`)
-    restraints = _resolve_restraints(
-        side.get("acting_restraints"),
-        is_ko=is_ko,
-        prefer_en=(dialect in ("kling", "veo", "flow_r2v", "omni", "runway", "wan", "sora", "seedance")),
-    )
-    for r in restraints:
-        add_neg(r)
-
     return {
         "active": True,
         "b2_clause": " ".join(p for p in b2_parts if p).strip(),
@@ -745,6 +927,7 @@ def compile_acting_blocks(
         "b6_clause": " ".join(p for p in b6_parts if p).strip(),
         "b7_negatives": b7_negatives,
         "closing_mandate": closing_mandate,
+        "has_inline_dialogue": has_inline_dialogue,
         "split_plan": split_plan,
         "warnings": warnings,
     }
@@ -806,9 +989,19 @@ def extract_acting_plan_for_gen(
         if not isinstance(sh, dict):
             continue
         if isinstance(sh.get("acting_sub_beats"), list):
-            sub_beats.extend(b for b in sh["acting_sub_beats"] if isinstance(b, dict))
+            sh_beats = [dict(b) for b in sh["acting_sub_beats"] if isinstance(b, dict)]
+            if sh_beats and sh.get("closer_than_shot") and not sh_beats[0].get("closer_than_shot"):
+                sh_beats[0]["closer_than_shot"] = sh["closer_than_shot"]
+                if sh.get("shot_index") and not sh_beats[0].get("shot_index"):
+                    sh_beats[0]["shot_index"] = sh["shot_index"]
+            sub_beats.extend(sh_beats)
         if isinstance(sh.get("listener_reaction"), dict):
-            listeners.append(sh["listener_reaction"])
+            lr_copy = dict(sh["listener_reaction"])
+            if sh.get("shot_index") and not lr_copy.get("shot_index"):
+                lr_copy["shot_index"] = sh["shot_index"]
+            if sh.get("match_shot") and not lr_copy.get("match_shot"):
+                lr_copy["match_shot"] = sh["match_shot"]
+            listeners.append(lr_copy)
         if sh.get("match_shot") or sh.get("closer_than_shot"):
             shot_anchors.append({
                 "shot_index": sh.get("shot_index"),

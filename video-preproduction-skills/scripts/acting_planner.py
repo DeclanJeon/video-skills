@@ -229,13 +229,14 @@ def _extract_word_triggers(line_text: str, *, is_ko: bool, is_final_collapse: bo
             })
     # Key emphasis phrase in intense confrontation
     for pat, act_ko, act_en in (
-        (r"(eighteen years|몇 년|십팔 년)", "콧망울 확장·목 근육 긴장·상체 미세 전진", "nostrils flare, neck tenses, slight forward lean"),
+        (r"(?:same place for |standing.*?)?(eighteen years)(?!\s+of\s+my\s+life)", "콧망울 확장·목 근육 긴장·상체 미세 전진", "nostrils flare, neck tenses, slight forward lean"),
         (r"(my life|내 인생|내 삶)", "음량 강조 및 짧은 가슴 지목", "vocal emphasis with brief restrained chest gesture"),
         (r"(same spot as you|같은 자리)", "상대 방향으로 고개를 힘껏 한 번 끄덕임", "firm single nod toward the partner"),
     ):
         m = re.search(pat, line_text, re.I)
         if m:
-            triggers.append({"phrase": m.group(1), "when": "on", "action": act_ko if is_ko else act_en})
+            phrase = m.group(1) if m.lastindex else m.group(0)
+            triggers.append({"phrase": phrase, "when": "on", "action": act_ko if is_ko else act_en})
     return triggers
 
 
@@ -275,7 +276,9 @@ def _build_turn_sub_beats(
                 "phase": st.get("phase") or f"beat_{idx + 1}",
                 "emotion_id": eid,
                 "intensity": intensity,
+                "speaker": turn["speaker"],
                 "dialogue_id": ln["id"],
+                "dialogue_text": ln["text"],
                 "physical_action": st.get("physical_ko" if is_ko else "physical_en") or "",
                 "facial_muscle": facs_row.get("facial_microaction_ko" if is_ko else "facial_microaction_en") or "",
                 "facs_au": au_codes,
@@ -286,12 +289,27 @@ def _build_turn_sub_beats(
                 **({"word_triggers": wt} if wt else {}),
             })
     else:
-        # Single short turn: split into 2 stages (restraint -> burst) if recipe has >=2 stages
+        # Single short turn: split into 2 stages (restraint -> burst) if recipe has >=2 stages.
+        # Normalize t_share across picked stages so a 1-stage slice (e.g. ECU_BREAK 29-30s) spans [0.0, 1.0].
         picked = stages[:2] if len(stages) >= 2 else (stages or [{}])
+        raw_shares = [
+            st.get("t_share") or [idx / len(picked), (idx + 1) / len(picked)]
+            for idx, st in enumerate(picked)
+        ]
+        if len(picked) == 1:
+            norm_shares = [[0.0, 1.0]]
+        else:
+            s_min = float(raw_shares[0][0])
+            s_max = float(raw_shares[-1][1])
+            span = s_max - s_min
+            if span > 0.001:
+                norm_shares = [[(float(sh[0]) - s_min) / span, (float(sh[1]) - s_min) / span] for sh in raw_shares]
+            else:
+                norm_shares = [[idx / len(picked), (idx + 1) / len(picked)] for idx in range(len(picked))]
         full_line_text = " ".join(x["text"] for x in lines)
         wt_all = _extract_word_triggers(full_line_text, is_ko=is_ko, is_final_collapse=is_final_collapse)
         for idx, st in enumerate(picked):
-            share = st.get("t_share") or [idx / len(picked), (idx + 1) / len(picked)]
+            share = norm_shares[idx]
             a = round(t0 + dur * float(share[0]), 2)
             e = round(t0 + dur * float(share[1]), 2)
             if e <= a:
@@ -300,18 +318,21 @@ def _build_turn_sub_beats(
             intensity = int(st.get("intensity") or 4)
             facs_row = ca.lookup_facs_row(eid, intensity) or {}
             au_codes = ca.parse_au_codes(st.get("facs_au")) or ca.parse_au_codes(facs_row.get("facs_au"))
+            is_last_picked = idx == len(picked) - 1
             sub_beats.append({
                 "t": [a, e],
                 "phase": st.get("phase") or f"beat_{idx + 1}",
                 "emotion_id": eid,
                 "intensity": intensity,
+                "speaker": turn["speaker"],
+                **({"dialogue_id": lines[0]["id"], "dialogue_text": full_line_text} if (is_last_picked and lines and full_line_text) else {}),
                 "physical_action": st.get("physical_ko" if is_ko else "physical_en") or "",
                 "facial_muscle": facs_row.get("facial_microaction_ko" if is_ko else "facial_microaction_en") or "",
                 "facs_au": au_codes,
                 "gaze": st.get("gaze_ko" if is_ko else "gaze_en") or "",
                 "tear_policy": st.get("tear_policy") or "forbidden",
                 "hold_restrain": st.get("hold_restrain_ko" if is_ko else "hold_restrain_en") or "",
-                **({"word_triggers": wt_all} if (wt_all and idx == len(picked) - 1) else {}),
+                **({"word_triggers": wt_all} if (wt_all and is_last_picked) else {}),
             })
     return sub_beats
 
@@ -325,6 +346,7 @@ def _build_listener_shot(
     pattern: dict[str, Any],
     *,
     is_ko: bool,
+    offscreen_dialogue_text: str = "",
 ) -> dict[str, Any]:
     dur = max(1.0, t_end - t_start)
     stages_out = []
@@ -346,6 +368,7 @@ def _build_listener_shot(
             "offscreen_direction": offscreen_side,
             "pattern_id": pattern.get("id"),
             "silent_constraint": pattern.get("silent_constraint_ko" if is_ko else "silent_constraint_en") or "",
+            **({"offscreen_dialogue_text": offscreen_dialogue_text} if offscreen_dialogue_text else {}),
             "stages": stages_out,
         },
     }
@@ -433,12 +456,16 @@ def plan_scene(
                 lcut_line["t_end"],
                 listener_pat,
                 is_ko=is_ko,
+                offscreen_dialogue_text=lcut_line["text"],
             )
-            lcut_shot["shot_index"] = len(shots) + 1
+            lcut_shot_idx = len(shots) + 1
+            lcut_shot["shot_index"] = lcut_shot_idx
+            lcut_shot["listener_reaction"]["shot_index"] = lcut_shot_idx
             lcut_shot["offscreen_dialogue_ids"] = [lcut_line["id"]]
             prior_other = next((s["shot_index"] for s in shots if s.get("onscreen_subject") == other), None)
             if prior_other:
                 lcut_shot["match_shot"] = prior_other
+                lcut_shot["listener_reaction"]["match_shot"] = prior_other
             lcut_wt = _extract_word_triggers(lcut_line["text"], is_ko=is_ko)
             if lcut_wt and lcut_shot["listener_reaction"]["stages"]:
                 lcut_shot["listener_reaction"]["stages"][-1]["word_triggers"] = lcut_wt
@@ -456,9 +483,13 @@ def plan_scene(
                 tail_beats = _build_turn_sub_beats(
                     tail_turn, {"stages": [final_stage]}, is_ko=is_ko, vocal_lex=vocal_lex, is_final_collapse=True
                 )
+                ecu_shot_idx = len(shots) + 1
+                if tail_beats:
+                    tail_beats[0]["shot_index"] = ecu_shot_idx
+                    tail_beats[0]["closer_than_shot"] = main_shot_idx
                 all_sub_beats.extend(tail_beats)
                 shots.append({
-                    "shot_index": len(shots) + 1,
+                    "shot_index": ecu_shot_idx,
                     "shot_role": "ECU_BREAK",
                     "onscreen_subject": turn["speaker"],
                     "closer_than_shot": main_shot_idx,

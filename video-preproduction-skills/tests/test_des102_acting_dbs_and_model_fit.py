@@ -384,3 +384,76 @@ def test_four_finishing_craft_features_in_planner_and_compiler(tmp_path: Path) -
     assert "1m apart" in p_en
     assert p_en.strip().splitlines()[-1].startswith("Core mandate:")
 
+
+def test_live_output_quality_fixes_chronology_sfx_dedup_lang_particle(tmp_path: Path) -> None:
+    proj = tmp_path / "live_qa"
+    (proj / "01_story").mkdir(parents=True)
+    (proj / "01_story/SCR.md").write_text(FENCES_SCR, encoding="utf-8")
+
+    plan_sd = acting_planner.plan_scene(proj, model_id="seedance_2_6_flash", host="newtake")
+    ext_sd = ca.extract_acting_plan_for_gen(plan_sd, "GEN-01")
+    sd_prof = yaml.safe_load((REPO_ROOT / "references/prompt-profiles/bytedance_seedance.yaml").read_text(encoding="utf-8"))
+    vpr = (
+        "[B1]\n20:9, 85mm close-up, 24fps.\n[B2]\nDomestic drama.\n"
+        "[B3]\nMan and woman on porch.\n[B4]\nWooden porch, late afternoon light.\n"
+        '[B5]\n0.0-3.7s: Man speaks "It\'s not easy."\n'
+        "[B6]\n가벼운 여름 벌레 울음, 먼 새소리.\n[B7]\nno subtitles, no BGM.\n[B8]\nHard cut.\n"
+    )
+    side_sd = {
+        "generation_mode": "r2v",
+        "duration_s": 30,
+        "prompt_language": "ko",
+        "dialogue_language": "en",
+        "audio_path": "native",
+        "target_host": "newtake",
+        "shots": [],
+        **ext_sd,
+    }
+    res_sd = prompt_compile.compile_for_model(vpr, side_sd, model_profile=sd_prof, target_model="seedance-2.6-flash")
+    prompt = res_sd["compiled_prompt"]
+
+    # 1. Chronological order: 16.5-23s -> Shot 3 Listener (23-29s) -> Shot 4 ECU (29-30s, NOT 29.85-30s!)
+    assert "29.85-30s:" not in prompt
+    assert "29-30s:" in prompt
+    assert prompt.index("16.5-23s:") < prompt.index("Shot 3:") < prompt.index("[리스너 침묵 반응]") < prompt.index("Shot 4:") < prompt.index("29-30s:")
+    # Inline Seedance {dialogue} interleaved at exact beats
+    assert "남자 영어로 말한다 {It's not easy" in prompt
+    assert "여자(화면 밖) 영어로 말한다 {That I wanted to lay up" in prompt
+    assert "여자 영어로 말한다 {so I could feel good?}" in prompt
+
+    # 2. Seedance <...> wraps ambient sound ONLY, never vocal/offscreen directing clauses
+    assert "<가벼운 여름 벌레 울음, 먼 새소리>" in prompt
+    assert "<여자의 음성은 화면 밖" not in prompt
+    assert "<보컬 감정 궤적" not in prompt
+    assert "화면 밖 우측에서" in prompt
+
+    # 3. Semantic negative dedup keeps acting negatives crisp (< 15 items)
+    assert len(ca.compile_acting_blocks(side_sd, is_ko=True, dialect="seedance")["b7_negatives"]) < 15
+
+    # 4. No mixed-language Seedance dialogue ("Man speaks 영어로 말한다")
+    mixed = prompt_compile._seedance_format_dialogue(
+        'Man speaks: "Hello there."\n남자가 말한다: "Good morning."',
+        {"dialogue_language": "en", "prompt_language": "ko"},
+    )
+    assert "Man speaks in English: {Hello there.}" in mixed
+    assert "남자 영어로 말한다 {Good morning.}" in mixed
+    assert "Man speaks 영어로 말한다" not in mixed
+
+    # 5. Natural Korean particle (no raw '이(가)')
+    assert "이(가)" not in prompt
+    assert "과장된 무대극 연기가 아니라" in prompt
+
+    # 6. Veo 3.1 en_required uses pure English speaker label ("Man speaks:", not "남자 speaks:")
+    veo_prof = yaml.safe_load((REPO_ROOT / "references/prompt-profiles/google_veo.yaml").read_text(encoding="utf-8"))
+    plan_veo = acting_planner.plan_scene(proj, model_id="veo-3.1")
+    ext_veo = ca.extract_acting_plan_for_gen(plan_veo, "GEN-01")
+    res_veo = prompt_compile.compile_for_model(
+        vpr,
+        {"generation_mode": "i2v", "duration_s": plan_veo["clips"][0]["duration_s"], "prompt_language": "ko", "dialogue_language": "en", "audio_path": "native", "shots": [], **ext_veo},
+        model_profile=veo_prof,
+        target_model="veo-3.1",
+    )
+    assert 'Man speaks: "It\'s not easy' in res_veo["compiled_prompt"]
+    assert "남자 speaks:" not in res_veo["compiled_prompt"]
+
+

@@ -475,14 +475,20 @@ def _seedance_format_dialogue(text: str, side: dict[str, Any]) -> str:
         if not (head.endswith(':') or re.search(r'(?:말한다|외친다|속삭인다|묻는다|답한다|says?|speaks?|whispers?|shouts?)\s*$', head, re.I)):
             out_lines.append(line)
             continue
-        if non_zh:
+        # Match speech verb language to the line's own speaker head (avoid "Man speaks 영어로 말한다")
+        has_cjk_head = _is_cjk_heavy(head)
+        has_en_head = bool(re.search(r'[A-Za-z]', head))
+        line_use_ko = True if has_cjk_head else (False if has_en_head else use_ko)
+        line_lang_name = (_LANG_NAMES_KO if line_use_ko else _LANG_NAMES_EN).get(lang_code, '')
+        line_non_zh = bool(lang_code and lang_code != 'zh' and line_lang_name)
+        if line_non_zh:
             already_named = (
-                lang_name.lower() in head.lower()
+                line_lang_name.lower() in head.lower()
                 or (_LANG_NAMES_KO.get(lang_code, '') and _LANG_NAMES_KO[lang_code] in head)
                 or (_LANG_NAMES_EN.get(lang_code, '') and _LANG_NAMES_EN[lang_code].lower() in head.lower())
             )
             if not already_named:
-                if use_ko:
+                if line_use_ko:
                     base_head = head[:-1].rstrip() if head.endswith(':') else head
                     tone_m = re.search(r'(속삭인다|외친다|묻는다|답한다)', base_head)
                     tone_note = {
@@ -492,15 +498,15 @@ def _seedance_format_dialogue(text: str, side: dict[str, Any]) -> str:
                         '답한다': '답하듯 ',
                     }.get(tone_m.group(1), '') if tone_m else ''
                     base_head = re.sub(r'(?:이|가)?\s*(?:말한다|외친다|속삭인다|묻는다|답한다)(?=\s*,\s*in\s+the\s+voice\s+of\b|\s*$)', '', base_head).strip()
-                    head = f'{base_head} — {tone_note}{lang_name}로 말한다' if ',' in base_head else f'{base_head} {tone_note}{lang_name}로 말한다'
+                    head = f'{base_head} — {tone_note}{line_lang_name}로 말한다' if ',' in base_head else f'{base_head} {tone_note}{line_lang_name}로 말한다'
                 else:
                     base_head = head[:-1].rstrip() if head.endswith(':') else head
                     tone_m = re.search(r'\b(whispers?|shouts?)\s*$', base_head, flags=re.I)
                     tone_note = f' {tone_m.group(1).lower()}' if tone_m else ''
                     base_head = re.sub(r'\s*(?:says?|speaks?|whispers?|shouts?)\s*$', '', base_head, flags=re.I).strip()
                     verb = tone_note.strip() if tone_note else 'speaks'
-                    head = f'{base_head} {verb} in {lang_name}:'
-            elif head.endswith(':') and use_ko:
+                    head = f'{base_head} {verb} in {line_lang_name}:'
+            elif head.endswith(':') and line_use_ko:
                 head = head[:-1].rstrip()
         out_lines.append(f'{head} {{{inner}}}{tail}'.strip())
     return '\n'.join(out_lines)
@@ -542,7 +548,18 @@ def _seedance_format_sfx(b6_text: str) -> str:
             continue
         if s.startswith('<') and s.endswith('>'):
             parts.append(s)
-        elif _PROHIBITION_SENT_RE.search(s) or '{' in s or '"' in s or '“' in s or re.search(r'\b(?:dialogue|timbre|audio\s+\d|lip-sync)\b|대사|음색|립싱크', s, re.I):
+        elif (
+            _PROHIBITION_SENT_RE.search(s)
+            or '{' in s
+            or '"' in s
+            or '“' in s
+            or re.search(
+                r'\b(?:dialogue|timbre|audio\s+\d|lip-sync|vocal|voice|off-screen|speaking|shouting|monotonous|emphasis|pacing|textures|breath\s+intakes|swallow(?:ing)?|sob(?:bing)?)\b'
+                r'|대사|음색|립싱크|보컬|음성|화면\s*밖|입을\s*움직이지|강세|호흡|질감|감정\s*궤적|어절|소리\s*지르',
+                s,
+                re.I,
+            )
+        ):
             parts.append(s)
         else:
             parts.append(f'<{s.rstrip(".!?")}>')
@@ -1331,7 +1348,7 @@ def compile_for_model(
             b6_raw = f'{b6_raw} {tag_sfx}'.strip() if b6_raw else tag_sfx
 
     neg_mode = str(model_profile.get('negative_prompt_mode') or 'inline_block')
-    b7_raw = _clean_text(blocks.get('B7', ''))
+    b7_raw = _clean_text(blocks.get('B7', '')).rstrip('.,; ')
     if sonic_negs:
         for sn in sonic_negs:
             if sn.lower() not in b7_raw.lower():
@@ -1414,6 +1431,11 @@ def compile_for_model(
                  caps: dict[str, int] | None = None) -> tuple[str, str, dict[str, str]]:
         timeline = rs.render_timeline(entries, level, max_beats, fit_chars) if entries else []
         b5_text = '\n'.join(timeline) if timeline else _clean_text(blocks.get('B5', ''))
+        if acting_blocks['b5_clause']:
+            if acting_blocks.get('has_inline_dialogue') and not side.get('preserve_raw_b5_with_acting'):
+                b5_text = acting_blocks['b5_clause']
+            else:
+                b5_text = f"{b5_text}\n{acting_blocks['b5_clause']}".strip() if b5_text else acting_blocks['b5_clause']
         b5_text = bind_inline_references(b5_text, side, refplan, dialect=dialect)
         if dialect == 'seedance' and model_profile.get('dialogue_syntax') == 'braced_lang_speaker' and not all_silent:
             b5_text = _seedance_format_dialogue(b5_text, side)
@@ -1421,8 +1443,6 @@ def compile_for_model(
                 b5_text = _seedance_format_shot_sfx(b5_text)
         elif dialect == 'flow_r2v' and not all_silent and b5_text:
             b5_text = re.sub(r'(?:^|(?<=\s))Sound\s*:\s*', 'SFX: ', b5_text, flags=re.M | re.I)
-        if acting_blocks['b5_clause']:
-            b5_text = f"{b5_text}\n{acting_blocks['b5_clause']}".strip() if b5_text else acting_blocks['b5_clause']
         b1 = _clean_text(blocks.get('B1', ''))
         b3, b4, b6, b8 = b3_raw, b4_raw, b6_raw, _clean_text(blocks.get('B8', ''))
         if paradigm_style == 'transition_bridge' and b5_text:

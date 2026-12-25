@@ -1,9 +1,11 @@
 """DES-94 W17: host-specific video-reference capability evidence."""
+import json
 import sys
 from pathlib import Path
 
 import pytest
 import yaml
+from hashlib import sha256
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -29,6 +31,18 @@ def test_reference_capabilities_are_unique_exact_and_cross_bound():
     assert newtake["duration"]["min_s"] == 4
     assert newtake["duration"]["max_s"] == 30
     assert newtake["verified"] is False
+    happy = hc.resolve_capability("newtake", "happywan", rows)
+    assert happy["prompt_card"] == "happy_wan"
+    assert happy["video_reference_semantics"] == "guided_reference"
+    assert happy["evidence_level"] == "local_verified"
+    assert happy["verified"] is True
+    assert happy["max_video_refs"] == 10
+    assert happy["max_image_refs"] == 50
+    assert happy["duration"]["min_s"] == 2
+    assert happy["duration"]["max_s"] == 45
+    assert happy["credit_cost"] == "unknown"
+    assert happy["reference_order_semantics"] == "unknown"
+    assert "2026-12-25-des94-happywan-guided-pilot" in happy["evidence"]
     fake = hc.resolve_capability("fake", "fixture-edit", rows)
     assert fake["evidence_level"] == "local_verified"
     assert fake["verified"] is True
@@ -128,3 +142,21 @@ def test_negative_credit_cost_is_rejected(tmp_path):
     path = _write_rows(tmp_path, [row])
     with pytest.raises(ValueError, match="credit_cost"):
         hc.load_capabilities(path)
+
+
+def test_happywan_local_evidence_manifest_matches_committed_media():
+    row = hc.resolve_capability("newtake", "happywan")
+    evidence_path = ROOT / row["evidence"]
+    assert evidence_path.is_file()
+    manifest = json.loads(evidence_path.read_text(encoding="utf-8"))
+    assert manifest["format"] == "des94-w25-happywan-guided-pilot-evidence/1"
+    assert manifest["target_model_exact_key"] == "happywan"
+    assert manifest["credit_cost"] == "unknown"
+    assert manifest["reference_order_semantics"] == "unknown"
+    assert manifest["ids"]["generation_task"] == "20261225165703939617229"
+    base = evidence_path.parent
+    for rel, meta in manifest["files"].items():
+        path = base / rel
+        assert path.is_file(), rel
+        assert sha256(path.read_bytes()).hexdigest() == meta["sha256"], rel
+        assert path.stat().st_size == meta["bytes"], rel

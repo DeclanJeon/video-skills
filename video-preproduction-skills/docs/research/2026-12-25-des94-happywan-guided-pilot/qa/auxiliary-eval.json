@@ -1,0 +1,502 @@
+{
+  "format": "des94-w25-pilot-auxiliary-eval/1",
+  "inputs": {
+    "plate": {
+      "path": "plate/plate_camera_motion.mp4",
+      "sha256": "5fe1d5acf399f6911dab763cdee092ab8c11ee590be04ad327cf70bfcbb56097",
+      "probe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 1280,
+            "height": 720,
+            "pix_fmt": "yuv420p",
+            "r_frame_rate": "24/1",
+            "avg_frame_rate": "24/1",
+            "duration": "3.000000"
+          }
+        ],
+        "format": {
+          "duration": "3.000000"
+        }
+      }
+    },
+    "output": {
+      "path": "output/w25-happywan-480p-pilot.mp4",
+      "sha256": "f37402f23f9f4ecf23689586617b7c9a2422204aee329b763e2b7d9ff1405cc4",
+      "probe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 854,
+            "height": 480,
+            "pix_fmt": "yuv420p",
+            "r_frame_rate": "24/1",
+            "avg_frame_rate": "24/1",
+            "duration": "3.041667"
+          }
+        ],
+        "format": {
+          "duration": "3.041667"
+        }
+      }
+    },
+    "character_reference_sha256": "554289a66760d70aae72caa2371ea675ac7ab856942f1b17dbdd4e7275f9b35c",
+    "location_reference_sha256": "20c0b6dc4ec3648dbb0ddacd25dd03f9b1e048e276b5943b515102d65a044e15"
+  },
+  "plate_color": {
+    "per_frame": [
+      {
+        "frame": 0,
+        "turquoise_identity": 0.0,
+        "magenta_hood": 0.0,
+        "yellow_scarf_star": 0.0,
+        "dark_blue_legs_or_stripe": 0.00376,
+        "green_meadow_or_tree": 0.0,
+        "orange_path": 0.0,
+        "purple_mountains": 0.0,
+        "red_marker_like": 0.00025,
+        "flat_grey_blockout_like": 0.99504
+      },
+      {
+        "frame": 24,
+        "turquoise_identity": 0.0,
+        "magenta_hood": 0.0,
+        "yellow_scarf_star": 0.0,
+        "dark_blue_legs_or_stripe": 0.00442,
+        "green_meadow_or_tree": 0.0,
+        "orange_path": 1e-05,
+        "purple_mountains": 0.0,
+        "red_marker_like": 0.00031,
+        "flat_grey_blockout_like": 0.99438
+      },
+      {
+        "frame": 47,
+        "turquoise_identity": 0.0,
+        "magenta_hood": 0.0,
+        "yellow_scarf_star": 0.0,
+        "dark_blue_legs_or_stripe": 0.005,
+        "green_meadow_or_tree": 0.0,
+        "orange_path": 0.0,
+        "purple_mountains": 0.0,
+        "red_marker_like": 0.00039,
+        "flat_grey_blockout_like": 0.99369
+      },
+      {
+        "frame": 71,
+        "turquoise_identity": 0.0,
+        "magenta_hood": 0.0,
+        "yellow_scarf_star": 0.0,
+        "dark_blue_legs_or_stripe": 0.00332,
+        "green_meadow_or_tree": 0.0,
+        "orange_path": 1e-05,
+        "purple_mountains": 0.0,
+        "red_marker_like": 0.00046,
+        "flat_grey_blockout_like": 0.99561
+      }
+    ],
+    "mean": {
+      "turquoise_identity": 0.0,
+      "magenta_hood": 0.0,
+      "yellow_scarf_star": 0.0,
+      "dark_blue_legs_or_stripe": 0.00413,
+      "green_meadow_or_tree": 0.0,
+      "orange_path": 1e-05,
+      "purple_mountains": 0.0,
+      "red_marker_like": 0.00035,
+      "flat_grey_blockout_like": 0.99468
+    },
+    "max": {
+      "turquoise_identity": 0.0,
+      "magenta_hood": 0.0,
+      "yellow_scarf_star": 0.0,
+      "dark_blue_legs_or_stripe": 0.005,
+      "green_meadow_or_tree": 0.0,
+      "orange_path": 1e-05,
+      "purple_mountains": 0.0,
+      "red_marker_like": 0.00046,
+      "flat_grey_blockout_like": 0.99561
+    }
+  },
+  "output_color": {
+    "per_frame": [
+      {
+        "frame": 0,
+        "turquoise_identity": 0.00779,
+        "magenta_hood": 0.12938,
+        "yellow_scarf_star": 0.0263,
+        "dark_blue_legs_or_stripe": 0.41872,
+        "green_meadow_or_tree": 0.35774,
+        "orange_path": 0.05365,
+        "purple_mountains": 0.13116,
+        "red_marker_like": 8e-05,
+        "flat_grey_blockout_like": 0.00014
+      },
+      {
+        "frame": 24,
+        "turquoise_identity": 0.00943,
+        "magenta_hood": 0.13163,
+        "yellow_scarf_star": 0.02771,
+        "dark_blue_legs_or_stripe": 0.41461,
+        "green_meadow_or_tree": 0.35579,
+        "orange_path": 0.05366,
+        "purple_mountains": 0.13365,
+        "red_marker_like": 6e-05,
+        "flat_grey_blockout_like": 6e-05
+      },
+      {
+        "frame": 48,
+        "turquoise_identity": 0.00962,
+        "magenta_hood": 0.1346,
+        "yellow_scarf_star": 0.02717,
+        "dark_blue_legs_or_stripe": 0.42099,
+        "green_meadow_or_tree": 0.35978,
+        "orange_path": 0.04057,
+        "purple_mountains": 0.13689,
+        "red_marker_like": 0.00015,
+        "flat_grey_blockout_like": 0.00013
+      },
+      {
+        "frame": 72,
+        "turquoise_identity": 0.01071,
+        "magenta_hood": 0.13751,
+        "yellow_scarf_star": 0.02637,
+        "dark_blue_legs_or_stripe": 0.42335,
+        "green_meadow_or_tree": 0.35837,
+        "orange_path": 0.03659,
+        "purple_mountains": 0.13988,
+        "red_marker_like": 0.00015,
+        "flat_grey_blockout_like": 0.00012
+      }
+    ],
+    "mean": {
+      "turquoise_identity": 0.00939,
+      "magenta_hood": 0.13328,
+      "yellow_scarf_star": 0.02689,
+      "dark_blue_legs_or_stripe": 0.41942,
+      "green_meadow_or_tree": 0.35792,
+      "orange_path": 0.04612,
+      "purple_mountains": 0.13539,
+      "red_marker_like": 0.00011,
+      "flat_grey_blockout_like": 0.00011
+    },
+    "max": {
+      "turquoise_identity": 0.01071,
+      "magenta_hood": 0.13751,
+      "yellow_scarf_star": 0.02771,
+      "dark_blue_legs_or_stripe": 0.42335,
+      "green_meadow_or_tree": 0.35978,
+      "orange_path": 0.05366,
+      "purple_mountains": 0.13988,
+      "red_marker_like": 0.00015,
+      "flat_grey_blockout_like": 0.00014
+    }
+  },
+  "plate_flow": {
+    "stride_frames": 6,
+    "probe_width": 320,
+    "pairs": [
+      {
+        "pair": [
+          0,
+          6
+        ],
+        "median_dx_px": -7.898,
+        "mean_dx_px": -7.791,
+        "median_dy_px": 0.008,
+        "moving_pixel_ratio": 0.5968,
+        "leftward_share": 0.999,
+        "rightward_share": 0.0001
+      },
+      {
+        "pair": [
+          6,
+          12
+        ],
+        "median_dx_px": -7.942,
+        "mean_dx_px": -7.893,
+        "median_dy_px": 0.006,
+        "moving_pixel_ratio": 0.5969,
+        "leftward_share": 0.9994,
+        "rightward_share": 0.0001
+      },
+      {
+        "pair": [
+          12,
+          18
+        ],
+        "median_dx_px": -8.252,
+        "mean_dx_px": -7.924,
+        "median_dy_px": 0.011,
+        "moving_pixel_ratio": 0.5968,
+        "leftward_share": 0.9992,
+        "rightward_share": 0.0001
+      },
+      {
+        "pair": [
+          18,
+          24
+        ],
+        "median_dx_px": -7.855,
+        "mean_dx_px": -7.793,
+        "median_dy_px": 0.005,
+        "moving_pixel_ratio": 0.5966,
+        "leftward_share": 0.9999,
+        "rightward_share": 0.0001
+      },
+      {
+        "pair": [
+          24,
+          30
+        ],
+        "median_dx_px": -8.005,
+        "mean_dx_px": -7.805,
+        "median_dy_px": 0.019,
+        "moving_pixel_ratio": 0.5969,
+        "leftward_share": 0.9992,
+        "rightward_share": 0.0
+      },
+      {
+        "pair": [
+          30,
+          36
+        ],
+        "median_dx_px": -8.002,
+        "mean_dx_px": -7.866,
+        "median_dy_px": 0.016,
+        "moving_pixel_ratio": 0.5966,
+        "leftward_share": 1.0,
+        "rightward_share": 0.0
+      },
+      {
+        "pair": [
+          36,
+          42
+        ],
+        "median_dx_px": -7.91,
+        "mean_dx_px": -7.769,
+        "median_dy_px": 0.01,
+        "moving_pixel_ratio": 0.5974,
+        "leftward_share": 0.9994,
+        "rightward_share": 0.0001
+      },
+      {
+        "pair": [
+          42,
+          48
+        ],
+        "median_dx_px": -7.817,
+        "mean_dx_px": -7.743,
+        "median_dy_px": 0.012,
+        "moving_pixel_ratio": 0.597,
+        "leftward_share": 0.9997,
+        "rightward_share": 0.0
+      },
+      {
+        "pair": [
+          48,
+          54
+        ],
+        "median_dx_px": -8.096,
+        "mean_dx_px": -7.783,
+        "median_dy_px": 0.018,
+        "moving_pixel_ratio": 0.5972,
+        "leftward_share": 0.9991,
+        "rightward_share": 0.0
+      },
+      {
+        "pair": [
+          54,
+          60
+        ],
+        "median_dx_px": -8.047,
+        "mean_dx_px": -7.92,
+        "median_dy_px": 0.01,
+        "moving_pixel_ratio": 0.5952,
+        "leftward_share": 0.9996,
+        "rightward_share": 0.0002
+      },
+      {
+        "pair": [
+          60,
+          66
+        ],
+        "median_dx_px": -8.129,
+        "mean_dx_px": -7.915,
+        "median_dy_px": 0.006,
+        "moving_pixel_ratio": 0.597,
+        "leftward_share": 0.9999,
+        "rightward_share": 0.0
+      }
+    ],
+    "median_of_pair_median_dx": -8.002,
+    "mean_leftward_share": 0.9995,
+    "mean_rightward_share": 0.0001,
+    "interpretation": "Auxiliary only: for the plate, static world detail should drift left as the tracking camera moves right; semantic camera-match still requires visual review."
+  },
+  "output_flow": {
+    "stride_frames": 6,
+    "probe_width": 320,
+    "pairs": [
+      {
+        "pair": [
+          0,
+          6
+        ],
+        "median_dx_px": -1.995,
+        "mean_dx_px": -2.016,
+        "median_dy_px": 0.009,
+        "moving_pixel_ratio": 0.3545,
+        "leftward_share": 0.8533,
+        "rightward_share": 0.1357
+      },
+      {
+        "pair": [
+          6,
+          12
+        ],
+        "median_dx_px": -1.704,
+        "mean_dx_px": -1.93,
+        "median_dy_px": 0.026,
+        "moving_pixel_ratio": 0.4029,
+        "leftward_share": 0.8328,
+        "rightward_share": 0.1497
+      },
+      {
+        "pair": [
+          12,
+          18
+        ],
+        "median_dx_px": -1.585,
+        "mean_dx_px": -1.878,
+        "median_dy_px": 0.006,
+        "moving_pixel_ratio": 0.4066,
+        "leftward_share": 0.8064,
+        "rightward_share": 0.1648
+      },
+      {
+        "pair": [
+          18,
+          24
+        ],
+        "median_dx_px": -2.407,
+        "mean_dx_px": -2.395,
+        "median_dy_px": -0.021,
+        "moving_pixel_ratio": 0.3668,
+        "leftward_share": 0.8655,
+        "rightward_share": 0.1277
+      },
+      {
+        "pair": [
+          24,
+          30
+        ],
+        "median_dx_px": -1.551,
+        "mean_dx_px": -1.643,
+        "median_dy_px": 0.003,
+        "moving_pixel_ratio": 0.4023,
+        "leftward_share": 0.7569,
+        "rightward_share": 0.2105
+      },
+      {
+        "pair": [
+          30,
+          36
+        ],
+        "median_dx_px": -1.518,
+        "mean_dx_px": -1.809,
+        "median_dy_px": 0.045,
+        "moving_pixel_ratio": 0.384,
+        "leftward_share": 0.7955,
+        "rightward_share": 0.1794
+      },
+      {
+        "pair": [
+          36,
+          42
+        ],
+        "median_dx_px": -1.551,
+        "mean_dx_px": -1.695,
+        "median_dy_px": 0.05,
+        "moving_pixel_ratio": 0.346,
+        "leftward_share": 0.8038,
+        "rightward_share": 0.1777
+      },
+      {
+        "pair": [
+          42,
+          48
+        ],
+        "median_dx_px": -1.29,
+        "mean_dx_px": -1.358,
+        "median_dy_px": 0.027,
+        "moving_pixel_ratio": 0.3703,
+        "leftward_share": 0.7263,
+        "rightward_share": 0.2418
+      },
+      {
+        "pair": [
+          48,
+          54
+        ],
+        "median_dx_px": -3.485,
+        "mean_dx_px": -3.172,
+        "median_dy_px": 0.076,
+        "moving_pixel_ratio": 0.3123,
+        "leftward_share": 0.9515,
+        "rightward_share": 0.0285
+      },
+      {
+        "pair": [
+          54,
+          60
+        ],
+        "median_dx_px": -1.798,
+        "mean_dx_px": -2.907,
+        "median_dy_px": 0.075,
+        "moving_pixel_ratio": 0.3536,
+        "leftward_share": 0.8992,
+        "rightward_share": 0.0704
+      },
+      {
+        "pair": [
+          60,
+          66
+        ],
+        "median_dx_px": -1.987,
+        "mean_dx_px": -3.04,
+        "median_dy_px": 0.059,
+        "moving_pixel_ratio": 0.3482,
+        "leftward_share": 0.9092,
+        "rightward_share": 0.0613
+      },
+      {
+        "pair": [
+          66,
+          72
+        ],
+        "median_dx_px": -4.099,
+        "mean_dx_px": -4.011,
+        "median_dy_px": 0.091,
+        "moving_pixel_ratio": 0.3036,
+        "leftward_share": 0.9867,
+        "rightward_share": 0.005
+      }
+    ],
+    "median_of_pair_median_dx": -1.751,
+    "mean_leftward_share": 0.8489,
+    "mean_rightward_share": 0.1294,
+    "interpretation": "Auxiliary only: for the plate, static world detail should drift left as the tracking camera moves right; semantic camera-match still requires visual review."
+  },
+  "evidence": {
+    "contact_sheet": "qa/plate-vs-output-contact-sheet.png"
+  },
+  "caveat": "These are auxiliary measurements only. Identity fidelity, camera/motion conditioning, location fidelity, and blockout leakage require human visual review of the contact sheet/video.",
+  "repository_evidence_note": "Paths rewritten relative to this repository evidence directory; original pilot workspace paths are not authoritative."
+}

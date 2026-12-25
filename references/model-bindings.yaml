@@ -21,6 +21,11 @@
   target_model: seedance_2_6_flash
   status: unverified
   evidence: references/model-cards/hosts.yaml
+- prompt_card: happy_wan
+  host: newtake
+  target_model: happywan
+  status: verified
+  evidence: video-preproduction-skills/docs/research/2026-12-25-des94-happywan-guided-pilot/evidence-manifest.json
 # Offline test double binding used only by deterministic fake-host execution tests.
 - prompt_card: fixture_edit
   host: fake

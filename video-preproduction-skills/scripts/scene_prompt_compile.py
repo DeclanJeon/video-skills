@@ -340,8 +340,9 @@ def compile_previs_unit(root: Path, unit: dict, direction: dict, families: dict,
     """Compile one standalone previs generation unit into canonical production artifacts.
 
     v1 implements the verified ``source_edit``/motion-transfer route. Guided
-    ``motion_reference`` routing is deliberately blocked here until host video-reference
-    semantics are verified; it must never silently fall back to ordinary generation.
+    ``motion_reference`` routing remains deliberately blocked here until guided full-scene
+    compiler integration and host ordering evidence are complete; it must never silently
+    fall back to ordinary generation.
     """
     root = Path(root)
     warnings: list[str] = []

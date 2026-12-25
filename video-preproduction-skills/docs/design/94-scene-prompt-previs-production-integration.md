@@ -350,7 +350,7 @@ previs 컷에는 같은 `cuts.<cut>` 필드가 들어가야 한다. 단지 motio
 | `kling3_0_motion_control` | 1 / 1 | 카드 없음 | `edit_source` | image 1장뿐이라 복잡한 씬은 부적합일 수 있음 |
 | `seedance_2_6` | 10 / 30 | 4–30s | `guided_reference` 후보 | video refs가 camera/motion conditioning인지 실측 필요 |
 | `seedance_2_6_flash` | 5 / 10 | 4–30s | `guided_reference` 후보 | 동일 |
-| `happy_wan` / `happy_wan_prime` | 10 / 50 | 2–45s | `guided_reference` 후보 | 레퍼런스 여유가 크지만 semantic/cost 미검증 |
+| `happy_wan` / `happy_wan_prime` | 10 / 50 | 2–45s | `guided_reference` 후보 | Newtake `happywan`은 2026-12-25 W25 1컷 합성 pilot에서 narrow local evidence 확보. 단 ordering/cost는 미해결 |
 | `magi_2` | 5 / 10 | 4–30s | `guided_reference` 후보 | previs 결함을 메운다는 제작자 보고. 실제 재현 필요 |
 | `muse_video_2_0` | 5 / 20 | 4–30s | `guided_reference` 후보 | previs 시 카메라 서술 생략 규칙 확인 필요 |
 | `wan3_0` / `wan3_0_prime` | 5 / 10 | 1–30s | `guided_reference` 후보 | coarse-blockout 문구 사례 있음. 실측 필요 |
@@ -945,6 +945,10 @@ legacy가 낸 “submission text drops action” 경고는 이번 fixture에서�
 - `object_warp`는 객체 교체 계약이므로 plate motion transfer 대체재가 아니다.
 
 따라서 Newtake를 motion-transfer host로 선택하면 native Switch adapter가 필요하다. guided generation(`previs_usage=motion_reference`)은 Switch가 아니라 generic `intent=reference` 경로를 유지한다. Switch execution은 `validate_switch_request` → `create_switch(run=false)` 준비 → 사용자 승인/검토 증거 확인 → `run_switch` → durable `task_status` 순서여야 하며, canvas receipt를 생성 완료로 취급하지 않는다. 현재 배포 contract는 new Switch writes가 기본 비활성화라고 명시하므로, 별도 adapter와 admission이 열리기 전까지 Newtake `source_edit`는 실행 가능 host로 보고하지 않는다. 이 slice는 read-only contract 조사만 수행했고 canvas write, upload, generation, credit spend는 실행하지 않았다.
+
+2026-12-25 W25 pilot 기록: Newtake `happywan`(`happy_wan` prompt card) `mixed2video`/`intent=reference`로 synthetic 1컷 3초 480P 생성 1회를 실행했다. 결과는 `TERMINAL_READY/SUCCEEDED`였고 retry는 없었다. agent visual review 기준 시각 증거는 plate의 left→center→left/turn blocking과 rightward tracking-camera feel가 결과에 눈으로 확인 가능하게 반영됐고, 캐릭터 identity와 meadow/path location이 유지됐으며 checkerboard/회색 capsule/red dot/blue stripe/frame-number/blockout world leakage가 없었다. 증거 패키지는 `video-preproduction-skills/docs/research/2026-12-25-des94-happywan-guided-pilot/`에 있다.
+
+이 결과는 narrow evidence다. 복잡한 실제 plate, 더 긴 컷, 다른 해상도/종횡비, 오디오, 여러 인물/소품까지 일반화하지 않는다. 정확한 크레딧 비용은 Newtake MCP `task_status`/`read_node`/`inspect_media`/`account_user`에 노출되지 않았고 브라우저 로그인 세션도 확보되지 않아 `credit_cost=unknown`으로 유지한다. 별도 human confirmation은 아직 기록되지 않았다. 또한 `mixedListOrder`가 image 2개를 video보다 앞에 둔 상태에서도 성공했지만, prompt가 positional reference를 쓰지 않았으므로 host reference-ordering semantics는 증명하지 못했다. 따라서 capability row는 `verified=true`, `evidence_level=local_verified`로 기록하되 `reference_order_semantics=unknown`을 유지한다. 이 row는 ordering semantics와 guided full-scene compiler integration이 닫히기 전까지 guided compile을 자동으로 열지 않는다.
 
 아직 사용자 결정 또는 실측이 필요한 사항이다.
 

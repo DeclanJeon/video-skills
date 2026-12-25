@@ -1,0 +1,72 @@
+{
+  "format": "des94-w25-happywan-guided-pilot-evidence/1",
+  "date": "2026-12-25",
+  "scope": "narrow positive local evidence; not production acceptance",
+  "host": "newtake",
+  "prompt_card": "happy_wan",
+  "target_model_exact_key": "happywan",
+  "mode": "mixed2video",
+  "settings": {
+    "duration": 3,
+    "resolution": "480P",
+    "ratio": "16:9",
+    "enableSound": "off",
+    "count": 1
+  },
+  "ids": {
+    "generation_task": "20261225165703939617229",
+    "provider_task": "task_030f4674c-81ed-4770-95d9-b07888bfcda8",
+    "node": "v-y6zgEQHNVM",
+    "artifact": "libtv-task-artifact:1247384",
+    "resource": "res_dd189957a8c44e6aa1701ec735d02d26"
+  },
+  "credit_cost": "unknown",
+  "reference_order_semantics": "unknown",
+  "files": {
+    "assets/character_reference.png": {
+      "sha256": "554289a66760d70aae72caa2371ea675ac7ab856942f1b17dbdd4e7275f9b35c",
+      "bytes": 25162
+    },
+    "assets/location_reference.png": {
+      "sha256": "20c0b6dc4ec3648dbb0ddacd25dd03f9b1e048e276b5943b515102d65a044e15",
+      "bytes": 27239
+    },
+    "output/w25-happywan-480p-pilot.mp4": {
+      "sha256": "f37402f23f9f4ecf23689586617b7c9a2422204aee329b763e2b7d9ff1405cc4",
+      "bytes": 684225
+    },
+    "plate/plate_camera_motion.mp4": {
+      "sha256": "5fe1d5acf399f6911dab763cdee092ab8c11ee590be04ad327cf70bfcbb56097",
+      "bytes": 156112
+    },
+    "qa/output-frame-0000.png": {
+      "sha256": "c964d352f53111df2eb5b270dfaf77fa6b3dfb92d0c02e1dafc039b71b15d61e",
+      "bytes": 172635
+    },
+    "qa/output-frame-0024.png": {
+      "sha256": "27ea3b872d304bf0392de34695fdf85b21adb71146ce88e2a2b2d6e9b3329812",
+      "bytes": 208080
+    },
+    "qa/output-frame-0048.png": {
+      "sha256": "1f0e218759162cdcfa5a98e14ddba7a50a563c3f39b34695e46e66ce34d9ffa1",
+      "bytes": 204349
+    },
+    "qa/output-frame-0072.png": {
+      "sha256": "81d47ffb43a0498053ce11f4f626ae86600f6a3b1d426a75fea04a72ee587775",
+      "bytes": 202287
+    },
+    "qa/plate-vs-output-contact-sheet.png": {
+      "sha256": "15d437fd65cda12f4ebdc0d9f3d288a66cf0bafc4c4bf5962cca21bca20805d2",
+      "bytes": 430658
+    },
+    "qa/auxiliary-eval.json": {
+      "sha256": "6e17c2e0953b31522e0baf8429b8be8a0f058aef40a78184062f909c8350de9a",
+      "bytes": 13315
+    },
+    "pilot-qa-report.md": {
+      "sha256": "13f84594921e00e59294381ef3a7098ea473afe9f4d489ae3d1a7e2e4687468b",
+      "bytes": 6280
+    }
+  },
+  "visual_review": "agent visual review; separate human confirmation not yet recorded"
+}

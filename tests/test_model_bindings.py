@@ -14,6 +14,9 @@ def test_reference_bindings_are_unique_exact_and_resolvable():
     bindings = mb.load_bindings()
     assert mb.resolve_binding("hf_mult_motion_control", "higgsfield", bindings)["target_model"] == "hf_mult_motion_control"
     assert mb.resolve_binding("seedance_2_6_flash", "newtake", bindings)["target_model"] == "seedance_2_6_flash"
+    happy = mb.resolve_binding("happy_wan", "newtake", bindings)
+    assert happy["target_model"] == "happywan"
+    assert happy["status"] == "verified"
     assert len({(b["prompt_card"], b["host"]) for b in bindings}) == len(bindings)
     for binding in bindings:
         assert binding["target_model"] and "<" not in binding["target_model"]

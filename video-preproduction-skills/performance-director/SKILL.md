@@ -64,4 +64,6 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 
 **손 연기(DES-62):** 손동작은 `performance-director/references/hand-business-matrix.csv`(8행: 만지작·옷자락·두드리기·주먹·떨림·반지·가리기·놓지 못함; 모두 미보정 `I`, `ai_risk`·`mitigation` 포함)에서 고르고 사이드카 `segments[].hand_business = {hand, gesture|hand_rule, object?, visibility: incidental|primary, mitigation?, accepted_risk?}`로 적는다. `incidental`은 동작 한 문장으로 컴파일(반대 손은 비어 있음, `L30`). **`primary`(손 클로즈업이 감정을 말함)는 완화 경로(`still_motion|single_hand_single_prop|crop_fingers`)나 `accepted_risk` 없이는 컴파일되지 않는다.** `python3 scripts/hand_business_check.py --board <index.csv> --sidecar <json>`: `HB01–HB04`(경고). 손 검출 도구가 없어 손의 형태는 측정하지 않고(unmeasured) 사람이 본다.
 
+**2D 대인관계 감정 좌표(조건부 로드, DES-98):** 복합 감정(`울면서 웃어`), 급냉 시 물리 흔적 잔존, 한 줄 오디션 큐가 필요할 때는 [emotion-distance-matrix.yaml](references/emotion-distance-matrix.yaml)(5×5 `평온↔흥분` × `친밀↔거리감`)을 함께 읽는다.
+
 **2D 애니 타이밍·입모양 & 모션캡쳐(DES-26/DES-82):** `R-ANIM-2D`는 `scripts/anim2d_bible.py`(`ATD01`–`ATD06`)의 `timing_default`/`lip_flap_rule`(깔끔한 3단계 입 모양 플랩)을 따른다. 스켈레톤 모션캡쳐(`.bvh`/`.fbx`/`.glb`)는 `MOC-nn@vN`(`P3`)으로 원장 등록 후 보드 `mocap`/`motion_ref` 열과 `previs_v2v` `extras.json` `mocap` 블록으로 `BoneDry`/`Blender`에 연결한다.

@@ -40,7 +40,7 @@ D. 자체 점검: `python3 ../scripts/story_lint.py --project <ROOT> --json`(경
 4a. **대사 폴리싱 패스(DES-97, 대사극 권장):** 번역투 교정(4번) 직전에 훅 첫 대사·`turn`/`reveal`/`climax` 결정타·엔딩 버튼에 한해 가장 먼저 떠오른 뻔한 후보 3개를 폐기하고 4번째(행동·회피·비유·상대 논리 되받아치기)로 교체한다. `SYN` `voice_profiles` 금기어와 `references/cliche-guard.yaml` 패턴을 점검한다.
 5. QA1 재작업은 fix 대상과 영향 비트만 수정하고 이전 ID를 보존한다. 새 버전과 바뀐 범위를 보고한다.
 
-광고(`O-AD`, `format=cf`)는 P1에서 아키타입을 고르고 `01_story/ad_blueprint.json`을 만든다(제품·브랜드 첫 노출 시각, 클로징, 공개 구조). 절차는 [광고 청사진 작성 절차](references/ad-blueprint-procedure.md), 계약은 [DES-40](../docs/design/40-ad-blueprint-contract.md).
+광고(`O-AD`, `format=cf`)는 P1에서 아키타입을 고르고 `01_story/ad_blueprint.json`을 만든다(제품·브랜드 첫 노출 시각, 클로징, 공개 구조). 절차는 [광고 청사진 작성 절차](references/ad-blueprint-procedure.md), 계약은 [DES-40](../docs/design/40-ad-blueprint-contract.md). 무대사 12초 SFX 주도 광고나 10초 물리 개그 아크가 필요하면 [sfx-ad-12s-template.md](references/sfx-ad-12s-template.md)(DES-98)를 추가로 읽는다.
 
 
 **연출 계획 소비(DES-66):** 콜시트에 `DPLAN` 핀이 있으면 `02_bible/DIRECTING_PLAN.json`(`DPLAN@v1`)의 `dept_packets.story-writer`와 `beats`를 함께 읽어 이 부서 판단의 기준으로 삼는다. 계획이 없으면 기존 `GPR`/`DIR` 경로를 그대로 따르며, 계획과 현장 판단이 충돌하면 임의로 고치지 말고 `override_reason` 또는 감독 판정(`RUL`)을 남긴다.

@@ -60,4 +60,6 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 
 **관찰 카탈로그(조건부 검색):** 비트에 맞는 구체 기법이 필요하면 [korean-film-observed-catalog.csv](../cinematographer/references/korean-film-observed-catalog.csv)를 `area=light`로 걸러 읽는다(전체를 다 읽지 않는다). `origin=foreign`은 외국영화 근거다. 규칙이 아니라 후보이며 `confidence: I`.
 
+**소품 연동·고보·실용광 림라이트(조건부 로드, DES-98):** 광원 전환에 따른 소품 물리 상태 변화(촛불 소등/연기, TV 노이즈), 창살/하드 고보 패턴, 실용광 귀속 림라이트, 호러 크림슨 탑라이트 및 3단계 황혼 곡선이 필요할 때 [lighting-prop-and-gobo-rules.yaml](references/lighting-prop-and-gobo-rules.yaml)와 3요소 팔레트 정본 [color-palette-cards.yaml](../../references/color-palette-cards.yaml)을 함께 읽는다.
+
 **3D 애니메이션 룩데브(DES-27/DES-81):** `R-ANIM-3D` 프로젝트는 `python3 scripts/anim3d_lookdev.py init --project <ROOT> --anim-style <id>`로 `02_bible/LOOKDEV.json`과 `LOOK.md` `## lookdev_rig`(3점 조명 리그·재질 규칙·7종 무상표 스타일 락)를 생성하고, `check --stage p2|p3|board|p6`(`LKD01`–`LKD06`)로 실사 오염과 누락을 점검한다.

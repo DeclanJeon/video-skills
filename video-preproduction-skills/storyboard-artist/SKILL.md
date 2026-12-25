@@ -40,7 +40,7 @@ disable-model-invocation: true
 검토용 A4 PDF·HTML 변환이나 시트 분할이 필요하면 공식 도구([문서화·분할 도구 규약](references/storyboard-document-tools.md))를 쓴다. 텍스트 계획(`STB.md`) 또는 `storyboard_sheet.*` 메타데이터가 있는 시트(`SHT-nn.png`)는 `python3 scripts/render_storyboard_document.py`로 검색 가능한 PDF·HTML을 생성하고, 래스터 공유본은 `storyboard_pdf.py`, 시트에서 개별 패널과 씬 오버뷰를 분할할 때는 `python3 scripts/split_storyboard.py`를 사용한다.
 
 
-**패널 표기(조건부 로드):** 패널 확정 전이나 `match_on`·움직임 화살표·시작/정점/끝 패널을 정할 때 [panel-readability.md](references/panel-readability.md)를 읽는다. 패널 이미지 검수는 QA3의 명암 덩어리·주목점 확인과 함께 본다.
+**패널 표기(조건부 로드):** 패널 확정 전이나 `match_on`·움직임 화살표·시작/정점/끝 패널을 정할 때 [panel-readability.md](references/panel-readability.md)를 읽는다. 패널 이미지 검수는 QA3의 명암 덩어리·주목점 확인과 함께 본다. 단일 `3×3` 멀티카메라 시트 프롬프트나 `화면 추론 ±3s/5s`, `길이/조명 분위기/효과음` 보드 점검 및 `1/3 샷 확인 → 2/3 자산 준비 → 3/3 프롬프트 합성` 게이트가 필요하면 [multicam-9grid-prompt.md](references/multicam-9grid-prompt.md)(DES-98)를 읽는다.
 
 **키프레임 계획 소비(DES-47):** 타깃 호스트·모델이 `flf2v`(첫·끝 프레임)를 지원하는 경우 P4/P5 전에 `python3 ../../scripts/paradigm_router.py plan --project <ROOT> --preprod --write`로 `06_prompt/keyframe-plan-v1.json`을 생성해 확인한다. 같은 장소의 연속 체이닝 컷은 다음 컷 오프닝 패널을 끝 프레임으로 공유(`shared_next_panel`, `Cut N Out == Cut N+1 In`)해 추가 패널을 아끼고, 비연속 `flf2v` 컷은 `p5_additional_panels_needed` 목록의 `Snn-Cnn-END` 도착 패널을 같은 화면비로 생성한다.
 

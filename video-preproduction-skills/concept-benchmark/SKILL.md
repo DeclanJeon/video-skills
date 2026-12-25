@@ -26,6 +26,8 @@ disable-model-invocation: true
 
 **역분석 측정 정본(DES-65):** 레퍼런스 영상의 정량 역분석은 `python3 scripts/reverse_analyze.py analyze <VIDEO> --id <ID> --label corpus|own --out <JSON> [--summary-md <MD>]`로 `reverse-analysis-v1`을 만들고, 시각 시트는 `python3 scripts/video_contact_sheet.py <VIDEO> --out <NEW_EMPTY_DIR> --kind reverse36 --json`(36프레임: 훅 0.5s 간격 10 + 나머지 균등 26, `reverse-sheet-manifest-v1`)로 생성한다. 작성한 L3 리뷰는 [역분석 리뷰 템플릿](references/reverse-review-template.md) 형식을 따르고 `python3 scripts/reverse_analyze.py review-check --analysis-dir <ANALYSIS_DIR> --reviews-dir <REVIEWS_DIR> [--expect corpus=20,own=6]`로 커버리지·태그·전이 규칙 1–12개·§11 기준선을 검증한다. 코퍼스-자사 비교는 `scripts/corpus_compare.py`, 프로파일 격차는 `scripts/quality_gap.py`가 담당한다([DES-65](../docs/design/65-awarded-corpus-frame-reverse-analysis.md), [DES-67](../docs/design/67-directing-quality-benchmark-and-gap-gate.md)).
 
+**Lock vs Localize 리메이크 전이(조건부 로드, DES-98):** 레퍼런스의 동선·카메라 거리·색온도 곡선·실용광 앵커 역할은 고정하고 장소·의상·랜드마크(예: 가로등→남산타워)만 현지화할 때는 [lock-vs-localize-schema.yaml](references/lock-vs-localize-schema.yaml)을 따른다.
+
 **근거 기반 영상 역분석 3계층 분리(DES-63 §5.1):** 레퍼런스 영상을 분석해 `BMK`/`BOR` 또는 역설계 프롬프트를 쓸 때는 ① 상단에 **커버리지 헤더**(전체 길이 / 실제 열람 프레임 수 / 미확인 구간 / 오디오 청취 여부)를 남기고 ② 모든 항목에 **`[OBS]`**(열람 프레임 `#NNNN @ MM:SS.ss`·청취 오디오 사실) / **`[INF]`**(화면 구도·그림자에서 유추한 화각·조명 추정) / **`[CRE]`**(우리 작품용 창작 보완)을 구분 표기한다. 미청취 오디오·판독 불가 텍스트는 `unknown`으로 남기며 추측을 사실처럼 적지 않는다.
 
 룩 선택이 미정이고 내용 차이가 비교를 방해하면, 가능한 동일한 짧은 내용·구도·길이·화면비의 기존 승인 샘플로 비교한다. 통제하지 못한 차이는 BRF/BMK/BOR의 해당 판단에 비교 한계로 남기고, 스타일 선호를 조회수·제작 품질·모델 성능의 우열로 바꾸지 않는다. 이미 확정된 스타일은 재선택하지 않는다. 샘플이 없으면 한계와 필요한 입력을 반환하고, 새 생성은 감독/오케스트레이터에게 기존 단계·승인 범위로 요청한다. 직접 생성·결제·전송하거나 모든 작품에 비교 샘플 생성을 요구하지 않는다.

@@ -1,0 +1,40 @@
+# DES-98 W6 — 레퍼런스 리메이크용 Lock vs Localize 전이 스키마
+# 근거: Newtake 미디어키트 `스마트 분석(라라랜드 한국)` 역설계 (2026-12-25)
+schema: lock-vs-localize-v1
+confidence: I
+description: "DES-63/DES-65 역분석 이후 다른 지역·문화·IP로 구조를 옮길 때, 불변으로 잠글 운동/연출 축(Lock)과 현지화할 토큰(Localize)을 분리 기록하는 규격."
+
+lock_axes:
+  screen_direction:
+    description: "좌→우 / 우→좌 이동 축과 컷 간 운동 벡터"
+    must_preserve: true
+  camera_distance_curve:
+    description: "와이드→미디엄→클로즈업 프레이밍 거리와 수평 트래킹 폭"
+    must_preserve: true
+  blocking_beat_timestamps:
+    description: "주요 동선/안무 비트 시각(걷기·회전·멈춤·손 접촉 타이밍)"
+    must_preserve: true
+  sky_color_progression:
+    description: "다중 컷을 관통하는 하늘/환경 색온도 곡선(예: warm_dusk → magenta_sunset → cobalt_blue_hour)"
+    must_preserve: true
+  practical_light_anchor_role:
+    description: "화면 내 실용광이 맡는 구도·조명 역할(예: 수직 청색 포인트 광원)"
+    must_preserve: true
+
+localize_axes:
+  landmark_swap:
+    description: "배경 랜드마크·지평선 실루엣 치환 (원본 IP 장소 직복제 금지)"
+    example: "그리피스 파크 전망대 → 서울 롯데월드타워 횡단보도 / 경복궁·광화문 마당"
+  wardrobe_palette_swap:
+    description: "원본 대표 의상·색을 현지 일상/작품 세계관에 맞게 재해석"
+    example: "빈티지 노란 원피스·타이 → 크림 니트웨어·와이드 데님"
+  architecture_silhouette_swap:
+    description: "건물 양식·바닥재·식생을 목표 시대/국가로 교체하되 공간 원근 깊이는 유지"
+    example: "공원 벤치 난간 → 한국 횡단보도·궁궐 담장"
+  functional_light_anchor_swap:
+    description: "실용광의 '물리 형태'는 바꾸되 '구도/광원 역할'은 동일하게 유지"
+    example: "공원 가로등 → 조명 켜진 남산 서울타워"
+
+qa_checks:
+  - "Lock 축 중 하나라도 이유 없이 바뀌었으면 `override_reason`을 남긴다."
+  - "원본의 고유 대사·인물명·특정 상표·복제 가능한 의상은 Localize 단계에서 반드시 제거한다(DES-04 BOR 원칙)."

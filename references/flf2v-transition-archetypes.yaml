@@ -185,3 +185,118 @@ archetypes:
       - "no black frames"
       - "no jump cuts"
       - "no unintended flash"
+
+  same_pose_relight:
+    aliases: ["same_pose_relight", "relight_flip", "pose_locked_relight", "lighting_flip"]
+    allow_multi_location: false
+    recommended_duration_s: [2.0, 4.5]
+    reference_basis:
+      - "Newtake Director Studio — Horror Documentary (cool cyan butterfly to warm amber candlelight, DES-98)"
+    camera_path_en: "locked-off identical framing and actor posture while key light color temperature and mood shift cleanly across the frame"
+    camera_path_ko: "카메라 구도와 인물 포즈를 100% 고정한 채 광원 색온도와 분위기만 전환해 장르 톤을 반전"
+    phase_templates_en:
+      departure: "Hold the exact first-frame camera framing, background geometry, and actor pose under the initial key light."
+      midpoint: "Smoothly transition the lighting temperature, shadow contrast, and motivated practical glow without altering facial geometry or posture."
+      arrival: "Settle crisply into the exact last-frame lighting mood and color balance while maintaining identical blocking and expression timing."
+    phase_templates_ko:
+      departure: "첫 프레임의 카메라 구도·배경·인물 포즈를 초기 광원 아래 그대로 고정한다."
+      midpoint: "얼굴 형태와 자세를 유지한 채 색온도·대비·실용광 상태만 매끄럽게 전환한다."
+      arrival: "동일한 블로킹을 유지하며 끝 프레임의 새 조명 톤과 장르 무드에 안착한다."
+    peak_sfx_en: "subtle room-tone temperature shift or practical light hum/click marking the tonal reversal"
+    peak_sfx_ko: "장르 반전 정점에 맞춘 룸톤 변화 또는 실용등 전환음"
+    negative_guards:
+      - "no camera drift"
+      - "no pose shift"
+      - "no identity morph"
+
+  doorframe_wipe_warp:
+    aliases: ["doorframe_wipe_warp", "doorframe_wipe", "pillar_warp", "era_door_wipe"]
+    allow_multi_location: true
+    recommended_duration_s: [2.5, 5.0]
+    reference_basis:
+      - "Newtake Director Studio — Infinite Costume/Era Warp (hanok pillar to modern doorway, DES-98)"
+    camera_path_en: "lateral tracking move aligned behind a vertical foreground doorframe or pillar that bridges two distinct eras or locations"
+    camera_path_ko: "수직 문틀·기둥을 전경 차폐선으로 삼아 횡방향 보행 벡터를 유지하며 시대·공간을 교체"
+    phase_templates_en:
+      departure: "Track laterally from the first frame as the subject approaches a strong vertical doorframe or pillar maintaining constant walking direction."
+      midpoint: "Cross cleanly behind the vertical edge so background architecture, costume, and era swap in sync with the motion wipe."
+      arrival: "Emerge on the far side keeping the same lateral velocity and lock onto the last-frame period-accurate environment."
+    phase_templates_ko:
+      departure: "인물이 수직 문틀·기둥으로 향하는 횡방향 이동 속도를 일정하게 유지하며 추적한다."
+      midpoint: "수직 경계를 스치는 순간 배경 건축·의상·시대를 와이프와 동시에 전환한다."
+      arrival: "동일한 이동 벡터로 반대편에 빠져나와 끝 프레임의 시대 정합 공간에 안착한다."
+    peak_sfx_en: "close wooden/stone threshold whoosh crossing seamlessly into the destination room ambience"
+    peak_sfx_ko: "문틀·기둥 통과 스침음과 함께 도착 공간의 룸톤으로 전환"
+    negative_guards:
+      - "no black frames"
+      - "no direction reversal"
+      - "no era architecture leak"
+
+  momentum_match_cut:
+    aliases: ["momentum_match_cut", "vector_match_cut", "weight_shift_match"]
+    allow_multi_location: true
+    recommended_duration_s: [2.0, 4.5]
+    reference_basis:
+      - "Newtake Director Studio — Infinite Costume/Era Warp (walk-left into lunge-forward cut, DES-98)"
+    camera_path_en: "matched kinetic body-weight shift carrying forward momentum directly into a new location, era, or costume beat"
+    camera_path_ko: "다른 시대·공간으로 넘어가며 인물의 무게 중심 이동과 돌진 벡터만 일치시키는 매치 컷"
+    phase_templates_en:
+      departure: "Carry decisive directional body momentum from the first-frame stride or turn into the transition beat."
+      midpoint: "Snap cleanly at peak weight transfer while preserving limb trajectory, screen vector, and energy continuity."
+      arrival: "Resolve the momentum smoothly into the exact last-frame stance, costume, and environment."
+    phase_templates_ko:
+      departure: "첫 프레임의 보폭·회전 에너지를 전환 지점까지 강하게 이어 간다."
+      midpoint: "체중 이동 정점에서 운동 궤적과 화면 방향만 유지한 채 공간과 시대를 스냅 전환한다."
+      arrival: "이어받은 운동 에너지를 끝 프레임 자세·의상·배경으로 자연스럽게 흡수한다."
+    peak_sfx_en: "crisp kinetic whip-swoosh matched precisely to the weight-transfer cut frame"
+    peak_sfx_ko: "체중 이동 정점 프레임에 맞춘 빠른 전환 스침음"
+    negative_guards:
+      - "no black frames"
+      - "no unintended flash"
+      - "no broken screen direction"
+
+  axial_center_snap:
+    aliases: ["axial_center_snap", "symmetry_snap", "one_point_reset"]
+    allow_multi_location: true
+    recommended_duration_s: [2.0, 4.5]
+    reference_basis:
+      - "Newtake Director Studio — Infinite Costume/Era Warp (palace changho to sci-fi 1-point corridor, DES-98)"
+    camera_path_en: "direct snap into dead-center one-point symmetrical architecture that visually resets orientation between rapid era shifts"
+    camera_path_ko: "연속 전환의 시각적 혼란을 중앙 대칭 1점 투시 건축으로 즉시 리셋하는 대칭 스냅"
+    phase_templates_en:
+      departure: "Stabilize the subject near the vertical center line entering the transition from the first frame."
+      midpoint: "Align framing tightly to the central vanishing axis as the surrounding space snaps cleanly to the new symmetrical architecture."
+      arrival: "Lock cleanly onto the balanced last-frame one-point composition with crisp spatial orientation."
+    phase_templates_ko:
+      departure: "첫 프레임에서 피사체를 화면 중앙 수직선 부근으로 안정화한다."
+      midpoint: "중앙 소실점 축에 정확히 정렬하며 주변 건축을 새로운 대칭 공간으로 스냅 전환한다."
+      arrival: "균형 잡힌 끝 프레임의 1점 투시 구도에 선명하게 안착한다."
+    peak_sfx_en: "clean resonant snap or subtle architectural echo resetting spatial scale"
+    peak_sfx_ko: "공간 규모를 리셋하는 명료한 스냅음과 짧은 건축 잔향"
+    negative_guards:
+      - "no off-axis tilt"
+      - "no jump morphing"
+      - "no black frames"
+
+  pose_locked_outfit_snap:
+    aliases: ["pose_locked_outfit_snap", "outfit_snap", "costume_swap_locked"]
+    allow_multi_location: false
+    recommended_duration_s: [2.0, 4.0]
+    reference_basis:
+      - "Newtake Director Studio — Infinite Costume/Era Warp (finger-heart tactical armor to white dress, DES-98)"
+    camera_path_en: "locked identical background, camera, facial expression, and hand gesture while swapping only the costume layer on the beat"
+    camera_path_ko: "배경·카메라·표정·손 제스처를 고정한 채 의상 레이어만 비트에 맞춰 스냅 교체"
+    phase_templates_en:
+      departure: "Hold the exact first-frame composition, lighting, head tilt, smile, and hand gesture completely steady."
+      midpoint: "Swap only the garment silhouette, fabric texture, and accessories instantaneously on the beat while keeping face, pose, and corridor lighting invariant."
+      arrival: "Hold the exact last-frame pose in the newly swapped outfit with crisp fabric drape and zero background shift."
+    phase_templates_ko:
+      departure: "첫 프레임 구도·조명·고개 각도·표정·손동작을 흔들림 없이 고정한다."
+      midpoint: "얼굴과 배경 광원을 유지한 채 의상 실루엣·재질·소품만 비트에 맞춰 즉시 교체한다."
+      arrival: "배경 이동 없이 새 의상 질감이 정돈된 끝 프레임 자세에 안착한다."
+    peak_sfx_en: "crisp fabric snap or clean sparkle pop synced to the instant costume swap frame"
+    peak_sfx_ko: "의상 교체 순간 프레임에 맞춘 깔끔한 패브릭 스냅음"
+    negative_guards:
+      - "no background shift"
+      - "no face identity drift"
+      - "no hand deformation"

@@ -92,7 +92,8 @@ def test_the_drama_pilot_covers_expression_profile_physical_light_and_no_sound_i
     packet = dc.compile_project(proj)["cuts"]
     first = packet["S01-C02"]                                                                       # EMO-09: its matrix light names a window, the ENV state says night + a lamp
     assert {"camera", "expression", "light", "environment"} <= set(first["clauses"]) and "desk_lamp" in first["clauses"]["light"]["text"]
-    assert any(r["rule"] == "physical>matrix" for r in first["resolution"]) and first["never"] == ["broad smile 금지"]
+    assert any(r["rule"] == "physical>matrix" for r in first["resolution"])
+    assert first["never"][0] == "broad smile 금지" and "no fashion tears" in first["never"]
     assert all(p["sound"]["inject"] is False and "sound" not in p["clauses"] for p in packet.values() if "sound" in p)
     assert dg.evaluate(proj)["findings"] == [] or all(f["severity"] != "error" for f in dg.evaluate(proj)["findings"])
 

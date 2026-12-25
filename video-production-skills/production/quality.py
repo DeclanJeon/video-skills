@@ -96,6 +96,15 @@ def _apply_review(state: State, take: Take, review: Review, expected_fingerprint
             _sources_current(state,take.clip_id,root)
         case unreachable:
             assert_never(unreachable)
+    if take.origin == "generated" and ("previs_usage" in clip.provider_params or "previs_bundle" in clip.provider_params):
+        previs_attempt = next((a for a in state.attempts if a.id == take.attempt_id), None)
+        if previs_attempt is None:
+            raise ContractError("previs_qa", "previs generation QA requires the originating generated attempt")
+        if review.previs_qa is None:
+            raise ContractError("previs_qa", "previs acceptance requires a pinned generation QA report")
+        from production.previs_qa import load_previs_qa_report, validate_previs_qa_report
+        report = load_previs_qa_report(root, review.previs_qa)
+        validate_previs_qa_report(root, report, clip=clip, take=take, review=review, prepared=previs_attempt.prepared)
     _=verified_file(root,take.asset)
     from production.media import probe_media
     actual=probe_media(root,take.asset)

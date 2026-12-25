@@ -10,7 +10,7 @@ import re
 
 from cp2.ids import parse_cut
 
-VISUAL_CHECKS = ('identity', 'continuity', 'framing', 'legibility', 'unwanted_text')
+VISUAL_CHECKS = ('identity', 'continuity', 'framing', 'legibility', 'unwanted_text', 'emotional_truth')
 
 
 def snapshot(root: Path, spec: dict) -> str:

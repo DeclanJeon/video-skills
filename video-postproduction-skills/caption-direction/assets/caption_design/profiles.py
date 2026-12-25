@@ -138,6 +138,33 @@ def normalize_emphasis(raw: Any) -> list[str]:
     raise InputError("invalid_emphasis_type", repr(raw))
 
 
+def extract_page_emphasis(page: dict[str, Any]) -> tuple[list[str], str | None]:
+    """Read canonical `emph` or alias `emphasis` from a cue page.
+
+    Accepts `emphasis` as an alias with a recommendation warning so emphasis tokens
+    are never silently dropped; raises InputError if both keys conflict.
+    """
+    has_emph = "emph" in page and page.get("emph") is not None
+    has_alias = "emphasis" in page and page.get("emphasis") is not None
+    if has_emph and has_alias:
+        emphs = normalize_emphasis(page.get("emph"))
+        alias_emphs = normalize_emphasis(page.get("emphasis"))
+        if emphs != alias_emphs:
+            raise InputError(
+                "conflicting_emphasis_keys",
+                f"'emph'({emphs})와 'emphasis'({alias_emphs}) 키 충돌 — 정본 키 'emph'만 사용하세요",
+            )
+        return emphs, "'emphasis' 중복 키 감지 — 정본 키 'emph'만 사용하세요"
+    if has_emph:
+        return normalize_emphasis(page.get("emph")), None
+    if has_alias:
+        return (
+            normalize_emphasis(page.get("emphasis")),
+            "'emphasis' 키를 'emph' 별칭으로 처리함 (정본 키 'emph' 사용 권장)",
+        )
+    return [], None
+
+
 def _visual_width_units(text: str) -> float:
     """Measure visual width in Hangul/CJK-equivalent units (CJK=1.0, Latin/ASCII=0.55, spaces excluded)."""
     total = 0.0
@@ -251,10 +278,12 @@ def validate_pages(
         prev_end = end
 
         try:
-            emphs = normalize_emphasis(page.get("emph"))
+            emphs, emph_warn = extract_page_emphasis(page)
         except InputError as exc:
             errors.append(f"p{idx}: {exc}")
             continue
+        if emph_warn:
+            warns.append(f"p{idx}: {emph_warn}")
         if len(emphs) > profile.max_emphasis_per_page:
             errors.append(
                 f"p{idx}: 강조어 {len(emphs)}개 (프로필 최대 {profile.max_emphasis_per_page})"

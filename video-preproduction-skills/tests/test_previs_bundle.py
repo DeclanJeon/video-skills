@@ -441,3 +441,76 @@ def test_intent_lead_primary_size_unchanged():
 def test_intent_lead_without_target_size_unchanged():
     lead = bundle.intent_prompt_lead({"sg_rule": "SG-14"})
     assert lead is not None and "Medium shot (MS" in lead
+
+
+# ---- DES-94 W09 colour key persistence
+def _write_spec_colours(project, subjects, obstacles=None):
+    path = project / "04_board/previs/specs/CAM-03@v2.json"
+    spec = json.loads(path.read_text(encoding="utf-8"))
+    spec["subjects"] = subjects
+    spec["obstacles"] = obstacles or []
+    path.write_text(json.dumps(spec), encoding="utf-8")
+
+
+def colour_subject(ident, rgba, pos=(0, 0, 0)):
+    return {"id": ident, "position": list(pos), "size_m": [0.5, 0.35, 1.7], "color_rgba": rgba}
+
+
+def test_build_bundle_persists_spec_subject_colours_as_a_named_colour_key(project):
+    red = [0.85, 0.22, 0.22, 1]
+    blue = [0.18, 0.42, 0.85, 1]
+    _write_spec_colours(project, [colour_subject("CHR-01", red), colour_subject("PRP-01", blue, (1, 0, 0))])
+
+    result = bundle.build_bundle(project, CUT, previs_ref="CAM-03@v2")
+
+    assert result["findings"] == []
+    data = json.loads((project / "04_board/previs" / CUT / "motion-bundle.json").read_text(encoding="utf-8"))
+    assert data["colour_key"] == [
+        {"subject": "CHR-01", "colour": "red", "shape": "capsule", "rgba": red},
+        {"subject": "PRP-01", "colour": "blue", "shape": "block", "rgba": blue},
+    ]
+
+
+def test_build_bundle_rejects_duplicate_and_unmapped_spec_colours(project):
+    _write_spec_colours(project, [
+        colour_subject("CHR-01", [0.85, 0.22, 0.22, 1]),
+        colour_subject("CHR-02", [1, 0, 0, 1], (1, 0, 0)),
+    ])
+    result = bundle.build_bundle(project, CUT, previs_ref="CAM-03@v2")
+    assert any(f["code"] == "BN12" and "duplicate" in f["message"] for f in result["findings"])
+    assert not (project / "04_board/previs" / CUT / "motion-bundle.json").exists()
+
+    _write_spec_colours(project, [colour_subject("CHR-01", [0.5, 0.2, 0.7, 1])])
+    result = bundle.build_bundle(project, CUT, previs_ref="CAM-03@v2")
+    assert any(f["code"] == "BN12" and "unknown" in f["message"] for f in result["findings"])
+
+
+def test_neutral_grey_spec_subjects_are_not_invented_as_a_colour_key(project):
+    _write_spec_colours(project, [colour_subject("CHR-01", [0.75, 0.75, 0.75, 1])])
+
+    result = bundle.build_bundle(project, CUT, previs_ref="CAM-03@v2")
+
+    assert result["findings"] == []
+    data = json.loads((project / "04_board/previs" / CUT / "motion-bundle.json").read_text(encoding="utf-8"))
+    assert "colour_key" not in data
+
+
+def test_check_bundle_rejects_a_persisted_colour_key_that_no_longer_matches_the_spec(project):
+    red = [0.85, 0.22, 0.22, 1]
+    _write_spec_colours(project, [colour_subject("CHR-01", red)])
+    assert bundle.build_bundle(project, CUT, previs_ref="CAM-03@v2")["findings"] == []
+
+    _write_spec_colours(project, [colour_subject("CHR-01", [0.18, 0.42, 0.85, 1])])
+
+    assert any(f["code"] == "BN12" for f in bundle.check_bundle(project, CUT))
+
+
+def test_legacy_bundle_without_colour_key_remains_valid_even_when_spec_is_coloured(project):
+    _write_spec_colours(project, [colour_subject("CHR-01", [0.85, 0.22, 0.22, 1])])
+    assert bundle.build_bundle(project, CUT, previs_ref="CAM-03@v2")["findings"] == []
+    path = project / "04_board/previs" / CUT / "motion-bundle.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data.pop("colour_key")
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    assert not any(f["code"] == "BN12" for f in bundle.check_bundle(project, CUT))

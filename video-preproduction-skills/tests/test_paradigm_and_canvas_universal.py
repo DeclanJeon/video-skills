@@ -380,6 +380,11 @@ def test_e2e_assembled_project_passes_batch_refplan_lint_and_prebinds_dreamina_n
         out_dir=proj / "06_prompt",
     )
     batch_path = proj / "06_prompt/batch.json"
+    batch_doc = json.loads(batch_path.read_text(encoding="utf-8"))
+    assert batch_doc["packets"][0]["compiled_txt"].startswith("06_prompt/")
+    assert batch_doc["packets"][0]["target_model"] == "seedance-2.6-flash"
+    assert batch_doc["packets"][0]["host"] == "dreamina_canvas"
+    assert batch_doc["packets"][0]["payload_json"].startswith("06_prompt/")
     bc = prompt_batch_check.check(proj, batch_path)
     assert bc["batch"] == [], f"batch errors: {bc['batch']}"
     for gen_id, rows in bc["packets"].items():

@@ -5,5 +5,5 @@ T3,이미지·시트 항목,done,100,시트 cells에 sha256·sheet_sha256 추가
 T4,원장·점수·루프,done,100,
 T5,CLI·게이트,done,100,
 T6,오케스트레이터 배선,done,100,
-T7,실전 검증,done,100,독립 검수자 글 1묶음(50→100%)·이미지 1묶음(실제 불일치 6건)
-T8,검증·검토,done,100,검토 지적 14건 반영; 기존 실패(pre 4·qa 6)는 HEAD에도 동일
+T7,실전 검증,done,100,실작품 파일럿(aesop-lion-mouse-30s) 독립 검수 171/171(100%) + SHT-01.png 직접 시각 검수 완료
+T8,검증·검토,done,100,4차 QA·파일럿 보강(da8a986..22b1109) 완료; test_consistency+test_leak_scan 108/108·check_md_links·check-skills·gdk_build·catalog_sync 통과

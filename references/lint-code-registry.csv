@@ -411,3 +411,4 @@ RSL08,RSL,DES-89,scripts/review_mode.py,warning,lint,active,false,no Korean caus
 RSL09,RSL,DES-89,scripts/review_mode.py,warning,lint,active,false,longform script lacks dx_quote and intercut cues
 VPC08,VPC,DES-91,video-preproduction-skills/scripts/prompt_lint.py,warning,lint,active,false,"flf2v prompt missing opening start/end frame anchor, arrival/landing beat, or anti-morph/continuous-take guard"
 VPC09,VPC,DES-91,video-preproduction-skills/scripts/prompt_lint.py,warning,lint,active,false,"flf2v tempo-vs-delta or boundary compatibility issue (duration extreme, scale jump, character/lighting shift)"
+BN12,BN,DES-94,video-preproduction-skills/scripts/previs_v2v/bundle.py,error,lint,active,false,"colour key spec missing, invalid, or no longer matches current spec colours"

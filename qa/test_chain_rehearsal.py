@@ -56,11 +56,11 @@ def write_prepare_inputs(root: Path, *, drop_voice: bool = False) -> str:
                      durations=(30.0,), width=1920, height=1080, audio=True, voice_reference=True, dialogue_languages=("en",),
                      evidence=evidence("capability.txt", "rehearsal: synthetic capability, no provider was queried"),
                      mode_reference_caps=ModeReferenceCaps(r2v=ModeReferenceCap(images=4, videos=1, audio=2, entities=True)))
-    is_voice = lambda p: "voice" in p.id
-    bindings = [Binding(pin=p, role="voice_sample" if is_voice(p) else ("location_ref" if "LOC" in p.id else "identity_ref"),
-                        modality="audio" if is_voice(p) else "image", imports=("audio_voice",) if is_voice(p) else ("identity", "face"),
-                        excludes=("face",) if is_voice(p) else ("costume", "background"), native_asset_id=f"native-{p.id}",
-                        native_reference_id=f"ref-{p.id}", ready=True) for p in clip.assets]
+    from test_generation_manifest import bindings_for_frozen_gen  # noqa: PLC0415
+    bindings = [
+        b.model_copy(update={"native_asset_id": f"native-{b.pin.id}", "native_reference_id": f"ref-{b.pin.id}"})
+        for b in bindings_for_frozen_gen(root, clip.id, clip.assets)
+    ]
     if drop_voice:
         bindings = [b for b in bindings if b.role != "voice_sample"]
     grant = ApprovedConfig(clip_id=clip.id, scope_revision=state.batch.scope_revision, coverage_hash=state.coverage_source.sha256,

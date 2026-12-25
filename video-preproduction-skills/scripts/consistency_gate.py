@@ -16,7 +16,7 @@ INDEPENDENT = ("subagent", "external", "human")
 NA_KINDS = ("syn_in_plt", "action_in_board")
 # kinds where the claim must be supported by the evidence, so an invented claim has to fail
 CANARY_KINDS = ("syn_in_plt", "plt_in_scr", "scr_grounded", "action_in_board", "cut_grounded",
-                "panel_identity", "panel_action")
+                "panel_action", "ref_matches", "prompt_matches")
 FABRICATED = (
     "우주 해적 함대가 화성 기지를 폭파하고 선장이 깃발을 꽂는다.",
     "남극의 펭귄 군단이 국회 의사당을 점거하고 선언문을 낭독한다.",
@@ -117,7 +117,7 @@ def status(root: Path | str, scope: str = "images") -> dict:
                 advisory[1] += 1
             continue
         if state == "na":
-            notes = [r.get("note", "") for r in rows if r.get("hash") == item.hash]
+            notes = [r.get("note") or "" for r in rows if r.get("hash") == item.hash]
             skipped.append({"oid": item.oid, "reason": notes[-1] if notes else ""})
             continue
         bucket = layers.setdefault(item.layer, {"pass": 0, "total": 0})
@@ -131,9 +131,10 @@ def status(root: Path | str, scope: str = "images") -> dict:
         failed = {r["hash"] for r in history if r.get("verdict") == "fail"}
         if state == "fail" and len(failed) >= ESCALATE_AFTER:
             escalated.append(item.oid)
-        note = item.problem or next((r.get("note", "") for r in reversed(rows)
+        note = item.problem or next((r.get("note") or "" for r in reversed(rows)
                                      if r.get("verdict") == "fail" and r.get("hash") == item.hash), "")
-        files = sorted({f.file for f in (*item.claim, *item.evidence)} | ({item.image} if item.image else set()))
+        files = sorted({f.file for f in (*item.claim, *item.evidence)} | ({item.image} if item.image else set())
+                       | set(item.refs))
         open_items.append({"oid": item.oid, "kind": item.kind, "layer": item.layer, "state": state, "note": note,
                            "action": "fix" if state == "fail" else "review", "files": files})
 
@@ -205,7 +206,7 @@ def _packet_body(packet_id: str, items: list[Obligation]) -> tuple[list[dict], d
             fragments[keys[identity]] = {"file": fragment.file, "text": fragment.text}
         return keys[identity]
 
-    body = [{"oid": _token(packet_id, i.oid), "kind": i.kind, "mode": i.mode, "required": i.required, "question": i.ask, "image": i.image,
+    body = [{"oid": _token(packet_id, i.oid), "kind": i.kind, "mode": i.mode, "required": i.required, "question": i.ask, "image": i.image, "refs": list(i.refs),
              "claim": [key(f) for f in i.claim], "evidence": [key(f) for f in i.evidence]} for i in items]
     return body, fragments
 
@@ -222,7 +223,7 @@ def _canaries(items: list[Obligation], seed: str) -> list[Obligation]:
         claim = src.Fragment(base.claim[0].id, text, base.claim[0].file)
         target = f"{base.oid.split(':', 1)[1]}+{number + 1}"
         out.append(Obligation(f"{base.kind}:{target}", base.kind, base.layer, base.mode, (claim,), base.evidence,
-                              True, None, base.image, ASK[base.kind], digest(base.kind, text, target)))
+                              True, None, base.image, ASK[base.kind], digest(base.kind, text, target), base.refs))
     return out
 
 
@@ -284,11 +285,17 @@ def _norm(text: str) -> str:
 def _check_evidence(item: dict, fragments: dict, verdict: dict) -> None:
     texts = {side: {k: _norm(fragments[k]["text"]) for k in item[side]} for side in ("claim", "evidence")}
     quoted = {"claim": False, "evidence": False}
-    for entry in verdict.get("evidence") or []:
+    entries = verdict.get("evidence") or []
+    if not isinstance(entries, list) or not all(isinstance(e, dict) and isinstance(e.get("quote", ""), str) for e in entries):
+        raise Rejected(f"{item['oid']}: evidence must be a list of {{fragment_id, quote}}")
+    for entry in entries:
         quote = _norm(entry.get("quote", ""))
-        if len(quote.replace(" ", "")) < 4:
+        fragment = entry.get("fragment_id")
+        source = next((texts[s][fragment] for s in texts if fragment in texts[s]), "") if isinstance(fragment, str) else ""
+        # short sources ("암전.") may be quoted whole
+        if not quote or len(quote.replace(" ", "")) < min(4, len(source.replace(" ", ""))):
             continue
-        sides = [s for s in texts if quote in texts[s].get(entry.get("fragment_id"), "")]
+        sides = [s for s in texts if quote in texts[s].get(fragment, "")]
         if not sides:
             raise Rejected(f"{item['oid']}: quote is not in fragment {entry.get('fragment_id')!r}")
         for side in sides:
@@ -309,6 +316,8 @@ def record(root: Path | str, packet_id: str, submission: dict) -> dict:
     if key.get("void"):
         raise Rejected(f"packet {packet_id} is void after a passed canary; make a new one with a new reviewer")
     packet = json.loads((home(root) / "packets" / f"{Path(packet_id).name}.json").read_text(encoding="utf-8"))
+    if not isinstance(submission, dict) or not isinstance(submission.get("verdicts"), list):
+        raise Rejected('the verdict file must be {"reviewer_mode", "reviewer_id", "verdicts": [...]}')
     mode = submission.get("reviewer_mode")
     if mode not in INDEPENDENT:
         raise Rejected(f"reviewer_mode {mode!r} is not accepted; inline self-review does not count")
@@ -319,6 +328,8 @@ def record(root: Path | str, packet_id: str, submission: dict) -> dict:
     items = {i["oid"]: i for i in packet["items"]}
     if set(verdicts) != set(items) or len(answers) != len(items):
         raise Rejected(f"answer every item exactly once (missing {sorted(set(items) - set(verdicts))[:5]})")
+    if any(not isinstance(v.get("note", ""), str) for v in answers):
+        raise Rejected("note must be text")
     fooled = [oid for oid in key["canaries"] if verdicts[oid].get("verdict") != "fail"]
     if fooled:
         key["void"] = True
@@ -332,6 +343,8 @@ def record(root: Path | str, packet_id: str, submission: dict) -> dict:
     for token, oid in key["items"].items():
         value, verdict, item = key["hashes"][oid], verdicts[token], items[token]
         word = verdict.get("verdict")
+        if not all(isinstance(verdict.get(k, ""), str) for k in ("note", "observed")):
+            raise Rejected(f"{oid}: note and observed must be text")
         if word not in ("pass", "fail", "not_applicable"):
             raise Rejected(f"{oid}: verdict must be pass, fail or not_applicable")
         if word == "pass":

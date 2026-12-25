@@ -268,11 +268,14 @@ def render_color_scopes(
     dur = _duration(src)
     ts = min(max(0.0, sample_time_s if sample_time_s is not None else dur * 0.5), max(0.0, dur - 0.05))
     fc = (
-        "[0:v]scale=640:360:force_original_aspect_ratio=decrease:flags=lanczos,"
-        + "pad=640:360:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p,split=4[pic][v1][v2][v3];"
-        + "[v1]format=gbrp,waveform=mode=column:filter=lowpass:graticule=green:display=parade,scale=640:360:flags=bilinear,setsar=1,format=yuv420p[parade];"
-        + "[v2]vectorscope=mode=color2:graticule=green,scale=360:360:flags=bilinear,pad=640:360:(ow-iw)/2:0,setsar=1,format=yuv420p[vec];"
-        + "[v3]histogram=display_mode=overlay,scale=640:360:flags=bilinear,setsar=1,format=yuv420p[hist];"
+        "[0:v]scale=640:360:force_original_aspect_ratio=decrease:flags=lanczos,setsar=1,split=4[p0][v1][v2][v3];"
+        + "[p0]pad=640:360:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p[pic];"
+        + "[v1]format=gbrp,waveform=mode=column:filter=lowpass:components=7:graticule=green:display=parade,"
+        + "scale=640:360:flags=bilinear,setsar=1,format=yuv420p[parade];"
+        + "[v2]format=yuv420p,vectorscope=mode=color2:graticule=green,"
+        + "scale=360:360:flags=bilinear,pad=640:360:(ow-iw)/2:0,setsar=1,format=yuv420p[vec];"
+        + "[v3]format=gbrp,histogram=display_mode=overlay:components=7,"
+        + "scale=640:360:flags=bilinear,setsar=1,format=yuv420p[hist];"
         + "[pic][parade]hstack=inputs=2[top];"
         + "[vec][hist]hstack=inputs=2[bot];"
         + "[top][bot]vstack=inputs=2[out]"

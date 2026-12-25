@@ -9,6 +9,7 @@
 """
 import argparse
 import csv
+import sys
 from hashlib import sha256
 import json
 from html import escape
@@ -22,6 +23,9 @@ MIN_DISPLAY_WIDTH = 240     # A4/PDF 검토에서 패널이 읽히는 최소 표
 MAX_UPSCALE_WARN = 1.5      # 이보다 크게 확대해 쓰면 가독성 확인 대상
 
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from consistency_sources import sheet_row_hash  # noqa: E402
+
 def parse_aspect(text: str) -> float | None:
     """'9:16' → 0.5625. 'auto'면 None(패널 실제 비율)."""
     if text in ('auto', '', None):
@@ -33,6 +37,22 @@ def parse_aspect(text: str) -> float | None:
     if width <= 0 or height <= 0:
         raise ValueError(f'bad aspect: {text}')
     return width / height
+
+
+CAPTION_FONTS = ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+                 "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+                 "/usr/share/fonts/truetype/nanum/NanumGothic.ttf",
+                 "/System/Library/Fonts/AppleSDGothicNeo.ttc", "C:/Windows/Fonts/malgun.ttf")
+
+
+def caption_font(size: int = 11):
+    """A font with Hangul; PIL's built-in bitmap font draws every Korean caption as empty boxes."""
+    from PIL import ImageFont
+
+    for path in CAPTION_FONTS:
+        if Path(path).is_file():
+            return ImageFont.truetype(path, size)
+    raise ValueError("no Korean font for sheet captions; install Noto Sans CJK or NanumGothic")
 
 
 def _cell_caption(row: dict, panel: str, name: str) -> str:
@@ -93,7 +113,7 @@ def assemble(index: Path, images: Path, out: Path, cols: int, rows: int, caption
                     raise ValueError(f'missing PNG: {panel}')
                 lines = [text for text in (_cell_caption(row, panel, name) for name in legend) if text]
                 cells.append(dict(cell=f'cell-{len(cells)+1:02}', panel=panel, image=str(file),
-                                  sha256=sha256(file.read_bytes()).hexdigest(),
+                                  sha256=sha256(file.read_bytes()).hexdigest(), row_sha256=sheet_row_hash(row),
                                   caption=' | '.join(lines), captions=lines,
                                   source_aspect=row.get('aspect') or '',
                                   crop=(row.get('crop') or '').strip()))
@@ -163,6 +183,7 @@ def assemble(index: Path, images: Path, out: Path, cols: int, rows: int, caption
         # 2단계: 통과한 기하로 시트를 그린다.
         sheet = Image.new('RGB', (cols*cell_width, rows*(cell_h+footer)), '#171717')
         draw = ImageDraw.Draw(sheet)
+        font = caption_font()
         for n, cell in enumerate(cells):
             x = (n % cols)*cell_width
             y = (n // cols)*(cell_h+footer)
@@ -170,7 +191,7 @@ def assemble(index: Path, images: Path, out: Path, cols: int, rows: int, caption
                 view = ImageOps.contain(source.convert('RGB'), (cell_width-16, cell_h-8))
             sheet.paste(view, (x+8, y+4))
             for line, text in enumerate(cell['captions'] or [cell['caption']]):
-                draw.text((x+8, y+cell_h+4 + line*14), text[:45], fill='white')
+                draw.text((x+8, y+cell_h+4 + line*14), text[:45], fill='white', font=font)
         sheet.save(target)
     sidecar.write_text(json.dumps({'sheet': target.name, 'sheet_sha256': sha256(target.read_bytes()).hexdigest(),
                                    'cell_aspect': cell_aspect,

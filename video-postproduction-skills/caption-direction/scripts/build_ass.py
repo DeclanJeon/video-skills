@@ -25,6 +25,7 @@ if str(ASSETS) not in sys.path:
 from caption_design.motion_presets import MotionPreset, load_motion_preset  # noqa: E402
 from caption_design.profiles import (  # noqa: E402
     CaptionStyleProfile,
+    extract_page_emphasis,
     list_profiles,
     load_profile,
     normalize_emphasis,
@@ -246,7 +247,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     for p in pages:
         start_s = ass_time(float(p["start"]))
         end_s = ass_time(float(p["end"]))
-        emphs = normalize_emphasis(p.get("emph"))
+        emphs, _ = extract_page_emphasis(p)
 
         if prof.backing_mode in ("fixed_bar", "full_bar"):
             bar_x = 0 if prof.backing_mode == "full_bar" else int(w * 0.20)

@@ -118,6 +118,8 @@ def freeze_gmf(
                 target_model = str(am["target_model"])
         except (OSError, ValueError):
             pass
+    if not target_model and isinstance(plan.get("target_model"), str) and plan["target_model"].strip():
+        target_model = str(plan["target_model"])
     if not target_model and not adapter_by_gen:
         # No chosen model: still restructure into the generic, widely compatible prompt shape (DES-47).
         header0 = _json(root / "04_board/index-header.json") if (root / "04_board/index-header.json").is_file() else {}
@@ -138,22 +140,32 @@ def freeze_gmf(
                 genre_ctx = resolved_gctx
         except (OSError, ValueError, ImportError):
             pass
+    unknown_target_model: str | None = None
+    prov: dict | None = None
     if target_model:
         try:
             prov, model_profile = doc_sync.resolve_provider(target_model)
         except KeyError as exc:
-            raise GmfError(str(exc)) from exc
+            # DES-94 packets may carry an exact host-specific model key that is not
+            # part of the older DES-47 provider-doc registry. That is valid only
+            # when the packet also supplies exact compiled bytes; compilation from
+            # a provider prompt profile still requires a registered provider.
+            unknown_target_model = str(exc)
         header = _json(root / "04_board/index-header.json") if (root / "04_board/index-header.json").is_file() else {}
         ref_path = header.get("model_facts_ref") if isinstance(header, dict) else None
         fpath = (root / ref_path) if (isinstance(ref_path, str) and (root / ref_path).is_file()) else (root / "model-facts" / f"{target_model}.json")
-        if not fpath.is_file():
+        if not fpath.is_file() and prov is not None:
             fpath = root / "model-facts" / f"{prov['id']}.json"
         if fpath.is_file():
             model_facts_data = mf_mod.load(fpath)
 
     gens: list[GmfGen] = []
+    automatic_pv = {gen_sidecar.gen_id(row["cut"].strip()) for row in rows
+                    if (row.get("render_mode") or "").strip() == "previs_v2v"}
     for entry in plan["packets"]:
         side = _json(_local(root, entry["map"]))
+        if side.get("gen") in automatic_pv:
+            raise GmfError(f'duplicate GEN {side["gen"]}: previs packets are synthesized from their motion bundle; do not also list them in batch packets')
         prompt = _local(root, entry["prompt"])
         refplan_file = _local(root, _refplan_path(entry))
         refplan = _json(refplan_file)
@@ -178,7 +190,19 @@ def freeze_gmf(
         payload_rel: str | None = None
         payload_digest: str | None = None
         gen_mode: str | None = str(side.get("generation_mode") or refplan.get("mode") or "t2v").lower() if side.get("generation_mode") or refplan.get("mode") else None
-        gen_target_model: str | None = target_model
+        gen_target_model: str | None = str(entry.get("target_model") or target_model) if (entry.get("target_model") or target_model) else None
+        gen_host: str | None = str(entry.get("host") or side.get("target_host")) if (entry.get("host") or side.get("target_host")) else None
+        gen_prompt_card: str | None = str(entry.get("prompt_card") or side.get("prompt_card")) if (entry.get("prompt_card") or side.get("prompt_card")) else None
+        explicit_compiled = entry.get("compiled_txt")
+        if isinstance(explicit_compiled, str) and explicit_compiled.strip():
+            compiled_file = _local(root, explicit_compiled)
+            compiled_rel = compiled_file.relative_to(root).as_posix()
+            compiled_digest = _sha(compiled_file)
+        explicit_payload = entry.get("payload_json")
+        if isinstance(explicit_payload, str) and explicit_payload.strip():
+            payload_file = _local(root, explicit_payload)
+            payload_rel = payload_file.relative_to(root).as_posix()
+            payload_digest = _sha(payload_file)
         adapted = adapter_by_gen.get(str(side.get("gen") or ""))
         if adapted and not target_model:
             c_txt = adapted.get("compiled_txt")
@@ -193,7 +217,9 @@ def freeze_gmf(
                 gen_target_model = str(adapted["target_model"])
             if adapted.get("generation_mode"):
                 gen_mode = str(adapted["generation_mode"])
-        elif model_profile is not None:
+        if not compiled_rel and gen_target_model and gen_target_model != target_model:
+            raise GmfError(f'{side.get("gen")}: packet target_model {gen_target_model} differs from batch model {target_model}; provide exact compiled_txt bytes for this unit')
+        elif model_profile is not None and not compiled_rel:
             m_res = compile_for_model(
                 prompt.read_text(encoding="utf-8"),
                 side,
@@ -223,7 +249,10 @@ def freeze_gmf(
             }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             payload_rel = payload_file.relative_to(root).as_posix()
             payload_digest = _sha(payload_file)
-        elif side.get("prompt_profile") in ("multishot_compact", "action_timeline"):
+        elif not compiled_rel and gen_target_model:
+            detail = f" ({unknown_target_model})" if unknown_target_model else ""
+            raise GmfError(f'{side.get("gen")}: target_model {gen_target_model} has no usable provider prompt profile{detail}; provide exact compiled_txt bytes for this unit')
+        elif side.get("prompt_profile") in ("multishot_compact", "action_timeline") and not compiled_rel:
             compiled_text = compile_prompt(prompt.read_text(encoding="utf-8"), side, refplan=refplan)
             compiled_file = prompt.with_suffix(".compiled.txt")
             compiled_file.write_text(compiled_text, encoding="utf-8")
@@ -236,7 +265,7 @@ def freeze_gmf(
             duration_s=float(side["duration_s"]), audio_path=side.get("audio_path") or "native",
             reference_assets=tuple(assets),
             compiled_path=compiled_rel, compiled_sha256=compiled_digest,
-            target_model=gen_target_model, generation_mode=gen_mode,
+            target_model=gen_target_model, host=gen_host, prompt_card=gen_prompt_card, generation_mode=gen_mode,
             payload_path=payload_rel, payload_sha256=payload_digest))
     gens.extend(_previs_gens(root, rows))
     approved = tuple(sorted({sha for g in gens for _, sha in g.reference_assets}))
@@ -264,12 +293,15 @@ def _previs_gens(root: Path, rows: list[dict]) -> list[GmfGen]:
             built = gen_sidecar.build(root, cut)
         except gen_sidecar.PrevisGenError as error:
             raise GmfError(f"{error} (run the previs plate and bundle stages before freezing)") from error
+        compiled_path = built.get("compiled_path")
         out.append(GmfGen(
             gen=built["gen"], vpr_path=built["vpr_path"], vpr_sha256=_sha(root / built["vpr_path"]),
             map_path=built["map_path"], map_sha256=_sha(root / built["map_path"]),
             refplan_path=built["refplan_path"], refplan_sha256=_sha(root / built["refplan_path"]),
             duration_s=built["duration_s"], audio_path=built["audio_path"],
-            reference_assets=tuple(built["reference_assets"]), generation_mode="video_edit"))
+            reference_assets=tuple(built["reference_assets"]), generation_mode="video_edit",
+            compiled_path=compiled_path, compiled_sha256=(_sha(root / compiled_path) if compiled_path else None),
+            target_model=built.get("target_model"), host=built.get("host"), prompt_card=built.get("prompt_card")))
     return out
 
 
@@ -410,17 +442,26 @@ def compile_state(project: Path) -> State:
         )
         neg_prompt: str | None = None
         prov_params: dict = {}
+        for key, value in (("target_model", gen.target_model), ("host", gen.host), ("prompt_card", gen.prompt_card), ("generation_mode", gen.generation_mode)):
+            if value:
+                prov_params[key] = value
         if gen.payload_path and (root / gen.payload_path).is_file():
             try:
                 p_data = _json(root / gen.payload_path)
                 if p_data.get("negative_prompt"):
                     neg_prompt = str(p_data["negative_prompt"])
                 if isinstance(p_data.get("provider_params"), dict):
-                    prov_params = p_data["provider_params"]
+                    prov_params = {**p_data["provider_params"], **prov_params}
             except (OSError, ValueError):
                 pass
+        if isinstance(side.get("model_binding"), dict):
+            prov_params["model_binding"] = side["model_binding"]
+        if isinstance(side.get("host_capability"), dict):
+            prov_params["host_capability"] = side["host_capability"]
         if side.get("previs_bundle"):
             prov_params = {**prov_params, "generation_mode": "video_edit", "previs_bundle": side["previs_bundle"]}
+            if side.get("previs_usage"):
+                prov_params["previs_usage"] = side["previs_usage"]
         is_non_silent_native = bool(side.get("non_silent_enforced")) and gen.audio_path == "native"
         clips.append(Clip(
             id=gen.gen, shots=cuts, requirements=requirements, duration_s=gen.duration_s, prompt=prompt,

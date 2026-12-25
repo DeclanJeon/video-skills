@@ -18,13 +18,29 @@ def write_gmf(root, seed, *, gen="C1", planned=None, approved=None, vpr_sha=None
     clip = seed.batch.clips[0]
     planned = [(clip.assets[0].id, clip.assets[0].sha256)] if planned is None else planned
     approved = sorted({sha for _, sha in planned}) if approved is None else approved
+    refplan = {
+        "elements": [
+            {"element": asset_id, "design": f"{asset_id}@v1", "delivery": "reference", "asset": f"{asset_id}@v1",
+             "role": "asset", "slot_index": index, "imports": ["identity"], "excludes": []}
+            for index, (asset_id, _sha) in enumerate(planned, start=1)
+        ],
+        "uploads": [
+            {"asset": f"{asset_id}@v1", "kind": "image", "path": asset_id, "role": "asset", "slot_index": index}
+            for index, (asset_id, _sha) in enumerate(planned, start=1)
+        ],
+    }
+    refplan_bytes = json.dumps(refplan, sort_keys=True).encode()
+    (root / "VPR-01.refplan.json").write_bytes(refplan_bytes)
+    map_bytes = json.dumps({}, sort_keys=True).encode()
+    (root / "VPR-01.map.json").write_bytes(map_bytes)
+    import hashlib
     manifest = dict(
         format="generation-manifest/1", batch_id="B1", scope_revision=scope,
         gens=[dict(gen=gen, vpr_path=clip.prompt.path, vpr_sha256=vpr_sha or clip.prompt.sha256,
                    compiled_path="VPR-01.compiled.txt" if compiled_sha else None,
                    compiled_sha256=compiled_sha,
-                   map_path="VPR-01.map.json", map_sha256="1" * 64,
-                   refplan_path="VPR-01.refplan.json", refplan_sha256="2" * 64, duration_s=clip.duration_s,
+                   map_path="VPR-01.map.json", map_sha256=hashlib.sha256(map_bytes).hexdigest(),
+                   refplan_path="VPR-01.refplan.json", refplan_sha256=hashlib.sha256(refplan_bytes).hexdigest(), duration_s=clip.duration_s,
                    audio_path="separate", reference_assets=[list(p) for p in planned])],
         approved_asset_sha256=approved, lint={"prompt_lint": 0, "refplan": 0, "prompt_batch": 0})
     (root / "generation-manifest-v1.json").write_text(json.dumps(manifest), encoding="utf-8")
@@ -121,4 +137,20 @@ def test_a_vpr_edited_after_the_freeze_is_refused_even_when_the_compiled_prompt_
     clip = seed.batch.clips[0]
     write_gmf(tmp_path, seed, vpr_sha="f" * 64, compiled_sha=clip.prompt.sha256)
     with pytest.raises(ContractError, match="the VPR changed after the QA4 freeze"):
+        prepare(seed, capability, authority, tmp_path)
+
+
+def test_refplan_edited_after_the_freeze_is_refused(seed, capability, authority, tmp_path):
+    write_gmf(tmp_path, seed)
+    refplan = tmp_path / "VPR-01.refplan.json"
+    refplan.write_text(refplan.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    with pytest.raises(ContractError, match="refplan changed after the QA4 freeze"):
+        prepare(seed, capability, authority, tmp_path)
+
+
+def test_map_edited_after_the_freeze_is_refused(seed, capability, authority, tmp_path):
+    write_gmf(tmp_path, seed)
+    sidecar = tmp_path / "VPR-01.map.json"
+    sidecar.write_text(sidecar.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    with pytest.raises(ContractError, match="map changed after the QA4 freeze"):
         prepare(seed, capability, authority, tmp_path)

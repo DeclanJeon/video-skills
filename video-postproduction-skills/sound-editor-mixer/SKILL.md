@@ -11,6 +11,8 @@ disable-model-invocation: true
 
 ## 레퍼런스 (필독)
 - [오디오 덕킹·대사 정리·2패스 라우드니스 마스터링(FFmpeg)](references/ducking-cleanup-and-mastering-ffmpeg.md) — `duck_music` 타이밍 엔벨로프 vs 사이드체인 압축, `dialogue_chain` vs `clean_dialogue`, `-40 LUFS` 앰비언스 보호, `-ar 48000` 고정.
+- [사운드 디자인 패스와 자기 비평](references/sound-design-pass-and-self-critique.md) — 스코어→앰비언스·폴리→강조 3단계, 1차 믹스 비평 체크리스트, 스타일 일관성, 음악 진입·퇴장 원리(비생성, E0~E1).
+- [보컬·대사 분리 선택 경로](references/optional-stem-separation.md) — 모델 라이선스 개별 확인·청취 게이트·null test 계약(op 미구현, E2 1차 불합격·지원 표기 금지, 생성형 MMAudio는 금지).
 - [네이티브 우선 실행 레시피](references/native-first-sound-recipes.md) · [라우드니스 목표](references/loudness-targets.md).
 
 ## 절차
@@ -30,6 +32,8 @@ disable-model-invocation: true
 5. **큐 커버리지**: `SND` 필수 `AMB`·`SFX`·`VOC` 큐마다 믹스에 실제로 넣었는지를 `cue-placement.json`([배치 기록 계약](../../references/postproduction-slot.md#cue-placementjson))에 기록하고 `python3 video-production-skills/scripts/audio_cue_coverage.py --snd <SND.md> --placement <cue-placement.json> --media <MIX_OR_MASTER> --json`을 실행한다. 설계만 하고 믹스에 넣지 않은 큐는 사유(`absent_reason`)를 적어야 하며, 사유 없이 비어 있으면 완료로 보고하지 않는다. `placed_at` 구간마다 그 구간 안에 시작하는 스템(`stems[].at`)이 있어야 믹스 안 존재를 상관 검출로 확인할 수 있다. 스템이 없는 구간은 `unverified`다. 필수 큐가 없는 프로젝트나 `silent_master`에는 적용하지 않는다.
 5b. **소리 드라마투르기 소비([DES-68](../../video-preproduction-skills/docs/design/68-sonic-dramaturgy-and-listening-qa-contract.md))**: 프로젝트에 `sonic-dramaturgy-compile/1`(`04_board/direction/sonic-dramaturgy-compile.json`, `consumable: true`)이 있으면 우선 컷의 `post_brief`를 실행 입력으로 읽는다 — sonic focus, `must_hear`/`must_remove`, 침묵 계획·목표 길이, 음악 dropout 의도, 전환 역할, `post_acceptance` 조건. 네이티브 오디오를 살리고 이음새·드롭아웃·덕킹을 실행할 때 [네이티브 우선 실행 레시피](references/native-first-sound-recipes.md)를 적용한다(Whisper 오인식 음소거 전 청취, 룸톤 채집 `+14 dB` 검증, L-cut 잔향 이음새, 음악 dropout 절차, dialogue headroom, 합성 노이즈 대체 금지, sonic motif 희석 방지). 의도와 다르게 실행한 부분은 사유를 기록하며, 씬/컷 의도 자체는 포스트가 바꾸지 않는다(정본은 SND).
 5c. **의미 청취 보고 `listening-report-v1`**: 최종 믹스/마스터에 대해 기술 측정(seam·loudness·coverage)과 별도로 `post/qa/listening-report-v1.json`([양식](assets/listening-report-template.json), 스키마 DES-68 §2.11)을 작성한다 — 씬 아크 verdict, 우선 컷별 `intended_focus` 대비 `observed_focus`, 침묵·리듬·공간·보이스·강약 verdict, `post_acceptance` 조건 결과, 그리고 화면 없이 소리만 듣는 `sound_only` 테스트. self review는 `reviewer.type: self_agent`·`independent: false`를 숨기지 않고, 이미 영상을 알고 들었으면 `prior_context: true`를 적는다. LUFS/onset 통과만으로 verdict를 채우지 않으며, 열린 `fail`/`conditional`은 수정 또는 감독 판정으로 닫은 뒤에만 완료로 보고한다. 작성 후 `python3 video-preproduction-skills/scripts/sonic_dramaturgy.py report --project <ROOT> --listening post/qa/listening-report-v1.json --media <최종본>`으로 coverage와 stale을 검사한다. compile이 없는 프로젝트에는 적용하지 않는다.
+5d. **`AMB`·`SFX`·`MX`를 배치하거나 다시 믹스했으면** 1차 믹스 뒤 [사운드 디자인 패스](references/sound-design-pass-and-self-critique.md) §2 체크리스트를 항목별 `pass/fix/unverified`로 반환하고 `fix`는 수정 후 다시 본다. 청취하지 않은 항목은 `unverified`다.
+5e. **대사와 배경이 섞여 분리가 필요해 보이면** [분리 선택 경로](references/optional-stem-separation.md)의 조건을 확인한다. 현재는 지원하지 않으므로(E2 불합격) 프로덕션 스템 재요청 또는 `needs_user_action`으로 반환한다.
 6. WAV/cue native session/bounce 후 전체 독립 waveform·sync·length·gain·silence를 계획과 대조한다. Mono-center 실제 -3dB 경로와 미검증 resample/AAF를 구별한다.
 7. 발화·호흡/잔향·접합·clipping/phase·수치 목표와 실제 청취를 구분한다. 새 voice/clone/separation/model은 별도 사용자 명시 승인과 검증을 요청한다(음악은 `AP-MUS`).
    - 비언어·감정 피크 구간은 공간층(룸톤·호흡·사물 마찰음)과 침묵을 보존하고 음악이 비언어 연기를 덮지 않게 덕킹·믹스한다(`DES-14`). AV 동기는 소리 앞섬 `+45ms` 금지, 지연 `−125ms` 이내를 유지한다. 무성 애니매틱(`DES-15`)의 데드팬 정지 홀드(`Deadpan Hold`) 구간은 BGM을 순간 컷 또는 `-24dB` 이하로 급감쇠해 만화 여백의 정적을 살린다.

@@ -1,0 +1,34 @@
+# DES-94 §6.2 explicit execution binding table.
+# `prompt_card` selects prompt grammar/capability evidence; `host` is the transport;
+# `target_model` is the exact key submitted on that host. Never infer a missing row.
+- prompt_card: hf_mult_motion_control
+  host: higgsfield
+  target_model: hf_mult_motion_control
+  status: unverified
+  evidence: references/model-cards/cards/hf_mult_motion_control.json
+- prompt_card: hf_mult_motion_control_flash
+  host: higgsfield
+  target_model: hf_mult_motion_control_flash
+  status: unverified
+  evidence: references/model-cards/cards/hf_mult_motion_control_flash.json
+- prompt_card: seedance_2_6
+  host: newtake
+  target_model: seedance_2_6
+  status: unverified
+  evidence: references/model-cards/hosts.yaml
+- prompt_card: seedance_2_6_flash
+  host: newtake
+  target_model: seedance_2_6_flash
+  status: unverified
+  evidence: references/model-cards/hosts.yaml
+- prompt_card: happy_wan
+  host: newtake
+  target_model: happywan
+  status: verified
+  evidence: video-preproduction-skills/docs/research/2026-12-25-des94-happywan-guided-pilot/evidence-manifest.json
+# Offline test double binding used only by deterministic fake-host execution tests.
+- prompt_card: fixture_edit
+  host: fake
+  target_model: fixture-edit
+  status: verified
+  evidence: video-preproduction-skills/scripts/previs_v2v/hosts/fake.py

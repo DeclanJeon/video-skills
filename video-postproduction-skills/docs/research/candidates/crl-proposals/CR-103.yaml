@@ -1,0 +1,16 @@
+id: CR-103
+statement: 전환 효과마다 동기·정보·연속 중 무엇을 위한 것인지 1줄로 기록하고, 답이 없으면 하드컷으로 되돌려라
+precedent:
+- project: external-reference-tutorials-2026-12
+  date: '2026-12-25'
+  type: approval
+  summary: 전환 해설 자료 여러 건이 효과 이름이 아니라 기능(동기·정보·연속)을 기준으로 전환을 고르라고 공통으로 제시함(2차 해설, 재현
+    전)
+self_check: 이 전환이 해결하는 기능 하나를 말할 수 있는가?
+source: Y1 전환 문법
+layer: post
+genre_axes:
+  format: []
+  device: []
+  content_kind: []
+status: observed

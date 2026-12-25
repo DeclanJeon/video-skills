@@ -53,7 +53,8 @@ def packet(proj):
 def test_exact_emotion_yields_ordered_clauses_and_keeps_sound_out_of_the_prompt(proj):
     board(proj, {"emotion_id": "EMO-09"})
     p = packet(proj)["cuts"]["S01-C01"]
-    assert p["emotion"] == {"id": "EMO-09", "source": "exact", "approximated": False}
+    assert p["emotion"]["id"] == "EMO-09" and p["emotion"]["source"] == "exact" and p["emotion"]["approximated"] is False
+    assert p["emotion"]["facs_rule"] == "EMO-09"
     assert {"camera", "expression", "light", "makeup", "extras"} <= set(p["clauses"])
     assert p["clauses"]["makeup"]["lang"] == "en" and "tear" in p["clauses"]["makeup"]["text"]
     assert p["sound"]["inject"] is False and "sound" not in p["clauses"]            # BGM/OST never enters a generation prompt
@@ -71,7 +72,8 @@ def test_character_profile_filters_expression_and_adds_never_clauses(proj):
     board(proj, {"emotion_id": "EMO-09", "speakers_onscreen": "CHR-01@v1"})
     p = packet(proj)["cuts"]["S01-C01"]
     assert "턱" in p["clauses"]["expression"]["text"] and "눈가가 젖고" not in p["clauses"]["expression"]["text"]
-    assert p["never"] == ["broad smile 금지"] and {"rule": "character_profile", "field": "expression", "style": "suppress"} in p["resolution"]
+    assert p["never"][0] == "broad smile 금지" and "no fashion tears" in p["never"]
+    assert {"rule": "character_profile", "field": "expression", "style": "suppress"} in p["resolution"]
 
 
 def test_physical_night_state_overrides_a_natural_light_source(proj):

@@ -77,8 +77,8 @@ def call_digest(tool: str, arguments: dict[str, Any]) -> str:
 def scrub(value):
     if isinstance(value, dict):
         return {k: ("[redacted]" if any(s in k.lower() for s in _SECRET_KEYS) else scrub(v)) for k, v in value.items()}
-    if isinstance(value, list):
-        return [scrub(v) for v in value]
+    if isinstance(value, (list, tuple)):
+        return type(value)(scrub(v) for v in value)
     return value
 
 

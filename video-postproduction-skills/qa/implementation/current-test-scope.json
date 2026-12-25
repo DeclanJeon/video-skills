@@ -11,7 +11,7 @@
     },
     {
       "path": "caption-direction/SKILL.md",
-      "sha256": "5d2817b127424163a54dd47d33417c3f8900cee487f4260256b94f6cf5e6fe4b"
+      "sha256": "441e56e533a4858972d78fb59ad1b4c7e698d2c8dafea9fe56ded185b8e722b4"
     },
     {
       "path": "caption-editor/SKILL.md",
@@ -19,7 +19,7 @@
     },
     {
       "path": "color-finisher/SKILL.md",
-      "sha256": "6048afa9187d322d927be3c12949275b84c5f9e52a959e0f21c328d8af2ef678"
+      "sha256": "8586cce109911b46fc4dc909e05bea2e3ca0739ccff95ce2525f009436beee33"
     },
     {
       "path": "docs/acceptance-map.json",
@@ -91,11 +91,11 @@
     },
     {
       "path": "motion-compositor/SKILL.md",
-      "sha256": "0e69af2b06df9daee16aa943dfee5b107a05cefc9f28a3d60ceda6768aefcb09"
+      "sha256": "3a9b54dc53cbe9d0335086326fb0d4f5116fbfcd2a545803fc7f3f3117911424"
     },
     {
       "path": "picture-editor/SKILL.md",
-      "sha256": "3893a8c50b5451a376494db4b807d4aa34f5b9403508c9bd9a7f3c4b991c29f3"
+      "sha256": "ae0d66dea0b1d9b95efe3957696404c72cda2956210581e9e9229537a534dc19"
     },
     {
       "path": "postproduction/__init__.py",
@@ -303,7 +303,7 @@
     },
     {
       "path": "postproduction/color_ops.py",
-      "sha256": "6791b75a95c935f62cde2a8fd6f44444a949bb45b460f76fc1eb36a385af0a41"
+      "sha256": "7def927827008ec00c1b7cde6b5647b4e7fb9de005eeee01e3bda76e155a5416"
     },
     {
       "path": "postproduction/common.py",
@@ -731,7 +731,7 @@
     },
     {
       "path": "postproduction-supervisor/SKILL.md",
-      "sha256": "cdb8f4513df2ffa0fd7425d3abddb37dc0d61d887594132eb5eb9377a9f3b676"
+      "sha256": "9678f892671da199d093c0f25273025a2f747cac7ed31988c31385ee7d16c32b"
     },
     {
       "path": "pyproject.toml",
@@ -838,12 +838,24 @@
       "sha256": "60176e94f8851f5296abd88bca7b7c7e277921703d2c1b9fb8996c78e02a9c51"
     },
     {
+      "path": "scripts/ref_archive/analyze.py",
+      "sha256": "9e6746f186826c0905a849467fabc5f1d648828c6a79d1d275ced4133e0be1a0"
+    },
+    {
+      "path": "scripts/ref_archive/collect.py",
+      "sha256": "dc9f8157d2a8adb01796ad45074553e2d5a1457527c90d1f88319c4fe780d924"
+    },
+    {
+      "path": "scripts/ref_archive/genres.json",
+      "sha256": "a52017f0482e1530d8be8d87e36378e3b01ea4180e35dc0e0f34ade699d34ca5"
+    },
+    {
       "path": "scripts/remote/upscale.py",
       "sha256": "b35235009bc868cffb371016fa4d77367b99be1dcbaa6f5313659f9ea6275f85"
     },
     {
       "path": "sound-editor-mixer/SKILL.md",
-      "sha256": "490297767cbee69cec2397bb1312198ede033b88af658607d984cc7db7b10b69"
+      "sha256": "f856dd30e5aaffd76830828e0fcea45a9bc0bed6b0ca95b0f0d9b20ac4413053"
     },
     {
       "path": "tests/audio_support.py",
@@ -1118,6 +1130,10 @@
       "sha256": "6553206d2c0aabe95615b0a700dbc90c4a1c2807d410196bf2204e815bd05082"
     },
     {
+      "path": "tests/test_pilot_scope_and_caption_fixes.py",
+      "sha256": "4cb2f8969c2354fd8b2196412ef112805043ac6cf47a13564edfd08d183519c0"
+    },
+    {
       "path": "tests/test_portable_installer.py",
       "sha256": "16cff994e6de217e8cc427b46fcdf0ee8c6f8bdc615fcb58a34f02a4907cbac8"
     },
@@ -1140,6 +1156,10 @@
     {
       "path": "tests/test_quality.py",
       "sha256": "b2b20df4955736e7399027953ee42dd78b95c606ecccaa8621919bbb75b3f69b"
+    },
+    {
+      "path": "tests/test_ref_archive_collector.py",
+      "sha256": "8fc38cc7ab8635d51f7d77b9e02437b6e75685602c7db895097c1444dd2cf743"
     },
     {
       "path": "tests/test_repair.py",

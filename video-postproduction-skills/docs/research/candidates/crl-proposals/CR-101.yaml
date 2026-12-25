@@ -1,0 +1,16 @@
+id: CR-101
+statement: 고정 제목을 쓰는 서사·정보형 숏폼(9:16)에서 상단 제목 블록은 영상 전체에서 위치·문구를 고정하고, 컷 단위로 바뀌는 것은 중앙 화면과 하단 자막으로 한정하라
+precedent:
+- project: external-reference-library-2026-12
+  date: '2026-12-25'
+  type: measurement
+  summary: 숏폼 레퍼런스 프레임 판독에서 상단 제목 블록이 한 영상의 모든 샘플 프레임에서 동일하고 하단 자막만 교체되는 구조가 서사·정보형에서
+    반복 관찰됨(2차 판독: 영화리뷰 23/23, 다큐 11/11, 교육 12/12; 1~2개 채널 비중 큼). 생활 기록·광고형에는 해당 없음
+self_check: 한 영상의 처음·중간·끝 프레임에서 상단 제목 블록이 같은가?
+source: L1 숏폼 고정 제목 레이아웃
+layer: post
+genre_axes:
+  format: []
+  device: []
+  content_kind: []
+status: observed

@@ -736,6 +736,20 @@ review/QA → selection → handoff → post intake
 | continuity QA | 앞뒤 컷 join/end frame/start frame 계약 |
 | 사람 시각 QA | 자동 PASS가 없으면 필수. 증거 파일/비교 이미지 필요 |
 
+#### 13.3.1 previs generation QA report 계약(W20 구현)
+
+`origin="generated"`인 previs take는 production `Review.previs_qa`에 `previs-generation-qa/1` report를 pin하지 않으면 accept할 수 없다. report schema와 validator의 정본은 `video-production-skills/production/previs_qa.py`이고, offline builder는 `scripts/previs_generation_qa.py`다. report는 다음을 exact hash/identity로 묶는다.
+
+- clip id, take id, take asset sha256
+- 원래 `Prepared.request_hash`와 plate asset sha256
+- 실제 decoded probe(duration/fps/resolution/audio/codec 증거)
+- plate 대비 camera/motion 비교 결과와 hash-bound comparison image
+- 사람 시각 verdict(`PASS`/`REVIEW`/`FAIL`), 사람 시각 evidence pin, reference role에서 파생된 exact visual checklist
+
+`ACCEPTED`와 `CONDITIONAL` production 결정은 사람 시각 verdict `PASS`와 모든 필수 checklist `true`를 요구한다. `REVIEW`는 미완료 상태이므로 최종 accept/reject 결정의 근거가 될 수 없다. camera match와 blockout/identity 관련 기계 지표는 auxiliary evidence이며, 단독 semantic approval이 아니다. 사람 시각 evidence는 comparison image를 reuse할 수 있지만 반드시 hash-bound pin이어야 한다. builder의 report/comparison 출력 경로는 서로 달라야 하며 prepared/take/evidence 입력 artifact를 덮어쓸 수 없다.
+
+이 enforcement는 원격 생성 attempt가 있는 generated take에만 적용한다. `approved_reuse`는 originating `Prepared` request hash가 없으므로 같은 report를 강제하지 않고, 기존 explicit reuse grant와 W21 reuse approval bridge가 담당한다. previs라는 이유만으로 production handoff/post intake의 일반 검수 계약을 우회하지 않는다.
+
 ### 13.4 post 게이트
 
 선택된 take는 일반 클립과 동일하게 handoff → post intake로 간다. previs라고 해서 별도 사이드 채널로 가지 않는다. speech/SFX/BGM이 `separate`인 컷은 post가 대사·음향을 합성/믹스한다.
@@ -876,7 +890,7 @@ legacy가 낸 “submission text drops action” 경고는 이번 fixture에서�
 | W17 | verified host-specific video_edit/video-reference capability table 작성 | `(host,target_model)`별 refs, duration, aspect, resolution, audio, cost, prompt limit, ordering semantics, prompt_card binding, evidence level 포함 |
 | W18 | 프리비즈 참조 payload acceptance test | plate가 video slot 1, identity/costume/location image refs가 정확한 순서와 sha256으로 들어감 |
 | W19 | mixed E2E fake-host test | normal 2컷 + previs 1컷이 freeze→prepare→fake submit→take→handoff→post까지 통과 |
-| W20 | 생성 후 QA 체크리스트 구현 | camera match, identity, blockout leak, duration/probe, 사람 시각 증거 필수 |
+| W20 | 생성 후 QA 체크리스트 구현(구현됨) | camera match, identity, blockout leak, duration/probe, 사람 시각 증거 필수. `previs-generation-qa/1` report가 generated previs take acceptance에 hash-bound로 강제됨 |
 
 ### P2 — 운영 UX와 하드닝
 

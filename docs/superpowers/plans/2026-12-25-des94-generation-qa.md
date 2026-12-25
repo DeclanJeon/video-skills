@@ -9,6 +9,7 @@
 **Tech Stack:** Python 3, Pydantic production contracts, pytest, ffmpeg/ffprobe, OpenCV through existing `previs_v2v.camera_match`.
 
 **Spec:** `video-preproduction-skills/docs/design/94-scene-prompt-previs-production-integration.md` §13.3 and W20.
+**Status:** completed
 
 ## Global Constraints
 
@@ -44,7 +45,7 @@
   - `load_previs_qa_report(root: Path, pin: Pin) -> PrevisQAReport`.
   - `validate_previs_qa_report(root: Path, report: PrevisQAReport, *, clip: Clip, take: Take, review: Review, prepared: Prepared) -> None`.
 
-- [ ] **Step 1: Write failing schema/validator tests**
+- [x] **Step 1: Write failing schema/validator tests**
 
 Pin these exact behaviors:
 - report parses only with `format == "previs-generation-qa/1"`;
@@ -54,7 +55,7 @@ Pin these exact behaviors:
 - missing/False required visual checks are rejected for accepted reviews;
 - `visual_verdict == "REVIEW"` is rejected for final acceptance.
 
-- [ ] **Step 2: Run tests and verify they fail**
+- [x] **Step 2: Run tests and verify they fail**
 
 Run:
 ```bash
@@ -62,17 +63,17 @@ cd video-production-skills && python3 -m pytest -q tests/test_previs_qa.py
 ```
 Expected: import/model/function missing failures.
 
-- [ ] **Step 3: Implement schema and validator**
+- [x] **Step 3: Implement schema and validator**
 
 In `models.py`, add `PrevisQAReport` with fields: `format`, `clip_id`, `take_id`, `prepared_request_hash`, `take_asset_sha256`, `plate_asset_sha256`, `duration_s`, `probe`, `camera`, `comparison`, `visual_verdict`, `visual_evidence`, `visual_checks`; add optional `Review.previs_qa`.
 
 In `previs_qa.py`, implement exact identity binding, report pin/file verification through `verified_file`, probe equality with `probe_media`, comparison/visual evidence file verification, exact required-key validation, and verdict/check consistency.
 
-- [ ] **Step 4: Run tests and verify they pass**
+- [x] **Step 4: Run tests and verify they pass**
 
 Run the same pytest command. Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add video-production-skills/production/models.py video-production-skills/production/previs_qa.py video-production-skills/tests/test_previs_qa.py
@@ -92,7 +93,7 @@ git commit -m "feat(des-94): add previs QA report contract"
   - `build_previs_qa_report(root: Path, prepared: Prepared, take: Take, *, out_path: Path, comparison_path: Path, visual_verdict: str, visual_checks: dict[str, bool], visual_evidence: Pin | None = None, parallax: bool = False) -> Pin`
   - CLI JSON-file entry point for the same builder.
 
-- [ ] **Step 1: Write failing builder tests**
+- [x] **Step 1: Write failing builder tests**
 
 Use a small real ffmpeg plate and output video. Assert:
 - output report pin is returned and report JSON parses as `PrevisQAReport`;
@@ -101,23 +102,23 @@ Use a small real ffmpeg plate and output video. Assert:
 - a non-video plate raises `ContractError`/report-builder failure instead of writing a report;
 - missing role-based visual checks are rejected before writing.
 
-- [ ] **Step 2: Run tests and verify they fail**
+- [x] **Step 2: Run tests and verify they fail**
 
 Run with DES-94 PYTHONPATH. Expected: module missing.
 
-- [ ] **Step 3: Implement the builder**
+- [x] **Step 3: Implement the builder**
 
 Resolve exactly one `camera_motion` video binding from `prepared.bindings`; verify plate bytes through `verified_file`; probe the take; run `camera_match.compare/judge/side_by_side`; write deterministic JSON; default visual evidence to the comparison pin; add a small CLI that accepts `--prepared`, `--take`, `--out`, `--comparison`, `--visual-verdict`, repeated `--visual-check name=true|false`, optional `--visual-evidence`, and `--parallax`.
 
-- [ ] **Step 4: Make DES-94 fixture plate real video**
+- [x] **Step 4: Make DES-94 fixture plate real video**
 
 Replace the fake `b"plate bytes des94"` plate fixture with a tiny ffmpeg-generated decodable MP4 before ledger registration. Keep costume/panel fixtures unchanged.
 
-- [ ] **Step 5: Run tests and verify they pass**
+- [x] **Step 5: Run tests and verify they pass**
 
 Run the new QA test plus existing DES-94 freeze/routing/payload tests. Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/previs_generation_qa.py qa/test_des94_previs_generation_qa.py qa/test_des94_scene_emitter_freeze.py
@@ -135,30 +136,30 @@ git commit -m "feat(des-94): build offline previs QA reports"
 - Consumes: Task 1 validator and Task 2 builder.
 - Produces: `accept_take` rejects previs clips without a valid `review.previs_qa` pin.
 
-- [ ] **Step 1: Write failing acceptance-enforcement tests**
+- [x] **Step 1: Write failing acceptance-enforcement tests**
 
 Pin:
 - a clip with `provider_params.previs_usage` and no `review.previs_qa` raises `ContractError("previs_qa", ...)`;
 - a normal clip without previs provider params is unchanged;
 - W19 fake-host E2E cannot accept the previs take until the report is built and pinned into the review.
 
-- [ ] **Step 2: Run tests and verify they fail**
+- [x] **Step 2: Run tests and verify they fail**
 
 Expected: current W19 still passes without QA, and the new missing-report test fails because acceptance is not enforced.
 
-- [ ] **Step 3: Implement enforcement**
+- [x] **Step 3: Implement enforcement**
 
 In `quality._apply_review`, after the originating attempt is resolved and before selection replacement, detect previs clips from `clip.provider_params["previs_usage"]` or `["previs_bundle"]`; require `review.previs_qa`; load and validate the report against the exact clip/take/review/attempt.prepared.
 
-- [ ] **Step 4: Update W19 fake-host E2E**
+- [x] **Step 4: Update W19 fake-host E2E**
 
 After creating the previs take and before acceptance, build the report with all required checks true and `visual_verdict="PASS"`, pin it into `Review.previs_qa`, and assert the normal take remains report-free.
 
-- [ ] **Step 5: Run focused regression**
+- [x] **Step 5: Run focused regression**
 
 Run production tests, DES-94 QA tests, and W19. Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add video-production-skills/production/quality.py video-production-skills/tests/test_previs_qa.py qa/test_des94_mixed_fake_host_e2e.py qa/test_des94_previs_generation_qa.py
@@ -172,19 +173,19 @@ git commit -m "feat(des-94): require previs QA evidence at acceptance"
 - Modify: `docs/superpowers/plans/2026-12-25-des94-generation-qa.md`
 - Create/update: `.superpowers/sdd/2026-12-25-des94-generation-qa/progress.md` (gitignored ledger)
 
-- [ ] **Step 1: Record the W20 contract**
+- [x] **Step 1: Record the W20 contract**
 
 Document report format ownership, builder usage, human-visual requirement, and the fact that automatic camera metrics remain auxiliary.
 
-- [ ] **Step 2: Run final validation**
+- [x] **Step 2: Run final validation**
 
 Run production pytest, DES-94 focused QA tests, basedpyright production/postproduction, compileall, design-doc status check, and `git diff --check main...HEAD`.
 
-- [ ] **Step 3: Self-review and fix critical/important findings**
+- [x] **Step 3: Self-review and fix critical/important findings**
 
 Focus on hash binding, accidental normal-path regression, stale evidence reuse, malformed report behavior, and whether REVIEW/FAIL semantics are consistent.
 
-- [ ] **Step 4: Commit docs/plan closure**
+- [x] **Step 4: Commit docs/plan closure**
 
 ```bash
 git add video-preproduction-skills/docs/design/94-scene-prompt-previs-production-integration.md docs/superpowers/plans/2026-12-25-des94-generation-qa.md

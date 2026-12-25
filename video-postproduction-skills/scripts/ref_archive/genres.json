@@ -4,6 +4,8 @@
  "min_views_short": 100000,
  "target_long": 70,
  "target_short": 45,
+ "max_per_channel_long": 3,
+ "max_per_channel_short": 4,
  "genres": {
   "01_ai드라마-사연": {
    "label": "AI 드라마·사연·사이다 복수",
@@ -17,6 +19,19 @@
     "AI 드라마 #shorts",
     "사이다 사연 #shorts",
     "복수 썰 #shorts"
+   ],
+   "exclude_keywords": [
+    "megalodon",
+    "lego",
+    "star wars",
+    "teen titans",
+    "fnaf",
+    "rapunzel",
+    "tangled",
+    "슈카월드",
+    "만드는 법",
+    "강의",
+    "how to make"
    ]
   },
   "02_영화-드라마-리뷰": {
@@ -31,6 +46,12 @@
     "영화 요약 #shorts",
     "영화 추천 #shorts",
     "drama recap #shorts"
+   ],
+   "exclude_keywords": [
+    "만드는 법",
+    "수익화",
+    "강의",
+    "저작권 피하는"
    ]
   },
   "03_다큐-미스터리": {
@@ -45,6 +66,23 @@
     "미스터리 #shorts",
     "실화 사건 #shorts",
     "mystery facts #shorts"
+   ],
+   "vertical_queries": [
+    "미스터리 사건 #shorts",
+    "실화 미스터리 #shorts",
+    "미제사건 #shorts",
+    "unsolved mystery #shorts",
+    "true crime story #shorts"
+   ],
+   "exclude_keywords": [
+    "먹방",
+    "mukbang",
+    "vlog",
+    "브이로그",
+    "챌린지",
+    "하울",
+    "언박싱",
+    "노래방"
    ]
   },
   "04_브이로그-라이프": {
@@ -59,6 +97,12 @@
     "브이로그 #shorts",
     "일상 #shorts",
     "vlog #shorts"
+   ],
+   "exclude_keywords": [
+    "편집하는 법",
+    "만드는 법",
+    "강의",
+    "how to edit"
    ]
   },
   "05_교육-지식-해설": {
@@ -73,6 +117,18 @@
     "지식 #shorts",
     "과학 상식 #shorts",
     "did you know facts #shorts"
+   ],
+   "vertical_queries": [
+    "과학 상식 #shorts",
+    "경제 상식 #shorts",
+    "역사 상식 #shorts",
+    "알아두면 쓸모있는 #shorts",
+    "science facts #shorts"
+   ],
+   "exclude_keywords": [
+    "조회수 늘리는",
+    "수익화",
+    "편집 방법"
    ]
   },
   "06_광고-제품": {
@@ -87,6 +143,29 @@
     "제품 광고 #shorts",
     "product ad #shorts",
     "brand commercial #shorts"
+   ],
+   "vertical_queries": [
+    "화장품 광고 #shorts",
+    "뷰티 추천템 광고 #shorts",
+    "올리브영 신상 #shorts",
+    "향수 광고 #shorts",
+    "가전 제품 홍보 #shorts",
+    "skincare commercial #shorts",
+    "product ad vertical #shorts",
+    "brand film #shorts"
+   ],
+   "exclude_keywords": [
+    "만드는 법",
+    "수익화",
+    "부업",
+    "창업",
+    "강의",
+    "tutorial",
+    "how to make",
+    "경영 이야기",
+    "전부 사보기",
+    "광고 모음",
+    "compilation"
    ]
   },
   "07_뮤직비디오": {
@@ -101,6 +180,18 @@
     "MV #shorts",
     "music video #shorts",
     "가사 #shorts"
+   ],
+   "vertical_queries": [
+    "세로라이브 #shorts",
+    "가사 영상 #shorts",
+    "뮤직비디오 티저 #shorts",
+    "lyric video #shorts",
+    "music video clip #shorts"
+   ],
+   "exclude_keywords": [
+    "만드는 법",
+    "강의",
+    "tutorial"
    ]
   },
   "08_게임": {
@@ -115,6 +206,18 @@
     "게임 #shorts",
     "gaming #shorts",
     "게임 하이라이트 #shorts"
+   ],
+   "vertical_queries": [
+    "게임 하이라이트 #shorts",
+    "롤 매드무비 #shorts",
+    "발로란트 #shorts",
+    "gaming clips #shorts",
+    "esports highlight #shorts"
+   ],
+   "exclude_keywords": [
+    "편집하는 법",
+    "강의",
+    "tutorial"
    ]
   },
   "09_먹방-요리": {
@@ -129,6 +232,11 @@
     "먹방 #shorts",
     "레시피 #shorts",
     "cooking #shorts"
+   ],
+   "exclude_keywords": [
+    "촬영하는 법",
+    "편집 방법",
+    "강의"
    ]
   },
   "10_쇼츠-일반-트렌드": {
@@ -144,6 +252,27 @@
     "웃긴 #shorts",
     "viral edit #shorts",
     "밈 #shorts"
+   ],
+   "vertical_queries": [
+    "웃긴 상황극 #shorts",
+    "공감 유머 #shorts",
+    "밈 쇼츠 #shorts",
+    "funny skit #shorts",
+    "comedy shorts #shorts"
+   ],
+   "exclude_keywords": [
+    "강의",
+    "만드는 법",
+    "편집 방법",
+    "편집 꿀팁",
+    "수익화",
+    "조회수 늘리는",
+    "how to edit",
+    "tutorial",
+    "capcut",
+    "프리미어",
+    "sound effects",
+    "무료 효과음"
    ]
   }
  }

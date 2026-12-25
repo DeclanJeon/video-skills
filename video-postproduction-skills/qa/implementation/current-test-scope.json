@@ -839,15 +839,15 @@
     },
     {
       "path": "scripts/ref_archive/analyze.py",
-      "sha256": "a63aeb6dd8ff67f474ed8fe1f7e46de69072c770f893da2813ccb95cc8bdfb05"
+      "sha256": "9e6746f186826c0905a849467fabc5f1d648828c6a79d1d275ced4133e0be1a0"
     },
     {
       "path": "scripts/ref_archive/collect.py",
-      "sha256": "e20f3c25413cbbf15ea8613e1fa208a83a19e579fafbadd340a24485966a28ec"
+      "sha256": "dc9f8157d2a8adb01796ad45074553e2d5a1457527c90d1f88319c4fe780d924"
     },
     {
       "path": "scripts/ref_archive/genres.json",
-      "sha256": "5e0ee506f7aeb9f4a79197e0270845c2c05456365323eb7c21dc9e6866839145"
+      "sha256": "a52017f0482e1530d8be8d87e36378e3b01ea4180e35dc0e0f34ade699d34ca5"
     },
     {
       "path": "scripts/remote/upscale.py",
@@ -1156,6 +1156,10 @@
     {
       "path": "tests/test_quality.py",
       "sha256": "b2b20df4955736e7399027953ee42dd78b95c606ecccaa8621919bbb75b3f69b"
+    },
+    {
+      "path": "tests/test_ref_archive_collector.py",
+      "sha256": "8fc38cc7ab8635d51f7d77b9e02437b6e75685602c7db895097c1444dd2cf743"
     },
     {
       "path": "tests/test_repair.py",

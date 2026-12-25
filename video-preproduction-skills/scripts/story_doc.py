@@ -17,6 +17,15 @@ import yaml
 REFERENCES = Path(__file__).resolve().parents[2] / "references"
 BEAT_REGISTRY = REFERENCES / "story-beat-functions.yaml"
 STRUCTURE_PROFILES = REFERENCES / "story-structure-profiles.yaml"
+CLICHE_GUARD = REFERENCES / "cliche-guard.yaml"
+
+
+def load_cliche_guard(path: Path | None = None) -> dict[str, Any]:
+    target = path or CLICHE_GUARD
+    if not target.is_file():
+        return {"global_patterns": [], "genre_overrides": {}}
+    data = yaml.safe_load(target.read_text(encoding="utf-8"))
+    return data if isinstance(data, dict) else {"global_patterns": [], "genre_overrides": {}}
 
 
 def load_beat_registry(path: Path | None = None) -> dict[str, dict[str, Any]]:
@@ -114,11 +123,18 @@ class StoryDocs:
     scr_path: Path | None = None
     story_core: dict | None = None
     story_core_error: str | None = None
+    voice_profiles: dict[str, dict[str, Any]] = field(default_factory=dict)
+    voice_profiles_error: str | None = None
     beats: list[Beat] = field(default_factory=list)
     duplicate_beats: list[str] = field(default_factory=list)
     setups: list[dict] = field(default_factory=list)
+    subplot_weave: list[dict[str, str]] = field(default_factory=list)
     scenes: dict[str, SceneHead] = field(default_factory=dict)
+    scene_texts: dict[str, str] = field(default_factory=dict)
     dialogue_intents: dict[str, str] = field(default_factory=dict)
+    dialogue_entries: list[dict[str, Any]] = field(default_factory=list)
+    scr_cuts: list[dict[str, Any]] = field(default_factory=list)
+    speech_timing: list[dict[str, Any]] = field(default_factory=list)
 
 
 def _charge(raw: str) -> str:
@@ -257,11 +273,130 @@ def _read(path: Path | None) -> str:
         return ""
 
 
+def parse_voice_profiles(text: str) -> tuple[dict[str, dict[str, Any]], str | None]:
+    """First fenced JSON block under ``## voice_profiles``. Missing block returns ``({}, None)``."""
+    head = re.search(r"^#{1,6}\s*voice_profiles\b", text or "", re.M)
+    if not head:
+        return {}, None
+    nxt = _HEADING.search(text, head.end())
+    body = text[head.end(): nxt.start() if nxt else len(text)]
+    fence = re.search(r"```json\s*\n(.*?)\n```", body, re.S)
+    if not fence:
+        return {}, "voice_profiles JSON: no ```json block under the voice_profiles heading"
+    try:
+        data = json.loads(fence.group(1))
+    except json.JSONDecodeError as exc:
+        return {}, f"voice_profiles JSON: {exc.msg} (line {exc.lineno})"
+    if not isinstance(data, dict):
+        return {}, "voice_profiles JSON: top level must be an object"
+    return {str(k): v for k, v in data.items() if isinstance(v, dict)}, None
+
+
+def parse_subplot_weave(text: str) -> list[dict[str, str]]:
+    """Markdown table rows under ``## subplot_weave`` as ``[{header: value}]``."""
+    head = re.search(r"^#{1,6}\s*subplot_weave\b", text or "", re.M)
+    if not head:
+        return []
+    nxt = _HEADING.search(text, head.end())
+    body = text[head.end(): nxt.start() if nxt else len(text)]
+    headers: list[str] | None = None
+    rows: list[dict[str, str]] = []
+    for line in body.splitlines():
+        if not line.strip().startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if all(re.fullmatch(r"[\s:\-]*", c) for c in cells):
+            continue
+        if headers is None:
+            headers = cells
+            continue
+        if len(cells) < len(headers):
+            cells += [""] * (len(headers) - len(cells))
+        rows.append({headers[i]: cells[i] for i in range(len(headers))})
+    return rows
+
+
+_ACTION_CUT = re.compile(r"^\s*\[행동\s*(\d+(?:\.\d+)?)\s*s\]\s*(.*)$")
+_TIMED_CUT = re.compile(r"^\s*\[컷\s*([^|\]]+)\|\s*(\d+(?:\.\d+)?)\s*[-–~]\s*(\d+(?:\.\d+)?)\s*s\s*(?:\|[^\]]*)?\]\s*(.*)$")
+_TIME_SPAN = re.compile(r"\((\d+(?:\.\d+)?)\s*[-–~]\s*(\d+(?:\.\d+)?)\s*s\)")
+_VO_MARKER = re.compile(r"(?:\bOFF\b|\bVO\b|오프|독백|내레이션|나레이션)", re.I)
+
+
+def parse_scr_cuts(text: str) -> list[dict[str, Any]]:
+    cuts: list[dict[str, Any]] = []
+    for sid, body in _section_bodies(text or "", _SCENE_HEAD):
+        lines = body.splitlines()
+        i = 0
+        while i < len(lines):
+            line = lines[i]
+            m1 = _ACTION_CUT.match(line)
+            if m1:
+                dur = float(m1.group(1))
+                rest = m1.group(2).strip()
+                span = _TIME_SPAN.search(rest)
+                start, end = (float(span.group(1)), float(span.group(2))) if span else (None, None)
+                cuts.append({"scene": sid, "start": start, "end": end, "duration": dur, "text": rest})
+                i += 1
+                continue
+            m2 = _TIMED_CUT.match(line)
+            if m2:
+                start, end = float(m2.group(2)), float(m2.group(3))
+                parts = [m2.group(4).strip()] if m2.group(4).strip() else []
+                j = i + 1
+                while j < len(lines) and lines[j].strip() and not lines[j].lstrip().startswith(("[", "-", "#")):
+                    parts.append(lines[j].strip())
+                    j += 1
+                cuts.append({"scene": sid, "start": start, "end": end, "duration": end - start, "text": " ".join(parts)})
+                i = j
+                continue
+            i += 1
+    return cuts
+
+
+def parse_dialogue_entries(text: str) -> list[dict[str, Any]]:
+    entries: list[dict[str, Any]] = []
+    for sid, body in _section_bodies(text or "", _SCENE_HEAD):
+        last: dict[str, Any] | None = None
+        for line in body.splitlines():
+            d = re.match(r"^\s*-\s*(D\d{3})\s*:\s*(\S.*)$", line)
+            if d:
+                last = {"scene": sid, "id": d.group(1), "text": d.group(2).strip(), "speaker": None, "meta": "", "is_vo": False}
+                entries.append(last)
+                continue
+            m = re.match(r"^\s*(?:전달\s*메타|meta)\s*[:：]\s*(.*?)\s*$", line, re.I)
+            if m and last is not None and not last["meta"]:
+                meta = m.group(1)
+                last["meta"] = meta
+                speaker = re.split(r"[/|]", meta, maxsplit=1)[0].strip()
+                last["speaker"] = speaker or None
+                last["is_vo"] = bool(_VO_MARKER.search(meta))
+    return entries
+
+
+def parse_speech_timing(text: str) -> list[dict[str, Any]]:
+    fence = re.search(r"```speech-timing\s*\n(.*?)\n```", text or "", re.S)
+    if not fence:
+        return []
+    try:
+        data = json.loads(fence.group(1))
+    except json.JSONDecodeError:
+        return []
+    return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
+
+
 def load_story(project: Path) -> StoryDocs:
     docs = StoryDocs(syn_path=find_story_file(project, "SYN*.md"), plt_path=find_story_file(project, "PLT*.md"), scr_path=find_story_file(project, "SCR*.md"))
-    docs.story_core, docs.story_core_error = parse_story_core(_read(docs.syn_path))
+    syn_text = _read(docs.syn_path)
+    docs.story_core, docs.story_core_error = parse_story_core(syn_text)
+    docs.voice_profiles, docs.voice_profiles_error = parse_voice_profiles(syn_text)
     plt_text = _read(docs.plt_path)
     docs.beats, docs.duplicate_beats = parse_plt(plt_text)
     docs.setups = parse_setups(plt_text)
-    docs.scenes, docs.dialogue_intents = parse_scr(_read(docs.scr_path))
+    docs.subplot_weave = parse_subplot_weave(plt_text)
+    scr_text = _read(docs.scr_path)
+    docs.scenes, docs.dialogue_intents = parse_scr(scr_text)
+    docs.scene_texts = {sid: body for sid, body in _section_bodies(scr_text, _SCENE_HEAD)}
+    docs.dialogue_entries = parse_dialogue_entries(scr_text)
+    docs.scr_cuts = parse_scr_cuts(scr_text)
+    docs.speech_timing = parse_speech_timing(scr_text)
     return docs

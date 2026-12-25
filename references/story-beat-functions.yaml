@@ -69,6 +69,12 @@ functions:
     des21: [cliffhanger]
     des17: [C4]
     aliases: {ko: [엔딩, 버튼], bs2: [final_image], argument: [takeaway]}
+  - id: breather
+    definition: 감정 정착·세계 질감·관계 온도를 쌓는 여백 비트(mid·long·serial 전용, ≤15%, SL03·SL04 면제)
+    window: setup
+    dplan_function: {value: escalation, fallback: true}
+    des21: []
+    aliases: {ko: [여백, 호흡], bs2: [], argument: []}
 overlays:
   DES-17: {C1: hook, C2: escalation, C3: turn, C4: button}
   DES-32: {task_entry: hook, escalation_cycle: escalation, mce: reveal, human_pause: turn, insider_truth: button}

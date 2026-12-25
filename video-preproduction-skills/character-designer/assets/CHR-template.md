@@ -25,7 +25,7 @@ FREE:   표정, 포즈, 고개 각도
 
 ## voice-identity
 
-음역·질감 (보이스 바이블의 속도·말버릇·감정 폭·금지는 sound-designer `VOC-nn`에서 구체화)
+음역·질감 (P1 `SYN` `voice_profiles` 말투 지문이 있으면 먼저 승계하고, 보이스 바이블의 속도·말버릇·감정 폭·금지는 sound-designer `VOC-nn`에서 구체화)
 
 ## expression-habits
 

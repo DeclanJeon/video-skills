@@ -22,6 +22,7 @@ function_windows:
     crisis: [25, 80]
     climax: [55, 100]
     button: [55, 100]
+    breather: [8, 90]
   short: *fw_micro
   mid: &fw_long
     hook: [0, 8]
@@ -34,7 +35,10 @@ function_windows:
     crisis: [65, 80]
     climax: [80, 95]
     button: [90, 100]
+    breather: [8, 90]
   long: *fw_long
+breather_max_pct: 15
+subplot_gap_max_rows: 3
 positions:
   POS-delayed-title:
     pct: [80, 90]

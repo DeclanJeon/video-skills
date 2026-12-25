@@ -2,7 +2,7 @@
 
 이 문서는 양식이다. 예시·미정 값은 정본으로 등록하지 않는다.
 
-비트 기능(`function`)은 `references/story-beat-functions.yaml`의 id(`hook`·`setup`·`inciting`·`escalation`·`contact`·`reveal`·`turn`·`crisis`·`climax`·`button`)만 쓴다. 필드 문법과 길이별 필수 범위는 [DES-70](../../docs/design/70-story-core-and-script-to-directing-handoff.md) §3.2를 따른다.
+비트 기능(`function`)은 `references/story-beat-functions.yaml`의 id(`hook`·`setup`·`inciting`·`escalation`·`contact`·`reveal`·`turn`·`crisis`·`climax`·`button`·`breather`)만 쓴다. 필드 문법과 길이별 필수 범위는 [DES-70](../../docs/design/70-story-core-and-script-to-directing-handoff.md) §3.2를 따른다. `breather`는 `mid`·`long`·`serial` 전용(전체 ≤15%, `SL03`·`SL04` 면제, [DES-97](../../docs/design/97-story-craft-voice-cliche-and-lint-hardening.md)).
 
 ## B01
 
@@ -38,6 +38,13 @@ status_shift: <인물 간 우위 이동>
 
 | 씬 | 비트 | 한 줄 | 가치 ± | 갈등 >< | 길이(초) |
 |---|---|---|---|---|---|
+
+## subplot_weave (long·serial 선택, DES-97)
+
+메인(A)과 서브플롯(B/C)이 교차하는 추적표. 연속 3행 이상 비어 있는 플롯은 `story_lint` SL17이 공백으로 알린다.
+
+| 회차/막 | A-플롯 | B-플롯 | C-플롯 |
+|---|---|---|---|
 
 ## 비트 구간 선언 (선택)
 

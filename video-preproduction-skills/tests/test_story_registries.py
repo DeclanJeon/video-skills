@@ -16,7 +16,7 @@ import story_doc as sd  # noqa: E402
 
 def test_beat_registry_ids_and_mappings():
     reg = sd.load_beat_registry()
-    assert list(reg) == ["hook", "setup", "inciting", "escalation", "contact", "reveal", "turn", "crisis", "climax", "button"]
+    assert list(reg) == ["hook", "setup", "inciting", "escalation", "contact", "reveal", "turn", "crisis", "climax", "button", "breather"]
     windows = {"hook", "setup", "escalate", "turn", "ending"}
     dplan = {"hook", "escalation", "contact", "reveal", "turn", "button"}
     for item in reg.values():

@@ -17,7 +17,7 @@ SCR 초안·PLT·BRF, 가능한 BMK·BOR.
 
 1. [개발·QA1 정본](../docs/design/04-qa1-audience-reaction.md)의 레인 A/B/C를 별도로 작성한다. 비교 불가 시 A/C는 unknown 및 최소 조사, 목표 대상 3–5명의 반응은 `hypothesis`로만 기록한다. 가설을 실제 수요와 합산하지 않는다.
 2. R1–R8 각각 증거와 판정 규칙을 차례로 적용해 PASS / REVISE / RETHINK를 반환한다. 권리 문제를 점수나 흥행 추정으로 덮지 않는다.
-3. **레인 D(구조):** `python3 scripts/story_lint.py --project <ROOT> --json`을 증거로 읽고 [DES-04 §3](../docs/design/04-qa1-audience-reaction.md) 6번대로 핵심 장면마다 장면 분석을 적은 뒤 R10–R13을 채점한다. 점검한 렌즈/점검하지 않은 렌즈 표를 비우지 않고, 필드 존재만 본 판정은 `verified: structural`, 장면 분석은 `verified: semantic`으로 구분한다. 규칙·타임라인·상태 일관성은 QA-LOGIC(DES-69) 몫이라 중복하지 않는다.
+3. **레인 D(구조·작법, DES-70·DES-97):** `python3 scripts/story_lint.py --project <ROOT> --json`과 `references/cliche-guard.yaml`을 증거로 읽고 [DES-04 §3](../docs/design/04-qa1-audience-reaction.md) 6번대로 핵심 장면마다 장면 분석을 적은 뒤 `R10`–`R13`과 `R14`(블라인드 화자 구분)·`R15`(직설·설명 대사 & 클리셰 가드)·`R16`(초고 이탈 방지)을 채점한다. 점검한 렌즈/점검하지 않은 렌즈 표를 비우지 않고, 필드 존재만 본 판정은 `verified: structural`, 장면 분석은 `verified: semantic`으로 구분한다. `reviewer_mode: inline`은 레인 D를 최종 `PASS`하지 못하고 `draft_review`까지만 남긴다(`subagent`/`external`/`human`만 확정). 규칙·타임라인·상태 일관성은 QA-LOGIC(DES-69) 몫이라 중복하지 않는다.
 4. 수정이 필요하면 `fix_id`, 대상 씬/대사 핀, 소유자, severity, 근거, 지시, 수락 조건을 남긴다. 2회차는 수정과 영향 비트만 재검한다.
 
 ## 산출물

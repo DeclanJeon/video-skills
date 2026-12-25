@@ -1,0 +1,59 @@
+# DES-97 — 서사 필력·말투 지문·클리셰 가드·실전 린트 강화 (Story Craft Hardening)
+
+schema: cliche-guard-v1
+confidence: I
+description: "초고 대사가 학습 평균(클리셰·직설 설명조)으로 수렴하는 것을 막기 위한 장르별 금지 패턴 및 대체 가이드. story_lint(SL18 info)와 QA1 레인 D(R15)가 읽는다."
+
+global_patterns:
+  - id: CLG-ON-THE-NOSE-THEME
+    category: theme_narration
+    label: 주제·교훈 직접 낭독 독백
+    examples: ["알아본 건.{0,12}아니었다", "그제야 알았다", "결국 중요한 건"]
+    avoid_why: 통제 아이디어는 클라이맥스의 선택과 결과로 보여 주어야 여운이 남는다(SRC-MCKEE-STORY).
+    replace_with: 소품 상태·손동작·짧은 사실 한 문장 또는 침묵으로 치환한다.
+
+  - id: CLG-FLAW-EXPOSITION
+    category: character_exposition
+    label: 조력자가 주인공 결함/각성 조건을 해설
+    examples: ["성격 또 나오네", "솔직히 말해야 켜진다고", "넌 원래 항상"]
+    avoid_why: 인물의 결함은 행동의 실패와 대가로 드러나야 하며 옆 인물이 심리 분석가로 전락하면 긴장이 깨진다.
+    replace_with: 조력자는 실패의 물리적 결과만 던지고, 주인공 스스로 막다른 선택에 부딪히게 한다.
+
+  - id: CLG-TSUNDERE-STEREOTYPE
+    category: dialogue_cliche
+    label: 상투적 츤데레 구출 대사
+    examples: ["착각하지 마", "길 막길래", "딱히 너 때문에"]
+    avoid_why: 한국 로맨스·웹툰·라노벨에서 가장 과사용된 대사로 캐릭터 고유 말맛이 사라진다.
+    replace_with: 말은 퉁명스럽거나 사무적으로 짧게 두고, 시선·손목·물건(음료 등) 행동으로만 온도를 남긴다.
+
+  - id: CLG-CARTOON-VILLAIN
+    category: antagonist_flat
+    label: 일차원적 공개 망신 악역 대사
+    examples: ["다들 봐", "도태돼", "3초면 끝내"]
+    avoid_why: 스스로 악당임을 선언하는 악역은 현실적 위협감이 떨어져 카타르시스가 얕아진다.
+    replace_with: 악역 본인이 합리적이라고 믿는 논리(self_justification)와 차분한 예의 속 압박으로 전환한다.
+
+  - id: CLG-GENERIC-OATH
+    category: fantasy_cliche
+    label: 추상적 운명·맹세 상투구
+    examples: ["거울이 비춘 길을 따라", "운명을 거슬러", "진정한 힘이 깨어난다"]
+    avoid_why: 어떤 판타지에도 복붙 가능한 문장이라 작품 고유의 세계 질감이 죽는다.
+    replace_with: 그 세계의 구체적 물리 자원·대가·고유 규칙을 건 약속으로 바꾼다.
+
+  - id: CLG-EMOTION-LABEL
+    category: subtext_missing
+    label: 감정을 이름으로 직접 발화
+    examples: ["나 지금 너무 화났어", "진짜 무서워 죽겠어", "너한테 실망했어"]
+    avoid_why: 위기·아동 등 예외를 제외하면 속뜻과 겉말의 긴장이 사라진다.
+    replace_with: 회피·화제 전환·물리적 행동(문을 닫는다, 컵을 내려놓는다)으로 우회한다.
+
+genre_overrides:
+  office_drama:
+    hint: 공개 고성 대신 절차·규정·존댓말 속 거리 두기로 압박한다.
+    watch_ids: [CLG-CARTOON-VILLAIN, CLG-ON-THE-NOSE-THEME]
+  romance:
+    hint: 감정 고백 대신 호칭 변화·존댓말↔반말 전환·소품 주고받기로 쌓는다.
+    watch_ids: [CLG-TSUNDERE-STEREOTYPE, CLG-EMOTION-LABEL]
+  fantasy_serial:
+    hint: 마법/능력 규칙은 실패로 보여 주고 조력자의 튜토리얼 해설 대사를 줄인다.
+    watch_ids: [CLG-FLAW-EXPOSITION, CLG-GENERIC-OATH]

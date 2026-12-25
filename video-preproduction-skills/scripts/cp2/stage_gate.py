@@ -840,7 +840,10 @@ def evaluate(project: Path | str, *, goal: str = "final", endpoint: str = "full"
             reuse.extend(Path(f).stem for f in e["found"] if _is_ledger_id(Path(f).stem))
     for qid, info in qars.items():
         if info["reviewer_mode"] == "inline":
-            warnings.append(f"{qid}: reviewer_mode=inline (not an independent review)")
+            if qid == "QAR-1":
+                warnings.append("QAR-1: reviewer_mode=inline cannot finalize Lane D (R10-R16); re-run with subagent/external/human (DES-97)")
+            else:
+                warnings.append(f"{qid}: reviewer_mode=inline (not an independent review)")
         if not ledger.exists:
             pass
     if not (project / "consistency/contract.json").is_file():

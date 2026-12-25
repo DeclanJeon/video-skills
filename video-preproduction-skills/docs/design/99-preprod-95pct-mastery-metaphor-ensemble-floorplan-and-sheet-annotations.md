@@ -1,7 +1,7 @@
 # DES-99 — 프리프로덕션 95%+ 고도화: 공간 메타포·앙상블 아크·2D 탑뷰 동선도·시트 시각 주석·상업 콘티 PDF 규격
 
 - **문서 ID:** `DES-99` · **버전:** `r1` · **작성일:** 2026-12-25
-- 상태: `approved`
+- 상태: `active`
 - **근거 벤치마크:** 해리포터 제작 파이프라인(Steve Kloves/Stuart Craig/Dermot Power) · 봉준호 《기생충》 스토리보드 북 & 픽사(Beat Board/Color Script/Animatic) · 《브레이킹 배드》·《기묘한 이야기》 TV 바이블 · 한국 상업 영화/드라마 콘티 시트 실무 규격(세컨드브레인 `20261225-118`)
 - **상위/연계 계약:** [DES-04](04-qa1-audience-reaction.md) · [DES-14](14-nonverbal-visual-storytelling-contract.md) · [DES-17](17-episodic-serial-contract.md) · [DES-64](64-animatic-review-gate-contract.md) · [DES-70](70-story-core-and-script-to-directing-handoff.md) · [DES-73](73-visual-progression-transition-grammar-and-directing-preview.md) · [DES-96](96-consistency-loop-gate-contract.md) · [DES-97](97-story-craft-voice-cliche-and-lint-hardening.md) · [DES-98](98-newtake-mediakit-craft-and-control-enhancements.md)
 - **적용 부서:** `story-writer`, `production-director`, `cinematographer`, `assistant-director`, `storyboard-artist`, `audience-reaction-qa`, `production-qa`
@@ -165,3 +165,4 @@
 | 2026-12-25 | (신규) → `draft` | user | 사용자 지시: "좋아 어떤 것들을 더 보완해야되지? 95% 이상은 올리고 싶거든 설계문서를 만들어봐" | 6대 보강 축(M1–M6) 설계 초안 |
 | 2026-12-25 | `draft` → `review` | agent(agy) | M1-M6 구현(SL19/SL20, floorplan_svg FP01/FP02, panel_annotations PA01-03, A4 3/6컷 PDF+Rev+5칸 메타, 4b+R17) 및 pytest 221건 통과, design_doc_status_check 0 error | 자체 검증 |
 | 2026-12-25 | `review` → `approved` | user | 사용자 지시: "응 진행해" (작업지시서 작성 및 M1-M6 전체 구현·커밋·active 승격 승인) | 작업지시서 `docs/plans/2026-12-25-des99-preprod-95pct-work-order.md` |
+| 2026-12-25 | `approved` → `active` | agent(agy) | 구현 커밋 `3c3436f` 및 pytest 221건 통과 확인 | 정본 활성 |

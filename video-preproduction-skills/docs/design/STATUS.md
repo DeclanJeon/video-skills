@@ -105,3 +105,4 @@
 | 96-consistency-loop-gate-contract.md | draft | `draft` | 있음 |
 | 97-story-craft-voice-cliche-and-lint-hardening.md | active | `active` | 있음 |
 | 98-newtake-mediakit-craft-and-control-enhancements.md | active | `active` | 있음 |
+| 99-preprod-95pct-mastery-metaphor-ensemble-floorplan-and-sheet-annotations.md | active | `active` | 있음 |

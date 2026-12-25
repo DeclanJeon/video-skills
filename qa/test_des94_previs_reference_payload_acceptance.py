@@ -213,3 +213,18 @@ def test_out_of_order_previs_bindings_are_rejected_at_prepare_time(tmp_path):
 
     with pytest.raises(ContractError, match="order"):
         prepare_request(state, clip.id, capability, authority, bindings, root)
+
+
+def test_previs_binding_role_and_attributes_must_match_frozen_refplan(tmp_path):
+    root = tmp_path
+    state, clip, refplan, bindings, _packet = _prepare(root)
+    capability = _capability(root, clip)
+    authority = _authority(root, state, clip, capability)
+    drifted = []
+    for binding in bindings:
+        if binding.pin.id == "REF-CHR-01-front":
+            binding = binding.model_copy(update={"role": "location_ref", "imports": ("background",), "excludes": ("text",)})
+        drifted.append(binding)
+
+    with pytest.raises(ContractError, match="reference contract"):
+        prepare_request(state, clip.id, capability, authority, tuple(drifted), root)

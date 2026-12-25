@@ -57,11 +57,29 @@ class Gmf(Frozen):
     genre_context: dict[str, JsonValue] | None = None
 
 
+def _artifact_base(ref: str) -> str:
+    return ref.strip().split("(", 1)[0].strip().split("@", 1)[0]
+
+
 def _read_object(path: Path) -> dict[str, object]:
     raw: object = json.loads(path.read_text(encoding="utf-8"))  # pyright: ignore[reportAny]
     if not isinstance(raw, dict):
         raise ValueError(f"{path.name} is not a JSON object")
     return cast("dict[str, object]", raw)
+
+
+def _object_rows(value: object) -> list[dict[str, object]]:
+    if not isinstance(value, list):
+        return []
+    rows = cast("list[object]", value)
+    return [cast("dict[str, object]", item) for item in rows if isinstance(item, dict)]
+
+
+def _string_tuple(value: object) -> tuple[str, ...]:
+    if not isinstance(value, (list, tuple)):
+        return ()
+    items = cast("list[object] | tuple[object, ...]", value)
+    return tuple(str(item) for item in items)
 
 
 def gmf_sha256(root: Path) -> str | None:
@@ -108,6 +126,12 @@ def enforce_prepare(state: State, clip: Clip, bindings: tuple[Binding, ...], roo
         vfile = root / gen.vpr_path
         if not vfile.is_file() or hashlib.sha256(vfile.read_bytes()).hexdigest() != gen.vpr_sha256:
             raise ContractError("prompt_not_qa4_approved", f"{clip.id}: the VPR changed after the QA4 freeze")
+    refplan_file = root / gen.refplan_path
+    if not refplan_file.is_file() or hashlib.sha256(refplan_file.read_bytes()).hexdigest() != gen.refplan_sha256:
+        raise ContractError("refplan_not_qa4_approved", f"{clip.id}: the refplan changed after the QA4 freeze")
+    map_file = root / gen.map_path
+    if not map_file.is_file() or hashlib.sha256(map_file.read_bytes()).hexdigest() != gen.map_sha256:
+        raise ContractError("map_not_qa4_approved", f"{clip.id}: the map changed after the QA4 freeze")
     if gen.payload_path and gen.payload_sha256:
         pfile = root / gen.payload_path
         if not pfile.is_file() or hashlib.sha256(pfile.read_bytes()).hexdigest() != gen.payload_sha256:
@@ -128,6 +152,31 @@ def enforce_prepare(state: State, clip: Clip, bindings: tuple[Binding, ...], roo
     for asset_id, _ in sorted(planned - used):
         raise ContractError("delivery_downgrade_unapproved",
                             f"{clip.id}: planned reference {asset_id} is not bound; downgrades are decided in preproduction")
+    refplan = _read_object(root / gen.refplan_path)
+    elements = {
+        _artifact_base(str(element.get("asset") or "")): element
+        for element in _object_rows(refplan.get("elements"))
+        if element.get("delivery") == "reference"
+    }
+    uploads = {
+        _artifact_base(str(upload.get("asset") or "")): upload
+        for upload in _object_rows(refplan.get("uploads"))
+    }
+    for binding in bindings:
+        if binding.source_clip is not None:
+            continue
+        element = elements.get(binding.pin.id)
+        if element is None:
+            continue  # already reported as an unplanned or missing design asset above
+        if (binding.role != element.get("role")
+                or tuple(binding.imports) != _string_tuple(element.get("imports"))
+                or tuple(binding.excludes) != _string_tuple(element.get("excludes"))):
+            raise ContractError("refplan_mismatch",
+                                f"{clip.id}: {binding.pin.id} binding role/imports/excludes differ from the frozen reference contract")
+        upload = uploads.get(binding.pin.id)
+        if upload is not None and binding.modality != upload.get("kind"):
+            raise ContractError("refplan_mismatch",
+                                f"{clip.id}: {binding.pin.id} binding modality differs from the frozen reference contract")
     report = root / CREDIT_NAME
     if report.is_file():
         try:

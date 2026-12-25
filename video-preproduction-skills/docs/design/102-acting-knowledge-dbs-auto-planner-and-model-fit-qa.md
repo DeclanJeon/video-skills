@@ -1,7 +1,7 @@
 # DES-102 — 대본→연기 자동 설계 브레인: 5대 이중언어 연기·보컬·절제 DB, 자동 플래너 및 모델별 프롬프트 적합성 QA
 
 - **문서 ID:** `DES-102` · **버전:** `r1` · **작성일:** 2026-12-26
-- 상태: `draft`
+- 상태: `active`
 - **상위/연계 계약:** [DES-14](14-nonverbal-visual-storytelling-contract.md) · [DES-47](47-provider-doc-sync-and-model-prompt-compiler.md) · [DES-62](62-shortform-planning-structure-and-delivery-gaps.md) · [DES-68](68-sonic-dramaturgy-and-listening-qa-contract.md) · [DES-92](92-emotion-action-weave-and-expression-anchor-contract.md) · [DES-93](93-model-cards-and-daily-sync.md) · [DES-98](98-newtake-mediakit-craft-and-control-enhancements.md) · [DES-100](100-frame-driven-rough-preprod-mode.md) · [DES-101](101-cinematic-acting-subbeats-facs-and-vocal-dynamics.md)
 - **적용 부서:** `performance-director`, `cinematographer`, `sound-designer`, `production-director`, `production-supervisor`, `production-qa`
 
@@ -161,3 +161,12 @@
 
 - **하위 호환:** 기존 `standard` / `frame_driven` 프로젝트, 기존 `emotion-facs-map.csv` 12개 컬럼, 기존 `prompt_compile.py` 무옵션 호출 출력은 100% 유지한다. `AD01`–`AD04`·`AD07`은 경고(advisory)로 시작하고, 명백한 모델 위반(`AD05`·`AD06`·`AD08`)만 차단한다.
 - **비목표:** 외부 유료 LLM 호출로 대본을 재창작하지 않는다(`acting_planner.py`는 100% 오프라인 결정론적 DB 조회·구조 분할·모델 적합화 엔진이며, 창작적 세부 다듬기는 오케스트레이터/감독 에이전트가 DB 초안 위에서 수행한다).
+
+## 승인 기록
+
+| 날짜 | 전이 | 승인자 | 근거 | 비고 |
+|---|---|---|---|---|
+| 2026-12-26 | (신규) → `draft` | user | 사용자 지시: "그래 설계문서를 만들자. 그리고 QA해서 더 넣어야 되는것들을 찾아라 결국 영상 모델에 맞게 프롬프트를 설계해야되는 거잖아" | 5대 이중언어 DB + Q3~Q6 모델 적합성 수리 + 자동 플래너 + AD01–AD08 린터 설계 |
+| 2026-12-26 | `draft` → `review` | agent(agy) | M1–M4 구현 및 신규·영향 테스트(pre 109 + qa 23) 통과, `design_doc_status_check`·`lint_code_registry`·`check_md_links` 0 error | 자체 검증 |
+| 2026-12-26 | `review` → `approved` | user | 사용자 지시("응 진행해줘"): M1–M4 일괄 구현·검증·반영 승인 | 작업지시서 `docs/plans/2026-12-26-des102-acting-dbs-and-model-fit-work-order.md` |
+| 2026-12-26 | `approved` → `active` | agent(agy) | 구현 커밋 `c3279e4` 및 테스트·거버넌스 검증 통과 확인 | 정본 활성 |

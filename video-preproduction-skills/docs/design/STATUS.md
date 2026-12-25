@@ -17,6 +17,7 @@
 | 10-cut-continuity-contract.md | active | `active` | 있음 |
 | 100-frame-driven-rough-preprod-mode.md | active | `active` | 있음 |
 | 101-cinematic-acting-subbeats-facs-and-vocal-dynamics.md | active | `active` | 있음 |
+| 102-acting-knowledge-dbs-auto-planner-and-model-fit-qa.md | active | `active` | 있음 |
 | 11-sound-sourcing-integration.md | active | `active` | 있음 |
 | 12-action-direction-contract.md | draft | `draft-r1` | 있음 |
 | 13-execution-safety-contract.md | active | `active` | 있음 |

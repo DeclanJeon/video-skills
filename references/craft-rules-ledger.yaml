@@ -82,8 +82,13 @@ rules:
     type: measurement
     summary: gemflow 생성 3초 검격 클립(clip_A)이 최고 51.2·중앙 6.1의 극단적 버스트 프로파일을 보였고 burst_detected가 정확히 발화
       — 2번째 프로젝트·다른 생성 파이프라인(omni-1.2-flash)에서 재현. 단 장면 축은 둘 다 셀애니메 액션이라 승격 요건 미충족
+  - project: dujjonku-shorts-2026-12-25
+    date: '2026-12-25'
+    type: measurement
+    summary: 실사 화풍 두쫀쿠 커팅 씬의 나이프 커팅 버스트(max 40.8 vs mean 3.0)와 쿠키 파단 스냅(ratio 3.5)이 burst_detected로
+      정확 검출 — 실사·비액션 장면 축에서 재현되어 승격 요건의 장면 다양성 충족
   self_check: 이 컷의 액션은 지속형인가 버스트형인가? 평균이 버스트를 삼키지 않는가?
-  status: observed
+  status: validated
   source: G2 에너지 오라클 실전 검증(2026-12-24)
 - id: CR-006
   statement: 프레임 차이 기반 내부 컷 검출은 플래시·폭발·고속 액션을 컷으로 오인한다 — 고에너지 스타일 콘텐츠에서는 검출 수치를 컷의
@@ -105,6 +110,11 @@ rules:
     summary: 임팩트 플래시를 프롬프트에 명시한 생성 클립에서 초기 측정이 컷 2개를 오검출했고(필터 실패를 사전 예측 조항대로 스트립
       육안 판정), 원인이 클립 끝 경계의 검증 불가 조건임을 실측으로 확정 — 복귀 스캔 방식으로 수정 후 동일 클립에서 cuts 0·transient
       1로 정확 분류. 파일럿 클립 회귀(r5 컷 16→0·r6 컷 1→0)도 유지. 오라클 개선의 요구사항 명세 역할을 완료
+  - project: dujjonku-shorts-2026-12-25
+    date: '2026-12-25'
+    type: measurement
+    summary: 실사 화풍 음식 매크로 커팅 씬(cut02)에서 max 40.8·mean 3.0의 버스트가 검출됐고 커팅 임팩트는 cuts 0·transient
+      1로 정확 분류 — 셀애니메가 아닌 실사·비액션 장면에서 재현. 3초/8초 두 지속시간에서 동일 재현
   self_check: 이 스파이크 뒤의 화면은 계속 다른 장면인가, 같은 장면으로 돌아왔는가?
-  status: observed
+  status: validated
   source: G2 에너지 오라클 실전 검증(2026-12-24)

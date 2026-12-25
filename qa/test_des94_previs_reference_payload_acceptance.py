@@ -228,3 +228,26 @@ def test_previs_binding_role_and_attributes_must_match_frozen_refplan(tmp_path):
 
     with pytest.raises(ContractError, match="reference contract"):
         prepare_request(state, clip.id, capability, authority, tuple(drifted), root)
+
+
+def test_previs_target_model_cannot_be_rebound_after_freeze(tmp_path):
+    root = tmp_path
+    state, clip, _refplan, bindings, _packet = _prepare(root)
+    wrong_model = "hf_mult_motion_control_flash"
+    provider_params = dict(clip.provider_params)
+    provider_params["target_model"] = wrong_model
+    provider_params["prompt_card"] = wrong_model
+    if isinstance(provider_params.get("model_binding"), dict):
+        provider_params["model_binding"] = {
+            **provider_params["model_binding"],
+            "target_model": wrong_model,
+            "prompt_card": wrong_model,
+        }
+    tampered_clip = clip.model_copy(update={"provider_params": provider_params})
+    tampered_batch = state.batch.model_copy(update={"clips": tuple(tampered_clip if item.id == clip.id else item for item in state.batch.clips)})
+    tampered_state = state.model_copy(update={"batch": tampered_batch})
+    capability = _capability(root, clip).model_copy(update={"model": wrong_model})
+    authority = _authority(root, tampered_state, tampered_clip, capability)
+
+    with pytest.raises(ContractError, match="frozen target_model"):
+        prepare_request(tampered_state, tampered_clip.id, capability, authority, bindings, root)

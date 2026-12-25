@@ -118,6 +118,11 @@ def enforce_prepare(state: State, clip: Clip, bindings: tuple[Binding, ...], roo
     gen = next((g for g in gmf.gens if g.gen == clip.id), None)
     if gen is None:
         raise ContractError("undesigned_generation", f"{clip.id} is not a GEN in the generation manifest")
+    frozen_route = {"target_model": gen.target_model, "host": gen.host,
+                    "prompt_card": gen.prompt_card, "generation_mode": gen.generation_mode}
+    for field, frozen in frozen_route.items():
+        if frozen and clip.provider_params.get(field) != frozen:
+            raise ContractError("gmf_route_mismatch", f"{clip.id}: provider_params.{field} differs from frozen {field}")
     expected_prompt_sha = gen.compiled_sha256 or gen.vpr_sha256
     if clip.prompt.sha256 != expected_prompt_sha:
         raise ContractError("prompt_not_qa4_approved", f"{clip.id}: prompt bytes differ from the QA4-approved VPR")

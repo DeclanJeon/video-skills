@@ -1357,8 +1357,6 @@ def compile_for_model(
         for an in acting_blocks['b7_negatives']:
             if an.lower() not in b7_raw.lower():
                 b7_raw = f'{b7_raw}, {an}'.strip(', ') if b7_raw else an
-    if b7_raw and not b7_raw.endswith(('.', '!', '?')):
-        b7_raw = f'{b7_raw}.'
 
     if is_flf_bridge:
         flf_guards = tuple(str(g) for g in (flf_arch_cfg.get('negative_guards') or _DEFAULT_FLF2V_GUARDS) if g)
@@ -1392,6 +1390,8 @@ def compile_for_model(
             pos_guard = 'single unbroken continuous shot with zero black frames, jump cuts, or morphing pop'
             if not any('black frames' in n.lower() for n in negative_rewrite_notes):
                 negative_rewrite_notes.append(pos_guard)
+    if b7_raw and not b7_raw.endswith(('.', '!', '?')):
+        b7_raw = f'{b7_raw}.'
 
     ordered_keys = list(model_profile.get('block_order') or [
         'b1_shot', 'b2_intent', 'b3_subject', 'b4_setting', 'references', 'b5_action', 'b6_audio', 'b8_continuity', 'b7_negative'

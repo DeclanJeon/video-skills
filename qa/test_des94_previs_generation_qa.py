@@ -236,3 +236,27 @@ def test_cli_builds_report_from_prepared_and_take_json(tmp_path):
     assert result.returncode == 0, result.stderr + result.stdout
     report = PrevisQAReport.model_validate_json(out.read_bytes())
     assert report.visual_checks == checks
+
+
+@pytest.mark.parametrize("collision", ("out_is_take", "comparison_is_take", "same_outputs"))
+def test_builder_rejects_output_paths_that_would_overwrite_input_media(tmp_path, collision):
+    from previs_generation_qa import build_previs_qa_report
+
+    prepared, take, checks = _fixture(tmp_path)
+    take_path = tmp_path / take.asset.path
+    original_take_bytes = take_path.read_bytes()
+    out = tmp_path / "qa/collision.previs-qa.json"
+    comparison = tmp_path / "qa/collision.compare.png"
+    if collision == "out_is_take":
+        out = take_path
+    elif collision == "comparison_is_take":
+        comparison = take_path
+    else:
+        comparison = out
+    with pytest.raises(ContractError, match="previs_qa"):
+        build_previs_qa_report(
+            tmp_path, prepared, take,
+            out_path=out, comparison_path=comparison,
+            visual_verdict="PASS", visual_checks=checks,
+        )
+    assert take_path.read_bytes() == original_take_bytes

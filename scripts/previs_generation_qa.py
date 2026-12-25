@@ -87,6 +87,19 @@ def _validate_inputs(prepared: Prepared, visual_verdict: str, visual_checks: dic
         _fail("visual checklist values must be booleans")
 
 
+def _validate_output_paths(root: Path, prepared: Prepared, take: Take, out_path: Path, comparison_path: Path, visual_evidence: Pin | None) -> None:
+    outputs = {out_path, comparison_path}
+    if len(outputs) != 2:
+        _fail("report and comparison output paths must be distinct")
+    input_pins = [prepared.prompt, take.asset, *(binding.pin for binding in prepared.bindings)]
+    if visual_evidence is not None:
+        input_pins.append(visual_evidence)
+    input_paths = {_inside(root, Path(pin.path), "prepared input artifact") for pin in input_pins}
+    collisions = sorted(path.relative_to(root).as_posix() for path in outputs & input_paths)
+    if collisions:
+        _fail("QA outputs must not overwrite prepared/take input artifacts: " + ", ".join(collisions))
+
+
 def build_previs_qa_report(
     root: Path,
     prepared: Prepared,
@@ -104,6 +117,7 @@ def build_previs_qa_report(
     out_path = _inside(root, Path(out_path), "report output")
     comparison_path = _inside(root, Path(comparison_path), "comparison output")
     _validate_inputs(prepared, visual_verdict, visual_checks)
+    _validate_output_paths(root, prepared, take, out_path, comparison_path, visual_evidence)
 
     plate_bindings = [binding for binding in prepared.bindings if binding.role == "camera_motion" and binding.modality == "video"]
     if len(plate_bindings) != 1:

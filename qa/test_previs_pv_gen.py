@@ -17,7 +17,7 @@ from production.contracts import validate_state
 from production.gmf import enforce_prepare, load_gmf
 from production.handoff import build_handoff
 from production.models import Binding, ContractError
-from test_generation_manifest import add_join_columns, clean_batch, lay_out, shot, sha, write
+from test_generation_manifest import add_join_columns, bindings_for_frozen_gen, clean_batch, lay_out, shot, sha, write
 from test_generation_manifest import project  # noqa: F401
 from test_previs_p0_contract import _set_modes
 
@@ -114,9 +114,7 @@ def test_pv_clip_passes_the_guard_and_a_swapped_plate_does_not(project, monkeypa
     freeze_gmf(project, _prepare_previs(project, monkeypatch), batch_check=clean_batch)
     state = compile_state(project)
     clip = state.batch.clips[0]
-    roles = {"REF-S01-C01-plate": ("camera_motion", "video"), "REF-CHR-01-front": ("identity_ref", "image")}
-    bindings = tuple(Binding(pin=p, role=roles[p.id][0], modality=roles[p.id][1], imports=("x",), native_asset_id=p.id,
-                             native_reference_id=p.id, ready=True) for p in clip.assets)
+    bindings = bindings_for_frozen_gen(project, clip.id, clip.assets)
     enforce_prepare(state, clip, bindings, project)
     plate = next(b for b in bindings if b.role == "camera_motion")
     swapped = tuple(b if b is not plate else b.model_copy(update={"pin": b.pin.model_copy(update={"sha256": "0" * 64})}) for b in bindings)

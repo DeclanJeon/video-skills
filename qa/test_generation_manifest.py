@@ -118,6 +118,54 @@ def single_gen(root):
     return lay_out(root, [("GEN-01", [shot("S01-C01", 0, 2, ("D001",)), shot("S01-C02", 2, 4)], True, ())])
 
 
+def bindings_for_frozen_gen(root, gen_id, pins):
+    """Build prepare bindings exactly as real production does: semantics copied from the frozen refplan.
+
+    production.gmf.enforce_prepare rejects any binding whose role/imports/excludes/modality differ from
+    the QA4-frozen reference contract, so tests must not invent semantics — they derive them. The refplan
+    artifact is read directly (never the gmf index), because negative tests delete or rewrite the manifest
+    while the QA4-approved refplan bytes stay on disk.
+    """
+    plan = None
+    candidates = sorted((root / "06_prompt").glob("*.refplan.json")) + sorted((root / "04_board").glob("previs/*/gen-refplan.json"))
+    for cand in candidates:
+        data = json.loads(cand.read_text(encoding="utf-8"))
+        if data.get("gen") == gen_id:
+            plan = data
+            break
+    assert plan is not None, f"no refplan artifact with gen={gen_id} under 06_prompt or 04_board/previs"
+    elements = {
+        str(el.get("asset") or "").split("(", 1)[0].strip().split("@", 1)[0]: el
+        for el in (plan.get("elements") or [])
+        if isinstance(el, dict) and el.get("delivery") == "reference" and el.get("asset")
+    }
+    uploads = {
+        str(up.get("asset") or "").split("(", 1)[0].strip().split("@", 1)[0]: up
+        for up in (plan.get("uploads") or [])
+        if isinstance(up, dict) and up.get("asset")
+    }
+
+    def modality_for(pin_id, role):
+        upload = uploads.get(pin_id)
+        if upload is not None and upload.get("kind"):
+            return str(upload["kind"])
+        if role == "voice_sample":
+            return "audio"
+        if role in ("motion_ref", "camera_motion", "speech_video"):
+            return "video"
+        return "image"
+
+    out = []
+    for p in pins:
+        el = elements.get(p.id)
+        assert el is not None, f"{p.id} is not a reference element in the frozen refplan for {gen_id}"
+        role = str(el.get("role"))
+        out.append(Binding(pin=p, role=role, modality=modality_for(p.id, role),
+                           imports=tuple(el.get("imports") or ()), excludes=tuple(el.get("excludes") or ()),
+                           native_asset_id=p.id, native_reference_id=p.id, ready=True))
+    return tuple(out)
+
+
 def add_join_columns(root: Path, relation="continuous_action", start="prev_tail"):
     index = root / "04_board/index.csv"
     with index.open(newline="", encoding="utf-8") as f:
@@ -284,8 +332,7 @@ def test_compiled_clip_passes_the_guard_and_a_swapped_asset_does_not(project):
     freeze_gmf(project, single_gen(project), batch_check=clean_batch)
     state = compile_state(project)
     clip = state.batch.clips[0]
-    bindings = tuple(Binding(pin=p, role="identity_ref", modality="image", imports=("identity",), native_asset_id=p.id,
-                             native_reference_id=p.id, ready=True) for p in clip.assets)
+    bindings = bindings_for_frozen_gen(project, clip.id, clip.assets)
     enforce_prepare(state, clip, bindings, project)
     (project / "REF-CHR-01-front.png").write_bytes(b"regenerated during production")
     new_pin = clip.assets[0].model_copy(update={"sha256": sha(project / "REF-CHR-01-front.png")})

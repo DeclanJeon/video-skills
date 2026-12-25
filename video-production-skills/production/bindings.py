@@ -24,7 +24,10 @@ def prepare_request(state: State, clip_id: str, capability: Capability, authorit
     if capability.observed_mode != capability.mode:
         raise ContractError("mode", "observed submit mode does not match approval")
     provider_params = clip.provider_params
-    if provider_params.get("target_model") and provider_params["target_model"] != capability.model:
+    # "generic" is the DES-47 no-model compile target: the host-agnostic shape means the production-time
+    # capability is the model decision, so it is not a specific compiled model that can mismatch.
+    if (provider_params.get("target_model") and provider_params["target_model"] != "generic"
+            and provider_params["target_model"] != capability.model):
         raise ContractError("target_model", "compiled target_model differs from the approved capability model")
     if provider_params.get("host") and provider_params["host"] != capability.transport:
         raise ContractError("host", "compiled host differs from the approved capability transport")

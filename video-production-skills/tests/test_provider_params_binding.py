@@ -75,3 +75,14 @@ def test_model_binding_evidence_must_match_packet_identity(seed, capability, aut
     }
     with pytest.raises(ContractError, match=match):
         _prepare_with_params(seed, capability, authority, tmp_path, params)
+
+
+def test_generic_compiled_target_accepts_any_production_time_model(seed, capability, authority, tmp_path):
+    """DES-47: a project that chose no model compiles the host-agnostic generic shape, so the
+    production-time capability is the model decision — 'generic' must not be treated as a specific
+    compiled model that mismatches. Specific compiled models still fail closed (see mismatch tests)."""
+    packet = _prepare_with_params(seed, capability, authority, tmp_path, {
+        "target_model": "generic",
+        "generation_mode": "unlimited",
+    })
+    assert packet.provider_params["target_model"] == "generic"

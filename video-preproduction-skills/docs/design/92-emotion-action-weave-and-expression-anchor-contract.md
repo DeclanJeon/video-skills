@@ -1,6 +1,6 @@
-# 92 — 표정·감정·액션 정밀 매칭 아키텍처 및 감정 앵커 계약 (`DES-92`)
+# 92 — 표정·감정·액션 정밀 매칭 아키텍처 및 감정 앵커 계약 (`DES-92-EAW`)
 
-- 문서 ID: `DES-92` · 상태: `draft` (2026-12-22)
+- 문서 ID: `DES-92-EAW` · 상태: `draft` (2026-12-22)
 - 적용: 내러티브 드라마·추격·위기·전투·파트너 보호가 있는 AI 영상 프리프로덕션/프로덕션 프롬프트와 QA3/애니매틱 검수.
 - 연계: [DES-57](57-emotion-direction-thread-and-previs-grammar-check.md), [DES-58](58-direction-matching-layer.md), [DES-61](61-direction-realization-loop.md), [DES-63](63-previs-pill-character-drift-and-reverse-analysis.md), [DES-64](64-animatic-review-gate-contract.md), [DES-90](90-action-frame-pack-and-microcut-choreography.md), [DES-91](91-flf2v-bridge-compilation-and-frameatlas-archetypes.md), `nonverbal-communication` 스킬.
 - 소유: `performance-director`, `storyboard-artist`, `image-prompt-engineer`, `video-prompt`, `production-qa`, `production-director`.

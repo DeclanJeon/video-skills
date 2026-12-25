@@ -97,8 +97,8 @@
 | 89-video-review-mode-research-and-route-design.md | active | `active` | 있음 |
 | 90-action-frame-pack-and-microcut-choreography.md | active | `active` | 있음 |
 | 91-flf2v-bridge-compilation-and-frameatlas-archetypes.md | active | `active` | 있음 |
-| 92-action-technique-cards.md | draft | `draft` | 점검 필요 |
-| 92-emotion-action-weave-and-expression-anchor-contract.md | draft | `draft` | 점검 필요 |
+| 92-action-technique-cards.md | draft | `draft` | 있음 |
+| 92-emotion-action-weave-and-expression-anchor-contract.md | draft | `draft` | 있음 |
 | 93-model-cards-and-daily-sync.md | draft | `draft` | 있음 |
 | 94-scene-prompt-previs-production-integration.md | draft | `draft` | 있음 |
 | 95-craft-rules-ledger-and-promotion-contract.md | active | `active` | legacy(기록 없음) |

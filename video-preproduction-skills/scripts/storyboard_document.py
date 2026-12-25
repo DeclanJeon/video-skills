@@ -59,7 +59,18 @@ body.compact { page: compact; }
 .compact .panel img { height: 46mm; margin: 2mm 0; }
 .compact .caption { font-size: 9pt; line-height: 1.4; padding-left: 2mm; }
 .density-4 { grid-template-rows: auto auto; gap: 4mm 7mm; }
-.density-4 .panel img { height: 34mm; }"""
+.density-4 .panel img { height: 34mm; }
+.density-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5mm; }
+.density-3 .panel img, .density-3 .panel-stage { height: 42mm; }
+.density-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto; gap: 3.5mm 5mm; }
+.density-6 .panel img, .density-6 .panel-stage { height: 28mm; }
+.panel-stage { position: relative; width: 100%; height: 46mm; margin: 2mm 0; background: #f2f5f7; }
+.panel-stage img { width: 100%; height: 100% !important; margin: 0 !important; object-fit: contain; }
+.panel-overlay-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.floorplan-svg { display: block; width: 100%; max-height: 55mm; margin: 2mm 0; }
+.meta-strip { display: flex; flex-wrap: wrap; gap: 1.5mm 3mm; font-size: 7.5pt; color: #334155; background: #f1f5f9; padding: 1.2mm 2mm; border-radius: 1mm; margin: 1.2mm 0; }
+.meta-strip b { color: #0f172a; }
+.rev-badge { display: inline-block; padding: .5mm 2mm; border: .3mm solid #1c6472; color: #1c6472; font-size: 8.5pt; font-weight: 700; margin-left: 2mm; }"""
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,7 +103,7 @@ def check_document_output(output: Path) -> Path:
 
 
 def render_document(body: str, output: Path, *, title: str, version: str,
-                    mode: str) -> DocumentResult:
+                    mode: str, revision: str = "", revision_date: str = "") -> DocumentResult:
     """Render generated safe body HTML; atomically publish new PDF and HTML.
 
     Browser work uses a throwaway profile and local data URLs only. Output
@@ -102,11 +113,15 @@ def render_document(body: str, output: Path, *, title: str, version: str,
     chrome, pdfinfo = document_tools()
     css_path = Path(__file__).parent.parent / "assets" / "storyboard-document.css"
     css = css_path.read_text(encoding="utf-8") if css_path.is_file() else _DEFAULT_CSS
+    rev_badge = ""
+    if revision:
+        rev_text = f"{revision} ({revision_date})" if revision_date else revision
+        rev_badge = f'<span class="rev-badge">{escape(rev_text)}</span>'
     markup = f'''<!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
 <title>{escape(title)}</title><style>{css}</style></head><body class="{'compact' if 'class="spread ' in body else 'detail'}">
 <section class="cover"><p class="eyebrow">STB / SHT PRODUCTION REVIEW</p>
-<h1>{escape(title)}</h1><div class="meta"><p>버전: {escape(version)}</p>
+<h1>{escape(title)}</h1><div class="meta"><p>버전: {escape(version)}{rev_badge}</p>
 <p>형식: {escape(mode)} · A4 · 검색/복사 가능한 텍스트</p></div>
 <p class="notice">원본의 이야기·대사·패널 순서를 보존한 검토용 문서입니다.<br>
 형식 변환은 제작·사실·권리 검증이나 사용자 승인을 의미하지 않습니다.<br>

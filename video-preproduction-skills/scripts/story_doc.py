@@ -129,6 +129,7 @@ class StoryDocs:
     duplicate_beats: list[str] = field(default_factory=list)
     setups: list[dict] = field(default_factory=list)
     subplot_weave: list[dict[str, str]] = field(default_factory=list)
+    ensemble_threads: list[dict[str, str]] = field(default_factory=list)
     scenes: dict[str, SceneHead] = field(default_factory=dict)
     scene_texts: dict[str, str] = field(default_factory=dict)
     dialogue_intents: dict[str, str] = field(default_factory=dict)
@@ -384,6 +385,30 @@ def parse_speech_timing(text: str) -> list[dict[str, Any]]:
     return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
 
 
+def parse_ensemble_threads(text: str) -> list[dict[str, str]]:
+    """Markdown table rows under ``## ensemble_threads`` (DES-99)."""
+    head = re.search(r"^#{1,6}\s*ensemble_threads\b", text or "", re.M)
+    if not head:
+        return []
+    nxt = _HEADING.search(text, head.end())
+    body = text[head.end(): nxt.start() if nxt else len(text)]
+    headers: list[str] | None = None
+    rows: list[dict[str, str]] = []
+    for line in body.splitlines():
+        if not line.strip().startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if all(re.fullmatch(r"[\s:\-]*", c) for c in cells):
+            continue
+        if headers is None:
+            headers = cells
+            continue
+        if len(cells) < len(headers):
+            cells += [""] * (len(headers) - len(cells))
+        rows.append({headers[i]: cells[i] for i in range(len(headers))})
+    return rows
+
+
 def load_story(project: Path) -> StoryDocs:
     docs = StoryDocs(syn_path=find_story_file(project, "SYN*.md"), plt_path=find_story_file(project, "PLT*.md"), scr_path=find_story_file(project, "SCR*.md"))
     syn_text = _read(docs.syn_path)
@@ -393,6 +418,7 @@ def load_story(project: Path) -> StoryDocs:
     docs.beats, docs.duplicate_beats = parse_plt(plt_text)
     docs.setups = parse_setups(plt_text)
     docs.subplot_weave = parse_subplot_weave(plt_text)
+    docs.ensemble_threads = parse_ensemble_threads(plt_text)
     scr_text = _read(docs.scr_path)
     docs.scenes, docs.dialogue_intents = parse_scr(scr_text)
     docs.scene_texts = {sid: body for sid, body in _section_bodies(scr_text, _SCENE_HEAD)}

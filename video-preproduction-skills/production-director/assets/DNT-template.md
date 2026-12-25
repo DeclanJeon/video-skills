@@ -18,6 +18,7 @@
 ```json
 {"visual_contract": 1,
  "spine": "<이야기가 고조될수록 화면이 어떻게 변하는가 한 문장>",
+ "spatial_rule": "<선택(DES-99): SYN spatial_metaphor를 승계한 공간·높낮이·문턱 연출 규칙>",
  "axes": [{"axis": "shot_scale", "follows": "story.intensity", "curve": "rise", "start": "MS", "end": "ECU", "reason": "<왜>"}],
  "key_beats": [{"beat": "B01", "intent": "<이 비트의 시각 의도>", "targets": {"shot_scale": "MS"}}],
  "contrast_affinity": [],

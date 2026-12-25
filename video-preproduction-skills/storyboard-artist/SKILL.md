@@ -37,7 +37,7 @@ disable-model-invocation: true
 
 `ANIM` 검수 시트(`animatic_review.py pack`의 `review-sheet.png`)는 행 `sheet` 열과 `SHT-*.cells.json`으로 컷↔시트셀을 대조하고, 컷별 모든 패널 썸네일과 렌더된 미드포인트 프레임을 함께 싣는다. `sheet` 셀이 해석되지 않으면 advisory(`AM07`)로 남는다.
 
-검토용 A4 PDF·HTML 변환이나 시트 분할이 필요하면 공식 도구([문서화·분할 도구 규약](references/storyboard-document-tools.md))를 쓴다. 텍스트 계획(`STB.md`) 또는 `storyboard_sheet.*` 메타데이터가 있는 시트(`SHT-nn.png`)는 `python3 scripts/render_storyboard_document.py`로 검색 가능한 PDF·HTML을 생성하고, 래스터 공유본은 `storyboard_pdf.py`, 시트에서 개별 패널과 씬 오버뷰를 분할할 때는 `python3 scripts/split_storyboard.py`를 사용한다.
+검토용 A4 PDF·HTML 변환이나 시트 분할이 필요하면 공식 도구([문서화·분할 도구 규약](references/storyboard-document-tools.md))를 쓴다. 텍스트 계획(`STB.md`) 또는 `storyboard_sheet.*` 메타데이터가 있는 시트(`SHT-nn.png`)는 `python3 scripts/render_storyboard_document.py`로 검색 가능한 PDF·HTML을 생성하고(DES-99: 한국 상업 3/6컷 A4 가로 레이아웃, `--revision`, `--floorplans-dir` 2D 평면도, `--annotations` `04_board/annotations.json` 비파괴 SVG 화살표/VFX/화면비 주석, `--board-index` 5칸 실무 메타 지원; 주석 검증 `python3 scripts/panel_annotations.py`), 래스터 공유본은 `storyboard_pdf.py`, 시트에서 개별 패널과 씬 오버뷰를 분할할 때는 `python3 scripts/split_storyboard.py`를 사용한다.
 
 
 **패널 표기(조건부 로드):** 패널 확정 전이나 `match_on`·움직임 화살표·시작/정점/끝 패널을 정할 때 [panel-readability.md](references/panel-readability.md)를 읽는다. 패널 이미지 검수는 QA3의 명암 덩어리·주목점 확인과 함께 본다. 단일 `3×3` 멀티카메라 시트 프롬프트나 `화면 추론 ±3s/5s`, `길이/조명 분위기/효과음` 보드 점검 및 `1/3 샷 확인 → 2/3 자산 준비 → 3/3 프롬프트 합성` 게이트가 필요하면 [multicam-9grid-prompt.md](references/multicam-9grid-prompt.md)(DES-98)를 읽는다.

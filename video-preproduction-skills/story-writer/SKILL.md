@@ -38,6 +38,7 @@ D. 자체 점검: `python3 ../scripts/story_lint.py --project <ROOT> --json`(경
 3a. **선택 게이트(나레이션 리듬·정서):** 내레이션 중심(보이스오버·낭독·연설형) SCR이거나 사용자가 "가슴을 울리는/리듬 있는 말"을 요구하면 [나레이션 리듬·정서 설계](references/narration-rhythm.md)를 읽는다. §0 지지 규칙대로 서술 뒤에 **문맥 없이 서는 한 줄**을 의도적으로 만들고 `**…**`로 표기하며, 한 줄=한 문장으로 쓰고 `scripts/narration_pipeline.py plan`으로 쉼 계획을 만든다(합성 `render`는 크레딧 소모라 승인 후). 문서의 속도·음높이·감정곡선 항목은 근거 없음/가설이라 규칙으로 인용하지 않는다.
 4. **선택 게이트(한국어 발화 후편집):** SCR 초안 뒤 대사가 한국어이고 사용자/BRF가 요청했거나 QA1이 부자연스러운 대사를 지적한 경우에만 [한국어 발화 후편집](references/korean-script-postediting.md)과 `scripts/korean_script_postediting.py`를 적용한다. `Dnnn` ID와 전달 메타를 보존하고 diff를 출력하며, 승인된 대사를 임의로 덮어쓰지 않는다.
 4a. **대사 폴리싱 패스(DES-97, 대사극 권장):** 번역투 교정(4번) 직전에 훅 첫 대사·`turn`/`reveal`/`climax` 결정타·엔딩 버튼에 한해 가장 먼저 떠오른 뻔한 후보 3개를 폐기하고 4번째(행동·회피·비유·상대 논리 되받아치기)로 교체한다. `SYN` `voice_profiles` 금기어와 `references/cliche-guard.yaml` 패턴을 점검한다.
+4b. **침묵·비언어 치환 패스(DES-99, `short` 이상 권장):** `4a` 이후 전환·클라이맥스 씬에서 가장 설명적인 대사 1줄을 삭제해 보고, 지문(행동·소품·시선·0.5–2.0s 침묵)으로 의미가 그대로 전달되면 삭제를 확정한다. `SYN`의 `spatial_metaphor`/`self_deception` 및 `PLT`의 `## ensemble_threads`가 있으면 `story_lint.py`의 `SL19`·`SL20` 안내를 함께 확인한다.
 5. QA1 재작업은 fix 대상과 영향 비트만 수정하고 이전 ID를 보존한다. 새 버전과 바뀐 범위를 보고한다.
 
 광고(`O-AD`, `format=cf`)는 P1에서 아키타입을 고르고 `01_story/ad_blueprint.json`을 만든다(제품·브랜드 첫 노출 시각, 클로징, 공개 구조). 절차는 [광고 청사진 작성 절차](references/ad-blueprint-procedure.md), 계약은 [DES-40](../docs/design/40-ad-blueprint-contract.md). 무대사 12초 SFX 주도 광고나 10초 물리 개그 아크가 필요하면 [sfx-ad-12s-template.md](references/sfx-ad-12s-template.md)(DES-98)를 추가로 읽는다.

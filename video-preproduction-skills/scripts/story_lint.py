@@ -20,6 +20,8 @@
   SL16  warning  single scene overcrowded (>=4 beats in <=45s or >=4 distinct LOC tags) (DES-97)
   SL17  info     on-the-nose theme monologue, breather budget excess, or subplot_weave gap (DES-97)
   SL18  warn/inf speaker forbidden_words violation (warning) or cliche-guard pattern hit (info) (DES-97)
+  SL19  info     spatial_metaphor inversion_scene or turning_prop missing from PLT/SCR (DES-99)
+  SL20  info     protagonist.self_deception collapse_beat missing or ensemble_threads lacks convergence (DES-99)
 
 The tool reads structure, never meaning: `lenses_not_checked` always lists what it cannot see.
 Usage: story_lint.py --project ROOT [--json] [--strict]   (exit 1 only with --strict and an error finding; 2 unreadable project)
@@ -445,6 +447,52 @@ def _check_des97(docs: sd.StoryDocs, core: dict, tier: str, profiles: dict, ad: 
                 add("SL18", "info", d["id"], f"클리셰 패턴 후보 [{cid}] {label}",
                     "references/cliche-guard.yaml 대체 가이드를 참고해 폴리싱한다")
                 break
+
+    # ---- SL19 (DES-99): spatial_metaphor realization check
+    sm = core.get("spatial_metaphor") if isinstance(core.get("spatial_metaphor"), dict) else None
+    if sm and any(_filled(sm.get(k)) for k in ("motif", "inversion_scene", "turning_prop")):
+        inv_s = str(sm.get("inversion_scene") or "").strip()
+        if _filled(inv_s) and docs.scenes and inv_s not in docs.scenes:
+            add("SL19", "info", "story_core.spatial_metaphor.inversion_scene",
+                f"spatial_metaphor 역전 씬 {inv_s} 가 SCR 에 없다",
+                "SCR 씬 ID와 spatial_metaphor.inversion_scene 을 맞춘다")
+        tprop = str(sm.get("turning_prop") or "").strip()
+        if _filled(tprop):
+            prop_tok = re.search(r"PRP-\d+", tprop)
+            needle = prop_tok.group(0) if prop_tok else tprop
+            combined_story = "\n".join(docs.scene_texts.values()) + "\n" + "\n".join(
+                " ".join(b.fields.values()) for b in docs.beats
+            )
+            if needle and needle not in combined_story:
+                add("SL19", "info", "story_core.spatial_metaphor.turning_prop",
+                    f"spatial_metaphor 핵심 소품({needle})이 PLT/SCR 본문에 나타나지 않는다",
+                    "전환 비트나 씬 지문에 핵심 소품을 배치한다")
+
+    # ---- SL20 (DES-99): self_deception collapse_beat & ensemble_threads convergence
+    prot = core.get("protagonist") if isinstance(core.get("protagonist"), dict) else {}
+    sdec = prot.get("self_deception") if isinstance(prot.get("self_deception"), dict) else None
+    if sdec and _filled(sdec.get("collapse_beat")):
+        cbeat = str(sdec["collapse_beat"]).strip()
+        beat_ids = {b.id for b in docs.beats}
+        if beat_ids and cbeat not in beat_ids:
+            add("SL20", "info", "story_core.protagonist.self_deception",
+                f"self_deception 붕괴 비트 {cbeat} 가 PLT 에 없다",
+                "PLT에 붕괴 비트를 추가하거나 collapse_beat를 실제 비트 ID로 맞춘다")
+    if len(docs.ensemble_threads) >= 3:
+        conv_vals: list[str] = []
+        for row in docs.ensemble_threads:
+            conv_key = next((k for k in row if "수렴" in k or "converg" in k.lower()), list(row.keys())[-1])
+            val = (row.get(conv_key) or "").strip()
+            tid = next((row[k] for k in row if k), "ENS")
+            if not val or val in ("-", "—", "없음"):
+                add("SL20", "info", tid, f"ensemble_threads {tid} 의 수렴 회차/씬이 비어 있다",
+                    "독립 스레드가 메인 플롯과 만나는 수렴 지점을 명시한다")
+            else:
+                conv_vals.append(val)
+        if conv_vals and len(set(conv_vals)) == len(conv_vals) and len(conv_vals) >= 3:
+            add("SL20", "info", "PLT.ensemble_threads",
+                "ensemble_threads 3개 이상 스레드가 공통 수렴 지점을 공유하지 않는다",
+                "최소 2개 이상 스레드가 수렴하는 공통 회차/씬을 설계한다")
 
 
 def _check_setups(docs: sd.StoryDocs, project: Path, add) -> None:

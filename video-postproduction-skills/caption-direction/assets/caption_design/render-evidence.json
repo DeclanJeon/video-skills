@@ -21,7 +21,7 @@
     {
       "renderer": "effectcraft",
       "fingerprint": "594e066da02d82a9d65768b13e55cab217990c62b8dc54abcfdd0f4aac441178",
-      "runtime_signature": "800fe9f639d79ff73918c332c86b1ff90a74e3a6ed260b04753397c3e7ee079712.1.1|2.5.4|2.14.13.14.4",
+      "runtime_signature": "6a9a7fb23d6eeb92e4a9683cf990366aa32b6d57f6f77ad72ce19af092849f8b12.1.1|2.5.4|2.14.13.14.4",
       "recipes": [
         "fade",
         "slide",

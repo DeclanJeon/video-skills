@@ -194,3 +194,53 @@ def test_des98_controls_cli_and_helpers():
     )
     parsed = json.loads(proc.stdout)
     assert parsed["ok"] is False and parsed["findings"][0]["code"] == "MKQ-02"
+
+
+def test_prompt_compile_and_prompt_lint_auto_wire_des98(tmp_path):
+    import sys
+
+    sys.path.insert(0, str(PRE / "scripts"))
+    from cp2.prompt_compile import _des98_clause, compile_for_model
+    import prompt_lint as pl
+
+    # Empty when no DES-98 fields are supplied (byte-for-byte backward compatible)
+    assert _des98_clause({}, is_ko=True) == ""
+    assert _des98_clause({}, is_ko=False) == ""
+
+    # Populated when emotion_coord + palette_id + gobo_id are present
+    clause_ko = _des98_clause({"emotion_coord": "5,1", "palette_id": "cool_blue", "gobo_id": "GOBO-WINDOW-MULLION"}, is_ko=True)
+    assert "감정 좌표(거리 5/흥분 1)" in clause_ko
+    assert "잔존:" in clause_ko
+    assert "쿨 블루" in clause_ko and "crushed_navy" in clause_ko
+    assert "window-mullion" in clause_ko
+
+    # Full compile_for_model injects DES-98 clause into compiled prompt
+    profile = yaml.safe_load((ROOT / "references/prompt-profiles/kling.yaml").read_text(encoding="utf-8"))
+    vpr = (
+        "[B1]\nMCU eye-level.\n"
+        "[B2]\nTense hallway beat.\n"
+        "[B3]\nWoman in pink hoodie.\n"
+        "[B4]\nDim living room.\n"
+        "[B5]\nShot 1 (0-4s): She turns slowly.\n"
+        "[B6]\nQuiet room tone.\n"
+        "[B7]\nno subtitles.\n"
+    )
+    base_side = {"duration_s": 4, "audio_path": "native", "dialogue_language": "ko", "shots": [{"t": [0, 4], "segments": [{"t": [0, 4]}]}]}
+    r_plain = compile_for_model(vpr, base_side, model_profile=profile)
+    r_wired = compile_for_model(
+        vpr,
+        {**base_side, "emotion_coord": "EDM-05", "palette_id": "sickly_green", "gobo_id": "GOBO-HARD-SLASH"},
+        model_profile=profile,
+    )
+    assert "crushed_dark_emerald" not in r_plain["compiled_prompt"]
+    assert "crushed_dark_emerald" in r_wired["compiled_prompt"]
+    assert "razor-sharp diagonal hard sunlight" in r_wired["compiled_prompt"]
+
+    # prompt_lint automatically emits MKQ-02 warning on anachronistic era + modern set
+    img_side = {"block_markers": {"B1": "[B1]"}}
+    img_findings = pl.lint("image", "[B1]\n1930년대 할리우드 실버 드레스, 현대 유리 펜트하우스 배경, no text, no watermark", img_side, tmp_path)
+    assert any(f["code"] == "MKQ-02" and f["severity"] == "warning" for f in img_findings)
+
+    # Respects explicit set_architecture_lock=False opt-out
+    opt_out = pl.lint("image", "[B1]\n1930년대 할리우드 실버 드레스, 현대 유리 펜트하우스 배경, no text, no watermark", {**img_side, "set_architecture_lock": False}, tmp_path)
+    assert not any(f["code"] == "MKQ-02" for f in opt_out)

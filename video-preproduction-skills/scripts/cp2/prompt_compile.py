@@ -65,6 +65,84 @@ def _hand_clause(side: dict[str, Any]) -> str:
     return hand_business.clause(side)
 
 
+def _des98_clause(side: dict[str, Any], is_ko: bool) -> str:
+    """DES-98: optional emotion_coord (5x5), palette_id (3-part palette), and gobo_id clauses. Empty when absent."""
+    import os
+    if os.environ.get('CP2_DIRECTION', 'warning').strip().lower() == 'off':
+        return ''
+    emo_raw = side.get('emotion_coord')
+    pal_raw = str(side.get('palette_id') or '').strip()
+    gobo_raw = str(side.get('gobo_id') or '').strip()
+    if not emo_raw and not pal_raw and not gobo_raw:
+        return ''
+    import sys as _sys
+    scripts_dir = str(Path(__file__).resolve().parents[1])
+    if scripts_dir not in _sys.path:
+        _sys.path.insert(0, scripts_dir)
+    import des98_controls as dc
+
+    parts: list[str] = []
+    if emo_raw:
+        try:
+            anchor = None
+            if isinstance(emo_raw, dict) and emo_raw.get('distance') is not None and emo_raw.get('arousal') is not None:
+                anchor = dc.lookup_emotion_coord(distance=int(emo_raw['distance']), arousal=int(emo_raw['arousal']))['anchor']
+            elif isinstance(emo_raw, str):
+                m = re.fullmatch(r'\s*([1-5])\s*[,xX:/]\s*([1-5])\s*', emo_raw)
+                if m:
+                    anchor = dc.lookup_emotion_coord(distance=int(m.group(1)), arousal=int(m.group(2)))['anchor']
+                else:
+                    data = dc.lookup_emotion_coord()
+                    by_id = {a['id'].upper(): a for a in data.get('anchors') or []}
+                    anchor = by_id.get(emo_raw.strip().upper()) or dc.lookup_emotion_coord(cue=emo_raw).get('anchor')
+            if isinstance(anchor, dict):
+                d = anchor['coord']['distance']
+                a = anchor['coord']['arousal']
+                micro = anchor.get('micro_acting', '')
+                res = anchor.get('residual_carry', '')
+                if is_ko:
+                    seg = f'감정 좌표(거리 {d}/흥분 {a}): {micro}'
+                    if res:
+                        seg += f' (잔존: {res})'
+                else:
+                    seg = f'Emotion coordinate (distance={d}, arousal={a}): {micro}'
+                    if res:
+                        seg += f' (residual carry: {res})'
+                parts.append(seg)
+        except (KeyError, ValueError, OSError):
+            pass
+
+    if pal_raw:
+        try:
+            pal = dc.lookup_palette(pal_raw)
+            if is_ko:
+                parts.append(
+                    f"팔레트({pal['label_ko']}, {pal['color_temp_k']}, 블랙 플로어 {pal['black_floor_behavior']}): "
+                    f"{pal['practical_light_state']}; 의상 변화: {pal['wardrobe_shift_note']}"
+                )
+            else:
+                parts.append(
+                    f"Color palette ({pal_raw}, {pal['color_temp_k']}, black floor: {pal['black_floor_behavior']}): "
+                    f"{pal['practical_light_state']}; wardrobe shift: {pal['wardrobe_shift_note']}"
+                )
+        except (KeyError, ValueError, OSError):
+            pass
+
+    if gobo_raw:
+        try:
+            gobos = dc.lookup_lighting_spec('gobo_patterns').get('gobo_patterns') or []
+            hit = next((g for g in gobos if str(g.get('id', '')).upper() == gobo_raw.upper()), None)
+            if hit:
+                if is_ko:
+                    parts.append(f"고보 패턴({hit['label_ko']}): {hit['prompt_en']}")
+                else:
+                    parts.append(f"Gobo lighting: {hit['prompt_en']}")
+        except (KeyError, ValueError, OSError):
+            pass
+
+    return ' '.join(p.strip() for p in parts if p and p.strip())
+
+
 def _clean_text(text: str) -> str:
     lines = []
     for raw in text.splitlines():
@@ -1231,6 +1309,9 @@ def compile_for_model(
     hand_text = _hand_clause(side)
     if hand_text:
         b2_protected_parts.append(hand_text)
+    des98_text = _des98_clause(side, is_ko)
+    if des98_text:
+        b2_protected_parts.append(des98_text)
     b2_protected = ' '.join(b2_protected_parts).strip()
     b2_full = ' '.join(x for x in (b2_intent_base, b2_protected) if x).strip()
 

@@ -89,7 +89,7 @@ Newtake 자체 데모에서 발견된 실제 결함 4건을 **역반례 QA 체�
 ## 4. 하위 호환 및 비목표
 
 - 기존 `emotion-family-map.csv`, `light-color-matrix.csv`, `flf2v-transition-archetypes.yaml` 기존 7종 키, `newtake_canvas.yaml` 기존 `paradigm_map`/`ports`/`constraints`는 변경하지 않는다.
-- 실행 코드 통합: `video-preproduction-skills/scripts/cp2/paradigm_router.py`(`FLF_TRANSITION_RULES`, `_ARCHETYPE_DETECT_PATTERNS`, `same_pose_relight`/`pose_locked_outfit_snap` 호환성 검사)와 `video-preproduction-skills/scripts/des98_controls.py`(`emotion-coord`·`palette`·`lighting-spec`·`build-9grid-prompt`·`check-era-lock` CLI)로 스키마가 실제 파이프라인과 검수에서 바로 동작하게 한다.
+- 실행 코드 통합: `video-preproduction-skills/scripts/cp2/paradigm_router.py`(`FLF_TRANSITION_RULES`, `_ARCHETYPE_DETECT_PATTERNS`, `same_pose_relight`/`pose_locked_outfit_snap` 호환성 검사), `scripts/cp2/prompt_assemble.py`·`scripts/cp2/prompt_compile.py`(`emotion_coord`·`palette_id`·`gobo_id` 선택 자동 주입), `scripts/prompt_lint.py`(`MKQ-02` 시대 건축 충돌 자동 경고) 및 `scripts/des98_controls.py` CLI로 스키마가 실제 파이프라인과 검수에서 자동으로 동작한다.
 - 3D 흉상 실시간 프리뷰 UI나 외부 생성 API 호출은 본 계약 범위 밖이다(프롬프트·매트릭스·QA 규격·로컬 CLI만 편입).
 
 ## 승인 기록

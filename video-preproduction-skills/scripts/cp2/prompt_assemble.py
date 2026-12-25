@@ -2032,6 +2032,14 @@ def _build_gen_packet(
     # DES-91: Preserve FLF2V / keyframe_multi bridge choreography & boundary trim metadata
     if cdec.get('transition_archetype'):
         side['transition_archetype'] = str(cdec['transition_archetype'])
+    # DES-98: Pass through optional emotion_coord / palette_id / gobo_id / set_architecture_lock from board row or cdec
+    _r0_des98 = rows[0] if rows else {}
+    for _k98 in ('emotion_coord', 'palette_id', 'gobo_id'):
+        _v98 = cdec.get(_k98) if cdec.get(_k98) not in (None, '') else _r0_des98.get(_k98)
+        if _v98 not in (None, ''):
+            side[_k98] = _v98
+    if 'set_architecture_lock' in cdec:
+        side['set_architecture_lock'] = bool(cdec['set_architecture_lock'])
     if isinstance(cdec.get('flf2v_compatibility'), dict):
         side['flf2v_compatibility'] = dict(cdec['flf2v_compatibility'])
     if cdec.get('mid_beats'):

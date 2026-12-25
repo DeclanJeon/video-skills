@@ -281,6 +281,19 @@ def identity_text(project: Path, refs: list[str]) -> str:
     return '\n'.join(chunks)
 
 
+def _check_mkq02(prompt: str, side: dict, add) -> None:
+    """DES-98 (MKQ-02): warn if a period costume preset conflicts with modern/anachronistic set architecture."""
+    if side.get('set_architecture_lock') is False:
+        return
+    try:
+        import des98_controls as dc
+        res = dc.check_era_lock(prompt, set_architecture_lock=True)
+    except Exception:
+        return
+    for f in res.get('findings') or []:
+        add('MKQ-02', f['message'], 'warning')
+
+
 def lint(kind: str, prompt: str, side: dict, project: Path) -> list[dict]:
     results = []
 
@@ -342,6 +355,7 @@ def lint(kind: str, prompt: str, side: dict, project: Path) -> list[dict]:
                     add('I7', 'registered axis statement not supplied', 'unverified')
                 elif not direction_matches(composition, 'Axis:', axis):
                     add('I7', 'composition axis differs from sheet baseline')
+        _check_mkq02(prompt, side, add)
         return results
 
     duration = seconds(side['duration_s'])
@@ -829,6 +843,7 @@ def lint(kind: str, prompt: str, side: dict, project: Path) -> list[dict]:
         if (re.search(r'\bSILENT\b', combined_audio_neg)
                 or re.search(r'\bno\s+audio\b|\bwithout\s+audio\b|\bmute\s+output\b|무음\s*컷', combined_audio_neg, re.I)):
             add('VPC07', 'non_silent_enforced=true forbids "no audio"/"SILENT"/"무음 컷" directives in B6/B7', 'error')
+    _check_mkq02(prompt, side, add)
     return results
 
 

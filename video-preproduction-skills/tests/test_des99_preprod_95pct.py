@@ -1,5 +1,5 @@
 """DES-99: Preproduction 95%+ mastery — spatial_metaphor (SL19), self_deception/ensemble_threads (SL20),
-2D floorplan SVG & 180-deg linter (FP01/FP02), non-destructive panel annotations (PA01-PA03),
+2D floorplan SVG & 180-deg linter (FP01/FP02), non-destructive panel annotations (AN01-AN03),
 commercial 3/6-cut storyboard PDF with Rev badge & 5-field meta strip, silence pass 4b & QA1 R17.
 """
 from __future__ import annotations
@@ -202,7 +202,7 @@ def test_panel_annotations_validator_and_svg():
     }
     res = pa.validate_annotations(bad)
     assert res["ok"] is False
-    assert {"PA01", "PA02", "PA03"} <= {f["code"] for f in res["findings"]}
+    assert {"AN01", "AN02", "AN03"} <= {f["code"] for f in res["findings"]}
 
 
 def _make_sheet(root: Path) -> Path:

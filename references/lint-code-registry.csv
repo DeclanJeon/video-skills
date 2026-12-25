@@ -412,3 +412,18 @@ RSL09,RSL,DES-89,scripts/review_mode.py,warning,lint,active,false,longform scrip
 VPC08,VPC,DES-91,video-preproduction-skills/scripts/prompt_lint.py,warning,lint,active,false,"flf2v prompt missing opening start/end frame anchor, arrival/landing beat, or anti-morph/continuous-take guard"
 VPC09,VPC,DES-91,video-preproduction-skills/scripts/prompt_lint.py,warning,lint,active,false,"flf2v tempo-vs-delta or boundary compatibility issue (duration extreme, scale jump, character/lighting shift)"
 BN12,BN,DES-94,video-preproduction-skills/scripts/previs_v2v/bundle.py,error,lint,active,false,"colour key spec missing, invalid, or no longer matches current spec colours"
+SL13,SL,DES-97,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,cut or speech-timing window too short for action or dialogue density
+SL14,SL,DES-97,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,reversed or inverted timecode in PLT beats or SCR cuts
+SL15,SL,DES-97,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,audience_only knowledge term spoken in dialogue before character_learns
+SL16,SL,DES-97,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,single scene overcrowded with beats or distinct LOC tags
+SL17,SL,DES-97,video-preproduction-skills/scripts/story_lint.py,info,lint,active,false,"on-the-nose theme monologue, breather budget excess, or subplot_weave gap"
+SL18,SL,DES-97,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,speaker forbidden_words violation or cliche-guard pattern candidate
+SL19,SL,DES-99,video-preproduction-skills/scripts/story_lint.py,info,lint,active,false,spatial_metaphor inversion_scene or turning_prop missing from PLT/SCR
+SL20,SL,DES-99,video-preproduction-skills/scripts/story_lint.py,info,lint,active,false,self_deception collapse_beat missing or ensemble_threads lacks convergence
+FP00,FP,DES-99,video-preproduction-skills/scripts/floorplan_svg.py,warning,lint,active,false,floorplan JSON schema mismatch
+FP01,FP,DES-99,video-preproduction-skills/scripts/floorplan_svg.py,warning,lint,active,false,consecutive cameras cross 180-degree axis_line without axis_cross_reason
+FP02,FP,DES-99,video-preproduction-skills/scripts/floorplan_svg.py,warning,lint,active,false,actor or camera coordinate lies outside room bounds_m
+AN00,AN,DES-99,video-preproduction-skills/scripts/panel_annotations.py,warning,lint,active,false,panel annotations JSON schema mismatch
+AN01,AN,DES-99,video-preproduction-skills/scripts/panel_annotations.py,error,lint,active,false,panel annotation coordinate outside normalized [0.0..1.0] range
+AN02,AN,DES-99,video-preproduction-skills/scripts/panel_annotations.py,warning,lint,active,false,unknown panel annotation overlay kind
+AN03,AN,DES-99,video-preproduction-skills/scripts/panel_annotations.py,warning,lint,active,false,unknown panel annotation aspect_guide value

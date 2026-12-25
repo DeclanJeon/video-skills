@@ -1,5 +1,12 @@
 # 변경 기록
 
+## 2026-12-25 — DES-97 · DES-98 · DES-99 프리프로덕션 서사·연출·스토리보드 시트 고도화
+
+- **DES-97 (서사 필력·말투 지문·클리셰 가드·실전 린트 강화):** `SYN` `voice_profiles`·적대자 입체화(`self_justification`/`blind_spot`/`cost_if_loses`)·`tone_card`, `PLT` `breather`(≤15%)·`## subplot_weave`, `references/cliche-guard.yaml`, `story-writer/references/tone-cards/` 4종, `calibration-loop.md`, 절차 `4a`(대사 폴리싱), `story_lint.py` `SL13`–`SL18`, QA1 `R14`–`R16` 및 `inline` 레인 D 확정 제한(`stage_gate.py` 경고).
+- **DES-98 (Newtake 미디어키트 역설계 제어 패턴):** 5×5 대인관계 감정 좌표(`emotion-distance-matrix.yaml`), FLF2V 전환 5종(`same_pose_relight`, `doorframe_wipe_warp`, `momentum_match_cut`, `axial_center_snap`, `pose_locked_outfit_snap` + `paradigm_router.py` 자동 추론/호환성), 3-블록 9그리드(`multicam-9grid-prompt.md`), 소품 연동·고보·실용광 림라이트(`lighting-prop-and-gobo-rules.yaml`), 3요소 팔레트 정본(`references/color-palette-cards.yaml`), `newtake_canvas.yaml` `set_architecture_lock`, `lock-vs-localize-schema.yaml`, 12초 SFX 광고 템플릿, QA 가드 `MKQ-01`–`MKQ-04`, 실행 CLI `scripts/des98_controls.py`, 그리고 `prompt_assemble.py`/`prompt_compile.py`(`emotion_coord`·`palette_id`·`gobo_id` 자동 주입)·`prompt_lint.py`(`MKQ-02` 자동 경고) 파이프라인 배선.
+- **DES-99 (프리프로덕션 95%+ 고도화):** `SYN` `spatial_metaphor`·`protagonist.self_deception` 및 `PLT` `## ensemble_threads`(`story_lint.py` `SL19`·`SL20`), 2D 탑뷰 동선·카메라 배치도 SVG & 180° 축 린트(`scripts/floorplan_svg.py`, `FP00`–`FP02`), 비파괴 시트 시각 주석 오버레이(`scripts/panel_annotations.py`, `AN00`–`AN03`), 한국 상업 A4 가로 3/6컷 PDF·`Rev.NN` 배지·5칸 실무 메타 스트립(`storyboard_document_inputs.py`·`storyboard_document.py`·`render_storyboard_document.py`), `story-writer` 절차 `4b`(침묵·비언어 치환) 및 QA1 선택 루브릭 `R17`.
+- `references/lint-code-registry.csv`에 `SL13`–`SL20`·`FP00`–`FP02`·`AN00`–`AN03` 15개 코드 정식 등록(`lint_code_registry.py check` 0 errors).
+
 ## 2026-12-19 — DES-70 스토리 코어·DES-69 QA-LOGIC 연동 (설계 DES-70–75 승인 묶음 중 1·2차 구현)
 
 - 신규 `scripts/story_doc.py`(SYN `story_core`·PLT 비트 필드·SCR 씬 머리 파서), `scripts/story_lint.py`(`SL00`–`SL12`, 경고 모드, `--strict`는 SL01·SL03·SL09만 error), 루트 `references/story-beat-functions.yaml`(비트 기능 10종 단일 어휘)·`story-structure-profiles.yaml`(길이 계층·위치 레지스트리). SYN/PLT/SCR 양식은 `story_contract: 2`.

@@ -5,9 +5,10 @@ Never modifies clean panel PNGs used for AI generation. Emits inline SVG (`viewB
 cropped panel images inside HTML/PDF documents.
 
 Validation codes:
-  PA01  error    coordinate outside normalized [0.0, 1.0] range
-  PA02  warning  unknown overlay kind (allowed: camera_move, actor_move, gaze_vector, vfx_zone)
-  PA03  warning  unknown aspect_guide value (allowed: 2.39:1, 1.85:1, 16:9, 9:16, 1:1)
+  AN00  warning  unexpected annotations schema
+  AN01  error    coordinate outside normalized [0.0, 1.0] range
+  AN02  warning  unknown overlay kind (allowed: camera_move, actor_move, gaze_vector, vfx_zone)
+  AN03  warning  unknown aspect_guide value (allowed: 2.39:1, 1.85:1, 16:9, 9:16, 1:1)
 """
 from __future__ import annotations
 
@@ -37,39 +38,39 @@ _KIND_STYLE: dict[str, tuple[str, str, str]] = {
 def validate_annotations(data: dict[str, Any]) -> dict[str, Any]:
     findings: list[dict[str, str]] = []
     if data.get("schema") != "panel-annotations-v1":
-        findings.append({"code": "PA00", "severity": "warning", "target": "schema", "message": f"unexpected schema {data.get('schema')!r}"})
+        findings.append({"code": "AN00", "severity": "warning", "target": "schema", "message": f"unexpected schema {data.get('schema')!r}"})
     panels = data.get("panels")
     if not isinstance(panels, dict):
-        findings.append({"code": "PA01", "severity": "error", "target": "panels", "message": "panels must be an object"})
+        findings.append({"code": "AN01", "severity": "error", "target": "panels", "message": "panels must be an object"})
         return {"schema": "panel-annotations-check-v1", "ok": False, "findings": findings}
 
     def _chk_pt(pt: Any, target: str) -> None:
         if not isinstance(pt, list) or len(pt) != 2:
-            findings.append({"code": "PA01", "severity": "error", "target": target, "message": "point must be [x, y]"})
+            findings.append({"code": "AN01", "severity": "error", "target": target, "message": "point must be [x, y]"})
             return
         x, y = float(pt[0]), float(pt[1])
         if not (0.0 <= x <= 1.0 and 0.0 <= y <= 1.0):
-            findings.append({"code": "PA01", "severity": "error", "target": target, "message": f"normalized coord out of [0,1]: ({x}, {y})"})
+            findings.append({"code": "AN01", "severity": "error", "target": target, "message": f"normalized coord out of [0,1]: ({x}, {y})"})
 
     for pid, spec in panels.items():
         if not isinstance(spec, dict):
             continue
         ag = spec.get("aspect_guide")
         if ag and str(ag) not in ALLOWED_ASPECTS:
-            findings.append({"code": "PA03", "severity": "warning", "target": pid, "message": f"unknown aspect_guide {ag!r}"})
+            findings.append({"code": "AN03", "severity": "warning", "target": pid, "message": f"unknown aspect_guide {ag!r}"})
         for idx, ov in enumerate(spec.get("overlays") or []):
             kind = str(ov.get("kind") or "")
             if kind not in ALLOWED_KINDS:
-                findings.append({"code": "PA02", "severity": "warning", "target": f"{pid}[{idx}]", "message": f"unknown overlay kind {kind!r}"})
+                findings.append({"code": "AN02", "severity": "warning", "target": f"{pid}[{idx}]", "message": f"unknown overlay kind {kind!r}"})
                 continue
             if kind == "vfx_zone":
                 box = ov.get("box")
                 if not isinstance(box, list) or len(box) != 4:
-                    findings.append({"code": "PA01", "severity": "error", "target": f"{pid}[{idx}]", "message": "vfx_zone requires box [x0,y0,x1,y1]"})
+                    findings.append({"code": "AN01", "severity": "error", "target": f"{pid}[{idx}]", "message": "vfx_zone requires box [x0,y0,x1,y1]"})
                 else:
                     x0, y0, x1, y1 = (float(v) for v in box)
                     if not (0.0 <= x0 < x1 <= 1.0 and 0.0 <= y0 < y1 <= 1.0):
-                        findings.append({"code": "PA01", "severity": "error", "target": f"{pid}[{idx}]", "message": f"invalid box {box}"})
+                        findings.append({"code": "AN01", "severity": "error", "target": f"{pid}[{idx}]", "message": f"invalid box {box}"})
             else:
                 _chk_pt(ov.get("from"), f"{pid}[{idx}].from")
                 _chk_pt(ov.get("to"), f"{pid}[{idx}].to")

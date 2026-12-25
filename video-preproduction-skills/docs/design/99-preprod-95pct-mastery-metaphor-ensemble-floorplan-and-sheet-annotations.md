@@ -122,7 +122,7 @@
   - `gaze_vector`: 황색 가는 점선(`#D97706`)
   - `vfx_zone`: 녹색 반투명 빗금 박스(`#15803D`) + 라벨
   - `aspect_guide`: 얇은 레터박스/크롭 가이드 선(`2.39:1` / `1.85:1` / `16:9` / `9:16`)
-- **구현 위치:** `scripts/panel_annotations.py` (SVG 오버레이 빌더 + 좌표 `0.0..1.0` 스키마 검증기 `PA01`–`PA03`) → `storyboard_document_inputs.py`의 `sheets_body(..., annotations=...)`에 비파괴 결합.
+- **구현 위치:** `scripts/panel_annotations.py` (SVG 오버레이 빌더 + 좌표 `0.0..1.0` 스키마 검증기 `AN01`–`AN03`) → `storyboard_document_inputs.py`의 `sheets_body(..., annotations=...)`에 비파괴 결합.
 
 ### Pillar 5 — 한국 상업 콘티 PDF 3/6컷 레이아웃 & 실무 헤더 (`Rev.NN`·오디오·VFX)
 - **벤치마크 근거:** 한국 영화(A4 가로 3컷)·드라마(A4 가로 6컷) 실무 콘티 시트 규격.
@@ -146,10 +146,10 @@
 |---|---|---|---|
 | **M1** | `DES99-M1` | `SYN-template.md`, `PLT-template.md`, `DNT-template.md`, `story_doc.py`, `story_lint.py` | Pillar 1·2 스키마(`spatial_metaphor`, `self_deception`, `ensemble_threads`) + `SL19`·`SL20` |
 | **M2** | `DES99-M2` | `scripts/floorplan_svg.py` (신규), `assistant-director/assets/CNT-template.md`, `cinematographer/SKILL.md` | Pillar 3 2D 탑뷰 SVG 렌더러 + 180° 룰 린트 `FP01`/`FP02` |
-| **M3** | `DES99-M3` | `scripts/panel_annotations.py` (신규), `storyboard-artist/SKILL.md` | Pillar 4 비파괴 SVG 오버레이(`camera_move`/`actor_move`/`gaze_vector`/`vfx_zone`/`aspect_guide`) + `PA01`–`PA03` |
+| **M3** | `DES99-M3` | `scripts/panel_annotations.py` (신규), `storyboard-artist/SKILL.md` | Pillar 4 비파괴 SVG 오버레이(`camera_move`/`actor_move`/`gaze_vector`/`vfx_zone`/`aspect_guide`) + `AN01`–`AN03` |
 | **M4** | `DES99-M4` | `scripts/storyboard_document_inputs.py`, `scripts/storyboard_document.py`, `scripts/render_storyboard_document.py` | Pillar 5 A4 가로 3/6컷 그리드 + `Rev.NN` 헤더 + 평면도 SVG·패널 주석·5칸 실무 메타 자동 통합 |
 | **M5** | `DES99-M5` | `story-writer/SKILL.md`, `docs/design/04-qa1-audience-reaction.md`, `audience-reaction-qa/assets/QAR-1-template.md` | Pillar 6 절차 `4b`(침묵 치환 패스) + QA1 `R17` |
-| **M6** | `DES99-M6` | `tests/test_des99_preprod_95pct.py` (신규) | `SL19`/`SL20`, `floorplan_svg`(`FP01`/`FP02`), `panel_annotations`(`PA01`–`PA03`), 3/6컷 PDF·HTML 렌더, 회귀 검증 |
+| **M6** | `DES99-M6` | `tests/test_des99_preprod_95pct.py` (신규) | `SL19`/`SL20`, `floorplan_svg`(`FP01`/`FP02`), `panel_annotations`(`AN01`–`AN03`), 3/6컷 PDF·HTML 렌더, 회귀 검증 |
 
 ---
 
@@ -163,6 +163,6 @@
 | 날짜 | 전이 | 승인자 | 근거 | 비고 |
 |---|---|---|---|---|
 | 2026-12-25 | (신규) → `draft` | user | 사용자 지시: "좋아 어떤 것들을 더 보완해야되지? 95% 이상은 올리고 싶거든 설계문서를 만들어봐" | 6대 보강 축(M1–M6) 설계 초안 |
-| 2026-12-25 | `draft` → `review` | agent(agy) | M1-M6 구현(SL19/SL20, floorplan_svg FP01/FP02, panel_annotations PA01-03, A4 3/6컷 PDF+Rev+5칸 메타, 4b+R17) 및 pytest 221건 통과, design_doc_status_check 0 error | 자체 검증 |
+| 2026-12-25 | `draft` → `review` | agent(agy) | M1-M6 구현(SL19/SL20, floorplan_svg FP01/FP02, panel_annotations AN01-03, A4 3/6컷 PDF+Rev+5칸 메타, 4b+R17) 및 pytest 221건 통과, design_doc_status_check 0 error | 자체 검증 |
 | 2026-12-25 | `review` → `approved` | user | 사용자 지시: "응 진행해" (작업지시서 작성 및 M1-M6 전체 구현·커밋·active 승격 승인) | 작업지시서 `docs/plans/2026-12-25-des99-preprod-95pct-work-order.md` |
 | 2026-12-25 | `approved` → `active` | agent(agy) | 구현 커밋 `3c3436f` 및 pytest 221건 통과 확인 | 정본 활성 |

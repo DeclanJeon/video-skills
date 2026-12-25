@@ -175,10 +175,10 @@ def has_text(value: str) -> bool:
 
 
 def unread_content(text: str, prefix: str) -> list[str]:
-    """Anything that would silently drop out of review: broken fences, duplicate ids, orphan sections."""
+    """Anything that would silently drop out of review: broken fence_lines, duplicate ids, orphan sections."""
     problems: list[str] = []
-    fences = sum(1 for line in text.splitlines() if line.lstrip().startswith("```"))
-    if fences % 2:
+    fence_lines = sum(1 for line in text.splitlines() if line.lstrip().startswith("```"))
+    if fence_lines % 2:
         problems.append("unclosed code fence")
     head = {"PLT": BEAT_HEAD, "SCR": SCENE_HEAD}.get(prefix)
     if head is None:

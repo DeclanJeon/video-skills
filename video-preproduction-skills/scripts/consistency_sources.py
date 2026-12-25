@@ -24,7 +24,7 @@ NO_ASSET = re.compile(r"^(?:none\b.*|n/a|[—\-]|NAR\b.*)?$", re.I)
 # shape of the heading: a meta word somewhere inside ("범인 확인") must not hide a story section.
 SCR_META = re.compile(r"^(?:추정|메모|메타|참고|검증|체크|점검|변경|부록|QA|분량|타이밍|승인|플랫폼|제작 ?노트)"
                       r"|(?:가이드|메모|노트|추정량|패키징|확인 항목|비고|요약|고지)\s*(?:\([^()]*\))?\s*$", re.I)
-SCR_DATA_FENCES = ("speech-timing", "json", "yaml")
+SCR_DATA_BLOCKS = ("speech-timing", "json", "yaml")
 ASSET_COLUMNS = ("characters_visible", "speakers_onscreen", "wardrobe", "location", "props")
 # Everything on a board row is compared except bookkeeping that later stages write; an unknown column
 # is content until proven otherwise.
@@ -193,7 +193,7 @@ def unread_content(text: str, prefix: str) -> list[str]:
     for line in text.splitlines():
         if line.lstrip().startswith("```"):
             fenced = not fenced
-            if fenced and inside and line.strip().strip("`").strip() not in SCR_DATA_FENCES:
+            if fenced and inside and line.strip().strip("`").strip() not in SCR_DATA_BLOCKS:
                 problems.append("fenced text inside a scene is not reviewed")
             continue
         heading = None if fenced else HEADING.match(line)

@@ -668,6 +668,12 @@ def project_pre_to_pro(
         for msc_p in sorted(prompt_dir.glob("MSC-*.compile.json")):
             optional_compiles[msc_p.relative_to(root).as_posix()] = sha256_file(msc_p)
 
+    # DES-94 W21: read-only previs reuse candidate scan at production entry (never auto-approves).
+    previs_reuse_candidates: list[dict] = []
+    if (root / "04_board" / "previs").is_dir():
+        import previs_reuse_bridge  # noqa: PLC0415
+        previs_reuse_candidates = previs_reuse_bridge.scan_previs_reuse_candidates(root)
+
     source_map = {
         "schema_version": 1,
         "projection_mode": projection_mode,
@@ -681,6 +687,7 @@ def project_pre_to_pro(
         "optional_compiles": optional_compiles,
         "warnings": projection_warnings,
         "source_map_is_not_rights_or_creative_approval": True,
+        "previs_reuse_candidates": previs_reuse_candidates,
         # DES-37: projects with generation prompts must freeze a manifest before any generation call,
         # even if `generation_manifest.py freeze` is skipped; production prepare then fails with gmf_missing.
         "gmf_required": any((root / "06_prompt").rglob("VPR*.md")) if (root / "06_prompt").is_dir() else False,

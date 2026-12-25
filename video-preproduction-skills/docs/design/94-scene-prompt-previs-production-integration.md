@@ -896,7 +896,7 @@ legacy가 낸 “submission text drops action” 경고는 이번 fixture에서�
 
 | ID | 작업 | 완료 조건 |
 |---|---|---|
-| W21 | reuse approval bridge | `ready` 컷을 production 진입 시 표시하고 사용자 승인으로만 reuse |
+| W21 | reuse approval bridge(구현됨) | `scripts/previs_reuse_bridge.py` + `project_pre_to_pro.py` `previs_reuse_candidates`가 `ready`/`pending`/`missing`을 읽기 전용 표시하고, 명시적 사용자 quote+evidence로만 `approved_reuse` 번들을 생성 |
 | W22 | 사용자-facing routing 문구 정리 | “컷별 프리비즈 먼저 만들어줘”, “카메라 무빙 프리비즈로 생성해줘” 등이 previs route로 감 |
 | W23 | `motion_transfer.scrub()` tuple 재귀 수정 | tuple 안 secret-like 값이 마스킹되는 테스트 |
 | W24 | DES-83 테스트 import collision 수정 | `production.py`/`production` shadowing 없이 focused tests collection 통과 |

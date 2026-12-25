@@ -32,10 +32,12 @@ python3 caption-direction/scripts/compose_kit.py --format shorts --genre info --
 
 ## 2. 실행 경로 (단일 검증·단일 프로필 공유)
 
+### 0. 장르·톤 판정 (썸네일·제목·숏폼 레이아웃을 정할 때)
+숏폼 프레임 템플릿이나 썸네일·제목 문구를 **새로 고르는** 작업이면 3축 선택 전에 [장르별 패키징 패턴](references/genre-packaging-patterns.md) §1과 §2의 해당 장르 행을 읽고, `장르·톤 → 레이아웃(상시 제목 있음/풀블리드/문구 없음) → 강조색 쓰임`을 3줄로 정해 계획에 적는다. 고정 제목 레이아웃(§3)은 서사·정보·클립형에만 검토한다. 기존 프로젝트의 확정 스타일·콜시트 지시가 있으면 그것이 우선이다. 완성 영상에 자막만 넣는 요청은 이 단계를 건너뛴다.
+
 ### A. 풀 자막 연출 세션 (분석 → 전문 스킬 → 승인 해시 → 렌더 → QA)
 영상 배경 대비·모션(13종)·데이터 그래픽(5종)·EffectCraft/ASS 통합 연출이 필요하면 먼저 [subtitle-orchestration](skills/subtitle-orchestration/SKILL.md)을 읽고 실행한다. 분석 전에 전문 스킬을 일괄 로딩하지 않는다.
 
-- 장르별 패키징 패턴(썸네일·제목·서사·정보형 숏폼 고정 제목 레이아웃, E0 관찰): [genre-packaging-patterns.md](references/genre-packaging-patterns.md)
 - 실행 계약: [오케스트레이션 명령/출력](references/orchestration-session.md)
 - 렌더러 세부: [v2 엔진](references/caption-v2.md) · [모션 2.1](references/caption-motion-v2.1.md)
 - `caption-editor` 브리지: `caption_design.post_bridge` (`CaptionCue` → `DesignRequest` / `cues.json`, 원문 변조·단어 타임스탬프 날조 금지)

@@ -19,6 +19,8 @@ disable-model-invocation: true
 1. 시스템·동일 프로그램/필수 dependency를 먼저 점검해 적합한 설치를 재사용한다. 새 설정·폰트·프로그램은 정확한 계획을 실제 사용자에게 질문하고 명시 동의 후 설치한다. 동의 전 download/installer를 실행하지 않는다.
 2. 총괄 정본의 현재 핀/검수/stream/timebase와 원본 구간을 수령한다. 분야 변경안은 총괄 commit으로만 반영한다. anchor가 없으면 채택 구간 전체를 보호하고 certified exterior handle은 0으로 둔다.
 3. **데드에어·불안정 제안 및 승인 트림 적용:** 필요 시 `postproduction.py finish`의 `op="suggest_trims"`(`black`/`frozen`/`scene_cut`/`ai_edge_instability`) 및 `op="detect_silences"`(`pause_style`: `youtube`|`tight`|`podcast`, `protected_ranges` 침범 차단)를 실행한다. 둘 다 제안 전용(`adopted=false`)이며 자동 삭제 권한이 아니다. 승인된 컷 구간 리플 제거는 `op="apply_trims"`(`protected_ranges` 침범 시 하드 차단), `previs_v2v` 사후 줌 보정은 `op="camera_zoom_fix"`(`P7` 전담, 오디오 보존, DES-85), Tier M 스틸 모션 클립 생성은 `op="hybrid_still_clip"`을 사용한다.
+3-1. **페이싱 레퍼런스가 있으면** 트림·배열 전에 [레퍼런스 타임라인](references/reference-timeline-pacing.md) §2의 통계만 `flucto analyze`로 뽑아 목표 범위로 적고, 최종 편집본을 같은 방식으로 측정해 차이를 반환한다(미측정은 unverified, 대사 보호 구간이 우선).
+3-2. **하드컷이 아닌 전환이나 매치컷을 넣으려면** 먼저 [전환 문법](references/transition-grammar.md) §1–§2로 기능을 정하고, 전환마다 `기능·동기` 1줄을 반환한다. 답이 없으면 하드컷으로 둔다.
 4. `EditProposal`의 순서/trim/overlap/branch를 승인 범위와 전체 요구 분모로 검사한다.
    - **`protected_speech_ranges` 트림 가드:** `native` 유음 클립을 `Trim`/`SourceRange`로 재단할 때 대사(`Dnnn`) 발화 구간 중간이 잘리지 않도록 보호 구간 침범을 차단하고, 강조 대사 직전 들숨은 보존한다.
    - **스피드 램프·리타임·스마트 리프레임 선행:** 구간별 배속 변화는 `op="speed_ramp"`(소스 시간은 속도 곡선 적분으로 산정, `ramp_curve="bezier"` 및 `ramp_optical_flow=true` 지원, DES-86), 고정 배속은 `op="retime_clip"`, 16:9→9:16 피사체 추적 세로 리프레임은 `op="smart_reframe"`을 사용하며 **항상 자막·오버레이 배치 전에** 끝낸다. 모든 `.mov` 중간본은 10-bit `ProRes 422 HQ`(`yuv422p10le`) + `pcm_s24le`로 세대 손실을 방지한다.

@@ -1,7 +1,7 @@
 # DES-98 — Newtake 미디어키트 역설계 기반 연기·조명·색감·전환·9그리드·리메이크 제어 강화
 
 - **문서 ID:** `DES-98` · **버전:** `r1` · **작성일:** 2026-12-25
-- 상태: `approved`
+- 상태: `active`
 - **근거 자료:** Google Drive Newtake 미디어키트(`14Bxv3cgV61-Jk2_ql5HAabvB3kVQH1Az`) 5개 폴더·대표 데모 영상 9편 프레임/오디오 병렬 분석(2026-12-25, 세컨드브레인 `20261225-109`)
 - **상위/연계 계약:** [DES-57](57-emotion-direction-thread-and-previs-grammar-check.md) · [DES-62](62-shortform-planning-structure-and-delivery-gaps.md) · [DES-63](63-previs-pill-character-drift-and-reverse-analysis.md) · [DES-65](65-awarded-corpus-frame-reverse-analysis.md) · [DES-91](91-flf2v-bridge-compilation-and-frameatlas-archetypes.md) · [DES-96](96-consistency-loop-gate-contract.md) · [DES-97](97-story-craft-voice-cliche-and-lint-hardening.md)
 - **적용 부서:** `performance-director`, `lighting-director`, `storyboard-artist`, `concept-benchmark`, `story-writer`, `production-qa`, `color-finisher`(참조)
@@ -99,3 +99,4 @@ Newtake 자체 데모에서 발견된 실제 결함 4건을 **역반례 QA 체�
 | 2026-12-25 | (신규) → `draft` | user | 사용자 지시: "그것들 전부 설계문서에 넣고 기록해서 세부적으로 세밀하게 어떻게 구현해서 스킬에 녹일건지 설계해줘 문서에 기록하고 작업지시서를 작성한다음, 작업을 진행해" | 작업지시서 `docs/plans/2026-12-25-des98-newtake-mediakit-work-order.md` |
 | 2026-12-25 | `draft` → `review` | agent(agy) | W1-W9 스키마·부서 SKILL 6종·paradigm_router·des98_controls.py 구현 및 pytest 235건(5+12+218) 통과, design_doc_status_check 0 error | 자체 검증 |
 | 2026-12-25 | `review` → `approved` | user | 사용자 지시: "좋아 구현 작업을 진행하자." (DES-98 커밋·active 승격·STATUS.md 재생성 승인) | W10 마감 |
+| 2026-12-25 | `approved` → `active` | agent(agy) | 구현 커밋 `a01abe8` 및 pytest 235건(5+12+218) 통과 확인 | 정본 활성 |

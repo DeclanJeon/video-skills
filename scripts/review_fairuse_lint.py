@@ -304,6 +304,14 @@ def lint_review_edl(
 
         prev_ev = ev
 
+    # RFU03 (beds): a separate ambience bed cut from the source is allowed only when declared free of
+    # dialogue and music and kept at least 18 dB down. Anything else is treated as unmuted source OST.
+    for bed in edl.get("ambient_beds") or []:
+        ok = bed.get("dialogue_free") is True and bed.get("music_free") is True and float(bed.get("gain_db", 0)) <= -18.0
+        findings.append(_finding("RFU03", "WARN" if ok else "BLOCK",
+                                 f"source ambience bed {bed.get('source_id')} {bed.get('src_in_s')}-{bed.get('src_out_s')}s "
+                                 + ("declared dialogue/music free (verify by ear)" if ok else "is not dialogue/music free at <= -18 dB")))
+
     # RFU02: Rolling 30s raw source duty cycle
     win_len = min(30.0, duration_s)
     max_rolling = 0.0

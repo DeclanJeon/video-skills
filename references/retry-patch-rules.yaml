@@ -149,3 +149,66 @@ rules:
     escalation_options:
       - "simplify_camera_to_static"
       - "use_previs_v2v_camera_lock"
+
+  minor_prop_position:
+    root_layer: continuity_3d
+    changed_variable: prop_placement_note
+    prompt_append_en: "Keep background table props and secondary object positions steady between cuts."
+    negative_append_en:
+      - "no teleporting props"
+    param_overrides: {}
+    escalation_options:
+      - "accept_with_residual_if_emotion_and_story_pass"
+
+  eye_trace_jump:
+    root_layer: framing
+    changed_variable: focal_zone_alignment
+    prompt_append_en: "Align the character's eyes and primary focal subject smoothly with the prior cut's exit screen zone."
+    negative_append_en: []
+    param_overrides: {}
+    escalation_options:
+      - "post_reframe_1080p_crop"
+
+  axis_flip_2d:
+    root_layer: gen_prompt
+    changed_variable: axis_180_lock
+    prompt_append_en: "Strictly preserve 180-degree screen left-right axis polarity and matched eyelines."
+    negative_append_en:
+      - "no flipped eyeline direction"
+    param_overrides: {}
+    escalation_options:
+      - "regenerate_locked_start_frame"
+
+  rhythm_tail_pad:
+    root_layer: timing
+    changed_variable: cut_tail_pacing
+    prompt_append_en: "Hold natural breathing tension tightly to cut end without dead-air drift."
+    negative_append_en: []
+    param_overrides: {}
+    escalation_options:
+      - "post_trim_in_edl"
+
+# DES-105 Axis 6: Walter Murch Rule of Six Weighted QA Triage (sum = 100%)
+murch_rule_of_six:
+  weights:
+    emotion: 51
+    story: 23
+    rhythm: 10
+    eye_trace: 7
+    plane_2d: 5
+    continuity_3d: 4
+  defect_axis_map:
+    overacting: emotion
+    lipsync_drift: emotion
+    unwanted_bgm: emotion
+    face_drift: story
+    end_frame_collapse: story
+    text_leak: story
+    hand_deform: story
+    prop_invariance: story
+    motion_blur_tail: rhythm
+    rhythm_tail_pad: rhythm
+    camera_instability: eye_trace
+    eye_trace_jump: eye_trace
+    axis_flip_2d: plane_2d
+    minor_prop_position: continuity_3d

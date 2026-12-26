@@ -152,3 +152,77 @@ def plan_retry_patch(
         "patched_params": patched_params,
         "escalation_options": escalation_options,
     }
+
+
+def triage_clip_defects(
+    clip_id: str,
+    defect_codes: list[str],
+    *,
+    emotion_score: float | None = None,
+    story_score: float | None = None,
+    rules_path: Path | None = None,
+) -> dict[str, Any]:
+    """DES-105 Axis 6: Walter Murch Rule of Six weighted QA triage (Emotion 51 > Story 23 > Rhythm 10 > Eye-Trace 7 > 2D 5 > 3D 4).
+
+    Protects high-emotion/high-story takes from being discarded over minor 3D continuity (4%) defects
+    and routes Rhythm (10%) / Eye-Trace (7%) defects to post-trim/reframe before spending retry credits.
+    """
+    doc = load_rules(rules_path)
+    murch = doc.get("murch_rule_of_six") or {}
+    weights: dict[str, int] = murch.get("weights") or {
+        "emotion": 51, "story": 23, "rhythm": 10, "eye_trace": 7, "plane_2d": 5, "continuity_3d": 4,
+    }
+    axis_map: dict[str, str] = murch.get("defect_axis_map") or {}
+
+    normalized = [str(c).strip().lower() for c in defect_codes if str(c).strip()]
+    axes_hit: list[str] = []
+    for code in normalized:
+        ax = axis_map.get(code, "story")
+        if ax not in axes_hit:
+            axes_hit.append(ax)
+
+    ranked_axes = sorted(axes_hit, key=lambda a: int(weights.get(a, 0)), reverse=True)
+    top_axis = ranked_axes[0] if ranked_axes else "none"
+    weight_sum = sum(int(weights.get(a, 0)) for a in ranked_axes)
+
+    emo_ok = emotion_score is None or float(emotion_score) >= 95.0
+    sty_ok = story_score is None or float(story_score) >= 95.0
+
+    if not ranked_axes:
+        tier = "pass"
+        rec_action = "accept"
+        rationale = "No QA defects recorded."
+    elif any(a in ("emotion", "story") for a in ranked_axes):
+        tier = "tier1_must_retry"
+        rec_action = "retry_generation"
+        rationale = (
+            f"Murch Tier 1 ({top_axis}={weights.get(top_axis, 0)}%): Emotion/Story integrity accounts for 74% of cut impact; "
+            "must patch prompt/frames and retry generation."
+        )
+    elif ranked_axes == ["continuity_3d"] and emo_ok and sty_ok:
+        tier = "tier3_accept_with_residual"
+        rec_action = "accept_with_residual"
+        rationale = (
+            "Murch Tier 3 (continuity_3d=4% only): Emotion (51%) and Story (23%) are intact (>=95%); "
+            "protect strong performance and accept with residual instead of burning retry credits."
+        )
+    else:
+        tier = "tier2_post_fix_first"
+        rec_action = "fix_in_post_first"
+        rationale = (
+            f"Murch Tier 2 ({', '.join(ranked_axes)}, {weight_sum}%): attempt non-destructive postproduction "
+            "trim/reframe/speed fix first; retry video generation only if post fix cannot resolve."
+        )
+
+    return {
+        "format": "murch-triage/1",
+        "doc": "DES-105",
+        "clip_id": clip_id,
+        "defect_codes": normalized,
+        "axes_hit": ranked_axes,
+        "top_axis": top_axis,
+        "murch_weight_sum": weight_sum,
+        "tier": tier,
+        "recommended_action": rec_action,
+        "rationale": rationale,
+    }

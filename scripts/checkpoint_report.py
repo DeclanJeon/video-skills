@@ -174,6 +174,22 @@ def build_pre_report(root: Path) -> dict[str, Any]:
     sb_doc = _read_json(root / "02_bible/scene-breakdown-v1.json")
     sched_doc = _read_json(root / "04_board/production-schedule-v1.json")
     tr_doc = _read_json(root / "06_prompt/table-read-plan-v1.json")
+
+    # DES-105 audit: directing stack/counterpoint (DK), cinematography grammar & offscreen (CG/OS), script color revisions (RV)
+    des105_audit: dict[str, Any] = {}
+    try:
+        import cinematography_grammar_lint as _cgl_cp  # noqa: PLC0415
+        import directing_stack_engine as _dse_cp  # noqa: PLC0415
+        import script_revision_lock as _srl_cp  # noqa: PLC0415
+
+        des105_audit = {
+            "directing_stack": _dse_cp.lint_project(root),
+            "cinematography_grammar": _cgl_cp.check_project(root),
+            "script_revisions": _srl_cp.check_revisions(root),
+        }
+    except Exception as exc:
+        des105_audit = {"error": str(exc)}
+
     preprod_studio_pack: dict[str, Any] = {
         "scene_breakdown": {
             "present": isinstance(sb_doc, dict),
@@ -253,6 +269,7 @@ def build_pre_report(root: Path) -> dict[str, Any]:
         },
         "consistency": consistency_info,
         "des104_craft_audit": des104_audit,
+        "des105_cinematic_audit": des105_audit,
         "provider_selection": provider_sel,
         "credit_gates": credit_badges,
         "credit_bundle": bundle_report,
@@ -402,18 +419,33 @@ def compute_impact_map(root: Path, phase: str, target: str) -> dict[str, Any]:
     edges = (smap.get("frame_driven_workflow") or {}).get("chaining_edges") or []
 
     if phase == "pre":
+        targets = [t]
+        if t.lower() == "script_revision":
+            try:
+                import script_revision_lock as _srl_imp  # noqa: PLC0415
+
+                rv = _srl_imp.check_revisions(root)
+                changed = rv.get("unrecorded_changed_scenes") or rv.get("latest_changed_scenes") or []
+                if changed:
+                    targets = list(changed)
+            except Exception:
+                pass
         affected_cuts = [
             r["cut"].strip()
             for r in rows
-            if t in str(r.get("characters_visible") or "")
-            or t in str(r.get("location") or "")
-            or t in str(r.get("props") or "")
-            or r.get("cut", "").strip() == t
-            or t in str(r.get("scene") or "")
+            if any(
+                tok in str(r.get("characters_visible") or "")
+                or tok in str(r.get("location") or "")
+                or tok in str(r.get("props") or "")
+                or r.get("cut", "").strip() == tok
+                or tok in str(r.get("scene") or "")
+                for tok in targets
+            )
         ]
         return {
             "phase": "pre",
             "target": t,
+            "resolved_targets": targets,
             "invalidate_frame_locks": affected_cuts,
             "preserve": ["01_story/SCR.md", "unaffected 02_bible/* assets", "unaffected 04_board cuts"],
             "rerun_scope": "targeted_preprod_asset_and_locks",
@@ -518,6 +550,16 @@ def render_markdown(report: dict[str, Any]) -> str:
                 f"룩북덱({'HTML' if tl.get('deck_html_present') else '미생성'}) · "
                 f"리딩오디오({'WAV' if tr.get('wav_present') else '미생성'}) · "
                 f"파일럿 락({pt_lbl})"
+            )
+        d105 = report.get("des105_cinematic_audit") or {}
+        if isinstance(d105, dict) and "directing_stack" in d105:
+            ds = d105.get("directing_stack") or {}
+            cg = d105.get("cinematography_grammar") or {}
+            rv = d105.get("script_revisions") or {}
+            rv_lbl = f"{rv.get('current_color')} (Rev {rv.get('current_rev')})" if rv.get("locked") else "미잠금"
+            lines.append(
+                f"- DES-105 시네마틱 문법: 스태킹({ds.get('stacked_cuts', 0)}컷)/충돌({ds.get('counterpoint_cuts', 0)}컷) · "
+                f"광학/시선/오프스크린 경고({cg.get('finding_count', 0)}건) · 대본 리비전({rv_lbl})"
             )
         lines.append(f"- 프로바이더 선택: {report['provider_selection'] or '미선택'}")
     elif report["phase"] == "pro":

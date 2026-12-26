@@ -178,6 +178,64 @@ def build_schedule(
             w["target_date"] = (sdate + dt.timedelta(days=day_offset)).isoformat()
             cum_m += float(w["estimated_minutes"])
 
+    # DES-105 Axis 7: DOOD (Asset Out of Waves: S/W/H/F/SWF) & Stripboard (Location + TOD clusters)
+    vid_waves = [w for w in waves if w.get("phase") == "video_generation"]
+    row_by_cut = {r["cut"].strip(): r for r in rows}
+    asset_wave_indices: dict[str, set[int]] = {}
+    for w_idx, w in enumerate(vid_waves):
+        for cid in w.get("cuts") or []:
+            rr = row_by_cut.get(cid) or {}
+            for col in ("characters_visible", "location", "props"):
+                for tok in re.split(r"[;,|\s]+", str(rr.get(col) or "")):
+                    base = tok.split("@", 1)[0].strip()
+                    if base.startswith(("CHR-", "LOC-", "PRP-")):
+                        asset_wave_indices.setdefault(base, set()).add(w_idx)
+
+    dood_matrix: list[dict[str, Any]] = []
+    vid_wave_ids = [w["wave_id"] for w in vid_waves]
+    for asset_id in sorted(asset_wave_indices):
+        idxs = sorted(asset_wave_indices[asset_id])
+        first_i, last_i = idxs[0], idxs[-1]
+        cells: dict[str, str] = {}
+        for wi, wid in enumerate(vid_wave_ids):
+            if wi in idxs:
+                if wi == first_i == last_i:
+                    cells[wid] = "SWF"
+                elif wi == first_i:
+                    cells[wid] = "S"
+                elif wi == last_i:
+                    cells[wid] = "F"
+                else:
+                    cells[wid] = "W"
+            elif first_i < wi < last_i:
+                cells[wid] = "H"
+            else:
+                cells[wid] = "-"
+        dood_matrix.append({
+            "asset_id": asset_id,
+            "work_waves": len(idxs),
+            "hold_waves": sum(1 for v in cells.values() if v == "H"),
+            "waves": cells,
+        })
+
+    sb_doc = _read_json(root / "02_bible" / "scene-breakdown-v1.json")
+    tod_by_scene: dict[str, str] = {
+        str(sc.get("scene_id") or ""): str(sc.get("time_of_day") or "unspecified")
+        for sc in (sb_doc.get("scenes") or [])
+        if isinstance(sc, dict) and sc.get("scene_id")
+    }
+    cluster_map: dict[tuple[str, str], list[str]] = {}
+    for r in rows:
+        cid = r["cut"].strip()
+        sc = (r.get("scene") or cid.split("-")[0]).strip()
+        loc = (r.get("location") or "UNSPECIFIED").split("@", 1)[0].strip() or "UNSPECIFIED"
+        tod = tod_by_scene.get(sc, "unspecified")
+        cluster_map.setdefault((loc, tod), []).append(cid)
+    stripboard_clusters = [
+        {"location": loc, "time_of_day": tod, "cut_count": len(cids), "cuts": cids}
+        for (loc, tod), cids in sorted(cluster_map.items())
+    ]
+
     doc: dict[str, Any] = {
         "format": "production-schedule/1",
         "project": root.name,
@@ -197,6 +255,8 @@ def build_schedule(
         "total_estimated_minutes": total_est_min,
         "wave_count": len(waves),
         "waves": waves,
+        "dood_matrix": dood_matrix,
+        "stripboard_clusters": stripboard_clusters,
     }
     if write:
         jp = root / "04_board" / "production-schedule-v1.json"
@@ -228,6 +288,18 @@ def render_markdown(doc: dict[str, Any]) -> str:
         lines.append(
             f"| `{w['wave_id']}` | {w['phase']} | {w['execution_mode']} | {deps} | {detail} | {w['estimated_minutes']} | {w.get('target_date', '-')} |"
         )
+    if doc.get("stripboard_clusters"):
+        lines.extend(["", "## Stripboard (Location × Time-of-Day Clusters)", "", "| Location | Time of Day | Cuts |", "|---|---|---|"])
+        for cl in doc["stripboard_clusters"]:
+            lines.append(f"| `{cl['location']}` | {cl['time_of_day']} | {', '.join(cl['cuts'])} |")
+    if doc.get("dood_matrix"):
+        vw_ids = list((doc["dood_matrix"][0].get("waves") or {}).keys())
+        lines.extend(["", "## DOOD — Asset Out of Waves (`S`=Start · `W`=Work · `H`=Hold · `F`=Finish · `SWF`=Single)", ""])
+        lines.append("| Asset | " + " | ".join(vw_ids) + " | Work |")
+        lines.append("|---|" + "|".join("---" for _ in vw_ids) + "|---:|")
+        for row in doc["dood_matrix"]:
+            cells = " | ".join(row["waves"].get(wid, "-") for wid in vw_ids)
+            lines.append(f"| `{row['asset_id']}` | {cells} | {row['work_waves']} |")
     return "\n".join(lines) + "\n"
 
 

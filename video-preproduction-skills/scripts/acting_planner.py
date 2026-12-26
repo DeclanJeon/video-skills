@@ -644,10 +644,41 @@ def plan_scene(
             "right": speakers[1],
         })
 
+    # DES-105: Directing Stack recommendation + Kuleshov 3-cut pairing for high-intensity scenes
+    stack_rec: dict[str, Any] | None = None
+    try:
+        import directing_stack_engine as _dse_ap  # noqa: PLC0415
+
+        hit = _dse_ap.match_recipe(f"{scene.get('heading', '')} {scene.get('raw_body', '')}")
+        if hit:
+            stack_rec = {
+                "recipe_id": hit["id"],
+                "kind": hit["kind"],
+                "name_en": hit.get("name_en", ""),
+                "compiled_optical_en": hit.get("ai_optical_en", ""),
+            }
+    except Exception:
+        stack_rec = None
+
+    max_int = max((int(sb.get("intensity") or 3) for sb in all_sub_beats), default=3)
+    kuleshov_pairing: dict[str, Any] | None = None
+    if max_int >= 4 or (stack_rec and stack_rec.get("recipe_id") in ("STK-02", "STK-03", "STK-05", "STK-08", "STK-10")):
+        kuleshov_pairing = {
+            "enabled": True,
+            "principle": "Kuleshov Effect: avoid exaggerated facial melodrama; construct emotional impact across a 3-cut sequence.",
+            "sequence": [
+                {"step": 1, "shot": "restrained_neutral_CU", "direction": "Hold subtle near-still facial composure with controlled gaze."},
+                {"step": 2, "shot": "trigger_object_or_cue_INSERT", "direction": "Cut cleanly to the narrative catalyst (prop, clue, or opposing action)."},
+                {"step": 3, "shot": "micro_shift_reaction_CU", "direction": "Return to character with only a single micro-expression shift (blink halt, swallow, or brow lift)."},
+            ],
+        }
+
     return {
         "format": "acting-plan/1",
         "doc": "DES-102",
         "scene_id": sid,
+        "directing_stack_recommendation": stack_rec,
+        "kuleshov_pairing": kuleshov_pairing,
         "screenplay": scr_path.relative_to(project).as_posix() if scr_path.is_relative_to(project) else str(scr_path),
         "target_model": fit["target_model"],
         "host": fit["host"],

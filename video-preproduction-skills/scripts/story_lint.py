@@ -494,6 +494,53 @@ def _check_des97(docs: sd.StoryDocs, core: dict, tier: str, profiles: dict, ad: 
                 "ensemble_threads 3개 이상 스레드가 공통 수렴 지점을 공유하지 않는다",
                 "최소 2개 이상 스레드가 수렴하는 공통 회차/씬을 설계한다")
 
+    # ---- SL21 (DES-105): Enter Late, Leave Early scene density guard
+    _enter_filler_re = re.compile(
+        r"(?:문을\s*두드|노크를?\s*하|들어와서?\s*인사|안녕하세요|자리에\s*앉아\s*물|차를?\s*마시며\s*인사|"
+        r"\bknocks?\s+on\s+the\s+door\b|\bwalks?\s+in\s+and\s+greets?\b|\bsits?\s+down\s+and\s+sips?\b)",
+        re.I,
+    )
+    _leave_filler_re = re.compile(
+        r"(?:안녕히\s*가세요|잘\s*가라고?\s*인사|문을\s*닫고\s*나간\s*뒤\s*잠시|"
+        r"\bthey\s+say\s+goodbye\b|\bwaves?\s+farewell\s+and\s+leaves?\b)",
+        re.I,
+    )
+    for sid, stxt in sorted(docs.scene_texts.items()):
+        non_empty = [ln.strip() for ln in stxt.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+        head_blob = " ".join(non_empty[:2])
+        tail_blob = " ".join(non_empty[-2:]) if len(non_empty) >= 2 else ""
+        if _enter_filler_re.search(head_blob):
+            add("SL21", "warning", sid,
+                f"{sid}: 씬 도입부가 일반 입장·노크·인사·착석 사족으로 시작함 (Enter Late 위반 후보)",
+                "갈등이나 사건이 이미 시작된 지점에서 씬을 열어 밀도를 높인다")
+        elif tail_blob and _leave_filler_re.search(tail_blob):
+            add("SL21", "warning", sid,
+                f"{sid}: 씬 말미에 불필요한 작별·퇴장 인사가 이어짐 (Leave Early 위반 후보)",
+                "핵심 감정·정보 전환 직후 과감히 컷해 다음 씬으로 넘긴다")
+
+    # ---- SL22 (DES-105): Macro Tension-Release Wave (prevent 4+ consecutive max-tension fatigue)
+    _high_tension_re = re.compile(
+        r"(?:폭발|살인|격투|추격|절규|비명|붕괴|총격|칼|독살|위기|절정|climax|explosion|fight|chase|murder|scream|crisis|attack|ambush)",
+        re.I,
+    )
+    _breather_re = re.compile(
+        r"(?:고요|숨을?\s*고르|휴식|미소|유머|잔잔|평온|이완|회상|quiet|breather|calm|relief|humor|smile|rest|tender)",
+        re.I,
+    )
+    streak = 0
+    streak_scenes: list[str] = []
+    for sid, stxt in sorted(docs.scene_texts.items()):
+        if _high_tension_re.search(stxt) and not _breather_re.search(stxt):
+            streak += 1
+            streak_scenes.append(sid)
+            if streak == 4:
+                add("SL22", "warning", ",".join(streak_scenes),
+                    f"연속 {streak}씬({', '.join(streak_scenes)}) 이상 최고 긴장만 지속되어 이완(Breather) 구간이 없음",
+                    "클라이맥스 전후에 짧은 숨 고르기·이완 씬을 배치해 낙차를 키운다")
+        else:
+            streak = 0
+            streak_scenes = []
+
 
 def _check_setups(docs: sd.StoryDocs, project: Path, add) -> None:
     order = {b.id: b.order for b in docs.beats}

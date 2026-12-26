@@ -181,9 +181,30 @@ def _render_html(data: dict[str, Any]) -> str:
     pqa = data["prompt_qa"]
     qa_badge = (
         f"<span class='pass'>PASS · Min {pqa.get('min_fidelity_score')}% / Avg {pqa.get('avg_fidelity_score')}%</span>"
-        if pqa.get("all_passed")
+        if pqa.get("all_passed") or pqa.get("ok")
         else (f"<span class='warn'>PENDING / {pqa.get('min_fidelity_score', 0)}% (&lt;95%)</span>" if pqa else "<span class='meta'>Not run yet</span>")
     )
+
+    # DES-105 Axis 5: Pixar-style Scene Color Script Bar
+    color_blocks: list[str] = []
+    for cs in data.get("color_script_strip") or []:
+        stacks_lbl = ", ".join(cs.get("recipes") or []) or "Standard"
+        color_blocks.append(
+            f"<div class='cs-block' style='background:linear-gradient(135deg,{esc(cs['primary_hex'])} 0%,{esc(cs['secondary_hex'])} 70%,{esc(cs['accent_hex'])} 100%)'>"
+            f"<div class='cs-id'>{esc(cs['scene_id'])} · {esc(cs['time_of_day'])}</div>"
+            f"<div class='cs-meta'>{esc(cs['temp_label'])} · {esc(cs['palette_formula'])}</div>"
+            f"<div class='cs-tag'>{esc(stacks_lbl)}</div></div>"
+        )
+    color_strip_html = (
+        f"<div class='cs-strip'>{''.join(color_blocks)}</div>"
+        if color_blocks
+        else "<p class='meta'>No scenes available for color script bar.</p>"
+    )
+
+    dood_rows_html: list[str] = []
+    for dm in (data["schedule"].get("dood_matrix") or []):
+        seq = " ".join(f"<code>{esc(k)}:{esc(v)}</code>" for k, v in (dm.get("waves") or {}).items() if v != "-")
+        dood_rows_html.append(f"<tr><td><code>{esc(dm['asset_id'])}</code></td><td>{dm.get('work_waves', 0)}</td><td>{seq}</td></tr>")
 
     return f"""<!doctype html>
 <html lang="en">
@@ -212,6 +233,11 @@ def _render_html(data: dict[str, Any]) -> str:
   th,td {{ padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }}
   th {{ background:#1d222c; color:var(--accent); font-weight:600; }}
   code {{ background:#202632; padding:1px 5px; border-radius:4px; font-size:12px; }}
+  .cs-strip {{ display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 18px; }}
+  .cs-block {{ flex:1 1 160px; min-height:76px; border-radius:8px; padding:10px 12px; border:1px solid rgba(255,255,255,0.16); color:#fff; text-shadow:0 1px 3px rgba(0,0,0,0.75); }}
+  .cs-id {{ font-weight:700; font-size:13px; }}
+  .cs-meta {{ font-size:11px; opacity:0.9; }}
+  .cs-tag {{ display:inline-block; margin-top:4px; font-size:10px; background:rgba(0,0,0,0.45); padding:1px 6px; border-radius:4px; }}
   @media print {{
     body {{ background:#fff; color:#111; padding:12px; }}
     .card,.tile,table,.logline {{ background:#fff; border-color:#ddd; }}
@@ -233,8 +259,10 @@ def _render_html(data: dict[str, Any]) -> str:
   <div class="logline">{esc(data['logline'] or 'No logline provided.')}</div>
   <p>{esc(data['synopsis_body'] or '')}</p>
 
-  <h2>2. Visual Lookbook &amp; Moodboard</h2>
+  <h2>2. Visual Lookbook, Color Script &amp; Moodboard</h2>
   <div class="card"><p><strong>Visual Style Lock:</strong> {esc(data['look_text'] or 'Cinematic live-action film look.')}</p></div>
+  <h3 style="margin-top:14px;font-size:14px;color:var(--muted);">Scene Color Script Strip (DES-105)</h3>
+  {color_strip_html}
   <div class="grid">{''.join(img_tiles) or '<p class="meta">No reference or keyframe images found yet.</p>'}</div>
 
   <h2>3. Cast &amp; Voice Casting</h2>
@@ -251,6 +279,7 @@ def _render_html(data: dict[str, Any]) -> str:
     <thead><tr><th>Wave</th><th>Phase</th><th>Mode</th><th>Cuts / Tasks</th><th>Est. Time</th></tr></thead>
     <tbody>{''.join(sched_rows) or '<tr><td colspan="5" class="meta">No schedule waves.</td></tr>'}</tbody>
   </table>
+  {f'<h3 style="margin-top:14px;font-size:14px;color:var(--muted);">DOOD — Asset Out of Waves</h3><table><thead><tr><th>Asset</th><th>Work Waves</th><th>Allocation (S/W/H/F)</th></tr></thead><tbody>{"".join(dood_rows_html)}</tbody></table>' if dood_rows_html else ''}
 
   <h2>6. Shot List &amp; Continuity Anchors</h2>
   <table>
@@ -332,6 +361,37 @@ def build_lookbook_package(project: Path, *, write: bool = False, export_pdf: bo
         with bp.open(newline="", encoding="utf-8-sig") as fh:
             board_rows = [r for r in csv.DictReader(fh) if (r.get("cut") or "").strip()]
 
+    # Build Pixar-style Scene Color Script Strip from breakdown TOD + board directing_stack/counterpoint
+    _tod_palette = {
+        "NIGHT": ("#10192b", "#243b55", "#e09f3e", "5800K Cool Night + Amber Practical", "Complementary"),
+        "DAWN": ("#2c2e4a", "#6d597a", "#f4a261", "4200K Cool Dawn -> Warm Horizon", "Analogous"),
+        "DUSK": ("#2b1e34", "#9e2a2b", "#f6bd60", "3200K Golden Dusk -> Deep Violet", "Complementary"),
+        "SUNSET": ("#3a1f2d", "#c8553d", "#ffd166", "2800K Warm Sunset", "Analogous"),
+        "DAY": ("#4a6fa5", "#a9bcd0", "#d95d39", "5400K Daylight Neutral", "Discordant Accent"),
+    }
+    recipes_by_scene: dict[str, list[str]] = {}
+    for r in board_rows:
+        sc_id = (r.get("scene") or r["cut"].split("-")[0]).strip()
+        for col in ("directing_stack", "counterpoint"):
+            val = str(r.get(col) or "").strip().upper()
+            if val and val not in recipes_by_scene.setdefault(sc_id, []):
+                recipes_by_scene[sc_id].append(val)
+    color_script_strip: list[dict[str, Any]] = []
+    for sc in breakdown.get("scenes") or []:
+        sid = str(sc.get("scene_id") or "")
+        tod = str(sc.get("time_of_day") or "DAY").upper()
+        p_hex, s_hex, a_hex, t_lbl, formula = _tod_palette.get(tod, _tod_palette["DAY"])
+        color_script_strip.append({
+            "scene_id": sid,
+            "time_of_day": tod,
+            "primary_hex": p_hex,
+            "secondary_hex": s_hex,
+            "accent_hex": a_hex,
+            "temp_label": t_lbl,
+            "palette_formula": formula,
+            "recipes": recipes_by_scene.get(sid) or [],
+        })
+
     data: dict[str, Any] = {
         "title": str(brief.get("project_id") or root.name),
         "preprod_mode": str(brief.get("preprod_mode") or header.get("preprod_mode") or "standard"),
@@ -347,6 +407,7 @@ def build_lookbook_package(project: Path, *, write: bool = False, export_pdf: bo
         "breakdown": breakdown,
         "schedule": schedule,
         "board_rows": board_rows,
+        "color_script_strip": color_script_strip,
         "prompt_qa": _read_json(root / "06_prompt" / "prompt-qa-report-v1.json"),
         "narrative_arc": nae.check_project(root),
     }

@@ -1,0 +1,345 @@
+format: directing-stack-recipes/1
+doc: DES-105
+purpose: >-
+  12 master Harmony Stacking formulas (STK-01..STK-12) and 5 Intentional Counterpoint
+  formulas (CTP-01..CTP-05) compiling shot size, angle, lens, shutter, composition,
+  lighting, catchlight, expression, camera motion, and pacing into concrete English
+  optical directives for AI video/image generation.
+
+harmony_recipes:
+  - id: STK-01
+    slug: overwhelming_power_entrance
+    name_ko: 압도적 위압감 & 강자의 등장
+    name_en: Overwhelming Power & Dominant Entrance
+    keywords: [위압감, 강자, 지배, 압도, 권위, 등장, boss, tyrant, authority, intimidating, dominant, entrance, looming]
+    shot_sizes: [MFS, FS, WS]
+    camera_angle: low_angle_or_worms_eye
+    lens_mm: 20-24mm
+    shutter_angle: 180deg
+    composition: [central_symmetry, tight_headroom]
+    lighting_techniques: [LT-RIM, LT-VOLUMETRIC]
+    catchlight_policy: muted
+    lookroom_policy: normal
+    camera_motion: slow_dolly_in
+    pacing_s: ">=5.0s long take"
+    forbidden_lighting: [LT-HIGHKEY]
+    forbidden_shots: [EWS]
+    ai_optical_en: >-
+      low-angle 22mm wide lens looking sharply upward, central symmetrical framing with tight headroom,
+      strong backlight silhouette with luminous rim light and volumetric light rays slicing through haze,
+      slow deliberate dolly push-in, minimal unblinking stillness and downward chin gaze
+    sound_cue_en: "deep sub-bass room vibration and heavy measured footsteps, no OST, no BGM"
+
+  - id: STK-02
+    slug: solitude_loss_helplessness
+    name_ko: 고독·상실감 & 무력감
+    name_en: Solitude, Loss & Helplessness
+    keywords: [고독, 상실, 무력, 외로움, 홀로, 절망, 체념, solitude, lonely, isolation, loss, helpless, abandoned, grief]
+    shot_sizes: [EWS, WS]
+    camera_angle: high_angle_or_eye_level
+    lens_mm: 28-35mm
+    shutter_angle: 180deg
+    composition: [negative_space_dominant, frame_within_frame, short_sided]
+    lighting_techniques: [LT-LOWKEY, LT-SOFT]
+    catchlight_policy: dead_eyes
+    lookroom_policy: short_sided
+    camera_motion: static_or_slow_dolly_out
+    pacing_s: "4.0-7.0s stillness"
+    forbidden_lighting: [LT-HIGHKEY, LT-BUTTERFLY]
+    forbidden_shots: [ECU]
+    ai_optical_en: >-
+      high-angle 32mm deep-focus wide shot, over 70 percent empty negative space with subject framed inside
+      doorway or window frame-within-a-frame and short-sided against frame edge, cool 6200K desaturated
+      soft low-key light, drooping shoulders, hollow gaze with zero eye catchlight, locked static or slow dolly pull-out
+    sound_cue_en: "dry wind and sparse room tone silence only, no OST, no BGM"
+
+  - id: STK-03
+    slug: panic_anxiety_collapse
+    name_ko: 극도의 불안·패닉 & 심리적 붕괴
+    name_en: Extreme Anxiety, Panic & Psychological Collapse
+    keywords: [불안, 패닉, 공황, 붕괴, 광기, 공포, 발작, panic, anxiety, collapse, madness, terror, breakdown, frantic]
+    shot_sizes: [CU, ECU]
+    camera_angle: dutch_angle_15_25
+    lens_mm: 18-24mm
+    shutter_angle: 90deg
+    composition: [tight_claustrophobic]
+    lighting_techniques: [LT-SPLIT, LT-UNDERLIGHT, LT-PRACTICAL]
+    catchlight_policy: muted
+    lookroom_policy: short_sided
+    camera_motion: rough_handheld_or_dolly_zoom
+    pacing_s: "0.3-0.8s irregular fast cuts"
+    forbidden_lighting: [LT-HIGHKEY, LT-SOFT]
+    forbidden_shots: [EWS]
+    ai_optical_en: >-
+      tight close-up on 20mm wide lens close to face with subtle perspective distortion, 20-degree Dutch canted angle,
+      crisp 90-degree staccato shutter texture, harsh split or upward underlighting with flickering practical fluorescent,
+      rapid eye darting, shallow ragged breathing, sweat and trembling lower lip, rough handheld or disorienting dolly zoom
+    sound_cue_en: "sharp ragged inhalation, muffled heartbeat pulse, distant fluorescent hum, no OST, no BGM"
+
+  - id: STK-04
+    slug: tense_standoff_escalation
+    name_ko: 일촉즉발 대치 & 긴장감 고조
+    name_en: Razor-Edge Standoff & Escalating Tension
+    keywords: [대치, 취조, 협상, 결투, 일촉즉발, 긴장, 대립, standoff, interrogation, confrontation, duel, negotiation, tense]
+    shot_sizes: [MFS, MS, MCU, CU, ECU]
+    camera_angle: eye_level_ots_axis_locked
+    lens_mm: 50-85mm
+    shutter_angle: 180deg
+    composition: [axis_180_locked, heavy_foreground_ots]
+    lighting_techniques: [LT-HARD, LT-SHORT]
+    catchlight_policy: muted
+    lookroom_policy: normal
+    camera_motion: slow_push_in
+    pacing_s: "cross-cut narrowing 3.0s->2.0s->1.0s->0.5s"
+    forbidden_lighting: [LT-SOFT, LT-HIGHKEY]
+    forbidden_shots: [EWS]
+    ai_optical_en: >-
+      strictly 180-degree axis-locked over-the-shoulder framing escalating from medium full to tight close-up,
+      50-85mm lens, crisp hard short lighting with stark warm-versus-cool color temperature contrast,
+      clenched masseter jaw muscle and tensed grip, steady imperceptible dolly push-in
+    sound_cue_en: "taut silence beats between lines, subtle cloth rustle and hard swallow, no OST, no BGM"
+
+  - id: STK-05
+    slug: emotional_explosion_revelation
+    name_ko: 감정의 폭발 & 결정적 깨달음
+    name_en: Emotional Catharsis & Decisive Revelation
+    keywords: [폭발, 깨달음, 진실, 오열, 카타르시스, 고백, 울음, breakdown, revelation, catharsis, confession, tears, outburst, truth]
+    shot_sizes: [MCU, CU]
+    camera_angle: eye_level
+    lens_mm: 85-135mm
+    shutter_angle: 180deg
+    composition: [shallow_dof_isolation]
+    lighting_techniques: [LT-REMBRANDT]
+    catchlight_policy: vivid
+    lookroom_policy: normal
+    camera_motion: slow_dolly_in_or_orbit
+    pacing_s: "0.5s pre-line inhale + extended listener reaction"
+    forbidden_lighting: [LT-HIGHKEY]
+    forbidden_shots: [EWS]
+    ai_optical_en: >-
+      eye-level 85mm shallow depth-of-field close-up (f/1.8) melting background into soft bokeh,
+      Rembrandt 45-degree side key sculpting facial depth with vivid luminous catchlight reflecting pooling tears,
+      0.5-second audible intake of breath before line, subtle brow collapse and quivering lip, slow tightening dolly in
+    sound_cue_en: "1-second near-silence drop before ragged breath and cracking voice, no OST, no BGM"
+
+  - id: STK-06
+    slug: intimacy_romance_bond
+    name_ko: 친밀감·로맨스 & 심리적 유대
+    name_en: Intimacy, Romance & Psychological Bond
+    keywords: [친밀, 로맨스, 유대, 설렘, 사랑, 위로, 다정, intimacy, romance, tender, bond, warmth, affection, comfort]
+    shot_sizes: [MCU, CU]
+    camera_angle: eye_level
+    lens_mm: 50-85mm
+    shutter_angle: 180deg
+    composition: [two_shot_close_proxemics, soft_foreground_layer]
+    lighting_techniques: [LT-SOFT, LT-WINDOW, LT-RIM]
+    catchlight_policy: vivid
+    lookroom_policy: normal
+    camera_motion: gentle_breathing_handheld_or_rack_focus
+    pacing_s: "4.0-6.0s unhurried breath"
+    forbidden_lighting: [LT-UNDERLIGHT, LT-HARD]
+    forbidden_shots: [EWS]
+    ai_optical_en: >-
+      eye-level medium close-up two-shot with narrowed physical proxemics, soft out-of-focus foreground curtain
+      or foliage depth layer, warm 3000K golden diffused soft light with delicate hair rim light and bright eye catchlights,
+      authentic Duchenne eye-crinkle smile, gentle breathing handheld or slow rack focus between faces
+    sound_cue_en: "soft breathing, gentle fabric rustle, warm quiet room ambience, no OST, no BGM"
+
+  - id: STK-07
+    slug: action_impact_velocity
+    name_ko: 액션의 타격감 & 속도감
+    name_en: Kinetic Action Impact & Velocity
+    keywords: [액션, 타격, 전투, 추격, 격투, 속도, 충돌, action, fight, combat, chase, impact, strike, battle, sprint]
+    shot_sizes: [FS, ECU]
+    camera_angle: dynamic_low_or_eye_level
+    lens_mm: 24-35mm
+    shutter_angle: 90deg
+    composition: [clear_silhouette, consistent_screen_direction]
+    lighting_techniques: [LT-HARD, LT-RIM]
+    catchlight_policy: muted
+    lookroom_policy: normal
+    camera_motion: fast_tracking_whip_pan_impact_shake
+    pacing_s: "anticipation -> impact cut-on-action -> follow-through"
+    forbidden_lighting: [LT-SOFT]
+    forbidden_shots: []
+    ai_optical_en: >-
+      28mm wide tracking shot alternating readable full-body silhouette with extreme close-up strike inserts,
+      crisp 90-degree shutter freezing flying dust and droplets, consistent screen direction,
+      coiled anticipation into decisive impact with micro camera impact jolt and cloth follow-through
+    sound_cue_en: "0.1s breath drop into heavy kinetic impact thud, cloth whip, debris scatter, no OST, no BGM"
+
+  - id: STK-08
+    slug: narrative_twist_ominous_foreshadow
+    name_ko: 서사적 반전 & 불길한 복선
+    name_en: Narrative Twist & Ominous Foreshadowing
+    keywords: [반전, 복선, 단서, 서스펜스, 수상, 배신, twist, foreshadow, clue, ominous, suspense, hidden_threat, betrayal]
+    shot_sizes: [WS, MS]
+    camera_angle: eye_level
+    lens_mm: 35-50mm
+    shutter_angle: 180deg
+    composition: [deep_focus_fg_bg_split, negative_space_dominant]
+    lighting_techniques: [LT-PRACTICAL, LT-WINDOW]
+    catchlight_policy: muted
+    lookroom_policy: negative_space_dominant
+    camera_motion: slow_rack_focus_fg_to_bg
+    pacing_s: "4.0-6.0s observational hold"
+    forbidden_lighting: []
+    forbidden_shots: []
+    ai_optical_en: >-
+      35mm deep-focus (f/8) medium shot keeping foreground smiling subject and background approaching threat
+      or hidden clue simultaneously crisp, or deliberate slow rack focus shifting from foreground face to background prop,
+      ordinary room illumination with an unexplained dark shadow pocket in negative space
+    sound_cue_en: "calm everyday room ambience undercut by subtle ominous low creak or distant metallic click, no OST, no BGM"
+
+  - id: STK-09
+    slug: horror_suspense_ignition
+    name_ko: 공포 & 서스펜스의 점화
+    name_en: Horror & Suspense Ignition
+    keywords: [공포, 호러, 서스펜스, 괴물, 어둠, 복도, 그림자, horror, dread, stalking, corridor, monster, shadow, creepy]
+    shot_sizes: [MS, MCU, POV]
+    camera_angle: eye_level_or_pov
+    lens_mm: 24-35mm
+    shutter_angle: 180deg
+    composition: [short_sided, negative_space_dominant]
+    lighting_techniques: [LT-LOWKEY, LT-PRACTICAL]
+    catchlight_policy: muted
+    lookroom_policy: short_sided
+    camera_motion: slow_creeping_dolly_in_or_back_tracking
+    pacing_s: "slow compression -> false calm -> delayed strike"
+    forbidden_lighting: [LT-HIGHKEY, LT-BUTTERFLY]
+    forbidden_shots: []
+    ai_optical_en: >-
+      28mm creeping rear tracking or corridor POV, subject short-sided to frame edge leaving over 50 percent
+      dense dark negative space ahead, extreme low-key illumination motivated solely by single handheld flashlight
+      or flickering lighter practical, almost imperceptible dolly push-in compressing field of view
+    sound_cue_en: "near-silent ambient drop, fragile footsteps, shallow breath, distant offscreen scrape, no OST, no BGM"
+
+  - id: STK-10
+    slug: heroic_awakening_catharsis
+    name_ko: 영웅적 각성과 카타르시스
+    name_en: Heroic Awakening & Triumph
+    keywords: [각성, 역전, 영웅, 일어서, 승리, 결의, awakening, triumph, rise, heroic, resolve, comeback, breakthrough]
+    shot_sizes: [CU, MFS, WS]
+    camera_angle: high_to_eye_to_low_transition
+    lens_mm: 35-50mm
+    shutter_angle: 180deg
+    composition: [ascending_vertical_blocking]
+    lighting_techniques: [LT-RIM, LT-VOLUMETRIC]
+    catchlight_policy: vivid
+    lookroom_policy: normal
+    camera_motion: lowering_to_low_angle_orbit_or_crane_up
+    pacing_s: "silence beat -> ECU grip insert -> wide release"
+    forbidden_lighting: [LT-UNDERLIGHT]
+    forbidden_shots: []
+    ai_optical_en: >-
+      camera descending from defeated high-angle close-up to eye-level and heroic low-angle medium full shot as subject rises,
+      cool dark shadows giving way to warm golden key and volumetric rim light, vivid catchlight igniting in lifted eyes,
+      sweeping upward crane or triumphant half-orbit
+    sound_cue_en: "hushed pause followed by firm weapon grip, steady rising breath, resonant footstep, no OST, no BGM"
+
+  - id: STK-11
+    slug: comedy_timing_deadpan_drop
+    name_ko: 코미디의 타이밍과 낙차
+    name_en: Comedy Timing & Deadpan Drop
+    keywords: [코미디, 유머, 웃음, 어이없음, 반전개그, 황당, comedy, humor, deadpan, absurd, funny, comedic, punchline]
+    shot_sizes: [WS, MS]
+    camera_angle: eye_level
+    lens_mm: 35-50mm
+    shutter_angle: 180deg
+    composition: [balanced_tableau]
+    lighting_techniques: [LT-HIGHKEY, LT-BROAD]
+    catchlight_policy: vivid
+    lookroom_policy: normal
+    camera_motion: deadpan_static
+    pacing_s: "epic CU setup -> 0.1s hard cut to mundane WS + 1.0s deadpan beat"
+    forbidden_lighting: [LT-LOWKEY, LT-UNDERLIGHT]
+    forbidden_shots: []
+    ai_optical_en: >-
+      eye-level locked static 35mm wide shot observing with complete deadpan neutrality, bright even high-key
+      broad illumination keeping full physical context and expressions crystal clear, crisp unhurried 1-second awkward beat hold
+    sound_cue_en: "dry crisp room ambience, awkward 1-second silence beat after punchline, no OST, no BGM"
+
+  - id: STK-12
+    slug: dreamlike_memory_surreal
+    name_ko: 몽환·기억·꿈 & 초현실
+    name_en: Dreamlike Memory, Nostalgia & Surreal
+    keywords: [몽환, 기억, 회상, 꿈, 초현실, 아련, 향수, dream, memory, flashback, nostalgia, surreal, ethereal, hazy]
+    shot_sizes: [MCU, MS, CU]
+    camera_angle: eye_level
+    lens_mm: 50-85mm
+    shutter_angle: 270deg
+    composition: [soft_foreground_veil]
+    lighting_techniques: [LT-SOFT, LT-RIM, LT-VOLUMETRIC]
+    catchlight_policy: vivid
+    lookroom_policy: normal
+    camera_motion: floating_slow_gimbal
+    pacing_s: "slow motion + soft dissolve rhythm"
+    forbidden_lighting: [LT-HARD, LT-UNDERLIGHT]
+    forbidden_shots: []
+    ai_optical_en: >-
+      50mm f/1.4 ultra-shallow depth of field with subtle mist filter highlight halation, dreamy 270-degree shutter
+      motion trail and gentle slow-motion cadence, luminous soft backlight with delicate organic lens flare,
+      pastel low-contrast palette, weightless floating gimbal drift
+    sound_cue_en: "soft hushed breeze, intimate whispered breath with natural airy room tail, no OST, no BGM"
+
+counterpoint_recipes:
+  - id: CTP-01
+    slug: daylight_highkey_tragedy
+    name_ko: 화창한 하이키 조명 + 끔찍한 비극/공포
+    name_en: Bright High-Key Daylight + Horrific Tragedy
+    keywords: [대낮 공포, 밝은 비극, 미드소마, 화창한 공포, daylight_horror, bright_tragedy, midsommar, sunny_violence]
+    override_lighting: LT-HIGHKEY
+    exempt_lint_codes: [LT02, LT03, DK02]
+    ai_optical_en: >-
+      counterpoint framing: radiant high-key midday sunlight with bright open pastel environment and crisp clarity
+      contrasting sharply against chilling violence or tragedy unfolding without dark shadows to hide behind
+    rationale_hint: "Removes genre darkness warning so horror penetrates viewer defenses in broad daylight."
+
+  - id: CTP-02
+    slug: violent_emotion_static_wide
+    name_ko: 격렬한 감정/폭력 + 냉혹한 고정 와이드 샷
+    name_en: Violent Emotion or Action + Cold Static Wide Shot
+    keywords: [냉혹한 관조, 고정 와이드, 거리두기, static_wide_tragedy, cold_observer, unblinking_wide]
+    override_shot_size: WS
+    override_motion: locked_static
+    exempt_lint_codes: [SG01, DK02]
+    ai_optical_en: >-
+      counterpoint framing: completely locked tripod wide shot refusing to move closer while intense grief
+      or violence unfolds inside the frame, forcing cold objective witness with zero emotional escape
+    rationale_hint: "Refusal of camera sympathy makes grief or brutality feel starker and more real."
+
+  - id: CTP-03
+    slug: calm_dialogue_creeping_dolly_in
+    name_ko: 평온한 일상 대사 + 눈치채지 못할 느린 달리 인
+    name_en: Mundane Calm Dialogue + Imperceptible Slow Dolly In
+    keywords: [평온 속 위협, 숨겨진 거짓말, 느린 압박, calm_threat, hidden_lie, creeping_dolly]
+    override_motion: imperceptible_slow_dolly_in
+    exempt_lint_codes: [DK02]
+    ai_optical_en: >-
+      counterpoint framing: ordinary relaxed conversation and neutral facial composure paired with an almost
+      imperceptible continuous slow dolly push-in steadily tightening around the speaker to signal concealed danger
+    rationale_hint: "Signals subtextual threat or lie beneath calm everyday speech."
+
+  - id: CTP-04
+    slug: brutal_visual_cheerful_score_handoff
+    name_ko: 잔혹/비극 화면 + 경쾌하고 우아한 음악 (포스트 스코어 대비)
+    name_en: Brutal Visual + Cheerful Elegant Score (Postproduction Handoff)
+    keywords: [왈츠 대비, 경쾌한 비극, 부조리 음악, cheerful_music_brutal, ironic_waltz, counterpoint_score]
+    post_score_directive: "Counterpoint score (Postproduction MUS stem only): light waltz or upbeat classical contrast against grim visual."
+    exempt_lint_codes: [DK02]
+    ai_optical_en: >-
+      grim unsentimental dramatic visual captured with dry diegetic room sound and foley only (no OST, no BGM in video clip;
+      ironic upbeat score reserved strictly for postproduction MUS stem)
+    rationale_hint: "Highlights madness or systemic absurdity through visual-musical irony in postproduction."
+
+  - id: CTP-05
+    slug: intentional_180_axis_break_reversal
+    name_ko: 권력 역전·정체 각성 순간의 의도적 180도 축 넘기
+    name_en: Intentional 180-Degree Axis Break on Power Reversal
+    keywords: [축 넘기, 180도 파괴, 권력 역전, 공간 붕괴, axis_break, cross_the_line, power_flip]
+    intentional_axis_cross: true
+    exempt_lint_codes: [FP01, AD03, DK02]
+    ai_optical_en: >-
+      counterpoint framing: deliberate 180-degree line-crossing cut flipping screen left-right spatial polarity
+      at the exact beat of identity reveal or power reversal so viewer physically feels spatial disorientation
+    rationale_hint: "Deliberately breaks 180-degree axis at the reversal beat to embody psychological rupture."

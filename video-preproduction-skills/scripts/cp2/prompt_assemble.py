@@ -1895,6 +1895,17 @@ def _build_gen_packet(
         if end_st:
             last_end_state = end_st
 
+        # DES-105: inject compiled English optical stacking / counterpoint / shutter / catchlight / lookroom / offscreen clause
+        opt_clause_meta: dict[str, Any] = {}
+        try:
+            import directing_stack_engine as _dse_pa  # noqa: PLC0415
+
+            opt_clause_meta = _dse_pa.build_optical_clause(row)
+            if opt_clause_meta.get('compiled_optical_en'):
+                lines.append(f"Optical & Directing Stack: {opt_clause_meta['compiled_optical_en']}")
+        except Exception:
+            opt_clause_meta = {}
+
         shot_blocks.append('\n'.join(lines))
         shot_dict: dict[str, Any] = {
             'cut': cut_id,
@@ -1905,6 +1916,10 @@ def _build_gen_packet(
             'characters_visible': [_base_id(c) for c in _split_list(row.get('characters_visible'))],
             'segments': segments,
         }
+        if opt_clause_meta.get('recipes_used'):
+            shot_dict['directing_stack'] = opt_clause_meta['recipes_used']
+        if opt_clause_meta.get('counterpoint_active'):
+            shot_dict['counterpoint_active'] = True
         if continues_here:
             shot_dict['continues'] = continues_here
         if deferred_nar_here:

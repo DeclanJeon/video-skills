@@ -471,3 +471,16 @@ PQA05,PQA,DES-103,video-preproduction-skills/scripts/prompt_fidelity_qa.py,error
 PT01,PT,DES-103,video-preproduction-skills/scripts/table_read_preview.py,error,lint,active,false,pilot-test-plan-v1.json exists but pilot-test-result-v1.json is missing
 PT02,PT,DES-103,video-preproduction-skills/scripts/table_read_preview.py,error,lint,active,false,pilot cut take failed camera/look rubric (REVISE) or missing from pilot-test-result-v1.json
 PT03,PT,DES-103,video-preproduction-skills/scripts/table_read_preview.py,error,lint,active,false,pilot cut take file missing or SHA-256 changed since pilot approval
+DK01,DK,DES-105,video-preproduction-skills/scripts/directing_stack_engine.py,warning,lint,active,false,unknown directing stack or counterpoint recipe ID (not in directing-stack-recipes.yaml)
+DK02,DK,DES-105,video-preproduction-skills/scripts/directing_stack_engine.py,warning,lint,active,false,harmony directing stack recipe contradicts declared lighting or shot size without counterpoint override
+DK03,DK,DES-105,video-preproduction-skills/scripts/directing_stack_engine.py,info,lint,active,false,counterpoint recipe (CTP-*) declared without explicit narrative counterpoint_rationale
+CG01,CG,DES-105,video-preproduction-skills/scripts/cinematography_grammar_lint.py,warning,lint,active,false,30-degree jump-cut risk: consecutive same-subject cuts share identical shot size angle and static motion without jump_cut intent
+CG02,CG,DES-105,video-preproduction-skills/scripts/cinematography_grammar_lint.py,warning,lint,active,false,unmotivated screen_direction reversal (L2R vs R2L) across consecutive action or travel cuts
+CG03,CG,DES-105,video-preproduction-skills/scripts/cinematography_grammar_lint.py,warning,lint,active,false,rapid cut (<=2.0s) eye-trace focal zone jump >=3 Manhattan grid steps without intentional_jolt flag
+CG04,CG,DES-105,video-preproduction-skills/scripts/cinematography_grammar_lint.py,warning,lint,active,false,optical contradiction (e.g. dead_eyes with high-key/butterfly or 90deg staccato shutter on dreamy/romance cut) without CTP override
+OS01,OS,DES-105,video-preproduction-skills/scripts/cinematography_grammar_lint.py,warning,lint,active,false,high AI-slop risk wide crowd monster or destruction shot lacking offscreen_economy substitution plan
+OS02,OS,DES-105,video-preproduction-skills/scripts/cinematography_grammar_lint.py,info,lint,active,false,offscreen_economy cut missing offscreen sound source or foreground reaction/shadow/debris cue
+RV01,RV,DES-105,video-preproduction-skills/scripts/script_revision_lock.py,warning,lint,active,false,SCR.md modified after script lock without recording a new color revision page (Blue/Pink/Yellow/Green)
+RV02,RV,DES-105,video-preproduction-skills/scripts/script_revision_lock.py,warning,lint,active,false,downstream breakdown or board stale relative to latest script color revision changed_scenes
+SL21,SL,DES-105,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,Enter Late Leave Early: scene opens with generic arrival/greeting filler or lingers on farewell padding
+SL22,SL,DES-105,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,Macro Tension-Release Wave: 4+ consecutive high-intensity scenes with zero breather/release beat

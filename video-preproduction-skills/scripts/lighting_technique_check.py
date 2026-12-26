@@ -66,12 +66,25 @@ def check_cuts(rows: list[dict], tod_by_cut: dict[str, str] | None = None, langu
             prev = None
             continue
         tod = tod_by_cut.get(cut) or (r.get("tod_rule") or "").strip()
-        if tod and tod in tech["tod_conflicts"].split("|"):
+        ctp_id = (r.get("counterpoint") or "").strip().upper()
+        if not ctp_id and (r.get("directing_stack") or "").strip().upper().startswith("CTP-"):
+            ctp_id = (r.get("directing_stack") or "").strip().upper()
+        exempt: set[str] = set()
+        if ctp_id:
+            try:
+                import directing_stack_engine as _dse_lt  # noqa: PLC0415
+
+                crec = _dse_lt.get_recipe(ctp_id)
+                if crec:
+                    exempt = {str(x).upper() for x in (crec.get("exempt_lint_codes") or [])}
+            except Exception:
+                exempt = set()
+        if tod and tod in tech["tod_conflicts"].split("|") and "LT02" not in exempt:
             out.append({"code": "LT02", "severity": "warning", "cut": cut, "message": f"{cut}: {tid} ({tech['name']}) contradicts the time-of-day row {tod}"})
         if not phrase(tech, language):
             out.append({"code": "LT04", "severity": "warning", "cut": cut, "message": f"{cut}: no {language} lighting phrase for {tid}: the clause is omitted (no automatic translation)"})
         has_transition = any((r.get(k) or "").strip() for k in ("transition", "transition_in", "transition_out", "join_relation"))
-        if prev is not None and prev["scene"] == r.get("scene", cut.split("-")[0]) and not has_transition:
+        if prev is not None and prev["scene"] == r.get("scene", cut.split("-")[0]) and not has_transition and "LT03" not in exempt:
             jump = abs(HARDNESS.get(tech["shadow_hardness"], 1) - HARDNESS.get(prev["tech"]["shadow_hardness"], 1))
             if jump >= 2:
                 out.append({"code": "LT03", "severity": "warning", "cut": cut, "message": f"{cut}: {prev['id']} -> {tid} jumps from {prev['tech']['shadow_hardness']} to {tech['shadow_hardness']} light inside one scene with no transition declared"})

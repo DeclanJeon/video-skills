@@ -108,6 +108,46 @@ def _load_look_en(project: Path) -> str:
     return "cinematic live-action film photography, natural skin texture, coherent color palette, subtle 35mm film grain"
 
 
+_SHAPE_EN = {
+    "circle": "soft rounded contours and approachable curved silhouette",
+    "square": "broad sturdy rectangular shoulders and grounded boxy stance",
+    "triangle": "sharp angular jawline, diagonal collar lines, and kinetic triangular silhouette",
+}
+
+
+def _extract_shape_language_en(raw_md: str) -> str:
+    """Extract DES-105 shape_language from CHR ## persona-architecture (JSON/YAML) into pure English."""
+    m = re.search(r"##[ \t]+persona-architecture.*?\n```(json|yaml|yml)\s*\n(.*?)```", raw_md, re.S | re.I)
+    if not m:
+        return ""
+    fmt, body = m.group(1).lower(), m.group(2)
+    try:
+        if fmt == "json":
+            doc = json.loads(body)
+        else:
+            import yaml  # noqa: PLC0415
+
+            doc = yaml.safe_load(body)
+    except Exception:
+        return ""
+    if not isinstance(doc, dict):
+        return ""
+    sl = doc.get("shape_language")
+    if not isinstance(sl, dict):
+        return ""
+    bits: list[str] = []
+    prim = str(sl.get("primary_shape") or "").strip().lower()
+    if prim in _SHAPE_EN:
+        bits.append(f"primary shape language ({prim}): {_SHAPE_EN[prim]}")
+    hid = str(sl.get("hidden_accent_shape") or "").strip().lower()
+    if hid in _SHAPE_EN and hid != prim:
+        bits.append(f"subtle hidden {hid} accent in eye corners or collar geometry")
+    hook = str(sl.get("silhouette_hook") or "").strip()
+    if hook and not _CJK_RE.search(hook):
+        bits.append(f"clear readable silhouette: {INTERNAL_ID.sub('subject', hook)}")
+    return "; ".join(bits)
+
+
 def compile_reference_prompt(
     project: Path,
     entity_id: str,
@@ -128,9 +168,11 @@ def compile_reference_prompt(
 
     if kind == "CHR":
         subj = desc or f"{name}, grounded cinematic character design with realistic facial structure and consistent proportions"
+        shape_en = _extract_shape_language_en(raw)
+        shape_clause = f" Shape design: {shape_en}." if shape_en else ""
         prompt = (
             f"Character identity reference portrait ({aspect}), {look}. "
-            f"Subject: {subj}. "
+            f"Subject: {subj}.{shape_clause} "
             "Even soft studio key lighting showing clear face, hair, age, and upper-body silhouette against a plain neutral grey backdrop. "
             "Single subject only, natural neutral expression, no text labels, no captions, no watermarks, no logos, no extra characters."
         )

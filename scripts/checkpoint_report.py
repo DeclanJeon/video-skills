@@ -137,12 +137,33 @@ def build_pre_report(root: Path) -> dict[str, Any]:
     credit_badges = credit_gate.gate_badges(root)
     bundle_report = _read_json(root / "credit-estimate-bundle-v1.json")
 
+    # DES-104 craft audit: persona depth (CP), portable voice design (VD), episode assets (EA), serial narrative (NA)
+    des104_audit: dict[str, Any] = {}
+    try:
+        import character_persona_lint as cpl  # noqa: PLC0415
+        import episode_asset_audit as eaa  # noqa: PLC0415
+        import narrative_arc_engine as nae  # noqa: PLC0415
+        import voice_design_compiler as vdc  # noqa: PLC0415
+
+        des104_audit = {
+            "persona": cpl.lint_project(root),
+            "voice_design": vdc.lint_project(root),
+            "episode_assets": eaa.reconcile_and_audit(root),
+            "narrative_arc": nae.check_project(root),
+        }
+    except Exception as exc:
+        des104_audit = {"error": str(exc)}
+
     blockers: list[str] = []
     if not verdict.get("pre_complete"):
         cur = verdict.get("current")
         blockers.append(f"preproduction incomplete (current stage: {cur})")
     if consistency_info.get("initialized") and consistency_info.get("open_count", 0) > 0:
         blockers.append(f"consistency open items: {consistency_info['open_count']}")
+    if (root / "02_bible" / "voices").is_dir() and not (des104_audit.get("voice_design") or {}).get("ok", True):
+        blockers.append("voice_design errors (VD01/VD04) in 02_bible/voices/")
+    if (des104_audit.get("narrative_arc") or {}).get("present") and not (des104_audit.get("narrative_arc") or {}).get("ok", True):
+        blockers.append("series-narrative-graph.json schema errors (NA01)")
 
     return {
         "format": "checkpoint-report/1",
@@ -178,6 +199,7 @@ def build_pre_report(root: Path) -> dict[str, Any]:
             "target_model": (acting_plan or {}).get("target_model"),
         },
         "consistency": consistency_info,
+        "des104_craft_audit": des104_audit,
         "provider_selection": provider_sel,
         "credit_gates": credit_badges,
         "credit_bundle": bundle_report,
@@ -408,6 +430,16 @@ def render_markdown(report: dict[str, Any]) -> str:
         lines.append(f"- 보드: {bs['cut_count']}컷 · 길이 {bs.get('runtime_s')}s · 화면비 `{bs.get('aspect')}` · 오디오 `{bs.get('audio_path')}`")
         lines.append(f"- P2 기준 시트 ({len(report['p2_reference_sheets'])}장): " + (", ".join(report["p2_reference_sheets"]) or "없음"))
         lines.append(f"- 연기 자동 설계: present={report['acting_plan']['present']} (clips={report['acting_plan']['clip_count']})")
+        d104 = report.get("des104_craft_audit") or {}
+        if isinstance(d104, dict) and "persona" in d104:
+            ea = d104.get("episode_assets") or {}
+            vd = d104.get("voice_design") or {}
+            na = d104.get("narrative_arc") or {}
+            lines.append(
+                f"- DES-104 품질 감사: 캐릭터({len((d104.get('persona') or {}).get('structured_characters') or [])}명 구조화) · "
+                f"보이스({vd.get('voice_count', 0)}종) · 에셋 누락({len(ea.get('missing_to_create') or [])}건) · "
+                f"연재 binge_score({na.get('binge_score') if na.get('present') else '단편'})"
+            )
         lines.append(f"- 프로바이더 선택: {report['provider_selection'] or '미선택'}")
     elif report["phase"] == "pro":
         lines.append("\n## 프로덕션 요약")

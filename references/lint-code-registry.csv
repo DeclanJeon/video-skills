@@ -435,3 +435,26 @@ AD05,AD,DES-102,video-preproduction-skills/scripts/cp2/acting_density_lint.py,er
 AD06,AD,DES-102,video-preproduction-skills/scripts/cp2/acting_density_lint.py,error,lint,active,false,acting_sub_beats span exceeds model max_duration_s with no acting_split_plan
 AD07,AD,DES-102,video-preproduction-skills/scripts/cp2/acting_density_lint.py,warning,lint,active,false,positive_rewrite model dropped acting_restraints in negative_rewrite_notes
 AD08,AD,DES-102,video-preproduction-skills/scripts/cp2/acting_density_lint.py,error,lint,active,false,internal artifact or emotion ID leaked into compiled prompt prose
+CP01,CP,DES-104,video-preproduction-skills/scripts/character_persona_lint.py,warning,lint,active,false,lead CHR missing surface_mask true_core or internal_paradox persona architecture
+CP02,CP,DES-104,video-preproduction-skills/scripts/character_persona_lint.py,warning,lint,active,false,CHR state_variant ref_image missing or file not found
+CP03,CP,DES-104,video-preproduction-skills/scripts/character_persona_lint.py,warning,lint,active,false,CHR lineage_secret missing valid foreshadow_id link in series narrative graph
+CP04,CP,DES-104,video-preproduction-skills/scripts/character_persona_lint.py,warning,lint,active,false,2+ lead characters lack chemistry_tracks asymmetry_hook or >=2-stage temperature shift
+VD01,VD,DES-104,video-preproduction-skills/scripts/voice_design_compiler.py,error,lint,active,false,speaking CHR missing VOC-nn.voice-design.json or required acoustic fields
+VD02,VD,DES-104,video-preproduction-skills/scripts/voice_design_compiler.py,warning,lint,active,false,VOC audition_lines missing 3 states or combined sample shorter than 100 chars
+VD03,VD,DES-104,video-preproduction-skills/scripts/voice_design_compiler.py,warning,lint,active,false,two character voices overlap in F0 center (<=25Hz) without distinct timbre tags
+VD04,VD,DES-104,video-preproduction-skills/scripts/voice_design_compiler.py,error,lint,active,false,VOC missing real-person imitation prohibition or contains celebrity likeness phrasing
+EA01,EA,DES-104,video-preproduction-skills/scripts/episode_asset_audit.py,error,lint,active,false,entity mentioned or speaking in SCR.md missing from bible-inventory.json or 02_bible
+EA02,EA,DES-104,video-preproduction-skills/scripts/episode_asset_audit.py,error,lint,active,false,registered CHR/LOC/PRP asset missing valid reference image (>=256px)
+EA03,EA,DES-104,video-preproduction-skills/scripts/episode_asset_audit.py,warning,lint,active,false,CHR state_variant triggered in this episode lacks dedicated ref_image
+EA04,EA,DES-104,video-preproduction-skills/scripts/episode_asset_audit.py,warning,lint,active,false,inherited 00_season_bible asset SHA differs from episode local copy
+EA05,EA,DES-104,video-preproduction-skills/scripts/episode_asset_audit.py,warning,lint,active,false,asset reference image exists without recorded visual QA pass
+NA01,NA,DES-104,video-preproduction-skills/scripts/narrative_arc_engine.py,error,lint,active,false,series-narrative-graph.json schema invalid or episode ordering broken
+NA02,NA,DES-104,video-preproduction-skills/scripts/narrative_arc_engine.py,warning,lint,active,false,mid or long foreshadow neglected >=2 consecutive episodes without clue_beats
+NA03,NA,DES-104,video-preproduction-skills/scripts/narrative_arc_engine.py,warning,lint,active,false,foreshadow missing payoff_ep without season_carryover or payoff precedes plant
+NA04,NA,DES-104,video-preproduction-skills/scripts/narrative_arc_engine.py,warning,lint,active,false,2+ consecutive episodes disconnected from macro_arcs (filler stall)
+NA05,NA,DES-104,video-preproduction-skills/scripts/narrative_arc_engine.py,warning,lint,active,false,broken domino hook (episode fallout not causally linked to next episode trigger)
+NA06,NA,DES-104,video-preproduction-skills/scripts/narrative_arc_engine.py,warning,lint,active,false,curiosity starvation (<2 active open questions at non-final episode end)
+NA07,NA,DES-104,video-preproduction-skills/scripts/narrative_arc_engine.py,warning,lint,active,false,mystery overload (>4 active open questions at episode end)
+NA08,NA,DES-104,video-preproduction-skills/scripts/narrative_arc_engine.py,warning,lint,active,false,2+ consecutive episodes with zero 4-actor knowledge_shifts
+NA09,NA,DES-104,video-preproduction-skills/scripts/narrative_arc_engine.py,warning,lint,active,false,3+ consecutive episodes with zero lead chemistry temperature shift
+NA10,NA,DES-104,video-preproduction-skills/scripts/narrative_arc_engine.py,info,lint,active,false,series binge_score (0-100) and weakest episode diagnostic summary

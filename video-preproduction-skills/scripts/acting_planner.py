@@ -66,8 +66,15 @@ def _match_voice_timbre(text: str, vocal_lex: dict[str, Any], *, is_ko: bool) ->
 
 
 def _load_character_profiles(project: Path, vocal_lex: dict[str, Any], *, is_ko: bool) -> dict[str, dict[str, str]]:
-    """Read 02_bible/CHR-*.md (or 02_assets/CHR-*.md) anchors and auto-map vocal timbre hints."""
+    """Read 02_bible/CHR-*.md anchors and prioritize DES-104 VOC-*.voice-design.json for vocal timbre."""
     profiles: dict[str, dict[str, str]] = {}
+    voc_by_chr: dict[str, dict[str, Any]] = {}
+    try:
+        import voice_design_compiler as vdc  # noqa: PLC0415
+
+        voc_by_chr = vdc.load_voice_design_by_chr(project)
+    except Exception:
+        voc_by_chr = {}
     for sub in ("02_bible", "02_assets"):
         d = project / sub
         if not d.is_dir():
@@ -79,7 +86,16 @@ def _load_character_profiles(project: Path, vocal_lex: dict[str, Any], *, is_ko:
             name = parts_title[-1].strip() if len(parts_title) > 1 else p.stem
             anchor = _extract_md_section(text, "anchor")
             voice_sec = _extract_md_section(text, "voice") or _extract_md_section(text, "목소리")
-            timbre = voice_sec or _match_voice_timbre(f"{first_line} {anchor}", vocal_lex, is_ko=is_ko)
+            voc_anchor = ""
+            if p.stem in voc_by_chr:
+                try:
+                    import voice_design_compiler as vdc  # noqa: PLC0415
+
+                    nv = vdc.compile_for_native_video(voc_by_chr[p.stem])
+                    voc_anchor = str(nv.get("anchor_ko" if is_ko else "anchor_en") or "")
+                except Exception:
+                    voc_anchor = ""
+            timbre = voc_anchor or voice_sec or _match_voice_timbre(f"{first_line} {anchor}", vocal_lex, is_ko=is_ko)
             rec = {"id": p.stem, "name": name, "anchor": anchor, "voice_timbre": timbre}
             profiles[name] = rec
             profiles[p.stem] = rec

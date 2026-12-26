@@ -7,6 +7,8 @@
 - sound-designer는 SND에 `VOC-nn`별 **보이스 바이블**을 적는다.
 
 ## 2. 보이스 바이블 항목 (VOC-nn마다)
+
+**프로바이더 공용 정규 명세(DES-104):** 대사 화자별 `02_bible/voices/VOC-nn.voice-design.json`(양식: [VOC-voice-design-template.json](../assets/VOC-voice-design-template.json))을 정본으로 두고 `python3 video-preproduction-skills/scripts/voice_design_compiler.py check|compile --project <ROOT> --provider all --write`(`VD01`–`VD04`)로 **ElevenLabs(`creative_design_voice`) · Fish Audio · Typecast · 영상 모델 Native(Seedance/Veo/Kling)** 4종 프로바이더용 입력을 동일 명세에서 컴파일한다. `acting_planner.py`는 이 JSON의 음색·감정 폭을 최우선으로 상속한다.
 | 항목 | 내용 |
 |---|---|
 | 화자 연결 | `CHR-nn`(또는 `NAR`), 언어·방언·연령감·성별 표현 |

@@ -1876,6 +1876,22 @@ def build_bridge_payload(
             "video-preproduction-skills/docs/design/102-acting-knowledge-dbs-auto-planner-and-model-fit-qa.md",
         ]))
 
+    if resolved_stage == "P1" and _is_serial(project):
+        spec["mandatory_read_skills"] = list(dict.fromkeys([
+            *spec["mandatory_read_skills"],
+            "video-preproduction-skills/docs/design/104-character-persona-portable-voice-episode-assets-and-serial-narrative-engine.md",
+        ]))
+        spec["mandatory_commands"] = [
+            *spec["mandatory_commands"],
+            f"python3 video-preproduction-skills/scripts/narrative_arc_engine.py check --project {project_str} --json",
+        ]
+    if resolved_stage == "P2" and project is not None:
+        spec["mandatory_commands"] = [
+            *spec["mandatory_commands"],
+            f"python3 video-preproduction-skills/scripts/character_persona_lint.py check --project {project_str} --json",
+            f"python3 video-preproduction-skills/scripts/voice_design_compiler.py check --project {project_str} --json",
+            f"python3 video-preproduction-skills/scripts/episode_asset_audit.py audit --project {project_str} --json",
+        ]
     if resolved_stage == "P4" and _is_serial(project):
         pre = "video-preproduction-skills"
         spec["mandatory_commands"] = [*spec["mandatory_commands"],

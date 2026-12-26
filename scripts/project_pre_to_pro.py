@@ -256,6 +256,39 @@ def project_pre_to_pro(
     if findings:
         return 2, {"ok": False, "blockers": findings}
 
+    # DES-104 G0 gate: block production entry on missing speaking/reference episode assets (EA01/EA02)
+    # or invalid voice design specs (VD01/VD04), and refresh compiled-voice-providers.json for Wave 2.
+    des104_gates: dict[str, object] = {}
+    if (root / "02_bible" / "bible-inventory.json").is_file():
+        import episode_asset_audit as _eaa  # noqa: PLC0415
+
+        ea_res = _eaa.reconcile_and_audit(root)
+        des104_gates["episode_asset_audit"] = {
+            "ok": ea_res["ok"],
+            "inventory_count": ea_res.get("inventory_count", 0),
+            "finding_count": ea_res.get("finding_count", 0),
+        }
+        if not ea_res["ok"]:
+            return 2, {
+                "ok": False,
+                "blockers": [f for f in ea_res["findings"] if f.get("severity") == "error"],
+            }
+    voices_dir = root / "02_bible" / "voices"
+    if voices_dir.is_dir() and any(voices_dir.glob("VOC-*.voice-design.json")):
+        import voice_design_compiler as _vdc  # noqa: PLC0415
+
+        vd_lint = _vdc.lint_project(root)
+        if not vd_lint["ok"]:
+            return 2, {
+                "ok": False,
+                "blockers": [f for f in vd_lint["findings"] if f.get("severity") == "error"],
+            }
+        vd_compiled = _vdc.compile_project(root, provider="all", write=True)
+        des104_gates["compiled_voice_providers"] = {
+            "path": "02_bible/voices/compiled-voice-providers.json",
+            "voice_count": vd_compiled.get("voice_count", 0),
+        }
+
     out_path = (root / out_name).resolve()
     cov_path = (root / coverage_out_name).resolve()
     map_path = (root / source_map_out_name).resolve()
@@ -311,20 +344,33 @@ def project_pre_to_pro(
     preprod_mode = stage_gate.preprod_mode(root)
     is_frame_driven = preprod_mode == "frame_driven"
     anchor_stats = {"start_source_filled": 0, "end_state_filled": 0, "filled_cuts": []}
+    acting_plan_auto_generated = False
     if is_frame_driven and rows:
         import rough_board_anchors  # noqa: PLC0415
 
         scr_text = ""
+        scr_path_found: Path | None = None
         for _sub in ("01_story", "01_script"):
             _sd = root / _sub
             if _sd.is_dir():
                 _cands = sorted(_sd.glob("SCR*.md"))
                 if _cands:
-                    scr_text = _cands[0].read_text(encoding="utf-8", errors="ignore")
+                    scr_path_found = _cands[0]
+                    scr_text = scr_path_found.read_text(encoding="utf-8", errors="ignore")
                     break
         _acting_plan = None
         _ap_path = root / "06_prompt" / "acting-plan-v1.json"
-        if _ap_path.is_file():
+        if not _ap_path.is_file() and scr_path_found is not None and re.search(r"^\s*(?:-\s*)?D\d{3,}\s*:", scr_text, re.M):
+            try:
+                import acting_planner  # noqa: PLC0415
+
+                _acting_plan = acting_planner.plan_project(root)
+                _ap_path.parent.mkdir(parents=True, exist_ok=True)
+                _ap_path.write_text(json.dumps(_acting_plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                acting_plan_auto_generated = True
+            except Exception:
+                _acting_plan = None
+        elif _ap_path.is_file():
             try:
                 _acting_plan = json.loads(_ap_path.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError):
@@ -581,6 +627,9 @@ def project_pre_to_pro(
             cut_rec["panel_scale"] = (row.get("panel_scale") or "").strip()
             cut_rec["start_source"] = (row.get("start_source") or "").strip()
             cut_rec["end_state"] = (row.get("end_state") or "").strip()
+            if cut_rec["start_source"] == "prev_tail" and cut_records:
+                cut_rec["chain_predecessor"] = cut_records[-1]["cut"]
+                cut_rec["join_relation"] = (row.get("join_relation") or "").strip() or "continuous_action"
         cut_records.append(cut_rec)
 
     _prune_deps()
@@ -783,13 +832,20 @@ def project_pre_to_pro(
         "native_prompt_cues": dict(native_prompt_cues),
         "deferred_narration_cuts": deferred_narration_cuts,
         "deferred_post_cues": [c.model_dump(mode="json") for c in final_cov.deferred_post_cues],
+        **({"des104_gates": des104_gates} if des104_gates else {}),
     }
     if is_frame_driven:
+        chaining_edges = [
+            {"before": c["chain_predecessor"], "after": c["cut"], "start_source": "prev_tail", "relation": c.get("join_relation", "continuous_action")}
+            for c in cut_records if c.get("chain_predecessor")
+        ]
         source_map["frame_driven_workflow"] = {
             "loop": ["lock_start_end_frames", "refine_and_compile_prompt", "generate_and_qa5"],
             "immutable_locks": ["dialogue_text", "characters_visible", "props", "end_state"],
             "refinable_fields": ["camera", "blocking", "lighting", "motion_bridge", "frame_refinement_note"],
             "auto_derived_anchors": anchor_stats,
+            "acting_plan_auto_generated": acting_plan_auto_generated,
+            "chaining_edges": chaining_edges,
             "frame_lock_gate": "production/frame_lock.py (FD01-FD04 enforced in prepare_request)",
         }
     map_path.write_text(json.dumps(source_map, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

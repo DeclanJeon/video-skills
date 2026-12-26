@@ -52,7 +52,7 @@ def render_qa_vpr(
         r for r in reference_ir
         if r.get("kind") in ("image", "video", "audio") and r.get("role") not in ("voice_sample", "speech_video")
     ]
-    statements = render_reference_statements(statement_refs, "ko")
+    statements = render_reference_statements(statement_refs, "en")
 
     canonical: list[str] = []
     for _cid, _label, desc in clip.get("cast") or []:
@@ -60,7 +60,7 @@ def render_qa_vpr(
             canonical.append(" ".join(str(desc).split()))
     for lock in clip.get("locks") or []:
         text = str(lock or "").strip()
-        if text.startswith("- 의상:"):
+        if text.startswith(("- Wardrobe:", "- 의상:")):
             canonical.append(" ".join(text.split(":", 1)[1].split()))
         elif text.startswith("- "):
             canonical.append(" ".join(text[2:].split()))
@@ -89,30 +89,30 @@ def render_qa_vpr(
     spoken = _quoted_lines(shots, dialogue)
     if spoken:
         shot_blocks.append("\n".join(spoken))
-        shot_blocks.append("화면 밖 목소리 구간에서 보이는 인물들은 입을 다문다.")
+        shot_blocks.append("On-screen characters keep their mouths closed during off-screen voice lines.")
 
     has_dialogue = bool(spoken)
     duration = _seconds(clip.get("duration_s", 0))
     blocks = {
         "B1": _clean(
-            f"{duration}초, {clip.get('aspect', '')}, 24fps, {clip.get('look', '')}. "
-            "하드컷으로 연결된 연속 장면."
+            f"{duration}s, {clip.get('aspect', '')}, 24fps, {clip.get('look', '')}. "
+            "Continuous sequence connected by hard cuts."
         ),
         "B2": "\n".join([
-            "인물·의상·장소·소품은 연속성을 유지한다.",
+            "Maintain strict continuity of cast, wardrobe, location, and props.",
             *statements,
-            "참조 시트의 격자·다중 포즈·글자는 화면에 나오지 않는다.",
+            "Do not render character sheet grids, multiple poses, or text labels.",
         ]).strip(),
         "B3": "\n".join(canonical),
-        "B4": _clean(clip.get("space") or "공간 축과 조명은 직전 상태에서 이어진다."),
+        "B4": _clean(clip.get("space") or "Preserve spatial axis and lighting from the incoming state."),
         "B5": "\n\n".join(part for part in shot_blocks if part.strip()),
         "B6": _clean(
-            ("지정된 대사만 또렷하게 말한다. " if has_dialogue else "no dialogue. 대사 없음. ")
-            + (f"효과음: {', '.join(sfx)}. " if sfx else "")
-            + "화면 동작과 같은 프레임에 맞춘다. No background music, no score, no soundtrack."
+            ("Speak only the quoted dialogue lines clearly. " if has_dialogue else "No dialogue. ")
+            + (f"SFX: {', '.join(sfx)}. " if sfx else "")
+            + "Sync SFX to on-screen motion on the exact frame. No background music, no score, no soundtrack."
         ),
-        "B7": "no captions, no readable text, no watermarks. 자막 금지, 텍스트 금지, 워터마크 금지.",
-        "B8": _clean(f"{clip.get('end', '')}. 금지: {clip.get('ban', '')}"),
+        "B7": "No captions, no subtitles, no readable text, no watermarks, no logos.",
+        "B8": _clean(f"{clip.get('end', '')}. Prohibitions: {clip.get('ban', '')}"),
     }
 
     prompt = "\n\n".join(f"{markers[name]}\n{blocks[name]}" for name in markers) + "\n"

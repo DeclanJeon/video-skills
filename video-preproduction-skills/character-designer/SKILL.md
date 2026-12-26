@@ -54,6 +54,8 @@ DIR의 `must`·`never`를 모두 지켰는가? 지키지 못한 것은 납품 `g
 
 CHR 문서에 선택 섹션 `## relations`(`{"relations":[{"with":"CHR-02","initial":"low_under_high","basis":"…"}]}`)를 두면 `index_lint --stage bible`(IX19)이 `initial`이 대인 관계 `power_relation`인지 확인한다.
 
+**입체 페르소나·변형·관계 케미(DES-104):** 주·조연 `CHR-nn.md`에는 `## persona-architecture` JSON(`surface_mask` 표면 가면 · `true_core` 숨긴 능력/집착 · `internal_paradox` 내부 모순 · `lineage_secrets` 혈통 비밀→`foreshadow_id` · `state_variants` 분장/민낯/의상 변형→`ref_image` · `chemistry_tracks` 비대칭 매력/온도 진화)을 기록하고 `python3 video-preproduction-skills/scripts/character_persona_lint.py check --project <ROOT> --json`(`CP01`–`CP04`)로 검증한다.
+
 **3D 애니메이션(`R-ANIM-3D`, DES-27/DES-81):** 캐릭터 모델 시트(비율·표정 범위)의 피부·머리·의상 재질 규칙을 `02_bible/LOOKDEV.json`(`scripts/anim3d_lookdev.py`)의 `materials`·`shader_mode`와 일치시키고 스튜디오 고유명사(`LKD02`)를 쓰지 않는다.
 
 **2D 애니메이션(`R-ANIM-2D`, DES-26/DES-82):** `scripts/anim2d_bible.py init --project <ROOT> --anim-style <id>`로 `02_bible/ANIM2D_BIBLE.json`의 선화·색 지정표(`skin`/`hair`/`outfit`/`shadow_tint`)를 고정하고 `check`(`ATD01`–`ATD06`)로 검증한다. 3D 캐릭터 메쉬가 있으면 `MDL-nn@vN`(`P2`)으로 원장에 핀한다.

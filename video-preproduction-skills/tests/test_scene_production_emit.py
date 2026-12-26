@@ -420,7 +420,7 @@ def test_music_rhythm_reference_is_the_only_music_exception_and_stays_exactly_in
     assert {r["ref"].split("@", 1)[0] for r in sidecar["references"]} == {
         e["asset"].split("@", 1)[0] for e in plan["elements"] if e["delivery"] == "reference" and e["role"] not in ("voice_sample", "speech_video")
     }
-    audio_statement = "참조 음악 리듬은 rhythm, tempo에만 쓰고 bgm는 복사하지 않는다."
+    audio_statement = "Use 참조 음악 리듬 only for rhythm, tempo. Do not copy its bgm."
     assert audio_statement in qa_vpr[0]
 
 

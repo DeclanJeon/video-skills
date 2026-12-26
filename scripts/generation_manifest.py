@@ -471,8 +471,14 @@ def compile_state(project: Path) -> State:
             hybrid_strategy=side.get("hybrid_strategy"), cut_audio_path=resolved_cut_audio,
             has_speech=bool(dialogue), character_voice_refs=voices, silent_basis=silent,
             post_deferred_cues=matched_cues, negative_prompt=neg_prompt, provider_params=prov_params))
+    smap_for_mode = root / "production-source-map-v1.json"
+    is_frame_driven_batch = bool(
+        smap_for_mode.is_file()
+        and str((_json(smap_for_mode) or {}).get("preprod_mode") or "").strip().lower() == "frame_driven"
+    )
     joins = []
-    for before, after in zip(clips, clips[1:]):
+    for idx_j in range(len(clips) - 1):
+        before, after = clips[idx_j], clips[idx_j + 1]
         cut = firsts[after.id]
         if cut == lasts[before.id]:    # a cut split across two GENs continues the same action
             relation, start, exception = "continuous_action", "prev_tail", None
@@ -480,7 +486,23 @@ def compile_state(project: Path) -> State:
             row = board.get(cut, {})
             relation, start, exception = row.get("join_relation") or "", row.get("start_source") or "panel", row.get("join_exception") or None
             if not relation:
-                raise GmfError(f"{cut}: join_relation is required on the board row between {before.id} and {after.id}")
+                if is_frame_driven_batch:
+                    relation = "continuous_action" if start == "prev_tail" else "time_elision"
+                else:
+                    raise GmfError(f"{cut}: join_relation is required on the board row between {before.id} and {after.id}")
+        # DES-103 §3.9: in frame_driven mode, auto-bind prev_tail sequential dependency so ready_clips blocks `after` until `before` is QA-accepted
+        if is_frame_driven_batch and start == "prev_tail":
+            has_pred_ref = any(r.source_clip == before.id for r in after.references)
+            if not has_pred_ref:
+                pred_ref = Reference(
+                    source_clip=before.id,
+                    role="prev_tail",
+                    modality="image",
+                    imports=("identity", "motion", "lighting"),
+                    required=True,
+                )
+                clips[idx_j + 1] = after.model_copy(update={"references": (*after.references, pred_ref)})
+                after = clips[idx_j + 1]
         before_side = side_by_gen.get(before.id) or {}
         after_side = side_by_gen.get(after.id) or {}
         raw_end = before_side.get("end_frame_source") or "none"

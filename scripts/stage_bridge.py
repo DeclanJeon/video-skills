@@ -1276,11 +1276,36 @@ def _story_choice(project: Path | None) -> dict[str, Any] | None:
                f"python3 scripts/story_pitch.py validate --project {project_str}")
 
 
+def _autonomy_mode(project: Path | None) -> str:
+    if project is None:
+        return "checkpoint_3"
+    for rel in ("00_brief/index.json", "00_brief/direction-brief.json", "project_home.json"):
+        doc = _read_json_file(project / rel)
+        if isinstance(doc, dict):
+            val = str(doc.get("autonomy_mode") or "").strip().lower()
+            if val in ("checkpoint_3", "legacy_stepwise"):
+                return val
+    return "legacy_stepwise"
+
+
 def _look_pick(project: Path | None, route: str | None) -> dict[str, Any] | None:
-    """DES-73 §3.2: whether the user is shown 2-3 style frames at the end of P2 (once per project); `stop` only when frames exist and none is chosen."""
+    """DES-73 §3.2 / DES-103 §2.1: whether the user is shown 2-3 style frames at the end of P2 (once per project).
+    Under `autonomy_mode == 'checkpoint_3'`, if S0b already locked `format_style`, auto-delegate look frames and consolidate visual review at CP-PRE."""
     if project is None:
         return None
     import look_frames as _lf  # noqa: PLC0415
+
+    if _autonomy_mode(project) == "checkpoint_3":
+        brief = _brief_of(project) or {}
+        fs_axis = (brief.get("axes") or {}).get("format_style") or {}
+        if isinstance(fs_axis, dict) and fs_axis.get("source") in ("explicit", "choice", "delegated") and str(fs_axis.get("value") or "").strip():
+            return {
+                "mode": "delegated",
+                "reason": "checkpoint_3: s0b_aesthetic_locked (visual review consolidated at CP-PRE)",
+                "stop": False,
+                "frames": str(_lf.frames_path(project).relative_to(project)),
+                "command": f"python3 scripts/look_frames.py select --project {shlex.quote(str(project))} --option <ID> --source delegated --rule s0b_aesthetic_locked --raw 'DES-103 checkpoint_3'",
+            }
 
     decision = _lf.decide(project, route)
     frames = _read_json_file(_lf.frames_path(project))
@@ -1801,6 +1826,31 @@ def build_bridge_payload(
         if inspection and isinstance(inspection.get("gate"), dict)
         else (stage_gate.preprod_mode(project) if project is not None else "standard")
     )
+    autonomy_mode = _autonomy_mode(project)
+    if autonomy_mode == "checkpoint_3":
+        if (preprod_mode == "frame_driven" and resolved_stage == "P4") or resolved_stage == "QA4":
+            spec["mandatory_read_skills"] = list(dict.fromkeys([
+                *spec["mandatory_read_skills"],
+                "video-preproduction-skills/docs/design/103-three-checkpoint-autonomy-and-end-to-end-wiring.md",
+            ]))
+            spec["exit_gates"] = [
+                *spec["exit_gates"],
+                f"CP-PRE checkpoint report ready: python3 scripts/checkpoint_report.py report --project {project_str} --phase pre --write --json",
+            ]
+        elif resolved_stage == "GEN":
+            spec["mandatory_read_skills"] = list(dict.fromkeys([
+                *spec["mandatory_read_skills"],
+                "video-preproduction-skills/docs/design/103-three-checkpoint-autonomy-and-end-to-end-wiring.md",
+            ]))
+            spec["exit_gates"] = [
+                *spec["exit_gates"],
+                f"CP-PRO checkpoint report ready (with rough-assembly preview): python3 scripts/checkpoint_report.py report --project {project_str} --phase pro --write --json",
+            ]
+        elif resolved_stage in ("P7", "QAF"):
+            spec["exit_gates"] = [
+                *spec["exit_gates"],
+                f"CP-POST checkpoint report ready: python3 scripts/checkpoint_report.py report --project {project_str} --phase post --write --json",
+            ]
     if preprod_mode == "frame_driven":
         if resolved_stage == "P4":
             voice_req = bool(
@@ -1826,6 +1876,22 @@ def build_bridge_payload(
             "video-preproduction-skills/docs/design/102-acting-knowledge-dbs-auto-planner-and-model-fit-qa.md",
         ]))
 
+    if resolved_stage == "P1" and _is_serial(project):
+        spec["mandatory_read_skills"] = list(dict.fromkeys([
+            *spec["mandatory_read_skills"],
+            "video-preproduction-skills/docs/design/104-character-persona-portable-voice-episode-assets-and-serial-narrative-engine.md",
+        ]))
+        spec["mandatory_commands"] = [
+            *spec["mandatory_commands"],
+            f"python3 video-preproduction-skills/scripts/narrative_arc_engine.py check --project {project_str} --json",
+        ]
+    if resolved_stage == "P2" and project is not None:
+        spec["mandatory_commands"] = [
+            *spec["mandatory_commands"],
+            f"python3 video-preproduction-skills/scripts/character_persona_lint.py check --project {project_str} --json",
+            f"python3 video-preproduction-skills/scripts/voice_design_compiler.py check --project {project_str} --json",
+            f"python3 video-preproduction-skills/scripts/episode_asset_audit.py audit --project {project_str} --json",
+        ]
     if resolved_stage == "P4" and _is_serial(project):
         pre = "video-preproduction-skills"
         spec["mandatory_commands"] = [*spec["mandatory_commands"],
@@ -2020,6 +2086,7 @@ def build_bridge_payload(
         "rhythm_profile": rhythm_profile,
         "route": route,
         "preprod_mode": preprod_mode,
+        "autonomy_mode": autonomy_mode,
         "medium_gap": bool((entry or {}).get("status") == "draft"),
         "production_tier": inspection["production_tier"] if inspection else "unknown",
         "recommended_bridge_stage": recommended_bridge_stage,

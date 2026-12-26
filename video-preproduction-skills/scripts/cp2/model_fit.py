@@ -213,25 +213,9 @@ def resolve_fit(
         else max_prompt_chars
     )
 
-    # 3. prompt_language_policy
-    explicit_lang_policy = str(profile.get("prompt_language_policy") or "").strip().lower()
-    fam_langs = _extract_rule(fam_rules, "languages")
-    if explicit_lang_policy:
-        prompt_language_policy = explicit_lang_policy
-    elif dialect in EN_REQUIRED_DIALECTS or fam_name in EN_REQUIRED_FAMILIES:
-        prompt_language_policy = "en_required"
-    elif isinstance(fam_langs, list):
-        lset = {str(x).lower() for x in fam_langs}
-        if lset <= {"en"}:
-            prompt_language_policy = "en_required"
-        elif "ko" not in lset and {"zh", "en"} <= lset:
-            prompt_language_policy = "zh_en"
-        elif "ko" not in lset and {"ja", "en"} <= lset:
-            prompt_language_policy = "ja_en"
-        else:
-            prompt_language_policy = "multilingual_ko_en_zh"
-    else:
-        prompt_language_policy = "multilingual_ko_en_zh"
+    # 3. prompt_language_policy — unconditional English for ALL video generation prompts
+    # (spoken dialogue inside quotes/braces keeps its spoken language verbatim; AD05 guards prose).
+    prompt_language_policy = "en_required"
 
     long_take_risk_s = _extract_rule(fam_rules, "long_multishot")
     max_shots = _extract_rule(fam_rules, "max_shots")

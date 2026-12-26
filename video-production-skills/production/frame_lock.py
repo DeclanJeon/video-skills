@@ -23,6 +23,7 @@ from production.models import Binding, Capability, Clip, ContractError
 FRAME_QA_LOCK_FILE = "frame-qa-locks.json"
 SOURCE_MAP_FILE = "production-source-map-v1.json"
 MIN_FRAME_SIDE = 256
+MIN_TAIL_SHARPNESS = 1.0
 ASPECT_TOLERANCE = 0.05
 
 START_FRAME_ROLES = frozenset({"first_frame", "start_frame", "panel", "keyframe_start", "prev_tail", "ref_frame"})
@@ -200,12 +201,108 @@ def enforce_frame_lock(
             f"{start_size[0]}x{start_size[1]} vs {end_size[0]}x{end_size[1]}",
         )
 
+    warnings: list[str] = []
+    if not clip.provider_params.get("frame_refinement_applied") and not clip.provider_params.get("frame_refinement_note") and not clip.provider_params.get("frame_refinement_skipped_reason"):
+        warnings.append(
+            f"frame_driven clip {clip.id} has locked frames but no frame_refinement_note/frame_refinement_applied recorded"
+        )
+
     return {
         "enforced": True,
         "checked_frames": len(checked),
         "start_size": list(start_size) if start_size else None,
         "end_size": list(end_size) if end_size else None,
+        "warnings": warnings,
     }
+
+
+def record_derived_tail_lock(
+    root: Path,
+    next_clip_id: str,
+    frame_relpath: str,
+    lineage: dict[str, Any],
+    *,
+    min_sharpness: float = MIN_TAIL_SHARPNESS,
+) -> dict[str, Any]:
+    """Verify sharpness of an extracted tail frame and record a SHA-locked QA pass for the next clip (DES-103 §3.9)."""
+    sharp = float(lineage.get("sharpness_score", 0.0))
+    if sharp < min_sharpness:
+        raise ContractError(
+            "frame_lock",
+            f"FD04: extracted tail frame {frame_relpath} is too blurry (sharpness={sharp:.2f} < {min_sharpness:.2f}); "
+            f"re-review or re-generate predecessor clip before chaining {next_clip_id}",
+        )
+    return record_frame_qa(
+        root,
+        next_clip_id,
+        [frame_relpath],
+        status="pass",
+        reviewer="derived_from_accepted_clip",
+        notes=f"extract_tail_frame frame={lineage.get('selected_frame_index')} sharpness={sharp:.2f}",
+    )
+
+
+def verify_clip_locks(root: Path, clip_id: str, frame_relpaths: list[str]) -> dict[str, Any]:
+    """Offline verification helper for CLI: checks files, dimensions, aspect match, and SHA locks."""
+    lock_path = root / FRAME_QA_LOCK_FILE
+    by_sha: dict[str, dict[str, Any]] = {}
+    if lock_path.is_file():
+        doc = json.loads(lock_path.read_text(encoding="utf-8"))
+        for item in (doc.get("clips") or {}).get(clip_id) or []:
+            if isinstance(item, dict) and item.get("sha256"):
+                by_sha[str(item["sha256"]).lower()] = item
+    problems: list[str] = []
+    sizes: list[tuple[int, int]] = []
+    for rel in frame_relpaths:
+        p = (root / rel).resolve()
+        if not p.is_file():
+            problems.append(f"FD03: missing {rel}")
+            continue
+        sz = _probe_image_size(p)
+        if sz is None or min(sz) < MIN_FRAME_SIDE:
+            problems.append(f"FD03: invalid/small image {rel} ({sz})")
+            continue
+        sizes.append(sz)
+        sha = _sha256_file(p).lower()
+        rec = by_sha.get(sha)
+        if not rec or str(rec.get("status") or "").lower() != "pass":
+            problems.append(f"FD04: missing/stale QA pass lock for {rel} (sha256={sha[:12]}...)")
+    if len(sizes) >= 2 and not _aspects_close(sizes[0], sizes[-1]):
+        problems.append(f"FD03: aspect mismatch {sizes[0]} vs {sizes[-1]}")
+    return {"ok": not problems, "clip_id": clip_id, "checked": len(frame_relpaths), "problems": problems}
+
+
+def _cli(argv: list[str] | None = None) -> int:
+    import argparse  # noqa: PLC0415
+
+    ap = argparse.ArgumentParser(description="DES-100/103 Start/End frame lock & SHA QA CLI")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p_lock = sub.add_parser("lock", help="Validate frames and write SHA-locked QA pass into frame-qa-locks.json")
+    p_lock.add_argument("--project", type=Path, required=True)
+    p_lock.add_argument("--clip", required=True)
+    p_lock.add_argument("--frames", nargs="+", required=True)
+    p_lock.add_argument("--status", default="pass", choices=("pass", "fail"))
+    p_lock.add_argument("--reviewer", default="agent")
+    p_lock.add_argument("--notes", default="")
+
+    p_ver = sub.add_parser("verify", help="Verify frame integrity, aspect match, and SHA-matched QA locks")
+    p_ver.add_argument("--project", type=Path, required=True)
+    p_ver.add_argument("--clip", required=True)
+    p_ver.add_argument("--frames", nargs="+", required=True)
+    args = ap.parse_args(argv)
+
+    root = args.project.resolve()
+    if args.cmd == "lock":
+        res = record_frame_qa(root, args.clip, args.frames, status=args.status, reviewer=args.reviewer, notes=args.notes)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+    res = verify_clip_locks(root, args.clip, args.frames)
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0 if res["ok"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(_cli())
 
 
 def record_frame_qa(

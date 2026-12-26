@@ -214,7 +214,8 @@ def render_slot_mappings(
     resolved_dialect = (dialect or side.get('provider_dialect') or 'generic').strip().lower()
     if resolved_dialect not in PROVIDER_DIALECTS:
         raise ValueError(f'unknown provider_dialect: {resolved_dialect!r} (expected one of {PROVIDER_DIALECTS})')
-    resolved_lang = 'en' if str(lang or side.get('prompt_language') or 'en').lower().startswith('en') else 'ko'
+    # Video generation prompt slot mappings are unconditionally English.
+    resolved_lang = 'en'
     token_style = str(side.get('reference_token_style') or 'compact').strip().lower()
     binding_syntax = str(side.get('binding_syntax') or '').strip().lower()
     node_map = side.get('canvas_node_map') if isinstance(side.get('canvas_node_map'), dict) else {}

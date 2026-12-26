@@ -1,0 +1,151 @@
+# Deterministic Clip QA Failure -> Auto Retry-Patch Rules (DES-63 §4.1 + DES-103)
+# All prompt clauses are strictly English (quoted spoken dialogue is never modified).
+schema: retry-patch-rules/1
+max_retry: 2
+
+rules:
+  face_drift:
+    root_layer: gen_prompt
+    changed_variable: identity_face_lock
+    prompt_append_en: "Preserve the exact facial bone structure, skin texture, age, hair, and eye distance from the locked identity reference across every frame with zero face morphing."
+    negative_append_en:
+      - "no face drift"
+      - "no facial morphing"
+      - "no age shift"
+    param_overrides:
+      simplify_camera_motion: true
+    escalation_options:
+      - "relock_start_end_frames"
+      - "return_to_pre_p2_character_sheet"
+      - "switch_model_higher_identity_lock"
+
+  hand_deform:
+    root_layer: gen_prompt
+    changed_variable: hand_and_prop_occlusion_guard
+    prompt_append_en: "Keep both hands anatomically natural with five distinct fingers, calm minimal hand movement, and clear separate state for the idle hand."
+    negative_append_en:
+      - "no deformed hands"
+      - "no extra fingers"
+      - "no fused fingers"
+      - "no duplicated props"
+    param_overrides:
+      avoid_rapid_hand_occlusion: true
+    escalation_options:
+      - "reframe_tighter_above_hands"
+      - "simplify_hand_prop_action"
+
+  lipsync_drift:
+    root_layer: gen_prompt
+    changed_variable: lipsync_and_jaw_clarity
+    prompt_append_en: "Synchronize mouth opening, jaw articulation, and lip closure cleanly to each spoken syllable while keeping every non-speaking listener's mouth completely closed."
+    negative_append_en:
+      - "no lip-sync drift"
+      - "no lip sticking"
+      - "no abnormal teeth"
+      - "no lip movement on silent listener"
+    param_overrides:
+      prefer_front_three_quarter_angle: true
+    escalation_options:
+      - "switch_to_separate_audio_dub"
+      - "split_clip_at_dialogue_boundary"
+
+  end_frame_collapse:
+    root_layer: start_end_frame
+    changed_variable: flf2v_end_frame_anchor_lock
+    prompt_append_en: "Maintain steady physical momentum from the first frame to the exact pose, lighting, and framing of the final frame without abrupt morphing or sudden acceleration."
+    negative_append_en:
+      - "no morphing pop"
+      - "no black frames"
+      - "no jump cuts"
+    param_overrides:
+      require_end_frame_lock: true
+      reduce_motion_amplitude: true
+    escalation_options:
+      - "relock_end_frame_image"
+      - "split_clip_shorter_duration"
+
+  overacting:
+    root_layer: gen_prompt
+    changed_variable: micro_expression_restraint
+    prompt_append_en: "Restrain facial acting to subtle, grounded cinema micro-expressions; keep the camera quiet and still without theatrical gestures or exaggerated mouth movement."
+    negative_append_en:
+      - "no theatrical stage overacting"
+      - "no flailing hands"
+      - "no forced smile"
+      - "no constant monotonous screaming"
+    param_overrides:
+      lock_camera_static: true
+    escalation_options:
+      - "lower_facs_intensity_tier"
+      - "regenerate_neutral_start_frame"
+
+  text_leak:
+    root_layer: gen_prompt
+    changed_variable: clean_frame_text_suppression
+    prompt_append_en: "Render a completely clean photographic frame with blank surfaces, no on-screen captions, no signage lettering, and no overlays."
+    negative_append_en:
+      - "no subtitles"
+      - "no captions"
+      - "no readable text"
+      - "no logos"
+      - "no watermarks"
+    param_overrides: {}
+    escalation_options:
+      - "clean_start_frame_text_artifacts"
+      - "post_crop_or_inpaint"
+
+  motion_blur_tail:
+    root_layer: gen_prompt
+    changed_variable: tail_frame_settle_hold
+    prompt_append_en: "Decelerate subject and camera smoothly into a crisp, focused, settled posture over the final 0.5 seconds so the tail frame stays razor sharp for next-clip chaining."
+    negative_append_en:
+      - "no heavy motion blur on final frame"
+      - "no whip pan at cut end"
+    param_overrides:
+      tail_settle_hold_s: 0.5
+    escalation_options:
+      - "extract_earlier_sharp_tail_frame"
+      - "split_clip_before_rapid_move"
+
+  unwanted_bgm:
+    root_layer: audio_path
+    changed_variable: bgm_suppression_or_separate_audio
+    prompt_append_en: "Generate only dry diegetic room tone, natural human breath, and exact physical contact foley with zero musical instruments, zero melody, and zero background score."
+    negative_append_en:
+      - "no BGM"
+      - "no background music"
+      - "no cinematic score"
+      - "no soundtrack"
+    param_overrides:
+      audio_path_fallback_on_attempt: 2
+      fallback_audio_path: "separate"
+    escalation_options:
+      - "fallback_audio_path_separate"
+
+  prop_invariance:
+    root_layer: start_end_frame
+    changed_variable: hero_prop_shape_and_hand_lock
+    prompt_append_en: "Keep the hero prop's exact shape, material, color, and single-hand placement invariant throughout the shot with no duplication or disappearing."
+    negative_append_en:
+      - "no duplicated props"
+      - "no disappearing props"
+      - "no prop morphing"
+    param_overrides:
+      require_prop_reference_slot: true
+    escalation_options:
+      - "rebind_prop_reference_image"
+      - "return_to_pre_p2_prop_sheet"
+
+  camera_instability:
+    root_layer: gen_prompt
+    changed_variable: single_camera_axis_lock
+    prompt_append_en: "Hold the camera near-static on a locked tripod or gentle micro-handheld breathing along a single axis with zero orbiting, zero crane sweeps, and zero sudden zooms."
+    negative_append_en:
+      - "no orbiting camera"
+      - "no rapid camera moves"
+      - "no jittery handheld shake"
+    param_overrides:
+      lock_camera_static: true
+    escalation_options:
+      - "simplify_camera_to_static"
+      - "use_previs_v2v_camera_lock"

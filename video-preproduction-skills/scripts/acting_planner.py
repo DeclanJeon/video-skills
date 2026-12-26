@@ -66,8 +66,15 @@ def _match_voice_timbre(text: str, vocal_lex: dict[str, Any], *, is_ko: bool) ->
 
 
 def _load_character_profiles(project: Path, vocal_lex: dict[str, Any], *, is_ko: bool) -> dict[str, dict[str, str]]:
-    """Read 02_bible/CHR-*.md (or 02_assets/CHR-*.md) anchors and auto-map vocal timbre hints."""
+    """Read 02_bible/CHR-*.md anchors and prioritize DES-104 VOC-*.voice-design.json for vocal timbre."""
     profiles: dict[str, dict[str, str]] = {}
+    voc_by_chr: dict[str, dict[str, Any]] = {}
+    try:
+        import voice_design_compiler as vdc  # noqa: PLC0415
+
+        voc_by_chr = vdc.load_voice_design_by_chr(project)
+    except Exception:
+        voc_by_chr = {}
     for sub in ("02_bible", "02_assets"):
         d = project / sub
         if not d.is_dir():
@@ -76,13 +83,26 @@ def _load_character_profiles(project: Path, vocal_lex: dict[str, Any], *, is_ko:
             text = p.read_text(encoding="utf-8", errors="ignore")
             first_line = (text.splitlines() or [""])[0].lstrip("# ").strip()
             parts_title = re.split(r"\s*[—–]\s*|\s+-\s+", first_line, maxsplit=1)
-            name = parts_title[-1].strip() if len(parts_title) > 1 else p.stem
-            anchor = _extract_md_section(text, "anchor")
-            voice_sec = _extract_md_section(text, "voice") or _extract_md_section(text, "목소리")
-            timbre = voice_sec or _match_voice_timbre(f"{first_line} {anchor}", vocal_lex, is_ko=is_ko)
-            rec = {"id": p.stem, "name": name, "anchor": anchor, "voice_timbre": timbre}
-            profiles[name] = rec
-            profiles[p.stem] = rec
+            raw_name = parts_title[-1].strip() if len(parts_title) > 1 else p.stem
+            m_en = re.search(r"\(([A-Za-z][A-Za-z0-9 _\-']{1,40})\)", raw_name)
+            ko_name = raw_name.split("(")[0].strip()
+            display_en = m_en.group(1).strip() if m_en else ko_name
+            anchor = _extract_md_section(text, "anchor_en") or _extract_md_section(text, "anchor")
+            voice_sec = _extract_md_section(text, "voice_en") or _extract_md_section(text, "voice") or _extract_md_section(text, "목소리")
+            voc_anchor = ""
+            if p.stem in voc_by_chr:
+                try:
+                    import voice_design_compiler as vdc  # noqa: PLC0415
+
+                    nv = vdc.compile_for_native_video(voc_by_chr[p.stem])
+                    voc_anchor = str(nv.get("anchor_ko" if is_ko else "anchor_en") or "")
+                except Exception:
+                    voc_anchor = ""
+            timbre = voc_anchor or voice_sec or _match_voice_timbre(f"{first_line} {anchor}", vocal_lex, is_ko=is_ko)
+            rec = {"id": p.stem, "name": display_en, "name_ko": ko_name, "anchor": anchor, "voice_timbre": timbre}
+            for k_alias in (ko_name, display_en, raw_name, p.stem):
+                if k_alias:
+                    profiles[k_alias] = rec
     return profiles
 
 
@@ -394,12 +414,9 @@ def plan_scene(
     lines = scene["lines"]
 
     fit = mfit.resolve_fit(model_id, host=host)
-    if fit["prompt_language_policy"] == "en_required":
-        is_ko = False
-    elif prompt_language:
-        is_ko = not prompt_language.lower().startswith("en")
-    else:
-        is_ko = True
+    # All video generation prompts are unconditionally compiled in English
+    # (spoken dialogue text stays verbatim in its spoken language).
+    is_ko = False
 
     recipe = _select_recipe(scene["raw_body"], None if recipe_id == "auto" else recipe_id)
     restraint = _select_restraint(restraint_id, recipe)
@@ -407,6 +424,10 @@ def plan_scene(
     vocal_lex = ca.load_vocal_lexicon()
     chr_profiles = _load_character_profiles(project, vocal_lex, is_ko=is_ko)
 
+    def _disp_speaker(spk: str) -> str:
+        return str((chr_profiles.get(spk) or {}).get("name") or spk)
+
+    lines = [{**ln, "speaker": _disp_speaker(ln["speaker"])} for ln in lines]
     speakers = list(dict.fromkeys(ln["speaker"] for ln in lines))
     axis_lock: dict[str, str] = {}
     if len(speakers) >= 2:

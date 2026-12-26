@@ -288,7 +288,7 @@ def build_sidecar(
         "aspect": clip.get("aspect"),
         "audio_path": audio_path,
         "non_silent_enforced": bool(clip.get("non_silent_enforced", False)),
-        "prompt_language": "ko",
+        "prompt_language": "en",
         "dialogue_language": "ko",
         "block_markers": dict(qa_meta.get("block_markers") or {}),
         "fixed_block_hash": dict(qa_meta.get("fixed_block_hash") or {}),

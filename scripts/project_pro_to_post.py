@@ -748,6 +748,20 @@ def project_pro_to_post(
             patched_segs.append(s_copy)
         narration_plan["segments"] = patched_segs
 
+    # DES-104: attach serial Previously-On / Next-Episode teaser packaging handoff when narrative graph exists
+    serial_handoff: dict[str, Any] | None = None
+    try:
+        pre_scripts = str(Path(__file__).resolve().parents[1] / "video-preproduction-skills" / "scripts")
+        if pre_scripts not in sys.path:
+            sys.path.insert(0, pre_scripts)
+        import narrative_arc_engine as _nae  # noqa: PLC0415
+
+        _sh = _nae.export_post_handoff(project, write=False)
+        if _sh.get("present") and _sh.get("ok"):
+            serial_handoff = _sh
+    except Exception:
+        serial_handoff = None
+
     projected: dict[str, Any] = {
         "project_id": str(batch.get("id") or project.name),
         "snapshot": snapshot_pin,
@@ -764,6 +778,7 @@ def project_pro_to_post(
         "delivery_aspect": delivery_aspect,
         "vertical_mode": vertical_mode,
         "upscale_plan": upscale_plan,
+        **({"serial_packaging_handoff": serial_handoff} if serial_handoff else {}),
     }
 
     target = out_path or (project / "post-intake-request-v1.json")

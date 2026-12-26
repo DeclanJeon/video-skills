@@ -24,7 +24,7 @@ from cp2 import credit_gate  # noqa: E402
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
-    for name in ("report", "approve", "check", "actual", "badges", "bundle", "cache-price"):
+    for name in ("report", "approve", "approve-bundle", "check", "actual", "badges", "bundle", "cache-price"):
         p = sub.add_parser(name)
         p.add_argument("--project", type=Path, required=True)
         p.add_argument("--gate", choices=credit_gate.GATES, default="AP-VID")
@@ -49,6 +49,11 @@ def main(argv: list[str] | None = None) -> int:
     sub.choices["approve"].add_argument("--statement", required=True, help="the user's approval, verbatim")
     sub.choices["approve"].add_argument("--acknowledged-unknown", choices=credit_gate.UNKNOWN_CHOICES,
                                         help="unknown-price choice: trial_first (recommended) or full_proceed")
+    sub.choices["approve-bundle"].add_argument("--statement", required=True, help="the user's bundled approval, verbatim")
+    sub.choices["approve-bundle"].add_argument("--gates", nargs="*", choices=credit_gate.GATES,
+                                               help="optional subset of gates to bundle-approve (default: all present)")
+    sub.choices["approve-bundle"].add_argument("--acknowledged-unknown", choices=credit_gate.UNKNOWN_CHOICES,
+                                               help="unknown-price choice: trial_first (recommended) or full_proceed")
     sub.choices["actual"].add_argument("--spent", type=float, required=True)
     args = parser.parse_args(argv)
     try:
@@ -66,6 +71,9 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.cmd == "approve":
             print(json.dumps(credit_gate.approve(args.project, args.statement, gate=args.gate, acknowledged_unknown=args.acknowledged_unknown), ensure_ascii=False))
+            return 0
+        if args.cmd == "approve-bundle":
+            print(json.dumps(credit_gate.approve_bundle(args.project, args.statement, gates=args.gates, acknowledged_unknown=args.acknowledged_unknown), ensure_ascii=False, indent=2))
             return 0
         if args.cmd == "actual":
             print(json.dumps(credit_gate.actual(args.project, args.spent, gate=args.gate), ensure_ascii=False))

@@ -21,7 +21,7 @@ def main(argv: list[str] | None = None) -> int:
         p = sub.add_parser(name)
         p.add_argument('--project', type=Path, required=True)
         p.add_argument('--model', default=None, help='Target video model ID (defaults to index-header target_model, else generic)')
-        p.add_argument('--lang', choices=('ko', 'en'), default='ko')
+        p.add_argument('--lang', choices=('ko', 'en'), default='en', help='Video generation prompts are always compiled in English (en)')
         p.add_argument('--audio-path', choices=('native', 'separate', 'hybrid', 'silent'), default=None)
         p.add_argument('--out-dir', type=Path, default=None)
         p.add_argument('--max-duration', type=float, default=15.0)

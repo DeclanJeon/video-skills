@@ -58,8 +58,9 @@ def test_facs_acting_csv_lookup_and_no_internal_id_leak() -> None:
     prompt = res["compiled_prompt"]
 
     assert res["provider_params"]["cinematic_acting_applied"] is True
+    assert res["provider_params"]["prompt_language"] == "en"
     assert "AU4" in prompt and "AU25" in prompt and "AU26" in prompt
-    assert "눈썹이 내려앉고" in prompt
+    assert "brows lowered" in prompt
     assert "no sobbing" in prompt
     assert "EMO-04" not in prompt
     assert INTERNAL_ID.search(prompt) is None
@@ -172,10 +173,10 @@ def test_listener_reaction_offscreen_lcut_and_no_lipsync_guard() -> None:
     prompt = res["compiled_prompt"]
     neg = res["negative_prompt"]
 
-    assert "[리스너 침묵 반응]" in prompt
+    assert "[Silent Listener Reaction]" in prompt
     assert "억제된 침 삼킴" in prompt
     assert "시선회피" in prompt
-    assert "화면 밖" in prompt
+    assert "off-screen" in prompt
     assert "no lip movement or lip-sync on silent listener" in neg
     assert "no theatrical stage overacting" in neg
     assert "no real actor or celebrity likeness" in neg
@@ -201,14 +202,14 @@ def test_vocal_dynamics_runway_compact_and_silent_audio_skip() -> None:
         },
     }
     res = prompt_compile.compile_for_model(BASE_VPR, side, model_profile=seedance_profile)
-    assert "보컬 감정 궤적:" in res["compiled_prompt"]
+    assert "Vocal emotional arc:" in res["compiled_prompt"]
     assert '"my life"(강세)' in res["compiled_prompt"]
-    assert "0.3초 유지" in res["compiled_prompt"]
+    assert "0.3s" in res["compiled_prompt"]
 
     # Separate audio skips B6 vocal dynamics
     side_sep = {**side, "audio_path": "separate"}
     res_sep = prompt_compile.compile_for_model(BASE_VPR, side_sep, model_profile=seedance_profile)
-    assert "보컬 감정 궤적:" not in res_sep["compiled_prompt"]
+    assert "Vocal emotional arc:" not in res_sep["compiled_prompt"]
 
     # Runway compact dialect drops verbose AU Korean glosses and uses compact AU4+AU7+AU23
     runway_profile = {"id": "runway_gen4", "dialect": "runway", "models": ["runway_gen4"], "max_prompt_chars": 1000}

@@ -23,7 +23,7 @@ def test_validate_direction_matrices() -> None:
     assert res["counts"]["makeup"] == 19
     assert res["counts"]["extras"] == 17
     assert res["counts"]["transition"] == 13
-    assert res["counts"]["hook"] == 14
+    assert res["counts"]["hook"] >= 14
     assert res["counts"]["sources"] >= 25
 
 

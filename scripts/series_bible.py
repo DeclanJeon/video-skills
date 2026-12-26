@@ -60,8 +60,25 @@ pin_serial = sc.pin_serial
 
 
 def check_series_bible(project: Path) -> dict:
-    """Full report: serial verdict, findings (error|warning), badges, review queue."""
-    return sc.check_project_bible(Path(project))
+    """Full report: serial verdict, findings (error|warning), badges, review queue, plus optional DES-104 narrative graph."""
+    report = sc.check_project_bible(Path(project))
+    try:
+        import narrative_arc_engine as nae  # noqa: PLC0415
+
+        na_res = nae.check_project(Path(project))
+        if na_res.get("present"):
+            report["narrative_graph"] = na_res
+            for f in na_res.get("findings") or []:
+                if f.get("severity") in ("error", "warning"):
+                    report["findings"].append({
+                        "kind": f["code"].lower(),
+                        "severity": f["severity"],
+                        "entity": f["target"],
+                        "message": f"[{f['code']}] {f['message']}",
+                    })
+    except Exception:
+        pass
+    return report
 
 
 def lint_series_bible(project: Path) -> list[str]:

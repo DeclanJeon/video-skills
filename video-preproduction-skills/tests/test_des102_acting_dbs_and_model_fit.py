@@ -86,10 +86,10 @@ def test_five_bilingual_dbs_complete_coverage() -> None:
 
 
 def test_model_fit_resolves_hosts_advisory_duration_and_language_policy() -> None:
-    # Newtake host override -> 30s Seedance 2.6 Flash & 45s HappyWan
+    # Newtake host override -> 30s Seedance 2.6 Flash & 45s HappyWan (all models enforce English prompts)
     fit_nt = mfit.resolve_fit("seedance_2_6_flash", host="newtake_canvas")
     assert fit_nt["max_duration_s"] == 30.0
-    assert fit_nt["prompt_language_policy"] == "multilingual_ko_en_zh"
+    assert fit_nt["prompt_language_policy"] == "en_required"
 
     fit_hw = mfit.resolve_fit("happy_wan", host="newtake")
     assert fit_hw["max_duration_s"] == 45.0
@@ -357,19 +357,21 @@ def test_four_finishing_craft_features_in_planner_and_compiler(tmp_path: Path) -
         "[B6]\nPorch room tone.\n[B7]\nno subtitles, no BGM.\n[B8]\nHard cut.\n"
     )
     sd_prof = yaml.safe_load((REPO_ROOT / "references/prompt-profiles/bytedance_seedance.yaml").read_text(encoding="utf-8"))
-    res_ko = prompt_compile.compile_for_model(
+    res_sd = prompt_compile.compile_for_model(
         vpr,
         {"generation_mode": "r2v", "duration_s": 30, "prompt_language": "ko", "audio_path": "native", "target_host": "newtake", "shots": [], **extracted},
         model_profile=sd_prof,
         target_model="seedance-2.6-flash",
     )
-    p_ko = res_ko["compiled_prompt"]
-    assert "약 1m 거리" in p_ko
-    assert "얼굴·나이·의상·헤어·서 있는 위치 불변" in p_ko
-    assert "Shot 1과 완전히 동일한 방향·초점거리·조명" in p_ko
-    assert "Shot 2보다 얼굴에 더 가까이 붙은 극클로즈업" in p_ko
-    assert '"laugh" 직후' in p_ko
-    assert p_ko.strip().splitlines()[-1].startswith("핵심 요구:")
+    p_sd = res_sd["compiled_prompt"]
+    assert res_sd["provider_params"]["prompt_language"] == "en"
+    assert res_sd["provider_params"]["model_fit"]["acting_language"] == "en"
+    assert "1m apart" in p_sd
+    assert "invariant face, age, wardrobe, hairstyle, standing_position with no drift" in p_sd
+    assert "matching Shot 1's exact camera direction" in p_sd
+    assert "tighter to the face than Shot 2" in p_sd
+    assert 'immediately after "laugh"' in p_sd
+    assert p_sd.strip().splitlines()[-1].startswith("Core mandate:")
 
     veo_prof = yaml.safe_load((REPO_ROOT / "references/prompt-profiles/google_veo.yaml").read_text(encoding="utf-8"))
     plan_en = acting_planner.plan_scene(proj, model_id="veo-3.1")
@@ -415,33 +417,39 @@ def test_live_output_quality_fixes_chronology_sfx_dedup_lang_particle(tmp_path: 
     # 1. Chronological order: 16.5-23s -> Shot 3 Listener (23-29s) -> Shot 4 ECU (29-30s, NOT 29.85-30s!)
     assert "29.85-30s:" not in prompt
     assert "29-30s:" in prompt
-    assert prompt.index("16.5-23s:") < prompt.index("Shot 3:") < prompt.index("[리스너 침묵 반응]") < prompt.index("Shot 4:") < prompt.index("29-30s:")
-    # Inline Seedance {dialogue} interleaved at exact beats
-    assert "남자 영어로 말한다 {It's not easy" in prompt
-    assert "여자(화면 밖) 영어로 말한다 {That I wanted to lay up" in prompt
-    assert "여자 영어로 말한다 {so I could feel good?}" in prompt
+    assert prompt.index("16.5-23s:") < prompt.index("Shot 3:") < prompt.index("[Silent Listener Reaction]") < prompt.index("Shot 4:") < prompt.index("29-30s:")
+    # Inline Seedance {dialogue} interleaved at exact beats with English framing
+    assert "speaks in English: {It's not easy" in prompt
+    assert "speaks in English: {That I wanted to lay up" in prompt
+    assert "speaks in English: {so I could feel good?}" in prompt
 
     # 2. Seedance <...> wraps ambient sound ONLY, never vocal/offscreen directing clauses
     assert "<가벼운 여름 벌레 울음, 먼 새소리>" in prompt
-    assert "<여자의 음성은 화면 밖" not in prompt
-    assert "<보컬 감정 궤적" not in prompt
-    assert "화면 밖 우측에서" in prompt
+    assert "<Off-screen voice" not in prompt
+    assert "<Vocal arc" not in prompt
+    assert "off-screen from the right" in prompt
 
     # 3. Semantic negative dedup keeps acting negatives crisp (< 15 items)
-    assert len(ca.compile_acting_blocks(side_sd, is_ko=True, dialect="seedance")["b7_negatives"]) < 15
+    assert len(ca.compile_acting_blocks(side_sd, is_ko=False, dialect="seedance")["b7_negatives"]) < 15
 
-    # 4. No mixed-language Seedance dialogue ("Man speaks 영어로 말한다")
+    # 4. All Seedance dialogue lines use pure English framing while preserving quoted spoken language verbatim
     mixed = prompt_compile._seedance_format_dialogue(
-        'Man speaks: "Hello there."\n남자가 말한다: "Good morning."',
-        {"dialogue_language": "en", "prompt_language": "ko"},
+        'Man speaks: "Hello there."\n남자가 말한다: "Good morning."\n서윤이 속삭인다: "오늘 회의 시작하죠."',
+        {"dialogue_language": "ko", "prompt_language": "ko"},
     )
-    assert "Man speaks in English: {Hello there.}" in mixed
-    assert "남자 영어로 말한다 {Good morning.}" in mixed
-    assert "Man speaks 영어로 말한다" not in mixed
+    assert "Man speaks in Korean: {Hello there.}" in mixed
+    assert "남자 speaks in Korean: {Good morning.}" in mixed
+    assert "서윤 whispers in Korean: {오늘 회의 시작하죠.}" in mixed
+    assert "한국어로 말한다" not in mixed
+    assert "영어로 말한다" not in mixed
 
-    # 5. Natural Korean particle (no raw '이(가)')
+    # 5. Unconditional English acting prose (no raw Korean framing particles or listener role leaks)
     assert "이(가)" not in prompt
-    assert "과장된 무대극 연기가 아니라" in prompt
+    assert "Not theatrical stage overacting, but" in prompt
+    assert "Woman speaks off-screen" in prompt
+    assert "on-screen Man does not move lips" in prompt
+    assert "여자 speaks" not in prompt
+    assert "on-screen 남자" not in prompt
 
     # 6. Veo 3.1 en_required uses pure English speaker label ("Man speaks:", not "남자 speaks:")
     veo_prof = yaml.safe_load((REPO_ROOT / "references/prompt-profiles/google_veo.yaml").read_text(encoding="utf-8"))
@@ -455,5 +463,42 @@ def test_live_output_quality_fixes_chronology_sfx_dedup_lang_particle(tmp_path: 
     )
     assert 'Man speaks: "It\'s not easy' in res_veo["compiled_prompt"]
     assert "남자 speaks:" not in res_veo["compiled_prompt"]
+
+
+def test_unconditional_english_video_prompts_across_models_and_ad05_guard(tmp_path: Path) -> None:
+    import re
+    import voice_design_compiler as vdc
+    from cp2 import acting_density_lint as adl
+
+    # 1. Every video model resolves to en_required policy
+    for model_id in ("seedance-2.6-flash", "kling-4.0", "veo-3.1", "happywan", "runway-gen4", "generic"):
+        assert mfit.resolve_fit(model_id)["prompt_language_policy"] == "en_required", model_id
+
+    # 2. AD05 catches non-English prompt prose on Seedance too (not just Veo/Runway), while allowing Korean quoted dialogue
+    korean_prose = "85mm 인물 클로즈업, 남자가 현관에 서서 눈썹을 찌푸리며 화를 억누른다. 남자가 말한다: {십팔 년을 같은 자리에 서 있었어.}"
+    f_bad = adl.lint_compiled_prompt({"compiled_prompt": korean_prose}, {"duration_s": 5, "audio_path": "native", "shots": []}, target_model="seedance-2.6-flash")
+    assert any(f["code"] == "AD05" and f["severity"] == "error" for f in f_bad)
+
+    english_prose_ko_dialogue = (
+        "85mm portrait close-up, 20:9, 24fps. Man stands on the wooden porch, brow lowered (AU4) and jaw clenched, "
+        "restraining years of frustration. Man speaks in Korean: {십팔 년을 같은 자리에 서 있었어.}"
+    )
+    f_ok = adl.lint_compiled_prompt({"compiled_prompt": english_prose_ko_dialogue}, {"duration_s": 5, "audio_path": "native", "shots": []}, target_model="seedance-2.6-flash")
+    assert not any(f["code"] == "AD05" for f in f_ok)
+
+    # 3. voice_design_compiler never leaks Korean cadence/forbidden_ceiling into English voice/native anchors
+    voc_spec = {
+        "voc_id": "VOC-01",
+        "character_ref": "CHR-01",
+        "demographics": {"apparent_age_range": "20-25", "gender_presentation": "female"},
+        "acoustics": {"register": "low_alto", "f0_hz_range": [175, 220], "timbre_tags": ["dry", "crisp"]},
+        "delivery": {"baseline_wpm_en": 140, "cadence": "차분하고 건조한 어조"},
+        "emotion_modulation": {"forbidden_ceiling": "과장된 비명 금지"},
+        "audition_lines": {"neutral": "테스트 대사입니다." * 15},
+    }
+    el = vdc.compile_for_elevenlabs(voc_spec)
+    nv = vdc.compile_for_native_video(voc_spec)
+    assert not re.search(r"[\uac00-\ud7a3]", el["voice_description"])
+    assert not re.search(r"[\uac00-\ud7a3]", nv["anchor_en"])
 
 

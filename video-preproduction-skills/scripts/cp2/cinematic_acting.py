@@ -289,7 +289,7 @@ def parse_au_codes(raw: Any) -> list[str]:
     return out
 
 
-def format_au_list(codes: list[str], *, is_ko: bool = True, compact: bool = False) -> str:
+def format_au_list(codes: list[str], *, is_ko: bool = False, compact: bool = False) -> str:
     if not codes:
         return ""
     if compact:
@@ -473,7 +473,7 @@ def _resolve_restraints(raw: Any, *, is_ko: bool, prefer_en: bool = False) -> li
 def compile_acting_blocks(
     side: dict[str, Any],
     *,
-    is_ko: bool = True,
+    is_ko: bool = False,
     dialect: str = "generic",
     max_duration_s: float | None = None,
     max_prompt_chars: int | None = None,
@@ -568,8 +568,10 @@ def compile_acting_blocks(
     sp_lock = side.get("spatial_identity_lock")
     if isinstance(sp_lock, dict):
         dist = sp_lock.get("distance_m")
-        left_s = _sanitize_prose(str(sp_lock.get("left") or ""))
-        right_s = _sanitize_prose(str(sp_lock.get("right") or ""))
+        left_raw = _sanitize_prose(str(sp_lock.get("left") or ""))
+        right_raw = _sanitize_prose(str(sp_lock.get("right") or ""))
+        left_s = left_raw if is_ko else _KO_ROLE_TO_EN.get(left_raw, left_raw)
+        right_s = right_raw if is_ko else _KO_ROLE_TO_EN.get(right_raw, right_raw)
         axes = [str(a) for a in (sp_lock.get("invariance_axes") or ("face", "age", "wardrobe", "hairstyle", "standing_position"))]
         axis_ko_map = {
             "face": "얼굴",
@@ -590,12 +592,12 @@ def compile_acting_blocks(
         else:
             loc_bits = []
             if isinstance(dist, (int, float)) and dist > 0:
-                loc_bits.append(f"Both subjects stand face-to-face about {dist:g}m apart")
+                loc_bits.append(f"Both stand face-to-face {dist:g}m apart")
             if left_s and right_s:
-                loc_bits.append(f"strict 180-degree axis (screen-left: {left_s}, screen-right: {right_s}, exact eyeline match)")
+                loc_bits.append(f"180-degree axis ({left_s} left, {right_s} right, exact eyeline)")
             inv_str = ", ".join(axes)
-            loc_bits.append(f"keep {inv_str} strictly invariant across every shot with zero drift")
-            b2_parts.append("; ".join(loc_bits) + ".")
+            loc_bits.append(f"invariant {inv_str} with no drift")
+            b2_parts.append(", ".join(loc_bits) + ".")
 
     # 1. FACS acting block (`facs_acting`)
     facs_cfg = side.get("facs_acting")
@@ -793,8 +795,10 @@ def compile_acting_blocks(
 
     # 3. Off-screen L-Cut silent listener reaction (`listener_reaction`)
     for lr in _collect_listeners(side):
-        listener = _sanitize_prose(str(lr.get("listener") or ("청자" if is_ko else "Listener")))
-        off_spk = _sanitize_prose(str(lr.get("offscreen_speaker") or ("화자" if is_ko else "Off-screen speaker")))
+        listener_raw = _sanitize_prose(str(lr.get("listener") or ("청자" if is_ko else "Listener")))
+        off_spk_raw = _sanitize_prose(str(lr.get("offscreen_speaker") or ("화자" if is_ko else "Off-screen speaker")))
+        listener = listener_raw if is_ko else _KO_ROLE_TO_EN.get(listener_raw, listener_raw)
+        off_spk = off_spk_raw if is_ko else _KO_ROLE_TO_EN.get(off_spk_raw, off_spk_raw)
         direction_raw = _sanitize_prose(str(lr.get("offscreen_direction") or ""))
         direction_disp = _dir_label(direction_raw, is_ko=is_ko)
         silent_lock = _sanitize_prose(

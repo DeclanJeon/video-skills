@@ -38,9 +38,24 @@ _ID_RE = re.compile(
 )
 _SCR_RAW_LINE_RE = re.compile(r'^\s*(?:[-*]\s+)?(D\d{3}):[ \t]*(.+?)\s*$')
 _SCR_SPK_PREFIX_RE = re.compile(r'^([^:\n|]{1,24}?)\s*[:|]\s*(.+)$')
-_DELIVERY_META_RE = re.compile(r'^\s*전달\s*메타\s*:\s*(.+)$')
+_DELIVERY_META_RE = re.compile(r'^\s*(?:전달\s*메타|meta)\s*:\s*(.+)$', re.I)
 _CUT_HEADER_RE = re.compile(r'^\s*\[컷\s*(\d+)\s*(?:\|[^\]]*)?\]\s*$')
 _HANGUL_RE = re.compile(r'[\uac00-\ud7a3]')
+_KO_EMOTION_TO_EN = {
+    '공포': 'fear', '보호': 'protective', '긴장': 'tense', '분노': 'anger',
+    '슬픔': 'sorrow', '기쁨': 'joy', '불안': 'anxiety', '충격': 'shock',
+    '체념': 'resignation', '경계': 'wary vigilance', '애정': 'affection',
+    '냉소': 'cynical', '의심': 'suspicion', '결의': 'resolve', '절망': 'despair',
+    '안도': 'relief', '혼란': 'confusion', '후회': 'regret', '수치': 'shame',
+    '그리움': 'longing', '냉정': 'composed', '당황': 'flustered',
+    '경악': 'astonishment', '억압': 'repressed',
+}
+
+
+def _translate_emotion_tag_en(raw: str) -> str:
+    tokens = [t.strip() for t in re.split(r'[·,/|]+', raw) if t.strip()]
+    mapped = [_KO_EMOTION_TO_EN.get(t, '' if _HANGUL_RE.search(t) else t) for t in tokens]
+    return ', '.join(m for m in mapped if m)
 _DEFAULT_MARKERS = {f'B{i}': f'[B{i}]' for i in range(1, 9)}
 _SKIP_RENDER_MODES = frozenset({'still_motion', 'previs_v2v'})
 _EMPTY_PAREN_RE = re.compile(r'\(\s*[~·,\-–—/]*\s*\)')
@@ -283,14 +298,18 @@ def _sanitize_non_dialogue_quotes(text: str) -> str:
 
 
 def _clean_entity_label(raw_title: str, fallback: str) -> str:
+    # Prefer explicit English parenthetical name (e.g. "서연 (Seoyeon)" -> "Seoyeon") for English prompts.
+    m_en = re.search(r'\(([A-Za-z][A-Za-z0-9 _\-\']{1,40})\)', raw_title or '')
+    if m_en:
+        return m_en.group(1).strip()
     label = raw_title.split('(')[0].split('—')[0].strip()
     label = re.sub(r'^CHR-\d+\s*[—:\-]?\s*', '', label).strip()
     return label or fallback
 
 
 def extract_clean_character_anchor(chr_markdown: str, wrd_markdown: str | None = None) -> str:
-    """Extract clean character anchor text, stripping LOCKED:/FREE: meta tags while preserving verbatim prose."""
-    anchor = _extract_md_section(chr_markdown, 'anchor')
+    """Extract clean character anchor text, preferring English (`## anchor_en`/`## prompt_en`) when present."""
+    anchor = _extract_md_section(chr_markdown, 'anchor_en') or _extract_md_section(chr_markdown, 'anchor')
     if not anchor:
         body_lines = [
             ln.strip() for ln in (chr_markdown or '').splitlines()
@@ -300,7 +319,9 @@ def extract_clean_character_anchor(chr_markdown: str, wrd_markdown: str | None =
     anchor = strip_bible_meta(anchor)
     if wrd_markdown:
         outfit = (
-            _extract_md_section(wrd_markdown, 'prompt')
+            _extract_md_section(wrd_markdown, 'prompt_en')
+            or _extract_md_section(wrd_markdown, 'anchor_en')
+            or _extract_md_section(wrd_markdown, 'prompt')
             or _extract_md_section(wrd_markdown, 'anchor')
             or _extract_md_section(wrd_markdown, 'outfit')
         )
@@ -355,14 +376,15 @@ def _parse_screenplay(scr_path: Path) -> tuple[dict[str, dict[str, Any]], dict[i
             continue
         m_meta = _DELIVERY_META_RE.match(s)
         if m_meta and last_did and last_did in lines_out:
-            parts = [p.strip() for p in m_meta.group(1).split('/')]
+            parts = [p.strip() for p in re.split(r'[|/]', m_meta.group(1)) if p.strip()]
             if parts and parts[0]:
                 lines_out[last_did]['speaker'] = _base_id(parts[0])
-            if len(parts) >= 2 and parts[1]:
+            if len(parts) >= 2 and parts[1] and not _HANGUL_RE.search(parts[1]):
                 lines_out[last_did]['delivery'] = parts[1]
-            if any(p in ('오프', 'offscreen', 'off') for p in parts):
+            low_parts = {p.lower() for p in parts}
+            if low_parts & {'오프', 'offscreen', 'off'}:
                 lines_out[last_did]['onscreen'] = False
-            elif any(p in ('온', 'onscreen', 'on') for p in parts):
+            elif low_parts & {'온', 'onscreen', 'on'}:
                 lines_out[last_did]['onscreen'] = True
             # Keep raw SCR line verbatim so prompt_lint L2 matches index_lint.LINES exactly
             if lines_out[last_did].get('raw_text'):
@@ -538,7 +560,9 @@ def _parse_wardrobes(bible_dir: Path) -> dict[str, dict[str, str]]:
         wid = wf.stem
         txt = wf.read_text(encoding='utf-8', errors='ignore')
         prompt = (
-            _extract_md_section(txt, 'prompt')
+            _extract_md_section(txt, 'prompt_en')
+            or _extract_md_section(txt, 'anchor_en')
+            or _extract_md_section(txt, 'prompt')
             or _extract_md_section(txt, 'anchor')
             or _extract_md_section(txt, 'outfit')
         )
@@ -720,16 +744,24 @@ def _harvest_sources(project: Path) -> dict[str, Any]:
             cid = f'{parts[0]}-{parts[1]}' if len(parts) >= 2 else cf.stem
             txt = cf.read_text(encoding='utf-8', errors='ignore')
             m_title = re.search(r'^#\s+(?:CHR-\d+\s*[—:\-]?\s*)?(.+)$', txt, re.M)
-            label = _clean_entity_label(m_title.group(1) if m_title else cid, cid)
+            raw_title = m_title.group(1) if m_title else cid
+            label = _clean_entity_label(raw_title, cid)
+            label_ko = re.sub(r'^CHR-\d+\s*[—:\-]?\s*', '', raw_title.split('(')[0].split('—')[0]).strip() or label
             anchor = extract_clean_character_anchor(txt, None)
-            characters[cid] = {'label': label, 'anchor': anchor}
+            characters[cid] = {'label': label, 'label_ko': label_ko, 'anchor': anchor}
 
     locations: dict[str, str] = {}
     if bible_dir.is_dir():
         for lf in sorted(bible_dir.glob('LOC-*.md')):
             lid = '-'.join(lf.stem.split('-')[:2])
             txt = lf.read_text(encoding='utf-8', errors='ignore')
-            desc = _extract_md_section(txt, 'anchor') or _extract_md_section(txt, 'prompt') or _extract_md_section(txt, 'description')
+            desc = (
+                _extract_md_section(txt, 'anchor_en')
+                or _extract_md_section(txt, 'prompt_en')
+                or _extract_md_section(txt, 'anchor')
+                or _extract_md_section(txt, 'prompt')
+                or _extract_md_section(txt, 'description')
+            )
             if not desc:
                 lines = [ln.lstrip('- ').strip() for ln in txt.splitlines() if ln.strip() and not ln.startswith('#')]
                 desc = ' '.join(lines[:2])
@@ -781,7 +813,7 @@ def _harvest_sources(project: Path) -> dict[str, Any]:
         'characters': characters,
         'wardrobes': wardrobes,
         'locations': locations,
-        'look': _extract_md_section(look_txt, 'anchor') or conti['look'] or _strip_internal_ids(look_txt[:240]),
+        'look': _extract_md_section(look_txt, 'anchor_en') or _extract_md_section(look_txt, 'anchor') or conti['look'] or _strip_internal_ids(look_txt[:240]),
         'lookdev': lookdev if isinstance(lookdev, dict) else None,
         'anim2d_bible': anim2d_bible if isinstance(anim2d_bible, dict) else None,
         'dnt': _extract_dnt_intent(dnt_txt) or conti['dnt'] or _strip_internal_ids(dnt_txt[:240]),
@@ -807,8 +839,9 @@ def _dplan_beat_map(dplan: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return out
 
 
-def _render_fixed_blocks(sources: dict[str, Any], aspect: str, audio_path: str, prompt_language: str) -> dict[str, str]:
-    is_en = prompt_language.startswith('en')
+def _render_fixed_blocks(sources: dict[str, Any], aspect: str, audio_path: str, prompt_language: str = 'en') -> dict[str, str]:
+    """Render invariant English B1/B2/B3/B4/B6/B7 blocks for video generation prompts."""
+    del prompt_language  # Unconditional English for all video generation prompts
     look = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['look']))
     gpr = sources.get('gpr') if isinstance(sources.get('gpr'), dict) else {}
     route = str(gpr.get('route') or '')
@@ -825,35 +858,25 @@ def _render_fixed_blocks(sources: dict[str, Any], aspect: str, audio_path: str, 
         rig_note = ''
         neg_extra_3d: list[str] = []
         if lookdev:
-            style_lock = str(lookdev.get('render_style_lock_en' if is_en else 'render_style_lock_ko') or '').strip()
+            style_lock = str(lookdev.get('render_style_lock_en') or '').strip()
             rig = lookdev.get('three_point_rig') if isinstance(lookdev.get('three_point_rig'), dict) else {}
             mats = lookdev.get('materials') if isinstance(lookdev.get('materials'), dict) else {}
             rig_bits = [f"{k}: {rig[k]}" for k in ('key', 'fill', 'rim') if str(rig.get(k) or '').strip()]
             mat_bits = [f"{k}: {mats[k]}" for k in ('skin', 'hair', 'cloth', 'environment') if str(mats.get(k) or '').strip()]
             if rig_bits:
-                rig_note += (' Three-point lighting: ' if is_en else ' 3점 조명: ') + '; '.join(rig_bits) + '.'
+                rig_note += ' Three-point lighting: ' + '; '.join(rig_bits) + '.'
             if mat_bits:
-                rig_note += (' Shader materials: ' if is_en else ' 셰이더 재질: ') + '; '.join(mat_bits[:2]) + '.'
+                rig_note += ' Shader materials: ' + '; '.join(mat_bits[:2]) + '.'
             neg_extra_3d = [str(x).strip() for x in (lookdev.get('negative_locks') or []) if str(x).strip()]
         if not style_lock:
             try:
                 import anim3d_lookdev as _a3d  # noqa: PLC0415
-                style_lock = _a3d.resolve_style_lock(st_vals[0] if st_vals else None, language='en' if is_en else 'ko')
+                style_lock = _a3d.resolve_style_lock(st_vals[0] if st_vals else None, language='en')
             except Exception:
-                style_lock = (
-                    'Stylized 3D CGI animation, coherent three-point lighting rig, consistent PBR/stylized shader materials.'
-                    if is_en else
-                    '일관된 3점 조명 리그와 PBR/스타일라이즈 셰이더 재질의 3D CGI 애니메이션.'
-                )
-        look_3d = look
-        if look_3d and ((is_en and _HANGUL_RE.search(look_3d)) or look_3d.strip() in style_lock or style_lock.strip() in look_3d):
-            look_3d = ''
-        if is_en:
-            b1 = f'{aspect} {orient}{style_lock} 24fps smooth 3D keyframe motion, coherent three-point lighting rig and consistent shader materials.{rig_note} {look_3d or "Maintain consistent 3D models, materials, and palette throughout."}'.strip()
-            b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or 'Advance emotion through breath, gaze, posture, and concrete physical action.'
-        else:
-            b1 = f'{aspect} {style_lock} 24fps 부드러운 3D 키프레임 모션, 일관된 3점 조명 리그와 셰이더 재질을 유지한다.{rig_note} {look_3d or "전 컷 동일한 3D 모델·재질·팔레트를 유지한다."}'.strip()
-            b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or '감정은 호흡, 시선, 자세와 구체적인 물리 행동으로 전달한다.'
+                style_lock = 'Stylized 3D CGI animation, coherent three-point lighting rig, consistent PBR/stylized shader materials.'
+        look_3d = '' if (look and (_HANGUL_RE.search(look) or look.strip() in style_lock or style_lock.strip() in look)) else look
+        b1 = f'{aspect} {orient}{style_lock} 24fps smooth 3D keyframe motion, coherent three-point lighting rig and consistent shader materials.{rig_note} {look_3d or "Maintain consistent 3D models, materials, and palette throughout."}'.strip()
+        b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or 'Advance emotion through breath, gaze, posture, and concrete physical action.'
         extra_b7_locks = neg_extra_3d
     elif is_anim_2d:
         style_lock_2d = ''
@@ -861,53 +884,38 @@ def _render_fixed_blocks(sources: dict[str, Any], aspect: str, audio_path: str, 
         line_note_2d = ''
         neg_extra_2d: list[str] = []
         if anim2d_bible:
-            style_lock_2d = str(anim2d_bible.get('render_style_lock_en' if is_en else 'render_style_lock_ko') or '').strip()
+            style_lock_2d = str(anim2d_bible.get('render_style_lock_en') or '').strip()
             timing_2d = str(anim2d_bible.get('timing_default') or 'on twos').replace('_', ' ')
             lw = str(anim2d_bible.get('linework_rule') or '').strip()
             cc = anim2d_bible.get('color_chart') if isinstance(anim2d_bible.get('color_chart'), dict) else {}
             if lw:
-                line_note_2d += (f' Linework: {lw}.' if is_en else f' 선화: {lw}.')
+                line_note_2d += f' Linework: {lw}.'
             sh_t = str(cc.get('shadow_tint') or '').strip()
             if sh_t:
-                line_note_2d += (f' Shadow tint: {sh_t}.' if is_en else f' 음영 톤: {sh_t}.')
+                line_note_2d += f' Shadow tint: {sh_t}.'
             neg_extra_2d = [str(x).strip() for x in (anim2d_bible.get('negative_locks') or []) if str(x).strip()]
         if not style_lock_2d:
             try:
                 import anim2d_bible as _a2d  # noqa: PLC0415
                 pid_2d, pr_2d = _a2d.resolve_preset(st_vals[0] if st_vals else None)
-                style_lock_2d = pr_2d['render_style_lock_en' if is_en else 'render_style_lock_ko']
+                style_lock_2d = pr_2d['render_style_lock_en']
                 timing_2d = str(pr_2d.get('timing_default') or timing_2d).replace('_', ' ')
                 if not neg_extra_2d:
                     neg_extra_2d = [str(x).strip() for x in (pr_2d.get('negative_locks') or []) if str(x).strip()]
             except Exception:
-                style_lock_2d = (
-                    'Classic theatrical 2D hand-drawn cel animation, crisp consistent ink linework, cohesive cel shading.'
-                    if is_en else
-                    '일관된 선화와 셀 채색·팔레트의 클래식 2D 애니메이션.'
-                )
-        look_2d = look
-        if look_2d and ((is_en and _HANGUL_RE.search(look_2d)) or look_2d.strip() in style_lock_2d or style_lock_2d.strip() in look_2d):
-            look_2d = ''
+                style_lock_2d = 'Classic theatrical 2D hand-drawn cel animation, crisp consistent ink linework, cohesive cel shading.'
+        look_2d = '' if (look and (_HANGUL_RE.search(look) or look.strip() in style_lock_2d or style_lock_2d.strip() in look)) else look
         has_dialogue_2d = any(
             str(r.get('has_speech') or '').lower() == 'true' or bool(_dialogue_ids(r))
             for r in (sources.get('board_rows') or [])
         )
         lip_note_en = ' 2D lip-sync: use clean 3-shape mouth flaps without 3D facial morphing.' if has_dialogue_2d else ''
-        lip_note_ko = ' 2D 대사 발화는 깔끔한 3단계 입 모양 플랩으로 표현하며 과도한 입체 립모핑을 하지 않는다.' if has_dialogue_2d else ''
-        if is_en:
-            b1 = f'{aspect} {orient}{style_lock_2d} Stepped 2D timing ({timing_2d}).{line_note_2d}{lip_note_en} {look_2d or "Coherent linework and palette throughout."}'.strip()
-            b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or 'Advance emotion through breath, gaze, posture, and concrete physical action.'
-        else:
-            b1 = f'{aspect} {style_lock_2d} 리미티드 2D 타이밍({timing_2d}).{line_note_2d}{lip_note_ko} {look_2d or "전 컷 동일한 선화와 팔레트를 유지한다."}'.strip()
-            b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or '감정은 호흡, 시선, 자세와 구체적인 물리 행동으로 전달한다.'
+        b1 = f'{aspect} {orient}{style_lock_2d} Stepped 2D timing ({timing_2d}).{line_note_2d}{lip_note_en} {look_2d or "Coherent linework and palette throughout."}'.strip()
+        b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or 'Advance emotion through breath, gaze, posture, and concrete physical action.'
         extra_b7_locks = neg_extra_2d
-    elif is_en:
+    else:
         b1 = f'{aspect} {orient}cinematic live-action, 24fps natural motion blur, fine film grain, realistic skin texture. {look or "Coherent lighting and palette throughout."}'
         b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or 'Advance emotion through breath, gaze, posture, and concrete physical action.'
-        extra_b7_locks = []
-    else:
-        b1 = f'{aspect} 시네마틱 실사 질감, 24fps 자연스러운 모션 블러와 가는 필름 그레인. {look or "전 컷 동일한 색감과 조명을 유지한다."}'
-        b2_base = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['dnt'])) or '감정은 호흡, 시선, 자세와 구체적인 물리 행동으로 전달한다.'
         extra_b7_locks = []
 
     # Keep B3 invariant across all GENs (L5 baseline) and include canonical CHR + WRD sentences verbatim (RP2/RP7)
@@ -921,56 +929,35 @@ def _render_fixed_blocks(sources: dict[str, Any], aspect: str, audio_path: str, 
         wlist = wrd_by_chr.get(cid) or []
         if anc:
             if wlist:
-                tag = 'Outfit' if is_en else '의상'
                 wjoined = ' '.join(w.rstrip('.') + '.' for w in wlist)
-                b3_lines.append(f"{info['label']}: {anc.rstrip('.')}. {tag}: {wjoined}")
+                b3_lines.append(f"{info['label']}: {anc.rstrip('.')}. Outfit: {wjoined}")
             else:
                 b3_lines.append(f"{info['label']}: {anc}")
-    if is_en:
-        b3_lines.append('All characters keep the same face, age, outfit, hair, and relative scale throughout. Do not imitate any real person.')
-    else:
-        b3_lines.append('공통 규칙: 모든 인물은 전 컷에서 같은 얼굴, 나이, 의상, 헤어, 상대적 크기를 유지한다. 실존 인물을 모방하지 않는다.')
-    b3 = '\n'.join(b3_lines) if b3_lines else ('No recurring named characters.' if is_en else '고정 등장인물 없음.')
+    b3_lines.append('All characters keep the same face, age, outfit, hair, and relative scale throughout. Do not imitate any real person.')
+    b3 = '\n'.join(b3_lines) if b3_lines else 'No recurring named characters.'
 
     loc_parts = [_sanitize_non_dialogue_quotes(_strip_internal_ids(v)) for v in sources['locations'].values() if v.strip()]
     axis_note = _sanitize_non_dialogue_quotes(str(
         sources['cty'].get('summary')
         or _strip_internal_ids(sources['conti']['cty_axis_notes'])
-        or (
-            'Maintain the 180-degree axis and screen-left/right eyeline continuity across every cut.' if is_en
-            else '전 컷에서 180도 촬영 축과 화면 좌/우 시선 방향의 연속성을 유지한다.'
-        )
+        or 'Maintain the 180-degree axis and screen-left/right eyeline continuity across every cut.'
     ))
     b4 = ' '.join(p for p in loc_parts[:2] + [axis_note] if p).strip()
 
     snd_sum = _sanitize_non_dialogue_quotes(sources['snd_summary'])
     if audio_path == 'silent':
-        b6 = (
-            'SILENT. Nobody speaks, no dialogue, no voice, no background music.' if is_en
-            else 'SILENT. 무음 컷. 대사 없음, 음성 없음, 배경음악 없음.'
-        )
+        b6 = 'SILENT. Nobody speaks, no dialogue, no voice, no background music.'
     elif audio_path == 'separate':
-        b6 = (
-            f'Separate audio track supplied in post; no dialogue or voice is generated. {snd_sum} No background music/score.' if is_en
-            else f'외부 오디오 별도 합성(대사 음성 생성 금지). {snd_sum} 배경음악 없음(no background music/score).'
-        )
+        b6 = f'Separate audio track supplied in post; no dialogue or voice is generated. {snd_sum} No background music/score.'
     else:
         diegetic = _sanitize_non_dialogue_quotes(' '.join(sources['diegetic_clauses']))
-        b6 = (
-            f'Native synchronized dialogue and physical ambience/SFX only. {diegetic} {snd_sum} No background music/score.' if is_en
-            else f'네이티브 동기 대사 및 현장음·효과음만 생성. {diegetic} {snd_sum} 배경음악 없음(no background music/score).'
-        )
+        b6 = f'Native synchronized dialogue and physical ambience/SFX only. {diegetic} {snd_sum} No background music/score.'
     b6 = re.sub(r'\s{2,}', ' ', b6).strip()
 
     forb = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['wld_forbidden']))
-    if is_en:
-        b7 = 'No subtitles, no captions, no readable text, no watermarks, no logos. No extra characters, no costume changes, no face drift, no duplicated props, no forced smile, no camera gaze.'
-        if audio_path == 'silent':
-            b7 += ' SILENT, no audio.'
-    else:
-        b7 = 'No subtitles, no captions, no readable text, no watermark, no logo. 자막 금지, 글자 금지, 워터마크 금지, 인물 추가 금지, 의상 변화 금지, 소품 복제 금지, 억지 미소·카메라 응시 금지.'
-        if audio_path == 'silent':
-            b7 += ' SILENT, no audio.'
+    b7 = 'No subtitles, no captions, no readable text, no watermarks, no logos. No extra characters, no costume changes, no face drift, no duplicated props, no forced smile, no camera gaze.'
+    if audio_path == 'silent':
+        b7 += ' SILENT, no audio.'
     if extra_b7_locks:
         low_b7 = b7.lower()
         add_locks = [x for x in extra_b7_locks if x.lower() not in low_b7]
@@ -1659,9 +1646,12 @@ def _build_gen_packet(
         action_raw = _sanitize_non_dialogue_quotes(_strip_internal_ids(_cut_prose(action_src) or 'Hold posture with subtle breathing.'))
         if action_src:
             sources.setdefault('shot_actions', {})[cut_id] = action_raw
-        performance = str(direction.get('performance') or row.get('emotion_tag') or '').strip()
-        if is_en and _HANGUL_RE.search(performance):
-            performance = ''
+        dir_perf = str(direction.get('performance') or '').strip()
+        if dir_perf:
+            performance = dir_perf
+        else:
+            raw_emo = str(row.get('emotion_tag') or '').strip()
+            performance = _translate_emotion_tag_en(raw_emo) if (is_en and _HANGUL_RE.search(raw_emo)) else raw_emo
         performance = _sanitize_non_dialogue_quotes(_strip_internal_ids(performance))
 
         axis_line = _sanitize_non_dialogue_quotes(_strip_internal_ids(str(
@@ -1811,7 +1801,15 @@ def _build_gen_packet(
                 active_spoken_here.append(did)
                 if _HANGUL_RE.search(info['text']):
                     detected_ko_dialogue = True
-                spk_id = next((cid for cid, lab in labels.items() if lab == spk_raw or cid == _base_id(spk_raw)), '')
+                spk_id = next(
+                    (
+                        cid for cid, lab in labels.items()
+                        if lab == spk_raw
+                        or (sources['characters'].get(cid) or {}).get('label_ko') == spk_raw
+                        or cid == _base_id(spk_raw)
+                    ),
+                    '',
+                )
                 spk_label = labels.get(spk_id) or spk_raw or ('Speaker' if is_en else '화자')
                 if 'onscreen' in info:
                     onscreen = bool(info['onscreen'])
@@ -2100,7 +2098,7 @@ def assemble_project_prompts(
     *,
     target_model: str | None = None,
     out_dir: Path | None = None,
-    prompt_language: str = 'ko',
+    prompt_language: str = 'en',
     audio_path: str | None = None,
     max_duration_s: float = 15.0,
     max_images: int = 6,
@@ -2112,6 +2110,8 @@ def assemble_project_prompts(
     write_files: bool = True,
 ) -> dict[str, Any]:
     """Assemble preproduction artifacts into 8-block VPR IR + sidecars + refplans + compiled model prompts."""
+    # Unconditional English for all video generation prompts (spoken dialogue stays in its spoken language).
+    prompt_language = 'en'
     project = project.resolve()
     sources = _harvest_sources(project)
     header = sources['header']

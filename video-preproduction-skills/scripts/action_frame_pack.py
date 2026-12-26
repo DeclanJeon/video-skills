@@ -517,7 +517,7 @@ def compile_packets(
     *,
     mode_policy: str = "flf2v_chain",
     max_keyframes: int = 4,
-    lang: str = "ko",
+    lang: str = "en",
 ) -> int:
     """Compile DES-90 8/16/32-frame packs into generation-ready packets without silently dropping intermediate frames.
 
@@ -526,7 +526,8 @@ def compile_packets(
       - 'keyframe_multi': continuous segments up to max_keyframes (default 4) emit 1 multi-keyframe packet;
                           longer segments keep first/last + highest-phase inflection peaks and fold omitted intermediates into mid_beats.
     """
-    is_ko = str(lang).lower().startswith("ko")
+    # Video generation prompt bridges are unconditionally English.
+    is_ko = False
     packets: list[dict[str, Any]] = []
     pkt_num = 0
     for pack in packs:
@@ -729,7 +730,7 @@ def main(argv: list[str] | None = None) -> int:
     cp.add_argument("--out", type=Path, required=True)
     cp.add_argument("--mode", choices=("flf2v_chain", "keyframe_multi"), default="flf2v_chain")
     cp.add_argument("--max-keyframes", type=int, default=4)
-    cp.add_argument("--lang", choices=("ko", "en"), default="ko")
+    cp.add_argument("--lang", choices=("ko", "en"), default="en")
     cp.add_argument("--json", action="store_true")
 
     rp = sub.add_parser("render-previs")

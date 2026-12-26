@@ -1,0 +1,47 @@
+{
+  "format": "voice-design/1",
+  "voc_id": "VOC-01",
+  "character_ref": "CHR-01@v1",
+  "language": "ko",
+  "accent_dialect": "표준 서울어, 과장 없는 건조하고 명료한 어조",
+  "demographics": {
+    "gender_presentation": "female",
+    "apparent_age_range": "18-22"
+  },
+  "acoustics": {
+    "register": "low_mezzo_alto",
+    "f0_hz_range": [195, 245],
+    "timbre_tags": ["dry", "crisp", "lightly_husky", "unhurried"],
+    "resonance": "chest_forward_neutral",
+    "breathiness": "low",
+    "roughness": "subtle"
+  },
+  "delivery": {
+    "baseline_wpm_ko": 250,
+    "baseline_wpm_en": 145,
+    "cadence": "짧고 단정적인 평서문, 감탄사 절제, 흥미로운 단서를 볼 때만 살짝 빨라짐",
+    "sentence_ending_habit": "끝음을 올리지 않고 담담하게 내려 닫음",
+    "nonverbal_quirks": ["호기심이 터질 때 짧은 들숨", "귀찮을 때 낮게 끊는 한숨"]
+  },
+  "emotion_modulation": {
+    "baseline_guarded": {"pitch_shift": "0st", "pace": "steady", "volume": "soft_mid"},
+    "obsessed_curiosity": {"pitch_shift": "+1.5st", "pace": "fast_clipped", "volume": "bright_mid"},
+    "crisis_deduction": {"pitch_shift": "-1st", "pace": "sharp_deliberate", "volume": "firm"},
+    "forbidden_ceiling": "히스테릭한 고음 비명, 과장된 콧소리 금지"
+  },
+  "prohibitions": [
+    "실존 성우·배우 모방 금지",
+    "과도한 애니풍 고음 금지"
+  ],
+  "audition_lines": {
+    "neutral": "이 가루는 일반 분이 아닙니다. 향이 약해 보여도 피부에 닿는 순간부터 독이 스며들어요.",
+    "peak": "잠깐, 이 미세한 쓴맛과 혀끝의 저림은 서역산 뿌리를 저온에서 오래 우려낸 흔적인데요?",
+    "crisis": "지금 그 잔을 내려놓지 않으면, 오늘 밤 안에 이 전각 전체가 통제 불능이 될 겁니다."
+  },
+  "provider_seed_assets": {
+    "elevenlabs_voice_id": null,
+    "fish_audio_ref_id": null,
+    "typecast_actor_id": null,
+    "extracted_wav_path": null
+  }
+}

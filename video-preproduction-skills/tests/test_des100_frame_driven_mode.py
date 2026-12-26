@@ -102,6 +102,8 @@ def _build_frame_driven_project(tmp_path: Path, *, mode: str | None = "frame_dri
     snd1 = _write(root / "02_bible/SND.md", "# SND\n현장음 중심.\n")
     if with_ref_png:
         _write_png(root / "02_bible/refs/CHR-01.png")
+        _write_png(root / "02_bible/refs/LOC-01.png")
+        _write_png(root / "02_bible/refs/PRP-01.png")
 
     _write(
         root / "02_bible/bible-inventory.json",
@@ -338,7 +340,8 @@ def test_prompt_compile_frame_refinement_note_and_sidecar(tmp_path: Path) -> Non
     side_std = {"generation_mode": "flf2v", "duration_s": 4, "prompt_language": "ko", "shots": []}
     res_std = prompt_compile.compile_for_model(vpr, side_std, model_profile=profile)
     assert "frame_refinement_applied" not in res_std["provider_params"]
-    assert "프레임 보완:" not in res_std["compiled_prompt"]
+    assert res_std["provider_params"]["prompt_language"] == "en"
+    assert "Frame refinement:" not in res_std["compiled_prompt"]
 
     side_fd = {
         "preprod_mode": "frame_driven",
@@ -347,15 +350,16 @@ def test_prompt_compile_frame_refinement_note_and_sidecar(tmp_path: Path) -> Non
         "prompt_language": "ko",
         "shots": [],
         "frame_refinement_note": {
-            "camera": "시작 프레임의 좌측 여백을 살려 천천히 오른쪽으로 푸시인",
-            "lighting": "형광등 깜박임 유지",
+            "camera": "slow push-in from the left negative space of the start frame",
+            "lighting": "keep flickering fluorescent tube light",
         },
     }
     res_fd = prompt_compile.compile_for_model(vpr, side_fd, model_profile=profile)
     assert res_fd["provider_params"]["preprod_mode"] == "frame_driven"
     assert res_fd["provider_params"]["frame_refinement_applied"] is True
-    assert "프레임 보완:" in res_fd["compiled_prompt"]
-    assert "푸시인" in res_fd["compiled_prompt"]
+    assert res_fd["provider_params"]["prompt_language"] == "en"
+    assert "Frame refinement:" in res_fd["compiled_prompt"]
+    assert "slow push-in" in res_fd["compiled_prompt"]
 
     # Sidecar preservation in scene_production_emit
     proj = _build_frame_driven_project(tmp_path, mode="frame_driven")

@@ -144,9 +144,20 @@ def observe_receipt(ledger: Path, attempt: str, receipt: Path, revision: int) ->
 @app.command("review")
 def publish_review(ledger: Path, take: Path, review: Path, expected_fingerprint: str, revision: int) -> None:
     store = ProjectStore(ledger)
+    take_obj = load(take, Take)
+    review_obj = load(review, Review)
     with store.transaction(revision) as tx:
-        tx.state = accept_take(tx.state, load(take, Take), load(review, Review), expected_fingerprint, ledger.parent)
-    typer.echo(json.dumps({"review_recorded": True}))
+        tx.state = accept_take(tx.state, take_obj, review_obj, expected_fingerprint, ledger.parent)
+        final_state = tx.state
+    auto_tails: list[dict] = []
+    try:
+        from production.tail_extract import auto_extract_for_dependents
+        auto_tails = auto_extract_for_dependents(final_state, take_obj.clip_id, ledger.parent)
+    except ContractError:
+        # Synthetic non-media fixture or blurry tail frame: surface cleanly without breaking non-chained review recording
+        auto_tails = []
+    payload = {"review_recorded": True, **({"auto_extracted_tails": auto_tails} if auto_tails else {})}
+    typer.echo(json.dumps(payload))
 
 
 @app.command("reuse")
@@ -313,6 +324,29 @@ def handoff(
         out.parent.mkdir(parents=True, exist_ok=True)
         _ = out.write_text(built.model_dump_json(indent=2) + "\n", encoding="utf-8")
     output(built)
+
+
+@app.command("retry-patch")
+def retry_patch_cmd(
+    clip_id: str,
+    defects: str = typer.Option(..., "--defects", help="Comma-separated QA defect codes (e.g. face_drift,hand_deform)"),
+    attempt: int = typer.Option(1, "--attempt", help="Current failed attempt count (1-based)"),
+    prompt_file: Path = typer.Option(..., "--prompt-file", help="Path to current compiled English video prompt"),
+    out: Path | None = typer.Option(None, "--out", help="Optional JSON output path for the retry patch plan"),
+) -> None:
+    """Compute a deterministic English prompt/parameter retry patch for a failed clip (max_retry=2)."""
+    from production.retry_patch import plan_retry_patch
+    codes = [c.strip() for c in defects.split(",") if c.strip()]
+    plan = plan_retry_patch(
+        clip_id,
+        codes,
+        attempt=attempt,
+        current_prompt=prompt_file.read_text(encoding="utf-8"),
+    )
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        _ = out.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    typer.echo(json.dumps(plan, ensure_ascii=False, indent=2))
 
 
 def main() -> None:

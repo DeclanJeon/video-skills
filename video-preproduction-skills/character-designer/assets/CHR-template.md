@@ -53,3 +53,31 @@ FREE:   표정, 포즈, 고개 각도
 ```json
 {"relations": [{"with": "CHR-02", "initial": "low_under_high", "basis": "상사-부하, 대본 1장"}]}
 ```
+
+## persona-architecture
+
+DES-104. 입체 캐릭터 구조화 블록(주·조연 권장, `scripts/character_persona_lint.py` `CP01`–`CP04` 검증). 표면 가면(`surface_mask`), 숨긴 본질·집착(`true_core`), 내부 모순(`internal_paradox`), 혈통·과거 비밀(`lineage_secrets` → `foreshadow_id`), 외형 상태 변형(`state_variants` → `ref_image`), 비대칭 관계 진화(`chemistry_tracks`)를 기록한다.
+
+```json
+{
+  "role": "lead",
+  "surface_mask": {
+    "public_role": "눈에 띄지 않는 실무자",
+    "concealment_method": "의도적 분장·무표정으로 실력과 외모를 숨김",
+    "survival_goal": "조용히 버티고 원래 일상으로 돌아가기"
+  },
+  "true_core": {
+    "hidden_capabilities": ["전문 분야 감별력", "미세 단서 추리"],
+    "irresistible_obsession": "특정 이상 현상/관심 대상을 보면 생존 목표를 잊고 개입함",
+    "blind_spot": "타인의 호의·정치적 파장을 과소평가함"
+  },
+  "internal_paradox": {
+    "pole_a": "현실적 생존 목표",
+    "pole_b": "참지 못하는 탐구·집착 본능",
+    "story_ignition_rule": "매 화 사건은 pole_b가 pole_a를 돌파하면서 점화된다"
+  },
+  "lineage_secrets": [],
+  "state_variants": [],
+  "chemistry_tracks": []
+}
+```

@@ -1,0 +1,43 @@
+{
+  "created": "2026-12-26",
+  "oracle": "measure_clip_energy.py",
+  "extraction_codec": "FFV1 lossless",
+  "cases": [
+    {
+      "cut": "S01-C02",
+      "mean_energy": 4.42,
+      "energy_class": "high",
+      "internal_cuts": 0,
+      "transient_spikes": 0,
+      "unverified_spikes": 0,
+      "burst_detected": false,
+      "median": 4.289,
+      "max": 6.609,
+      "min": 2.293
+    },
+    {
+      "cut": "S01-C03",
+      "mean_energy": 1.213,
+      "energy_class": "medium",
+      "internal_cuts": 0,
+      "transient_spikes": 0,
+      "unverified_spikes": 0,
+      "burst_detected": false,
+      "median": 1.199,
+      "max": 1.541,
+      "min": 0.98
+    },
+    {
+      "cut": "S01-C29",
+      "mean_energy": 2.146,
+      "energy_class": "medium",
+      "internal_cuts": 0,
+      "transient_spikes": 0,
+      "unverified_spikes": 0,
+      "burst_detected": false,
+      "median": 2.232,
+      "max": 2.619,
+      "min": 1.228
+    }
+  ]
+}

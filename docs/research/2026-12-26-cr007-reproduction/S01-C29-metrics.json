@@ -1,0 +1,32 @@
+{
+  "file": "/tmp/cr007-lossless/S01-C29-lossless.mkv",
+  "duration_s": 2.042,
+  "frames_examined": 48,
+  "mean_energy": 2.146,
+  "energy_curve_summary": {
+    "min": 1.228,
+    "max": 2.619,
+    "median": 2.232
+  },
+  "still_ratio": 0.0,
+  "energy_cv": 0.151,
+  "internal_cuts": 0,
+  "transient_spikes": 0,
+  "unverified_spikes": 0,
+  "burst_detected": false,
+  "energy_class": "medium",
+  "expect": null,
+  "mismatch": false,
+  "cut": "S01-C29",
+  "source_file": "/home/declan/Documents/Media_Studio/10_시리즈/heiress-in-uniform/s2/ep02/07_takes/GEN-05/take01.mp4",
+  "source_sha256": "c81304825af91b233b3c7f7416eb34f7b184f6fa4c38cf6125ae262c628b5ffc",
+  "source_local_window_s": [
+    10.6,
+    12.6
+  ],
+  "extraction_codec": "FFV1 lossless (측정용 재압축 노이즈 배제)",
+  "extraction_note": "컷 경계 스파이크를 배제하기 위해 계획 컷 내부에서 0.2초 이상 여백을 둔 연속 구간만 측정",
+  "semantic_ground_truth": "입 닫은 다나 얼굴 반응 컷, dolly push-in",
+  "model": "happywan",
+  "project": "heiress-in-uniform/s2/ep02"
+}

@@ -133,8 +133,14 @@ rules:
     type: measurement
     summary: 슬로우 푸시인 정적 도입 의도의 음식 씬이 high(3.0)로 측정 — 스트립 판독 결과 프롬프트가 요구한 슈가파우더가 전
       프레임에 쏟아지고 있었고 쿠키 자체는 정지. 오라클은 물리적으로 정확했고 정적 예측이 틀린 사례 — 측정 의미론의 경계를 확인
+  - project: heiress-in-uniform-s2ep02-2026-12-26
+    date: '2026-12-26'
+    type: measurement
+    summary: 실사 럭셔리 드라마 로비 컷 S01-C02에서 리처드가 꽃다발을 든 채 사실상 정지해 미소만 유지하는데도 mean 4.42·median
+      4.289의 sustained high로 측정(cuts 0·transient 0·burst false). 눈송이 파티클과 slow push-in이 전 프레임
+      픽셀 변화를 만들었고, HappyWan·실사 대화 드라마 장면 축에서 재현되어 승격 요건 충족
   self_check: 이 컷에 파티클이나 카메라 무브가 있는가? 있다면 에너지 수치는 피사체 운동이 아니라 그것을 재는 것인가?
-  status: observed
+  status: validated
   source: 두쫀쿠 쇼츠 실전 검증(2026-12-25) — 예측 실패 2건의 판독에서 도출
 - id: CR-008
   statement: 고정 제목을 쓰는 서사·정보형 숏폼(9:16)에서 상단 제목 블록은 영상 전체에서 위치·문구를 고정하고, 컷 단위로 바뀌는

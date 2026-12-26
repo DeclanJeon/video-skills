@@ -13,6 +13,7 @@ from conftest import require
 from support import fixture
 
 needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg absent")
+needs_fc = pytest.mark.skipif(shutil.which("filmcraft-cli") is None, reason="FilmCraft CLI absent")
 
 
 def _make_clip(path: Path, color: str = "0x225588", size: str = "640x360", dur: float = 2.0, freq: int = 440) -> Path:
@@ -246,6 +247,7 @@ def test_export_fcpxml_v110_roundtrip(tmp_path):
 
 
 @needs_ffmpeg
+@needs_fc
 def test_compile_handoff_and_multistem_pipeline_end_to_end(tmp_path):
     request, production, _ = fixture(tmp_path, with_audio=True)
     # Create an extra B-roll clip, narration VO, SFX, and BGM inside tmp_path

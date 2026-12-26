@@ -471,3 +471,81 @@ def test_default_preprod_mode_resolution_for_new_projects(tmp_path: Path) -> Non
     p_pre = project_home.create_project("demo-pre", text="숏폼 쇼츠 기획만 해줘", scope="pre", root=tmp_path)
     assert stage_gate.preprod_mode(p_pre) == "standard"
 
+
+def test_auto_derive_start_source_and_end_state_hands_off(tmp_path: Path, monkeypatch) -> None:
+    import rough_board_anchors  # noqa: PLC0415
+
+    monkeypatch.setenv("CP2_STAGE_LOCK", "on")
+    proj = _build_frame_driven_project(tmp_path, mode="frame_driven")
+
+    # Replace index.csv with 3 rough cuts leaving start_source & end_state BLANK / TBD
+    csv_path = proj / "04_board/index.csv"
+    fieldnames = [
+        "cut", "scene", "beats", "dialogue_text", "characters_visible",
+        "location", "props", "panel_scale", "start_source", "end_state",
+    ]
+    with csv_path.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=fieldnames)
+        w.writeheader()
+        w.writerow({
+            "cut": "S01-C01", "scene": "SCR@v1#S01", "beats": "PLT@v1#B01",
+            "dialogue_text": json.dumps({"D001": "이게 왜 여기 있지?"}, ensure_ascii=False),
+            "characters_visible": "CHR-01@v1", "location": "LOC-01@v1", "props": "PRP-01@v1",
+            "panel_scale": "MS", "start_source": "", "end_state": "",
+        })
+        w.writerow({
+            "cut": "S01-C02", "scene": "SCR@v1#S01", "beats": "PLT@v1#B01",
+            "dialogue_text": "{}",
+            "characters_visible": "CHR-01@v1", "location": "LOC-01@v1", "props": "PRP-01@v1",
+            "panel_scale": "CU", "start_source": "TBD", "end_state": "TBD",
+        })
+        w.writerow({
+            "cut": "S01-C03", "scene": "SCR@v1#S01", "beats": "PLT@v1#B01",
+            "dialogue_text": "{}",
+            "characters_visible": "CHR-01@v1", "location": "LOC-01@v1", "props": "none",
+            "panel_scale": "ECU", "start_source": "flf2v", "end_state": "{}",
+        })
+
+    # Optional acting-plan tail should enrich end_state automatically
+    _write(
+        proj / "06_prompt/acting-plan-v1.json",
+        json.dumps({
+            "format": "acting-plan/1",
+            "scene_id": "S01",
+            "clips": [{"shots": [{"acting_sub_beats": [{
+                "gaze": "시선이 봉투로 내려갔다 정면을 향함",
+                "physical_action": "봉투를 쥔 손가락이 미세하게 조여든다",
+                "facs_au": ["AU4", "AU7"],
+            }]}]}],
+        }, ensure_ascii=False),
+    )
+
+    # 1. index_lint must NOT block blank/TBD start_source or end_state in frame_driven mode
+    assert index_lint.lint_project(proj, "board") == []
+
+    # 2. project_pre_to_pro auto-derives start_source & structured 5-key end_state without user input
+    rc, res = project_pre_to_pro.project_pre_to_pro(proj, force=True)
+    assert rc == 0, res
+    smap = json.loads((proj / "production-source-map-v1.json").read_text(encoding="utf-8"))
+    cuts = {c["cut"]: c for c in smap["cuts"]}
+    assert cuts["S01-C01"]["start_source"] == "panel"
+    assert cuts["S01-C02"]["start_source"] == "prev_tail"
+    assert cuts["S01-C03"]["start_source"] == "flf2v"  # explicit value preserved!
+
+    end1 = json.loads(cuts["S01-C01"]["end_state"])
+    assert {"position", "posture", "gaze", "hands", "props"} <= set(end1.keys())
+    assert end1["auto_derived"] is True
+    assert end1["facs_au"] == "AU4+AU7"
+    assert "봉투를 쥔 손가락" in end1["posture"]
+    assert smap["frame_driven_workflow"]["auto_derived_anchors"]["start_source_filled"] == 2
+    assert smap["frame_driven_workflow"]["auto_derived_anchors"]["end_state_filled"] == 3
+    assert "frame_lock.py" in smap["frame_driven_workflow"]["frame_lock_gate"]
+
+    # 3. Direct CLI helper fills 04_board/index.csv in place cleanly
+    fill_res = rough_board_anchors.fill_project_board(proj, write=True)
+    assert fill_res["written"] is True
+    assert fill_res["start_source_filled"] == 2
+    assert fill_res["end_state_filled"] == 3
+    assert index_lint.lint_project(proj, "board") == []
+
+

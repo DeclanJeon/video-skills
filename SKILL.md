@@ -127,6 +127,10 @@ AI 1인칭 숙련 POV(`O-POV-MASTERY`) 및 반-광고(`O-ANTI-AD`) 3.5~6.0초 �
 
 영상을 생성하기 전(직접 MCP/CLI 호출과 단발 시험 포함)에 `python3 scripts/video_providers.py detect`를 실행해 감지 목록을 **번호 그대로** 사용자에게 보여 주고 어느 것을 쓸지 묻는다. `Other`(직접 입력)는 항상 포함한다. 감지된 것이 하나뿐이어도, 과거 견적·장부에 다른 값이 있어도 에이전트가 정하지 않는다. 답은 `video_providers.py select --project <ROOT> --provider <id> --quote "<사용자 말>"`로 기록한다(`other`는 `--name` 추가). 기록이 없으면 `production.py reserve`가 거부한다. 감지는 설치·등록 여부일 뿐이므로 로그인·잔액·모델은 고른 뒤 확인한다. 이미지 생성에는 이 선택을 요구하지 않는다. 목록 정본은 [video-provider-registry.json](references/video-provider-registry.json)이다.
 
+**단일 구독(Gemini 단독) 자동 적응 & 캐릭터 보이스 선택 질문 (`scripts/voice_provider_advisor.py`):**
+- 사용자가 **Google Gemini(`gemflow`)만 구독**한 경우, 이미지(`Gemini`/`Flow`)·영상(`Google Flow`)·음악(`Flow Music`)을 모두 `gemflow`로 자동 라우팅한다.
+- 캐릭터 보이스가 필요한데 연결된 보이스 프로바이더가 없거나 선택이 필요하면 `python3 scripts/voice_provider_advisor.py --json`의 번호 선택지를 사용자에게 먼저 묻는다: ① 자연스러운 연기톤 → **Fish Audio (`Drama 3`)** 추천, ② 기존 보이스 클로닝·무료 시작 → **ElevenLabs MCP**(무료 10,000 크레딧) 또는 **Typecast**, ③ Gemini 구독/API 단독 → **Google AI Studio TTS API** 또는 **영상 자체 발화(`native`)**, ④ **`Other`**(사용자 별도 지시). 전체 안내: [사용자 가이드(KO)](USER_GUIDE_KO.md) · [User Guide(EN)](USER_GUIDE.md).
+
 ## 단계 경계 — 배정할 때 함께 전달
 
 실행 전 [단계·인계 계약](references/phase-contract.md)을 읽는다. 이 오케스트레이터의 배정 범위가 기존 부서의 넓은 라우팅 설명보다 우선한다.

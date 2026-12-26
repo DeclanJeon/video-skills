@@ -226,3 +226,18 @@ def test_onboarding_cli_flag_exit_code_and_output(monkeypatch, capsys) -> None:
     assert rc == 1
     assert "[BLOCKED]" in out
     assert "getartcraft.com" in out
+
+
+def test_voice_provider_advisor_gemini_only_and_other_option() -> None:
+    import voice_provider_advisor as vpa
+
+    plan = vpa.build_routing_and_voice_plan(declared_providers=["gemflow"], gemini_only=True, need_character_voice=True)
+    assert plan["gemini_only_mode"] is True
+    assert plan["media_plan"]["mode"] == "gemini_only_all_in_one"
+    assert "gemflow" in plan["media_plan"]["video"] and "gemflow" in plan["media_plan"]["music"]
+    assert plan["ask_user_voice_choice"] is True
+    ids = [o["id"] for o in plan["voice_options"]]
+    assert {"fish-audio", "elevenlabs", "typecast", "google-ai-studio-tts", "native-video-audio", "other"} <= set(ids)
+    assert "Drama 3" in plan["question_prompt_ko"]
+    assert "10,000" in plan["question_prompt_ko"]
+    assert "Other" in plan["question_prompt_ko"]

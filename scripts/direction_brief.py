@@ -492,7 +492,7 @@ def main(argv=None) -> int:
     p.add_argument("--project-id")
     p.add_argument("--skill-mode", choices=sorted(SKILL_MODES), default="guided")
     p.add_argument("--preprod-mode", choices=["auto", *sorted(PREPROD_MODES)], default="auto",
-                   help="프리프로덕션 모드: auto(신규 기본 frame_driven, 정밀 요청/스틸·애니매틱은 standard) | frame_driven | standard (DES-100)")
+                   help="프리프로덕션 모드: auto(신규 기본 standard 정밀 설계 + 선택적 Start/End 프레임 잠금·체이닝, 러프/초고속 요청 시 frame_driven) | standard | frame_driven (DES-100)")
     p.add_argument("--genre-profile", help="genre_profile.py --json 출력 파일 경로")
     p.add_argument("--force", action="store_true")
     p.set_defaults(func=cmd_init)

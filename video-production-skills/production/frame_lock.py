@@ -75,10 +75,25 @@ def _probe_image_size(path: Path) -> tuple[int, int] | None:
     return None
 
 
-def _is_frame_driven(clip: Clip, root: Path) -> bool:
+def _should_enforce_frame_lock(clip: Clip, root: Path) -> bool:
+    """Enforce FD01-FD04 in frame_driven mode AND in standard mode when selective Start/End frame locks are active."""
     raw = clip.provider_params.get("preprod_mode")
-    if isinstance(raw, str) and raw.strip():
-        return raw.strip().lower() == "frame_driven"
+    if isinstance(raw, str) and raw.strip().lower() == "frame_driven":
+        return True
+    if clip.provider_params.get("selective_frame_lock") is True or "frame_qa" in clip.provider_params:
+        return True
+    lock_path = root / FRAME_QA_LOCK_FILE
+    if lock_path.is_file():
+        try:
+            doc = json.loads(lock_path.read_text(encoding="utf-8"))
+            if isinstance(doc, dict):
+                if doc.get("enforce_in_standard") is True:
+                    return True
+                clips_sec = doc.get("clips")
+                if isinstance(clips_sec, dict) and clip.id in clips_sec:
+                    return True
+        except (OSError, json.JSONDecodeError):
+            pass
     smap_path = root / SOURCE_MAP_FILE
     if smap_path.is_file():
         try:
@@ -88,6 +103,10 @@ def _is_frame_driven(clip: Clip, root: Path) -> bool:
         except (OSError, json.JSONDecodeError):
             return False
     return False
+
+
+def _is_frame_driven(clip: Clip, root: Path) -> bool:
+    return _should_enforce_frame_lock(clip, root)
 
 
 def _load_qa_lock_map(clip: Clip, root: Path) -> dict[str, dict[str, Any]]:

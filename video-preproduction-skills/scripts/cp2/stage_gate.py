@@ -52,8 +52,8 @@ ROUTE_SKIPS: dict[str, tuple[str, ...]] = {
     "R-REVIEW": PRE_STAGES,
 }
 
-# DES-100: rough preproduction -> frame-driven production mode (default for new AI video projects;
-# legacy projects without preprod_mode stay 'standard' for 100% backward compatibility).
+# DES-100: Precision-by-default (`standard`) with selective Start/End frame lock + prev_tail chaining;
+# opt-in `frame_driven` rough preproduction when explicitly requested (e.g. "러프로", "초고속 테스트").
 PREPROD_MODES = ("standard", "frame_driven")
 FRAME_DRIVEN_SKIPS: tuple[str, ...] = ("DNT", "P3", "QA2", "P5", "QA3", "ANIM", "QA-A", "P6", "QA4")
 STANDARD_ONLY_ROUTES = frozenset({"R-ANIMATIC", "R-STILLS", "R-WEBTOON-SHORTS"})
@@ -64,7 +64,7 @@ PRECISION_REQUEST_RE = re.compile(
     re.I,
 )
 FRAME_DRIVEN_REQUEST_RE = re.compile(
-    r"(?:러프\s*(?:프리|보드|콘티|컷)|프레임\s*주도|frame[\s_-]?driven)",
+    r"(?:러프(?:로|하게|\s*(?:프리|보드|콘티|컷|모드))|초고속\s*(?:테스트|제작)|프레임\s*주도|rough[\s_-]?preprod|frame[\s_-]?driven)",
     re.I,
 )
 
@@ -668,24 +668,25 @@ def resolve_default_preprod_mode(
 ) -> tuple[str, str]:
     """Resolve DES-100 preprod_mode for a NEW project.
 
-    Default for new AI video production is 'frame_driven'. Switches to 'standard' when:
-    - explicitly requested ('standard'),
-    - route is preprod-output-only (R-ANIMATIC, R-STILLS, R-WEBTOON-SHORTS),
-    - scope is 'pre', or
-    - request asks for precise/full preproduction ('정밀하게', '풀 콘티', '애니매틱까지', etc.).
+    Default for new AI video production is 'standard' (full precision preproduction design +
+    selective Start/End frame locking FD01-FD04 and prev_tail clip chaining in production).
+    Switches to 'frame_driven' (lightweight rough preprod) only when:
+    - explicitly requested ('frame_driven'), or
+    - request asks for rough/fast mode ('러프로', '러프 프리', '초고속 테스트', 'frame_driven')
+      on a non-standard-only route and scope != 'pre'.
     """
     if explicit in PREPROD_MODES:
         return explicit, "explicit"
-    text = str(request or "")
-    if text and FRAME_DRIVEN_REQUEST_RE.search(text) and not PRECISION_REQUEST_RE.search(text):
-        return "frame_driven", "request_frame_driven"
     if route in STANDARD_ONLY_ROUTES:
         return "standard", f"route:{route}"
     if scope == "pre":
         return "standard", "scope:pre"
+    text = str(request or "")
     if text and PRECISION_REQUEST_RE.search(text):
         return "standard", "request_precision"
-    return "frame_driven", "default_new_project"
+    if text and FRAME_DRIVEN_REQUEST_RE.search(text):
+        return "frame_driven", "request_frame_driven"
+    return "standard", "default_new_project"
 
 
 def preprod_mode(project: Path | str) -> str:

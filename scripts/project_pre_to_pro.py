@@ -365,9 +365,7 @@ def project_pre_to_pro(
     is_frame_driven = preprod_mode == "frame_driven"
     anchor_stats = {"start_source_filled": 0, "end_state_filled": 0, "filled_cuts": []}
     acting_plan_auto_generated = False
-    if is_frame_driven and rows:
-        import rough_board_anchors  # noqa: PLC0415
-
+    if rows:
         scr_text = ""
         scr_path_found: Path | None = None
         for _sub in ("01_story", "01_script"):
@@ -395,9 +393,12 @@ def project_pre_to_pro(
                 _acting_plan = json.loads(_ap_path.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError):
                 _acting_plan = None
-        rows, anchor_stats = rough_board_anchors.derive_rough_board_anchors(
-            rows, scr_text=scr_text, acting_plan=_acting_plan
-        )
+        if is_frame_driven:
+            import rough_board_anchors  # noqa: PLC0415
+
+            rows, anchor_stats = rough_board_anchors.derive_rough_board_anchors(
+                rows, scr_text=scr_text, acting_plan=_acting_plan
+            )
     rough_total_s = _rough_runtime_seconds(header.get("runtime_s"), len(rows)) if is_frame_driven else 0.0
     rough_step_s = round(rough_total_s / max(len(rows), 1), 3) if is_frame_driven else 0.0
     shots: list[Shot] = []
@@ -854,11 +855,22 @@ def project_pre_to_pro(
         "deferred_post_cues": [c.model_dump(mode="json") for c in final_cov.deferred_post_cues],
         **({"des104_gates": des104_gates} if des104_gates else {}),
     }
+    chaining_edges = [
+        {"before": c["chain_predecessor"], "after": c["cut"], "start_source": "prev_tail", "relation": c.get("join_relation", "continuous_action")}
+        for c in cut_records if c.get("chain_predecessor")
+    ]
+    keyframe_locked_cuts = [
+        c["cut"] for c in cut_records
+        if str(c.get("start_source") or "").strip().lower() in ("ref_frame", "panel", "flf2v")
+    ]
+    source_map["selective_frame_chaining"] = {
+        "preprod_mode": preprod_mode,
+        "keyframe_locked_cuts": keyframe_locked_cuts,
+        "chaining_edges": chaining_edges,
+        "acting_plan_auto_generated": acting_plan_auto_generated,
+        "frame_lock_gate": "production/frame_lock.py (FD01-FD04 enforced on locked frames)",
+    }
     if is_frame_driven:
-        chaining_edges = [
-            {"before": c["chain_predecessor"], "after": c["cut"], "start_source": "prev_tail", "relation": c.get("join_relation", "continuous_action")}
-            for c in cut_records if c.get("chain_predecessor")
-        ]
         source_map["frame_driven_workflow"] = {
             "loop": ["lock_start_end_frames", "refine_and_compile_prompt", "generate_and_qa5"],
             "immutable_locks": ["dialogue_text", "characters_visible", "props", "end_state"],

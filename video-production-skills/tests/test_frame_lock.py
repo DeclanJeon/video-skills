@@ -130,3 +130,24 @@ def test_prepare_request_reads_frame_driven_from_source_map(tmp_path: Path, seed
     with pytest.raises(ContractError, match="FD01"):
         prepare_request(seed, clip0.id, cap_i2v, auth, (asset_binding,), tmp_path)
     assert not (tmp_path / FRAME_QA_LOCK_FILE).exists()
+
+
+def test_standard_mode_selective_frame_lock_enforces_fd01_fd04(tmp_path: Path, seed, capability) -> None:
+    # Standard mode clip with selective_frame_lock=True enforces FD01-FD04 just like frame_driven
+    clip_std_sel = seed.batch.clips[0].model_copy(
+        update={"provider_params": {"preprod_mode": "standard", "selective_frame_lock": True}}
+    )
+    cap_flf = capability.model_copy(update={"mode": "flf2v", "observed_mode": "flf2v"})
+    with pytest.raises(ContractError, match="FD01"):
+        enforce_frame_lock(clip_std_sel, cap_flf, (), tmp_path)
+
+    start_rel = "05_sheet/frames/S01-C01-start.png"
+    end_rel = "05_sheet/frames/S01-C01-end.png"
+    _, s_sha = _write_png(tmp_path / start_rel, (512, 288), (20, 40, 80))
+    _, e_sha = _write_png(tmp_path / end_rel, (512, 288), (30, 50, 90))
+    b_start = Binding(pin=_make_asset_pin("FRM-S", start_rel, s_sha), role="first_frame", modality="image", imports=("composition",), native_asset_id="a1", native_reference_id="r1", ready=True)
+    b_end = Binding(pin=_make_asset_pin("FRM-E", end_rel, e_sha), role="last_frame", modality="image", imports=("composition",), native_asset_id="a2", native_reference_id="r2", ready=True)
+    record_frame_qa(tmp_path, clip_std_sel.id, [start_rel, end_rel], status="pass", reviewer="qa-agent")
+    res = enforce_frame_lock(clip_std_sel, cap_flf, (b_start, b_end), tmp_path)
+    assert res["enforced"] is True
+    assert res["checked_frames"] == 2

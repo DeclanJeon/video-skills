@@ -21,13 +21,11 @@
 
 ## 2. 모드 선언 및 해석 규칙
 
-### 2.1 허용 값 및 신규/구 프로젝트 기본값 (`r2`)
-- `frame_driven` (**신규 AI 영상 제작 기본값**): 러프 프리프로덕션(`P0/P1/QA1/P2/P4`) → 프로덕션 프레임 주도 3단계 루프 모드. `project_home.py create`, `direction_brief.py init`, `genre_dir.py build`가 별도 정밀 지시가 없으면 자동으로 `"frame_driven"`을 기록한다.
-- `standard` (**정밀 요청 · 프리 전용 경로 · 구 프로젝트 폴백**): 기존 15단계 풀 게이트. 아래 조건에서 자동 선택된다(`cp2/stage_gate.py` `resolve_default_preprod_mode()`):
-  1. 명시적 `--preprod-mode standard` 지정
-  2. 요청 문구에 정밀 키워드 포함(`정밀하게`, `정밀 프리`, `풀 콘티`, `스토리보드 시트까지`, `콘티 PDF`, `애니매틱까지`, `15단계`, `외주 납품`, `프리프로덕션만`, `standard mode`, `full preprod` 등)
-  3. 프리 산출물 자체가 목적인 경로(`R-ANIMATIC`, `R-STILLS`, `R-WEBTOON-SHORTS`) 또는 `scope="pre"`
-  4. `preprod_mode` 필드가 없는 기존 구 프로젝트(100% 하위 호환)
+### 2.1 허용 값 및 신규/구 프로젝트 기본값 (`r4`)
+- `standard` (**신규 AI 영상 제작 기본값 · 정밀 설계 + 선택적 Start/End 프레임 잠금 & `prev_tail` 체이닝**): 정밀 프리프로덕션(대본·페르소나·보이스·전 에셋·정밀 보드·연기/FACS·95%+ 프롬프트 재현율 QA)으로 일관성을 100% 확보한 뒤, 프로덕션에서는 필요한 컷만 시작/끝 키프레임을 선별 잠금(`frame_lock.py` `FD01`–`FD04`)하고 연속 컷은 직전 채택 클립의 선명한 마지막 프레임(`tail_extract.py` → `prev_tail`)으로 자동 체이닝한다. `project_home.py create`, `direction_brief.py init`, `genre_dir.py build`가 별도 러프 지시가 없으면 자동으로 `"standard"`를 기록한다.
+- `frame_driven` (**선택형 초고속/러프 프리 모드**): `P0/P1/QA1/P2/P4` 경량 러프 프리 → 프로덕션 프레임 주도 3단계 루프 모드. 아래 조건에서 선택된다(`cp2/stage_gate.py` `resolve_default_preprod_mode()`):
+  1. 명시적 `--preprod-mode frame_driven` 지정
+  2. 요청 문구에 러프/초고속 키워드 포함(`러프로`, `러프 프리`, `러프 보드`, `초고속 테스트`, `rough preprod`, `frame_driven` 등) — 단 프리 전용 경로(`R-ANIMATIC`, `R-STILLS`, `R-WEBTOON-SHORTS`)와 `scope="pre"`는 항상 `standard` 유지
 
 ### 2.2 단일 진실 원천 (우선순위)
 `cp2/stage_gate.py`의 `preprod_mode(project)` 함수가 아래 순서로 최초 선언 값을 읽는다:

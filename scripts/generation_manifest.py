@@ -490,8 +490,9 @@ def compile_state(project: Path) -> State:
                     relation = "continuous_action" if start == "prev_tail" else "time_elision"
                 else:
                     raise GmfError(f"{cut}: join_relation is required on the board row between {before.id} and {after.id}")
-        # DES-103 §3.9: in frame_driven mode, auto-bind prev_tail sequential dependency so ready_clips blocks `after` until `before` is QA-accepted
-        if is_frame_driven_batch and start == "prev_tail":
+        # DES-103 §3.9: auto-bind prev_tail sequential dependency in BOTH standard and frame_driven modes
+        # so ready_clips blocks `after` until `before` is QA-accepted and its sharp tail frame is extracted.
+        if start == "prev_tail":
             has_pred_ref = any(r.source_clip == before.id for r in after.references)
             if not has_pred_ref:
                 pred_ref = Reference(

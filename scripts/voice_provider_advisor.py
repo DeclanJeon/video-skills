@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
-"""Provider adaptation (Gemini-only auto-plan) and interactive character voice advisor.
+"""No-default user-choice provider advisor (Image / Video / Music / Character Voice).
 
-Helps video-skills:
-1. Automatically adapt Image / Video / Music routing when a user only subscribes
-   to Google Gemini / Google Flow (`gemflow`).
-2. Present a clear, numbered interactive choice card (always including `Other`)
-   whenever a character voice / TTS provider is needed or missing:
-   - Natural acting tone -> Fish Audio (Drama 3)
-   - Existing reference voice cloning -> ElevenLabs (10,000 free MCP credits) or Typecast
-   - Korean narration / API-only Gemini subscriber -> Typecast or Google AI Studio TTS API
-   - Native video model speech -> audio_path="native"
-   - Other -> custom user instruction
+Core invariant:
+- There is NO default generative provider (`default_provider = None`).
+- The user ALWAYS chooses which provider to use (including `Other`), even if only
+  one provider (e.g. Google Gemini / `gemflow`) is currently subscribed/detected.
+- When a user only subscribes to Google Gemini (`gemflow`), the advisor clearly
+  surfaces `gemflow` as a selectable all-in-one option for Image / Video / Music
+  and still asks the user to confirm/select.
 """
 from __future__ import annotations
 
@@ -109,27 +106,37 @@ def build_routing_and_voice_plan(
 
     if is_gemini_only:
         media_plan = {
-            "mode": "gemini_only_all_in_one",
-            "image": "gemflow (Gemini Agent / Google Flow)",
-            "video": "gemflow (Google Flow via='flow')",
-            "music": "gemflow (Flow Music)",
-            "note_ko": "Google Gemini 구독(gemflow) 단독 모드 — 이미지·영상·음악을 모두 gemflow로 자동 라우팅합니다.",
-            "note_en": "Google Gemini-only mode (gemflow) — automatically routes image, video, and music through gemflow.",
+            "mode": "gemini_only_selectable",
+            "default_provider": None,
+            "user_selection_required": True,
+            "selectable_options": {
+                "image": ["gemflow (Gemini Agent / Google Flow)", "Other"],
+                "video": ["gemflow (Google Flow via='flow')", "Other"],
+                "music": ["gemflow (Flow Music)", "Other"],
+            },
+            "note_ko": "프로바이더 기본값은 없습니다(사용자 직접 선택 필수). Google Gemini(`gemflow`)만 구독 중이라면 이미지·영상·음악을 모두 `gemflow`로 선택해 진행할 수 있습니다(또는 Other 직접 입력).",
+            "note_en": "There is NO default provider (explicit user choice required). If you only subscribe to Google Gemini (`gemflow`), you may select `gemflow` for image, video, and music (or choose Other).",
         }
     else:
         media_plan = {
-            "mode": "multi_provider",
-            "image": "user-selected MCP/CLI (gemflow / openart / wavespeed / newtake / dreamina)",
-            "video": "user-selected via scripts/video_providers.py select",
-            "music": "ace-music MCP (priority 1) -> gemflow Flow Music / dreamina fallback",
-            "note_ko": "복수 프로바이더 감지 — 프로덕션 진입 시 video_providers.py detect 목록에서 사용자가 직접 선택합니다.",
-            "note_en": "Multi-provider setup — user selects target video provider via scripts/video_providers.py detect.",
+            "mode": "multi_provider_selectable",
+            "default_provider": None,
+            "user_selection_required": True,
+            "selectable_options": {
+                "image": ["gemflow", "openart", "wavespeed", "newtake", "dreamina", "Other"],
+                "video": ["user-selected via scripts/video_providers.py detect + select", "Other"],
+                "music": ["ace-music", "gemflow (Flow Music)", "dreamina", "Other"],
+            },
+            "note_ko": "프로바이더 기본값은 없습니다. 이미지·영상·음악·보이스 모두 사용자가 감지 목록(또는 Other)에서 직접 선택합니다.",
+            "note_en": "There is NO default provider. The user explicitly selects image, video, music, and voice providers (or Other).",
         }
 
     detected_voice = [k for k in ("fish-audio", "elevenlabs", "typecast", "google-ai-studio-tts") if detected[k]]
-    needs_voice_question = need_character_voice and (len(detected_voice) == 0 or is_gemini_only)
+    # Always require explicit user choice whenever character voice is needed (no default provider!)
+    needs_voice_question = need_character_voice
 
     question_lines_ko = [
+        "어떤 프로바이더를 사용할지는 사용자가 직접 결정합니다 (기본값 없음).",
         "캐릭터 보이스 생성 방식을 선택해 주세요 (번호 선택 또는 6번 Other로 직접 지시):",
         "• 자연스러운 연기톤·감정 표현을 원하시면 → 1번 Fish Audio (Drama 3 모델) 추천",
         "• 이미 만들어둔 목소리 클로닝이나 무료 크레딧(10,000 크레딧)으로 시작하려면 → 2번 ElevenLabs MCP 또는 3번 Typecast 추천",
@@ -141,6 +148,8 @@ def build_routing_and_voice_plan(
 
     return {
         "detected": detected,
+        "default_provider": None,
+        "user_selection_required": True,
         "gemini_only_mode": is_gemini_only,
         "media_plan": media_plan,
         "detected_voice_providers": detected_voice,

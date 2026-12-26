@@ -5,14 +5,17 @@ Designed to be intuitive and simple so you can understand your setup and produce
 
 ---
 
-## 1. Two Essentials Before You Start
+## 1. Three Essentials Before You Start
 
-1. **Full automation requires provider subscriptions (or API keys) + MCP/CLI connections.**
+1. **YOU decide which provider to use — there is NO default provider.**
+   - `video-skills` has **no hardcoded default provider** for image, video, music, or character voice generation.
+   - The agent will never silently pick a paid service for you; it always presents your detected/available options plus **`Other`** and runs exclusively with the provider you choose.
+2. **Full automation requires provider subscriptions (or API keys) + MCP/CLI connections.**
    - `video-skills` is the studio orchestrator (Director + Production Supervisor + Postproduction Suite).
-   - To generate actual AI images, videos, music, and voices automatically, connect the **MCP server or CLI** of the AI providers you subscribe to.
+   - To generate actual AI images, videos, music, and voices automatically, connect the **MCP server or CLI** of the AI providers you choose to subscribe to.
    - Local editing, compositing, subtitles, and `-14 LUFS` audio mastering run **100% locally and free** via the open-source **ArtCraft Suite (`FilmCraft`, `EffectCraft`, `SoundCraft`) + FFmpeg**.
-2. **Even a single subscription (e.g., Google Gemini only) works end-to-end!**
-   - You do NOT need to subscribe to every provider. `video-skills` automatically adapts to what you already have.
+3. **Even a single subscription (e.g., Google Gemini only) works end-to-end!**
+   - You do NOT need to subscribe to every provider. Just select the provider you already have (e.g. `gemflow`), and `video-skills` will build around your choice.
 
 ---
 

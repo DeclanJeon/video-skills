@@ -2,9 +2,11 @@
 """Read-only environment preflight and startup onboarding gate for video-skills.
 
 Never installs packages or modifies the host system. Checks required functional
-slots, skips redundant tools when a functional equivalent is already installed,
-probes hardware specs to choose Blender vs BoneDry+Three.js for 3D pre-vis, and
-returns official download URLs + install commands for any missing required slot.
+slots (including the ArtCraft 3-app native postproduction suite: FilmCraft,
+EffectCraft, SoundCraft), skips redundant tools when a functional equivalent is
+already installed, probes hardware specs to choose Blender vs BoneDry+Three.js
+for 3D pre-vis, and returns official download URLs + install commands for any
+missing required slot.
 """
 from __future__ import annotations
 
@@ -24,6 +26,8 @@ GPL_CANDIDATES = (
     Path.home() / ".local" / "opt" / "ffmpeg-gpl" / "ffmpeg",
     Path("/usr/bin/ffmpeg"),
 )
+
+ARTCRAFT_URL = "https://getartcraft.com/"
 
 # Canonical official download links & install commands (never auto-executed).
 TOOL_CATALOG: dict[str, dict[str, Any]] = {
@@ -98,11 +102,25 @@ TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "equivalents": ["NanumSquare Neo", "Noto Sans CJK KR"],
     },
     "nle_editor": {
-        "label": "DaVinci Resolve (무료판 공식 권장 NLE/색보정/합성/믹싱)",
-        "role": "편집(Edit)·합성(Fusion)·색보정(Color)·믹싱(Fairlight) 올인원 — 기능 중복 NLE가 이미 있으면 자동 스킵",
-        "download_url": "https://www.blackmagicdesign.com/products/davinciresolve",
-        "install_cmd": "https://www.blackmagicdesign.com/products/davinciresolve 에서 무료 버전 다운로드 후 설치",
-        "equivalents": ["davinci_resolve", "kdenlive", "shotcut", "premiere", "finalcut"],
+        "label": "ArtCraft FilmCraft (공식 권장 NLE 편집기 · filmcraft-cli)",
+        "role": "Premiere급 타임라인 편집·스코프·헤드리스 CLI 자동 조립 — 기능 중복 NLE가 이미 있으면 스킵",
+        "download_url": ARTCRAFT_URL,
+        "install_cmd": f"{ARTCRAFT_URL} (ArtCraft Launcher) 에서 FilmCraft 설치",
+        "equivalents": ["filmcraft", "kdenlive", "shotcut", "premiere", "finalcut"],
+    },
+    "vfx_compositor": {
+        "label": "ArtCraft EffectCraft (공식 권장 모션·VFX 합성기 · effectcraft-cli)",
+        "role": "After Effects급 네이티브 RGBA 합성·모션/자막 플레이트 자동 렌더 — 기능 중복 툴 기설치 시 스킵",
+        "download_url": ARTCRAFT_URL,
+        "install_cmd": f"{ARTCRAFT_URL} (ArtCraft Launcher) 에서 EffectCraft 설치",
+        "equivalents": ["effectcraft", "aftereffects", "natron"],
+    },
+    "audio_daw": {
+        "label": "ArtCraft SoundCraft (공식 권장 오디오 DAW · soundcraft-cli)",
+        "role": "멀티트랙 오디오 세션·큐·페이더·바운스·파형 검증 자동화 — 기능 중복 DAW 기설치 시 스킵",
+        "download_url": ARTCRAFT_URL,
+        "install_cmd": f"{ARTCRAFT_URL} (ArtCraft Launcher) 에서 SoundCraft 설치",
+        "equivalents": ["soundcraft", "reaper", "ardour", "audacity"],
     },
     "speech_align": {
         "label": "음성-자막 단어 정렬기 (faster-whisper 권장, 택 1)",
@@ -141,7 +159,7 @@ TOOL_CATALOG: dict[str, dict[str, Any]] = {
     },
     "opentimelineio": {
         "label": "OpenTimelineIO (OTIO)",
-        "role": "Python 스크립트 → DaVinci Resolve/NLE 손실 없는 .otio/.xml 타임라인 핸드오프",
+        "role": "Python 스크립트 → 외부 NLE 손실 없는 .otio/.xml 타임라인 교환",
         "download_url": "https://opentimelineio.readthedocs.io/",
         "install_cmd": "pip install opentimelineio",
         "equivalents": [],
@@ -182,10 +200,10 @@ TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "equivalents": ["gflow", "dreamina-canvas", "newtake_mcp"],
     },
     "post_craft": {
-        "label": "Post Craft CLI (filmcraft, soundcraft, effectcraft)",
-        "role": "후반 로컬 네이티브 렌더링·사운드·이펙트 크래프트",
-        "download_url": "https://ffmpeg.org/download.html",
-        "install_cmd": "로컬 Craft 바이너리(filmcraft/soundcraft/effectcraft) PATH 등록",
+        "label": "ArtCraft 3종 CLI (filmcraft-cli, effectcraft-cli, soundcraft-cli)",
+        "role": "후반 네이티브 헤드리스 편집·합성·오디오 믹싱 (https://getartcraft.com/)",
+        "download_url": ARTCRAFT_URL,
+        "install_cmd": f"{ARTCRAFT_URL} 에서 ArtCraft (FilmCraft, EffectCraft, SoundCraft) 설치",
         "equivalents": [],
     },
     "scenedetect": {
@@ -206,7 +224,7 @@ MODE_REQUIREMENTS: dict[str, tuple[str, ...]] = {
     "post": ("python3", "ffmpeg", "ffprobe", "post_craft"),
     "previs_v2v": ("python3", "ffmpeg", "ffprobe", "plate_engine", "previs_host", "opencv"),
     "all": ("python3", "ffmpeg", "ffprobe", "libass", "pillow", "korean_font", "flucto", "speech_align", "post_craft"),
-    # Canonical startup onboarding gate: requires core Python deps + FFmpeg + font + DaVinci Resolve (or equivalent NLE).
+    # Canonical startup onboarding gate: requires core Python deps + FFmpeg + font + ArtCraft 3-app suite (or functional equivalents).
     "onboarding": (
         "python3",
         "pyyaml",
@@ -219,11 +237,13 @@ MODE_REQUIREMENTS: dict[str, tuple[str, ...]] = {
         "libass",
         "korean_font",
         "nle_editor",
+        "vfx_compositor",
+        "audio_daw",
     ),
     "code_motion": ("python3", "ffmpeg", "ffprobe", "node", "remotion"),
     "preprod_pdf": ("python3", "pdf_export"),
     "nle_handoff": ("python3", "opentimelineio", "nle_editor"),
-    "studio_optional": ("python3", "ffmpeg", "ffprobe", "nle_editor", "previs_3d"),
+    "studio_optional": ("python3", "ffmpeg", "ffprobe", "nle_editor", "vfx_compositor", "audio_daw", "previs_3d"),
 }
 
 
@@ -286,8 +306,6 @@ def _probe_hardware() -> dict[str, Any]:
         if ram_total_gb is not None:
             vram_gb = round(ram_total_gb * 0.65, 2)
 
-    # High-spec threshold for Blender 3D multi-pass / GPU rendering:
-    # >= 16 GB RAM with dedicated/unified GPU (>= 4 GB VRAM if known), OR >= 24 GB RAM & >= 8 CPU cores.
     high_gpu = (ram_total_gb or 0) >= 16.0 and gpu_detected and (vram_gb is None or vram_gb >= 4.0)
     high_cpu = (ram_total_gb or 0) >= 24.0 and cpu_cores >= 8
     spec_tier = "high" if (high_gpu or high_cpu) else "low"
@@ -310,19 +328,30 @@ def _probe_hardware() -> dict[str, Any]:
     }
 
 
-def _detect_davinci_resolve() -> str | None:
-    env_bin = os.environ.get("DAVINCI_RESOLVE_BIN")
+def _detect_artcraft_binary(name: str) -> str | None:
+    """Detect ArtCraft native CLI or GUI binary (matches postproduction/environment/catalog.py)."""
+    cli = f"{name}-cli"
+    env_key = f"ARTCRAFT_{name.upper()}_BIN"
+    env_bin = os.environ.get(env_key)
     if env_bin and Path(env_bin).exists():
         return env_bin
-    for name in ("resolve", "davinci-resolve"):
-        found = shutil.which(name)
+    for bin_name in (cli, name):
+        found = shutil.which(bin_name)
         if found:
             return found
+    title = {
+        "filmcraft": "FilmCraft",
+        "effectcraft": "EffectCraft",
+        "soundcraft": "SoundCraft",
+    }.get(name, name.title())
     candidates = (
-        Path("/opt/resolve/bin/resolve"),
-        Path("/Applications/DaVinci Resolve/DaVinci Resolve.app"),
-        Path("/Applications/DaVinci Resolve/DaVinci Resolve.app/Contents/MacOS/Resolve"),
-        Path("C:/Program Files/Blackmagic Design/DaVinci Resolve/Resolve.exe"),
+        Path("/usr/bin") / cli,
+        Path("/usr/local/bin") / cli,
+        Path.home() / ".local/bin" / cli,
+        Path("/opt") / name / cli,
+        Path("/opt/ArtCraft") / name / cli,
+        Path("/Applications") / f"{title}.app",
+        Path("C:/Program Files/ArtCraft") / title / f"{cli}.exe",
     )
     for cand in candidates:
         if cand.exists():
@@ -331,20 +360,19 @@ def _detect_davinci_resolve() -> str | None:
 
 
 def _detect_nle_editor() -> dict[str, Any]:
-    """Check canonical NLE (DaVinci Resolve) and functional equivalents (skip duplicates if any installed)."""
-    davinci = _detect_davinci_resolve()
+    """Check canonical NLE (ArtCraft FilmCraft) and functional equivalents (skip duplicates if any installed)."""
+    filmcraft = _detect_artcraft_binary("filmcraft")
     equivalents: dict[str, str | None] = {
-        "davinci_resolve": davinci,
+        "filmcraft": filmcraft,
         "kdenlive": shutil.which("kdenlive"),
         "shotcut": shutil.which("shotcut"),
         "premiere": (
             shutil.which("premiere")
-            or next(
-                (str(p) for p in Path("/Applications").glob("Adobe Premiere Pro*") if p.exists()),
-                None,
+            or (
+                next((str(p) for p in Path("/Applications").glob("Adobe Premiere Pro*") if p.exists()), None)
+                if Path("/Applications").is_dir()
+                else None
             )
-            if Path("/Applications").is_dir()
-            else shutil.which("premiere")
         ),
         "finalcut": (
             "/Applications/Final Cut Pro.app"
@@ -353,25 +381,15 @@ def _detect_nle_editor() -> dict[str, Any]:
         ),
     }
     installed = {k: v for k, v in equivalents.items() if v}
-    all_redundant = [
-        "kdenlive",
-        "shotcut",
-        "premiere",
-        "finalcut",
-        "natron",
-        "reaper",
-        "ardour",
-        "audacity",
-        "aegisub",
-    ]
-    if davinci:
+    all_redundant = ["kdenlive", "shotcut", "premiere", "finalcut", "davinci_resolve", "aegisub"]
+    if filmcraft:
         return {
             "status": "ok",
-            "satisfied_by": "davinci_resolve",
-            "path": davinci,
+            "satisfied_by": "filmcraft",
+            "path": filmcraft,
             "installed": installed,
             "skipped_duplicates": [t for t in all_redundant if t not in installed],
-            "note": "공식 권장 편집기 DaVinci Resolve 감지됨 — 기능 중복 편집·합성·DAW·자막 툴 설치 스킵",
+            "note": "ArtCraft FilmCraft 감지됨 — 헤드리스 네이티브 편집 지원 및 중복 NLE 설치 스킵",
         }
     if installed:
         primary = next(iter(installed))
@@ -380,21 +398,117 @@ def _detect_nle_editor() -> dict[str, Any]:
             "satisfied_by": primary,
             "path": installed[primary],
             "installed": installed,
-            "skipped_duplicates": ["davinci_resolve", *[t for t in all_redundant if t != primary]],
+            "skipped_duplicates": ["filmcraft", *[t for t in all_redundant if t != primary]],
             "optional_upgrade": {
-                "name": "DaVinci Resolve (무료판)",
-                "download_url": "https://www.blackmagicdesign.com/products/davinciresolve",
-                "note": f"기능 중복 편집기({primary})가 이미 설치되어 추가 설치를 스킵했습니다. 원하시면 공식 권장 편집기 DaVinci Resolve를 설치해 전환할 수 있습니다.",
+                "name": "ArtCraft FilmCraft",
+                "download_url": ARTCRAFT_URL,
+                "note": f"기능 중복 편집기({primary})가 이미 설치되어 추가 설치를 스킵했습니다. 단, 완전 헤드리스 CLI 자동 편집을 원하시면 ArtCraft FilmCraft({ARTCRAFT_URL}) 설치를 권장합니다.",
             },
         }
     return {
         "status": "missing",
         "satisfied_by": None,
         "installed": {},
-        "recommended_default": "davinci_resolve",
-        "download_url": "https://www.blackmagicdesign.com/products/davinciresolve",
-        "install_cmd": "https://www.blackmagicdesign.com/products/davinciresolve 에서 DaVinci Resolve 무료판 다운로드 후 설치",
-        "note": "편집기(NLE)가 하나도 설치되어 있지 않습니다. 공식 권장 DaVinci Resolve(무료판)를 설치해야 진행할 수 있습니다.",
+        "recommended_default": "filmcraft",
+        "download_url": ARTCRAFT_URL,
+        "install_cmd": f"{ARTCRAFT_URL} (ArtCraft Launcher) 에서 FilmCraft 설치",
+        "note": "편집기(NLE)가 설치되어 있지 않습니다. 공식 권장 ArtCraft FilmCraft를 설치해야 진행할 수 있습니다.",
+    }
+
+
+def _detect_vfx_compositor() -> dict[str, Any]:
+    """Check canonical VFX/motion compositor (ArtCraft EffectCraft) and functional equivalents."""
+    effectcraft = _detect_artcraft_binary("effectcraft")
+    equivalents: dict[str, str | None] = {
+        "effectcraft": effectcraft,
+        "natron": shutil.which("Natron") or shutil.which("natron"),
+        "aftereffects": (
+            shutil.which("aftereffects")
+            or (
+                next((str(p) for p in Path("/Applications").glob("Adobe After Effects*") if p.exists()), None)
+                if Path("/Applications").is_dir()
+                else None
+            )
+        ),
+    }
+    installed = {k: v for k, v in equivalents.items() if v}
+    all_redundant = ["natron", "aftereffects"]
+    if effectcraft:
+        return {
+            "status": "ok",
+            "satisfied_by": "effectcraft",
+            "path": effectcraft,
+            "installed": installed,
+            "skipped_duplicates": [t for t in all_redundant if t not in installed],
+            "note": "ArtCraft EffectCraft 감지됨 — 네이티브 RGBA 모션/VFX 합성 지원 및 중복 합성 툴 스킵",
+        }
+    if installed:
+        primary = next(iter(installed))
+        return {
+            "status": "ok",
+            "satisfied_by": primary,
+            "path": installed[primary],
+            "installed": installed,
+            "skipped_duplicates": ["effectcraft", *[t for t in all_redundant if t != primary]],
+            "optional_upgrade": {
+                "name": "ArtCraft EffectCraft",
+                "download_url": ARTCRAFT_URL,
+                "note": f"기능 중복 합성기({primary})가 이미 설치되어 추가 설치를 스킵했습니다. 헤드리스 CLI 자동 합성을 원하시면 ArtCraft EffectCraft({ARTCRAFT_URL}) 설치를 권장합니다.",
+            },
+        }
+    return {
+        "status": "missing",
+        "satisfied_by": None,
+        "installed": {},
+        "recommended_default": "effectcraft",
+        "download_url": ARTCRAFT_URL,
+        "install_cmd": f"{ARTCRAFT_URL} (ArtCraft Launcher) 에서 EffectCraft 설치",
+        "note": "모션·VFX 합성기가 설치되어 있지 않습니다. 공식 권장 ArtCraft EffectCraft를 설치해야 진행할 수 있습니다.",
+    }
+
+
+def _detect_audio_daw() -> dict[str, Any]:
+    """Check canonical audio DAW (ArtCraft SoundCraft) and functional equivalents."""
+    soundcraft = _detect_artcraft_binary("soundcraft")
+    equivalents: dict[str, str | None] = {
+        "soundcraft": soundcraft,
+        "reaper": shutil.which("reaper"),
+        "ardour": shutil.which("ardour") or shutil.which("ardour8") or shutil.which("ardour7"),
+        "audacity": shutil.which("audacity"),
+    }
+    installed = {k: v for k, v in equivalents.items() if v}
+    all_redundant = ["reaper", "ardour", "audacity"]
+    if soundcraft:
+        return {
+            "status": "ok",
+            "satisfied_by": "soundcraft",
+            "path": soundcraft,
+            "installed": installed,
+            "skipped_duplicates": [t for t in all_redundant if t not in installed],
+            "note": "ArtCraft SoundCraft 감지됨 — 네이티브 멀티트랙 DAW 믹싱 지원 및 중복 DAW 스킵",
+        }
+    if installed:
+        primary = next(iter(installed))
+        return {
+            "status": "ok",
+            "satisfied_by": primary,
+            "path": installed[primary],
+            "installed": installed,
+            "skipped_duplicates": ["soundcraft", *[t for t in all_redundant if t != primary]],
+            "optional_upgrade": {
+                "name": "ArtCraft SoundCraft",
+                "download_url": ARTCRAFT_URL,
+                "note": f"기능 중복 DAW({primary})가 이미 설치되어 추가 설치를 스킵했습니다. 헤드리스 CLI 자동 믹싱을 원하시면 ArtCraft SoundCraft({ARTCRAFT_URL}) 설치를 권장합니다.",
+            },
+        }
+    return {
+        "status": "missing",
+        "satisfied_by": None,
+        "installed": {},
+        "recommended_default": "soundcraft",
+        "download_url": ARTCRAFT_URL,
+        "install_cmd": f"{ARTCRAFT_URL} (ArtCraft Launcher) 에서 SoundCraft 설치",
+        "note": "오디오 DAW가 설치되어 있지 않습니다. 공식 권장 ArtCraft SoundCraft를 설치해야 진행할 수 있습니다.",
     }
 
 
@@ -425,7 +539,6 @@ def _plate_engine_checks(hw: dict[str, Any]) -> dict[str, Any]:
     blender_bin = shutil.which("blender")
     blender = {"status": "ok", "path": blender_bin} if blender_bin else {"status": "missing"}
 
-    # Check other full 3D DCC equivalents (skip Blender if user already has one, unless user wants to switch)
     other_3d_bins = {
         "unreal": shutil.which("UnrealEditor") or shutil.which("UE4Editor"),
         "maya": shutil.which("maya"),
@@ -447,7 +560,6 @@ def _plate_engine_checks(hw: dict[str, Any]) -> dict[str, Any]:
         "hardware_recommended": hw["recommended_3d_engine"],
     }
 
-    # Unified hardware-aware + deduplicated 3D slot (`previs_3d`)
     all_3d_duplicates = ["blender", "unreal", "maya", "houdini", "cinema4d", "krita", "storyboarder", "cascadeur"]
     if blender_bin:
         previs_3d: dict[str, Any] = {
@@ -666,8 +778,7 @@ def _build_onboarding_gate(
                 }
             )
 
-    # Also surface deduplicated optional slots (e.g. previs_3d, speech_align, pdf_export) if satisfied.
-    for opt_key in ("nle_editor", "previs_3d", "speech_align", "pdf_export"):
+    for opt_key in ("nle_editor", "vfx_compositor", "audio_daw", "previs_3d", "speech_align", "pdf_export"):
         if opt_key not in req_keys and checks.get(opt_key, {}).get("skipped_duplicates"):
             skipped_duplicates.append(
                 {
@@ -796,8 +907,10 @@ def check_environment(mode: str = "core") -> dict[str, Any]:
     else:
         checks["korean_font"] = {"status": "unknown", "reason": "fc-list not found"}
 
-    # NLE editor (DaVinci Resolve canonical default; skip if equivalent already installed)
+    # ArtCraft 3-app postproduction slots (FilmCraft / EffectCraft / SoundCraft; skip if functional equivalent exists)
     checks["nle_editor"] = _detect_nle_editor()
+    checks["vfx_compositor"] = _detect_vfx_compositor()
+    checks["audio_daw"] = _detect_audio_daw()
 
     # flucto
     fl = shutil.which("flucto")
@@ -852,11 +965,12 @@ def check_environment(mode: str = "core") -> dict[str, Any]:
     checks.update(_plate_engine_checks(hw))
     checks["opencv"] = {"status": "ok" if importlib.util.find_spec("cv2") is not None else "missing"}
 
-    # post_craft
-    crafts = {name: shutil.which(name) for name in ("filmcraft", "soundcraft", "effectcraft")}
+    # post_craft: ArtCraft 3-app native CLIs (filmcraft-cli / effectcraft-cli / soundcraft-cli)
+    crafts = {name: _detect_artcraft_binary(name) for name in ("filmcraft", "soundcraft", "effectcraft")}
     checks["post_craft"] = {
         "status": "ok" if all(crafts.values()) else "partial",
         "binaries": crafts,
+        "download_url": ARTCRAFT_URL,
     }
 
     req_keys = MODE_REQUIREMENTS[mode]

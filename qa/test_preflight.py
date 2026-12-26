@@ -66,51 +66,62 @@ def test_preflight_previs_v2v_ok_with_either_engine(monkeypatch) -> None:
         assert res["checks"]["threejs"]["status"] == ("ok" if threejs else "missing")
 
 
-def test_onboarding_blocks_when_nle_missing_and_provides_davinci_url(monkeypatch) -> None:
+def test_onboarding_blocks_when_artcraft_missing_and_provides_getartcraft_url(monkeypatch) -> None:
     import preflight
 
-    monkeypatch.setattr(preflight, "_detect_davinci_resolve", lambda: None)
+    monkeypatch.setattr(preflight, "_detect_artcraft_binary", lambda _name: None)
     real_which = preflight.shutil.which
+    blocked_bins = ("kdenlive", "shotcut", "premiere", "resolve", "Natron", "natron", "aftereffects", "reaper", "ardour", "ardour8", "ardour7", "audacity")
     monkeypatch.setattr(
         preflight.shutil,
         "which",
-        lambda n: None if n in ("kdenlive", "shotcut", "premiere") else real_which(n),
+        lambda n: None if n in blocked_bins else real_which(n),
     )
     res = check_environment("onboarding")
-    assert "nle_editor" in res["required"]
+    assert {"nle_editor", "vfx_compositor", "audio_daw"} <= set(res["required"])
     assert {"pyyaml", "pydantic", "typer", "numpy", "pillow"} <= set(res["required"])
     assert res["checks"]["nle_editor"]["status"] == "missing"
+    assert res["checks"]["vfx_compositor"]["status"] == "missing"
+    assert res["checks"]["audio_daw"]["status"] == "missing"
     assert res["ready_to_run"] is False
     assert res["onboarding_gate"]["action"] == "BLOCK_AND_ASK_USER_TO_INSTALL"
-    missing_nle = next(m for m in res["onboarding_gate"]["missing_required"] if m["key"] == "nle_editor")
-    assert "blackmagicdesign.com/products/davinciresolve" in missing_nle["download_url"]
-    assert "blackmagicdesign.com/products/davinciresolve" in res["onboarding_gate"]["user_prompt_ko"]
+    for key in ("nle_editor", "vfx_compositor", "audio_daw"):
+        item = next(m for m in res["onboarding_gate"]["missing_required"] if m["key"] == key)
+        assert "getartcraft.com" in item["download_url"]
+    assert "getartcraft.com" in res["onboarding_gate"]["user_prompt_ko"]
 
 
-def test_nle_deduplication_skips_davinci_if_equivalent_installed(monkeypatch) -> None:
+def test_artcraft_deduplication_skips_if_equivalent_installed(monkeypatch) -> None:
     import preflight
 
-    # Case 1: DaVinci Resolve installed -> canonical ok, skips duplicates
-    monkeypatch.setattr(preflight, "_detect_davinci_resolve", lambda: "/opt/resolve/bin/resolve")
-    nle_davinci = preflight._detect_nle_editor()
-    assert nle_davinci["status"] == "ok"
-    assert nle_davinci["satisfied_by"] == "davinci_resolve"
-    assert "kdenlive" in nle_davinci["skipped_duplicates"]
-    assert "aegisub" in nle_davinci["skipped_duplicates"]
+    # Case 1: ArtCraft 3-app suite installed -> canonical ok, skips duplicates
+    monkeypatch.setattr(preflight, "_detect_artcraft_binary", lambda name: f"/usr/bin/{name}-cli")
+    nle = preflight._detect_nle_editor()
+    vfx = preflight._detect_vfx_compositor()
+    daw = preflight._detect_audio_daw()
+    assert nle["status"] == "ok" and nle["satisfied_by"] == "filmcraft"
+    assert "davinci_resolve" in nle["skipped_duplicates"] and "kdenlive" in nle["skipped_duplicates"]
+    assert vfx["status"] == "ok" and vfx["satisfied_by"] == "effectcraft"
+    assert "natron" in vfx["skipped_duplicates"]
+    assert daw["status"] == "ok" and daw["satisfied_by"] == "soundcraft"
+    assert "reaper" in daw["skipped_duplicates"] and "audacity" in daw["skipped_duplicates"]
 
-    # Case 2: Kdenlive installed (no DaVinci) -> satisfied & skips DaVinci, offers optional upgrade
-    monkeypatch.setattr(preflight, "_detect_davinci_resolve", lambda: None)
+    # Case 2: Functional equivalents installed (no ArtCraft) -> satisfied & skips ArtCraft, offers upgrade link
+    monkeypatch.setattr(preflight, "_detect_artcraft_binary", lambda _name: None)
     real_which = preflight.shutil.which
+    fake_bins = {"kdenlive": "/usr/bin/kdenlive", "natron": "/usr/bin/natron", "reaper": "/usr/bin/reaper"}
     monkeypatch.setattr(
         preflight.shutil,
         "which",
-        lambda n: "/usr/bin/kdenlive" if n == "kdenlive" else (None if n in ("shotcut", "premiere") else real_which(n)),
+        lambda n: fake_bins.get(n) if n in fake_bins else (None if n in ("shotcut", "premiere", "resolve", "Natron", "aftereffects", "ardour", "ardour8", "ardour7", "audacity") else real_which(n)),
     )
-    nle_equiv = preflight._detect_nle_editor()
-    assert nle_equiv["status"] == "ok"
-    assert nle_equiv["satisfied_by"] == "kdenlive"
-    assert "davinci_resolve" in nle_equiv["skipped_duplicates"]
-    assert "davinciresolve" in nle_equiv["optional_upgrade"]["download_url"]
+    nle_eq = preflight._detect_nle_editor()
+    vfx_eq = preflight._detect_vfx_compositor()
+    daw_eq = preflight._detect_audio_daw()
+    assert nle_eq["status"] == "ok" and nle_eq["satisfied_by"] == "kdenlive" and "filmcraft" in nle_eq["skipped_duplicates"]
+    assert "getartcraft.com" in nle_eq["optional_upgrade"]["download_url"]
+    assert vfx_eq["status"] == "ok" and vfx_eq["satisfied_by"] == "natron" and "effectcraft" in vfx_eq["skipped_duplicates"]
+    assert daw_eq["status"] == "ok" and daw_eq["satisfied_by"] == "reaper" and "soundcraft" in daw_eq["skipped_duplicates"]
 
 
 def test_hardware_aware_3d_selection_and_duplicate_skip(monkeypatch) -> None:
@@ -202,15 +213,16 @@ def test_speech_align_and_pdf_export_deduplication(monkeypatch) -> None:
 def test_onboarding_cli_flag_exit_code_and_output(monkeypatch, capsys) -> None:
     import preflight
 
-    monkeypatch.setattr(preflight, "_detect_davinci_resolve", lambda: None)
+    monkeypatch.setattr(preflight, "_detect_artcraft_binary", lambda _name: None)
     real_which = preflight.shutil.which
+    blocked = ("kdenlive", "shotcut", "premiere", "resolve", "Natron", "natron", "aftereffects", "reaper", "ardour", "ardour8", "ardour7", "audacity")
     monkeypatch.setattr(
         preflight.shutil,
         "which",
-        lambda n: None if n in ("kdenlive", "shotcut", "premiere") else real_which(n),
+        lambda n: None if n in blocked else real_which(n),
     )
     rc = preflight.main(["--mode", "onboarding", "--onboarding"])
     out = capsys.readouterr().out
     assert rc == 1
     assert "[BLOCKED]" in out
-    assert "blackmagicdesign.com/products/davinciresolve" in out
+    assert "getartcraft.com" in out

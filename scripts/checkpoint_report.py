@@ -162,6 +162,43 @@ def build_pre_report(root: Path) -> dict[str, Any]:
     except Exception as exc:
         pqa_gate = {"ok": False, "required": True, "blockers": [{"code": "PQA01", "message": str(exc)}]}
 
+    # Preproduction 99% studio artifacts: Breakdown Sheet, Schedule, Treatment/Lookbook Deck, Table Read WAV, Pilot Lock
+    pilot_gate: dict[str, Any] = {"ok": True, "required": False, "pilot_cut_count": 0, "findings": []}
+    try:
+        import table_read_preview as _trp_cp  # noqa: PLC0415
+
+        pilot_gate = _trp_cp.verify_pilot(root)
+    except Exception as exc:
+        pilot_gate = {"ok": False, "required": True, "findings": [{"code": "PT01", "message": str(exc)}]}
+
+    sb_doc = _read_json(root / "02_bible/scene-breakdown-v1.json")
+    sched_doc = _read_json(root / "04_board/production-schedule-v1.json")
+    tr_doc = _read_json(root / "06_prompt/table-read-plan-v1.json")
+    preprod_studio_pack: dict[str, Any] = {
+        "scene_breakdown": {
+            "present": isinstance(sb_doc, dict),
+            "scene_count": (sb_doc or {}).get("scene_count", 0) if isinstance(sb_doc, dict) else 0,
+            "markdown_present": (root / "02_bible/BREAKDOWN-SHEET.md").is_file(),
+        },
+        "production_schedule": {
+            "present": isinstance(sched_doc, dict),
+            "wave_count": (sched_doc or {}).get("wave_count", 0) if isinstance(sched_doc, dict) else 0,
+            "est_total_minutes": (sched_doc or {}).get("total_estimated_minutes") if isinstance(sched_doc, dict) else None,
+        },
+        "treatment_and_lookbook": {
+            "treatment_present": (root / "01_story/TREATMENT.md").is_file(),
+            "deck_html_present": (root / "06_prompt/PREPROD-DECK.html").is_file(),
+            "deck_pdf_present": (root / "06_prompt/PREPROD-DECK.pdf").is_file(),
+        },
+        "table_read": {
+            "plan_present": isinstance(tr_doc, dict),
+            "wav_present": (root / "06_prompt/table-read-preview.wav").is_file(),
+            "cue_count": (tr_doc or {}).get("cue_count", 0) if isinstance(tr_doc, dict) else 0,
+            "total_duration_s": (tr_doc or {}).get("total_duration_s") if isinstance(tr_doc, dict) else None,
+        },
+        "pilot_test": pilot_gate,
+    }
+
     blockers: list[str] = []
     if not verdict.get("pre_complete"):
         cur = verdict.get("current")
@@ -175,6 +212,9 @@ def build_pre_report(root: Path) -> dict[str, Any]:
     if pqa_gate.get("required") and not pqa_gate.get("ok"):
         for blk in pqa_gate.get("blockers") or []:
             blockers.append(f"{blk.get('code', 'PQA')}: {blk.get('message')}")
+    if pilot_gate.get("required") and not pilot_gate.get("ok"):
+        for fnd in pilot_gate.get("findings") or []:
+            blockers.append(f"{fnd.get('code', 'PT')}: {fnd.get('message')}")
 
     return {
         "format": "checkpoint-report/1",
@@ -188,6 +228,7 @@ def build_pre_report(root: Path) -> dict[str, Any]:
         "ready_for_user_review": not blockers,
         "blockers": blockers,
         "prompt_fidelity_qa": pqa_gate,
+        "preprod_studio_pack": preprod_studio_pack,
         "stage_gate": {
             "pre_complete": bool(verdict.get("pre_complete")),
             "current": verdict.get("current"),
@@ -458,6 +499,25 @@ def render_markdown(report: dict[str, Any]) -> str:
             lines.append(
                 f"- 프롬프트 씬 재현율 QA: 최저 {pqa.get('min_fidelity_score')}% / 평균 {pqa.get('avg_fidelity_score')}% "
                 f"({pqa.get('packet_count', 0)}패킷 · Round {pqa.get('qa_round')}) — {pqa_st}"
+            )
+        pack = report.get("preprod_studio_pack") or {}
+        if isinstance(pack, dict) and pack:
+            sb = pack.get("scene_breakdown") or {}
+            sc = pack.get("production_schedule") or {}
+            tl = pack.get("treatment_and_lookbook") or {}
+            tr = pack.get("table_read") or {}
+            pt = pack.get("pilot_test") or {}
+            pt_lbl = (
+                f"PASS ({pt.get('passed_count', 0)}/{pt.get('pilot_cut_count', 0)})"
+                if pt.get("required") and pt.get("ok")
+                else (f"BLOCKED ({len(pt.get('findings') or [])}건)" if pt.get("required") else "선택(미선언)")
+            )
+            lines.append(
+                f"- 스튜디오 프리 패키지: 브레이크다운({sb.get('scene_count', 0)}씬) · "
+                f"일정표({sc.get('wave_count', 0)}웨이브/{sc.get('est_total_minutes') or '-'}분) · "
+                f"룩북덱({'HTML' if tl.get('deck_html_present') else '미생성'}) · "
+                f"리딩오디오({'WAV' if tr.get('wav_present') else '미생성'}) · "
+                f"파일럿 락({pt_lbl})"
             )
         lines.append(f"- 프로바이더 선택: {report['provider_selection'] or '미선택'}")
     elif report["phase"] == "pro":

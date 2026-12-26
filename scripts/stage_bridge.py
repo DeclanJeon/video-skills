@@ -853,6 +853,7 @@ def _stage_spec(
                 f"python3 {pre}/scripts/visual_progression_check.py --project {project_str} --stage board --json",
                 f"python3 {pre}/scripts/transition_grammar_check.py --project {project_str} --json",
                 f"python3 scripts/model_facts.py quanta --project {project_str}",
+                f"python3 scripts/production_schedule.py build --project {project_str} --write --json",
                 *drama_lint_cmd,
             ],
             "strict_gate_commands": [
@@ -1024,6 +1025,9 @@ def _stage_spec(
             ],
             "mandatory_commands": [
                 f"python3 {pre}/scripts/prompt_fidelity_qa.py verify --project {project_str} --min-score 95 --json",
+                f"python3 {pre}/scripts/table_read_preview.py build-table-read --project {project_str} --write --json",
+                f"python3 {pre}/scripts/table_read_preview.py verify-pilot --project {project_str} --json",
+                f"python3 scripts/preprod_lookbook_packager.py build --project {project_str} --write --json",
                 f"python3 scripts/flash_safety_check.py --design --project {project_str} --json",
                 f"python3 scripts/project_pre_to_pro.py --project {project_str} --json",
                 f"python3 scripts/model_prompt_adapter.py compile --project {project_str} --model <MODEL_ID> --json",
@@ -1894,6 +1898,7 @@ def build_bridge_payload(
             f"python3 video-preproduction-skills/scripts/character_persona_lint.py check --project {project_str} --json",
             f"python3 video-preproduction-skills/scripts/voice_design_compiler.py check --project {project_str} --json",
             f"python3 video-preproduction-skills/scripts/episode_asset_audit.py audit --project {project_str} --json",
+            f"python3 video-preproduction-skills/scripts/scene_breakdown_sheet.py build --project {project_str} --write --json",
         ]
     if resolved_stage == "P4" and _is_serial(project):
         pre = "video-preproduction-skills"

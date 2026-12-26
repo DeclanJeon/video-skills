@@ -468,3 +468,6 @@ PQA02,PQA,DES-103,video-preproduction-skills/scripts/prompt_fidelity_qa.py,error
 PQA03,PQA,DES-103,video-preproduction-skills/scripts/prompt_fidelity_qa.py,error,lint,active,false,scene reproduction fidelity score below 95.0% threshold or missing verbatim dialogue
 PQA04,PQA,DES-103,video-preproduction-skills/scripts/prompt_fidelity_qa.py,error,lint,active,false,speaking character has available voice reference asset on disk that is not bound in voice_references
 PQA05,PQA,DES-103,video-preproduction-skills/scripts/prompt_fidelity_qa.py,error,lint,active,false,non-OST diegetic sound layer or explicit no-OST/no-BGM exclusion missing in video prompt
+PT01,PT,DES-103,video-preproduction-skills/scripts/table_read_preview.py,error,lint,active,false,pilot-test-plan-v1.json exists but pilot-test-result-v1.json is missing
+PT02,PT,DES-103,video-preproduction-skills/scripts/table_read_preview.py,error,lint,active,false,pilot cut take failed camera/look rubric (REVISE) or missing from pilot-test-result-v1.json
+PT03,PT,DES-103,video-preproduction-skills/scripts/table_read_preview.py,error,lint,active,false,pilot cut take file missing or SHA-256 changed since pilot approval

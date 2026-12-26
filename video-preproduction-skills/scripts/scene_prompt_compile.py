@@ -279,8 +279,8 @@ def render(card: dict, family: dict, clip: dict) -> str:
             blocks.append(("ACTING & VOCAL", "\n".join(act_lines)))
     blocks += [("SHOTS", "\n\n".join(shots)),
                ("END FRAME", clip["end"]),
-               ("AUDIO", "Sync each SHOT's SFX to the exact on-screen action frame. " + ("Speak only the quoted/braced dialogue lines. " if clip["has_line"] else "No dialogue and no narration. ") + "No BGM, no score, no music."),
-               ("DO NOT", f"{clip['ban']}. No subtitles, no captions, no readable text, no logos, no watermarks, no face drift, no deformed hands, no split-screen reference grid.")]
+               ("AUDIO", "Include all diegetic sound (synchronized dialogue, natural breathing, ambient room tone, physical foley, and exact-frame SFX); strictly exclude OST and BGM. " + ("Speak only the quoted/braced dialogue lines. " if clip["has_line"] else "No dialogue and no narration. ") + "No OST, no BGM, no background music, no score, no soundtrack."),
+               ("DO NOT", f"{clip['ban']}. No OST, no BGM, no background score, no subtitles, no captions, no readable text, no logos, no watermarks, no face drift, no deformed hands, no split-screen reference grid.")]
     return "\n\n".join(f"[{title}]\n{body}" for title, body in blocks) + "\n"
 
 

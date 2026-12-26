@@ -792,6 +792,32 @@ def _harvest_sources(project: Path) -> dict[str, Any]:
         with board_path.open(newline='', encoding='utf-8-sig') as f:
             board_rows = [r for r in csv.DictReader(f) if (r.get('cut') or '').strip()]
 
+    # Auto-discover character voice reference assets on disk (bible/sheet/extracted/season/VOC)
+    # so any available character voice asset is ALWAYS bound for vocal consistency.
+    discovered_voices: dict[str, dict[str, Any]] = {}
+    try:
+        import voice_design_compiler as _vdc_pa  # noqa: PLC0415
+
+        discovered_voices = _vdc_pa.discover_character_voice_assets(project)
+        for _cid_v, _vmeta in discovered_voices.items():
+            _rid = _vmeta['ref_id']
+            if _rid not in ledger_refs:
+                ledger_refs[_rid] = {
+                    'asset': f'{_rid}@v1',
+                    'pin': f'{_rid}@v1',
+                    'path': _vmeta['path'],
+                    'sha256': _vmeta['sha256'],
+                    'source': _vmeta['source'],
+                }
+            if _rid not in pins_by_id:
+                pins_by_id[_rid] = {
+                    'pin': f'{_rid}@v1',
+                    'path': _vmeta['path'],
+                    'sha256': _vmeta['sha256'],
+                }
+    except Exception:
+        discovered_voices = {}
+
     return {
         'brief': brief,
         'gpr': gpr,
@@ -805,6 +831,7 @@ def _harvest_sources(project: Path) -> dict[str, Any]:
         'ledger_refs': ledger_refs,
         'pins_by_id': pins_by_id,
         'pins_by_path': pins_by_path,
+        'discovered_voices': discovered_voices,
         'scr_lines': scr_lines,
         'scr_cut_actions': scr_cut_actions,
         'scene_direction': (_read_json(project / '06_prompt/scene-direction.json') or {}).get('cuts') or {},
@@ -951,11 +978,19 @@ def _render_fixed_blocks(sources: dict[str, Any], aspect: str, audio_path: str, 
         b6 = f'Separate audio track supplied in post; no dialogue or voice is generated. {snd_sum} No background music/score.'
     else:
         diegetic = _sanitize_non_dialogue_quotes(' '.join(sources['diegetic_clauses']))
-        b6 = f'Native synchronized dialogue and physical ambience/SFX only. {diegetic} {snd_sum} No background music/score.'
+        b6 = (
+            'Native synchronized audio including all diegetic sound (dialogue, natural breathing, ambient room tone, '
+            f'physical foley, and synced SFX/VFX sound); strictly exclude OST and BGM. {diegetic} {snd_sum} '
+            'No OST, no BGM, no background music, no score, no soundtrack.'
+        )
     b6 = re.sub(r'\s{2,}', ' ', b6).strip()
 
     forb = _sanitize_non_dialogue_quotes(_strip_internal_ids(sources['wld_forbidden']))
-    b7 = 'No subtitles, no captions, no readable text, no watermarks, no logos. No extra characters, no costume changes, no face drift, no duplicated props, no forced smile, no camera gaze.'
+    b7 = (
+        'No subtitles, no captions, no readable text, no watermarks, no logos. '
+        'No OST, no BGM, no background score. '
+        'No extra characters, no costume changes, no face drift, no duplicated props, no forced smile, no camera gaze.'
+    )
     if audio_path == 'silent':
         b7 += ' SILENT, no audio.'
     if extra_b7_locks:

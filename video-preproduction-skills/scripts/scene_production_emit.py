@@ -215,7 +215,7 @@ def build_sidecar(
     if duration <= 0:
         raise ValueError(f"{clip.get('id', '<unknown>')}: duration_s must be positive")
     has_dialogue = bool(dialogue_meta)
-    audio_path = str(clip.get("audio_path") or ("native" if has_dialogue else "separate"))
+    audio_path = str(clip.get("audio_path") or ("separate" if unit.get("kind") == "previs" else "native"))
     shots, labels = _build_shots(clip, unit, dialogue_meta, audio_path)
 
     if has_dialogue:
@@ -260,6 +260,38 @@ def build_sidecar(
         if item.get("subject"):
             ref["subject"] = item["subject"]
         references.append(ref)
+
+    # Auto-bind any discovered character voice reference asset on disk for speaking characters
+    if audio_path in ("native", "hybrid") and dialogue_meta:
+        try:
+            import voice_design_compiler as _vdc_spe  # noqa: PLC0415
+
+            disc_v = _vdc_spe.discover_character_voice_assets(root)
+            used_slots = {
+                int(v.get("slot_index") or 0)
+                for v in voice_references.values()
+                if isinstance(v, dict)
+            }
+            next_slot = max(used_slots, default=0) + 1
+            for _did, _dinfo in dialogue_meta.items():
+                if not isinstance(_dinfo, dict):
+                    continue
+                _sid = str(_dinfo.get("speaker_id") or "").split("@", 1)[0].strip()
+                if _sid and _sid not in voice_references and _sid in disc_v:
+                    _vm = disc_v[_sid]
+                    voice_references[_sid] = {
+                        "ref": f"{_vm['ref_id']}@v1",
+                        "kind": _vm["kind"],
+                        "label": f"{labels.get(_sid) or _sid} voice",
+                        "slot_index": next_slot,
+                        "imports": ["audio_voice", "emotion", "tempo"],
+                        "excludes": ["bgm", "background"],
+                        "path": _vm["path"],
+                        "sha256": _vm["sha256"],
+                    }
+                    next_slot += 1
+        except Exception:
+            pass
 
     target_model = str(clip.get("target_model") or clip.get("model") or "").strip()
     if not target_model:

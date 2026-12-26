@@ -21,6 +21,24 @@ def prepare_request(state: State, clip_id: str, capability: Capability, authorit
     _ = enforce_production_resolution(capability, clip)
     from production.frame_lock import enforce_frame_lock
     _ = enforce_frame_lock(clip, capability, bindings, root)
+    # Double-lock mandatory preproduction prompt fidelity QA (>=95%) before any generation submission
+    if (root / "06_prompt" / "prompt-qa-report-v1.json").is_file() or (
+        (root / "production-source-map-v1.json").is_file()
+        and (root / "06_prompt").is_dir()
+        and any((root / "06_prompt").glob("VPR-*.map.json"))
+    ):
+        import sys as _sys  # noqa: PLC0415
+        _pre_scripts = str(Path(__file__).resolve().parents[2] / "video-preproduction-skills" / "scripts")
+        if _pre_scripts not in _sys.path:
+            _sys.path.insert(0, _pre_scripts)
+        import prompt_fidelity_qa as _pqa_bind  # noqa: PLC0415
+        _pqa_res = _pqa_bind.verify_gate(root, min_score=95.0)
+        if _pqa_res.get("required") and not _pqa_res.get("ok"):
+            first_blk = (_pqa_res.get("blockers") or [{}])[0]
+            raise ContractError(
+                "prompt_fidelity_qa",
+                f"{first_blk.get('code', 'PQA03')}: {first_blk.get('message', 'prompt QA >=95% required before production')}",
+            )
     if not authority.upload:
         raise ContractError("authority", "missing execution/transfer scope")
     if capability.observed_mode != capability.mode:

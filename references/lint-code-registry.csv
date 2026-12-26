@@ -463,3 +463,8 @@ IP02,IP,DES-100,video-preproduction-skills/scripts/image_prompt_compiler.py,erro
 IP03,IP,DES-100,video-preproduction-skills/scripts/image_prompt_compiler.py,warning,lint,active,false,image prompt missing clean-frame no-text/no-grid negative guard
 IP04,IP,DES-100,video-preproduction-skills/scripts/image_prompt_compiler.py,warning,lint,active,false,image prompt missing framing lighting or aspect specification
 IP05,IP,DES-100,video-preproduction-skills/scripts/image_prompt_compiler.py,warning,lint,active,false,static image prompt contains multi-shot video timeline or spoken dialogue syntax
+PQA01,PQA,DES-103,video-preproduction-skills/scripts/prompt_fidelity_qa.py,error,lint,active,false,mandatory preproduction prompt fidelity QA report (06_prompt/prompt-qa-report-v1.json) missing before production entry
+PQA02,PQA,DES-103,video-preproduction-skills/scripts/prompt_fidelity_qa.py,error,lint,active,false,compiled prompt modified after QA (SHA-256 mismatch); must re-run QA
+PQA03,PQA,DES-103,video-preproduction-skills/scripts/prompt_fidelity_qa.py,error,lint,active,false,scene reproduction fidelity score below 95.0% threshold or missing verbatim dialogue
+PQA04,PQA,DES-103,video-preproduction-skills/scripts/prompt_fidelity_qa.py,error,lint,active,false,speaking character has available voice reference asset on disk that is not bound in voice_references
+PQA05,PQA,DES-103,video-preproduction-skills/scripts/prompt_fidelity_qa.py,error,lint,active,false,non-OST diegetic sound layer or explicit no-OST/no-BGM exclusion missing in video prompt

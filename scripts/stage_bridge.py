@@ -1001,12 +1001,14 @@ def _stage_spec(
                 f"python3 {pre}/scripts/prompt_batch_check.py --project {project_str} --manifest <BATCH_MANIFEST_JSON> --json",
                 f"python3 {pre}/scripts/refplan_check.py --project {project_str} --refplan <REFPLAN_JSON> --map <SIDECAR_JSON> --prompt <VPR_MD> --json",
                 f"python3 scripts/non_silent_video_gate.py check-project --project {project_str} --stage pre --json",
+                f"python3 {pre}/scripts/prompt_fidelity_qa.py qa-loop --project {project_str} --min-score 95 --json",
             ],
             "exit_gates": [
                 "VPRs + sidecars pass prompt_lint (L1-L33, VPC01-VPC07) and prompt_batch_check",
                 "emotion_tag + facial_action bound on every dialogue shot",
                 "Every GEN has VPR-nn.refplan.json passing refplan_check (RP0-RP9): one delivery decision per material (DES-37/DES-76)",
-                "Default audio_path='native' (dialogue, voice, SFX, VFX sound, breathing, rhythm) with NAR deferred to narration-plan-v1.json and zero mute prompts (DES-76 NSV03/VPC07)",
+                "Default audio_path='native' (all non-OST/BGM diegetic sound: dialogue, breathing, room tone, foley, SFX/VFX) with character voice reference assets auto-bound when present",
+                "Mandatory prompt_fidelity_qa.py >= 95.0% PASS recorded in 06_prompt/prompt-qa-report-v1.json (PQA01-PQA05; revise loop until >= 95%)",
             ],
             "forbidden_shortcuts": [
                 "Including BGM/OST instructions in VPR B6",
@@ -1021,6 +1023,7 @@ def _stage_spec(
                 "references/phase-contract.md",
             ],
             "mandatory_commands": [
+                f"python3 {pre}/scripts/prompt_fidelity_qa.py verify --project {project_str} --min-score 95 --json",
                 f"python3 scripts/flash_safety_check.py --design --project {project_str} --json",
                 f"python3 scripts/project_pre_to_pro.py --project {project_str} --json",
                 f"python3 scripts/model_prompt_adapter.py compile --project {project_str} --model <MODEL_ID> --json",

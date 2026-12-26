@@ -21,12 +21,15 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 from pathlib import Path
 from typing import Any
 
 PROVIDERS = ("elevenlabs", "fish_audio", "typecast", "native_video")
+AUDIO_EXTS = frozenset({".wav", ".mp3", ".m4a", ".flac", ".ogg", ".aac"})
+VIDEO_EXTS = frozenset({".mp4", ".mov", ".webm"})
 _PROHIBITION_RE = re.compile(r"실존|성우|배우\s*모방|celebrity|real\s+(?:actor|person|voice\s+actor)", re.I)
 _CELEB_HINT_RE = re.compile(r"\b(?:(?i:sounds?\s+like|like|imitat(?:e|ing))\s+)[A-Z][a-z]+\s+[A-Z][a-z]+\b")
 _SPEAKER_META_RE = re.compile(r"^\s*meta\s*:\s*([^|\n]+)", re.M)
@@ -81,6 +84,95 @@ def load_voice_design_by_chr(project: Path) -> dict[str, dict[str, Any]]:
         if cref:
             mapping[cref] = spec
     return mapping
+
+
+def _file_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def discover_character_voice_assets(project: Path) -> dict[str, dict[str, Any]]:
+    """Discover all available character voice reference assets (audio/speech-video) per CHR-nn.
+
+    Priority order per character:
+      1. `02_bible/voices/` (REF-CHR-nn-voice.* or CHR-nn.*)
+      2. `05_sheet/REF/` (REF-CHR-nn-voice.* or REF-CHR-nn-speech-video.*)
+      3. `07_takes/extracted_voices/CHR-nn/` (REF-CHR-nn-extracted-voice.wav)
+      4. `00_season_bible/voices/` (season-inherited voice samples)
+      5. `VOC-*.voice-design.json` -> `provider_seed_assets.voice_sample_path` / `speech_video_path`
+    """
+    root = project.resolve()
+    found: dict[str, dict[str, Any]] = {}
+
+    def _register(cid: str, path: Path, kind: str, source: str) -> None:
+        if cid in found or not path.is_file():
+            return
+        try:
+            rel = path.resolve().relative_to(root).as_posix()
+        except ValueError:
+            rel = str(path.resolve())
+        found[cid] = {
+            "character_id": cid,
+            "ref_id": f"REF-{cid}-speech-video" if kind == "speech_video" else f"REF-{cid}-voice",
+            "kind": kind,
+            "path": rel,
+            "abs_path": str(path.resolve()),
+            "sha256": _file_sha256(path),
+            "source": source,
+        }
+
+    scan_dirs = [
+        (root / "02_bible" / "voices", "bible_voices"),
+        (root / "05_sheet" / "REF", "sheet_ref"),
+        (root.parent / "00_season_bible" / "voices", "season_voices"),
+        (root / "00_season_bible" / "voices", "season_voices"),
+    ]
+    chr_pat = re.compile(r"(CHR-\d{2,})", re.I)
+    for d, src in scan_dirs:
+        if not d.is_dir():
+            continue
+        for p in sorted(d.iterdir()):
+            if not p.is_file():
+                continue
+            ext = p.suffix.lower()
+            if ext not in AUDIO_EXTS and ext not in VIDEO_EXTS:
+                continue
+            m = chr_pat.search(p.stem)
+            if not m:
+                continue
+            cid = m.group(1).upper()
+            if ext in AUDIO_EXTS:
+                _register(cid, p, "voice_sample", src)
+            elif ext in VIDEO_EXTS and ("speech" in p.stem.lower() or "voice" in p.stem.lower()):
+                _register(cid, p, "speech_video", src)
+
+    ev_dir = root / "07_takes" / "extracted_voices"
+    if ev_dir.is_dir():
+        for sub in sorted(ev_dir.iterdir()):
+            if not sub.is_dir():
+                continue
+            m = chr_pat.search(sub.name)
+            if not m:
+                continue
+            cid = m.group(1).upper()
+            for p in sorted(sub.iterdir()):
+                if p.is_file() and p.suffix.lower() in AUDIO_EXTS:
+                    _register(cid, p, "voice_sample", "extracted_voices")
+                    break
+
+    for cid, spec in load_voice_design_by_chr(root).items():
+        psa = spec.get("provider_seed_assets") if isinstance(spec.get("provider_seed_assets"), dict) else {}
+        for key, kind in (("voice_sample_path", "voice_sample"), ("speech_video_path", "speech_video")):
+            raw_p = str(psa.get(key) or "").strip()
+            if not raw_p:
+                continue
+            cand = Path(raw_p) if Path(raw_p).is_absolute() else (root / raw_p)
+            if cand.is_file():
+                _register(cid, cand, kind, "voice_design_spec")
+    return found
 
 
 def _speaking_chr_ids(project: Path) -> list[str]:

@@ -154,6 +154,14 @@ def build_pre_report(root: Path) -> dict[str, Any]:
     except Exception as exc:
         des104_audit = {"error": str(exc)}
 
+    pqa_gate: dict[str, Any] = {"ok": True, "required": False, "packet_count": 0, "blockers": []}
+    try:
+        import prompt_fidelity_qa as _pqa_cp  # noqa: PLC0415
+
+        pqa_gate = _pqa_cp.verify_gate(root, min_score=95.0)
+    except Exception as exc:
+        pqa_gate = {"ok": False, "required": True, "blockers": [{"code": "PQA01", "message": str(exc)}]}
+
     blockers: list[str] = []
     if not verdict.get("pre_complete"):
         cur = verdict.get("current")
@@ -164,6 +172,9 @@ def build_pre_report(root: Path) -> dict[str, Any]:
         blockers.append("voice_design errors (VD01/VD04) in 02_bible/voices/")
     if (des104_audit.get("narrative_arc") or {}).get("present") and not (des104_audit.get("narrative_arc") or {}).get("ok", True):
         blockers.append("series-narrative-graph.json schema errors (NA01)")
+    if pqa_gate.get("required") and not pqa_gate.get("ok"):
+        for blk in pqa_gate.get("blockers") or []:
+            blockers.append(f"{blk.get('code', 'PQA')}: {blk.get('message')}")
 
     return {
         "format": "checkpoint-report/1",
@@ -176,6 +187,7 @@ def build_pre_report(root: Path) -> dict[str, Any]:
         "autonomy_mode": autonomy_mode,
         "ready_for_user_review": not blockers,
         "blockers": blockers,
+        "prompt_fidelity_qa": pqa_gate,
         "stage_gate": {
             "pre_complete": bool(verdict.get("pre_complete")),
             "current": verdict.get("current"),
@@ -439,6 +451,13 @@ def render_markdown(report: dict[str, Any]) -> str:
                 f"- DES-104 품질 감사: 캐릭터({len((d104.get('persona') or {}).get('structured_characters') or [])}명 구조화) · "
                 f"보이스({vd.get('voice_count', 0)}종) · 에셋 누락({len(ea.get('missing_to_create') or [])}건) · "
                 f"연재 binge_score({na.get('binge_score') if na.get('present') else '단편'})"
+            )
+        pqa = report.get("prompt_fidelity_qa") or {}
+        if pqa.get("required"):
+            pqa_st = "PASS (>=95%)" if pqa.get("ok") else f"BLOCKED ({len(pqa.get('blockers') or [])}건)"
+            lines.append(
+                f"- 프롬프트 씬 재현율 QA: 최저 {pqa.get('min_fidelity_score')}% / 평균 {pqa.get('avg_fidelity_score')}% "
+                f"({pqa.get('packet_count', 0)}패킷 · Round {pqa.get('qa_round')}) — {pqa_st}"
             )
         lines.append(f"- 프로바이더 선택: {report['provider_selection'] or '미선택'}")
     elif report["phase"] == "pro":

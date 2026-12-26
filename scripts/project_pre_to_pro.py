@@ -289,6 +289,26 @@ def project_pre_to_pro(
             "voice_count": vd_compiled.get("voice_count", 0),
         }
 
+    # Mandatory Preproduction Prompt Fidelity QA Gate (>= 95.0% scene reproduction, PQA01-PQA05):
+    # Production entry is hard-blocked if compiled video prompts exist without a fresh >=95% QA pass.
+    import prompt_fidelity_qa as _pqa  # noqa: PLC0415
+
+    pqa_gate = _pqa.verify_gate(root, min_score=95.0)
+    if pqa_gate.get("required"):
+        des104_gates["prompt_fidelity_qa"] = {
+            "ok": pqa_gate["ok"],
+            "packet_count": pqa_gate.get("packet_count", 0),
+            "min_score": pqa_gate.get("min_score", 95.0),
+            "min_fidelity_score": pqa_gate.get("min_fidelity_score"),
+            "avg_fidelity_score": pqa_gate.get("avg_fidelity_score"),
+            "qa_round": pqa_gate.get("qa_round"),
+        }
+        if not pqa_gate["ok"]:
+            return 2, {
+                "ok": False,
+                "blockers": pqa_gate["blockers"],
+            }
+
     out_path = (root / out_name).resolve()
     cov_path = (root / coverage_out_name).resolve()
     map_path = (root / source_map_out_name).resolve()

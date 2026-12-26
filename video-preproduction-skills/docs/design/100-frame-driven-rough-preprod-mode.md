@@ -1,6 +1,6 @@
 # DES-100 — 프레임 주도 러프 프리프로덕션 모드 (`preprod_mode: "frame_driven"`)
 
-- **문서 ID:** `DES-100` · **버전:** `r2` · **작성일:** 2026-12-25
+- **문서 ID:** `DES-100` · **버전:** `r3` · **작성일:** 2026-12-25
 - 상태: `active`
 - **상위/연계 계약:** [DES-03](03-artifact-index.md) · [DES-36](36-preproduction-completeness-contract.md) · [DES-47](47-provider-doc-sync-and-model-prompt-compiler.md) · [DES-63](63-previs-pill-character-drift-and-reverse-analysis.md) · [DES-91](91-flf2v-bridge-compilation-and-frameatlas-archetypes.md) · [DES-96](96-consistency-loop-gate-contract.md) · [DES-98](98-newtake-mediakit-craft-and-control-enhancements.md)
 - **적용 부서:** `production-director`, `storyboard-artist`, `production-supervisor`, `production-qa`
@@ -161,3 +161,4 @@ FRAME_DRIVEN_SKIPS = ("DNT", "P3", "QA2", "P5", "QA3", "ANIM", "QA-A", "P6", "QA
 | 2026-12-25 | `draft` → `review` | agent(agy) | W1–W7 구현 및 pytest 327건(pre 205 + qa 122) 통과, `design_doc_status_check`·`lint_code_registry`·`check_md_links` 0 error | 자체 검증 |
 | 2026-12-25 | `review` → `approved` | user | 사용자 지시: "응 진행해줘" (DES-100 설계·구현·테스트·반영 승인) | 작업지시서 `docs/plans/2026-12-25-des100-frame-driven-work-order.md` |
 | 2026-12-25 | `approved` → `active` | agent(agy) | 구현 커밋 `a8463dd` 및 pytest 327건 통과 확인 | 정본 활성 |
+| 2026-12-26 | `active` (`r3`) | agent(agy) | `rough_board_anchors.py` 자동 산출(`start_source`/`end_state`) + `project_pre_to_pro.py` 자동 보충 + `production/frame_lock.py`(`FD01`–`FD04` SHA 잠금 하드 게이트) `prepare_request()` 연결 | 사용자 비개입 자동화 완료 |

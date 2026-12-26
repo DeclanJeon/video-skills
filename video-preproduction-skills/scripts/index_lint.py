@@ -371,7 +371,9 @@ def lint_project(project: Path, stage: str) -> list[dict]:
         else:
             i2v_count += 1
         if frame_driven_mode:
-            required = set(ROUGH_BOARD_REQUIRED)
+            # DES-100 r3: start_source and end_state are auto-derived by rough_board_anchors.py / project_pre_to_pro.py,
+            # so blank/TBD values do not block IX01 (explicit invalid start_source values still fail IX02).
+            required = set(ROUGH_BOARD_REQUIRED) - {'start_source', 'end_state'}
             src_val = (row.get('start_source') or '').strip()
             if src_val and src_val != 'TBD' and src_val not in ROUGH_START_SOURCES:
                 add('IX02', f'{cut}.start_source', f'start_source must be one of {sorted(ROUGH_START_SOURCES)}')

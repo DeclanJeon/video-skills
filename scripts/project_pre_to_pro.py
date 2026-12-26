@@ -310,6 +310,28 @@ def project_pre_to_pro(
     proj_audio_path = header.get("audio_path") or "native"
     preprod_mode = stage_gate.preprod_mode(root)
     is_frame_driven = preprod_mode == "frame_driven"
+    anchor_stats = {"start_source_filled": 0, "end_state_filled": 0, "filled_cuts": []}
+    if is_frame_driven and rows:
+        import rough_board_anchors  # noqa: PLC0415
+
+        scr_text = ""
+        for _sub in ("01_story", "01_script"):
+            _sd = root / _sub
+            if _sd.is_dir():
+                _cands = sorted(_sd.glob("SCR*.md"))
+                if _cands:
+                    scr_text = _cands[0].read_text(encoding="utf-8", errors="ignore")
+                    break
+        _acting_plan = None
+        _ap_path = root / "06_prompt" / "acting-plan-v1.json"
+        if _ap_path.is_file():
+            try:
+                _acting_plan = json.loads(_ap_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                _acting_plan = None
+        rows, anchor_stats = rough_board_anchors.derive_rough_board_anchors(
+            rows, scr_text=scr_text, acting_plan=_acting_plan
+        )
     rough_total_s = _rough_runtime_seconds(header.get("runtime_s"), len(rows)) if is_frame_driven else 0.0
     rough_step_s = round(rough_total_s / max(len(rows), 1), 3) if is_frame_driven else 0.0
     shots: list[Shot] = []
@@ -767,6 +789,8 @@ def project_pre_to_pro(
             "loop": ["lock_start_end_frames", "refine_and_compile_prompt", "generate_and_qa5"],
             "immutable_locks": ["dialogue_text", "characters_visible", "props", "end_state"],
             "refinable_fields": ["camera", "blocking", "lighting", "motion_bridge", "frame_refinement_note"],
+            "auto_derived_anchors": anchor_stats,
+            "frame_lock_gate": "production/frame_lock.py (FD01-FD04 enforced in prepare_request)",
         }
     map_path.write_text(json.dumps(source_map, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 

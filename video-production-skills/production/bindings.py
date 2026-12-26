@@ -19,6 +19,8 @@ def prepare_request(state: State, clip_id: str, capability: Capability, authorit
     enforce_prepare(state, clip, bindings, root)
     from production.resolution_policy import enforce_production_resolution
     _ = enforce_production_resolution(capability, clip)
+    from production.frame_lock import enforce_frame_lock
+    _ = enforce_frame_lock(clip, capability, bindings, root)
     if not authority.upload:
         raise ContractError("authority", "missing execution/transfer scope")
     if capability.observed_mode != capability.mode:

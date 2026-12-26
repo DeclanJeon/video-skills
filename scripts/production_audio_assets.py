@@ -101,6 +101,31 @@ def _probe_wav_meta(path: Path) -> tuple[int, int, int, int]:
         return int(wf.getframerate()), int(wf.getnchannels()), int(wf.getnframes()), int(wf.getsampwidth())
 
 
+def _load_compiled_voices_by_chr(root: Path) -> dict[str, dict[str, Any]]:
+    """Load DES-104 compiled voice specs keyed by CHR-nn (auto-compiling VOC-*.voice-design.json if needed)."""
+    compiled_path = root / "02_bible" / "voices" / "compiled-voice-providers.json"
+    doc = _read_json(compiled_path)
+    if not doc:
+        voices_dir = root / "02_bible" / "voices"
+        if voices_dir.is_dir() and any(voices_dir.glob("VOC-*.voice-design.json")):
+            try:
+                import voice_design_compiler as _vdc  # noqa: PLC0415
+
+                doc = _vdc.compile_project(root, provider="all", write=False)
+            except Exception:
+                doc = {}
+    voices = doc.get("voices") if isinstance(doc.get("voices"), dict) else {}
+    by_chr: dict[str, dict[str, Any]] = {}
+    for vid, providers in voices.items():
+        if not isinstance(providers, dict):
+            continue
+        nv = providers.get("native_video") if isinstance(providers.get("native_video"), dict) else {}
+        cref = str(nv.get("character_ref") or "").split("@", 1)[0].strip()
+        if cref:
+            by_chr[cref] = {"voc_id": vid, **providers}
+    return by_chr
+
+
 def plan_audio_assets(project: Path) -> dict[str, Any]:
     """Assemble Wave 2 Production audio manifest (VO, MX, FX) from frozen preproduction specs."""
     root = project.resolve()
@@ -108,6 +133,7 @@ def plan_audio_assets(project: Path) -> dict[str, Any]:
     header = _read_json(root / "04_board" / "index-header.json")
     ev_doc = _read_json(root / "07_takes" / "extracted_voices" / "extracted-character-voices-v1.json")
     ev_chars = ev_doc.get("characters") if isinstance(ev_doc.get("characters"), dict) else {}
+    compiled_voices = _load_compiled_voices_by_chr(root)
 
     voice_jobs: list[dict[str, Any]] = []
     nar_doc = _read_json(prompt_dir / "narration-plan-v1.json")
@@ -158,6 +184,8 @@ def plan_audio_assets(project: Path) -> dict[str, Any]:
         }
         if fallback_reason:
             vj["fallback_reason"] = fallback_reason
+        if cid and cid in compiled_voices:
+            vj["voice_design_providers"] = compiled_voices[cid]
         voice_jobs.append(vj)
 
     # DES-83: Include character dialogue lines on previs_v2v / separate cuts not yet covered by narration-plan-v1.json
@@ -206,7 +234,7 @@ def plan_audio_assets(project: Path) -> dict[str, Any]:
                     v_sha = c_ev.get("sha256") if v_ref else None
                     bk = "fish-audio" if (v_ref and v_sha) else "typecast"
                     covered_dids.add(did)
-                    voice_jobs.append({
+                    dx_job: dict[str, Any] = {
                         "job_id": _safe_stem_id(f"DX-{did}"),
                         "role": "DX",
                         "cut": (row.get("cut") or "").strip(),
@@ -222,7 +250,10 @@ def plan_audio_assets(project: Path) -> dict[str, Any]:
                         "voice_ref_sha256": v_sha,
                         "execution_stage": "production",
                         "mix_stage": "postproduction",
-                    })
+                    }
+                    if cid_p and cid_p in compiled_voices:
+                        dx_job["voice_design_providers"] = compiled_voices[cid_p]
+                    voice_jobs.append(dx_job)
 
     music_jobs: list[dict[str, Any]] = []
     default_runtime = header.get("runtime_s")
@@ -310,6 +341,17 @@ def prepare_audio_assets(project: Path, *, approval_statement: str | None = None
         backend = str(vj.get("backend") or "typecast")
         consent = str(vj.get("consent") or "explicit")
         voice_obj: dict[str, Any] = {"speaker_id": vj.get("character_voice_id") or vj.get("speaker") or "NAR", "consent": consent}
+        vdp = vj.get("voice_design_providers") if isinstance(vj.get("voice_design_providers"), dict) else {}
+        if vdp:
+            prov_key = {"fish-audio": "fish_audio", "elevenlabs": "elevenlabs", "typecast": "typecast"}.get(backend)
+            if prov_key and isinstance(vdp.get(prov_key), dict):
+                voice_obj["voice_design"] = vdp[prov_key]
+                if prov_key == "typecast" and vdp[prov_key].get("seed_actor_id"):
+                    voice_obj.setdefault("actor_id", vdp[prov_key]["seed_actor_id"])
+                elif prov_key == "elevenlabs" and vdp[prov_key].get("voice_description"):
+                    voice_obj.setdefault("voice_description", vdp[prov_key]["voice_description"])
+                elif prov_key == "fish_audio" and vdp[prov_key].get("seed_ref_id"):
+                    voice_obj.setdefault("seed_ref_id", vdp[prov_key]["seed_ref_id"])
         if backend in ("fish-audio", "voxcpm2-colab"):
             if not vj.get("voice_ref_sha256"):
                 errors.append(f"{job_id}: {backend} requires voice_ref_sha256")

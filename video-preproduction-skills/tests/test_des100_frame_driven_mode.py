@@ -102,6 +102,8 @@ def _build_frame_driven_project(tmp_path: Path, *, mode: str | None = "frame_dri
     snd1 = _write(root / "02_bible/SND.md", "# SND\n현장음 중심.\n")
     if with_ref_png:
         _write_png(root / "02_bible/refs/CHR-01.png")
+        _write_png(root / "02_bible/refs/LOC-01.png")
+        _write_png(root / "02_bible/refs/PRP-01.png")
 
     _write(
         root / "02_bible/bible-inventory.json",

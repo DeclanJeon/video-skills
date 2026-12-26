@@ -458,3 +458,8 @@ NA07,NA,DES-104,video-preproduction-skills/scripts/narrative_arc_engine.py,warni
 NA08,NA,DES-104,video-preproduction-skills/scripts/narrative_arc_engine.py,warning,lint,active,false,2+ consecutive episodes with zero 4-actor knowledge_shifts
 NA09,NA,DES-104,video-preproduction-skills/scripts/narrative_arc_engine.py,warning,lint,active,false,3+ consecutive episodes with zero lead chemistry temperature shift
 NA10,NA,DES-104,video-preproduction-skills/scripts/narrative_arc_engine.py,info,lint,active,false,series binge_score (0-100) and weakest episode diagnostic summary
+IP01,IP,DES-100,video-preproduction-skills/scripts/image_prompt_compiler.py,error,lint,active,false,non-English CJK text detected in image generation prompt
+IP02,IP,DES-100,video-preproduction-skills/scripts/image_prompt_compiler.py,error,lint,active,false,internal artifact or cut ID leaked into image prompt
+IP03,IP,DES-100,video-preproduction-skills/scripts/image_prompt_compiler.py,warning,lint,active,false,image prompt missing clean-frame no-text/no-grid negative guard
+IP04,IP,DES-100,video-preproduction-skills/scripts/image_prompt_compiler.py,warning,lint,active,false,image prompt missing framing lighting or aspect specification
+IP05,IP,DES-100,video-preproduction-skills/scripts/image_prompt_compiler.py,warning,lint,active,false,static image prompt contains multi-shot video timeline or spoken dialogue syntax

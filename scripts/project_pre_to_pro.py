@@ -256,6 +256,39 @@ def project_pre_to_pro(
     if findings:
         return 2, {"ok": False, "blockers": findings}
 
+    # DES-104 G0 gate: block production entry on missing speaking/reference episode assets (EA01/EA02)
+    # or invalid voice design specs (VD01/VD04), and refresh compiled-voice-providers.json for Wave 2.
+    des104_gates: dict[str, object] = {}
+    if (root / "02_bible" / "bible-inventory.json").is_file():
+        import episode_asset_audit as _eaa  # noqa: PLC0415
+
+        ea_res = _eaa.reconcile_and_audit(root)
+        des104_gates["episode_asset_audit"] = {
+            "ok": ea_res["ok"],
+            "inventory_count": ea_res.get("inventory_count", 0),
+            "finding_count": ea_res.get("finding_count", 0),
+        }
+        if not ea_res["ok"]:
+            return 2, {
+                "ok": False,
+                "blockers": [f for f in ea_res["findings"] if f.get("severity") == "error"],
+            }
+    voices_dir = root / "02_bible" / "voices"
+    if voices_dir.is_dir() and any(voices_dir.glob("VOC-*.voice-design.json")):
+        import voice_design_compiler as _vdc  # noqa: PLC0415
+
+        vd_lint = _vdc.lint_project(root)
+        if not vd_lint["ok"]:
+            return 2, {
+                "ok": False,
+                "blockers": [f for f in vd_lint["findings"] if f.get("severity") == "error"],
+            }
+        vd_compiled = _vdc.compile_project(root, provider="all", write=True)
+        des104_gates["compiled_voice_providers"] = {
+            "path": "02_bible/voices/compiled-voice-providers.json",
+            "voice_count": vd_compiled.get("voice_count", 0),
+        }
+
     out_path = (root / out_name).resolve()
     cov_path = (root / coverage_out_name).resolve()
     map_path = (root / source_map_out_name).resolve()
@@ -799,6 +832,7 @@ def project_pre_to_pro(
         "native_prompt_cues": dict(native_prompt_cues),
         "deferred_narration_cuts": deferred_narration_cuts,
         "deferred_post_cues": [c.model_dump(mode="json") for c in final_cov.deferred_post_cues],
+        **({"des104_gates": des104_gates} if des104_gates else {}),
     }
     if is_frame_driven:
         chaining_edges = [

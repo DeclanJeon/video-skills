@@ -44,7 +44,8 @@ supported_resolutions:
 - 720p
 max_prompt_chars: 4000
 prompt_budget_chars: 2500
-max_prompt_chars_status: estimated
+max_prompt_chars_status: estimate
+max_prompt_chars_source: 'advisory estimate pending official xAI Grok Video API prompt length cap documentation (2026-12-26).'
 notes:
 - Uses 0-based <IMAGE_0> style tags in Higgsfield/family syntax; keep English prose concise.
 verification_status: advisory_seed

@@ -83,9 +83,12 @@ def _load_character_profiles(project: Path, vocal_lex: dict[str, Any], *, is_ko:
             text = p.read_text(encoding="utf-8", errors="ignore")
             first_line = (text.splitlines() or [""])[0].lstrip("# ").strip()
             parts_title = re.split(r"\s*[—–]\s*|\s+-\s+", first_line, maxsplit=1)
-            name = parts_title[-1].strip() if len(parts_title) > 1 else p.stem
-            anchor = _extract_md_section(text, "anchor")
-            voice_sec = _extract_md_section(text, "voice") or _extract_md_section(text, "목소리")
+            raw_name = parts_title[-1].strip() if len(parts_title) > 1 else p.stem
+            m_en = re.search(r"\(([A-Za-z][A-Za-z0-9 _\-']{1,40})\)", raw_name)
+            ko_name = raw_name.split("(")[0].strip()
+            display_en = m_en.group(1).strip() if m_en else ko_name
+            anchor = _extract_md_section(text, "anchor_en") or _extract_md_section(text, "anchor")
+            voice_sec = _extract_md_section(text, "voice_en") or _extract_md_section(text, "voice") or _extract_md_section(text, "목소리")
             voc_anchor = ""
             if p.stem in voc_by_chr:
                 try:
@@ -96,9 +99,10 @@ def _load_character_profiles(project: Path, vocal_lex: dict[str, Any], *, is_ko:
                 except Exception:
                     voc_anchor = ""
             timbre = voc_anchor or voice_sec or _match_voice_timbre(f"{first_line} {anchor}", vocal_lex, is_ko=is_ko)
-            rec = {"id": p.stem, "name": name, "anchor": anchor, "voice_timbre": timbre}
-            profiles[name] = rec
-            profiles[p.stem] = rec
+            rec = {"id": p.stem, "name": display_en, "name_ko": ko_name, "anchor": anchor, "voice_timbre": timbre}
+            for k_alias in (ko_name, display_en, raw_name, p.stem):
+                if k_alias:
+                    profiles[k_alias] = rec
     return profiles
 
 
@@ -420,6 +424,10 @@ def plan_scene(
     vocal_lex = ca.load_vocal_lexicon()
     chr_profiles = _load_character_profiles(project, vocal_lex, is_ko=is_ko)
 
+    def _disp_speaker(spk: str) -> str:
+        return str((chr_profiles.get(spk) or {}).get("name") or spk)
+
+    lines = [{**ln, "speaker": _disp_speaker(ln["speaker"])} for ln in lines]
     speakers = list(dict.fromkeys(ln["speaker"] for ln in lines))
     axis_lock: dict[str, str] = {}
     if len(speakers) >= 2:

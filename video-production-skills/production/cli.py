@@ -326,6 +326,29 @@ def handoff(
     output(built)
 
 
+@app.command("retry-patch")
+def retry_patch_cmd(
+    clip_id: str,
+    defects: str = typer.Option(..., "--defects", help="Comma-separated QA defect codes (e.g. face_drift,hand_deform)"),
+    attempt: int = typer.Option(1, "--attempt", help="Current failed attempt count (1-based)"),
+    prompt_file: Path = typer.Option(..., "--prompt-file", help="Path to current compiled English video prompt"),
+    out: Path | None = typer.Option(None, "--out", help="Optional JSON output path for the retry patch plan"),
+) -> None:
+    """Compute a deterministic English prompt/parameter retry patch for a failed clip (max_retry=2)."""
+    from production.retry_patch import plan_retry_patch
+    codes = [c.strip() for c in defects.split(",") if c.strip()]
+    plan = plan_retry_patch(
+        clip_id,
+        codes,
+        attempt=attempt,
+        current_prompt=prompt_file.read_text(encoding="utf-8"),
+    )
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        _ = out.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    typer.echo(json.dumps(plan, ensure_ascii=False, indent=2))
+
+
 def main() -> None:
     try:
         app()

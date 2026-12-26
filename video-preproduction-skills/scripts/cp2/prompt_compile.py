@@ -1346,20 +1346,25 @@ def compile_for_model(
             b6_raw = f'{b6_raw} {tag_sfx}'.strip() if b6_raw else tag_sfx
 
     neg_mode = str(model_profile.get('negative_prompt_mode') or 'inline_block')
-    b7_raw = _clean_text(blocks.get('B7', '')).rstrip('.,; ')
+    _b7_orig = _clean_text(blocks.get('B7', ''))
+    b7_raw = _b7_orig.rstrip('.,; ')
+    _b7_mutated = False
     if sonic_negs:
         for sn in sonic_negs:
             if sn.lower() not in b7_raw.lower():
                 b7_raw = f'{b7_raw}, {sn}'.strip(', ') if b7_raw else sn
+                _b7_mutated = True
     if acting_blocks['b7_negatives']:
         for an in acting_blocks['b7_negatives']:
             if an.lower() not in b7_raw.lower():
                 b7_raw = f'{b7_raw}, {an}'.strip(', ') if b7_raw else an
+                _b7_mutated = True
 
     if is_flf_bridge:
         flf_guards = tuple(str(g) for g in (flf_arch_cfg.get('negative_guards') or _DEFAULT_FLF2V_GUARDS) if g)
         if flf_guards:
             b7_raw = _ensure_tail_controls(b7_raw, flf_guards)
+            _b7_mutated = True
 
     if dialect == 'seedance' and model_profile.get('sfx_syntax') == 'angle_brackets':
         if all_silent and not side.get('non_silent_enforced'):
@@ -1368,6 +1373,9 @@ def compile_for_model(
         else:
             b6_raw = _seedance_format_sfx(b6_raw)
             b7_raw = _ensure_tail_controls(b7_raw, ('no subtitles', 'no BGM'))
+        _b7_mutated = True
+    elif not _b7_mutated and _b7_orig.endswith('.') and b7_raw:
+        b7_raw = b7_raw + '.'
 
     _b1_low = str(blocks.get('B1') or '').lower()
     _gc_mf = str((genre_context or {}).get('medium_family') or '').lower()
@@ -1722,6 +1730,21 @@ def compile_for_model(
         mode=mode, refplan=refplan, b5_text=b5_raw, prompt_limit=prompt_limit,
         target_model=resolved_model,
     )
+    # AD05 English-only video prompt gate wired directly at compile time
+    from cp2 import acting_density_lint as _adl_mod  # noqa: PLC0415
+    _cjk_ratio = _adl_mod._cjk_ratio_outside_dialogue(compiled_prompt)
+    provider_params['cjk_ratio_outside_dialogue'] = round(_cjk_ratio, 3)
+    provider_params['ad05_passed'] = _cjk_ratio < 0.15
+    if _cjk_ratio >= 0.15:
+        _ad05_msg = (
+            f"AD05: compiled video prompt has {_cjk_ratio:.0%} non-English prose outside quoted dialogue; "
+            "add English ## anchor_en / ## prompt_en or English scene-direction prose."
+        )
+        if side.get('strict_english_gate'):
+            compat['blockers'].append(_ad05_msg)
+            compat['ok'] = False
+        else:
+            extra_warnings.append(_ad05_msg)
     compat['warnings'].extend(extra_warnings)
     if budget and len(compiled_prompt) > budget:
         compat['warnings'].append(f'compiled_prompt length {len(compiled_prompt)} > working budget {budget} after restructuring')

@@ -112,6 +112,7 @@ def _build_minimal_project(tmp_path: Path) -> Path:
     snd1 = _write(root / "02_bible/SND.md", "# SND\n현장음 중심.\n")
     _write_png(root / "02_bible/refs/CHR-01.png")
     _write_png(root / "02_bible/refs/CHR-02.png")
+    _write_png(root / "02_bible/refs/LOC-01.png")
     _write(
         root / "02_bible/bible-inventory.json",
         json.dumps(
@@ -260,7 +261,7 @@ def test_w2_checkpoint_reports_and_surgical_rollback_impact(tmp_path: Path, monk
     assert pre_rep["checkpoint_id"] == "CP-PRE"
     assert pre_rep["ready_for_user_review"] is True
     assert pre_rep["autonomy_mode"] == "checkpoint_3"
-    assert len(pre_rep["p2_reference_sheets"]) == 2
+    assert len(pre_rep["p2_reference_sheets"]) == 3
     assert (proj / "checkpoint-state.json").is_file()
     assert (proj / "checkpoint-pre.md").is_file()
 

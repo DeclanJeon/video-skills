@@ -64,6 +64,17 @@ def _title(path: Path, fallback: str) -> str:
     return m.group(1).strip() if m else fallback
 
 
+def _en_display_name(path: Path, fallback: str) -> str:
+    """Prefer English parenthetical name in bible heading (e.g. `# CHR-01 — 서연 (Seoyeon)` -> `Seoyeon`)."""
+    if not path.is_file():
+        return fallback
+    first = (path.read_text(encoding="utf-8", errors="ignore").splitlines() or [""])[0]
+    m_en = re.search(r"\(([A-Za-z][A-Za-z0-9 _\-']{1,40})\)", first)
+    if m_en:
+        return m_en.group(1).strip()
+    return _title(path, fallback)
+
+
 def _ref(root: Path, ident: str) -> str | None:
     hits = sorted((root / "05_sheet/REF").glob(f"REF-{ident}[-.]*"))
     images = [path for path in hits if path.suffix.lower() in IMAGE_EXTS]
@@ -310,6 +321,12 @@ def check_rules(card: dict, family: dict, clip: dict, prompt: str) -> tuple[list
                 hit = "모호한 형용 표현"
         if hit:
             (errors if rule["level"] == "block" else warnings).append(f"{hit} [{rule['id']}, {rule['evidence']}]")
+    # AD05: guard compiled scene prompt prose against non-English leakage outside quoted/braced dialogue
+    from cp2 import acting_density_lint as _adl_spc  # noqa: PLC0415
+    _cjk_ratio = _adl_spc._cjk_ratio_outside_dialogue(prompt)
+    if _cjk_ratio >= 0.15:
+        _msg = f"AD05: compiled scene prompt has {_cjk_ratio:.0%} non-English prose outside quoted dialogue; provide ## anchor_en / English scene-direction"
+        (errors if clip.get("strict_english") else warnings).append(_msg)
     return errors, warnings
 
 
@@ -734,12 +751,13 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
                     if on and any(name(c) in speaker for c in direction.get("no_lipsync") or []):
                         where = "on-screen speaker, mouth stays closed"
                     speaker_id = next((c for c in cast if name(c) and name(c) in speaker), "")
-                    dialogue_meta[did] = {"speaker": speaker, "speaker_id": speaker_id, "onscreen": on}
+                    speaker_en = _en_display_name(bible / f"{speaker_id}.md", speaker) if speaker_id else speaker
+                    dialogue_meta[did] = {"speaker": speaker_en, "speaker_id": speaker_id, "onscreen": on}
                     if post_owned:
                         dialogue.append(f"Dialogue {did}: do not generate spoken audio; final voice is added in postproduction.")
                     else:
                         said_here[did] = line
-                        dialogue.append(line_text(family["writer"], did, tm, t0, speaker, speed, tone, where, "Korean"))
+                        dialogue.append(line_text(family["writer"], did, tm, t0, speaker_en, speed, tone, where, "Korean"))
                 part = {"direction": cd, "dialogue": dialogue, "lead": "",
                         "panels": [p.strip() for p in (r.get("panels") or "").split(";") if p.strip()]}
                 if shots and b - a < SHORT_CUT_S:
@@ -751,12 +769,20 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
                 else:
                     shots.append({"ids": [cid], "a": a, "b": b, "parts": [part], "lines": said_here})
 
-            locks = [f"- Wardrobe: {_section(bible / f'{w}.md', 'prompt') or _section(bible / f'{w}.md', 'anchor')}" for w in wardrobes]
+            locks = [
+                f"- Wardrobe: {_section(bible / f'{w}.md', 'prompt_en') or _section(bible / f'{w}.md', 'anchor_en') or _section(bible / f'{w}.md', 'prompt') or _section(bible / f'{w}.md', 'anchor')}"
+                for w in wardrobes
+            ]
             locks += [f"- {note}" for note in info.get("notes") or []]
             first, last = k == 0, k == len(parts_of) - 1
             clip = {"id": clip_id, "gen": gen, "model": card["id"], "target_model": card["id"], "prompt_card": card["id"],
                     "host": card.get("host") or host or "", "duration_s": dur, "t0": t0, "refs": refs, "shots": shots,
-                    "cast": [(c, name(c), _section(bible / f"{c}.md", "anchor")) for c in cast], "locks": locks,
+                    "cast": [
+                        (c, _en_display_name(bible / f"{c}.md", name(c)), _section(bible / f"{c}.md", "anchor_en") or _section(bible / f"{c}.md", "anchor"))
+                        for c in cast
+                    ],
+                    "locks": locks,
+                    "strict_english": bool(direction.get("strict_english", False)),
                     "aspect": direction.get("aspect", "16:9"), "look": direction.get("look", "live-action cinema tone, natural film grain"),
                     "handoff": info.get("handoff", "") if first else f"Continue from the last frame of previous clip VPR-{num}{suffix(k - 1)}",
                     "space": info.get("space", ""), "ban": info.get("ban", ""),

@@ -367,6 +367,87 @@ def check_project(project: Path) -> dict[str, Any]:
     return res
 
 
+def export_post_handoff(
+    project: Path,
+    *,
+    episode: str | None = None,
+    write: bool = False,
+) -> dict[str, Any]:
+    """Export Previously-On recap & Next-Episode teaser metadata for postproduction packaging."""
+    root = project.resolve()
+    path = find_graph_path(root)
+    if path is None:
+        return {"ok": True, "present": False, "doc": "DES-104", "episode": episode}
+    graph = json.loads(path.read_text(encoding="utf-8"))
+    episodes = [e for e in (graph.get("episodes") or []) if isinstance(e, dict)]
+    foreshadows = [f for f in (graph.get("foreshadows") or []) if isinstance(f, dict)]
+
+    # Detect episode code from argument or project directory name (e.g. ep02 -> EP02)
+    ep_code = episode.upper() if episode else None
+    if not ep_code:
+        m = re.search(r"(?:ep|episode)[_-]?(\d+)", root.name, re.I)
+        ep_code = f"EP{int(m.group(1)):02d}" if m else (str(episodes[0].get("ep") or "EP01").upper() if episodes else "EP01")
+
+    ep_idx = next((i for i, e in enumerate(episodes) if str(e.get("ep") or "").upper() == ep_code), 0 if episodes else -1)
+    if ep_idx < 0:
+        return {"ok": False, "present": True, "doc": "DES-104", "error": f"episode {ep_code} not found in graph"}
+
+    cur = episodes[ep_idx]
+    prev_ep = episodes[ep_idx - 1] if ep_idx > 0 else None
+    next_ep = episodes[ep_idx + 1] if ep_idx + 1 < len(episodes) else None
+    cur_ep_id = str(cur.get("ep") or ep_code).upper()
+
+    payoffs_here = [
+        {"id": f.get("id"), "horizon": f.get("horizon"), "plant_ep": f.get("plant_ep"), "summary": f.get("summary") or f.get("description") or ""}
+        for f in foreshadows
+        if str(f.get("payoff_ep") or "").upper() == cur_ep_id
+    ]
+    clues_here = [
+        {"id": f.get("id"), "horizon": f.get("horizon"), "plant_ep": f.get("plant_ep"), "payoff_ep": f.get("payoff_ep")}
+        for f in foreshadows
+        if cur_ep_id in [str(c).upper() for c in (f.get("clue_beats") or [])]
+    ]
+
+    previously_on: dict[str, Any] | None = None
+    if prev_ep is not None:
+        previously_on = {
+            "source_episode": prev_ep.get("ep"),
+            "recap_hook": (prev_ep.get("ending_hook") or {}).get("fallout") if isinstance(prev_ep.get("ending_hook"), dict) else prev_ep.get("ending_hook"),
+            "unresolved_questions": list(prev_ep.get("open_questions_at_end") or []),
+            "foreshadows_paying_off_now": payoffs_here,
+        }
+
+    cur_hook = cur.get("ending_hook") if isinstance(cur.get("ending_hook"), dict) else {"fallout": cur.get("ending_hook")}
+    next_episode_teaser: dict[str, Any] | None = None
+    if next_ep is not None:
+        next_episode_teaser = {
+            "next_episode": next_ep.get("ep"),
+            "domino_fallout": cur_hook.get("fallout"),
+            "next_trigger": cur_hook.get("next_ep_trigger") or next_ep.get("case_summary"),
+            "open_questions_for_endcard": list(cur.get("open_questions_at_end") or []),
+            "active_clue_threads": clues_here,
+        }
+
+    out: dict[str, Any] = {
+        "format": "serial-packaging-handoff/1",
+        "ok": True,
+        "present": True,
+        "doc": "DES-104",
+        "series_title": graph.get("series_title"),
+        "episode": cur_ep_id,
+        "case_summary": cur.get("case_summary"),
+        "previously_on": previously_on,
+        "next_episode_teaser": next_episode_teaser,
+        "open_questions_at_end": list(cur.get("open_questions_at_end") or []),
+    }
+    if write:
+        dest = root / "07_post" / "serial-packaging-handoff-v1.json"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        out["written_path"] = str(dest)
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -382,6 +463,12 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--project", type=Path, required=True)
         p.add_argument("--json", action="store_true", dest="as_json")
 
+    ph = sub.add_parser("export-handoff", help="Export Previously-On / Next-Episode teaser handoff for postproduction")
+    ph.add_argument("--project", type=Path, required=True)
+    ph.add_argument("--episode", default=None)
+    ph.add_argument("--write", action="store_true")
+    ph.add_argument("--json", action="store_true", dest="as_json")
+
     args = ap.parse_args(argv)
     if args.cmd == "scaffold":
         graph = scaffold_graph(args.title, episodes=args.episodes)
@@ -391,6 +478,11 @@ def main(argv: list[str] | None = None) -> int:
             out.write_text(json.dumps(graph, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(graph, ensure_ascii=False, indent=2))
         return 0
+
+    if args.cmd == "export-handoff":
+        res = export_post_handoff(args.project, episode=args.episode, write=args.write)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0 if res.get("ok") else 1
 
     res = check_project(args.project)
     if args.as_json:

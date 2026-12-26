@@ -106,16 +106,21 @@ def _load_inventory(project: Path) -> list[dict[str, Any]]:
 
 
 def _find_ref_image(project: Path, season_dir: Path | None, asset_id: str) -> Path | None:
-    search_dirs = [project / "02_bible" / "refs", project / "02_assets" / "refs"]
+    search_dirs = [project / "02_bible" / "refs", project / "02_assets" / "refs", project / "05_sheet" / "REF"]
     if season_dir:
-        search_dirs.append(season_dir / "refs")
+        search_dirs.extend([season_dir / "refs", season_dir / "05_sheet" / "REF"])
+    exts = {".png", ".jpg", ".jpeg", ".webp"}
     for d in search_dirs:
         if not d.is_dir():
             continue
-        for ext in (".png", ".jpg", ".jpeg", ".webp"):
+        for ext in exts:
             cand = d / f"{asset_id}{ext}"
             if cand.is_file():
                 return cand
+        for pat in (f"REF-{asset_id}[-.]*", f"{asset_id}-*"):
+            for hit in sorted(d.glob(pat)):
+                if hit.is_file() and hit.suffix.lower() in exts:
+                    return hit
     return None
 
 

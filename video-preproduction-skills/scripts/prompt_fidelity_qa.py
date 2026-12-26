@@ -742,7 +742,7 @@ def main(argv: list[str] | None = None) -> int:
     pl.add_argument("--max-rounds", type=int, default=3)
     pl.add_argument("--json", action="store_true", dest="as_json")
 
-    pv = sub.add_parser("verify", help="Verify fresh >=95% QA pass gate before production entry")
+    pv = sub.add_parser("verify", help="Verify fresh >=95%% QA pass gate before production entry")
     pv.add_argument("--project", type=Path, required=True)
     pv.add_argument("--min-score", type=float, default=DEFAULT_MIN_SCORE)
     pv.add_argument("--json", action="store_true", dest="as_json")

@@ -757,8 +757,21 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
                     "preprod_mode": preprod_mode,
                     **({"frame_refinement_note": clip_frame_notes[0] if len(clip_frame_notes) == 1 else clip_frame_notes} if clip_frame_notes else {}),
                     **{k: info[k] for k in ("acting_sub_beats", "facs_acting", "listener_reaction", "vocal_dynamics", "acting_restraints", "word_triggers", "shot_continuity_anchors", "core_mandate", "spatial_identity_lock") if info.get(k)}}
-            # DES-102: auto-fill DES-101 acting fields from 06_prompt/acting-plan-v1.json when not explicitly overridden in gens[gen]
+            # DES-102 / DES-103 W1: auto-generate 06_prompt/acting-plan-v1.json on dialogue scenes if absent or stale
             from cp2 import cinematic_acting as _ca_spc  # noqa: PLC0415
+            _ap_file = root / "06_prompt" / "acting-plan-v1.json"
+            _scr_cand = next((p for sub in ("01_story", "01_script") if (root / sub).is_dir() for p in sorted((root / sub).glob("SCR*.md"))), None)
+            if clip["has_line"] and _scr_cand is not None:
+                _need_plan = (not _ap_file.is_file()) or (_scr_cand.stat().st_mtime > _ap_file.stat().st_mtime)
+                if _need_plan:
+                    try:
+                        import acting_planner as _ap_mod  # noqa: PLC0415
+
+                        _auto_plan = _ap_mod.plan_project(root, model_id=card["id"], host=card.get("host") or host)
+                        _ap_file.parent.mkdir(parents=True, exist_ok=True)
+                        _ap_file.write_text(json.dumps(_auto_plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    except Exception:
+                        pass
             _spc_scenes = [
                 m.group(0)
                 for r in cuts

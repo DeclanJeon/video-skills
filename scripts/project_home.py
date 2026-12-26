@@ -441,6 +441,7 @@ def create_project(project_id: str, text: str | None = None, gpr: dict | None = 
             "route": plan["route"],
             "preprod_mode": pmode,
             "preprod_mode_reason": pmode_reason,
+            "autonomy_mode": "checkpoint_3",
             "reason": plan["reason"],
             "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "doc": registry.get("doc"),

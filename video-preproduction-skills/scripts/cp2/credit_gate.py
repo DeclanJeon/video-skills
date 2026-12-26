@@ -557,6 +557,60 @@ def approve(project: Path | str, statement: str, *, gate: str = "AP-VID", report
     return {"ok": True, "rul": rul_id, "path": rul_path.relative_to(project).as_posix(), "report_sha256": _sha(report_path)}
 
 
+def approve_bundle(
+    project: Path | str,
+    statement: str,
+    *,
+    gates: list[str] | tuple[str, ...] | None = None,
+    acknowledged_unknown: str | None = None,
+) -> dict:
+    """DES-103 W3: Approve all present credit gate reports (AP-IMG/VID/AUD/MUS) in one bundled CP-PRE action."""
+    project = Path(project).resolve(strict=True)
+    if not statement.strip():
+        raise ValueError("the user's approval statement (verbatim) is required")
+    target_gates = tuple(gates) if gates else GATES
+    approved_records: dict[str, dict] = {}
+    skipped_free: list[str] = []
+    missing_reports: list[str] = []
+    total_known_estimate = 0.0
+
+    for g in target_gates:
+        rpath = project / report_name_for(g)
+        rep = _json(rpath)
+        if not isinstance(rep, dict) or rep.get("gate") != g:
+            missing_reports.append(g)
+            continue
+        if rep.get("free_path"):
+            skipped_free.append(g)
+            continue
+        est = rep.get("estimate") or {}
+        if isinstance(est.get("value"), (int, float)):
+            total_known_estimate += float(est["value"])
+        approved_records[g] = approve(
+            project,
+            statement,
+            gate=g,
+            acknowledged_unknown=acknowledged_unknown,
+        )
+
+    if not approved_records and not skipped_free:
+        raise ValueError(f"no credit reports found to bundle-approve under {project}")
+
+    bundle_doc = {
+        "format": "credit-estimate-bundle/1",
+        "doc": "DES-103",
+        "approved_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "approved_statement": statement.strip(),
+        "approved_gates": approved_records,
+        "skipped_free_gates": skipped_free,
+        "missing_gates": missing_reports,
+        "total_known_estimate": round(total_known_estimate, 4),
+    }
+    bundle_path = project / "credit-estimate-bundle-v1.json"
+    bundle_path.write_text(json.dumps(bundle_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {"ok": True, "bundle_path": bundle_path.name, **bundle_doc}
+
+
 def check(project: Path | str, *, gate: str = "AP-VID", report_name: str | None = None,
           gen: str | None = None) -> CreditCheckResult:
     """ok=True only with a report for this gate and a user approval bound to the report's current hash.

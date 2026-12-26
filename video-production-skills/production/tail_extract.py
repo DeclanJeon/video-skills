@@ -102,3 +102,51 @@ def recommend_join_mode(
     if join_relation in ("continuous_action", "angle_change", "reaction") and has_tail_frame:
         return "prev_tail_flf2v"
     return "fresh_cut"
+
+
+def auto_extract_for_dependents(
+    state: State,
+    accepted_clip_id: str,
+    root: Path,
+    *,
+    tail_window_frames: int = 8,
+    min_sharpness: float = 1.0,
+) -> list[dict]:
+    """DES-103 §3.9: After QA acceptance of `accepted_clip_id`, auto-extract clean tail frame and SHA-lock it
+    for every downstream clip that chains from it via `prev_tail` / `first_frame` / `start_frame`."""
+    from production.frame_lock import record_derived_tail_lock  # noqa: PLC0415
+
+    sel = selection_for(state, accepted_clip_id)
+    if sel is None or not usable(sel):
+        return []
+    dep_clip_ids: list[str] = []
+    for clip in state.batch.clips:
+        if any(
+            r.source_clip == accepted_clip_id and r.modality == "image" and r.role in ("prev_tail", "first_frame", "start_frame", "panel")
+            for r in clip.references
+        ):
+            if clip.id not in dep_clip_ids:
+                dep_clip_ids.append(clip.id)
+    for jp in state.batch.joins:
+        if jp.before == accepted_clip_id and jp.start_source == "prev_tail" and jp.after not in dep_clip_ids:
+            dep_clip_ids.append(jp.after)
+    if not dep_clip_ids:
+        return []
+
+    results: list[dict] = []
+    for next_id in dep_clip_ids:
+        out_rel = f"05_frames/tails/{accepted_clip_id}-to-{next_id}-tail.png"
+        out_png = root / out_rel
+        pin, lineage = extract_clean_tail_frame(
+            state, accepted_clip_id, root, out_png, tail_window_frames=tail_window_frames
+        )
+        lineage_dict = lineage.model_dump(mode="json")
+        lock_rec = record_derived_tail_lock(root, next_id, out_rel, lineage_dict, min_sharpness=min_sharpness)
+        results.append({
+            "source_clip": accepted_clip_id,
+            "next_clip": next_id,
+            "pin": pin.model_dump(mode="json"),
+            "derived_from": lineage_dict,
+            "frame_lock": lock_rec,
+        })
+    return results

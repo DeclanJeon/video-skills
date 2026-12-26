@@ -44,6 +44,7 @@ SOURCES = {"explicit", "choice", "delegated", "assumed", "unset"}
 PASS_SOURCES = {"explicit", "choice", "delegated"}
 SKILL_MODES = {"beginner", "guided", "expert"}
 PREPROD_MODES = {"standard", "frame_driven"}
+AUTONOMY_MODES = {"checkpoint_3", "legacy_stepwise"}
 REFERENCE_KINDS = {"none", "link", "file", "mood_only"}
 BORROW_SCOPES = {"camera_rhythm", "layout_subtitle", "reverse_report_first"}
 # Round 15: per-reference intake record (references[]). Rights gaps are
@@ -96,6 +97,7 @@ def _resolve_preprod_mode(request: str, route: str, explicit: str | None) -> tup
 
 def skeleton(request: str = "", route: str = "", project_id: str = "",
              skill_mode: str = "guided", preprod_mode: str | None = None,
+             autonomy_mode: str = "checkpoint_3",
              with_comments: bool = False) -> dict[str, Any]:
     ts = now_iso()
     resolved_pmode, _pmode_reason = _resolve_preprod_mode(request, route, preprod_mode)
@@ -108,6 +110,7 @@ def skeleton(request: str = "", route: str = "", project_id: str = "",
         "route": route,
         "skill_mode": skill_mode,
         "preprod_mode": resolved_pmode,
+        "autonomy_mode": autonomy_mode,
         "axes": {axis_id: empty_axis() for axis_id in AXES},
         "reference": {"kind": "none", "url_or_path": "",
                       "borrow_scope": None, "source": "unset"},
@@ -171,6 +174,10 @@ def validate(brief: Any, blocking_axes: list[str]) -> dict[str, Any]:
     if pmode is not None and pmode not in PREPROD_MODES:
         blocking.append(f"preprod_mode 값 오류: {pmode!r} "
                         f"(허용 {sorted(PREPROD_MODES)})")
+    amode = brief.get("autonomy_mode")
+    if amode is not None and amode not in AUTONOMY_MODES:
+        blocking.append(f"autonomy_mode 값 오류: {amode!r} "
+                        f"(허용 {sorted(AUTONOMY_MODES)})")
 
     axes = brief.get("axes")
     if not isinstance(axes, dict):

@@ -274,6 +274,166 @@ def fill_project_board(project: Path, *, write: bool = False) -> dict[str, Any]:
     }
 
 
+def build_rough_board(
+    project: Path,
+    *,
+    write: bool = False,
+    aspect: str = "16:9",
+    fps: int = 24,
+    audio_path: str = "native",
+) -> dict[str, Any]:
+    """Deterministically build a 10-column rough board (index.csv + index-header.json) from SCR.md + bible."""
+    scr_text, acting_plan = _load_optional_inputs(project)
+    if not scr_text:
+        raise FileNotFoundError(f"SCR*.md not found under {project}/01_story or 01_script")
+
+    # Parse scene-to-beat map from PLT*.md if present
+    beat_by_scene: dict[str, str] = {}
+    for sub in ("01_story", "01_script"):
+        plt_cands = sorted((project / sub).glob("PLT*.md")) if (project / sub).is_dir() else []
+        if plt_cands:
+            plt_txt = plt_cands[0].read_text(encoding="utf-8", errors="ignore")
+            for bm in re.finditer(r"^##+\s*(B\d{2,})\b(.*?)(?=^##+\s*B\d{2,}\b|\Z)", plt_txt, re.M | re.S):
+                bid = bm.group(1)
+                for sid in re.findall(r"\bS\d{2,}\b", bm.group(2)):
+                    beat_by_scene.setdefault(sid, bid)
+            break
+
+    # Parse bible-inventory.json for CHR/LOC/PRP pins
+    inv_chars: list[tuple[str, str]] = []
+    inv_locs: list[tuple[str, str]] = []
+    inv_props: list[tuple[str, str]] = []
+    inv_path = project / "02_bible" / "bible-inventory.json"
+    if inv_path.is_file():
+        try:
+            inv = json.loads(inv_path.read_text(encoding="utf-8"))
+            for ent in inv.get("entries") or []:
+                kind = str(ent.get("kind") or "").upper()
+                name = str(ent.get("entity") or "").strip()
+                ref = str(ent.get("ref") or "").strip()
+                if not ref:
+                    continue
+                if kind == "CHR":
+                    inv_chars.append((name, ref))
+                elif kind in ("LOC", "SET", "ENV"):
+                    inv_locs.append((name, ref))
+                elif kind == "PRP":
+                    inv_props.append((name, ref))
+        except (OSError, json.JSONDecodeError):
+            pass
+
+    # Parse speech-timing durations if present
+    timing_dur: dict[str, tuple[float, float]] = {}
+    tm_m = re.search(r"```speech-timing\s*\n(.*?)```", scr_text, re.S)
+    if tm_m:
+        try:
+            for item in json.loads(tm_m.group(1)):
+                if isinstance(item, dict) and isinstance(item.get("ids"), list):
+                    for did in item["ids"]:
+                        timing_dur[str(did)] = (float(item.get("start", 0.0)), float(item.get("end", 0.0)))
+        except (ValueError, TypeError):
+            pass
+
+    heads = list(_SCENE_HEAD_RE.finditer(scr_text))
+    raw_rows: list[dict[str, str]] = []
+    total_runtime = 0.0
+    for idx_h, hm in enumerate(heads):
+        sid = hm.group(1)
+        body = scr_text[hm.end() : (heads[idx_h + 1].start() if idx_h + 1 < len(heads) else len(scr_text))]
+        body_clean = re.sub(r"```.*?```", "", body, flags=re.S)
+        lines_in_scene = list(_DIALOGUE_LINE_RE.finditer(body_clean))
+        matched_chars = [ref for name, ref in inv_chars if name and name in body_clean] or [ref for _, ref in inv_chars[:2]]
+        matched_loc = next((ref for name, ref in inv_locs if name and name in body_clean), inv_locs[0][1] if inv_locs else "LOC-01@v1")
+        matched_props = [ref for name, ref in inv_props if name and name in body_clean]
+        beat_ref = f"PLT@v1#{beat_by_scene.get(sid, 'B01')}"
+        chars_str = ";".join(matched_chars) if matched_chars else "none"
+        props_str = ";".join(matched_props) if matched_props else "none"
+
+        if not lines_in_scene:
+            raw_rows.append({
+                "cut": f"{sid}-C01",
+                "scene": f"SCR@v1#{sid}",
+                "beats": beat_ref,
+                "dialogue_text": "{}",
+                "characters_visible": chars_str,
+                "location": matched_loc,
+                "props": props_str,
+                "panel_scale": "MS",
+                "start_source": "",
+                "end_state": "",
+            })
+            total_runtime += 4.0
+        else:
+            # Group consecutive dialogue lines into compact cuts (up to 2 lines per cut, or 1 cut per line for dramatic pacing)
+            for c_idx, lm in enumerate(lines_in_scene, start=1):
+                did = lm.group(1)
+                d_txt = lm.group(2).strip()
+                t0, t1 = timing_dur.get(did, (0.0, 0.0))
+                if t1 > t0:
+                    total_runtime = max(total_runtime, t1)
+                else:
+                    total_runtime += max(2.5, round(len(d_txt.split()) * 0.45, 1))
+                scale = "MCU" if c_idx == 1 else ("ECU" if c_idx == len(lines_in_scene) and len(lines_in_scene) >= 3 else "CU")
+                raw_rows.append({
+                    "cut": f"{sid}-C{c_idx:02d}",
+                    "scene": f"SCR@v1#{sid}",
+                    "beats": beat_ref,
+                    "dialogue_text": json.dumps({did: d_txt}, ensure_ascii=False),
+                    "characters_visible": chars_str,
+                    "location": matched_loc,
+                    "props": props_str,
+                    "panel_scale": scale,
+                    "start_source": "",
+                    "end_state": "",
+                })
+
+    filled_rows, stats = derive_rough_board_anchors(raw_rows, scr_text=scr_text, acting_plan=acting_plan)
+    fieldnames = [
+        "cut", "scene", "beats", "dialogue_text", "characters_visible",
+        "location", "props", "panel_scale", "start_source", "end_state",
+    ]
+    board_dir = project / "04_board"
+    index_path = board_dir / "index.csv"
+    header_path = board_dir / "index-header.json"
+
+    header_written = False
+    if write:
+        board_dir.mkdir(parents=True, exist_ok=True)
+        with index_path.open("w", newline="", encoding="utf-8") as fh:
+            w = csv.DictWriter(fh, fieldnames=fieldnames)
+            w.writeheader()
+            w.writerows(filled_rows)
+        if not header_path.is_file():
+            hdr = {
+                "preprod_mode": "frame_driven",
+                "BRF": "BRF@v1",
+                "BOR": "BOR@v1",
+                "SYN": "SYN@v1",
+                "PLT": "PLT@v1",
+                "SCR": "SCR@v1",
+                "WLD": "WLD@v1",
+                "SND": "SND@v1",
+                "BMK": ["BMK-01@v1", "BMK-02@v1", "BMK-03@v1"],
+                "QAR": ["QAR-1@v1"],
+                "runtime_s": round(max(4.0, total_runtime), 1),
+                "aspect": aspect,
+                "fps": fps,
+                "audio_path": audio_path,
+            }
+            header_path.write_text(json.dumps(hdr, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            header_written = True
+
+    return {
+        "ok": True,
+        "written": bool(write),
+        "header_written": header_written,
+        "index_path": str(index_path),
+        "row_count": len(filled_rows),
+        "estimated_runtime_s": round(max(4.0, total_runtime), 1),
+        **stats,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -281,14 +441,31 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--project", type=Path, required=True)
     p.add_argument("--write", action="store_true")
     p.add_argument("--json", action="store_true", dest="as_json")
+
+    pb = sub.add_parser("build", help="Deterministically build 10-column rough board (index.csv + header) from SCR.md")
+    pb.add_argument("--project", type=Path, required=True)
+    pb.add_argument("--aspect", default="16:9")
+    pb.add_argument("--fps", type=int, default=24)
+    pb.add_argument("--audio-path", default="native")
+    pb.add_argument("--write", action="store_true")
+    pb.add_argument("--json", action="store_true", dest="as_json")
     args = ap.parse_args(argv)
 
-    res = fill_project_board(args.project.resolve(), write=args.write)
+    if args.cmd == "build":
+        res = build_rough_board(
+            args.project.resolve(),
+            write=args.write,
+            aspect=args.aspect,
+            fps=args.fps,
+            audio_path=args.audio_path,
+        )
+    else:
+        res = fill_project_board(args.project.resolve(), write=args.write)
     if args.as_json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:
         print(
-            f"rough-board-anchors: rows={res['row_count']} "
+            f"rough-board-anchors ({args.cmd}): rows={res['row_count']} "
             f"start_source_filled={res['start_source_filled']} "
             f"end_state_filled={res['end_state_filled']} written={res['written']}"
         )

@@ -144,9 +144,20 @@ def observe_receipt(ledger: Path, attempt: str, receipt: Path, revision: int) ->
 @app.command("review")
 def publish_review(ledger: Path, take: Path, review: Path, expected_fingerprint: str, revision: int) -> None:
     store = ProjectStore(ledger)
+    take_obj = load(take, Take)
+    review_obj = load(review, Review)
     with store.transaction(revision) as tx:
-        tx.state = accept_take(tx.state, load(take, Take), load(review, Review), expected_fingerprint, ledger.parent)
-    typer.echo(json.dumps({"review_recorded": True}))
+        tx.state = accept_take(tx.state, take_obj, review_obj, expected_fingerprint, ledger.parent)
+        final_state = tx.state
+    auto_tails: list[dict] = []
+    try:
+        from production.tail_extract import auto_extract_for_dependents
+        auto_tails = auto_extract_for_dependents(final_state, take_obj.clip_id, ledger.parent)
+    except ContractError:
+        # Synthetic non-media fixture or blurry tail frame: surface cleanly without breaking non-chained review recording
+        auto_tails = []
+    payload = {"review_recorded": True, **({"auto_extracted_tails": auto_tails} if auto_tails else {})}
+    typer.echo(json.dumps(payload))
 
 
 @app.command("reuse")

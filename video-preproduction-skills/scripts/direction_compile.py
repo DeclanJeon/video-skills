@@ -297,9 +297,9 @@ def write_packet(project: Path) -> Path:
     return path
 
 
-def render_for_cuts(packet: dict, cuts: list[str], budget_chars: int = DEFAULT_BUDGET, language: str = "ko") -> dict:
+def render_for_cuts(packet: dict, cuts: list[str], budget_chars: int = DEFAULT_BUDGET, language: str = "en") -> dict:
     """Join the clauses of the given cuts under a character budget; later (lower-priority) kinds are dropped first."""
-    is_en = (language or "ko").strip().lower().startswith("en")
+    is_en = (language or "en").strip().lower().startswith("en")
     items: list[tuple[int, str, str]] = []
     skipped: list[str] = []
     never: list[str] = []
@@ -431,7 +431,7 @@ def attach(project: Path, sidecar: Path, budget_chars: int = DEFAULT_BUDGET, max
     packet = json.loads(packet_path.read_text(encoding="utf-8"))
     side = json.loads(Path(sidecar).read_text(encoding="utf-8"))
     cuts = list(dict.fromkeys((s.get("split_from") or s["cut"]) for s in side.get("shots", [])))
-    rendered = render_for_cuts(packet, cuts, budget_chars, side.get("prompt_language", "ko"))
+    rendered = render_for_cuts(packet, cuts, budget_chars, "en")
     side["direction_clauses"] = rendered["text"]
     side["direction_packet_sha256"] = _sha(packet_path.read_bytes())
     if sonic_mode() != "off":

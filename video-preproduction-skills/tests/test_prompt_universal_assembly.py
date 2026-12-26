@@ -74,10 +74,11 @@ def test_seedance_26_braced_dialogue_sfx_and_tail_controls():
     }
     res = compile_for_model(vpr, side, model_profile=prof, refplan=refplan, target_model="star-video2.6-flash")
     out = res["compiled_prompt"]
-    assert "한국어로 말한다 {오늘도 힘들었다.}" in out
+    assert "speaks in Korean: {오늘도 힘들었다.}" in out
     assert "<빗소리와 문이 열리는 종소리>" in out
     assert "no subtitles, no BGM" in out
-    assert "캐릭터시트 분할 격자" in out
+    assert "character sheet grid" in out
+    assert res["provider_params"]["prompt_language"] == "en"
     assert res["provider_params"]["resolution"] == "720p"
     assert res["compatibility"]["ok"] is True
     assert not any("duration_s" in w for w in res["compatibility"]["warnings"])
@@ -241,9 +242,10 @@ def test_prompt_assemble_e2e_and_vpc_lints(tmp_path):
 
     res = pa.assemble_project_prompts(tmp_path, prompt_language="ko")
     assert res["ok"] is True and res["gen_count"] == 1
+    assert res["prompt_language"] == "en"
     c_txt = Path(res["packets"][0]["compiled_txt"]).read_text(encoding="utf-8")
     assert "LOCKED:" not in c_txt
-    assert "한국어로 말한다 {오늘 회의 시작하죠.}" in c_txt
+    assert "speaks in Korean: {오늘 회의 시작하죠.}" in c_txt
     assert "no subtitles" in c_txt.lower() and "no bgm" in c_txt.lower()
 
     # VPC01, VPC02, VPC03 lint checks

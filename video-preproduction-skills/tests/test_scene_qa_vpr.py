@@ -41,8 +41,8 @@ def test_golden_compact_blocks_reference_statements_dialogue_and_hashes():
     blocks = split_blocks(prompt, meta["block_markers"])
 
     assert list(blocks) == [f"B{i}" for i in range(1, 9)]
-    assert "3초" in blocks["B1"] and "16:9" in blocks["B1"] and "실사 영화 톤" in blocks["B1"]
-    for statement in render_reference_statements(_reference_ir(), "ko"):
+    assert "3s" in blocks["B1"] and "16:9" in blocks["B1"] and "실사 영화 톤" in blocks["B1"]
+    for statement in render_reference_statements(_reference_ir(), "en"):
         assert statement in blocks["B2"]
     assert "17세 여고생." in blocks["B3"]
     assert "연회색 후드집업." in blocks["B3"]
@@ -63,7 +63,7 @@ def test_golden_compact_blocks_reference_statements_dialogue_and_hashes():
 def test_reference_statement_order_is_preserved_exactly():
     prompt, meta = render_qa_vpr(_clip(), _reference_ir(), _clip()["shots"], {})
     body = split_blocks(prompt, meta["block_markers"])["B2"]
-    expected = render_reference_statements(_reference_ir(), "ko")
+    expected = render_reference_statements(_reference_ir(), "en")
     positions = [body.index(s) for s in expected]
     assert positions == sorted(positions)
 

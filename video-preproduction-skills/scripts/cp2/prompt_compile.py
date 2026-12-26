@@ -324,13 +324,13 @@ def compile_prompt(
     direction_text = _direction_clauses(side)
     if direction_text:
         header = (header + ' ' + direction_text).strip()
-    frame_ref_text = _frame_refinement_clause(side, is_ko=not str(side.get('prompt_language') or 'ko').lower().startswith('en'))
+    # All video generation prompts are unconditionally compiled in English.
+    frame_ref_text = _frame_refinement_clause(side, is_ko=False)
     if frame_ref_text:
         header = (header + ' ' + frame_ref_text).strip()
-    _cp_is_ko = not str(side.get('prompt_language') or 'ko').lower().startswith('en')
     _cp_acting = ca_mod.compile_acting_blocks(
         side,
-        is_ko=_cp_is_ko,
+        is_ko=False,
         dialect=str(side.get('provider_dialect') or 'generic'),
     )
     if _cp_acting['b2_clause']:
@@ -453,14 +453,12 @@ def _cap_negative_prompt(text: str, max_chars: int) -> str:
 
 
 def _seedance_format_dialogue(text: str, side: dict[str, Any]) -> str:
-    """Convert quoted dialogue into Seedance 2.6 `{dialogue}` syntax with explicit language + speaker."""
+    """Convert quoted dialogue into Seedance 2.6 `{dialogue}` syntax with English framing + spoken language."""
     if not text:
         return text
     lang_code = str(side.get('dialogue_language') or '').strip().lower().split('-', 1)[0]
-    prompt_lang = str(side.get('prompt_language') or '').strip().lower()
-    use_ko = prompt_lang.startswith('ko') or (not prompt_lang and _is_cjk_heavy(text))
-    lang_name = (_LANG_NAMES_KO if use_ko else _LANG_NAMES_EN).get(lang_code, '')
-    non_zh = bool(lang_code and lang_code != 'zh' and lang_name)
+    line_lang_name = _LANG_NAMES_EN.get(lang_code, '')
+    non_zh = bool(lang_code and lang_code != 'zh' and line_lang_name)
     quote_re = re.compile(r'(["“「])([^"”」\n]+)(["”」])')
     out_lines: list[str] = []
     for line in text.splitlines():
@@ -472,42 +470,41 @@ def _seedance_format_dialogue(text: str, side: dict[str, Any]) -> str:
         inner = m.group(2).strip()
         tail = line[m.end():]
         # Skip non-dialogue prose quotes (e.g., sign text without speech verb or colon)
-        if not (head.endswith(':') or re.search(r'(?:말한다|외친다|속삭인다|묻는다|답한다|says?|speaks?|whispers?|shouts?)\s*$', head, re.I)):
+        if not (head.endswith(':') or re.search(r'(?:말한다|외친다|속삭인다|묻는다|답한다|says?|speaks?|whispers?|shouts?|asks?|replies?)\s*$', head, re.I)):
             out_lines.append(line)
             continue
-        # Match speech verb language to the line's own speaker head (avoid "Man speaks 영어로 말한다")
-        has_cjk_head = _is_cjk_heavy(head)
-        has_en_head = bool(re.search(r'[A-Za-z]', head))
-        line_use_ko = True if has_cjk_head else (False if has_en_head else use_ko)
-        line_lang_name = (_LANG_NAMES_KO if line_use_ko else _LANG_NAMES_EN).get(lang_code, '')
-        line_non_zh = bool(lang_code and lang_code != 'zh' and line_lang_name)
-        if line_non_zh:
+        if non_zh:
             already_named = (
                 line_lang_name.lower() in head.lower()
-                or (_LANG_NAMES_KO.get(lang_code, '') and _LANG_NAMES_KO[lang_code] in head)
                 or (_LANG_NAMES_EN.get(lang_code, '') and _LANG_NAMES_EN[lang_code].lower() in head.lower())
             )
             if not already_named:
-                if line_use_ko:
-                    base_head = head[:-1].rstrip() if head.endswith(':') else head
-                    tone_m = re.search(r'(속삭인다|외친다|묻는다|답한다)', base_head)
-                    tone_note = {
-                        '속삭인다': '속삭이듯 ',
-                        '외친다': '외치듯 ',
-                        '묻는다': '묻듯 ',
-                        '답한다': '답하듯 ',
-                    }.get(tone_m.group(1), '') if tone_m else ''
-                    base_head = re.sub(r'(?:이|가)?\s*(?:말한다|외친다|속삭인다|묻는다|답한다)(?=\s*,\s*in\s+the\s+voice\s+of\b|\s*$)', '', base_head).strip()
-                    head = f'{base_head} — {tone_note}{line_lang_name}로 말한다' if ',' in base_head else f'{base_head} {tone_note}{line_lang_name}로 말한다'
+                base_head = head[:-1].rstrip() if head.endswith(':') else head
+                ko_tone_m = re.search(r'(속삭인다|외친다|묻는다|답한다)', base_head)
+                en_tone_m = re.search(r'\b(whispers?|shouts?|asks?|replies?)\s*$', base_head, flags=re.I)
+                if ko_tone_m:
+                    verb = {
+                        '속삭인다': 'whispers',
+                        '외친다': 'shouts',
+                        '묻는다': 'asks',
+                        '답한다': 'replies',
+                    }.get(ko_tone_m.group(1), 'speaks')
+                elif en_tone_m:
+                    verb = en_tone_m.group(1).lower()
                 else:
-                    base_head = head[:-1].rstrip() if head.endswith(':') else head
-                    tone_m = re.search(r'\b(whispers?|shouts?)\s*$', base_head, flags=re.I)
-                    tone_note = f' {tone_m.group(1).lower()}' if tone_m else ''
-                    base_head = re.sub(r'\s*(?:says?|speaks?|whispers?|shouts?)\s*$', '', base_head, flags=re.I).strip()
-                    verb = tone_note.strip() if tone_note else 'speaks'
-                    head = f'{base_head} {verb} in {line_lang_name}:'
-            elif head.endswith(':') and line_use_ko:
-                head = head[:-1].rstrip()
+                    verb = 'speaks'
+                base_head = re.sub(
+                    r'(?:이|가)?\s*(?:말한다|외친다|속삭인다|묻는다|답한다)(?=\s*,\s*in\s+the\s+voice\s+of\b|\s*$)',
+                    '',
+                    base_head,
+                ).strip()
+                base_head = re.sub(
+                    r'\s*(?:says?|speaks?|whispers?|shouts?|asks?|replies?)\s*$',
+                    '',
+                    base_head,
+                    flags=re.I,
+                ).strip()
+                head = f'{base_head} {verb} in {line_lang_name}:'
         out_lines.append(f'{head} {{{inner}}}{tail}'.strip())
     return '\n'.join(out_lines)
 
@@ -1263,7 +1260,8 @@ def compile_for_model(
     paradigm_style = str(side.get('paradigm_prompt_style') or default_style_for_mode(mode))
     resolved_model = target_model or (model_profile.get('models') or [model_profile.get('id')])[0]
     mute_dialogue = str(model_profile.get('dialogue_syntax') or '') == 'separate_only'
-    is_ko = not str(side.get('prompt_language') or 'en').lower().startswith('en')
+    # Unconditional English for all video generation prompts (spoken dialogue keeps its language).
+    is_ko = False
     labels = side.get('labels') or {}
 
     prep = rs.prepare(blocks, side, refplan, dialect, mute_dialogue=mute_dialogue)
@@ -1312,7 +1310,7 @@ def compile_for_model(
         model_facts=model_facts,
         host=side.get('target_host'),
     )
-    acting_is_ko = False if fit_spec['prompt_language_policy'] == 'en_required' else is_ko
+    acting_is_ko = False
     acting_blocks = ca_mod.compile_acting_blocks(
         side,
         is_ko=acting_is_ko,
@@ -1555,6 +1553,7 @@ def compile_for_model(
     provider_params: dict[str, Any] = {
         'generation_mode': mode,
         'paradigm_style': paradigm_style,
+        'prompt_language': 'en',
     }
     if side.get('preprod_mode') == 'frame_driven':
         provider_params['preprod_mode'] = 'frame_driven'

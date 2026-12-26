@@ -410,12 +410,9 @@ def plan_scene(
     lines = scene["lines"]
 
     fit = mfit.resolve_fit(model_id, host=host)
-    if fit["prompt_language_policy"] == "en_required":
-        is_ko = False
-    elif prompt_language:
-        is_ko = not prompt_language.lower().startswith("en")
-    else:
-        is_ko = True
+    # All video generation prompts are unconditionally compiled in English
+    # (spoken dialogue text stays verbatim in its spoken language).
+    is_ko = False
 
     recipe = _select_recipe(scene["raw_body"], None if recipe_id == "auto" else recipe_id)
     restraint = _select_restraint(restraint_id, recipe)

@@ -58,7 +58,7 @@ def test_rule_ids_do_not_leak_into_rhythm(tmp_path):
 
 def test_emotion_tag_is_written_as_performance(tmp_path):
     vpr = _project(tmp_path, [{"emotion_tag": "공포·보호", "note": "타격"}])
-    assert "Performance: 공포·보호" in vpr
+    assert "Performance: fear, protective" in vpr
 
 
 def test_scene_direction_overrides_camera_action_performance_sfx(tmp_path):

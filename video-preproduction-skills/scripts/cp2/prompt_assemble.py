@@ -41,6 +41,21 @@ _SCR_SPK_PREFIX_RE = re.compile(r'^([^:\n|]{1,24}?)\s*[:|]\s*(.+)$')
 _DELIVERY_META_RE = re.compile(r'^\s*전달\s*메타\s*:\s*(.+)$')
 _CUT_HEADER_RE = re.compile(r'^\s*\[컷\s*(\d+)\s*(?:\|[^\]]*)?\]\s*$')
 _HANGUL_RE = re.compile(r'[\uac00-\ud7a3]')
+_KO_EMOTION_TO_EN = {
+    '공포': 'fear', '보호': 'protective', '긴장': 'tense', '분노': 'anger',
+    '슬픔': 'sorrow', '기쁨': 'joy', '불안': 'anxiety', '충격': 'shock',
+    '체념': 'resignation', '경계': 'wary vigilance', '애정': 'affection',
+    '냉소': 'cynical', '의심': 'suspicion', '결의': 'resolve', '절망': 'despair',
+    '안도': 'relief', '혼란': 'confusion', '후회': 'regret', '수치': 'shame',
+    '그리움': 'longing', '냉정': 'composed', '당황': 'flustered',
+    '경악': 'astonishment', '억압': 'repressed',
+}
+
+
+def _translate_emotion_tag_en(raw: str) -> str:
+    tokens = [t.strip() for t in re.split(r'[·,/|]+', raw) if t.strip()]
+    mapped = [_KO_EMOTION_TO_EN.get(t, '' if _HANGUL_RE.search(t) else t) for t in tokens]
+    return ', '.join(m for m in mapped if m)
 _DEFAULT_MARKERS = {f'B{i}': f'[B{i}]' for i in range(1, 9)}
 _SKIP_RENDER_MODES = frozenset({'still_motion', 'previs_v2v'})
 _EMPTY_PAREN_RE = re.compile(r'\(\s*[~·,\-–—/]*\s*\)')
@@ -1659,9 +1674,12 @@ def _build_gen_packet(
         action_raw = _sanitize_non_dialogue_quotes(_strip_internal_ids(_cut_prose(action_src) or 'Hold posture with subtle breathing.'))
         if action_src:
             sources.setdefault('shot_actions', {})[cut_id] = action_raw
-        performance = str(direction.get('performance') or row.get('emotion_tag') or '').strip()
-        if is_en and _HANGUL_RE.search(performance):
-            performance = ''
+        dir_perf = str(direction.get('performance') or '').strip()
+        if dir_perf:
+            performance = dir_perf
+        else:
+            raw_emo = str(row.get('emotion_tag') or '').strip()
+            performance = _translate_emotion_tag_en(raw_emo) if (is_en and _HANGUL_RE.search(raw_emo)) else raw_emo
         performance = _sanitize_non_dialogue_quotes(_strip_internal_ids(performance))
 
         axis_line = _sanitize_non_dialogue_quotes(_strip_internal_ids(str(
@@ -2100,7 +2118,7 @@ def assemble_project_prompts(
     *,
     target_model: str | None = None,
     out_dir: Path | None = None,
-    prompt_language: str = 'ko',
+    prompt_language: str = 'en',
     audio_path: str | None = None,
     max_duration_s: float = 15.0,
     max_images: int = 6,
@@ -2112,6 +2130,8 @@ def assemble_project_prompts(
     write_files: bool = True,
 ) -> dict[str, Any]:
     """Assemble preproduction artifacts into 8-block VPR IR + sidecars + refplans + compiled model prompts."""
+    # Unconditional English for all video generation prompts (spoken dialogue stays in its spoken language).
+    prompt_language = 'en'
     project = project.resolve()
     sources = _harvest_sources(project)
     header = sources['header']

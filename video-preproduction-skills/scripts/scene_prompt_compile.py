@@ -41,7 +41,7 @@ from scene_production_emit import artifact_model_name, build_batch, build_refpla
 from scene_previs_prompt import render_edit_prompt  # noqa: E402
 
 SHORT_CUT_S = 1.0  # 이보다 짧은 컷은 앞 SHOT에 묶는다 (VPC01)
-FIELDS = (("camera", "카메라"), ("action", "행동"), ("performance", "연기"), ("sfx", "SFX"))
+FIELDS = (("camera", "Camera"), ("action", "Action"), ("performance", "Performance"), ("sfx", "SFX"))
 CAMERA_MOVES = r"push[- ]?in|pull(?: back)?|track|orbit|pan\b|tilt|crane|zoom|whip|dolly"
 VAGUE = r"\b(epic|insane|8k|masterpiece|best quality|dynamic)\b|역동적|멋지게|화려하게"
 
@@ -132,8 +132,12 @@ def request_duration(span: float, duration: dict) -> int:
 def select_refs(root: Path, cuts: list[dict], cast, wardrobes, locs, props, spec: dict, name):
     """(참조 목록, 경고, 오류). 우선순위: 인물 → 의상 → 장소 → 소품 → 패널(긴 컷의 P1 먼저)."""
     wanted, errors, warnings = [], [], []
-    groups = ((cast, "의 얼굴·디자인·비율·재질만 사용. 시트 배경·배치·포즈는 무시"), (wardrobes, " 의상만 사용. 포즈·배경 무시"),
-              (locs, " 공간 구조·조명·색감만 사용. 안의 인물·글자 무시"), (props, " 소품 형태·재질만 사용"))
+    groups = (
+        (cast, " — use only for face, design, proportions, and material; ignore sheet background, grid, and pose"),
+        (wardrobes, " — use only for wardrobe; ignore pose and background"),
+        (locs, " — use only for spatial architecture, lighting, and palette; ignore people and text inside"),
+        (props, " — use only for prop shape and material"),
+    )
     for idents, role_text in groups:
         for ident in idents:
             path = _ref(root, ident)
@@ -149,12 +153,12 @@ def select_refs(root: Path, cuts: list[dict], cast, wardrobes, locs, props, spec
             errors.append(f"panel image missing {path}")
             continue
         frames.append({"path": path, "id": panel, "cut": cut_id,
-                       "text": f"{cut_id} 키프레임: 구도·위치·빛만 참고. 그 자세로 정지하지 않음"})
+                       "text": f"{cut_id} keyframe: reference composition, placement, and lighting only; do not freeze in this pose"})
     roles = spec.get("roles", {})
     if "image_references" not in roles:
         if "start_image" in roles and frames:
             warnings += [f"{w['id']}: 이 모델은 참조 이미지를 받지 않아 글로만 지시" for w in wanted]
-            return [{**frames[0], "role": "start_image", "text": "첫 프레임. 이 구도에서 시작"}], warnings, errors
+            return [{**frames[0], "role": "start_image", "text": "First frame. Start from this composition"}], warnings, errors
         warnings.append("이 모델은 이미지 입력이 없어 모든 참조를 글로만 지시")
         return [], warnings, errors
     cap = roles["image_references"].get("max") or spec.get("image_total")
@@ -202,7 +206,11 @@ def shot_header(writer: dict, i: int, shot: dict) -> str:
 
 def line_text(writer: dict, did: str, tm: dict, t0: float, speaker: str, speed: str, tone: str, where: str, lang: str) -> str:
     timing = "" if writer.get("header") == "untimed" else f" [{tm['start'] - t0:.1f}–{tm['end'] - t0:.1f}s]"
-    return f"대사 {did}{timing} {speaker}({speed}, {tone}, {where}, {lang}로 말한다): " + writer["dialogue"].replace("{line}", tm["text"]).replace("{{", "{").replace("}}", "}")
+    lang_en = {"한국어": "Korean", "영어": "English", "일본어": "Japanese", "중국어": "Chinese"}.get(lang, lang or "Korean")
+    return (
+        f"Dialogue {did}{timing} {speaker} ({speed}, {tone}, {where}, speaks in {lang_en}): "
+        + writer["dialogue"].replace("{line}", tm["text"]).replace("{{", "{").replace("}}", "}")
+    )
 
 
 def _wrap(template: str, value: str) -> str:
@@ -224,21 +232,21 @@ def render(card: dict, family: dict, clip: dict) -> str:
                 if value or not clip.get("frame_refinement_note"):
                     body.append(f"{label}: {_wrap(writer['sfx'], value) if key == 'sfx' else value}")
             if part["direction"].get("frame_refinement_note"):
-                body.append(f"프레임 보완: {part['direction']['frame_refinement_note']}")
+                body.append(f"Frame refinement: {part['direction']['frame_refinement_note']}")
             body += part["dialogue"]
             keys = " ".join(f"({tag_for(writer, number[p])})" for p in part["panels"] if p in number)
             if keys:
-                body.append(f"구도 참고 {keys}")
+                body.append(f"Composition reference {keys}")
         shots.append(shot_header(writer, i, shot) + "\n" + "\n".join(body))
     lock = []
     for ident, label, desc in clip["cast"]:
         lock.append(f"- {label}" + (f" ({tag_for(writer, number[ident])})" if ident in number else "") + f": {desc}")
     lock += clip["locks"]
-    blocks = [("FORMAT", f"{clip['duration_s']}초, {clip['aspect']}, 24fps, {clip['look']}. SHOT {len(clip['shots'])}개를 하드컷으로 연결(SHOT 안에서는 끊지 않음)."),
+    blocks = [("FORMAT", f"{clip['duration_s']}s, {clip['aspect']}, 24fps, {clip['look']}. Connect {len(clip['shots'])} SHOT(s) with hard cuts (no internal cut within a SHOT)."),
               ("CONTINUITY IN", clip["handoff"])]
     if ref_lines:
-        blocks.append(("REFERENCE ROLES", "\n".join(ref_lines + ["참조 시트의 격자·다중 포즈·글자는 화면에 나오지 않는다."])))
-    blocks += [("CAST LOCK", "아래 개체만 등장, 복제·추가 인물 금지\n" + "\n".join(lock)),
+        blocks.append(("REFERENCE ROLES", "\n".join(ref_lines + ["Do not render character sheet grids, multiple poses, or text labels on screen."])))
+    blocks += [("CAST LOCK", "Only the listed subjects appear; no duplicate or extra characters.\n" + "\n".join(lock)),
                ("SPACE & LIGHT", clip["space"])]
     if clip.get("frame_refinement_note"):
         frn = clip["frame_refinement_note"]
@@ -251,7 +259,7 @@ def render(card: dict, family: dict, clip: dict) -> str:
         if frn_text:
             blocks.append(("FRAME REFINEMENT", frn_text))
     from cp2 import cinematic_acting as _ca  # noqa: PLC0415
-    _acting_rendered = _ca.compile_acting_blocks(clip, is_ko=True)
+    _acting_rendered = _ca.compile_acting_blocks(clip, is_ko=False)
     if _acting_rendered["active"]:
         act_lines = [
             x for x in (_acting_rendered["b2_clause"], _acting_rendered["b5_clause"], _acting_rendered["b6_clause"]) if x
@@ -260,8 +268,8 @@ def render(card: dict, family: dict, clip: dict) -> str:
             blocks.append(("ACTING & VOCAL", "\n".join(act_lines)))
     blocks += [("SHOTS", "\n\n".join(shots)),
                ("END FRAME", clip["end"]),
-               ("AUDIO", "각 SHOT의 SFX를 화면 동작과 같은 프레임에 맞춘다. " + ("따옴표·괄호로 지정한 대사만 말한다. " if clip["has_line"] else "대사·내레이션 없음. ") + "배경음악 없음(no BGM, no score, no music)."),
-               ("DO NOT", f"{clip['ban']}. 자막·캡션·글자·로고·워터마크, 인물 얼굴 변화, 손가락 기형, 참조 이미지의 분할 화면.")]
+               ("AUDIO", "Sync each SHOT's SFX to the exact on-screen action frame. " + ("Speak only the quoted/braced dialogue lines. " if clip["has_line"] else "No dialogue and no narration. ") + "No BGM, no score, no music."),
+               ("DO NOT", f"{clip['ban']}. No subtitles, no captions, no readable text, no logos, no watermarks, no face drift, no deformed hands, no split-screen reference grid.")]
     return "\n\n".join(f"[{title}]\n{body}" for title, body in blocks) + "\n"
 
 
@@ -705,7 +713,7 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
                 for did, line in _lines(r).items():
                     post_owned = did in post_owned_dialogue
                     if did in spoken and not post_owned:
-                        dialogue.append(f"대사: 앞 SHOT의 {did}이 끊기지 않고 이어짐")
+                        dialogue.append(f"Dialogue: {did} from the previous SHOT continues uninterrupted")
                         continue
                     if not post_owned:
                         spoken.append(did)
@@ -722,20 +730,20 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
                         name(c) in speaker for c in _ids(r.get("speakers_offscreen")))
                     if not post_owned and tm["end"] - t0 > dur + 0.01:
                         errors.append(f"{did}: line runs past the end of {clip_id} ({tm['end'] - t0:.1f}s > {dur}s)")
-                    where = "화면 안, 립싱크" if on else "화면 밖 목소리, 화면 속 누구도 입을 움직이지 않음"
+                    where = "on-screen, lip-synced" if on else "off-screen voice, no on-screen character moves their mouth"
                     if on and any(name(c) in speaker for c in direction.get("no_lipsync") or []):
-                        where = "화면 안 화자, 입은 움직이지 않음"
+                        where = "on-screen speaker, mouth stays closed"
                     speaker_id = next((c for c in cast if name(c) and name(c) in speaker), "")
                     dialogue_meta[did] = {"speaker": speaker, "speaker_id": speaker_id, "onscreen": on}
                     if post_owned:
-                        dialogue.append(f"대사 {did}: 생성 오디오로 말하지 않는다. 최종 음성은 후반작업에서 만든다.")
+                        dialogue.append(f"Dialogue {did}: do not generate spoken audio; final voice is added in postproduction.")
                     else:
                         said_here[did] = line
-                        dialogue.append(line_text(family["writer"], did, tm, t0, speaker, speed, tone, where, "한국어"))
+                        dialogue.append(line_text(family["writer"], did, tm, t0, speaker, speed, tone, where, "Korean"))
                 part = {"direction": cd, "dialogue": dialogue, "lead": "",
                         "panels": [p.strip() for p in (r.get("panels") or "").split(";") if p.strip()]}
                 if shots and b - a < SHORT_CUT_S:
-                    part["lead"] = f"이어서({a:.1f}s~) {cid}"
+                    part["lead"] = f"Continued ({a:.1f}s~) {cid}"
                     shots[-1]["ids"].append(cid)
                     shots[-1]["b"] = b
                     shots[-1]["parts"].append(part)
@@ -743,16 +751,16 @@ def compile_project(root: Path, model: str | None = None, host: str | None = Non
                 else:
                     shots.append({"ids": [cid], "a": a, "b": b, "parts": [part], "lines": said_here})
 
-            locks = [f"- 의상: {_section(bible / f'{w}.md', 'prompt') or _section(bible / f'{w}.md', 'anchor')}" for w in wardrobes]
+            locks = [f"- Wardrobe: {_section(bible / f'{w}.md', 'prompt') or _section(bible / f'{w}.md', 'anchor')}" for w in wardrobes]
             locks += [f"- {note}" for note in info.get("notes") or []]
             first, last = k == 0, k == len(parts_of) - 1
             clip = {"id": clip_id, "gen": gen, "model": card["id"], "target_model": card["id"], "prompt_card": card["id"],
                     "host": card.get("host") or host or "", "duration_s": dur, "t0": t0, "refs": refs, "shots": shots,
                     "cast": [(c, name(c), _section(bible / f"{c}.md", "anchor")) for c in cast], "locks": locks,
-                    "aspect": direction.get("aspect", "16:9"), "look": direction.get("look", "실사 영화 톤, 자연 필름 그레인"),
-                    "handoff": info.get("handoff", "") if first else f"직전 클립 VPR-{num}{suffix(k - 1)}의 마지막 프레임에서 이어짐",
+                    "aspect": direction.get("aspect", "16:9"), "look": direction.get("look", "live-action cinema tone, natural film grain"),
+                    "handoff": info.get("handoff", "") if first else f"Continue from the last frame of previous clip VPR-{num}{suffix(k - 1)}",
                     "space": info.get("space", ""), "ban": info.get("ban", ""),
-                    "end": info.get("end", "") if last else "마지막 동작이 다음 클립으로 이어지는 상태",
+                    "end": info.get("end", "") if last else "Final motion carries seamlessly into the next clip",
                     "has_line": any(s["lines"] for s in shots), "cuts": [r["cut"] for r in cuts],
                     "preprod_mode": preprod_mode,
                     **({"frame_refinement_note": clip_frame_notes[0] if len(clip_frame_notes) == 1 else clip_frame_notes} if clip_frame_notes else {}),

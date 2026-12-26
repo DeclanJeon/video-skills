@@ -30,6 +30,16 @@ PROVIDERS = ("elevenlabs", "fish_audio", "typecast", "native_video")
 _PROHIBITION_RE = re.compile(r"실존|성우|배우\s*모방|celebrity|real\s+(?:actor|person|voice\s+actor)", re.I)
 _CELEB_HINT_RE = re.compile(r"\b(?:(?i:sounds?\s+like|like|imitat(?:e|ing))\s+)[A-Z][a-z]+\s+[A-Z][a-z]+\b")
 _SPEAKER_META_RE = re.compile(r"^\s*meta\s*:\s*([^|\n]+)", re.M)
+_CJK_RE = re.compile(r"[\uac00-\ud7a3\u3040-\u30ff\u4e00-\u9fff]")
+
+
+def _en_text(primary: Any, fallback_raw: Any, default: str) -> str:
+    """Return an English-only clause for English voice/video prompts (never leak raw CJK)."""
+    for cand in (primary, fallback_raw):
+        s = str(cand or "").strip()
+        if s and not _CJK_RE.search(s):
+            return s
+    return default
 
 
 def _collect_voice_files(project: Path) -> list[Path]:
@@ -122,8 +132,8 @@ def compile_for_elevenlabs(spec: dict[str, Any]) -> dict[str, Any]:
     breath = str(ac.get("breathiness") or "low")
     rough = str(ac.get("roughness") or "subtle")
     wpm = dlv.get("baseline_wpm_en") or 145
-    cadence = str(dlv.get("cadence") or "steady natural cinematic phrasing")
-    ceil = str(emo.get("forbidden_ceiling") or "no theatrical screaming or cartoon pitch spikes")
+    cadence = _en_text(dlv.get("cadence_en"), dlv.get("cadence"), "steady natural cinematic phrasing")
+    ceil = _en_text(emo.get("forbidden_ceiling_en"), emo.get("forbidden_ceiling"), "no theatrical screaming or cartoon pitch spikes")
 
     desc = (
         f"A {gender} voice aged {age}, {reg} register"
@@ -206,6 +216,8 @@ def compile_for_native_video(spec: dict[str, Any]) -> dict[str, Any]:
     cadence = str(dlv.get("cadence") or "")
     quirks = ", ".join(str(q) for q in (dlv.get("nonverbal_quirks") or [])[:2])
     ceil = str(emo.get("forbidden_ceiling") or "")
+    ceil_en = _en_text(emo.get("forbidden_ceiling_en"), emo.get("forbidden_ceiling"), "no theatrical screaming")
+    cadence_en = _en_text(dlv.get("cadence_en"), dlv.get("cadence"), "")
 
     ko_clause = " · ".join(
         x for x in (
@@ -222,7 +234,8 @@ def compile_for_native_video(spec: dict[str, Any]) -> dict[str, Any]:
             f"{gender} voice aged {age}" if age else f"{gender} voice",
             f"{reg} register" if reg else "",
             timbre,
-            f"ceiling: {ceil}" if ceil else "",
+            cadence_en,
+            f"ceiling: {ceil_en}" if ceil_en else "",
         )
         if x
     )

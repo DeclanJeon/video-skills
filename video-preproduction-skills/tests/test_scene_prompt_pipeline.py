@@ -76,7 +76,7 @@ def test_writer_dialects(tmp_path, model, needle):
 
 def test_korean_language_is_marked(tmp_path):
     spc.compile_project(project(tmp_path, "seedance_2_6"))
-    assert "한국어로" in "".join(outputs(tmp_path).values())
+    assert "speaks in Korean" in "".join(outputs(tmp_path).values())
 
 
 def test_clips_split_by_card_limit_and_keep_shared_dialogue_together(tmp_path):

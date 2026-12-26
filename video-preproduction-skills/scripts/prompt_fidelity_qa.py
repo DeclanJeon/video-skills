@@ -396,6 +396,20 @@ def score_prompt_fidelity(
         fix_actions.append(f"Compress prompt below {max_chars} chars without losing dialogue or audio/negative locks.")
     dims["D10_model_fit_continuity"] = {"score": d10_pts, "max": 5.0, "chars": len(text), "max_chars": max_chars}
 
+    # DES-106 Pre-Flight Hygiene check: deduct/block PF07 quality spam & flag PF04 pronoun bleeding
+    try:
+        import prompt_preflight_linter as _pfl_qa  # noqa: PLC0415
+
+        vis_n = max(1, len(vis_chrs))
+        pf_res = _pfl_qa.lint_prompt(text, mode="r2v", char_count=vis_n, duration_s=5.0)
+        pf07_hits = [f for f in pf_res["findings"] if f["code"] == "PF07"]
+        if pf07_hits:
+            _block("PF07", pf07_hits[0]["message"])
+            fix_actions.append(pf07_hits[0].get("suggested_fix") or "Remove obsolete quality spam tags (8k/masterpiece/hyperrealistic).")
+        dims["D11_preflight_hygiene"] = {"score": 0.0, "max": 0.0, "preflight_findings": pf_res["findings"]}
+    except Exception:
+        pass
+
     total_score = round(sum(float(d["score"]) for d in dims.values()), 2)
     return {
         "fidelity_score": total_score,
@@ -418,6 +432,17 @@ def _apply_deterministic_refinements(
     updated_text = prompt_text.rstrip()
     updated_side = dict(side)
     applied: list[str] = []
+
+    # 0. DES-106: deterministically strip PF07 quality spam tags if present
+    try:
+        import prompt_preflight_linter as _pfl_ref  # noqa: PLC0415
+
+        cleaned = _pfl_ref.sanitize_prompt(updated_text)
+        if cleaned != updated_text:
+            updated_text = cleaned
+            applied.append("stripped obsolete quality spam tags (PF07)")
+    except Exception:
+        pass
 
     # 1. Bind any unbound discovered character voice reference assets into sidecar + prompt
     unbound = list((evaluation["dimensions"].get("D4_voice_ref_consistency") or {}).get("unbound_voice_refs") or [])

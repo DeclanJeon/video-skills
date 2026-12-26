@@ -32,6 +32,11 @@ from postproduction.finish_ops import (
     deflicker_clip, dialogue_chain, encode_delivery, export_otio, retime_clip, room_tone_fill, suggest_trims,
     upscale_video, verify_stem_sum, interpolate_fps, measure_quality, normalize_loudness, verify_quality,
 )
+from postproduction.cinematic_fx_ops import (
+    apply_atmosphere_and_optics, apply_directional_shake, apply_hit_stop, apply_impact_frame,
+    apply_micro_fades_and_seamless_loop, apply_paper_texture_overlay, apply_posterize_time,
+    build_layered_impact_sfx, retime_floaty_ai,
+)
 from postproduction.caption_master import caption_master
 from postproduction.color_ops import color_qa, render_color_scopes, shot_match
 from postproduction.quality_models import QualitySubmission
@@ -48,7 +53,10 @@ class FinishSpec(Frozen):
                 "crossfade_join", "assemble_sequence", "deflicker", "suggest_trims", "shot_match", "color_qa", "caption_master", "upscale",
                 "detect_silences", "duck_music", "speed_ramp", "overlay_pip", "color_balance", "tonemap_hdr", "contact_sheet",
                 "camera_zoom_fix", "apply_trims", "hybrid_still_clip", "render_insert", "composite_insert", "export_otio_multitrack", "export_edl",
-                "smart_reframe", "color_scopes", "export_active_ass", "export_fcpxml"]
+                "smart_reframe", "color_scopes", "export_active_ass", "export_fcpxml",
+                "apply_hit_stop", "apply_impact_frame", "apply_directional_shake", "apply_posterize_time",
+                "apply_paper_texture_overlay", "apply_atmosphere_and_optics", "build_layered_impact_sfx",
+                "apply_micro_fades_and_seamless_loop", "retime_floaty_ai"]
     source: Nonempty
     output: Nonempty | None = None
     lut: Nonempty | None = None
@@ -98,6 +106,18 @@ class FinishSpec(Frozen):
     pip_layout: PipLayout = "pip_br"
     start_s: float = 0.0
     end_s: float | None = None
+    impact_s: float = 0.5
+    hold_frames: int = 2
+    impact_mode: str = "bw_high_contrast"
+    shake_direction: str = "right"
+    shake_px: int = 20
+    decay_frames: int = 5
+    step_fps: int = 12
+    texture_image: Nonempty | None = None
+    overlay_opacity: float = 0.20
+    grain_strength: int = 12
+    fade_ms: float = 4.0
+    seamless_loop_tail_s: float = 0.0
     scale_ratio: float = 0.28
     margin_px: int = 36
     lift: tuple[float, float, float] = (0.0, 0.0, 0.0)
@@ -281,6 +301,27 @@ def _run_op(root: Path, value: FinishSpec) -> OpResult:
             return export_active_word_ass(cues, dst, width=value.width or 1080, height=value.height or 1920,
                                           fps=value.fps or 30, highlight_hex=value.highlight_hex,
                                           base_hex=value.base_hex, source_sha256=sha256_file(src))
+        case "apply_hit_stop":
+            return apply_hit_stop(src, dst, impact_s=value.impact_s, hold_frames=value.hold_frames, fps=value.fps or 24)
+        case "apply_impact_frame":
+            return apply_impact_frame(src, dst, impact_s=value.impact_s, mode=value.impact_mode, fps=value.fps or 24)
+        case "apply_directional_shake":
+            return apply_directional_shake(src, dst, impact_s=value.impact_s, direction=value.shake_direction,
+                                           magnitude_px=value.shake_px, decay_frames=value.decay_frames, fps=value.fps or 24)
+        case "apply_posterize_time":
+            return apply_posterize_time(src, dst, target_step_fps=value.step_fps, container_fps=value.fps or 24)
+        case "apply_paper_texture_overlay":
+            if value.texture_image is None:
+                raise ContractError("spec", "apply_paper_texture_overlay requires texture_image")
+            return apply_paper_texture_overlay(src, dst, texture_image=confined_path(root, value.texture_image), opacity=value.overlay_opacity)
+        case "apply_atmosphere_and_optics":
+            return apply_atmosphere_and_optics(src, dst, grain_strength=value.grain_strength)
+        case "build_layered_impact_sfx":
+            return build_layered_impact_sfx(dst, impact_offset_s=value.impact_s)
+        case "apply_micro_fades_and_seamless_loop":
+            return apply_micro_fades_and_seamless_loop(src, dst, fade_ms=value.fade_ms, seamless_loop_tail_s=value.seamless_loop_tail_s)
+        case "retime_floaty_ai":
+            return retime_floaty_ai(src, dst, speed_pct=value.speed_percent or 120.0)
         case "suggest_trims" | "color_qa" | "detect_silences":
             raise ContractError("spec", f"{value.op} returns a report, not an OpResult")
         case "encode_delivery":

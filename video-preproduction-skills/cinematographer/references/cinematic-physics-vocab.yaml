@@ -1,0 +1,101 @@
+format: cinematic-physics-vocab/1
+doc: DES-106
+purpose: >-
+  Copy-paste precision English vocabulary bank mapping camera physics, micro-acting,
+  lighting/optics/anamorphic textures, mass/inertia/fabric physics, material-light shaders,
+  3D screen coordinates, lens-edge eyeline angles, and 3-layer depth parallax for AI prompts.
+
+camera_physics:
+  locked_off_static: "locked-off static tripod shot, zero camera movement"
+  organic_handheld: "subtle organic handheld breathing, gentle shoulder-rig sway"
+  aggressive_shaky: "aggressive shaky handheld camera, chaotic kinetic camera shake"
+  creeping_dolly_in: "imperceptibly slow push-in, creeping dolly in toward the eyes"
+  slow_dolly_out: "slow continuous dolly out, pulling back to reveal the vast empty space"
+  smooth_rack_focus: "smooth rack focus shifting from blurred foreground detail to the subject's reacting face"
+  fast_whip_pan: "fast whip pan to the right with heavy horizontal motion blur"
+  vertigo_dolly_zoom: "vertigo dolly zoom effect, background compressing rapidly while subject stays centered"
+
+micro_acting:
+  suppressed_anger: "jaw tightly clenched, masseter muscle flexing, nostrils flaring slightly, cold unblinking stare"
+  deception_anxiety: "rapid subtle eye darts left and right, frequent blinking, dry swallow, faint tremor in the lower lip"
+  despair_dead_eyes: "hollow dead eyes with no catchlight, slack jaw, slumped shoulders, slow vacant gaze downward"
+  holding_tears: "glistening watery eyes, eyebrows pulled upward at the inner corners, quivering breath, single tear rolling down cheek"
+  smirk_arrogance: "slight asymmetrical smirk on one corner of the mouth, one eyebrow subtly raised, chin tilted up"
+  awakening_resolve: "sharp inhale, eyes snapping into fierce focus, bright catchlight reflecting in pupils, chin leveling forward"
+
+lighting_optics:
+  rembrandt: "Rembrandt lighting, soft key light from 45 degrees upper left, deep falloff shadow on right cheek"
+  harsh_split: "harsh split lighting, half of the face illuminated in cold light, other half plunged in pitch black shadow"
+  blinding_backlight: "strong blinding backlight, crisp rim light tracing shoulders and hair, figure in deep dark silhouette"
+  volumetric_god_rays: "volumetric god rays piercing through dusty air, atmospheric haze, soft aerial perspective"
+  anamorphic_35mm: "shot on 35mm anamorphic lens, oval bokeh, subtle warm halation around highlights, natural lens vignetting"
+  shutter_90_action: "crisp 90-degree shutter speed freezing flying water droplets and debris"
+  shutter_180_cinema: "cinematic 180-degree shutter speed with natural organic motion blur"
+
+weight_inertia_and_fabrics:
+  heavy_momentum: "heavy sluggish momentum, knees bending deeply to absorb landing impact, ground trembling slightly on footfall, slow deliberate acceleration"
+  weightless_flutter: "weightless flutter, snappy sudden recoil, drifting erratically on air currents"
+  sheer_silk: "sheer silk rippling rapidly with delicate high-frequency folds"
+  waterlogged_wool: "heavy waterlogged wool cloak swinging slowly with weighty drag, clinging to the shoulders"
+  ambient_wind_particles: "heavy wool cloak billowing in crosswind, fine dust motes suspended in a sunbeam, delicate hair strands drifting across cheek"
+
+material_shaders:
+  human_skin: "natural subsurface scattering through the ears and fingertips in backlight, subtle oily sheen on the nose bridge and forehead, natural uneven skin pores and fine vellus hair catching rim light"
+  wet_asphalt_rain: "glossy specular reflections stretching vertically across wet asphalt, beads of water rolling down matte weathered leather, steaming vapor rising from warm wet fabric in cold air"
+  brushed_steel: "brushed steel with anisotropic light streaks along the blade"
+  oxidized_iron: "dull oxidized iron absorbing light with faint metallic edge highlights and weathered scratches"
+  glass_firelight: "soft condensation fogging the glass pane, warm firelight casting dancing erratic shadows across the rough stone wall"
+
+screen_coordinates:
+  l2r_advance: "moves from screen-left to screen-right"
+  r2l_retreat: "retreats from screen-right to screen-left"
+  z_approach: "strides directly toward the lens, growing larger in frame"
+  z_recede: "walks away down the corridor, receding into the misty background"
+  vertical_rise: "rises from below the bottom frame edge"
+  vertical_drop: "drops rapidly out of the bottom of the frame"
+
+eyeline_angles:
+  direct_lens: "looking directly into the camera lens"
+  ots_right: "looking slightly off-camera right, just past the right edge of the lens"
+  ots_left: "looking slightly off-camera left, just past the left edge of the lens"
+  up_right: "gazing sharply upward toward off-camera upper right"
+  down_left: "looking down toward off-camera lower left"
+
+depth_parallax_3layer:
+  lateral_right: >-
+    Fast lateral tracking shot moving right. Dark out-of-focus foreground obstacles whip rapidly across the
+    immediate lens plane from right to left. In the midground, the primary subject stays sharp and centered.
+    Distant background landmarks drift slowly across the horizon.
+
+abstract_emotion_replacements:
+  sad: "inner eyebrows pulled upward, glistening eyes, slumped shoulders, slow exhale downward"
+  angry: "brows drawn sharply together, jaw clenched with masseter flexing, flared nostrils, cold unblinking stare"
+  scared: "widened eyes with rapid eye darts, pale damp skin, shallow ragged breathing, trembling lower lip"
+  happy: "authentic Duchenne smile with crow's-feet crinkles around bright catchlit eyes, relaxed lifted posture"
+  epic: "low-angle 24mm wide lens, volumetric god rays piercing atmospheric haze, dramatic scale contrast"
+  cool: "crisp 90-degree shutter kinetic framing, sharp specular edge highlights, composed deliberate motion"
+  beautiful: "soft directional window light, 85mm shallow depth of field, natural skin texture with subtle warm rim light"
+
+quality_spam_banned:
+  - "8k"
+  - "4k"
+  - "masterpiece"
+  - "best quality"
+  - "ultra detailed"
+  - "hyperrealistic"
+  - "photorealistic"
+  - "trending on artstation"
+  - "unreal engine 5"
+  - "award winning"
+
+quality_spam_replacement_en: "shot on 35mm film, natural uneven skin pores, organic lens vignetting, subtle film grain"
+
+negative_to_positive_rewrites:
+  "no modern buildings": "pure untouched historic period architecture"
+  "without cars": "empty weathered dirt road free of modern traffic"
+  "no cars": "empty weathered dirt road free of modern traffic"
+  "no smiling": "stern expressionless face with set jaw"
+  "don't move the camera": "locked-off static tripod camera"
+  "no camera movement": "locked-off static tripod camera"
+  "no text": "blank weathered plaster surface with zero lettering"
+  "no subtitles": "clean borderless photographic frame"

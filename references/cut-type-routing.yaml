@@ -1,0 +1,119 @@
+format: cut-type-routing/1
+doc: DES-106
+purpose: >-
+  Deterministic cut-type model routing matrix (5 archetypes), 3D Pre-vis multi-pass guide
+  contracts, production micro-batch / 3-strike circuit breaker / anchor re-injection (>=3 chains) /
+  clip extend cap (<=2), and special-format rules (2D Ink, Commercial Product/Food, BPM-Locked MV).
+
+continuity_guards:
+  max_unanchored_chain_depth: 2
+  anchor_reinjection_trigger_depth: 3
+  max_single_clip_extends: 2
+  max_extended_duration_s: 10.0
+  micro_batch_min_cuts: 5
+  micro_batch_max_cuts: 10
+  circuit_breaker_consecutive_strikes: 3
+
+previs_tiers:
+  - tier: 2d_animatic
+    tools: [NLE, Storyboard]
+    purpose: "Lock exact per-cut timing, dialogue breath, and overall pacing before generation."
+  - tier: 2_5d_previs
+    tools: [Blender Grease Pencil, After Effects 3D]
+    purpose: "Verify ink/webtoon/illustration layer parallax and camera moves without boiling."
+  - tier: 3d_blocking_previs
+    tools: [Blender, Unreal Engine, Cascadeur, Mixamo]
+    purpose: "Lock complex action choreography, 180-deg axis, spatial geography, and camera trajectories."
+  - tier: tech_vis
+    tools: [Blender CineCamera, Unreal CineCamera]
+    purpose: "Export exact mm focal lengths, light angles, and multi-pass guides (Clay, Depth, Canny, OpenPose, Segmentation)."
+
+previs_multipass_types:
+  - id: clay_shaded
+    role: "Base 3D geometry shading & lighting direction anchor for V2V."
+  - id: z_depth
+    role: "Depth grayscale map controlling spatial parallax, perspective, and foreground/background separation."
+  - id: canny_lineart
+    role: "Crisp architectural and silhouette structural contour guide."
+  - id: openpose_skeleton
+    role: "Anatomical joint skeleton preventing limb fusion in action shots."
+  - id: segmentation_cryptomatte
+    role: "Flat per-object color masks for downstream post compositing and selective inpainting."
+
+cut_routes:
+  emotional_cu:
+    name_ko: 감정 연기 / 클로즈업
+    keywords: [closeup, close-up, cu, mcu, dialogue, monologue, tear, whisper, confession, 대사, 표정, 클로즈업, 오열, 고백]
+    recommended_path: i2v_highres_keyframe
+    model_dialect: i2v_motion_compact
+    control_params:
+      motion_intensity: low
+      eyeline_lock: true
+      lipsync_strategy: native_or_post_before_grade
+    special_notes: "Lock character identity in Start Frame; keep video prompt to micro-expressions and subtle breathing."
+
+  landscape_establishing:
+    name_ko: 광활한 풍경 / 설정 샷
+    keywords: [establishing, landscape, vista, skyline, mountain, castle, city, ews, ws, 풍경, 전경, 설정샷, 세계관]
+    recommended_path: still_2_5d_camera_projection_or_low_motion_i2v
+    model_dialect: i2v_motion_compact
+    control_params:
+      motion_intensity: ultra_low
+      camera_projection_preferred: true
+      animate_only: [fog, clouds, water_ripples, distant_birds]
+    special_notes: "Prefer high-res still + 2.5D depth parallax / 3D camera projection for zero architectural warping."
+
+  complex_action:
+    name_ko: 복잡한 액션 / 안무 / 전투
+    keywords: [fight, action, combat, sword, chase, jump, explosion, stunt, kick, punch, 액션, 전투, 무협, 추격, 격투, 폭발]
+    recommended_path: previs_3d_v2v_or_flf2v
+    model_dialect: flf2v_trajectory
+    control_params:
+      one_beat_max_s: 2.0
+      contact_avoidance: true
+      previs_passes: [clay_shaded, z_depth, openpose_skeleton]
+      kinetic_start_frame: true
+    special_notes: "Decompose into One Beat One Shot (1-2s); route intricate choreography via 3D Pre-vis Path A (FLF2V) or Path B (V2V)."
+
+  product_food_macro:
+    name_ko: 커머셜 / 제품 쇼케이스 / 푸드 ASMR 매크로
+    keywords: [product, bottle, logo, label, commercial, perfume, coffee, food, cheese, steam, splash, 제품, 광고, 로고, 라벨, 푸드, 커피]
+    recommended_path: studio_i2v_plus_post_planar_logo_lock
+    model_dialect: i2v_motion_compact
+    control_params:
+      motion_intensity: controlled_macro_120fps
+      camera_trajectory: simple_slow_dolly_or_orbit
+      forbid_ai_packaging_text: true
+      post_planar_logo_lock: true
+    special_notes: "Generate liquid/steam/lighting physics cleanly in I2V with blank packaging; track and composite vector logo/label in Post."
+
+  stylized_2d_ink:
+    name_ko: 스타일라이즈드 2D (수묵화 · 동화 일러스트 · 웹툰)
+    keywords: [ink, sumi, watercolor, 2d, cel, anime, webtoon, storybook, hanji, 수묵, 동화, 일러스트, 2d, 웹툰, 한지]
+    recommended_path: flf2v_clean_bg_plus_post_paper_and_posterize
+    model_dialect: flf2v_trajectory
+    control_params:
+      forbid_moving_paper_texture_in_gen: true
+      post_paper_texture_blend: multiply_15_to_25_pct
+      post_posterize_fps: 12
+    special_notes: "Keep background clean during AI generation so paper grain never boils; apply static paper Multiply (15-25%) and 12fps/8fps Posterize Time in Post."
+
+take_review_axes:
+  - id: identity
+    label: "Identity Integrity (face, hair, outfit, props vs master sheet)"
+    critical: true
+  - id: action_acting
+    label: "Action & Acting Execution (required beat & micro-expression delivered)"
+    critical: true
+  - id: camera_framing
+    label: "Camera & Framing Accuracy (shot size, angle, movement direction)"
+    critical: true
+  - id: physics_anatomy
+    label: "Physics & Anatomy Stability (hands, joints, gravity, zero object clipping)"
+    critical: true
+  - id: temporal_stability
+    label: "Temporal Stability (no boiling background or heavy flicker)"
+    critical: false
+  - id: usable_range
+    label: "Usable Range & Handles (sweet spot >= target_s + 0.5s head/tail handles)"
+    critical: false

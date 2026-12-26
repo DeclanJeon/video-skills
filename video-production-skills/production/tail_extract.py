@@ -95,13 +95,62 @@ def recommend_join_mode(
     has_tail_frame: bool,
     extend_supported: bool = False,
     camera_motion_continuous: bool = False,
+    chain_depth: int = 1,
+    extend_count: int = 0,
+    max_extends: int = 2,
 ) -> Literal["video_extend", "prev_tail_flf2v", "fresh_cut"]:
-    """Choose video_extend vs prev_tail I2V/FLF2V vs fresh cut from continuity contract."""
-    if join_relation == "continuous_action" and extend_supported and camera_motion_continuous:
+    """Choose video_extend vs prev_tail I2V/FLF2V vs fresh cut from continuity contract (DES-48 + DES-106 AR02 extend cap)."""
+    if join_relation == "continuous_action" and extend_supported and camera_motion_continuous and extend_count < max_extends:
         return "video_extend"
     if join_relation in ("continuous_action", "angle_change", "reaction") and has_tail_frame:
         return "prev_tail_flf2v"
     return "fresh_cut"
+
+
+def evaluate_chain_continuity_guards(
+    clip_id: str,
+    *,
+    chain_depth: int,
+    extend_count: int = 0,
+    extended_duration_s: float = 0.0,
+    anchor_reinjected: bool = False,
+    max_extends: int = 2,
+    max_extended_s: float = 10.0,
+) -> dict:
+    """DES-106 Axis E: Enforce Anchor Re-injection on >=3 prev_tail chains (AR01) and Extend Cap <=2 / <=10s (AR02)."""
+    findings: list[dict[str, str]] = []
+    needs_anchor = int(chain_depth) >= 3 and not anchor_reinjected
+    if needs_anchor:
+        findings.append({
+            "code": "AR01",
+            "severity": "warning",
+            "target": clip_id,
+            "message": (
+                f"{clip_id}: prev_tail chain_depth={chain_depth} (>=3) without Anchor Re-injection; "
+                "multi-reference original Master Character Sheet + Master Location Plate or restore face before next cut"
+            ),
+        })
+    exceeds_extend = int(extend_count) > max_extends or float(extended_duration_s) > max_extended_s + 0.01
+    if exceeds_extend:
+        findings.append({
+            "code": "AR02",
+            "severity": "warning",
+            "target": clip_id,
+            "message": (
+                f"{clip_id}: clip extend cap exceeded (extends={extend_count}>{max_extends} or "
+                f"duration={extended_duration_s:.1f}s>{max_extended_s:.1f}s); split into fresh cut with Anchor Re-injection"
+            ),
+        })
+    return {
+        "clip_id": clip_id,
+        "chain_depth": int(chain_depth),
+        "extend_count": int(extend_count),
+        "extended_duration_s": round(float(extended_duration_s), 2),
+        "require_anchor_reinjection": needs_anchor,
+        "extend_cap_exceeded": exceeds_extend,
+        "ok": not findings,
+        "findings": findings,
+    }
 
 
 def auto_extract_for_dependents(

@@ -188,6 +188,57 @@ rules:
     escalation_options:
       - "post_trim_in_edl"
 
+  frozen_slideshow:
+    root_layer: gen_prompt
+    changed_variable: active_motion_verbs_and_camera_drive
+    prompt_append_en: "Steady tracking camera forward as the subject strides decisively, hair and cloth billowing in natural crosswind with drifting ambient dust."
+    negative_append_en: []
+    param_overrides:
+      increase_motion_scale: true
+    escalation_options:
+      - "remove_static_adjectives_slow_calm"
+      - "add_kinetic_anticipation_start_frame"
+
+  camera_ignored:
+    root_layer: gen_prompt
+    changed_variable: front_load_camera_directive_first_15_tokens
+    prompt_append_en: "Move camera directive to the opening 10 words of the prompt with explicit trajectory and speed."
+    negative_append_en: []
+    param_overrides:
+      front_load_camera_directive: true
+    escalation_options:
+      - "route_cut_to_previs_v2v_camera_lock"
+
+  plastic_oversaturated:
+    root_layer: gen_prompt
+    changed_variable: strip_quality_spam_for_film_optics
+    prompt_append_en: "Muted natural color palette, shot on 35mm film with raw ungraded look, natural uneven skin pores, soft organic lighting, subtle film grain."
+    negative_append_en: []
+    param_overrides:
+      strip_quality_spam_tags: true
+    escalation_options:
+      - "regenerate_natural_matte_start_frame"
+
+  background_liquid_morph:
+    root_layer: gen_prompt
+    changed_variable: simplify_bg_and_shallow_dof_lock
+    prompt_append_en: "Locked-off static tripod camera, simplified softly blurred background with shallow depth of field isolating the sharp foreground subject."
+    negative_append_en: []
+    param_overrides:
+      lock_camera_static: true
+    escalation_options:
+      - "replace_with_2_5d_camera_projection"
+
+  negative_word_backfire:
+    root_layer: gen_prompt
+    changed_variable: positive_surface_state_reframing
+    prompt_append_en: "Blank weathered plaster walls, untouched period environment, stern composed facial expression."
+    negative_append_en: []
+    param_overrides:
+      rewrite_negatives_to_positive: true
+    escalation_options:
+      - "clean_start_frame_and_positive_rewrite"
+
 # DES-105 Axis 6: Walter Murch Rule of Six Weighted QA Triage (sum = 100%)
 murch_rule_of_six:
   weights:
@@ -206,9 +257,14 @@ murch_rule_of_six:
     text_leak: story
     hand_deform: story
     prop_invariance: story
+    negative_word_backfire: story
+    plastic_oversaturated: story
+    frozen_slideshow: rhythm
     motion_blur_tail: rhythm
     rhythm_tail_pad: rhythm
     camera_instability: eye_trace
+    camera_ignored: eye_trace
     eye_trace_jump: eye_trace
+    background_liquid_morph: plane_2d
     axis_flip_2d: plane_2d
     minor_prop_position: continuity_3d

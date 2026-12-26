@@ -484,3 +484,30 @@ RV01,RV,DES-105,video-preproduction-skills/scripts/script_revision_lock.py,warni
 RV02,RV,DES-105,video-preproduction-skills/scripts/script_revision_lock.py,warning,lint,active,false,downstream breakdown or board stale relative to latest script color revision changed_scenes
 SL21,SL,DES-105,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,Enter Late Leave Early: scene opens with generic arrival/greeting filler or lingers on farewell padding
 SL22,SL,DES-105,video-preproduction-skills/scripts/story_lint.py,warning,lint,active,false,Macro Tension-Release Wave: 4+ consecutive high-intensity scenes with zero breather/release beat
+PF01,PF,DES-106,video-preproduction-skills/scripts/prompt_preflight_linter.py,warning,lint,active,false,negative visual wording (no/without/don't) in positive-rewrite model prompt; reframe to positive surface state
+PF02,PF,DES-106,video-preproduction-skills/scripts/prompt_preflight_linter.py,warning,lint,active,false,standalone abstract emotion word without observable physical facial/posture/optical cues
+PF03,PF,DES-106,video-preproduction-skills/scripts/prompt_preflight_linter.py,warning,lint,active,false,action overload: >=3 independent physical actions packed into a single <=5s clip
+PF04,PF,DES-106,video-preproduction-skills/scripts/prompt_preflight_linter.py,error,lint,active,false,attribute bleeding risk: ambiguous pronoun (he/she/they) or missing left/right spatial anchoring in 2+ character cut
+PF05,PF,DES-106,video-preproduction-skills/scripts/prompt_preflight_linter.py,warning,lint,active,false,I2V/FLF2V prompt bloat (>90 words) or redundant static appearance/background re-description causing face drift
+PF06,PF,DES-106,video-preproduction-skills/scripts/prompt_preflight_linter.py,warning,lint,active,false,simultaneous high-complexity subject acrobatics and multi-axis camera motion risk space collapse
+PF07,PF,DES-106,video-preproduction-skills/scripts/prompt_preflight_linter.py,error,lint,active,false,obsolete quality spam tag (8k/masterpiece/hyperrealistic/trending on artstation) causing plastic AI texture
+PF08,PF,DES-106,video-preproduction-skills/scripts/prompt_preflight_linter.py,warning,lint,active,false,camera move buried past first 25 words, static shot missing ambient motion, or 5s dialogue exceeds 15 words/25 syllables
+AC01,AC,DES-106,video-preproduction-skills/scripts/action_choreography.py,warning,lint,active,false,action cut packs multiple combat exchanges or starts from static standing pose instead of kinetic anticipation
+AC02,AC,DES-106,video-preproduction-skills/scripts/action_choreography.py,warning,lint,active,false,direct melee entanglement or >=3 simultaneous fighters; use OTS separation, off-screen strike, or 1vN sequential framing
+AC03,AC,DES-106,video-preproduction-skills/scripts/action_choreography.py,warning,lint,active,false,repeated full-body giant boss + tiny human framing; switch to partial-scale contrast (claw/eye/fang + foreground human)
+AC04,AC,DES-106,video-preproduction-skills/scripts/action_choreography.py,warning,lint,active,false,long fight lacks 3-stage wear-and-tear states, combo-reset breath cut, or attempts full beam/VFX generation instead of interactive light only
+AC05,AC,DES-106,video-preproduction-skills/scripts/action_choreography.py,info,lint,active,false,action sequence missing spatial geography establishing shot or 3-act setup/reversal/climax fight structure
+AR01,AR,DES-106,video-production-skills/production/tail_extract.py,warning,lint,active,false,prev_tail chaining depth >=3 requires master Anchor Re-injection (character sheet + location plate) to prevent compounding drift
+AR02,AR,DES-106,video-production-skills/production/tail_extract.py,warning,lint,active,false,single-clip video_extend exceeded cap (>2 extends or >10s); split into new cut with Anchor Re-injection
+AR03,AR,DES-106,video-production-skills/production/ops_engineering.py,warning,lint,active,false,production batch exceeds 10-cut micro-batch guard or missing seed/parameter pin ledger entry
+AR04,AR,DES-106,video-production-skills/production/ops_engineering.py,error,lint,active,false,3-strike consecutive fatal defect circuit breaker triggered; halt blind retries and redesign start frame or framing
+DV01,DV,DES-106,video-postproduction-skills/postproduction/delivery_matrix.py,error,lint,active,false,forbidden ffmpeg -c copy stream-copy concat across heterogeneous AI clips (full re-encode required)
+DV02,DV,DES-106,video-postproduction-skills/postproduction/delivery_matrix.py,error,lint,active,false,postproduction order violation: upscale or lipsync executed after color grade/film grain
+DV03,DV,DES-106,video-postproduction-skills/postproduction/delivery_matrix.py,warning,lint,active,false,archive or localization delivery missing Textless clean feed, 5 separated audio stems, or M&E WAV track
+DV04,DV,DES-106,video-postproduction-skills/postproduction/delivery_matrix.py,warning,lint,active,false,delivery compliance sign-off incomplete (AI disclosure, commercial model plan, audio clearance, or broadcast font license)
+SQ01,SQ,DES-106,video-postproduction-skills/scripts/sensory_split_qc.py,error,lint,active,false,Sensory-Split QC Pass 1 (Mute Visual Pass) detected black/flash/freeze defect or missing sign-off
+SQ02,SQ,DES-106,video-postproduction-skills/scripts/sensory_split_qc.py,error,lint,active,false,Sensory-Split QC Pass 2 (Audio-Only Blind Pass) detected click/silence/mono-phase/loudness defect or missing sign-off
+SQ03,SQ,DES-106,video-postproduction-skills/scripts/sensory_split_qc.py,warning,lint,active,false,Sensory-Split QC Pass 3 (Cross-Device Mobile Mono Pass) sign-off missing
+SQ04,SQ,DES-106,video-postproduction-skills/scripts/sensory_split_qc.py,error,lint,active,false,Sensory-Split Fresh-Eyes 3-Pass QC incomplete before CP-POST final delivery
+PM01,PM,DES-106,scripts/postmortem_feedback.py,info,lint,active,false,delivered project has no postmortem-v1.json bottleneck record yet
+PM02,PM,DES-106,scripts/postmortem_feedback.py,info,lint,active,false,recurring postproduction bottleneck threshold reached; promote constraint rule to craft-rules-ledger.yaml

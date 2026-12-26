@@ -1,0 +1,138 @@
+format: action-genre-grammar/1
+doc: DES-106
+purpose: >-
+  6-genre AI action choreography grammar (Marvel, Wuxia, John Wick, Bourne, Anime Sakuga,
+  Car Chase) plus One-Beat-One-Shot 4-cut structure, contact avoidance, 1vN/Boss scale rules,
+  3-stage wear-and-tear state progression, VFX interactive-light separation, and post impact presets.
+
+one_beat_four_cut_template:
+  - step: 1
+    role: anticipation
+    duration_s: 1.0
+    direction_en: "Solo anticipation frame already coiled with kinetic energy (bent knees, drawn weapon, billowing cloth)."
+  - step: 2
+    role: solo_strike
+    duration_s: 1.2
+    direction_en: "Attacker executes single crisp strike toward off-screen edge or lens without direct body entanglement."
+  - step: 3
+    role: impact_insert
+    duration_s: 0.6
+    direction_en: "Tight ECU impact insert: metallic sparks, shattering stone, or shockwave dust ring."
+  - step: 4
+    role: reaction_knockback
+    duration_s: 1.4
+    direction_en: "Defender alone recoiling backward along the exact matching screen direction into impact surface."
+
+wear_and_tear_stages:
+  - stage: 1
+    id: clean
+    span_pct: "0-33%"
+    ref_suffix: "clean"
+    visual_en: "intact dry wardrobe, steady breath, undamaged environment"
+  - stage: 2
+    id: dusty_sweaty
+    span_pct: "34-66%"
+    ref_suffix: "dusty_sweaty"
+    visual_en: "sweat sheen on brow and neck, clinging dust on sleeves, stray loosened hair strands, scuffed floor"
+  - stage: 3
+    id: damaged_torn
+    span_pct: "67-100%"
+    ref_suffix: "damaged_torn"
+    visual_en: "torn fabric, shallow abrasions and grime, ragged heaving breath, cracked debris-strewn arena"
+
+genres:
+  marvel_superhero:
+    name_ko: 마블 / 슈퍼히어로 (초인적 스케일 & 환경 파괴)
+    lens_mm: "18-24mm"
+    shutter_angle: "90deg"
+    ai_prompt_keywords_en: >-
+      low-angle 20mm wide heroic scale contrast, superhero landing shattering concrete radially,
+      explosive shockwave dust ring and flying stone debris, interactive colored light reflecting across face and armor
+    vfx_handoff_rule: "AI generates body motion and interactive colored light bounce on face/costume ONLY; energy beams, lightning, and sparks are composited in Post."
+    post_impact_preset:
+      frame_drop: 2
+      hit_stop_frames: 2
+      impact_frame_mode: optical_amber_flash
+      shake_px: 24
+      shake_decay_frames: 5
+      radial_blur_frames: 2
+
+  wuxia_martial:
+    name_ko: 무협 / 동양 검술·권법 (정중동과 유려한 선)
+    lens_mm: "35-50mm"
+    shutter_angle: "180deg"
+    ai_prompt_keywords_en: >-
+      wide full-shot martial silhouette in stillness-before-explosion (2s calm drifting leaves and sword hilt ECU into 0.3s iaido flash),
+      long flowing silk robes and hair trailing in exaggerated follow-through, parabolic rooftop glide at 48fps grace
+    vfx_handoff_rule: "AI renders blade arc and silk/rain follow-through; glowing sword-qi trails are composited in Post."
+    post_impact_preset:
+      frame_drop: 3
+      hit_stop_frames: 3
+      impact_frame_mode: bw_high_contrast
+      shake_px: 16
+      shake_decay_frames: 4
+      radial_blur_frames: 1
+
+  john_wick_gunfu:
+    name_ko: 존 윅 / 택티컬 건푸 (CQB & 총구 섬광)
+    lens_mm: "28-35mm"
+    shutter_angle: "90deg"
+    ai_prompt_keywords_en: >-
+      28mm fluid tactical tracking shot preserving full CQB choreography readability, dark neon low-key corridor,
+      crisp orange muzzle-flash strobe lighting surrounding walls and face, sharp realistic shoulder recoil and brass casing arc
+    vfx_handoff_rule: "AI generates realistic recoil and warm flash bounce on face/walls; crisp muzzle flash sprite and shell spark overlays refined in Post."
+    post_impact_preset:
+      frame_drop: 1
+      hit_stop_frames: 2
+      impact_frame_mode: optical_white_flash
+      shake_px: 18
+      shake_decay_frames: 4
+      radial_blur_frames: 1
+
+  bourne_realism:
+    name_ko: 본 시리즈 / 리얼리즘 근접 격투
+    lens_mm: "24-35mm"
+    shutter_angle: "90deg"
+    ai_prompt_keywords_en: >-
+      claustrophobic tight corridor or elevator framing, aggressive close handheld camera, crisp 90-degree staccato shutter
+      freezing flying sweat droplets and brutal improvised-object strikes, raw unglamorous close-quarters intensity
+    vfx_handoff_rule: "Keep practical impact scuffs and raw camera motion; add directional impact shake and layered bone/cloth SFX in Post."
+    post_impact_preset:
+      frame_drop: 2
+      hit_stop_frames: 2
+      impact_frame_mode: none
+      shake_px: 28
+      shake_decay_frames: 5
+      radial_blur_frames: 2
+
+  anime_sakuga:
+    name_ko: 애니메이션 / 사쿠가(작화) 스타일 액션
+    lens_mm: "14-20mm fisheye foreshortening"
+    shutter_angle: "90deg"
+    ai_prompt_keywords_en: >-
+      extreme dynamic foreshortening with fist or blade towering 3x toward camera lens, expressive smear-frame velocity trails,
+      dynamic camera soaring along strike trajectory, high-contrast cel shading with billowing speed debris
+    vfx_handoff_rule: "Composite 1-2 frame pure B&W invert impact frames and 12fps On-Twos posterization in Post."
+    post_impact_preset:
+      frame_drop: 3
+      hit_stop_frames: 3
+      impact_frame_mode: bw_invert
+      shake_px: 26
+      shake_decay_frames: 5
+      radial_blur_frames: 2
+
+  car_chase:
+    name_ko: 추격전 / 카체이스 (로우 마운트 & 패럴랙스)
+    lens_mm: "18-24mm"
+    shutter_angle: "90deg"
+    ai_prompt_keywords_en: >-
+      asphalt-skimming low-mount camera 25cm above road surface, foreground pillars and guardrails whipping rapidly past lens,
+      intercut with tight driver eye ECU, gearshift pedal insert, smoking screeching tires, and pursuing headlights in OTS
+    vfx_handoff_rule: "Add lens dirt/sparks and directional rumble shake with 3-band engine/tire impact audio in Post."
+    post_impact_preset:
+      frame_drop: 1
+      hit_stop_frames: 2
+      impact_frame_mode: optical_amber_flash
+      shake_px: 22
+      shake_decay_frames: 6
+      radial_blur_frames: 2

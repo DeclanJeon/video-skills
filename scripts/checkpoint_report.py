@@ -181,11 +181,15 @@ def build_pre_report(root: Path) -> dict[str, Any]:
         import cinematography_grammar_lint as _cgl_cp  # noqa: PLC0415
         import directing_stack_engine as _dse_cp  # noqa: PLC0415
         import script_revision_lock as _srl_cp  # noqa: PLC0415
+        import action_choreography as _ac_cp  # noqa: PLC0415
+        import prompt_preflight_linter as _pfl_cp  # noqa: PLC0415
 
         des105_audit = {
             "directing_stack": _dse_cp.lint_project(root),
             "cinematography_grammar": _cgl_cp.check_project(root),
             "script_revisions": _srl_cp.check_revisions(root),
+            "prompt_preflight": _pfl_cp.check_project(root),
+            "action_choreography": _ac_cp.lint_project(root),
         }
     except Exception as exc:
         des105_audit = {"error": str(exc)}
@@ -320,6 +324,7 @@ def build_pro_report(root: Path) -> dict[str, Any]:
     locked_clips = sorted((frame_locks.get("clips") or {}).keys()) if isinstance(frame_locks, dict) else []
     voice_report = _read_json(root / "07_takes/voice-consistency-report.json")
     nsv_report = _read_json(root / "07_takes/non-silent-video-report.json")
+    seed_pins = _read_json(root / "07_takes/production-seed-pins-v1.json") or {}
 
     blockers: list[str] = []
     if total_clips > 0 and accepted_count < total_clips:
@@ -354,6 +359,7 @@ def build_pro_report(root: Path) -> dict[str, Any]:
             "wave2_stems_present": isinstance(audio_stems, dict),
             "voice_consistency": voice_report,
             "non_silent_gate": nsv_report,
+            "seed_pins_count": len((seed_pins.get("pins") or {}) if isinstance(seed_pins, dict) else {}),
         },
         "credits": {
             "total_spent": round(total_spent, 4),
@@ -381,6 +387,15 @@ def build_post_report(root: Path) -> dict[str, Any]:
     audio_cue = _read_json(root / "08_post/audio-cue-coverage-report.json")
     nsv_post = _read_json(root / "08_post/non-silent-video-report.json")
     attribution = _read_json(root / "09_delivery/attribution.json") or _read_json(root / "08_post/attribution.json")
+    sensory_qc = _read_json(root / "08_post/sensory-split-qc-v1.json")
+    delivery_mat = _read_json(root / "09_delivery/delivery-matrix-v1.json")
+    postmortem_info: dict[str, Any] = {}
+    try:
+        import postmortem_feedback as _pmf_cp  # noqa: PLC0415
+
+        postmortem_info = _pmf_cp.check_postmortem(root)
+    except Exception:
+        postmortem_info = {}
 
     blockers: list[str] = []
     if not masters:
@@ -406,6 +421,9 @@ def build_post_report(root: Path) -> dict[str, Any]:
             "audio_cue_coverage": audio_cue,
             "non_silent_video_gate": nsv_post,
             "attribution_present": isinstance(attribution, dict),
+            "sensory_split_qc": sensory_qc,
+            "delivery_matrix_present": isinstance(delivery_mat, dict),
+            "postmortem_feedback": postmortem_info,
         },
         "user_choices": ["최종 납품 확정", "후반 항목 수정(프로덕션 재실행 없음)"],
     }

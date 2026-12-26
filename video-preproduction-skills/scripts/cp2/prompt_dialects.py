@@ -23,6 +23,31 @@ PROVIDER_DIALECTS = (
     'luma',
     'wan',
 )
+
+# DES-106 Axis A: 4-Family Model Prompt Dialect Mapping
+MODEL_FAMILY_DIALECT_MAP = {
+    'veo': 'dit_prose',
+    'sora': 'dit_prose',
+    'flow_r2v': 'dit_prose',
+    'omni': 'dit_prose',
+    'kling': 'i2v_motion_compact',
+    'runway': 'i2v_motion_compact',
+    'seedance': 'i2v_motion_compact',
+    'hailuo': 'i2v_motion_compact',
+    'luma': 'i2v_motion_compact',
+    'wan': 'i2v_motion_compact',
+    'grok': 'i2v_motion_compact',
+}
+
+
+def resolve_model_family_dialect(provider: str, *, mode: str = 'i2v') -> str:
+    """Resolve DES-106 4-family prompt dialect (dit_prose | i2v_motion_compact | flf2v_trajectory | v2v_surface_80)."""
+    m = (mode or '').strip().lower()
+    if m in ('v2v', 'previs_v2v', 'controlnet'):
+        return 'v2v_surface_80'
+    if m == 'flf2v':
+        return 'flf2v_trajectory'
+    return MODEL_FAMILY_DIALECT_MAP.get((provider or '').strip().lower(), 'i2v_motion_compact')
 _CJK_RE = re.compile(r'[\uac00-\ud7a3\u3040-\u30ff\u4e00-\u9fff]')
 _SHEET_EXCLUDE_EN = 'character sheet grid, multiple poses, text labels'
 _SHEET_EXCLUDE_KO = '캐릭터시트 분할 격자, 다중 포즈, 이름표 글자'

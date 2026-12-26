@@ -32,3 +32,4 @@ disable-model-invocation: true
 5. **모션·오버레이·자막** (`overlay_pip` / 알파 ProRes 4444 합성 / `caption_master`)
 6. **오디오 믹스·마스터링** (`dialogue_chain` → `room_tone_fill` → `duck_music` → `verify_stem_sum` → 2패스 `normalize_loudness`)
 7. **납품 인코딩 & 4계층 QA** (`encode_delivery`, `contact_sheet`, `audio_seam_check.py`, `audio_cue_coverage.py`, `non_silent_video_gate.py`, `PG5`/`PG6`, `attribution`)
+8. **DES-106 AI 포스트 심화 & 감각 분리 3-Pass QC** (`postproduction/cinematic_fx_ops.py` 9종: `apply_hit_stop`, `apply_impact_frame`, `apply_directional_shake`, `apply_posterize_time`, `apply_paper_texture_overlay`, `apply_atmosphere_and_optics`, `build_layered_impact_sfx`, `apply_micro_fades_and_seamless_loop`, `retime_floaty_ai`; `postproduction/delivery_matrix.py` 4종 납품·`-c copy` 금지 `DV01`·업스케일/립싱크 선행 `DV02`·5-Stem/M&E/Textless `DV03`·컴플라이언스 `DV04`; `scripts/sensory_split_qc.py` 무음/블라인드/모바일 모노 `SQ01`–`SQ04`; 정본 플레이북 `finishing-operator/references/ai-post-mastering-playbook.md`)
